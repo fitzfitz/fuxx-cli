@@ -1449,13 +1449,28 @@ fn welcome_nudges_scene() {
             assert!(texts.iter().any(|t| t == "Copy"), "{n}: its Copy");
             let claude = crate::presets::install_command("claude").expect("claude's");
             assert!(!texts.iter().any(|t| t == claude), "{n}: found, no command");
+            // The review's minor 9: Copy copies codex's command and leaves the choice alone (it
+            // must not pick codex, which isn't installed).
+            let card = welcome_of(cx, &ws).expect("open");
+            let copy = cx
+                .read(|cx| card.read(cx).copy_bounds())
+                .expect("codex's Copy is drawn");
+            cx.simulate_click(window, copy.center(), gpui::Modifiers::none());
+            settle(cx, window);
+            let (chosen, texts) = welcome_state(cx, &ws);
+            assert_eq!(chosen, Row::Preset(0), "{n}: Copy leaves claude chosen");
+            assert!(
+                texts.iter().any(|t| t == "Copied"),
+                "{n}: Copied: {texts:?}"
+            );
+            let copied = cx.read_from_clipboard().and_then(|c| c.text());
+            assert_eq!(copied.as_deref(), Some(codex), "{n}: the clipboard");
             press_keys(cx, window, "down down down");
             assert_eq!(
                 welcome_state(cx, &ws).0,
                 Row::Preset(3),
                 "{n}: rows line up"
             );
-            let card = welcome_of(cx, &ws).expect("open");
             for (answer, nudged) in [("/w/my-app", false), ("/Users/me", true)] {
                 let (tx, rx) = oneshot::channel();
                 cx.update(|cx| card.update(cx, |c, _| c.answer_panel_with(rx)));

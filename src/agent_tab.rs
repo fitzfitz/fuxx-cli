@@ -1558,9 +1558,9 @@ pub struct AgentTab {
     /// Chat selection (chore after M11ar): a drag is selecting, where the pointer last was, an
     /// auto-scroll running (the pointer above or below the chat), the chat's box as drawn.
     chat_selecting: bool,
-    /// A press on a chat link (its address, where): moved past `drag_out::DRAG_SLOP` while held,
-    /// the link is dragged out of fuxx (chore 42); let go, it is a click.
-    link_press: Option<(String, gpui::Point<gpui::Pixels>)>,
+    /// A press on a chat link: moved past `drag_out::DRAG_SLOP` while held, the link is dragged
+    /// out of fuxx (chore 42); let go, it is a click.
+    link_press: crate::drag_out::LinkPress,
     chat_drag_at: Option<gpui::Point<gpui::Pixels>>,
     chat_autoscrolling: bool,
     chat_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
@@ -1799,9 +1799,10 @@ impl AgentTab {
         }
         let select = self.pane().select.clone();
         // Chore 42: a plain press on a link may become its drag out of fuxx.
-        self.link_press = (e.click_count == 1 && !e.modifiers.shift)
-            .then(|| select.link_at(e.position).map(|url| (url, e.position)))
+        let link = (e.click_count == 1 && !e.modifiers.shift)
+            .then(|| select.link_at(e.position))
             .flatten();
+        self.link_press.press(link, e.position);
         let Some(at) = select.pos_at(e.position, true) else {
             if select.sel().is_some() {
                 select.set(None);
@@ -1862,23 +1863,20 @@ impl AgentTab {
     /// selection starts on the link); past it, the link is dragged out of fuxx and the selection
     /// goes. True when the move was the link's.
     fn link_drag(&mut self, e: &gpui::MouseMoveEvent, cx: &mut Context<Self>) -> bool {
-        let Some((url, from)) = self.link_press.clone() else {
-            return false;
+        use crate::drag_out::Moved;
+        let held = e.pressed_button == Some(MouseButton::Left);
+        let (url, from) = match self.link_press.moved(e.position, held) {
+            Moved::NotLink => return false,
+            Moved::Held => return true,
+            Moved::Drag(url, from) => (url, from),
         };
-        if e.pressed_button != Some(MouseButton::Left) {
-            self.link_press = None;
-            return false;
-        }
-        if !crate::drag_out::drags(from, e.position) {
-            return true;
-        }
-        self.link_press = None;
         let Some(item) = crate::drag_out::drag_out_of(&self.start.cwd, &url) else {
             return false;
         };
-        if !crate::drag_out::start(&item, &url) {
+        if !crate::drag_out::start(&item, &url, from) {
             return false;
         }
+        self.link_press.dragged_out();
         self.chat_selecting = false;
         self.pane().select.set(None);
         cx.notify();
@@ -2426,7 +2424,7 @@ impl AgentTab {
             modal_opened_at: None,
             modal_focus: cx.focus_handle(),
             chat_selecting: false,
-            link_press: None,
+            link_press: Default::default(),
             chat_drag_at: None,
             chat_autoscrolling: false,
             chat_bounds: Rc::default(),
@@ -5321,6 +5319,10 @@ impl AgentTab {
     /// workspace's `open_link`); a file in the agent's folder (or a whole path) opens in a
     /// file tab, if it is one; anything else does nothing.
     fn follow_link(&mut self, url: &str, cx: &mut Context<Self>) {
+        // Chore 42: not the click a drag out's own mouse-up made.
+        if !self.link_press.click() {
+            return;
+        }
         match md_preview::link_target(&self.start.cwd, url) {
             LinkTarget::Web(url) => cx.emit(AgentTabEvent::OpenLink(url)),
             LinkTarget::File(path, _) if path.is_file() => cx.emit(AgentTabEvent::OpenFile(path)),
@@ -6710,7 +6712,11 @@ impl Render for AgentTab {
                             let v = chat_view.clone();
                             window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, _, cx| {
                                 if phase == gpui::DispatchPhase::Bubble {
-                                    v.update(cx, |this, _| this.chat_selecting = false).ok();
+                                    v.update(cx, |this, _| {
+                                        this.chat_selecting = false;
+                                        this.link_press.released();
+                                    })
+                                    .ok();
                                 }
                             });
                         },

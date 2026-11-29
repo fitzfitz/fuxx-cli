@@ -176,6 +176,8 @@ pub struct Welcome {
     folder_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     start_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     choose_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// The last install line's Copy, where it was drawn (the UI screenshots click it).
+    copy_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// The preset whose install command was just copied (chore 41): its button reads Copied
     /// for `reader::COPIED`; `copy_gen` leaves a newer press's.
     copied: Option<usize>,
@@ -228,6 +230,7 @@ impl Welcome {
             folder_bounds: Rc::default(),
             start_bounds: Rc::default(),
             choose_bounds: Rc::default(),
+            copy_bounds: Rc::default(),
             copied: None,
             copy_gen: 0,
             #[cfg(feature = "ui-shots")]
@@ -407,10 +410,14 @@ impl Welcome {
                     .text_color(hsla(ui.text_dim))
                     .hover(move |s| s.bg(hsla(hover)))
                     .cursor_pointer()
+                    // Only the copy: the row under it must not be chosen (the review's minor 9).
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        cx.stop_propagation();
                         this.copy_install(i, command, cx)
                     }))
-                    .child(button),
+                    .relative()
+                    .child(button)
+                    .child(bounds_into(&self.copy_bounds)),
             )
             .into_any_element()
     }
@@ -618,6 +625,11 @@ impl Welcome {
 
     pub fn choose_bounds(&self) -> Option<Bounds<Pixels>> {
         self.choose_bounds.get()
+    }
+
+    /// The last install line's Copy (chore 41).
+    pub fn copy_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.copy_bounds.get()
     }
 
     pub fn folder_bounds(&self) -> Option<Bounds<Pixels>> {

@@ -36,11 +36,72 @@ pub fn drags(from: Point<Pixels>, to: Point<Pixels>) -> bool {
     dx.abs() >= DRAG_SLOP || dy.abs() >= DRAG_SLOP
 }
 
+/// What a pointer move does to a press on a link.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Moved {
+    /// No link is pressed (or the button is up): the move is the chat's (a selection).
+    NotLink,
+    /// Still within the slop: the move is the link's (nothing selects on it).
+    Held,
+    /// Past the slop: drag link `.0`, pressed at `.1`, out of fuxx (once).
+    Drag(String, Point<Pixels>),
+}
+
+/// A press on a chat link, from the press to the drag out or the click (chore 42, the review's
+/// Important 1 and minor 7).
+#[derive(Default)]
+pub struct LinkPress {
+    at: Option<(String, Point<Pixels>)>,
+    /// A drag out just ended: the click its made-up mouse-up makes on the link isn't yours.
+    swallow: bool,
+}
+
+impl LinkPress {
+    /// A press at `at`, on `link` (none: not on a link). A new press ends any swallowing.
+    pub fn press(&mut self, link: Option<String>, at: Point<Pixels>) {
+        self.at = link.map(|url| (url, at));
+        self.swallow = false;
+    }
+
+    /// The pointer moved to `to`, the left button `held` or not.
+    pub fn moved(&mut self, to: Point<Pixels>, held: bool) -> Moved {
+        let Some((_, from)) = &self.at else {
+            return Moved::NotLink;
+        };
+        if !held {
+            self.at = None;
+            return Moved::NotLink;
+        }
+        if !drags(*from, to) {
+            return Moved::Held;
+        }
+        let (url, from) = self.at.take().expect("pressed");
+        Moved::Drag(url, from)
+    }
+
+    /// The button went up: the press is over.
+    pub fn released(&mut self) {
+        self.at = None;
+    }
+
+    /// The link was dragged out: the next click is the drag's own.
+    pub fn dragged_out(&mut self) {
+        self.swallow = true;
+    }
+
+    /// A click on a link: whether to follow it (not the one a drag out made).
+    pub fn click(&mut self) -> bool {
+        !std::mem::take(&mut self.swallow)
+    }
+}
+
 /// Start the drag of `item` from the event being handled now (a mouse drag in the chat), its
-/// image the link's text `label`. False, doing nothing, when there is no such event, window or
-/// address (an address macOS can't read).
-pub fn start(item: &DragOut, label: &str) -> bool {
-    native::start(item, label)
+/// image `label`. When it ends, the window gets the mouse-up it never saw (at `pressed`, in the
+/// window's points from its top left): GPUI otherwise keeps replaying the held-button move.
+/// False, doing nothing, when there is no such event, window or address (an address macOS
+/// can't read).
+pub fn start(item: &DragOut, label: &str, pressed: Point<Pixels>) -> bool {
+    native::start(item, label, (f32::from(pressed.x), f32::from(pressed.y)))
 }
 
 mod native {
@@ -48,19 +109,30 @@ mod native {
 
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject};
-    use objc2::{AnyThread, MainThreadMarker, MainThreadOnly, define_class, msg_send};
+    use objc2::{
+        AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
+    };
     use objc2_app_kit::{
         NSApplication, NSColor, NSDragOperation, NSDraggingContext, NSDraggingItem,
-        NSDraggingSession, NSDraggingSource, NSImage, NSRectFill, NSStringDrawing,
+        NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage,
+        NSRectFill, NSStringDrawing, NSWindow,
     };
     use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString, NSURL};
 
     use super::DragOut;
 
+    /// Where the drag began: its window, the press (window coordinates) and its event's time.
+    pub struct Began {
+        window: Retained<NSWindow>,
+        at: NSPoint,
+        time: f64,
+    }
+
     define_class!(
         // SAFETY: NSObject has no subclassing requirements, and `DragSource` has no `Drop`.
         #[unsafe(super = NSObject)]
         #[thread_kind = MainThreadOnly]
+        #[ivars = Began]
         pub struct DragSource;
 
         // SAFETY: NSObjectProtocol has no safety requirements.
@@ -80,6 +152,33 @@ mod native {
                     NSDragOperation::Copy | NSDragOperation::Link
                 } else {
                     NSDragOperation::None
+                }
+            }
+
+            // The session had the mouse: GPUI never saw the button go up, so it would keep
+            // replaying the held move (and its text keeps the press). Give the window that
+            // mouse-up, where the press was; the click it makes is swallowed (`LinkPress`).
+            #[unsafe(method(draggingSession:endedAtPoint:operation:))]
+            fn ended(
+                &self,
+                _session: &NSDraggingSession,
+                _screen_point: NSPoint,
+                _operation: NSDragOperation,
+            ) {
+                let began = self.ivars();
+                let up = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+                    NSEventType::LeftMouseUp,
+                    began.at,
+                    NSEventModifierFlags::empty(),
+                    began.time,
+                    began.window.windowNumber(),
+                    None,
+                    0,
+                    1,
+                    0.0,
+                );
+                if let Some(up) = up {
+                    began.window.sendEvent(&up);
                 }
             }
         }
@@ -107,7 +206,7 @@ mod native {
         NSImage::imageWithSize_flipped_drawingHandler(size, false, &draw)
     }
 
-    pub(super) fn start(item: &DragOut, label: &str) -> bool {
+    pub(super) fn start(item: &DragOut, label: &str, pressed: (f32, f32)) -> bool {
         let Some(mtm) = MainThreadMarker::new() else {
             return false;
         };
@@ -115,7 +214,10 @@ mod native {
         let Some(event) = app.currentEvent() else {
             return false;
         };
-        let Some(view) = event.window(mtm).and_then(|w| w.contentView()) else {
+        let Some(window) = event.window(mtm) else {
+            return false;
+        };
+        let Some(view) = window.contentView() else {
             return false;
         };
         let url = match item {
@@ -139,7 +241,16 @@ mod native {
         unsafe {
             dragged.setDraggingFrame_contents(frame, Some(image.as_ref() as &AnyObject));
         }
-        let source: Retained<DragSource> = unsafe { msg_send![DragSource::alloc(mtm), init] };
+        // GPUI's points run down from the content's top; the window's run up from its bottom.
+        let height = view.frame().size.height;
+        let began = Began {
+            window: window.clone(),
+            at: NSPoint::new(f64::from(pressed.0), height - f64::from(pressed.1)),
+            time: event.timestamp(),
+        };
+        let source = DragSource::alloc(mtm).set_ivars(began);
+        // SAFETY: NSObject's `init`, on a freshly allocated object with its ivars set.
+        let source: Retained<DragSource> = unsafe { msg_send![super(source), init] };
         let items = NSArray::from_retained_slice(&[dragged]);
         view.beginDraggingSessionWithItems_event_source(
             &items,
@@ -180,6 +291,70 @@ mod tests {
         assert_eq!(drag_out_of(&dir, "src"), None, "a folder");
         assert_eq!(drag_out_of(&dir, "#setup"), None, "a heading");
         assert_eq!(drag_out_of(&dir, "ftp://x.dev"), None, "another scheme");
+    }
+
+    fn link() -> Option<String> {
+        Some("https://x.dev/pr/12".into())
+    }
+
+    /// The review's Important 1 and minor 7: a press on a link drags it once past the slop;
+    /// within it, the move is the link's (no selection starts on it).
+    #[test]
+    fn a_held_press_drags_its_link_once() {
+        let mut p = LinkPress::default();
+        p.press(link(), point(px(10.), px(10.)));
+        assert_eq!(p.moved(point(px(12.), px(10.)), true), Moved::Held);
+        assert_eq!(
+            p.moved(point(px(15.), px(10.)), true),
+            Moved::Drag("https://x.dev/pr/12".into(), point(px(10.), px(10.)))
+        );
+        assert_eq!(
+            p.moved(point(px(30.), px(10.)), true),
+            Moved::NotLink,
+            "once"
+        );
+    }
+
+    #[test]
+    fn a_press_off_a_link_or_let_go_is_nothing() {
+        let mut p = LinkPress::default();
+        p.press(None, point(px(10.), px(10.)));
+        assert_eq!(p.moved(point(px(40.), px(10.)), true), Moved::NotLink);
+        p.press(link(), point(px(10.), px(10.)));
+        assert_eq!(
+            p.moved(point(px(40.), px(10.)), false),
+            Moved::NotLink,
+            "button up"
+        );
+        assert_eq!(
+            p.moved(point(px(40.), px(10.)), true),
+            Moved::NotLink,
+            "forgotten"
+        );
+    }
+
+    /// Minor 7: a mouse-up forgets the press, so a later drag elsewhere (the box) never drags
+    /// that link out.
+    #[test]
+    fn a_release_forgets_the_press() {
+        let mut p = LinkPress::default();
+        p.press(link(), point(px(10.), px(10.)));
+        p.released();
+        assert_eq!(p.moved(point(px(40.), px(10.)), true), Moved::NotLink);
+    }
+
+    /// Important 1: the drag ends with a made-up mouse-up on the link (GPUI never saw the real
+    /// one); the click it makes is swallowed, once, and a new press ends the swallowing.
+    #[test]
+    fn the_click_after_a_drag_out_is_swallowed_once() {
+        let mut p = LinkPress::default();
+        assert!(p.click(), "a plain click opens");
+        p.dragged_out();
+        assert!(!p.click(), "the drag's own mouse-up");
+        assert!(p.click(), "then clicks open again");
+        p.dragged_out();
+        p.press(link(), point(px(1.), px(1.)));
+        assert!(p.click(), "a new press: no stale swallowing");
     }
 
     #[test]

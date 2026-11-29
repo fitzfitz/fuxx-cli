@@ -7,8 +7,10 @@
 # (the release's SHA-256, exactly one fuxx.app, fuxx's bundle id, the release's version, an
 # intact signature), puts fuxx.app in /Applications (or ~/Applications when /Applications isn't
 # writable), clears macOS's "downloaded from the internet" flag so there's no "Open Anyway"
-# step, and opens it. A running fuxx is asked to quit first. Any failed check stops it with the
-# reason, and the fuxx you had stays as it was.
+# step, and opens it. A running fuxx is asked to quit first, unless this runs in a fuxx terminal
+# (FUXX_SESSION is set): quitting would close the terminal running it, so the new app is put in
+# place under the running one (as fuxx's own updater does) and you quit and reopen it yourself.
+# Any failed check stops it with the reason, and the fuxx you had stays as it was.
 #
 # For its tests only (scripts/test_install.py): FUXX_API (the release JSON's URL), FUXX_DEST (the
 # folder), FUXX_NO_OPEN=1 (neither quit nor open an app).
@@ -92,7 +94,8 @@ main() {
 		fail "the app's signature is broken; nothing was installed."
 
 	target="$dest/fuxx.app"
-	if [ -z "${FUXX_NO_OPEN:-}" ] && running; then
+	inside="${FUXX_SESSION:-}"
+	if [ -z "$inside" ] && [ -z "${FUXX_NO_OPEN:-}" ] && running; then
 		say "quitting the running fuxx"
 		osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
 		waited=0
@@ -104,7 +107,8 @@ main() {
 	fi
 
 	say "installing to $dest"
-	old="$dest/.fuxx.app.replaced"
+	# As fuxx's updater names it: a new fuxx deletes it once started.
+	old="$dest/fuxx.app.previous"
 	rm -rf "$old"
 	if [ -e "$target" ]; then
 		mv "$target" "$old" || fail "couldn't move the current fuxx aside."
@@ -113,11 +117,14 @@ main() {
 		[ -e "$old" ] && mv "$old" "$target"
 		fail "couldn't put fuxx in $dest; the fuxx you had is back."
 	fi
-	rm -rf "$old"
+	# Inside fuxx the old app is still running: it stays until fuxx is reopened.
+	[ -n "$inside" ] || rm -rf "$old"
 	xattr -dr com.apple.quarantine "$target" 2>/dev/null || true
 
 	say "fuxx $version is in $dest"
-	if [ -z "${FUXX_NO_OPEN:-}" ]; then
+	if [ -n "$inside" ]; then
+		say "quit fuxx and open it again to use $version."
+	elif [ -z "${FUXX_NO_OPEN:-}" ]; then
 		open "$target"
 	fi
 }

@@ -86,13 +86,16 @@ class InstallTests(unittest.TestCase):
         )
         return api
 
-    def run_script(self, api: Path, dest: Path | None = None) -> subprocess.CompletedProcess:
+    def run_script(
+        self, api: Path, dest: Path | None = None, extra: dict | None = None
+    ) -> subprocess.CompletedProcess:
         env = {
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
             "HOME": str(self.home),
             "FUXX_API": api.as_uri(),
             "FUXX_DEST": str(dest or self.dest),
             "FUXX_NO_OPEN": "1",
+            **(extra or {}),
         }
         return subprocess.run(["/bin/sh", str(SCRIPT)], env=env, capture_output=True, text=True)
 
@@ -149,6 +152,23 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue((self.home / "Applications" / "fuxx.app").is_dir())
         self.assertIn(str(self.home / "Applications"), r.stdout)
+
+
+    def test_inside_a_fuxx_terminal_it_never_quits_fuxx(self):
+        # The review's Important 2: quitting fuxx would close the terminal running the script.
+        # Inside fuxx (FUXX_SESSION set), it swaps the app in place and asks you to reopen it.
+        old = self.tmp / "old"
+        old.mkdir()
+        make_app(old, version="1.0.0")
+        shutil.copytree(old / "fuxx.app", self.dest / "fuxx.app", symlinks=True)
+        r = self.run_script(self.release(self.built()), extra={"FUXX_SESSION": "s1"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.version_at(self.dest / "fuxx.app"), VERSION)
+        self.assertNotIn("quitting", r.stdout)
+        self.assertIn("quit fuxx and open it again", r.stdout.lower())
+        # The running app's files stay until it quits: kept as fuxx.app.previous, which the new
+        # fuxx deletes once it has started (as after its own updates).
+        self.assertEqual(self.version_at(self.dest / "fuxx.app.previous"), "1.0.0")
 
 
 if __name__ == "__main__":
