@@ -44,6 +44,26 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-11-30 — Chores 38–42 built
+
+- **What:** your words: "build chores 38-42". 38: the answered plan stays one line; Show plan opens its file in
+  Preview. 42: chat links drag out to other apps. 41: Welcome card nudges (pick a project; how to install a
+  missing agent). 39: `curl -fsSL https://fuxx.fitzfitz.site/install | sh`. 40: a payoff clip on the landing page
+  from four new scenes. One Opus review; its 2 Important findings and 3 re-graded minors fixed. Details, rulings and
+  deferred minors in note 93. Tests 3054 green; scenes since `c72b64e` 398/399 (`agent-tab-wide`, as on master);
+  landing 103 tests.
+- **Next task:** your checks (note 93, chores 38, 41, 42); then push and release when you say (the landing ships
+  after `install.sh` is on GitHub).
+
+### 2026-11-27 — Chores 38–42 queued
+
+- **What:** your words: "2, 3 and 4 put it into next chores" and "put this to next chores also". Queued in note 93
+  (not built): 38, an actioned plan stays one line and Show plan opens its file in Preview; 39, a one-line install
+  command; 40, a payoff clip on the landing page; 41, first-run nudges on the Welcome card; 42, drag a chat link
+  out to another app (GPUI can't start an outbound drag, so fuxx starts it through AppKit). 39–41 added to
+  [[12 - Scope]] ("Trying fuxx").
+- **Next task:** your on-screen checks (note 93, chores 32–37); then build chores 38–42 when you say.
+
 ### 2026-11-27 — v0.13.12 released
 
 - **What:** your words: "release it and cleanups". Version 0.13.12 (`1cb3535`), tag `v0.13.12`, Release run

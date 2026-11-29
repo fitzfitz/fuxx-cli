@@ -1868,3 +1868,79 @@ The chore batch of 2026-11-24 and its four minors (below) are **released in v0.1
     visual fingerprints (`tests/ui-shots-ref`) were not refreshed.
   - [ ] Your check: a long question (three lines or more) asked while you're reading further up docks as two lines
     ending in "…"; scrolled back to it, the card's question wraps inside the card.
+- **Chores 38–42 (queued 2026-11-27, built 2026-11-30, not released yet).** Your words: "2, 3 and 4 put it into next chores" (from the
+  "simplify trying fuxx" ideas) and, with a picture of the folded `☰ Plan approved · auto-accept edits ✓ … Show plan ›`
+  line, "put this to next chores also". Chores 39–41 change the plan (see [[12 - Scope]], "Trying fuxx").
+  - **Chore 38: an actioned plan is one line; Show plan opens its file in Preview.** Your words: "so the plan that
+    has been actioned, remove the context completely so no accordion, when click show plan just open the plan file
+    on the tab with auto preview mode". Today (chore 23) a click on the answered line opens the card again inline,
+    read-only (`plan_reopened`, `toggle_plan_card` in `src/agent_plan_card.rs`). To build: the answered line no
+    longer unfolds; **Show plan ›** opens `plan.file` in a file tab (as the header's ↗ does, `AgentTabEvent::OpenFile`)
+    starting in **Preview** (the md preview, `file_tab_preview.rs`), not Plain. The inline "opened again" path and
+    its Show less go. *AI's call (yours to overrule):* a plan with no file (none on disk) keeps no Show plan link.
+    Scenes to update: `agent-plan-approved` (checks the plan opened again), `agent-plan-approved-folded`.
+  - **Chore 39: a one-line install command.** `curl -fsSL https://fuxx.fitzfitz.site/install | sh`: downloads the
+    latest release's zip, checks its checksum, puts `fuxx.app` in `/Applications`, clears the quarantine flag (the
+    README's `xattr` tip) and opens it, so no "Open Anyway". The script lives in this repo and the landing site
+    serves it; the README and the landing lead with it. Stays useful after signing (M12) as the fast path.
+  - **Chore 40: show the payoff on the landing page.** A ~20 s looping clip at the top of fuxx-landing: three agents,
+    one turns Waiting, the banner, one key jumps to it. (Work in fuxx-landing; how it's recorded is the builder's call.)
+  - **Chore 41: first-run nudges.** On the Welcome card (M11k, `src/welcome_items.rs`): steer toward picking a
+    project folder rather than starting in `~`; and an agent "Not found on your PATH" shows the command that
+    installs it (from its preset, where known).
+  - **Chore 42: drag a chat link out of fuxx.** Your words (2026-11-27, with a picture of an agent tab's answer
+    holding a PR link): "link can be drag and drop to outside". A link in the agent tab's chat can be dragged to
+    another app (a browser, Finder, Slack, …) and dropped there as its URL. **Found:** the pinned GPUI
+    (`1d2a4b3`) only takes drops *in* (`draggingEntered:` … in `gpui_macos/src/window.rs`); it has no way to start a
+    drag *out*. So fuxx starts the macOS drag itself through `objc2-app-kit` (already a dependency): an
+    `NSDraggingItem` holding the URL, `beginDraggingSessionWithItems:event:source:` on the window's view, with a small
+    drag-source object of fuxx's own. A click still opens the link as today; only a press-and-move drags. *AI's
+    call:* links only (web and file links in the chat), not plain text selections.
+  - **Built (2026-11-30)** — your words: "build chores 38-42". Plan:
+    `docs/superpowers/plans/2026-11-30-chores-38-42.md`, built in the session, one Opus review at the end.
+    - **38** (`f6ae586`): the answered plan is only its line. **Show plan ›** opens the plan's file in a file tab
+      with Preview on (`AgentTabEvent::OpenPlan` → `open_file_tab` + `open_in_preview`, renamed from
+      `open_at_heading`, with no heading = where it is). The read-only re-open and its Show less are gone
+      (`plan_reopened`). A plan whose file isn't on disk shows no Show plan and the line isn't a click
+      (`plan_show_target`). Scene `agent-plan-approved` checks the click asks for the plan, not a plain file.
+    - **42** (`a6742d8`, fixed in `d7c91cd`): a chat link pressed and moved 4 pt drags out of fuxx: a web or mail
+      link as its URL, a file on disk as a file URL (`src/drag_out.rs`, an AppKit drag through objc2-app-kit,
+      since the pinned GPUI only takes drops in). A plain click still opens it. **The review's fix:** the drag
+      session swallows the mouse-up, which left GPUI replaying the held-button move every 16 ms and the chat
+      text holding the press; the drag source now gives the window that mouse-up when the drag ends, and the
+      click it makes is swallowed (`LinkPress`). A mouse-up also forgets a link press.
+    - **41** (`89f7485`, fixed in `d7c91cd`): on the Welcome card, at home with an agent chosen, the folder field
+      says "Agents work here. Choose your project folder."; a built-in agent not found shows, in its row, the
+      command that installs it with Copy (claude, agy, opencode: their curl installers; codex: npm). Both sit in
+      existing rows: as extra lines they overran the card's height cap and squeezed the agent list to one row.
+      Scene `welcome-nudges`. **The review's fix:** Copy no longer also chooses that agent.
+    - **39** (`4502d50`, fixed in `d7c91cd`): `scripts/install.sh`, served as `fuxx.fitzfitz.site/install` (a
+      302 to the script on master). It checks the download as the updater does, quits a running fuxx, swaps it
+      in, clears the quarantine flag and opens it; `~/Applications` when `/Applications` isn't writable; the old
+      app back on a failed swap. `scripts/test_install.py` (6 cases); a live run against v0.13.12 into a scratch
+      folder passed. The README leads with it. **The review's fix:** run in a fuxx terminal it doesn't quit fuxx
+      (that closed the terminal running it); it keeps the old app as `fuxx.app.previous` and asks you to reopen.
+    - **40** (`f2fb297`; fuxx-landing `e96db66`, `146a3b7`): scenes `payoff-1-working` … `payoff-4-back`, one
+      story in four frames. The landing's new Payoff section under the hero crossfades them (about 20 s, on
+      screen only), with a macOS-style banner drawn by the page; reduced motion shows a still strip. The hero and
+      the close show the install line with Copy; the zip steps stay as the by-hand way.
+    - **Rulings (yours to overrule):** `install_hint` goes by the preset's program, not its name; the install
+      line isn't in the landing's inventory (it isn't an app capability); the sync's new `preferences`,
+      `shell-cards` and `welcome` pictures were held back (they show unreleased changes) until the release.
+    - **Checks:** tests 3054 green; both clippy runs unchanged (31 / 35), none in the files touched;
+      `cargo fmt --check` clean; scenes since `c72b64e` (`--changed`): 398 passed, 1 failed (`agent-tab-wide`,
+      display-dependent, as on master); install tests 6/6; landing 103 tests, typecheck clean, `/install` 302
+      locally. The visual fingerprints (`tests/ui-shots-ref`) were not refreshed.
+    - **Review** (Opus, the whole change): 2 Important (the drag's stuck button; the installer quitting the
+      fuxx it runs in) and 10 minors, of which 3 were re-graded and fixed (a stale link press, Copy choosing the
+      row, the clip's captions before its script runs). **Deferred minors:** `install.sh`: a cross-volume move
+      could nest the old app after a failed partial copy, Ctrl-C doesn't exit, the `~/Applications` fallback
+      doesn't say why (and may leave two copies), it takes the first `fuxx-*.zip` rather than exactly
+      `fuxx-{version}.zip`; the drag image shows the URL rather than the link's text; a misplaced doc comment in
+      `welcome.rs`; a file-link drag over fuxx's own panes may tint them.
+    - **Not shipped yet:** nothing is pushed; the landing isn't deployed (its `/install` needs `install.sh` on
+      GitHub's master first).
+    - [ ] Your check (42): drag a chat link to Safari's address bar and a file link to Finder; a plain click still
+      opens; after a drag, hovering chat links doesn't flicker, and a selection ending on that link doesn't open it.
+    - [ ] Your check (38): approve a plan; Show plan opens its file in a tab, in Preview.
+    - [ ] Your check (41): Help → Welcome to fuxx with an agent missing: its install command and Copy show in its row.

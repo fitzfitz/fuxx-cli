@@ -54,6 +54,10 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 - **Updating itself** (M11e, added 2026-11-08 by you): GitHub Releases built by GitHub Actions on a version tag,
   and an "Update Available" button in the sidebar (in the status bar since M11i) that downloads, swaps and reopens fuxx. No Developer ID needed.
   See [[57 - Milestone 11e - Update Available]].
+- **Trying fuxx** (added 2026-11-27 by you, as chores 39–41 under note 93): a one-line install command
+  (`curl … | sh`, which skips "Open Anyway"), a short payoff clip at the top of the landing page, and first-run nudges
+  on the Welcome card (pick a project folder; how to install an agent that isn't found). Signing (M12) and Homebrew
+  (M13) are still the long-term fix. See [[93 - Milestone 11ar - Subagents]].
 - **A cursor with style** (M11f, added 2026-11-08 by you): a bar cursor that glides, breathes, follows the agent's
   status colour, with optional trail and sparks; set in Preferences. See [[58 - Milestone 11f - Cursor Style]].
 - **A right sidebar and read-only file tabs** (M11g–M11h, added 2026-11-08 by you): Files (tree with git markers),
