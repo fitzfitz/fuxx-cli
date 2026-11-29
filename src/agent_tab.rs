@@ -1558,6 +1558,9 @@ pub struct AgentTab {
     /// Chat selection (chore after M11ar): a drag is selecting, where the pointer last was, an
     /// auto-scroll running (the pointer above or below the chat), the chat's box as drawn.
     chat_selecting: bool,
+    /// A press on a chat link (its address, where): moved past `drag_out::DRAG_SLOP` while held,
+    /// the link is dragged out of fuxx (chore 42); let go, it is a click.
+    link_press: Option<(String, gpui::Point<gpui::Pixels>)>,
     chat_drag_at: Option<gpui::Point<gpui::Pixels>>,
     chat_autoscrolling: bool,
     chat_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
@@ -1795,6 +1798,10 @@ impl AgentTab {
             return;
         }
         let select = self.pane().select.clone();
+        // Chore 42: a plain press on a link may become its drag out of fuxx.
+        self.link_press = (e.click_count == 1 && !e.modifiers.shift)
+            .then(|| select.link_at(e.position).map(|url| (url, e.position)))
+            .flatten();
         let Some(at) = select.pos_at(e.position, true) else {
             if select.sel().is_some() {
                 select.set(None);
@@ -1830,6 +1837,9 @@ impl AgentTab {
     /// The pointer moved anywhere in the window: a selection's head follows it (held inside the
     /// chat's height); above or below the chat, the chat scrolls on its own.
     fn chat_drag(&mut self, e: &gpui::MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.link_drag(e, cx) {
+            return;
+        }
         if !self.chat_selecting {
             return;
         }
@@ -1846,6 +1856,33 @@ impl AgentTab {
         if out && !self.chat_autoscrolling {
             self.chat_autoscroll(window, cx);
         }
+    }
+
+    /// Chore 42: while a link is pressed, the pointer's move: within the slop nothing (no
+    /// selection starts on the link); past it, the link is dragged out of fuxx and the selection
+    /// goes. True when the move was the link's.
+    fn link_drag(&mut self, e: &gpui::MouseMoveEvent, cx: &mut Context<Self>) -> bool {
+        let Some((url, from)) = self.link_press.clone() else {
+            return false;
+        };
+        if e.pressed_button != Some(MouseButton::Left) {
+            self.link_press = None;
+            return false;
+        }
+        if !crate::drag_out::drags(from, e.position) {
+            return true;
+        }
+        self.link_press = None;
+        let Some(item) = crate::drag_out::drag_out_of(&self.start.cwd, &url) else {
+            return false;
+        };
+        if !crate::drag_out::start(&item, &url) {
+            return false;
+        }
+        self.chat_selecting = false;
+        self.pane().select.set(None);
+        cx.notify();
+        true
     }
 
     /// The selection's head to the text nearest `p` (held inside the chat's height).
@@ -2389,6 +2426,7 @@ impl AgentTab {
             modal_opened_at: None,
             modal_focus: cx.focus_handle(),
             chat_selecting: false,
+            link_press: None,
             chat_drag_at: None,
             chat_autoscrolling: false,
             chat_bounds: Rc::default(),
