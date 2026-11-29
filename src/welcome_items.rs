@@ -18,6 +18,10 @@ pub const NO_PRESETS: &str = "No agent presets set.";
 pub const HINT: &str = "Enter start \u{b7} \u{2191}\u{2193} choose \u{b7} Esc skip";
 pub const SKIP: &str = "Skip";
 pub const OPEN_TERMINAL: &str = "Open Terminal";
+/// Chore 41: in the folder field, while an agent would start in the home folder.
+pub const FOLDER_NUDGE: &str = "Agents work here. Choose your project folder.";
+pub const COPY: &str = "Copy";
+pub const COPIED: &str = "Copied";
 
 /// Each shortcut: the action's name (its key is read from the bindings) and its line.
 pub const SHORTCUTS: [(&str, &str); 3] = [
@@ -141,6 +145,21 @@ pub fn start_label(choice: &Choice) -> String {
     }
 }
 
+/// Whether the card nudges you to choose a project (chore 41): an agent is chosen, and the
+/// folder is home.
+pub fn folder_nudge(folder_is_home: bool, choice: &Choice) -> bool {
+    folder_is_home && matches!(choice, Choice::Preset(_))
+}
+
+/// The command that installs preset `preset`'s program, when it wasn't found on your PATH and
+/// fuxx knows one (chore 41).
+pub fn install_hint(found: Found, preset: &Preset) -> Option<&'static str> {
+    let program = preset.command.split_whitespace().next()?;
+    (found == Found::No)
+        .then(|| crate::presets::install_command(program))
+        .flatten()
+}
+
 /// The word beside a preset row, if any.
 pub fn status_word(found: Found) -> Option<&'static str> {
     match found {
@@ -239,6 +258,37 @@ mod tests {
             pick_effect(Origin::Help, true, &Choice::Plain, true),
             open(None)
         );
+    }
+
+    /// Chore 41: with an agent chosen in the home folder, the card says agents work where they
+    /// start; a plain terminal, or a project, says nothing.
+    #[test]
+    fn folder_nudge_only_for_an_agent_at_home() {
+        let agent = Choice::Preset(preset("claude"));
+        assert!(folder_nudge(true, &agent));
+        assert!(!folder_nudge(true, &Choice::Plain));
+        assert!(!folder_nudge(false, &agent));
+    }
+
+    /// Chore 41: a built-in agent not found on the PATH shows how to install it (by its
+    /// program, so `claude --model sonnet` is still Claude); found, or a program fuxx has no
+    /// command for, nothing.
+    #[test]
+    fn install_hint_for_a_missing_builtin() {
+        let claude = preset("claude");
+        assert_eq!(
+            install_hint(Found::No, &claude),
+            Some("curl -fsSL https://claude.ai/install.sh | bash")
+        );
+        let sonnet = Preset {
+            name: "sonnet".into(),
+            command: "claude --model sonnet".into(),
+        };
+        assert!(install_hint(Found::No, &sonnet).is_some(), "by its program");
+        assert_eq!(install_hint(Found::Yes, &claude), None);
+        assert_eq!(install_hint(Found::Checking, &claude), None);
+        assert_eq!(install_hint(Found::Unknown, &claude), None);
+        assert_eq!(install_hint(Found::No, &preset("aider")), None);
     }
 
     #[test]

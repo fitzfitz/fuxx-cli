@@ -52,6 +52,18 @@ pub fn builtins() -> Vec<Preset> {
         .collect()
 }
 
+/// How to install the agent program `program`, for the built-ins only (chore 41: the Welcome
+/// card shows it when one isn't found), as each agent's own docs give it (2026-11-30).
+pub fn install_command(program: &str) -> Option<&'static str> {
+    Some(match program {
+        "claude" => "curl -fsSL https://claude.ai/install.sh | bash",
+        "agy" => "curl -fsSL https://antigravity.google/install.sh | bash",
+        "opencode" => "curl -fsSL https://opencode.ai/install | bash",
+        "codex" => "npm install -g @openai/codex",
+        _ => return None,
+    })
+}
+
 /// Built-ins, then each `agent-preset` entry in order: `name: command` adds or replaces,
 /// `name:` removes, an empty value resets. Returns the presets and warnings for bad lines.
 pub fn from_entries(entries: &[Entry]) -> (Vec<Preset>, Vec<String>) {
@@ -102,6 +114,30 @@ pub fn from_entries(entries: &[Entry]) -> (Vec<Preset>, Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Chore 41: the built-ins' own install commands (from each agent's docs, 2026-11-30); a
+    /// program fuxx doesn't ship a preset for has none.
+    #[test]
+    fn install_commands_for_the_builtins_only() {
+        assert_eq!(
+            install_command("claude"),
+            Some("curl -fsSL https://claude.ai/install.sh | bash")
+        );
+        assert_eq!(
+            install_command("agy"),
+            Some("curl -fsSL https://antigravity.google/install.sh | bash")
+        );
+        assert_eq!(
+            install_command("opencode"),
+            Some("curl -fsSL https://opencode.ai/install | bash")
+        );
+        assert_eq!(
+            install_command("codex"),
+            Some("npm install -g @openai/codex")
+        );
+        assert_eq!(install_command("aider"), None);
+        assert_eq!(install_command(""), None);
+    }
 
     #[test]
     fn provider_for_knows_claude_not_codex() {

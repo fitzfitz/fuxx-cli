@@ -250,6 +250,7 @@ pub(super) const ORDER: &[&str] = &[
     "welcome-start",
     "welcome-folder",
     "welcome-first-run",
+    "welcome-nudges",
     "welcome-reopen",
     "overlays",
     "help",

@@ -34,9 +34,10 @@ use crate::theme::UiColors;
 use crate::ui_tokens::size::TOP_BAND;
 use crate::ui_tokens::text;
 use crate::welcome_items::{
-    CHOOSE, Choice, Effect, HEADING_AGENT, HEADING_FOLDER, HEADING_SHORTCUTS, HINT, NO_PRESETS,
-    Origin, PLAIN_TERMINAL, Row, SHORTCUTS, SKIP, SUBTITLE, TITLE, default_row, pick_effect, rows,
-    start_label, start_launch, status_word, step,
+    CHOOSE, COPIED, COPY, Choice, Effect, FOLDER_NUDGE, HEADING_AGENT, HEADING_FOLDER,
+    HEADING_SHORTCUTS, HINT, NO_PRESETS, Origin, PLAIN_TERMINAL, Row, SHORTCUTS, SKIP, SUBTITLE,
+    TITLE, default_row, folder_nudge, install_hint, pick_effect, rows, start_label, start_launch,
+    status_word, step,
 };
 use crate::workspace::{At, CloseSession, Opened, Overlay, Workspace, folder_panel};
 
@@ -140,6 +141,13 @@ impl Said {
     }
 }
 
+/// What an agent row shows after its name: its status word (if any), or, for a built-in not
+/// found, the command that installs it (chore 41).
+enum Beside {
+    Status(Option<SharedString>),
+    Install(AnyElement),
+}
+
 /// The Welcome card.
 pub struct Welcome {
     origin: Origin,
@@ -168,6 +176,10 @@ pub struct Welcome {
     folder_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     start_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     choose_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// The preset whose install command was just copied (chore 41): its button reads Copied
+    /// for `reader::COPIED`; `copy_gen` leaves a newer press's.
+    copied: Option<usize>,
+    copy_gen: u64,
     #[cfg(feature = "ui-shots")]
     drawn: Vec<String>,
     /// The UI screenshots' stand-in for the folder panel: its answer, once sent.
@@ -216,6 +228,8 @@ impl Welcome {
             folder_bounds: Rc::default(),
             start_bounds: Rc::default(),
             choose_bounds: Rc::default(),
+            copied: None,
+            copy_gen: 0,
             #[cfg(feature = "ui-shots")]
             drawn: Vec::new(),
             #[cfg(feature = "ui-shots")]
@@ -327,6 +341,80 @@ impl Welcome {
     }
 
     /// What Start starts.
+    /// Chore 41: preset `i`'s install command on the clipboard, its button Copied a moment.
+    fn copy_install(&mut self, i: usize, command: &'static str, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(command.to_string()));
+        self.copy_gen += 1;
+        let press = self.copy_gen;
+        self.copied = Some(i);
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(crate::ui_tokens::reader::COPIED)
+                .await;
+            this.update(cx, |this, cx| {
+                if this.copy_gen == press {
+                    this.copied = None;
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Chore 41: in a preset's row when it isn't found, the command that installs it, with Copy;
+    /// it takes the row's free middle (cut at its end when narrow).
+    fn install_line(
+        &self,
+        i: usize,
+        command: &'static str,
+        said: &mut Said,
+        ui: &UiColors,
+        mono: SharedString,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let words = said.say(command);
+        let button = said.say(if self.copied == Some(i) { COPIED } else { COPY });
+        let hover = ui.panel_hover;
+        div()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .ml(px(12.0))
+            .mr(px(8.0))
+            .text_size(px(text::META))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .truncate()
+                    .font_family(mono)
+                    .text_color(hsla(ui.text_dim))
+                    .child(words),
+            )
+            .child(
+                div()
+                    .id(("welcome-install-copy", i))
+                    .flex_none()
+                    .px(px(6.0))
+                    .line_height(px(18.0))
+                    .rounded(px(RADIUS))
+                    .border_1()
+                    .border_color(hsla(ui.panel_border))
+                    .text_color(hsla(ui.text_dim))
+                    .hover(move |s| s.bg(hsla(hover)))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.copy_install(i, command, cx)
+                    }))
+                    .child(button),
+            )
+            .into_any_element()
+    }
+
     fn choice(&self) -> Choice {
         match self.agent {
             Row::Preset(i) => self
@@ -377,7 +465,7 @@ impl Welcome {
         &self,
         row: Row,
         name: SharedString,
-        status: Option<SharedString>,
+        beside: Beside,
         keys: Option<SharedString>,
         ui: &UiColors,
         cx: &mut Context<Self>,
@@ -406,18 +494,22 @@ impl Welcome {
                     .when(chosen, |n| n.font_weight(FontWeight::MEDIUM))
                     .child(name),
             )
-            .when_some(status, |r, status| {
-                r.child(
-                    div()
-                        .min_w(px(0.0))
-                        .ml(px(8.0))
-                        .truncate()
-                        .text_size(px(text::META))
-                        .text_color(hsla(ui.text_faint))
-                        .child(status),
-                )
+            .map(|r| match beside {
+                Beside::Install(install) => r.child(install),
+                Beside::Status(status) => r
+                    .when_some(status, |r, status| {
+                        r.child(
+                            div()
+                                .min_w(px(0.0))
+                                .ml(px(8.0))
+                                .truncate()
+                                .text_size(px(text::META))
+                                .text_color(hsla(ui.text_faint))
+                                .child(status),
+                        )
+                    })
+                    .child(div().flex_1()),
             })
-            .child(div().flex_1())
             .when_some(keys, |r, keys| {
                 r.child(
                     div()
@@ -535,7 +627,9 @@ impl Welcome {
 
 impl Render for Welcome {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let appearance = cx.global::<Appearance>();
+        let ui = appearance.theme.ui();
+        let mono = appearance.font.family.clone();
         let mut said = Said::default();
         // Never taller than the window less the top band and the bottom edge.
         let max_h = (f32::from(window.viewport_size().height) - TOP_BAND - EDGE).max(0.0);
@@ -545,6 +639,9 @@ impl Render for Welcome {
 
         let folder_heading = said.say(HEADING_FOLDER.to_uppercase());
         let folder_text = said.say(home_relative(&self.folder, self.home.as_deref()));
+        let at_home = self.home.as_deref() == Some(self.folder.as_path());
+        let nudge = folder_nudge(at_home, &self.choice()).then(|| said.say(FOLDER_NUDGE));
+        let faint = ui.text_faint;
         let choose = said.say(CHOOSE);
         let folder_chosen = self.chosen == Row::Folder;
         let field_edge = if folder_chosen {
@@ -584,6 +681,19 @@ impl Render for Welcome {
                             .text_ellipsis_start()
                             .child(folder_text),
                     )
+                    // Chore 41: at home with an agent chosen, a hint on the field's right.
+                    .when_some(nudge, |field, nudge| {
+                        field.child(
+                            div()
+                                .flex_shrink(1.0)
+                                .min_w(px(0.0))
+                                .ml(px(8.0))
+                                .truncate()
+                                .text_size(px(text::META))
+                                .text_color(hsla(faint))
+                                .child(nudge),
+                        )
+                    })
                     .child(bounds_into(&self.folder_bounds)),
             )
             .child({
@@ -625,10 +735,19 @@ impl Render for Welcome {
                 .cloned()
                 .flatten()
                 .map(|k| said.say(k));
-            agents.push(self.agent_row(Row::Preset(i), name, status, keys, &ui, cx));
+            // Chore 41: not found, the command that installs it, in the row in place of the
+            // status (the card keeps its height; the list's rows stay one child each).
+            let found = self.found.get(i).copied().unwrap_or(Found::Checking);
+            let beside = match install_hint(found, preset) {
+                Some(command) => {
+                    Beside::Install(self.install_line(i, command, &mut said, &ui, mono.clone(), cx))
+                }
+                None => Beside::Status(status),
+            };
+            agents.push(self.agent_row(Row::Preset(i), name, beside, keys, &ui, cx));
         }
         let plain = said.say(PLAIN_TERMINAL);
-        agents.push(self.agent_row(Row::Plain, plain, None, None, &ui, cx));
+        agents.push(self.agent_row(Row::Plain, plain, Beside::Status(None), None, &ui, cx));
 
         let shortcuts_heading = said.say(HEADING_SHORTCUTS.to_uppercase());
         let mut caps = Vec::new();

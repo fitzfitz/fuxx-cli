@@ -103,6 +103,14 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &["src/welcome.rs", "src/welcome_items.rs", "src/presets.rs"],
     },
     Scene {
+        name: "welcome-nudges",
+        run: welcome_nudges_scene,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::Visual,
+        sources: &["src/welcome.rs", "src/welcome_items.rs", "src/presets.rs"],
+    },
+    Scene {
         name: "welcome-reopen",
         run: welcome_reopen_scene,
         themes: Themes::One,
@@ -1388,5 +1396,86 @@ fn welcome_first_run_scene() {
             });
             println!("ui-shots: {n} ok");
         }
+    }
+}
+
+/// Chore 41: the first run in the home folder with claude found and codex not: in the folder
+/// field, "Agents work here. Choose your project folder."; in codex's row, its install command
+/// and Copy. A project folder chosen, the nudge goes; home again, it's back (the shot).
+///
+/// Panics unless the nudge and codex's command are drawn at home, codex's row stays one child of
+/// the list (claude chosen, ↓↓↓ reaches codex), the nudge is gone at `/w/my-app`, and back at
+/// `/Users/me` it shows again.
+fn welcome_nudges_scene() {
+    use crate::agent_detect::Found;
+    use crate::welcome_items::{FOLDER_NUDGE, Origin, Row};
+    use futures::channel::oneshot;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    let dims = size(px(960.0), px(600.0));
+    for &(slug, name) in shot_themes() {
+        let theme = shot_theme(name);
+        let slot: Slot = Rc::new(RefCell::new(None));
+        let over = Rc::new(Cell::new(0));
+        let build = welcome_build(
+            theme,
+            crate::presets::builtins(),
+            false,
+            slot.clone(),
+            over.clone(),
+        );
+        let n = format!("welcome-nudges-{slug}");
+        let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+            let ws = slotted(&slot);
+            open_welcome_on(cx, window, &ws, Origin::FirstRun { over: over.get() });
+            welcome_found(
+                cx,
+                window,
+                &ws,
+                vec![Found::Yes, Found::Yes, Found::Yes, Found::No],
+            );
+            let codex = crate::presets::install_command("codex").expect("codex's command");
+            let (chosen, texts) = welcome_state(cx, &ws);
+            assert_eq!(chosen, Row::Preset(0), "{n}: claude chosen");
+            assert!(
+                texts.iter().any(|t| t == FOLDER_NUDGE),
+                "{n}: the nudge at home"
+            );
+            assert!(
+                texts.iter().any(|t| t == codex),
+                "{n}: codex's command: {texts:?}"
+            );
+            assert!(texts.iter().any(|t| t == "Copy"), "{n}: its Copy");
+            let claude = crate::presets::install_command("claude").expect("claude's");
+            assert!(!texts.iter().any(|t| t == claude), "{n}: found, no command");
+            press_keys(cx, window, "down down down");
+            assert_eq!(
+                welcome_state(cx, &ws).0,
+                Row::Preset(3),
+                "{n}: rows line up"
+            );
+            let card = welcome_of(cx, &ws).expect("open");
+            for (answer, nudged) in [("/w/my-app", false), ("/Users/me", true)] {
+                let (tx, rx) = oneshot::channel();
+                cx.update(|cx| card.update(cx, |c, _| c.answer_panel_with(rx)));
+                while welcome_state(cx, &ws).0 != Row::Folder {
+                    press_keys(cx, window, "up");
+                }
+                press_keys(cx, window, "enter");
+                tx.send(Some(PathBuf::from(answer)))
+                    .expect("answer the panel");
+                settle(cx, window);
+                let texts = welcome_state(cx, &ws).1;
+                assert_eq!(
+                    texts.iter().any(|t| t == FOLDER_NUDGE),
+                    nudged,
+                    "{n}: at {answer}"
+                );
+            }
+            slot.borrow_mut().take();
+        };
+        let shot = render_with(&theme, dims, build, act);
+        save_shot("welcome-nudges", slug, &shot);
     }
 }
