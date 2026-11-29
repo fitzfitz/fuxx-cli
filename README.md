@@ -37,6 +37,19 @@ Current version: **0.13.1**. macOS 11 or newer, Apple Silicon and Intel.
 
 ## Install it (on your Mac, or any other Mac)
 
+One line in Terminal:
+
+```sh
+curl -fsSL https://fuxx.fitzfitz.site/install | sh
+```
+
+It downloads the latest release, checks it the way fuxx's own updater does (the release's checksum, that it's
+really fuxx at that version, an intact signature), puts `fuxx.app` in **Applications**, and opens it. No "can't be
+opened" warning, no **Open Anyway**. Run it again any time to update. Want to read it first?
+[`scripts/install.sh`](scripts/install.sh).
+
+**Or by hand:**
+
 1. **Download** `fuxx-<version>.zip` from the [latest release](https://github.com/fitzfitz/fuxx-cli/releases/latest).
 2. **Unzip** it (double-click) and drag **`fuxx.app`** into **Applications**.
 3. **Open it once the macOS way.** fuxx isn't signed with an Apple Developer ID yet, so the first launch gets
