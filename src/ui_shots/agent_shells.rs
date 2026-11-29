@@ -336,7 +336,7 @@ pub(super) fn agent_shells_popover() {
         click(cx, window, part(cx, tab, n, "shell-row"));
         let _ = frame_fresh(cx, window);
         assert_eq!(
-            told.borrow().as_slice(),
+            told.files.borrow().as_slice(),
             [PathBuf::from("/tmp/fx/tasks/bsh0.output")],
             "{n}: the first row opens its output"
         );

@@ -9667,7 +9667,7 @@ impl Workspace {
                     // M11ai: a Markdown file's heading: its Preview on (saved, as by hand),
                     // at that heading.
                     if let Some(part) = part {
-                        this.open_at_heading(path, part.clone(), cx);
+                        this.open_in_preview(path, Some(part.clone()), cx);
                     }
                 }
             },
@@ -9678,8 +9678,14 @@ impl Workspace {
     }
 
     /// The tab just opened on Markdown file `path` (the focused one) shows its Preview, saved
-    /// as a hand choice is, at heading `part` (M11ai).
-    fn open_at_heading(&mut self, path: &Path, part: String, cx: &mut Context<Self>) {
+    /// as a hand choice is, at heading `part` (M11ai); with no heading, where it is (chore 38:
+    /// an answered plan's Show plan).
+    pub(crate) fn open_in_preview(
+        &mut self,
+        path: &Path,
+        part: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(tab) = self.model.focused_tab() else {
             return;
         };
@@ -9692,7 +9698,9 @@ impl Workspace {
         if self.model.set_md_preview(tab, true) {
             self.save();
         }
-        view.update(cx, |view, cx| view.show_anchor(part, cx));
+        view.update(cx, |view, cx| {
+            view.show_anchor(part.unwrap_or_default(), cx)
+        });
     }
 
     /// Tell each file tab whether it's on screen (the shown tab of a pane of the focused

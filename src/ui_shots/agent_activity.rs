@@ -143,8 +143,14 @@ const ACTIVITY: &str = include_str!("../providers/fixtures/claude-activity.jsonl
 const CWD: &str = "/tmp/fx/code/my-app";
 pub(super) const DIMS: (f32, f32) = (1100.0, 720.0);
 
-/// The diff tabs (and file tabs: chore 16's shells) a scene's popover asked for.
-pub(super) type Told = Rc<RefCell<Vec<PathBuf>>>;
+/// What a scene's tab asked the workspace to open: diff and file tabs (chore 16's shells), and
+/// plans to open in Preview (chore 38).
+#[derive(Default)]
+pub(super) struct Opened {
+    pub files: RefCell<Vec<PathBuf>>,
+    pub plans: RefCell<Vec<PathBuf>>,
+}
+pub(super) type Told = Rc<Opened>;
 
 fn start() -> Start {
     Start {
@@ -177,10 +183,12 @@ pub(super) fn shoot(
                 cx.set_global(shot_appearance(theme, cx));
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
-                cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
-                    if let AgentTabEvent::OpenDiff(path) | AgentTabEvent::OpenFile(path) = e {
-                        heard.borrow_mut().push(path.clone());
+                cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| match e {
+                    AgentTabEvent::OpenDiff(path) | AgentTabEvent::OpenFile(path) => {
+                        heard.files.borrow_mut().push(path.clone())
                     }
+                    AgentTabEvent::OpenPlan(path) => heard.plans.borrow_mut().push(path.clone()),
+                    _ => {}
                 })
                 .detach();
                 tab.read(cx).focus_handle(cx).focus(window, cx);
@@ -1052,7 +1060,7 @@ pub(super) fn agent_ledger_popover() {
             .unwrap_or_else(|| panic!("{n}: src/api.rs listed"));
         click(cx, window, row);
         assert_eq!(
-            told.borrow().as_slice(),
+            told.files.borrow().as_slice(),
             [PathBuf::from(CWD).join("src/api.rs")],
             "{n}: its diff tab asked for"
         );
@@ -1223,7 +1231,13 @@ fn to_plan_as(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, long: bool,
             .events(),
     );
     let md = rich_plan(long);
-    let file = format!("{CWD}/.claude/plans/retry-current-endpoint.md");
+    // Chore 38: the plan's file is on disk (Show plan opens only a real one), in the scene's
+    // own scratch; the card shows only its name.
+    let plans = crate::test_temp::dir("plans");
+    std::fs::create_dir_all(&plans).expect("the plans folder");
+    let file = plans.join("retry-current-endpoint.md");
+    std::fs::write(&file, &md).expect("the plan's file");
+    let file = file.to_string_lossy().into_owned();
     if wire {
         give(cx, tab, events);
         let line = json!({"type": "control_request", "request_id": "plan-1",
@@ -1325,7 +1339,7 @@ pub(super) fn agent_plan_reading() {
 /// Approved with edits accepted: the card folds to one line, the mode follows Claude to Accept
 /// edits, and the first edits run.
 pub(super) fn agent_plan_approved() {
-    shoot("agent-plan-approved", DIMS, |n, cx, window, tab, _| {
+    shoot("agent-plan-approved", DIMS, |n, cx, window, tab, told| {
         to_plan(cx, tab, false);
         feed(cx, tab, |t, cx| {
             t.answer(crate::agent_conversation::Answer::AlwaysAllowed, cx)
@@ -1347,8 +1361,8 @@ pub(super) fn agent_plan_approved() {
                 "{n}: approved"
             );
         });
-        // Chore 23: one line, "Show plan ›" on it; opened, the plan reads only — no answers, no
-        // Show less under it (only at its top).
+        // Chore 23: one line, "Show plan ›" on it. Chore 38: a click opens the plan's file (a
+        // file tab, in Preview); the card stays its one line, nothing unfolds.
         let line = part(cx, tab, n, "plan-answered");
         assert!(line.size.height <= px(40.), "{n}: one line ({line:?})");
         chevron_ends(n, cx, tab, "plan-show");
@@ -1360,11 +1374,17 @@ pub(super) fn agent_plan_approved() {
         let _ = frame_fresh(cx, window);
         let drawn =
             |cx: &VisualTestAppContext, name: &str| cx.read(|cx| tab.read(cx).shot_part_now(name));
-        assert!(drawn(cx, "plan-body"), "{n}: opened");
-        assert!(drawn(cx, "plan-less-top"), "{n}: Show less at its top");
+        let plan = crate::test_temp::dir("plans").join("retry-current-endpoint.md");
+        assert_eq!(
+            told.plans.borrow().as_slice(),
+            [plan],
+            "{n}: the plan's file, to open in Preview"
+        );
+        assert!(told.files.borrow().is_empty(), "{n}: not as a plain file");
+        assert!(drawn(cx, "plan-answered"), "{n}: still its line");
         assert!(
-            !drawn(cx, "plan-buttons") && !drawn(cx, "plan-more"),
-            "{n}: read only, nothing under it"
+            !drawn(cx, "plan-body") && !drawn(cx, "plan-less-top"),
+            "{n}: nothing unfolds"
         );
     });
 }

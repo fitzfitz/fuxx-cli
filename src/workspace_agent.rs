@@ -1118,6 +1118,15 @@ impl Workspace {
                 window,
                 cx,
             ),
+            AgentTabEvent::OpenPlan(path) => {
+                self.open_file_tab(
+                    path.clone(),
+                    crate::layout_model::FileMode::Plain,
+                    window,
+                    cx,
+                );
+                self.open_in_preview(path, None, cx);
+            }
             AgentTabEvent::ShellEnded { words, failed } => {
                 self.shell_ended(tab, words, *failed, cx)
             }

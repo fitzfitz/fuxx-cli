@@ -296,6 +296,8 @@ pub enum AgentTabEvent {
     OpenLink(String),
     /// A file to open in a file tab: a link to it in the chat, a path pill or its sent chip.
     OpenFile(PathBuf),
+    /// An answered plan's Show plan (chore 38): its file, opened in a file tab in Preview.
+    OpenPlan(PathBuf),
     /// A changed file in the turn ledger's popover (the agent activity chore): its diff tab.
     OpenDiff(PathBuf),
     /// A background shell ended (chore 16): `words` as "Build · done in 6:40" / "Build ·
@@ -1646,9 +1648,6 @@ pub struct AgentTab {
     /// The plan cards opened whole (Show the whole plan), by their request's id (the
     /// 2026-11-25 chores).
     plan_open: std::collections::HashSet<String>,
-    /// Answered plans opened again for reading (chore 23: once answered a plan folds to one
-    /// line, open or not).
-    plan_reopened: std::collections::HashSet<String>,
     /// Answered permissions whose long command is opened whole (chore 23).
     command_open: std::collections::HashSet<String>,
     /// The open permission cards whose raw input is shown ("Show input", chore 25).
@@ -2436,7 +2435,6 @@ impl AgentTab {
             branch_read_at: None,
             branch_read_queued: false,
             plan_open: Default::default(),
-            plan_reopened: Default::default(),
             command_open: Default::default(),
             input_open: Default::default(),
             plan_note: false,

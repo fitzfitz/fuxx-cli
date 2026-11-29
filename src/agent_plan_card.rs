@@ -80,8 +80,8 @@ const PAD: f32 = 12.0;
 impl AgentTab {
     /// Plan `ix`'s card (`id`: its request's), drawn from row `k` (chore 23: the chat's text
     /// size, 12 pt in, one header line): waiting, its answers in one row (or, while you write a
-    /// note, what Enter does); answered or expired, one line — folded even if it was open —
-    /// that opens it again to read only.
+    /// note, what Enter does); answered or expired, one line whose Show plan opens the plan's
+    /// file in Preview (chore 38).
     pub(super) fn plan_card(
         &self,
         k: usize,
@@ -102,10 +102,11 @@ impl AgentTab {
             })
         };
         let meta = crate::ui_tokens::text::META;
-        // Answered, and not opened again: one line.
-        let reopened = self.plan_reopened.contains(id);
-        if let (Some(answer), false) = (answer, reopened) {
+        // Answered (or expired): one line, and only that (chore 38: no unfolding); Show plan
+        // opens the plan's file in a tab, in Preview, when it is one on disk.
+        if let Some(answer) = answer {
             let approved = answer.allows();
+            let target = plan_show_target(plan.file.as_deref());
             let el = div()
                 .id(SharedString::from(format!("plan-answered-{ix}")))
                 .w_full()
@@ -119,9 +120,17 @@ impl AgentTab {
                 .items_center()
                 .gap(px(8.))
                 .text_size(px(meta))
-                .cursor_pointer()
-                .hover(|d| d.bg(hsla(c.panel_hover)))
-                .on_click(toggle)
+                .when_some(target.clone(), |d, path| {
+                    let view = look.view.clone();
+                    d.cursor_pointer()
+                        .hover(|d| d.bg(hsla(c.panel_hover)))
+                        .on_click(move |_, _, cx| {
+                            view.update(cx, |_, cx| {
+                                cx.emit(super::AgentTabEvent::OpenPlan(path.clone()))
+                            })
+                            .ok();
+                        })
+                })
                 .child(icon(Icon::Menu, px(13.), hsla(c.accent)))
                 .child(
                     // A long note is cut, never past the card (the review's Minor 6).
@@ -134,23 +143,24 @@ impl AgentTab {
                         .child(SharedString::from(super::plan_answer_line(answer))),
                 )
                 .child(div().flex_1())
-                .child(self.marked(
-                    "plan-show",
-                    self.fold_link(
-                        SharedString::from(format!("plan-show-{ix}")),
-                        "Show plan",
-                        Icon::ChevronRight,
-                        hsla(c.dim),
-                        meta,
-                    ),
-                ));
+                .when(target.is_some(), |d| {
+                    d.child(self.marked(
+                        "plan-show",
+                        self.fold_link(
+                            SharedString::from(format!("plan-show-{ix}")),
+                            "Show plan",
+                            Icon::ChevronRight,
+                            hsla(c.dim),
+                            meta,
+                        ),
+                    ))
+                });
             return self.marked("plan-answered", el).into_any_element();
         }
-        let waiting = answer.is_none();
-        // Opened again after its answer, it reads only: whole, no answers under it.
-        let open = !waiting || self.plan_open.contains(id);
+        // Past here the plan waits: its card is whole, or folded when long.
+        let open = self.plan_open.contains(id);
         // Only the oldest waiting ask answers (the review's Important 3): a later plan waits.
-        let live = waiting && plan_live(self.waiting_plan(), ix);
+        let live = plan_live(self.waiting_plan(), ix);
         let long = plan_is_long(&plan.markdown);
         let folded = long && !open;
         let outline = plan_outline(&blocks);
@@ -221,9 +231,7 @@ impl AgentTab {
                 .when(steps_el.is_some(), |d| d.child(dot()))
                 .children(steps_el)
                 .child(div().flex_1())
-                // Opened again after its answer, Show less (back to its line) whatever its
-                // length.
-                .when((long && open) || reopened, |d| {
+                .when(long && open, |d| {
                     d.child(
                         self.marked(
                             "plan-less-top",
@@ -276,7 +284,7 @@ impl AgentTab {
                 .relative()
                 .px(px(PAD))
                 .pt(px(4.))
-                .pb(px(if waiting { 0. } else { PAD }))
+                .pb(px(0.))
                 .text_color(hsla(c.text))
                 .child(column)
                 .when(folded, |d| {
@@ -295,7 +303,7 @@ impl AgentTab {
                     )
                 }),
         );
-        let more = (waiting && long).then(|| {
+        let more = long.then(|| {
             div().px(px(PAD)).pt(px(4.)).child(
                 self.marked(
                     "plan-more",
@@ -310,7 +318,7 @@ impl AgentTab {
         });
         // The footer, while it waits: the answers (aside while you write a note).
         let noting = live && self.plan_noting(cx_free_text(self));
-        let footer = waiting.then(|| {
+        let footer = {
             let footer = div()
                 .mt(px(8.))
                 .px(px(PAD))
@@ -335,13 +343,13 @@ impl AgentTab {
             } else {
                 footer
             }
-        });
+        };
         let card = div()
             .id(SharedString::from(format!("plan-card-{ix}")))
             .w_full()
             .rounded(px(chat::R_CARD))
-            .border(px(if waiting { 1.5 } else { 1. }))
-            .border_color(hsla(if waiting { c.accent } else { c.panel_border }))
+            .border(px(1.5))
+            .border_color(hsla(c.accent))
             .bg(hsla(c.panel))
             .overflow_hidden()
             .flex()
@@ -350,7 +358,7 @@ impl AgentTab {
             .children(chips)
             .child(body)
             .children(more)
-            .children(footer);
+            .child(footer);
         self.marked("plan-card", card).into_any_element()
     }
 
@@ -501,23 +509,10 @@ impl AgentTab {
     /// its top where it was (you read on down; its buttons go below the view and the pinned
     /// bar takes them); folding brings its top back into view.
     fn toggle_plan_card(&mut self, id: &str, ix: usize, cx: &mut Context<Self>) {
-        // A waiting plan opens whole or folds; an answered one opens again to read, or goes
-        // back to its line (chore 23).
-        let answered = matches!(
-            &self.conversation.items()[ix],
-            crate::agent_conversation::Item::Permission {
-                answer: Some(_),
-                ..
-            }
-        );
-        let set = if answered {
-            &mut self.plan_reopened
-        } else {
-            &mut self.plan_open
-        };
-        let folding = set.remove(id);
+        // A waiting plan opens whole or folds (an answered one is only its line, chore 38).
+        let folding = self.plan_open.remove(id);
         if !folding {
-            set.insert(id.to_string());
+            self.plan_open.insert(id.to_string());
         }
         for pane in self.panes.values() {
             if let Ok(k) = pane.cache.order().binary_search(&ix) {
@@ -701,6 +696,12 @@ impl AgentTab {
 /// Where the waiting plan's footer was painted, and in which frame (the pinned bar's cue).
 pub type FooterSeen = std::rc::Rc<std::cell::Cell<Option<(gpui::Bounds<gpui::Pixels>, u64)>>>;
 
+/// Where Show plan goes (chore 38): the plan's file, when it is one on disk.
+pub fn plan_show_target(file: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    file.filter(|f| f.is_file())
+        .map(std::path::Path::to_path_buf)
+}
+
 /// Whether you are writing a note for a plan: one waits (`waiting`), and Keep planning... was
 /// pressed (`note`) or the box has text (the review's Important 1 and 2: a note left from a plan
 /// that went counts for nothing).
@@ -745,6 +746,20 @@ fn cx_free_text(tab: &AgentTab) -> bool {
 mod tests {
     use super::*;
     use crate::agent_markdown::parse;
+
+    /// Chore 38: Show plan opens the plan's file only when it is one on disk; no file, or one
+    /// gone since, gives no link.
+    #[test]
+    fn show_plan_needs_the_file_on_disk() {
+        let dir = crate::test_temp::dir("plan-show-target");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("retry-current-endpoint.md");
+        std::fs::write(&file, "# Plan\n").unwrap();
+        assert_eq!(plan_show_target(Some(&file)), Some(file.clone()));
+        assert_eq!(plan_show_target(Some(&dir.join("gone.md"))), None);
+        assert_eq!(plan_show_target(Some(&dir)), None, "a folder isn't a plan");
+        assert_eq!(plan_show_target(None), None);
+    }
 
     /// The review's Important 1 and 2: a note is being written only while a plan waits (a
     /// Keep planning… left over from an expired plan counts for nothing), and typing counts.
