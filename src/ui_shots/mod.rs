@@ -78,6 +78,7 @@ mod notes;
 mod overlays;
 mod palette;
 mod panes;
+mod payoff;
 mod registry;
 mod right_sidebar;
 mod sidebar;

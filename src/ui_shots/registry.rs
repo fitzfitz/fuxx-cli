@@ -17,7 +17,8 @@ use super::{
     Scene, agent, agent_activity, agent_ask, agent_box, agent_lanes, agent_long, agent_notice,
     agent_permission, agent_rewind, agent_shells, agent_subagents, ask, branch, changes, chrome,
     chrome_parts, command, file_tab, file_tab_md, file_tab_md_reader, menus, naming, notes,
-    overlays, palette, panes, right_sidebar, sidebar, status_bar, terminal, welcome, window,
+    overlays, palette, panes, payoff, right_sidebar, sidebar, status_bar, terminal, welcome,
+    window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -65,6 +66,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (ask::FILE, ask::SCENES),
     (notes::FILE, notes::SCENES),
     (menus::FILE, menus::SCENES),
+    (payoff::FILE, payoff::SCENES),
 ];
 
 /// The scenes with their own area file added to `sources`, as `--changed` reads them, so an edit
@@ -424,6 +426,10 @@ pub(super) const ORDER: &[&str] = &[
     "agent-edit-reason-live-only",
     "agent-workspace-split",
     "agent-sidebar-waiting",
+    "payoff-1-working",
+    "payoff-2-waiting",
+    "payoff-3-jump",
+    "payoff-4-back",
     "agent-tab-composer-wrap",
     "agent-tab-attachment",
     "agent-box-change-waits",
