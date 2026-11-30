@@ -23,14 +23,118 @@ const SOURCES: &[&str] = &[
     "src/agent_long_chat.rs",
 ];
 
-pub(super) const SCENES: &[Scene] = &[Scene {
-    name: "agent-long-chat",
-    run: agent_long_chat,
-    themes: Themes::One,
-    serial: false,
-    kind: Kind::State,
-    sources: SOURCES,
-}];
+pub(super) const SCENES: &[Scene] = &[
+    Scene {
+        name: "agent-long-chat",
+        run: agent_long_chat,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
+        sources: SOURCES,
+    },
+    Scene {
+        name: "agent-scroll-streaming",
+        run: agent_scroll_streaming,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
+        sources: SOURCES,
+    },
+];
+
+/// Chore 47 (your words: "when the agent [is] generating text … I scroll fast, it scrolls
+/// infinitely and jumpy, it cannot touch the bottom unless I stop"): a reply streams while a
+/// trackpad flick runs: up first (the chat stops following), then a decaying flick down to the
+/// end, a piece of the reply each frame. Once the flick reaches the end, the chat must sit at
+/// the end and follow, every frame after.
+pub(super) fn agent_scroll_streaming() {
+    scene_sized(
+        "agent-scroll-streaming",
+        (1100.0, 900.0),
+        |n, cx, window, tab| {
+            use gpui::{Modifiers, ScrollDelta, ScrollWheelEvent, TouchPhase, point};
+            feed(cx, tab, |t, cx| t.shot_history(history(120), cx));
+            feed(cx, tab, |t, cx| t.send("Keep going".into(), cx));
+            let _ = frame_fresh(cx, window);
+            let list = cx.read(|cx| tab.read(cx).shot_list());
+            let at = point(px(600.), px(400.));
+            let wheel = |cx: &mut VisualTestAppContext, dy: f32| {
+                cx.simulate_event(
+                    window,
+                    ScrollWheelEvent {
+                        position: at,
+                        delta: ScrollDelta::Pixels(point(px(0.), px(dy))),
+                        modifiers: Modifiers::none(),
+                        touch_phase: TouchPhase::Moved,
+                    },
+                );
+            };
+            // At the end: the last row's bottom at the visible area's bottom (within a point).
+            let at_end = |list: &gpui::ListState| {
+                let n = list.item_count();
+                let view = list.viewport_bounds();
+                n > 0
+                    && list
+                        .bounds_for_item(n - 1)
+                        .is_some_and(|b| (b.bottom() - view.bottom()).abs() <= px(1.))
+            };
+            let mut piece = 0;
+            let mut stream = |cx: &mut VisualTestAppContext| {
+                piece += 1;
+                feed(cx, tab, |t, cx| {
+                    t.shot_feed(
+                        vec![delta(
+                            "live",
+                            &format!("piece {piece} of the reply, a line or so of words. "),
+                        )],
+                        cx,
+                    )
+                });
+            };
+            // Up: the chat stops following.
+            for _ in 0..6 {
+                wheel(cx, 120.);
+                stream(cx);
+                let _ = frame_fresh(cx, window);
+            }
+            assert!(!list.is_following_tail(), "{n}: scrolled up, not following");
+            // A flick down, decaying, a piece streaming each frame.
+            let mut log = Vec::new();
+            let mut reached = None;
+            for (k, dy) in [
+                140., 130., 120., 110., 100., 90., 80., 70., 60., 50., 40., 30., 24., 18., 12., 8.,
+                5., 3., 2., 1.,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                wheel(cx, -dy);
+                stream(cx);
+                let _ = frame_fresh(cx, window);
+                let end = at_end(&list);
+                let following = list.is_following_tail();
+                log.push((k, end, following));
+                if end && reached.is_none() {
+                    reached = Some(k);
+                }
+            }
+            // Then the flick is over: a few more pieces.
+            for _ in 0..5 {
+                stream(cx);
+                let _ = frame_fresh(cx, window);
+                log.push((99, at_end(&list), list.is_following_tail()));
+            }
+            let k =
+                reached.unwrap_or_else(|| panic!("{n}: the flick never reached the end: {log:?}"));
+            assert!(
+                log.iter()
+                    .filter(|(f, ..)| *f >= k)
+                    .all(|(_, end, following)| *end && *following),
+                "{n}: once at the end it stays there, following: {log:?}"
+            );
+        },
+    );
+}
 
 const ROWS: usize = 3_000;
 

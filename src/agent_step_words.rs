@@ -51,6 +51,18 @@ pub fn counts(actions: usize, files: usize) -> String {
     )
 }
 
+/// A folded run of tool rows (chore 49): "2 actions · 1 subagent" (a part with none is left out).
+pub fn run_counts(actions: usize, subagents: usize) -> String {
+    let mut parts = Vec::new();
+    if actions > 0 {
+        parts.push(plural(actions, "action", "actions"));
+    }
+    if subagents > 0 {
+        parts.push(plural(subagents, "subagent", "subagents"));
+    }
+    parts.join(" \u{b7} ")
+}
+
 /// The Commands track's summary: "2 commands · 1 failed".
 pub fn commands_summary(n: usize, failed: usize) -> String {
     let mut out = plural(n, "command", "commands");
@@ -519,6 +531,14 @@ pub fn column_tip(a: &Activity, took: Option<Duration>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Chore 49: a folded run of tool rows says what it holds: its calls, then its subagents.
+    #[test]
+    fn run_counts_name_the_calls_and_the_subagents() {
+        assert_eq!(run_counts(2, 1), "2 actions · 1 subagent");
+        assert_eq!(run_counts(1, 0), "1 action");
+        assert_eq!(run_counts(0, 2), "2 subagents");
+    }
     use crate::agent_activity::{Activity, CheckWhat, How, Outcome, ToolKind};
     use crate::agent_steps::tests::{CWD, check, failed, passed, read, tool, touching};
     use crate::providers::ToolDetail;

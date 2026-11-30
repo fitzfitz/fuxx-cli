@@ -3564,6 +3564,13 @@ impl AgentTab {
             pane.rows.drain(total..);
         }
         dirty_rows.retain(|&k| k < total);
+        if crate::scroll_trace::on() {
+            crate::scroll_trace::write(&crate::scroll_trace::sync_line(
+                crate::scroll_trace::now_ms(),
+                dirty_rows.len() + total.saturating_sub(old),
+                total,
+            ));
+        }
         for &k in &dirty_rows {
             pane.list.splice(k..k + 1, 1);
             let role = role(k);
@@ -6687,6 +6694,7 @@ impl Render for AgentTab {
         } else {
             let look = look.clone();
             let chat_view = cx.entity().downgrade();
+            let trace_list = self.pane().list.clone();
             let chat_bounds = self.chat_bounds.clone();
             div()
                 .flex_1()
@@ -6719,6 +6727,39 @@ impl Render for AgentTab {
                                     }
                                 },
                             );
+                            // Chore 50: the scroll trace (FUXX_SCROLL_TRACE): each scroll
+                            // event over the chat, and the list where this frame left it.
+                            if crate::scroll_trace::on() {
+                                window.on_mouse_event(
+                                    move |e: &gpui::ScrollWheelEvent, phase, _, _| {
+                                        if phase == gpui::DispatchPhase::Capture {
+                                            let dy = f32::from(e.delta.pixel_delta(px(20.)).y);
+                                            crate::scroll_trace::write(
+                                                &crate::scroll_trace::wheel_line(
+                                                    crate::scroll_trace::now_ms(),
+                                                    dy,
+                                                    &format!("{:?}", e.touch_phase),
+                                                ),
+                                            );
+                                        }
+                                    },
+                                );
+                                let list = trace_list.clone();
+                                let top = list.logical_scroll_top();
+                                let rows = list.item_count();
+                                let view = list.viewport_bounds();
+                                let gap = rows
+                                    .checked_sub(1)
+                                    .and_then(|k| list.bounds_for_item(k))
+                                    .map_or(f32::NAN, |b| f32::from(b.bottom() - view.bottom()));
+                                crate::scroll_trace::write(&crate::scroll_trace::frame_line(
+                                    crate::scroll_trace::now_ms(),
+                                    (top.item_ix, f32::from(top.offset_in_item)),
+                                    list.is_following_tail(),
+                                    rows,
+                                    gap,
+                                ));
+                            }
                             let v = chat_view.clone();
                             window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, _, cx| {
                                 if phase == gpui::DispatchPhase::Bubble {

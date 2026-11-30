@@ -411,6 +411,12 @@ pub(super) fn agent_lanes_states() {
                     t.shot_lane_took(id, Duration::from_secs(secs))
                 });
             }
+            // Chore 49: the earlier turn's ended lane sits in a done run, folded: open it.
+            let _ = super::frame_fresh(cx, window);
+            let folded = cx
+                .read(|cx| tab.read(cx).shot_part("run-folded"))
+                .unwrap_or_else(|| panic!("{n}: the ended lane's run is folded"));
+            cx.simulate_click(window, folded.center(), gpui::Modifiers::none());
             let shot = super::frame_fresh(cx, window);
             let statuses: Vec<LaneStatus> = lanes_of(cx, tab).into_iter().map(|l| l.2).collect();
             assert_eq!(

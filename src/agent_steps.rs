@@ -247,7 +247,31 @@ impl Tracks {
 /// Chore 45: whether step `tracks` is done, so its card may fold: none of its calls runs, and
 /// the chat `moved_on` past its last call or the turn is over (not `busy`).
 pub fn step_done(tracks: &Tracks, moved_on: bool, busy: bool) -> bool {
-    !tracks.columns.iter().any(|c| c.running) && (moved_on || !busy)
+    fold_ready(tracks.columns.iter().any(|c| c.running), moved_on, busy)
+}
+
+/// Whether a done step or run may fold (chores 45, 49): nothing in it `running`, and the shown
+/// view `moved_on` past it or the turn is over (not `busy`).
+pub fn fold_ready(running: bool, moved_on: bool, busy: bool) -> bool {
+    !running && (moved_on || !busy)
+}
+
+/// The run of tool rows round row `k` among `len` rows (chore 49): the rows next to it that
+/// `is_row` (readable tool rows); None when `k` isn't one.
+pub fn row_run(
+    is_row: &dyn Fn(usize) -> bool,
+    len: usize,
+    k: usize,
+) -> Option<std::ops::Range<usize>> {
+    if k >= len || !is_row(k) {
+        return None;
+    }
+    let start = (0..k).rev().take_while(|&j| is_row(j)).last().unwrap_or(k);
+    let end = (k + 1..len)
+        .take_while(|&j| is_row(j))
+        .last()
+        .map_or(k + 1, |j| j + 1);
+    Some(start..end)
 }
 
 /// Whether the shown view moved on past item `last_call`: one of its own rows (`rows`, the
@@ -741,6 +765,31 @@ pub(crate) mod tests {
         assert!(moved_on(&rows, 5), "A's own item 9 follows");
         assert!(!moved_on(&rows, 9), "nothing of A's after its last call");
         assert!(!moved_on(&rows, 7), "not a row of this view");
+    }
+
+    /// Chore 49: the run of tool rows round row `k`: its readable rows next to each other (a
+    /// busy step's tracks, a message, anything else ends it).
+    #[test]
+    fn a_run_is_the_rows_next_to_each_other() {
+        // Rows: 0 a message, 1–3 tool rows, 4 a message, 5 a tool row.
+        let is_row = |k: usize| matches!(k, 1..=3 | 5);
+        assert_eq!(row_run(&is_row, 7, 2), Some(1..4));
+        assert_eq!(row_run(&is_row, 7, 1), Some(1..4));
+        assert_eq!(row_run(&is_row, 7, 5), Some(5..6));
+        assert_eq!(row_run(&is_row, 7, 0), None, "not a tool row");
+    }
+
+    /// Chore 49: a run, as a step, folds once nothing in it runs and the chat moved on past it
+    /// or the turn is over.
+    #[test]
+    fn fold_ready_needs_nothing_running_and_the_chat_moved_on() {
+        assert!(fold_ready(false, true, true));
+        assert!(fold_ready(false, false, false));
+        assert!(
+            !fold_ready(false, false, true),
+            "the latest run of a turn still going"
+        );
+        assert!(!fold_ready(true, true, false), "something still runs");
     }
 
     #[test]

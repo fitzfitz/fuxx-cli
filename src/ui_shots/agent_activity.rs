@@ -72,6 +72,7 @@ const fn scene(name: &'static str, run: fn(), sources: &'static [&'static str]) 
 
 pub(super) const SCENES: &[Scene] = &[
     scene("agent-tool-row-long", agent_tool_row_long, SOURCES),
+    scene("agent-run-fold", agent_run_fold, SOURCES),
     scene("agent-tracks-busy", agent_tracks_busy, SOURCES),
     Scene {
         // Two frames' pixels compared: nothing but the running arc moves (still under reduce
@@ -366,6 +367,68 @@ fn failed_run(output: &str) -> String {
     format!("Exit code 101\n{output}")
 }
 
+/// Chore 49: a done run of tool rows (two calls, then the agent's words, the turn over) is one
+/// folded line and none of its rows is built; a click opens it (its header, then its rows), a
+/// click on the header folds it again.
+pub(super) fn agent_run_fold() {
+    shoot("agent-run-fold", DIMS, |n, cx, window, tab, _| {
+        feed(cx, tab, |t, cx| t.send("Check the build".into(), cx));
+        let bash = |id: &str, cmd: &str| Event::ToolStarted {
+            id: id.into(),
+            name: "Bash".into(),
+            summary: cmd.into(),
+            parent: None,
+            detail: Some(crate::providers::ToolDetail::Command(cmd.into())),
+            writes: Vec::new(),
+            texts: Vec::new(),
+        };
+        let done = |id: &str| Event::ToolFinished {
+            id: id.into(),
+            ok: true,
+            summary: "ok".into(),
+            output: Some("ok".into()),
+        };
+        give(
+            cx,
+            tab,
+            vec![
+                bash("r1", "git status --short"),
+                done("r1"),
+                bash("r2", "cargo build"),
+                done("r2"),
+                Event::MessageDone {
+                    message: "msg_after".into(),
+                    text: "The build is clean.".into(),
+                    parent: None,
+                },
+                Event::TurnDone {
+                    ok: true,
+                    message: None,
+                },
+            ],
+        );
+        let names = ["run-folded", "run-head", "tool-row"];
+        let drawn = |cx: &mut VisualTestAppContext, name: &str| {
+            cx.read(|cx| tab.read(cx).shot_forget(&names));
+            let _ = frame_fresh(cx, window);
+            cx.read(|cx| tab.read(cx).shot_part_now(name))
+        };
+        assert!(drawn(cx, "run-folded"), "{n}: folded once done");
+        assert!(!drawn(cx, "tool-row"), "{n}: no row built while folded");
+        click(cx, window, part(cx, tab, n, "run-folded"));
+        assert!(
+            drawn(cx, "run-head") && drawn(cx, "tool-row"),
+            "{n}: opened"
+        );
+        assert!(!drawn(cx, "run-folded"), "{n}: no folded line once open");
+        click(cx, window, part(cx, tab, n, "run-head"));
+        assert!(
+            drawn(cx, "run-folded") && !drawn(cx, "tool-row"),
+            "{n}: folded again"
+        );
+    });
+}
+
 /// Chore 48: a tool row whose title and words both run long keeps its chevron inside the row
 /// (the title could take 60% and the words 40%, neither shrinking, so the row overflowed).
 pub(super) fn agent_tool_row_long() {
@@ -486,6 +549,22 @@ pub(super) fn agent_tracks_busy() {
         assert!(
             drawn(cx, "tracks-folded") && !drawn(cx, "tracks-group"),
             "{n}: the first click folds it"
+        );
+        // Chore 47: opened, a click anywhere on its header folds it too.
+        click(cx, window, part(cx, tab, n, "tracks-folded"));
+        cx.read(|cx| {
+            tab.read(cx)
+                .shot_forget(&["tracks-folded", "tracks-group", "tracks-head"])
+        });
+        let _ = frame_fresh(cx, window);
+        assert!(drawn(cx, "tracks-group"), "{n}: open again");
+        let head = part(cx, tab, n, "tracks-head");
+        click(cx, window, head);
+        cx.read(|cx| tab.read(cx).shot_forget(&["tracks-folded", "tracks-group"]));
+        let _ = frame_fresh(cx, window);
+        assert!(
+            drawn(cx, "tracks-folded"),
+            "{n}: the header's click folds it"
         );
         // It ends open (the landing's "tracks" picture shows the tracks).
         click(cx, window, part(cx, tab, n, "tracks-folded"));

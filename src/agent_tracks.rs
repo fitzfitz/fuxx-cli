@@ -143,13 +143,24 @@ fn card_frame(c: &Colors) -> gpui::Div {
 
 /// A step card header's words: its counts, "N failed" in the failure's ink, its time.
 fn head_words(tracks: &Tracks, took: Option<std::time::Duration>, c: &Colors) -> Vec<AnyElement> {
+    fold_words(&tracks.counts, tracks.failed, took, c)
+}
+
+/// A folded line's or a header's words (chores 45, 49): `counts`, "N failed" in the failure's
+/// ink, the time `took`.
+pub(super) fn fold_words(
+    counts: &str,
+    failed: usize,
+    took: Option<std::time::Duration>,
+    c: &Colors,
+) -> Vec<AnyElement> {
     let sep = crate::agent_ledger::SEP;
-    let mut out = vec![SharedString::from(tracks.counts.clone()).into_any_element()];
-    if tracks.failed > 0 {
+    let mut out = vec![SharedString::from(counts.to_string()).into_any_element()];
+    if failed > 0 {
         out.push(
             div()
                 .text_color(hsla(c.failed_panel))
-                .child(SharedString::from(format!("{sep}{} failed", tracks.failed)))
+                .child(SharedString::from(format!("{sep}{failed} failed")))
                 .into_any_element(),
         );
     }
@@ -194,14 +205,7 @@ impl AgentTab {
             .last()
             .and_then(|col| self.conversation.tool_index(&col.id))
             .is_some_and(|i| crate::agent_steps::moved_on(self.pane().cache.order(), i));
-        let busy = match &self.view {
-            crate::agent_lanes::View::Main => self.working(),
-            crate::agent_lanes::View::Lane(id) => self
-                .conversation
-                .lane(id)
-                .is_some_and(|lane| lane.status.live()),
-        };
-        let done = crate::agent_steps::step_done(tracks, moved_on, busy);
+        let done = crate::agent_steps::step_done(tracks, moved_on, self.view_busy());
         if done && cursor.is_none() && !self.tracks_open.contains(&lead) {
             return self.folded_tracks(ix, tracks, lead, took, look);
         }
@@ -312,7 +316,7 @@ impl AgentTab {
                         }),
                 )
             });
-            div()
+            self.marked("tracks-head", div())
                 .id(("agent-tracks-head", ix))
                 .h(px(chat::TRACK_HEAD))
                 .flex()
@@ -347,11 +351,19 @@ impl AgentTab {
                         ),
                     )
                 })
+                // Chore 47: a done step's header folds it; a busy one's takes the keyboard.
+                .when(done, |d| d.cursor_pointer())
                 .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                     cx.stop_propagation();
                     let step = step.clone();
-                    view.update(cx, |this, cx| this.track_focus_step(step, cx))
-                        .ok();
+                    view.update(cx, |this, cx| {
+                        if done {
+                            this.fold_tracks(&step, cx)
+                        } else {
+                            this.track_focus_step(step, cx)
+                        }
+                    })
+                    .ok();
                 })
         };
         let body = div()
@@ -675,30 +687,13 @@ impl AgentTab {
         look: &Look,
     ) -> AnyElement {
         let c = &look.c;
-        let view = look.view.clone();
-        let line = card_frame(c)
-            .id(("agent-tracks-folded", ix))
-            .h(px(chat::TRACK_HEAD))
-            .px(px(chat::TOOL_PAD_X))
-            .flex()
-            .items_center()
-            .whitespace_nowrap()
-            .text_color(hsla(c.panel_dim))
-            .cursor_pointer()
-            .hover(|d| d.bg(hsla(c.row_hover)))
-            .children(head_words(tracks, took, c))
-            .child(div().flex_1())
-            .child(crate::icons::icon(
-                crate::icons::Icon::ChevronRight,
-                px(12.),
-                hsla(c.panel_dim),
-            ))
-            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                cx.stop_propagation();
-                let lead = lead.clone();
-                view.update(cx, |this, cx| this.toggle_tracks_open(lead, cx))
-                    .ok();
-            });
+        let line = self.fold_line(
+            ("agent-tracks-folded", ix),
+            head_words(tracks, took, c),
+            false,
+            lead,
+            look,
+        );
         div()
             .w_full()
             .flex()
@@ -726,6 +721,81 @@ impl AgentTab {
             )
             .into_any_element(),
         )
+    }
+
+    /// The shown view's turn is still going: Main's tab working, or a lane's own liveness.
+    pub(super) fn view_busy(&self) -> bool {
+        match &self.view {
+            crate::agent_lanes::View::Main => self.working(),
+            crate::agent_lanes::View::Lane(id) => self
+                .conversation
+                .lane(id)
+                .is_some_and(|lane| lane.status.live()),
+        }
+    }
+
+    /// A done step's or run's line (chores 45, 47, 49): folded, the whole line opens it;
+    /// `opened`, it heads the step and folds it. Taller than a row, on the panel's fill with a
+    /// clear edge, an activity icon, the words in the text's colour and a chevron.
+    pub(super) fn fold_line(
+        &self,
+        id: impl Into<gpui::ElementId>,
+        words: Vec<AnyElement>,
+        opened: bool,
+        lead: String,
+        look: &Look,
+    ) -> Stateful<gpui::Div> {
+        let c = &look.c;
+        let view = look.view.clone();
+        let edge = crate::theme::mix(c.panel_border, c.panel_text, 0.25);
+        card_frame(c)
+            .id(id)
+            .h(px(chat::TOOL_ROW + 4.))
+            .px(px(chat::TOOL_PAD_X))
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .whitespace_nowrap()
+            .border_color(hsla(edge))
+            .text_size(px(text::UI))
+            .text_color(hsla(c.panel_text))
+            .cursor_pointer()
+            .hover(|d| d.bg(hsla(c.row_hover)))
+            .child(crate::icons::icon(
+                crate::icons::Icon::Activity,
+                px(14.),
+                hsla(c.panel_dim),
+            ))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .flex()
+                    .items_center()
+                    .overflow_hidden()
+                    .children(words),
+            )
+            .child(crate::icons::icon(
+                if opened {
+                    crate::icons::Icon::ChevronUp
+                } else {
+                    crate::icons::Icon::ChevronDown
+                },
+                px(14.),
+                hsla(c.panel_dim),
+            ))
+            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                cx.stop_propagation();
+                let lead = lead.clone();
+                view.update(cx, |this, cx| {
+                    if opened {
+                        this.fold_tracks(&lead, cx)
+                    } else {
+                        this.toggle_tracks_open(lead, cx)
+                    }
+                })
+                .ok();
+            })
     }
 
     /// Chore 45, the review's minor 5: the chevron folds a done step, whatever opened it (a

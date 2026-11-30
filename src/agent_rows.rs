@@ -26,6 +26,12 @@ impl AgentTab {
         if role == Some(&crate::agent_steps::Role::Inside) {
             return div().into_any_element();
         }
+        // Chore 49: a done run of tool rows folds to one line (its first row draws it; the
+        // rest build nothing); opened, its first row carries a header that folds it.
+        let fold = self.run_fold(k, order, items);
+        if fold.as_ref().is_some_and(|f| !f.opened && f.run.start != k) {
+            return div().into_any_element();
+        }
         // A step's tracks that end the list are its last row.
         let last = k + 1 == order.len()
             || matches!(role, Some(crate::agent_steps::Role::Tracks(calls))
@@ -37,9 +43,36 @@ impl AgentTab {
             select.begin_row(k);
         }
         // A busy step's first row draws its tracks; a readable tool row its cached words.
-        let body = match cached.and_then(|r| r.tracks.clone()) {
-            Some(tracks) => self.tracks(ix, &tracks, look),
-            None => self.item_body(k, ix, item, cached.and_then(|r| r.words.clone()), look),
+        let body = match (cached.and_then(|r| r.tracks.clone()), &fold) {
+            (Some(tracks), _) => self.tracks(ix, &tracks, look),
+            (None, Some(f)) if f.run.start == k => {
+                let line = self.fold_line(
+                    ("agent-run-fold", ix),
+                    super::tracks::fold_words(&f.counts, f.failed, None, c),
+                    f.opened,
+                    f.lead.clone(),
+                    look,
+                );
+                if f.opened {
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
+                        .child(self.marked("run-head", line))
+                        .child(self.item_body(
+                            k,
+                            ix,
+                            item,
+                            cached.and_then(|r| r.words.clone()),
+                            look,
+                        ))
+                        .into_any_element()
+                } else {
+                    self.marked("run-folded", line).into_any_element()
+                }
+            }
+            _ => self.item_body(k, ix, item, cached.and_then(|r| r.words.clone()), look),
         };
         let text_column = chat::AVATAR + chat::AVATAR_GAP;
         let column = div().w_full().max_w(px(chat::COLUMN_MAX));
@@ -1006,6 +1039,68 @@ impl AgentTab {
             .into_any_element();
         selectable(look, shown, layout, pills)
     }
+}
+
+impl AgentTab {
+    /// Chore 49: row `k`'s run of tool rows when it is done: the run (view rows), whether it is
+    /// opened, and its words ((counts, failed), lead call id). None while it runs, or for a row
+    /// that isn't a readable tool row.
+    pub(super) fn run_fold(&self, k: usize, order: &[usize], items: &[Item]) -> Option<RunFold> {
+        use crate::agent_steps::Role;
+        let pane = self.pane();
+        let head = pane.head as usize;
+        let is_row = |j: usize| {
+            matches!(
+                pane.rows.get(j + head).and_then(|r| r.role.as_ref()),
+                Some(Role::Row(_))
+            )
+        };
+        let run = crate::agent_steps::row_run(&is_row, order.len(), k)?;
+        let (mut actions, mut subagents, mut failed, mut running) = (0, 0, 0, false);
+        let mut lead = None;
+        for &i in &order[run.clone()] {
+            let Item::Tool {
+                id, running: r, ok, ..
+            } = &items[i]
+            else {
+                continue;
+            };
+            lead.get_or_insert_with(|| id.clone());
+            match self.conversation.lane(id) {
+                Some(lane) => {
+                    subagents += 1;
+                    running |= lane.status.live();
+                }
+                None => {
+                    actions += 1;
+                    running |= *r;
+                    failed += usize::from(*ok == Some(false));
+                }
+            }
+        }
+        let lead = lead?;
+        let moved_on = run.end < order.len();
+        if !crate::agent_steps::fold_ready(running, moved_on, self.view_busy()) {
+            return None;
+        }
+        Some(RunFold {
+            run,
+            opened: self.tracks_open.contains(&lead),
+            counts: crate::agent_step_words::run_counts(actions, subagents),
+            failed,
+            lead,
+        })
+    }
+}
+
+/// A done run of tool rows (chore 49): its rows (the view's), whether it is opened, its words
+/// (counts, how many failed) and its first call (what opens it).
+pub(super) struct RunFold {
+    pub run: std::ops::Range<usize>,
+    pub opened: bool,
+    pub counts: String,
+    pub failed: usize,
+    pub lead: String,
 }
 
 /// A row's column (`w_full`, at most `COLUMN_MAX`) centred in the row. In a flex row, so its
