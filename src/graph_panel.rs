@@ -10,8 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
     Anchor, AnyElement, ClickEvent, ClipboardItem, Context, FontWeight, MouseButton,
-    MouseDownEvent, PathBuilder, SharedString, anchored, canvas, deferred, div, point, prelude::*,
-    px,
+    MouseDownEvent, SharedString, anchored, canvas, deferred, div, point, prelude::*, px,
 };
 
 use crate::activity::{civil_date, local_day};
@@ -311,72 +310,88 @@ fn lanes(row: &Row, columns: usize, head: bool, inks: Vec<Rgb>, fill: Rgb) -> im
             canvas(
                 |_, _, _| (),
                 move |bounds, _, window, _| {
+                    // Chore 46: no paths (each batch costs the GPU a whole-window MSAA pass a
+                    // frame): straight lines are thin quads, curves runs of round quads, the
+                    // dots and rings round quads.
+                    use crate::stroke_stamps;
                     let o = bounds.origin;
-                    let h = bounds.size.height;
-                    let x = |l: usize| o.x + px(l as f32 * LANE + LANE / 2.0);
-                    let (top, mid, bottom) = (o.y, o.y + h / 2.0, o.y + h);
-                    let mut paint = |path: PathBuilder, c: Rgb| {
-                        if let Ok(path) = path.build() {
-                            window.paint_path(path, hsla(c));
-                        }
+                    let (ox, oy) = (f32::from(o.x), f32::from(o.y));
+                    let h = f32::from(bounds.size.height);
+                    let x = |l: usize| ox + l as f32 * LANE + LANE / 2.0;
+                    let (top, mid, bottom) = (oy, oy + h / 2.0, oy + h);
+                    let bar = |window: &mut gpui::Window, lane: usize, y0: f32, y1: f32| {
+                        window.paint_quad(gpui::fill(
+                            gpui::Bounds::new(
+                                point(px(x(lane) - LINE / 2.0), px(y0)),
+                                gpui::size(px(LINE), px(y1 - y0)),
+                            ),
+                            hsla(ink(&inks, lane)),
+                        ));
+                    };
+                    let curve = |window: &mut gpui::Window, lane: usize, pts: [(f32, f32); 4]| {
+                        let line = stroke_stamps::cubic(pts[0], pts[1], pts[2], pts[3], 16);
+                        stroke_stamps::paint(window, &line, LINE, hsla(ink(&inks, lane)));
                     };
                     for &j in &row.through {
-                        let mut p = PathBuilder::stroke(px(LINE));
-                        p.move_to(point(x(j), top));
-                        p.line_to(point(x(j), bottom));
-                        paint(p, ink(&inks, j));
+                        bar(window, j, top, bottom);
                     }
                     for &j in &row.into {
-                        let mut p = PathBuilder::stroke(px(LINE));
-                        p.move_to(point(x(j), top));
                         if j == row.lane {
-                            p.line_to(point(x(j), mid));
+                            bar(window, j, top, mid);
                         } else {
-                            p.cubic_bezier_to(
-                                point(x(row.lane), mid),
-                                point(x(j), mid),
-                                point(x(row.lane), top),
+                            curve(
+                                window,
+                                j,
+                                [
+                                    (x(j), top),
+                                    (x(j), mid),
+                                    (x(row.lane), top),
+                                    (x(row.lane), mid),
+                                ],
                             );
                         }
-                        paint(p, ink(&inks, j));
                     }
                     for &k in &row.out {
-                        let mut p = PathBuilder::stroke(px(LINE));
-                        p.move_to(point(x(row.lane), mid));
                         if k == row.lane {
-                            p.line_to(point(x(k), bottom));
+                            bar(window, k, mid, bottom);
                         } else {
-                            p.cubic_bezier_to(
-                                point(x(k), bottom),
-                                point(x(row.lane), bottom),
-                                point(x(k), mid),
+                            curve(
+                                window,
+                                k,
+                                [
+                                    (x(row.lane), mid),
+                                    (x(row.lane), bottom),
+                                    (x(k), mid),
+                                    (x(k), bottom),
+                                ],
                             );
                         }
-                        paint(p, ink(&inks, k));
                     }
                     let c = ink(&inks, row.lane);
-                    let circle = |r: f32, filled: bool, w: f32| {
-                        let mut p = if filled {
-                            PathBuilder::fill()
-                        } else {
-                            PathBuilder::stroke(px(w))
-                        };
-                        let (cx, cy) = (x(row.lane), mid);
-                        let radii = point(px(r), px(r));
-                        p.move_to(point(cx, cy - px(r)));
-                        p.arc_to(radii, px(0.0), false, true, point(cx, cy + px(r)));
-                        p.arc_to(radii, px(0.0), false, true, point(cx, cy - px(r)));
-                        p.close();
-                        p
+                    // A disc `r` round at the row's dot: filled, or a ring `w` wide on `fill`.
+                    let disc = |window: &mut gpui::Window, r: f32, ring: Option<f32>| {
+                        let b = gpui::Bounds::new(
+                            point(px(x(row.lane) - r), px(mid - r)),
+                            gpui::size(px(r * 2.0), px(r * 2.0)),
+                        );
+                        window.paint_quad(match ring {
+                            Some(w) => gpui::quad(
+                                b,
+                                px(r),
+                                hsla(fill),
+                                px(w),
+                                hsla(c),
+                                gpui::BorderStyle::Solid,
+                            ),
+                            None => gpui::fill(b, hsla(c)).corner_radii(px(r)),
+                        });
                     };
                     if head {
-                        paint(circle(HEAD_RING, true, 0.0), fill);
-                        paint(circle(HEAD_RING, false, 2.0), c);
+                        disc(window, HEAD_RING + 1.0, Some(2.0));
                     } else if row.merge {
-                        paint(circle(DOT + 1.0, true, 0.0), fill);
-                        paint(circle(DOT + 1.0, false, 1.75), c);
+                        disc(window, DOT + 1.0 + 1.75 / 2.0, Some(1.75));
                     } else {
-                        paint(circle(DOT, true, 0.0), c);
+                        disc(window, DOT, None);
                     }
                 },
             )

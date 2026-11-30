@@ -2620,19 +2620,9 @@ fn paint_sweep(
         },
     );
     let length = rim.length();
+    // Chore 46: no paths (each batch costs a whole-window MSAA pass every frame it runs).
     let stroke = |window: &mut Window, pts: &[(f32, f32)], width: f32, color: gpui::Hsla| {
-        let mut path = gpui::PathBuilder::stroke(px(width));
-        let mut pts = pts.iter();
-        let Some(&(x, y)) = pts.next() else {
-            return;
-        };
-        path.move_to(point(px(x), px(y)));
-        for &(x, y) in pts {
-            path.line_to(point(px(x), px(y)));
-        }
-        if let Ok(path) = path.build() {
-            window.paint_path(path, color);
-        }
+        crate::stroke_stamps::paint(window, pts, width, color);
     };
     if still {
         let alpha = 0.45 * (1. - ms / STILL_MS).max(0.);
@@ -2684,26 +2674,16 @@ fn paint_sweep(
             ink.accent
         };
         let a = if ink.dark { dark_a } else { light_a } * f.fade;
-        let mut dot = gpui::PathBuilder::fill();
-        dot.move_to(point(px(hx + r), px(hy)));
-        dot.arc_to(
-            point(px(r), px(r)),
-            px(0.),
-            false,
-            true,
-            point(px(hx - r), px(hy)),
+        window.paint_quad(
+            gpui::fill(
+                gpui::Bounds::new(
+                    point(px(hx - r), px(hy - r)),
+                    gpui::size(px(r * 2.), px(r * 2.)),
+                ),
+                hsla(color).opacity(a),
+            )
+            .corner_radii(px(r)),
         );
-        dot.arc_to(
-            point(px(r), px(r)),
-            px(0.),
-            false,
-            true,
-            point(px(hx + r), px(hy)),
-        );
-        dot.close();
-        if let Ok(path) = dot.build() {
-            window.paint_path(path, hsla(color).opacity(a));
-        }
     }
 }
 

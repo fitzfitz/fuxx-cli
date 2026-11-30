@@ -69,6 +69,18 @@ pub(super) const SCENES: &[Scene] = &[
         ],
     },
     Scene {
+        name: "changes-graph-cost",
+        run: changes_graph_cost,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
+        sources: &[
+            "src/graph_panel.rs",
+            "src/git_graph.rs",
+            "src/changes_panel.rs",
+        ],
+    },
+    Scene {
         name: "changes-graph",
         run: changes_graph_scenes,
         themes: Themes::Both,
@@ -127,6 +139,105 @@ pub(super) const SCENES: &[Scene] = &[
 ///
 /// Acting (Mocha): its divider dragged to the room's top holds it at half, to its bottom at a
 /// quarter.
+/// What the GRAPH costs a frame (chore 46, indicative: the machine and the run vary): a
+/// 40-commit history with branches and merges, 60 frames timed with the GRAPH open and with it
+/// closed, in the same window.
+fn changes_graph_cost() {
+    use crate::git_graph::{Commit, Ref};
+    use crate::git_status::ChangeList;
+    use crate::right_sidebar::Panel;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::time::{Duration, Instant};
+
+    let dims = size(px(1100.0), px(900.0));
+    let root = files_fixture();
+    // Main is c0..c39; every 6th commit merges a two-commit branch (b<i>a, b<i>b).
+    let mut commits = Vec::new();
+    for i in 0..40usize {
+        let me = format!("c{i:07}");
+        let next = format!("c{:07}", i + 1);
+        let mut parents = if i + 1 < 40 { vec![next] } else { vec![] };
+        if i % 6 == 0 && i + 1 < 40 {
+            parents.push(format!("b{i:06}a"));
+        }
+        commits.push(Commit {
+            hash: me,
+            parents,
+            author: "Sam Lee".into(),
+            time: 1_794_455_520 - i as i64 * 3600,
+            refs: if i == 0 {
+                vec![Ref::Head("main".into())]
+            } else {
+                vec![]
+            },
+            subject: format!("Change number {i} of the made-up history"),
+            head: i == 0,
+        });
+        if i % 6 == 0 && i + 1 < 40 {
+            commits.push(Commit {
+                hash: format!("b{i:06}a"),
+                parents: vec![format!("b{i:06}b")],
+                author: "Sam Lee".into(),
+                time: 1_794_455_520 - i as i64 * 3600 - 60,
+                refs: vec![],
+                subject: format!("Branch work {i}"),
+                head: false,
+            });
+            commits.push(Commit {
+                hash: format!("b{i:06}b"),
+                parents: vec![format!("c{:07}", i + 2)],
+                author: "Sam Lee".into(),
+                time: 1_794_455_520 - i as i64 * 3600 - 120,
+                refs: vec![],
+                subject: format!("Branch start {i}"),
+                head: false,
+            });
+        }
+    }
+    for &(slug, name) in shot_themes() {
+        let theme = shot_theme(name);
+        let mut costs = Vec::new();
+        for open in [true, false] {
+            let slot: Slot = Rc::new(RefCell::new(None));
+            let commits = commits.clone();
+            let root = root.clone();
+            let build = right_panel_workspace(
+                theme,
+                root.clone(),
+                300.0,
+                Panel::Changes,
+                slot.clone(),
+                move |ws| {
+                    let changes = &mut ws.right_sidebar.changes;
+                    changes.show_for_shots(root.clone(), true, Some(ChangeList::default()));
+                    changes.graph.open = open;
+                    changes.graph.apply("cost".into(), commits.clone(), None);
+                },
+            );
+            let took: Rc<std::cell::Cell<Duration>> = Rc::default();
+            let out = took.clone();
+            let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+                for _ in 0..5 {
+                    let _ = frame_fresh(cx, window);
+                }
+                let t = Instant::now();
+                for _ in 0..60 {
+                    let _ = frame_fresh(cx, window);
+                }
+                out.set(t.elapsed() / 60);
+                slot.borrow_mut().take();
+            };
+            let _ = render_with(&theme, dims, build, act);
+            costs.push((open, took.get()));
+        }
+        eprintln!(
+            "changes-graph-cost-{slug}: a frame with the GRAPH open {:?}, closed {:?}",
+            costs[0].1, costs[1].1
+        );
+    }
+}
+
 fn changes_graph_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::git_graph::{Commit, Details, Ref};

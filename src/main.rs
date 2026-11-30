@@ -165,6 +165,7 @@ mod ssh_target;
 mod status;
 mod status_bar;
 mod status_mark;
+mod stroke_stamps;
 mod switcher;
 mod tab_bar;
 mod tab_color;

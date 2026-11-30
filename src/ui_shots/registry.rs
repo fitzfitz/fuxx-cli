@@ -221,6 +221,7 @@ pub(super) const ORDER: &[&str] = &[
     "changes-staging",
     "changes-commit",
     "changes-graph",
+    "changes-graph-cost",
     "changes-sticky",
     "activity",
     "api-background",
