@@ -1630,6 +1630,8 @@ pub struct AgentTab {
     track_cursor: Option<tracks::TrackCursor>,
     tracks_all: HashSet<String>,
     files_all: HashSet<String>,
+    /// Done steps opened again (chore 45: a done step's card folds to its header), by lead call.
+    tracks_open: HashSet<String>,
     /// The shown view's turn ledger (the folder tab's words after the status, and its
     /// popover); None: no live turn.
     pub(crate) ledger: Option<crate::agent_ledger::Ledger>,
@@ -2466,6 +2468,7 @@ impl AgentTab {
             tracks_focus: cx.focus_handle(),
             track_cursor: None,
             tracks_all: HashSet::new(),
+            tracks_open: HashSet::new(),
             files_all: HashSet::new(),
             ledger: None,
             code_copied: Rc::default(),

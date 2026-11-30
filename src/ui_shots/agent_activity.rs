@@ -392,6 +392,22 @@ pub(super) fn agent_tracks_busy() {
         );
         let api_client = t.files.iter().find(|f| f.label == "api_client.rs").unwrap();
         assert_eq!(api_client.summary, "read 80–400 · script 1×", "{n}");
+        // Chore 45: the step is done (the turn is over), so its card is its header alone, and
+        // none of its tracks is built; a click opens it.
+        let drawn =
+            |cx: &VisualTestAppContext, name: &str| cx.read(|cx| tab.read(cx).shot_part_now(name));
+        assert!(drawn(cx, "tracks-folded"), "{n}: folded once done");
+        assert!(
+            !drawn(cx, "tracks-group"),
+            "{n}: no tracks built while folded"
+        );
+        click(cx, window, part(cx, tab, n, "tracks-folded"));
+        cx.read(|cx| tab.read(cx).shot_forget(&["tracks-folded", "tracks-group"]));
+        let _ = frame_fresh(cx, window);
+        assert!(
+            drawn(cx, "tracks-group") && !drawn(cx, "tracks-folded"),
+            "{n}: opened"
+        );
         let group = part(cx, tab, n, "tracks-group");
         assert!(
             f32::from(group.size.width) <= crate::ui_tokens::chat::COLUMN_MAX,
@@ -408,7 +424,14 @@ pub(super) fn agent_tracks_busy() {
         cx.simulate_keystrokes(window, "escape");
         cx.run_until_parked();
         assert_eq!(cx.read(|cx| tab.read(cx).shot_track_state()).2, None, "{n}");
+        // Its chevron folds it back to the header.
+        click(cx, window, part(cx, tab, n, "tracks-fold"));
+        cx.read(|cx| tab.read(cx).shot_forget(&["tracks-folded", "tracks-group"]));
         let _ = frame_fresh(cx, window);
+        assert!(
+            drawn(cx, "tracks-folded") && !drawn(cx, "tracks-group"),
+            "{n}: folded again"
+        );
     });
 }
 

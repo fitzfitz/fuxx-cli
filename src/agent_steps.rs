@@ -244,6 +244,12 @@ impl Tracks {
     }
 }
 
+/// Chore 45: whether step `tracks` is done, so its card may fold: none of its calls runs, and
+/// the chat `moved_on` past its last call or the turn is over (not `busy`).
+pub fn step_done(tracks: &Tracks, moved_on: bool, busy: bool) -> bool {
+    !tracks.columns.iter().any(|c| c.running) && (moved_on || !busy)
+}
+
 /// How long a call took (None: running, or its times unknown).
 fn took(times: &ToolTimes, id: &str) -> Option<Duration> {
     let (start, end) = times.get(id)?;
@@ -688,6 +694,34 @@ pub(crate) mod tests {
             &ToolTimes::new(),
             Path::new(CWD),
         )
+    }
+
+    /// Chore 45: a step folds once it is done: none of its calls runs, and the chat moved on
+    /// past it or the turn is over (between two calls of a step still going, nothing runs for a
+    /// moment: it must not fold then).
+    #[test]
+    fn a_step_is_done_when_nothing_runs_and_the_chat_moved_on() {
+        let done = tracks(&[
+            read("1", "src/a.rs"),
+            read("2", "src/b.rs"),
+            read("3", "src/c.rs"),
+        ]);
+        assert!(step_done(&done, true, true), "moved on, turn still going");
+        assert!(
+            step_done(&done, false, false),
+            "the last step of a finished turn"
+        );
+        assert!(
+            !step_done(&done, false, true),
+            "between two calls of a step still going"
+        );
+        let mut running = edit("4", "src/d.rs");
+        if let Item::Tool { running: r, ok, .. } = &mut running {
+            *r = true;
+            *ok = None;
+        }
+        let busy = tracks(&[read("1", "src/a.rs"), read("2", "src/b.rs"), running]);
+        assert!(!step_done(&busy, true, false), "a call still runs");
     }
 
     #[test]

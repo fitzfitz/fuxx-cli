@@ -154,6 +154,17 @@ impl AgentTab {
         let took = tracks
             .span
             .map(|(start, end)| end.unwrap_or(look.now).saturating_duration_since(start));
+        // Chore 45: a done step folds to its header (its tracks aren't built at all) until you
+        // open it; one with the keyboard on it stays open.
+        let moved_on = tracks
+            .columns
+            .last()
+            .and_then(|col| self.conversation.tool_index(&col.id))
+            .is_some_and(|i| i + 1 < self.conversation.items().len());
+        let done = crate::agent_steps::step_done(tracks, moved_on, self.working());
+        if done && cursor.is_none() && !self.tracks_open.contains(&lead) {
+            return self.folded_tracks(ix, tracks, lead, took, look);
+        }
         let (files, more) = tracks.shown_files(all_files);
         let mut rows: Vec<AnyElement> = Vec::new();
         let place = Place {
@@ -280,6 +291,31 @@ impl AgentTab {
                 .when_some(earlier, |d, earlier| d.child(sep).child(earlier))
                 .child(div().flex_1())
                 .children(self.phase_legend(tracks, &shown, c))
+                // A done step opened again: its chevron folds it back (chore 45).
+                .when(done, |d| {
+                    let view = look.view.clone();
+                    let step = lead.clone();
+                    d.child(
+                        self.marked(
+                            "tracks-fold",
+                            div()
+                                .id(("agent-tracks-fold", ix))
+                                .ml(px(8.))
+                                .cursor_pointer()
+                                .child(crate::icons::icon(
+                                    crate::icons::Icon::ChevronUp,
+                                    px(12.),
+                                    hsla(c.panel_dim),
+                                ))
+                                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                                    cx.stop_propagation();
+                                    let step = step.clone();
+                                    view.update(cx, |this, cx| this.toggle_tracks_open(step, cx))
+                                        .ok();
+                                }),
+                        ),
+                    )
+                })
                 .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                     cx.stop_propagation();
                     let step = step.clone();
@@ -610,6 +646,88 @@ impl AgentTab {
     }
 
     /// "+M earlier": the step shows every column (scrolling sideways), or the latest again.
+    /// Chore 45: a done step's card opens (its tracks built) or folds to its header again.
+    fn toggle_tracks_open(&mut self, lead: String, cx: &mut Context<Self>) {
+        if !self.tracks_open.remove(&lead) {
+            self.tracks_open.insert(lead);
+        }
+        cx.notify();
+    }
+
+    /// Chore 45: a done step folded: the card's header alone (its counts, "N failed", its time
+    /// and a chevron), a click opening it; its failure line stays under it. No track is built.
+    fn folded_tracks(
+        &self,
+        ix: usize,
+        tracks: &Tracks,
+        lead: String,
+        took: Option<std::time::Duration>,
+        look: &Look,
+    ) -> AnyElement {
+        let c = &look.c;
+        let sep = crate::agent_ledger::SEP;
+        let view = look.view.clone();
+        let line = div()
+            .id(("agent-tracks-folded", ix))
+            .w_full()
+            .h(px(chat::TRACK_HEAD))
+            .px(px(chat::TOOL_PAD_X))
+            .flex()
+            .items_center()
+            .whitespace_nowrap()
+            .bg(hsla(c.panel))
+            .border_1()
+            .border_color(hsla(c.panel_border))
+            .rounded(px(chat::R_GROUP))
+            .text_size(px(text::META))
+            .font_features(crate::sidebar::tabular())
+            .text_color(hsla(c.panel_dim))
+            .cursor_pointer()
+            .hover(|d| d.bg(hsla(c.row_hover)))
+            .child(SharedString::from(tracks.counts.clone()))
+            .when(tracks.failed > 0, |d| {
+                d.child(
+                    div()
+                        .text_color(hsla(c.failed_panel))
+                        .child(SharedString::from(format!("{sep}{} failed", tracks.failed))),
+                )
+            })
+            .children(head_time(took).map(|t| SharedString::from(format!("{sep}{t}"))))
+            .child(div().flex_1())
+            .child(crate::icons::icon(
+                crate::icons::Icon::ChevronRight,
+                px(12.),
+                hsla(c.panel_dim),
+            ))
+            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                cx.stop_propagation();
+                let lead = lead.clone();
+                view.update(cx, |this, cx| this.toggle_tracks_open(lead, cx))
+                    .ok();
+            });
+        let first_error = tracks.first_error.clone().map(|line| {
+            self.marked(
+                "tracks-first-error",
+                div()
+                    .id(("agent-tracks-error", ix))
+                    .pt(px(4.))
+                    .pl(px(chat::TOOL_PAD_X))
+                    .truncate()
+                    .text_size(px(text::META))
+                    .text_color(hsla(c.failed))
+                    .child(SharedString::from(line.clone()))
+                    .tooltip(tip(line)),
+            )
+        });
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .child(self.marked("tracks-folded", line))
+            .children(first_error)
+            .into_any_element()
+    }
+
     fn toggle_all_columns(&mut self, lead: String, cx: &mut Context<Self>) {
         if !self.tracks_all.remove(&lead) {
             self.tracks_all.insert(lead);
