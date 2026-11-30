@@ -2167,6 +2167,12 @@ impl AgentTab {
         self.conversation.items()
     }
 
+    /// The chat selection's wash boxes painted in the last frame (chore 43).
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_washed(&self) -> Vec<gpui::Bounds<gpui::Pixels>> {
+        self.pane().select.washed()
+    }
+
     /// The chat text painted last frame: each piece's text and box (chore after M11ar).
     #[cfg(feature = "ui-shots")]
     pub fn shot_text_boxes(&self) -> Vec<(String, gpui::Bounds<gpui::Pixels>)> {

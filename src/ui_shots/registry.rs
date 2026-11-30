@@ -409,6 +409,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-chat-latest-prompt",
     "agent-tab-markdown",
     "agent-select",
+    "agent-select-code",
     "agent-tab-modal",
     "agent-box-sweep",
     "agent-tab-modal-open",

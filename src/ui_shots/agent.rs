@@ -302,6 +302,14 @@ pub(super) const SCENES: &[Scene] = &[
         sources: SELECT,
     },
     Scene {
+        name: "agent-select-code",
+        run: agent_select_code,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::State,
+        sources: SELECT,
+    },
+    Scene {
         name: "agent-tab-cached-current",
         run: agent_tab_cached_current,
         themes: Themes::Both,
@@ -1856,6 +1864,72 @@ pub(super) fn agent_tab_markdown() {
 /// the whole chat, a press on no text clears, and a drag from the reply's heading into its
 /// paragraph selects across pieces; ⌘C (the box has nothing selected) copies each. The picture
 /// keeps the drag's selection.
+/// Chore 43: a selection across inline code reads as one block. A reply line with three
+/// `code` spans, triple-clicked: along the top of each wash box (above the glyphs), every
+/// sample is the same colour (the wash), over the words, the spaces and the code alike.
+pub(super) fn agent_select_code() {
+    use gpui::{Modifiers, MouseButton, MouseDownEvent};
+    const REPLY: &str =
+        "Keep `parseDate`, `isPastDate` and `today` as they are, then run the tests again.";
+    scene("agent-select-code", |n, cx, window, tab| {
+        feed(cx, tab, |t, cx| t.send("What stays?".into(), cx));
+        feed(cx, tab, |t, cx| {
+            t.shot_feed(
+                vec![
+                    Event::MessageDone {
+                        message: "msg_code".into(),
+                        text: REPLY.into(),
+                        parent: None,
+                    },
+                    Event::TurnDone {
+                        ok: true,
+                        message: None,
+                    },
+                ],
+                cx,
+            )
+        });
+        let _ = frame_fresh(cx, window);
+        let line = cx
+            .read(|cx| tab.read(cx).shot_text_boxes())
+            .into_iter()
+            .find(|(t, _)| t.starts_with("Keep"))
+            .map(|(_, b)| b)
+            .unwrap_or_else(|| panic!("{n}: the reply's line"));
+        let at = gpui::point(line.left() + px(2.), line.center().y);
+        cx.simulate_event(
+            window,
+            MouseDownEvent {
+                position: at,
+                modifiers: Modifiers::none(),
+                button: MouseButton::Left,
+                click_count: 3,
+                first_mouse: false,
+            },
+        );
+        cx.simulate_mouse_up(window, at, MouseButton::Left, Modifiers::none());
+        let shot = frame_fresh(cx, window);
+        let washed = cx.read(|cx| tab.read(cx).shot_washed());
+        assert!(!washed.is_empty(), "{n}: the line is selected");
+        let dims = size(px(DIMS.0), px(DIMS.1));
+        for q in washed {
+            let y = f32::from(q.top()) + 1.5;
+            let (x0, x1) = (f32::from(q.left()) + 1.0, f32::from(q.right()) - 1.0);
+            let first = super::pixel_at(&shot, dims, x0, y);
+            let mut x = x0;
+            while x < x1 {
+                let p = super::pixel_at(&shot, dims, x, y);
+                let off = (0..3).map(|i| p[i].abs_diff(first[i])).max().unwrap_or(0);
+                assert!(
+                    off <= 6,
+                    "{n}: the wash breaks at x {x:.0} ({p:?} against {first:?}) in {q:?}"
+                );
+                x += 1.0;
+            }
+        }
+    });
+}
+
 pub(super) fn agent_select() {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, point};
     const REPLY: &str = "## What changed\n\nThe test expects past dates to be rejected; \

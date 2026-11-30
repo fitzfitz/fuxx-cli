@@ -230,6 +230,9 @@ pub struct ChatSelect {
     /// While building a frame: the row being drawn and its next piece.
     row: Cell<usize>,
     next: Cell<usize>,
+    /// The wash's boxes painted this frame (the UI screenshots read them, chore 43).
+    #[cfg(feature = "ui-shots")]
+    washed: RefCell<Vec<Bounds<Pixels>>>,
 }
 
 impl ChatSelect {
@@ -244,6 +247,14 @@ impl ChatSelect {
     /// A new frame: what was painted is forgotten (drawn again, it registers again).
     pub fn begin_frame(&self) {
         self.painted.borrow_mut().clear();
+        #[cfg(feature = "ui-shots")]
+        self.washed.borrow_mut().clear();
+    }
+
+    /// The wash's boxes painted in the last frame.
+    #[cfg(feature = "ui-shots")]
+    pub fn washed(&self) -> Vec<Bounds<Pixels>> {
+        self.washed.borrow().clone()
     }
 
     /// Row `row` is being drawn: its pieces count from 0, and what it showed before is
@@ -255,6 +266,14 @@ impl ChatSelect {
     }
 
     /// The key of the next piece drawn in the current row.
+    /// The key the next piece will take (`next_key`), without taking it.
+    pub fn peek_key(&self) -> Key {
+        Key {
+            row: self.row.get(),
+            piece: self.next.get(),
+        }
+    }
+
     pub fn next_key(&self) -> Key {
         let piece = self.next.get();
         self.next.set(piece + 1);
@@ -462,6 +481,8 @@ impl Element for SelectableText {
         {
             for q in wash(a, b, self.layout.line_height(), self.layout.bounds()) {
                 window.paint_quad(fill(q, self.wash));
+                #[cfg(feature = "ui-shots")]
+                self.state.washed.borrow_mut().push(q);
             }
         }
         self.child.paint(window, cx);

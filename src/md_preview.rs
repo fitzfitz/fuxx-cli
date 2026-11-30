@@ -564,6 +564,26 @@ pub struct Draw {
     pub copied: Option<ChatCopied>,
 }
 
+/// Inline code at `code`, cut where the chat selection `selected` covers it: each part, and
+/// whether it keeps its fill (chore 43).
+pub fn code_parts(
+    code: &Range<usize>,
+    selected: Option<&Range<usize>>,
+) -> Vec<(Range<usize>, bool)> {
+    let Some(sel) = selected.filter(|s| s.start < code.end && code.start < s.end) else {
+        return vec![(code.clone(), true)];
+    };
+    let (from, to) = (sel.start.max(code.start), sel.end.min(code.end));
+    [
+        (code.start..from, true),
+        (from..to, false),
+        (to..code.end, true),
+    ]
+    .into_iter()
+    .filter(|(r, _)| !r.is_empty())
+    .collect()
+}
+
 /// `child`, which draws `text` laid out by `layout`, made selectable when `draw` asks for it.
 fn selectable(
     draw: &Draw,
@@ -1746,7 +1766,25 @@ fn text_on(spans: &[Span], draw: &Draw, on_stripe: bool) -> AnyElement {
     };
     // A badge in a sentence has its look in the reader only (chat's stays an image's).
     let laid = inline_with(spans, draw.reader.is_some());
-    let highlights = laid.looks.iter().map(|(range, look)| {
+    // Chore 43: the part of inline code the chat selection covers drops its fill, so the wash
+    // (painted under the text) shows through and the selection reads as one block.
+    let selected = draw.select.as_ref().and_then(|(state, _)| {
+        state
+            .sel()
+            .and_then(|sel| sel.range_in(state.peek_key(), laid.text.len()))
+    });
+    let looks: Vec<(Range<usize>, Look, bool)> = laid
+        .looks
+        .iter()
+        .flat_map(|(range, look)| match look {
+            Look::Code => code_parts(range, selected.as_ref())
+                .into_iter()
+                .map(|(r, filled)| (r, *look, filled))
+                .collect::<Vec<_>>(),
+            _ => vec![(range.clone(), *look, true)],
+        })
+        .collect();
+    let highlights = looks.iter().map(|(range, look, filled)| {
         let style = match look {
             Look::Bold => HighlightStyle {
                 font_weight: Some(FontWeight::BOLD),
@@ -1758,7 +1796,7 @@ fn text_on(spans: &[Span], draw: &Draw, on_stripe: bool) -> AnyElement {
             },
             Look::Code => HighlightStyle {
                 color: Some(hsla(c.code_text)),
-                background_color: Some(hsla(c.code_bg)),
+                background_color: filled.then(|| hsla(c.code_bg)),
                 ..Default::default()
             },
             Look::Link(_) => HighlightStyle {
@@ -1836,6 +1874,28 @@ fn text_on(spans: &[Span], draw: &Draw, on_stripe: bool) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Chore 43: inline code's fill is cut where the chat selection covers it (the wash shows
+    /// through); the rest keeps its fill.
+    #[test]
+    fn code_fill_is_cut_under_the_selection() {
+        // Code at 5..14; nothing selected: one filled part.
+        assert_eq!(code_parts(&(5..14), None), vec![(5..14, true)]);
+        // Selected 0..40 (all of it): no fill.
+        assert_eq!(code_parts(&(5..14), Some(&(0..40))), vec![(5..14, false)]);
+        // Selected 8..20 (its end): filled 5..8, then clear.
+        assert_eq!(
+            code_parts(&(5..14), Some(&(8..20))),
+            vec![(5..8, true), (8..14, false)]
+        );
+        // Selected 7..10 (inside): filled, clear, filled.
+        assert_eq!(
+            code_parts(&(5..14), Some(&(7..10))),
+            vec![(5..7, true), (7..10, false), (10..14, true)]
+        );
+        // Selected elsewhere: untouched.
+        assert_eq!(code_parts(&(5..14), Some(&(20..30))), vec![(5..14, true)]);
+    }
 
     /// The 2026-11-25 chores ("no copy icon to copy the command"): a chat code block's copy
     /// takes its text as written (tabs kept, nothing added).
