@@ -449,6 +449,11 @@ pub(super) fn agent_tracks_busy() {
             drawn(cx, "tracks-folded") && !drawn(cx, "tracks-group"),
             "{n}: the first click folds it"
         );
+        // It ends open (the landing's "tracks" picture shows the tracks).
+        click(cx, window, part(cx, tab, n, "tracks-folded"));
+        cx.read(|cx| tab.read(cx).shot_forget(&["tracks-folded", "tracks-group"]));
+        let _ = frame_fresh(cx, window);
+        assert!(drawn(cx, "tracks-group"), "{n}: open again");
     });
 }
 
