@@ -432,6 +432,23 @@ pub(super) fn agent_tracks_busy() {
             drawn(cx, "tracks-folded") && !drawn(cx, "tracks-group"),
             "{n}: folded again"
         );
+        // Opened by ⌥↑ alone (the keyboard on it), the chevron's first click folds it (the
+        // review of chores 43–45: it pinned it open instead).
+        cx.simulate_keystrokes(window, "alt-up");
+        cx.run_until_parked();
+        cx.read(|cx| {
+            tab.read(cx)
+                .shot_forget(&["tracks-folded", "tracks-group", "tracks-fold"])
+        });
+        let _ = frame_fresh(cx, window);
+        assert!(drawn(cx, "tracks-group"), "{n}: ⌥↑ opens it");
+        click(cx, window, part(cx, tab, n, "tracks-fold"));
+        cx.read(|cx| tab.read(cx).shot_forget(&["tracks-folded", "tracks-group"]));
+        let _ = frame_fresh(cx, window);
+        assert!(
+            drawn(cx, "tracks-folded") && !drawn(cx, "tracks-group"),
+            "{n}: the first click folds it"
+        );
     });
 }
 

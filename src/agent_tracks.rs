@@ -128,6 +128,37 @@ fn tip(words: String) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView + 'stat
     }
 }
 
+/// A step card's frame, open or folded: the panel's fill and edge, the chat's group radius,
+/// the meta size with tabular digits.
+fn card_frame(c: &Colors) -> gpui::Div {
+    div()
+        .w_full()
+        .bg(hsla(c.panel))
+        .border_1()
+        .border_color(hsla(c.panel_border))
+        .rounded(px(chat::R_GROUP))
+        .text_size(px(text::META))
+        .font_features(crate::sidebar::tabular())
+}
+
+/// A step card header's words: its counts, "N failed" in the failure's ink, its time.
+fn head_words(tracks: &Tracks, took: Option<std::time::Duration>, c: &Colors) -> Vec<AnyElement> {
+    let sep = crate::agent_ledger::SEP;
+    let mut out = vec![SharedString::from(tracks.counts.clone()).into_any_element()];
+    if tracks.failed > 0 {
+        out.push(
+            div()
+                .text_color(hsla(c.failed_panel))
+                .child(SharedString::from(format!("{sep}{} failed", tracks.failed)))
+                .into_any_element(),
+        );
+    }
+    if let Some(t) = head_time(took) {
+        out.push(SharedString::from(format!("{sep}{t}")).into_any_element());
+    }
+    out
+}
+
 impl AgentTab {
     /// A busy step's tracks (item `ix`, its first call): a header, the checks track and the
     /// file tracks (beads at their calls' columns, a summary each), "+N files", "+M earlier",
@@ -156,12 +187,21 @@ impl AgentTab {
             .map(|(start, end)| end.unwrap_or(look.now).saturating_duration_since(start));
         // Chore 45: a done step folds to its header (its tracks aren't built at all) until you
         // open it; one with the keyboard on it stays open.
+        // Read in the shown view (the review of chores 43–45): its own rows say whether the
+        // chat moved on, and a lane's own liveness whether its turn is still going.
         let moved_on = tracks
             .columns
             .last()
             .and_then(|col| self.conversation.tool_index(&col.id))
-            .is_some_and(|i| i + 1 < self.conversation.items().len());
-        let done = crate::agent_steps::step_done(tracks, moved_on, self.working());
+            .is_some_and(|i| crate::agent_steps::moved_on(self.pane().cache.order(), i));
+        let busy = match &self.view {
+            crate::agent_lanes::View::Main => self.working(),
+            crate::agent_lanes::View::Lane(id) => self
+                .conversation
+                .lane(id)
+                .is_some_and(|lane| lane.status.live()),
+        };
+        let done = crate::agent_steps::step_done(tracks, moved_on, busy);
         if done && cursor.is_none() && !self.tracks_open.contains(&lead) {
             return self.folded_tracks(ix, tracks, lead, took, look);
         }
@@ -279,15 +319,7 @@ impl AgentTab {
                 .items_center()
                 .whitespace_nowrap()
                 .text_color(hsla(c.panel_dim))
-                .child(SharedString::from(tracks.counts.clone()))
-                .when(tracks.failed > 0, |d| {
-                    d.child(
-                        div()
-                            .text_color(hsla(c.failed_panel))
-                            .child(SharedString::from(format!("{sep}{} failed", tracks.failed))),
-                    )
-                })
-                .children(head_time(took).map(|t| SharedString::from(format!("{sep}{t}"))))
+                .children(head_words(tracks, took, c))
                 .when_some(earlier, |d, earlier| d.child(sep).child(earlier))
                 .child(div().flex_1())
                 .children(self.phase_legend(tracks, &shown, c))
@@ -310,8 +342,7 @@ impl AgentTab {
                                 .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                                     cx.stop_propagation();
                                     let step = step.clone();
-                                    view.update(cx, |this, cx| this.toggle_tracks_open(step, cx))
-                                        .ok();
+                                    view.update(cx, |this, cx| this.fold_tracks(&step, cx)).ok();
                                 }),
                         ),
                     )
@@ -346,17 +377,10 @@ impl AgentTab {
             body.into_any_element()
         };
         let keyed = cursor.is_some();
-        let group = div()
+        let group = card_frame(c)
             .id(("agent-tracks", ix))
-            .w_full()
             .px(px(chat::TOOL_PAD_X))
             .pb(px(4.))
-            .bg(hsla(c.panel))
-            .border_1()
-            .border_color(hsla(c.panel_border))
-            .rounded(px(chat::R_GROUP))
-            .text_size(px(text::META))
-            .font_features(crate::sidebar::tabular())
             .when(keyed, |d| {
                 let (view, lead) = (look.view.clone(), lead.clone());
                 let focus = self.tracks_focus.clone();
@@ -375,26 +399,12 @@ impl AgentTab {
                     })
             })
             .child(body);
-        let first_error = tracks.first_error.clone().map(|line| {
-            self.marked(
-                "tracks-first-error",
-                div()
-                    .id(("agent-tracks-error", ix))
-                    .pt(px(4.))
-                    .pl(px(chat::TOOL_PAD_X))
-                    .truncate()
-                    .text_size(px(text::META))
-                    .text_color(hsla(c.failed))
-                    .child(SharedString::from(line.clone()))
-                    .tooltip(tip(line)),
-            )
-        });
         div()
             .w_full()
             .flex()
             .flex_col()
             .child(self.marked("tracks-group", group))
-            .children(first_error)
+            .children(self.failure_line(ix, tracks, c))
             .into_any_element()
     }
 
@@ -665,34 +675,18 @@ impl AgentTab {
         look: &Look,
     ) -> AnyElement {
         let c = &look.c;
-        let sep = crate::agent_ledger::SEP;
         let view = look.view.clone();
-        let line = div()
+        let line = card_frame(c)
             .id(("agent-tracks-folded", ix))
-            .w_full()
             .h(px(chat::TRACK_HEAD))
             .px(px(chat::TOOL_PAD_X))
             .flex()
             .items_center()
             .whitespace_nowrap()
-            .bg(hsla(c.panel))
-            .border_1()
-            .border_color(hsla(c.panel_border))
-            .rounded(px(chat::R_GROUP))
-            .text_size(px(text::META))
-            .font_features(crate::sidebar::tabular())
             .text_color(hsla(c.panel_dim))
             .cursor_pointer()
             .hover(|d| d.bg(hsla(c.row_hover)))
-            .child(SharedString::from(tracks.counts.clone()))
-            .when(tracks.failed > 0, |d| {
-                d.child(
-                    div()
-                        .text_color(hsla(c.failed_panel))
-                        .child(SharedString::from(format!("{sep}{} failed", tracks.failed))),
-                )
-            })
-            .children(head_time(took).map(|t| SharedString::from(format!("{sep}{t}"))))
+            .children(head_words(tracks, took, c))
             .child(div().flex_1())
             .child(crate::icons::icon(
                 crate::icons::Icon::ChevronRight,
@@ -705,7 +699,19 @@ impl AgentTab {
                 view.update(cx, |this, cx| this.toggle_tracks_open(lead, cx))
                     .ok();
             });
-        let first_error = tracks.first_error.clone().map(|line| {
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .child(self.marked("tracks-folded", line))
+            .children(self.failure_line(ix, tracks, c))
+            .into_any_element()
+    }
+
+    /// A step's open failure under its card, folded or not.
+    fn failure_line(&self, ix: usize, tracks: &Tracks, c: &Colors) -> Option<AnyElement> {
+        let line = tracks.first_error.clone()?;
+        Some(
             self.marked(
                 "tracks-first-error",
                 div()
@@ -718,14 +724,19 @@ impl AgentTab {
                     .child(SharedString::from(line.clone()))
                     .tooltip(tip(line)),
             )
-        });
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .child(self.marked("tracks-folded", line))
-            .children(first_error)
-            .into_any_element()
+            .into_any_element(),
+        )
+    }
+
+    /// Chore 45, the review's minor 5: the chevron folds a done step, whatever opened it (a
+    /// click, or the keyboard, which goes back to the box).
+    fn fold_tracks(&mut self, lead: &str, cx: &mut Context<Self>) {
+        self.tracks_open.remove(lead);
+        if self.track_cursor.as_ref().is_some_and(|t| t.lead == lead) {
+            self.track_cursor = None;
+            self.refocus = Some(Refocus::Box);
+        }
+        cx.notify();
     }
 
     fn toggle_all_columns(&mut self, lead: String, cx: &mut Context<Self>) {

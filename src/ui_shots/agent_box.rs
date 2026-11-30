@@ -805,6 +805,26 @@ pub(super) fn agent_box_code_pill() {
         assert!(tick_shows(cx), "{n}: caret inside: the backtick shows");
         cx.simulate_keystrokes(window, "cmd-right");
         assert!(!tick_shows(cx), "{n}: caret past it again: hidden");
+        // The review of chores 43–45: selected, the pill doesn't cover the selection's shade:
+        // nowhere over the pill is its own fill left (the shade, or the text's ink, instead).
+        cx.simulate_keystrokes(window, "cmd-a");
+        let shot = frame_fresh(cx, window);
+        let pill = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_code_pills())[0];
+        let dims = size(px(DIMS.0), px(DIMS.1));
+        let mut x = f32::from(pill.left()) + 2.0;
+        while x < f32::from(pill.right()) - 2.0 {
+            let mut y = f32::from(pill.top()) + 1.0;
+            while y < f32::from(pill.bottom()) - 1.0 {
+                let p = super::pixel_at(&shot, dims, x, y);
+                assert!(
+                    !super::near_by(p, fill_rgb, 4),
+                    "{n}: the pill's fill shows through the selection at ({x:.0}, {y:.0})"
+                );
+                y += 1.0;
+            }
+            x += 1.0;
+        }
+        cx.simulate_keystrokes(window, "cmd-right");
         // An empty pair is no pill.
         cx.simulate_keystrokes(window, "cmd-a backspace");
         cx.simulate_input(window, "empty `` here");

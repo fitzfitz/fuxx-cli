@@ -250,6 +250,14 @@ pub fn step_done(tracks: &Tracks, moved_on: bool, busy: bool) -> bool {
     !tracks.columns.iter().any(|c| c.running) && (moved_on || !busy)
 }
 
+/// Whether the shown view moved on past item `last_call`: one of its own rows (`rows`, the
+/// view's item order) comes after it. Items of other lanes don't count.
+pub fn moved_on(rows: &[usize], last_call: usize) -> bool {
+    rows.iter()
+        .position(|&i| i == last_call)
+        .is_some_and(|k| k + 1 < rows.len())
+}
+
 /// How long a call took (None: running, or its times unknown).
 fn took(times: &ToolTimes, id: &str) -> Option<Duration> {
     let (start, end) = times.get(id)?;
@@ -722,6 +730,17 @@ pub(crate) mod tests {
         }
         let busy = tracks(&[read("1", "src/a.rs"), read("2", "src/b.rs"), running]);
         assert!(!step_done(&busy, true, false), "a call still runs");
+    }
+
+    /// The review of chores 43–45: "moved on" is read in the shown view's own rows (its item
+    /// order), so a parallel lane appending items never folds this lane's step mid-way.
+    #[test]
+    fn moved_on_counts_only_the_views_own_rows() {
+        // Lane A's items are 0, 1, 2, 5, 9; the other lane's are elsewhere (up to 20).
+        let rows = [0, 1, 2, 5, 9];
+        assert!(moved_on(&rows, 5), "A's own item 9 follows");
+        assert!(!moved_on(&rows, 9), "nothing of A's after its last call");
+        assert!(!moved_on(&rows, 7), "not a row of this view");
     }
 
     #[test]

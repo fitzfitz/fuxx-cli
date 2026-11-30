@@ -2074,11 +2074,18 @@ fn changes_commit_scenes() {
                                 cx.notify();
                             })
                         }),
-                        "typed" => cx.update(|cx| {
-                            input.update(cx, |i, cx| {
-                                i.set_text("Commit from the Git tab".into(), cx);
-                            })
-                        }),
+                        // The review of chores 43–45: backticks in a commit message stay as
+                        // typed (code pills are the agent box's only).
+                        "typed" => {
+                            cx.update(|cx| {
+                                input.update(cx, |i, cx| {
+                                    i.set_text("Commit `fuxx` from the Git tab".into(), cx);
+                                })
+                            });
+                            let _ = frame_fresh(cx, window);
+                            let pills = cx.read(|cx| input.read(cx).shot_code_pills());
+                            assert!(pills.is_empty(), "{n}: no code pills here: {pills:?}");
+                        }
                         // The keyboard in the field: the card's edge lights.
                         "focused" => {
                             cx.update_window(window, |_, window, cx| {

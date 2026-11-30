@@ -2342,6 +2342,7 @@ impl AgentTab {
             let mut composer = Composer::new(PLACEHOLDER.into(), window, cx);
             // The box draws its edge and fill.
             composer.set_bare(true, cx);
+            composer.set_code_pills(true, cx);
             composer
         });
         let panes = HashMap::from([(crate::agent_lanes::View::Main, Pane::new())]);

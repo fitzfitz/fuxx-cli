@@ -638,6 +638,8 @@ pub struct Composer {
     /// box): it blinks by `caret_blink`, its one timer redrawing only this box; no glide, glow,
     /// trail or sparks.
     plain_caret: bool,
+    /// Text between backticks draws as a pill (chore 44): the agent box's only.
+    code_pills: bool,
     blink: crate::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
     /// A changed cursor setting redraws the box.
@@ -700,6 +702,7 @@ impl Composer {
             motion: CursorMotion::new(Instant::now()),
             breathing: false,
             plain_caret: false,
+            code_pills: false,
             blink: crate::caret_blink::Blinker::new(Instant::now()),
             blink_timer: None,
             _appearance: cx.observe_global::<Appearance>(|_, cx| cx.notify()),
@@ -710,6 +713,14 @@ impl Composer {
     pub fn set_bare(&mut self, bare: bool, cx: &mut Context<Self>) {
         if self.bare != bare {
             self.bare = bare;
+            cx.notify();
+        }
+    }
+
+    /// Draw text between backticks as a pill (chore 44); off in the commit box.
+    pub fn set_code_pills(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.code_pills != on {
+            self.code_pills = on;
             cx.notify();
         }
     }
@@ -1824,7 +1835,11 @@ impl Element for ComposerText {
         let atoms = input.buf.atom_ranges();
         // Chore 44: backtick pairs draw as pills; their backticks hide, as an atom's brackets
         // do, except where the caret is.
-        let code = code_spans(text, &atoms);
+        let code = if input.code_pills {
+            code_spans(text, &atoms)
+        } else {
+            Vec::new()
+        };
         let mut hidden = bracketed(text, &atoms);
         hidden.extend(hidden_ticks(&code, input.buf.cursor()));
         let lines = rows[first..first + shown]
@@ -2056,6 +2071,23 @@ impl Element for ComposerText {
                 origin + point(words_in, px(0.))
             }
         };
+        // The pills first, under everything else (the review of chores 43–45): the cursor's
+        // under-layer and a selection's shade go over them, the text over all. An atom is a
+        // pill behind its text (its brackets drawn clear: the pill's padding), deeper while the
+        // pointer is on it; a code pill (chore 44) has the atoms' fill and no hand.
+        let pill_fill =
+            |deep: f32| hsla(crate::theme::mix(ui.composer_inner, theme.foreground, deep));
+        for (atom, rect, _) in &shaped.pills {
+            let deep = if hovered == Some(*atom) {
+                PILL_HOVER
+            } else {
+                PILL
+            };
+            window.paint_quad(fill(*rect, pill_fill(deep)).corner_radii(px(4.)));
+        }
+        for rect in &shaped.code_pills {
+            window.paint_quad(fill(*rect, pill_fill(PILL)).corner_radii(px(4.)));
+        }
         if let Some(c) = &look {
             crate::terminal_view::paint_cursor_under(c, cursor_origin(c), &m, window);
         }
@@ -2081,38 +2113,6 @@ impl Element for ComposerText {
                         hsla(shade),
                     ));
                 }
-            }
-            // An atom is a pill behind its text (its brackets drawn clear: the pill's padding),
-            // deeper while the pointer is on it.
-            for (atom, rect, _) in &shaped.pills {
-                if rect.top() < top || rect.top() >= top + line_height {
-                    continue;
-                }
-                let deep = if hovered == Some(*atom) {
-                    PILL_HOVER
-                } else {
-                    PILL
-                };
-                window.paint_quad(
-                    fill(
-                        *rect,
-                        hsla(crate::theme::mix(ui.composer_inner, theme.foreground, deep)),
-                    )
-                    .corner_radii(px(4.)),
-                );
-            }
-            // A code pill (chore 44): the atoms' fill, no hand (it is only text).
-            for rect in &shaped.code_pills {
-                if rect.top() < top || rect.top() >= top + line_height {
-                    continue;
-                }
-                window.paint_quad(
-                    fill(
-                        *rect,
-                        hsla(crate::theme::mix(ui.composer_inner, theme.foreground, PILL)),
-                    )
-                    .corner_radii(px(4.)),
-                );
             }
             line.paint(
                 point(left, top),
