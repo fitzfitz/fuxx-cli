@@ -44,6 +44,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-11-30 — Chores 47–50 built
+
+- **What:** your words: "go, build 47-49" and "for #1, it happens on 0.13.13". 47: one taller, clearer folded line
+  for a done step, opened from anywhere, folded again from its header. 48: a tool row's chevron stays inside the card
+  (its title and words now shrink). 49: a done run of tool rows (calls and subagent rows) folds to one line and
+  builds nothing until opened. 50: `FUXX_SCROLL_TRACE` writes the chat's scroll events, frames and row syncs, since
+  the streaming-scroll stutter isn't reproduced off screen. Tests 3069 green; scenes since `0acf0e9` 404/405
+  (`agent-tab-wide`, as on master). Note 93 has the details.
+- **Next task:** a release with these (your word), then your trace run of the stutter.
+
 ### 2026-11-30 — v0.13.13 released
 
 - **What:** your words: "push dan release". Version 0.13.13 (`1cc6403`), tag `v0.13.13`, Release run 46337302965:

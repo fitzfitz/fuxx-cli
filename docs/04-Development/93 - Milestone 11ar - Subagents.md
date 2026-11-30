@@ -2014,3 +2014,43 @@ Chores 38–46 (below, the end of this list) are **released in v0.13.13** (2026-
     master). No subagent review (a chore).
   - [ ] Your check: with the GRAPH open and an agent working, scroll a chat with the trackpad; and the `sample`
     again (`/tmp/fuxx-scroll-after.txt`).
+- **Chores 47–50 (asked 2026-11-30).** Your words: "the action timeline is collapsed which is good, but when I want to
+  expand it, I have to click on the arrow, not the full section. the collapse section also, the design is too thin
+  and make it more standout"; "arrow is offside" (a tool row whose words ran long); "need to group this as well and
+  make it collapsible. when collapse, do not render, when expand render it" (a run of tool rows and a subagent row);
+  "go, build 47-49"; and "for #1, it happens on 0.13.13" (fast trackpad scrolling while a reply streams "scrolls
+  infinitely and jumpy, it cannot touch at the bottom unless I stop scroll").
+  - **Chore 47: the folded card stands out and opens from anywhere.** One shared folded line for a done step
+    (taller, the panel's fill and a stronger edge, an activity icon, the counts in the text colour, a larger
+    chevron, a hover), clickable anywhere; an opened done card folds from a click on its header too.
+  - **Chore 48: a tool row's chevron stays inside the card.** Cause: the title may take 60% and the words on the
+    right 40% of the row, neither shrinking, so with the dot, the gaps and the padding the row overflowed. Both now
+    shrink; the dot and the chevron keep their size.
+  - **Chore 49: a run of tool rows folds too.** The tool rows between two messages (calls and subagent rows) are
+    one run; done (the same rule as chore 45's), it is one folded line ("2 actions · 1 subagent") and its rows build
+    nothing; opened, a header with a fold chevron sits over them.
+  - **Chore 50: a scroll trace.** Not reproduced off screen (a scene streaming a reply during a flick stays at the
+    end and follows); `FUXX_SCROLL_TRACE=<file>` writes each scroll event and each frame's list position, for a
+    minute's run of your real case.
+  - **Built (2026-11-30)** — `0acf0e9` (48), `2a0203c` (47, 49, 50). No subagent review (chores).
+    - **48:** the row's title and its right-hand words shrink (cut with …); the dot and the chevron keep their size.
+      Scene `agent-tool-row-long` (Claude's own call: a long description, a long hook error, a 700 pt window):
+      the chevron was 15 pt past the row (RED), now inside.
+    - **47:** `fold_line`, shared by the activity card and the runs: 34 pt tall, the panel's fill, an edge mixed a
+      quarter toward the text, an activity icon, the words at 13.5 in the text's colour, a 14 pt chevron (down
+      folded, up opened), a hover; a click anywhere opens it; an opened done card's header folds it.
+      `agent-tracks-busy` checks the header's click (written with the code, not run RED first).
+    - **49:** `row_run` (the readable tool rows next to each other), `fold_ready` (shared with `step_done`),
+      `run_counts`, `RunFold`; folded, a run's first row draws the line and the rest build nothing; opened, its
+      first row carries the header over the rows. Scene `agent-run-fold` (written after the code). The lanes
+      scene opens the earlier turn's folded run (its ended subagent is in it).
+    - **50:** `scroll_trace` (`FUXX_SCROLL_TRACE=<file>`): `<ms> wheel dy=… phase=…`, `<ms> frame top=row+offset
+      follow=… rows=… gap=…`, `<ms> sync dirty=… rows=…`; checked by running `agent-scroll-streaming` with it on
+      (182 lines). The scene itself (a reply streaming during a flick) stays at the end and follows: the stutter
+      isn't reproduced off screen, so it needs a trace of your real case.
+    - **Checks:** tests 3069 green; both clippy runs unchanged (31 / 35); `cargo fmt --check` clean; scenes since
+      `0acf0e9`: 404 passed, 1 failed (`agent-tab-wide`, as on master).
+    - [ ] Your check (47, 49): after a turn, its activity cards and runs of rows are one clear line each; a click
+      anywhere opens one, its header folds it.
+    - [ ] Your check (48): a row with a long description and a long error keeps its chevron inside.
+    - [ ] Your run (50): the trace of a fast trackpad scroll while a reply streams.
