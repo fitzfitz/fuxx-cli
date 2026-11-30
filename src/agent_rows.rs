@@ -781,8 +781,10 @@ impl AgentTab {
             .child(
                 self.marked(
                     "tool-title",
+                    // Chore 48: it shrinks (with the words on the right) so the chevron stays in.
                     div()
-                        .flex_none()
+                        .flex_shrink(1.0)
+                        .min_w(px(0.))
                         .max_w(relative(0.6))
                         .truncate()
                         .text_color(hsla(c.tool_name))
@@ -810,7 +812,10 @@ impl AgentTab {
                 )
             })
             .child(right_words(right.0, right.1))
-            .child(tool_chevron(openable, c.panel_dim, c.panel_text));
+            .child(self.marked(
+                "tool-chevron",
+                tool_chevron(openable, c.panel_dim, c.panel_text),
+            ));
         // A relay's passing on opens the lane.
         if let Some((lane_id, _)) = passed {
             let view = look.view.clone();
@@ -835,7 +840,7 @@ impl AgentTab {
         } else {
             tool
         };
-        tool.into_any_element()
+        self.marked("tool-row", tool).into_any_element()
     }
 
     /// A tool group's row shell (spec B-B), shared by a tool's row and a subagent's: `fill`,
@@ -1041,8 +1046,10 @@ pub(super) fn status_slot(mark: AnyElement) -> gpui::Div {
 
 /// A tool group row's words on the right (a result, a time), in `ink`.
 pub(super) fn right_words(words: String, ink: Rgb) -> gpui::Div {
+    // Chore 48: it shrinks, so a long title and long words never push the chevron out.
     div()
-        .flex_none()
+        .flex_shrink(1.0)
+        .min_w(px(0.))
         .max_w(relative(0.4))
         .truncate()
         .font_features(crate::sidebar::tabular())

@@ -71,6 +71,7 @@ const fn scene(name: &'static str, run: fn(), sources: &'static [&'static str]) 
 }
 
 pub(super) const SCENES: &[Scene] = &[
+    scene("agent-tool-row-long", agent_tool_row_long, SOURCES),
     scene("agent-tracks-busy", agent_tracks_busy, SOURCES),
     Scene {
         // Two frames' pixels compared: nothing but the running arc moves (still under reduce
@@ -363,6 +364,43 @@ const PASSED_2: &str = "running 2 tests\n\ntest result: ok. 2 passed; 0 failed; 
 
 fn failed_run(output: &str) -> String {
     format!("Exit code 101\n{output}")
+}
+
+/// Chore 48: a tool row whose title and words both run long keeps its chevron inside the row
+/// (the title could take 60% and the words 40%, neither shrinking, so the row overflowed).
+pub(super) fn agent_tool_row_long() {
+    shoot(
+        "agent-tool-row-long",
+        (700.0, 720.0),
+        |n, cx, window, tab, _| {
+            feed(cx, tab, |t, cx| t.send("Check the release".into(), cx));
+            let cmd = "git log --oneline origin/master..master && gh release view --json tagName --jq .tagName";
+            let error = "PreToolUse:Bash hook error: [Fact-Forcing Gate] Before the first Bash command this session, present these facts";
+            // Claude's own lines: the call with its description (the row's title), then its result.
+            for line in [
+                json!({"type": "assistant", "message": {"id": "msg_long", "role": "assistant",
+                "content": [{"type": "tool_use", "id": "toolu_long", "name": "Bash",
+                    "input": {"command": cmd,
+                        "description": "Confirm both repos are pushed and the latest release tag"}}]}}),
+                json!({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result",
+                "tool_use_id": "toolu_long", "is_error": true, "content": error}]}}),
+            ] {
+                feed(cx, tab, |t, cx| {
+                    t.shot_process(
+                        crate::agent_process::ProcessEvent::Line(line.to_string()),
+                        cx,
+                    )
+                });
+            }
+            let _ = frame_fresh(cx, window);
+            let row = part(cx, tab, n, "tool-row");
+            let chevron = part(cx, tab, n, "tool-chevron");
+            assert!(
+                chevron.right() <= row.right() + px(0.5),
+                "{n}: the chevron {chevron:?} runs past the row {row:?}"
+            );
+        },
+    );
 }
 
 /// The fixture's first step, the turn done: one step model, its counts, a checks track, and
