@@ -346,6 +346,14 @@ pub(super) const SCENES: &[Scene] = &[
         sources: BOX,
     },
     Scene {
+        name: "agent-box-code-pill",
+        run: agent_box_code_pill,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: BOX,
+    },
+    Scene {
         name: "agent-box-send-notch",
         run: agent_box_send_notch,
         themes: Themes::One,
@@ -761,6 +769,56 @@ fn agy_conversation() -> String {
 /// play radius on the inner box on the bottom right". The designer's details: send a 34 circle
 /// 3 in from the outer box's inside right and bottom, its centre level with the controls'; the
 /// mode pill ends 14 before it (the cut 6 round the circle: "add gap between chatbox with button"); the notch stays at the bottom-right as the box grows.
+/// Chore 44: text between backticks in the box is a pill. With the caret past it, the pill's
+/// fill shows where its opening backtick is (hidden, as an atom's bracket); with the caret
+/// inside, the backtick is drawn there; at the end again, hidden.
+pub(super) fn agent_box_code_pill() {
+    layout_scene("agent-box-code-pill", |n, cx, window, tab| {
+        feed(cx, tab, |t, cx| {
+            t.shot_composer()
+                .update(cx, |c, cx| c.insert("run `npm test` now", cx))
+        });
+        let fill_rgb = cx.read(|cx| {
+            let theme = cx.global::<crate::appearance::Appearance>().theme;
+            crate::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
+        });
+        let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
+        let tick_shows = |cx: &mut VisualTestAppContext| {
+            let shot = frame_fresh(cx, window);
+            let pills = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_code_pills());
+            assert_eq!(pills.len(), 1, "{n}: one code pill: {pills:?}");
+            // The opening backtick's cell, inside the pill (a backtick is a small mark near the
+            // cell's top, so the whole cell is searched for ink).
+            let tick = Bounds::new(
+                pills[0].origin + gpui::point(px(1.), px(1.)),
+                size(cell - px(2.), pills[0].size.height - px(2.)),
+            );
+            let bg = [fill_rgb.r, fill_rgb.g, fill_rgb.b];
+            let ink = super::ink_in(&shot, size(px(DIMS.0), px(DIMS.1)), tick, bg);
+            !super::near_by(ink, fill_rgb, 12)
+        };
+        assert!(
+            !tick_shows(cx),
+            "{n}: caret past it: the backtick is hidden"
+        );
+        cx.simulate_keystrokes(window, "left left left left left left left");
+        assert!(tick_shows(cx), "{n}: caret inside: the backtick shows");
+        cx.simulate_keystrokes(window, "cmd-right");
+        assert!(!tick_shows(cx), "{n}: caret past it again: hidden");
+        // An empty pair is no pill.
+        cx.simulate_keystrokes(window, "cmd-a backspace");
+        cx.simulate_input(window, "empty `` here");
+        let _ = frame_fresh(cx, window);
+        let pills = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_code_pills());
+        assert!(pills.is_empty(), "{n}: `` is no pill: {pills:?}");
+        // What is sent keeps the backticks (the pills are only drawn).
+        cx.simulate_keystrokes(window, "cmd-a backspace");
+        cx.simulate_input(window, "run `npm test` now");
+        let text = cx.read(|cx| tab.read(cx).shot_composer().read(cx).text().to_string());
+        assert_eq!(text, "run `npm test` now", "{n}");
+    });
+}
+
 pub(super) fn agent_box_send_notch() {
     layout_scene("agent-box-send-notch", |n, cx, window, tab| {
         let near = |a: Pixels, b: Pixels| (a - b).abs() <= px(0.5);

@@ -624,6 +624,8 @@ pub struct Composer {
     /// From the last paint: the atoms' pills as drawn (scenes read them), and the atom whose
     /// pill the pointer is on (its fill deepens; a move that changes it redraws).
     last_pills: Vec<Bounds<Pixels>>,
+    /// The code pills as last drawn (chore 44; scenes read them).
+    last_code_pills: Vec<Bounds<Pixels>>,
     hovered_atom: Option<usize>,
     /// Scenes' stand-in for "the window is the key window" (none: ask the window).
     key_window: Option<bool>,
@@ -686,6 +688,7 @@ impl Composer {
             last_bounds: None,
             last_line_height: px(0.),
             last_pills: Vec::new(),
+            last_code_pills: Vec::new(),
             hovered_atom: None,
             bare: false,
             max_rows: MAX_ROWS,
@@ -952,6 +955,12 @@ impl Composer {
     #[cfg(feature = "ui-shots")]
     pub fn shot_pills(&self) -> Vec<Bounds<Pixels>> {
         self.last_pills.clone()
+    }
+
+    /// The code pills as last drawn (chore 44), in window coordinates.
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_code_pills(&self) -> Vec<Bounds<Pixels>> {
+        self.last_code_pills.clone()
     }
 
     #[cfg(feature = "ui-shots")]
@@ -1578,6 +1587,52 @@ fn bracketed(text: &str, atoms: &[Range<usize>]) -> Vec<Range<usize>> {
         .collect()
 }
 
+/// Chore 44: the code pills in `text`: each closed pair of single backticks with text between
+/// them on one line (its backticks included), none touching an atom in `atoms`. Runs of two or
+/// more backticks (a fence, an empty pair) are no pill's.
+fn code_spans(text: &str, atoms: &[Range<usize>]) -> Vec<Range<usize>> {
+    let b = text.as_bytes();
+    // A lone backtick at `i`: none just before or after it.
+    let lone =
+        |i: usize| b[i] == b'`' && (i == 0 || b[i - 1] != b'`') && b.get(i + 1) != Some(&b'`');
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if !lone(i) {
+            i += 1;
+            continue;
+        }
+        let close = (i + 1..b.len())
+            .take_while(|&j| b[j] != b'\n')
+            .find(|&j| b[j] == b'`');
+        match close {
+            Some(j) if lone(j) && j > i + 1 => {
+                let span = i..j + 1;
+                if !atoms
+                    .iter()
+                    .any(|a| a.start < span.end && span.start < a.end)
+                {
+                    out.push(span);
+                }
+                i = j + 1;
+            }
+            Some(j) => i = j,
+            None => i += 1,
+        }
+    }
+    out
+}
+
+/// The code pills whose backticks are hidden: all but the one the caret is in or at either end
+/// of (there you edit them, so they show).
+fn hidden_ticks(spans: &[Range<usize>], caret: usize) -> Vec<Range<usize>> {
+    spans
+        .iter()
+        .filter(|s| !(s.start <= caret && caret <= s.end))
+        .cloned()
+        .collect()
+}
+
 /// `runs` (of the row `row`) with each atom's first and last character (its brackets) drawn
 /// clear, so the atom reads as its name on a pill.
 fn hide_brackets(runs: Vec<TextRun>, row: &Range<usize>, atoms: &[Range<usize>]) -> Vec<TextRun> {
@@ -1681,6 +1736,8 @@ pub struct Shaped {
     left: Pixels,
     /// The shown atoms' pills: which atom, where, and its hitbox (the pointing hand).
     pills: Vec<(usize, Bounds<Pixels>, Hitbox)>,
+    /// The code pills' fills (chore 44): backtick pairs, drawn as the atoms' without a hand.
+    code_pills: Vec<Bounds<Pixels>>,
 }
 
 impl Element for ComposerText {
@@ -1765,7 +1822,11 @@ impl Element for ComposerText {
         let font_size = m.font_size;
         let text = input.buf.text();
         let atoms = input.buf.atom_ranges();
-        let hidden = bracketed(text, &atoms);
+        // Chore 44: backtick pairs draw as pills; their backticks hide, as an atom's brackets
+        // do, except where the caret is.
+        let code = code_spans(text, &atoms);
+        let mut hidden = bracketed(text, &atoms);
+        hidden.extend(hidden_ticks(&code, input.buf.cursor()));
         let lines = rows[first..first + shown]
             .iter()
             .map(|range| {
@@ -1797,6 +1858,7 @@ impl Element for ComposerText {
         // Each shown atom's pill, worked out once: painted, and a hitbox for the pointing hand.
         let line_height = m.line_height;
         let mut pills = Vec::new();
+        let mut code_pills = Vec::new();
         for (n, line) in lines.iter().enumerate() {
             let row = &rows[first + n];
             let top = bounds.top() + line_height * n as f32;
@@ -1818,6 +1880,15 @@ impl Element for ComposerText {
                     window.insert_hitbox(rect, HitboxBehavior::Normal),
                 ));
             }
+            for span in atom_spans(row, &code) {
+                code_pills.push(Bounds::from_corners(
+                    point(left + line.x_for_index(span.start) + px(1.), top + px(2.)),
+                    point(
+                        left + line.x_for_index(span.end) - px(1.),
+                        top + line_height - px(2.),
+                    ),
+                ));
+            }
         }
         Shaped {
             rows,
@@ -1825,6 +1896,7 @@ impl Element for ComposerText {
             lines,
             left,
             pills,
+            code_pills,
         }
     }
 
@@ -2029,6 +2101,19 @@ impl Element for ComposerText {
                     .corner_radii(px(4.)),
                 );
             }
+            // A code pill (chore 44): the atoms' fill, no hand (it is only text).
+            for rect in &shaped.code_pills {
+                if rect.top() < top || rect.top() >= top + line_height {
+                    continue;
+                }
+                window.paint_quad(
+                    fill(
+                        *rect,
+                        hsla(crate::theme::mix(ui.composer_inner, theme.foreground, PILL)),
+                    )
+                    .corner_radii(px(4.)),
+                );
+            }
             line.paint(
                 point(left, top),
                 line_height,
@@ -2182,6 +2267,7 @@ impl Element for ComposerText {
             input.last_ghost = drawn_ghost;
             input.hovered_atom = hovered;
             input.last_pills = pills;
+            input.last_code_pills = shaped.code_pills.clone();
         });
     }
 }
@@ -2221,7 +2307,10 @@ fn ghost_font(font: &gpui::Font) -> gpui::Font {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditBuffer, atom_spans, ghost_font, ghost_ink, shown_row, shown_rows};
+    use super::{
+        EditBuffer, atom_spans, code_spans, ghost_font, ghost_ink, hidden_ticks, shown_row,
+        shown_rows,
+    };
 
     /// The commit box (the 2026-11-25 chores: "need to be textarea, max 2 lines"): five lines
     /// in a box capped at 2 rows show 2; fewer than the cap show as many as there are, never 0.
@@ -2256,6 +2345,42 @@ mod tests {
         let font = gpui::font("JetBrains Mono");
         assert_eq!(ghost_font(&font).style, gpui::FontStyle::Italic);
         assert_eq!(ghost_font(&font).family, font.family);
+    }
+
+    /// Chore 44: a closed pair of single backticks with text inside is a code pill; an empty
+    /// pair, an unclosed one, a fence (two or more backticks) or a pair across lines isn't.
+    #[test]
+    fn code_spans_are_closed_single_backtick_pairs_with_text() {
+        assert_eq!(code_spans("run `npm test` now", &[]), vec![4..14]);
+        assert_eq!(code_spans("a `x` b `yz` c", &[]), vec![2..5, 8..12]);
+        assert!(code_spans("empty `` here", &[]).is_empty());
+        assert!(code_spans("open `only", &[]).is_empty());
+        assert!(code_spans("```fence```", &[]).is_empty());
+        assert!(code_spans("``two``", &[]).is_empty());
+        assert!(code_spans("`a\nb`", &[]).is_empty(), "not across lines");
+        assert_eq!(code_spans("`a`\n`b`", &[]), vec![0..3, 4..7]);
+        // An atom inside a pair: that pair is no pill (the atom keeps its own).
+        let atom = 1..11;
+        assert!(code_spans("`[Image #1]`", std::slice::from_ref(&atom)).is_empty());
+    }
+
+    /// Chore 44: a pill's backticks are hidden unless the caret is in it or at either end.
+    #[test]
+    fn ticks_hide_unless_the_caret_is_at_the_pill() {
+        let spans = [4..14, 20..25];
+        assert_eq!(hidden_ticks(&spans, 0), vec![4..14, 20..25]);
+        assert_eq!(
+            hidden_ticks(&spans, 4),
+            vec![20..25],
+            "before its opening tick"
+        );
+        assert_eq!(hidden_ticks(&spans, 9), vec![20..25], "inside");
+        assert_eq!(
+            hidden_ticks(&spans, 14),
+            vec![20..25],
+            "after its closing tick"
+        );
+        assert_eq!(hidden_ticks(&spans, 15), vec![4..14, 20..25]);
     }
 
     #[test]
