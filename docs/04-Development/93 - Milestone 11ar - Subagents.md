@@ -1988,3 +1988,28 @@ The chore batch of 2026-11-24 and its four minors (below) are **released in v0.1
     - [ ] Your check (43): select across a reply with `code` in it: one block.
     - [ ] Your check (44): type ``run `npm test` now``: a pill, backticks hidden; arrow into it: they show.
     - [ ] Your check (45): after a turn, its activity cards are one line each; a click opens one.
+- **The long-chat measure, and chore 46: no frame draws a path** (2026-11-30). Your words: "mulai milestonenya
+  sekarang"; then, the measure showing long chats cost little, "selalu, bahkan chat yang tidak panjang kadang scroll
+  melambat (slowdown) dan sedikit delay" (trackpad); then "perbaikin saja" → "langsung".
+  - **The measure** (`5009a45`; `long_chat_bench`, ignored, and `agent-long-chat` with `FUXX_BENCH_TRANSCRIPT`):
+    the four largest Claude transcripts on this Mac (up to 186 MB, 56k lines) resume as at most 4,139 items holding
+    about 8 MB (tool output 7.6 MB), decoded in about 0.25 s off the UI thread, Main's rows in about 2 ms; a frame
+    with that chat costs what an empty tab's does (release, off screen). The long-chat milestone (fold old turns,
+    history and outputs from disk) was not started: nothing to win at these sizes.
+  - **Found** (a 15 s `sample` of the installed v0.13.11 while you scrolled a normal chat): the main thread blocked
+    1.36 s in `CAMetalLayer nextDrawable` (the GPU behind), building frames took 1.27 s. The only paths fuxx still
+    painted every frame: the GRAPH's lanes (open in the right sidebar) and the working agent box's sweep. An
+    off-screen A/B (`changes-graph-cost`, 40 commits) showed no difference (9.6 ms open, 10.3 closed), but its
+    frames are dominated by reading them back, so a GPU cost under a millisecond can't show there; you chose to fix
+    without a second sample. Also seen: fuxx up 3.5 days at 726 MB (not looked into yet), and a web view alive in
+    the process (an in-pane browser).
+  - **Built** (`3d1aef4`): the GRAPH's straight lines are thin quads, its dots and rings round quads, its curves runs
+    of round quads along the Bézier; the sweep's tail likewise and its glow round quads (`stroke_stamps`: `cubic`,
+    `along`, `paint`; a see-through stroke's alpha shared out over its about three overlapping dots). A test fails
+    if any source file paints a path again. **Not proven to fix the stutter:** confirm with the same `sample` after
+    the release (`nextDrawable` time should fall).
+  - **Checks:** tests 3064 green; both clippy runs unchanged (31 / 35; the one in `ui_shots/changes.rs` is the old
+    one, moved); `cargo fmt --check` clean; scenes since `1731ec8`: 401 passed, 1 failed (`agent-tab-wide`, as on
+    master). No subagent review (a chore).
+  - [ ] Your check: with the GRAPH open and an agent working, scroll a chat with the trackpad; and the `sample`
+    again (`/tmp/fuxx-scroll-after.txt`).

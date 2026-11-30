@@ -44,6 +44,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-11-30 — The long-chat measure; chore 46: no frame draws a path
+
+- **What:** the long-chat milestone began with its measure: the largest real chats here cost little (about 8 MB,
+  0.25 s off the UI thread, frames as an empty tab's), so no milestone work followed. Your scroll stutter ("selalu …
+  slowdown dan sedikit delay") sampled in the installed app: the main thread waits on the GPU (`nextDrawable`);
+  the only per-frame paths left were the GRAPH's lanes and the agent box's sweep, now drawn with quads
+  (`stroke_stamps`), with a test that no source paints a path. Not yet proven to cure it: sample again after the
+  release. Note 93 has the details.
+- **Next task:** release and your re-sample; the 726 MB after 3.5 days is the next thing to look into.
+
 ### 2026-11-30 — Chores 43–45 built
 
 - **What:** your words: "text highlight tidak keblock", backtick pills in the box ("disembunyikan"), and "accordion
