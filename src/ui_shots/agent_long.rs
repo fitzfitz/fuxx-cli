@@ -48,9 +48,17 @@ fn timed(cx: &mut VisualTestAppContext, window: AnyWindowHandle) -> Duration {
 fn check(n: &str, cx: &mut VisualTestAppContext, window: AnyWindowHandle, tab: &Entity<AgentTab>) {
     // An empty tab's frame first: what drawing and reading a frame back costs here at all.
     let empty = timed(cx, window);
-    feed(cx, tab, |t, cx| t.shot_history(history(ROWS), cx));
+    // The long-chat milestone's measure: a real transcript when FUXX_BENCH_TRANSCRIPT names
+    // one (it stays where it is), else the made-up history.
+    let real = std::env::var_os("FUXX_BENCH_TRANSCRIPT")
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|text| crate::providers::claude::transcript_events(&text));
+    let is_real = real.is_some();
+    feed(cx, tab, |t, cx| {
+        t.shot_history(real.unwrap_or_else(|| history(ROWS)), cx)
+    });
     let rows = cx.read(|cx| tab.read(cx).shot_items().len());
-    assert!(rows >= ROWS, "{n}: {rows} items restored");
+    assert!(is_real || rows >= ROWS, "{n}: {rows} items restored");
     let first = timed(cx, window);
     feed(cx, tab, |t, cx| t.send("Keep going".into(), cx));
     // A reply streaming: a frame after each piece.
@@ -66,7 +74,7 @@ fn check(n: &str, cx: &mut VisualTestAppContext, window: AnyWindowHandle, tab: &
     }
     let list = cx.read(|cx| tab.read(cx).shot_list());
     let end = list.item_count();
-    assert!(end > ROWS / 2, "{n}: {end} rows in the list");
+    assert!(is_real || end > ROWS / 2, "{n}: {end} rows in the list");
     // To the top and back.
     list.scroll_to(ListOffset {
         item_ix: 0,

@@ -758,3 +758,80 @@ fn review_bench() {
         "REVIEW a(open, per call)={a:?} b(ledger Main 3k)={b:?} c(lane delta)={cc:?} d(ledger lane 10.7k)={d:?}"
     );
 }
+
+/// The long-chat milestone's measure (step 0): a real Claude transcript resumed as fuxx does it
+/// (`transcript_events`, `Conversation::past`), then Main's rows derived, each stage timed, and
+/// the process's memory before and after. Indicative only; the transcript stays where it is
+/// (release: `FUXX_BENCH_TRANSCRIPT=<path> cargo test --release --bin fuxx long_chat_bench --
+/// --ignored --nocapture`).
+#[test]
+#[ignore]
+fn long_chat_bench() {
+    let Some(path) = std::env::var_os("FUXX_BENCH_TRANSCRIPT") else {
+        eprintln!("set FUXX_BENCH_TRANSCRIPT to a transcript");
+        return;
+    };
+    let rss = || {
+        std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+            .output()
+            .ok()
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0)
+            / 1024
+    };
+    let before = rss();
+    let t = std::time::Instant::now();
+    let text = std::fs::read_to_string(&path).expect("the transcript");
+    let read = t.elapsed();
+    let t = std::time::Instant::now();
+    let past = crate::providers::claude::transcript_events(&text);
+    let decode = t.elapsed();
+    let pasts = past.len();
+    let t = std::time::Instant::now();
+    let mut c = Conversation::default();
+    c.past(past);
+    let restore = t.elapsed();
+    drop(text);
+    let after_items = rss();
+    let mut cache = ViewCache::default();
+    let t = std::time::Instant::now();
+    sync(&mut cache, &mut c, &View::Main);
+    let rows = t.elapsed();
+    let after_rows = rss();
+    let tools = c
+        .items()
+        .iter()
+        .filter(|i| matches!(i, crate::agent_conversation::Item::Tool { .. }))
+        .count();
+    // What the items hold, roughly: each one's printed size, by kind.
+    let mut by_kind: std::collections::BTreeMap<String, (usize, usize)> = Default::default();
+    for i in c.items() {
+        let printed = format!("{i:?}");
+        let kind = printed
+            .split([' ', '(', '{'])
+            .next()
+            .unwrap_or("?")
+            .to_string();
+        let e = by_kind.entry(kind).or_default();
+        e.0 += 1;
+        e.1 += printed.len();
+    }
+    let held: Vec<String> = by_kind
+        .iter()
+        .map(|(k, (n, b))| format!("{k}:{n}={:.1}MB", *b as f64 / 1e6))
+        .collect();
+    eprintln!("HELD {}", held.join(" "));
+    eprintln!(
+        "LONG file={:.0}MB lines={} pasts={pasts} items={} tools={tools} rows={} | read={read:?} decode={decode:?} restore={restore:?} rows_sync={rows:?} | rss MB: start={before} items={after_items} rows={after_rows}",
+        std::fs::metadata(&path)
+            .map(|m| m.len() as f64 / 1e6)
+            .unwrap_or(0.),
+        std::fs::read_to_string(&path)
+            .map(|t| t.lines().count())
+            .unwrap_or(0),
+        c.items().len(),
+        cache.order().len(),
+    );
+}
