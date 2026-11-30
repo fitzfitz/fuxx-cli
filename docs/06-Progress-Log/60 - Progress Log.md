@@ -49,9 +49,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **What:** your word: "release". Version 0.13.14 (`62005a6`), tag `v0.13.14`, Release run 46408721107: test,
   both slices and the release job green; `fuxx-0.13.14.zip` (32 MB). It carries chores 47–50 (folded done steps and
   runs of tool rows, a tool row's chevron inside its card, `FUXX_SCROLL_TRACE`). The landing site's update is
-  committed in fuxx-landing (`14b4d9f`: the inventory for 0.13.14, nine refreshed pictures, each looked at) but not
-  deployed or pushed: the deploy was refused by this session's permission check again; it waits for your word.
-- **Next task:** your word on the landing deploy; then your trace run of the streaming-scroll stutter.
+  committed in fuxx-landing (`14b4d9f`: the inventory for 0.13.14, nine refreshed pictures, each looked at); on your
+  word ("deploy landing") it shipped (version 2a75fda8) and was pushed; the live page downloads `fuxx-0.13.14.zip`.
+- **Next task:** your trace run of the streaming-scroll stutter.
 
 ### 2026-11-30 — Chores 47–50 built
 
