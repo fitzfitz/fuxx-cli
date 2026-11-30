@@ -52,11 +52,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   out, the Welcome card's nudges, one-block chat selection, backtick pills in the box, done activity cards fold, and
   no frame draws a path. `agent-tracks-busy` now ends open (`51e54fa`) so the landing's "tracks" picture shows
   tracks. The landing site's update is committed in fuxx-landing (`e96db66`, `146a3b7`, `d8cdad6`: the install
-  line, `/install`, the payoff clip, the 0.13.13 inventory and pictures) but **not deployed or pushed**: the deploy
-  was refused by this session's permission check, so it waits for your word. Until it ships,
-  `fuxx.fitzfitz.site/install` doesn't answer (the README's one-liner needs it).
-- **Next task:** your word on deploying the landing site; then your re-sample of the scroll
-  (`/tmp/fuxx-scroll-after.txt`) and the on-screen checks in note 93.
+  line, `/install`, the payoff clip, the 0.13.13 inventory and pictures); on your word ("silakan deploy
+  landing-nya") it shipped (`pnpm ship`, version ecd2f436) and fuxx-landing was pushed. Live: `/install` answers 302
+  to the script on master, the page shows the one-liner and downloads `fuxx-0.13.13.zip`, and the README's exact
+  one-liner installed 0.13.13 into a scratch folder with no quarantine flag (then deleted).
+- **Next task:** your re-sample of the scroll (`/tmp/fuxx-scroll-after.txt`) and the on-screen checks in note 93.
 
 ### 2026-11-30 — The long-chat measure; chore 46: no frame draws a path
 
