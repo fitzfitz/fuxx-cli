@@ -44,6 +44,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-11-30 — Chores 43–45 built
+
+- **What:** your words: "text highlight tidak keblock", backtick pills in the box ("disembunyikan"), and "accordion
+  saja jika semua sudah selesai … jangan render ketika collapse"; then "mantap let's go". 43: a chat selection is
+  one block across inline code. 44: text between backticks in the agent box is a pill, its backticks hidden
+  unless the caret is at it. 45: a done step's activity card folds to its header and builds nothing until opened.
+  One Opus review: 4 Important and a re-graded minor fixed. Tests 3059 green; scenes since `9991743` 214/215
+  (`agent-tab-wide`, as on master). Details in note 93.
+- **Next task:** your checks (note 93, chores 38, 41–45); push and release when you say; then the long-chat
+  milestone, starting with measuring a days-long chat.
+
 ### 2026-11-30 — Chores 38–42 built
 
 - **What:** your words: "build chores 38-42". 38: the answered plan stays one line; Show plan opens its file in

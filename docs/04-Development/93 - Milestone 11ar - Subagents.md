@@ -1944,3 +1944,47 @@ The chore batch of 2026-11-24 and its four minors (below) are **released in v0.1
       opens; after a drag, hovering chat links doesn't flicker, and a selection ending on that link doesn't open it.
     - [ ] Your check (38): approve a plan; Show plan opens its file in a tab, in Preview.
     - [ ] Your check (41): Help → Welcome to fuxx with an agent missing: its install command and Copy show in its row.
+- **Chores 43–45 (asked 2026-11-30).** Your words, with three pictures: "text highlight tidak keblock"; "bisa buat pill
+  jika ada text di dalam ``? jika tidak ada kembalikan ke ``" → "disembunyikan"; "apakah ini bisa dibuat accordion saja
+  jika semua sudah selesai? dan jangan render ketika collapse, baru render jika expand agar mengurangi render di chat
+  box"; then "mantap let's go".
+  - **Chore 43: a chat selection is one solid block.** Today the wash is painted under the text and inline code's
+    own fill paints over it, so a selection across `code` spans reads broken. To build: find the cause in a scene
+    first, then the selected part of inline code takes the selection's colour, so the block runs unbroken.
+  - **Chore 44: text between backticks in the agent box is a pill.** A closed `…` pair with text inside draws as a
+    pill (the box's atoms' look) with its backticks hidden (drawn clear, keeping their width, as the `[Image #1]`
+    atoms' brackets are, so the caret never jumps); with the caret inside, the backticks show. An empty `` stays
+    as typed. What is sent keeps the backticks.
+  - **Chore 45: a finished step's activity card folds to its header.** Once none of its calls runs, the card
+    (`4 actions · 2 files · 0:50`) is one line with a chevron; a click opens it, and its tracks are only built
+    while it is open. While a call runs, it stays open.
+  - **Built (2026-11-30)** — your words: "mantap let's go". Plan: `docs/superpowers/plans/2026-11-30-chores-43-45.md`,
+    built in the session, one Opus review at the end.
+    - **43** (`8537abe`): **Cause** (scene `agent-select-code`, which samples the top of every wash box): the wash
+      is painted under the text, and inline code's own fill painted over it, so a selection broke at every `code`
+      span. **Built:** the part of inline code the selection covers drops its fill (`md_preview::code_parts`, the
+      piece's key read ahead with `ChatSelect::peek_key`), so the wash runs through.
+    - **44** (`ca8df56`, fixed in `798ac86`): in the agent box, a closed pair of single backticks with text inside
+      (one line) draws on the atoms' pill fill, its backticks drawn clear (keeping their width, so nothing moves);
+      with the caret inside or at either end they show. Fences, empty and unclosed pairs aren't pills; what is
+      sent keeps the backticks. Scene `agent-box-code-pill`. **The review's fixes:** the pills are painted first,
+      so a selection over one is one block and a block caret inside one shows; pills are the agent box's only
+      (`set_code_pills`), so the commit message box keeps its backticks.
+    - **45** (`3bec737`, fixed in `798ac86`): a done step's activity card folds to its header (counts, "N failed",
+      time, a chevron); none of its tracks is built while folded; a click opens it, the chevron folds it back;
+      the keyboard on it (⌥↑) keeps it open; its failure line stays under the header. "Done" = none of its calls
+      runs and the shown view moved on past it or the turn is over (`step_done`, `moved_on`), so it doesn't fold
+      between two calls of a step still going. **The review's fixes:** "moved on" is read in the shown view's own
+      rows and a lane's own liveness (a parallel lane made another lane's step fold and reopen); the chevron always
+      folds, also a card opened by ⌥↑ alone; the open and folded card share their frame, header words and failure
+      line.
+    - **Checks:** tests 3059 green; both clippy runs unchanged (31 / 35), none new in the files touched;
+      `cargo fmt --check` clean; scenes since `9991743` (`--changed`): 214 passed, 1 failed (`agent-tab-wide`,
+      display-dependent, as on master).
+    - **Deferred minors:** four doc comments sit on the wrong function (`chat_select::peek_key`,
+      `agent_tracks::toggle_tracks_open`, the scenes `agent_select_code`, `agent_box_code_pill`); a `` `x` `` on a
+      line inside a typed ``` fence still pills; a card that folds while off-screen keeps its old height until
+      drawn (the scrollbar's estimate only).
+    - [ ] Your check (43): select across a reply with `code` in it: one block.
+    - [ ] Your check (44): type ``run `npm test` now``: a pill, backticks hidden; arrow into it: they show.
+    - [ ] Your check (45): after a turn, its activity cards are one line each; a click opens one.
