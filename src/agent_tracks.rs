@@ -669,7 +669,7 @@ impl AgentTab {
 
     /// "+M earlier": the step shows every column (scrolling sideways), or the latest again.
     /// Chore 45: a done step's card opens (its tracks built) or folds to its header again.
-    fn toggle_tracks_open(&mut self, lead: String, cx: &mut Context<Self>) {
+    pub(super) fn toggle_tracks_open(&mut self, lead: String, cx: &mut Context<Self>) {
         if !self.tracks_open.remove(&lead) {
             self.tracks_open.insert(lead);
         }
@@ -802,7 +802,7 @@ impl AgentTab {
 
     /// Chore 45, the review's minor 5: the chevron folds a done step, whatever opened it (a
     /// click, or the keyboard, which goes back to the box).
-    fn fold_tracks(&mut self, lead: &str, cx: &mut Context<Self>) {
+    pub(super) fn fold_tracks(&mut self, lead: &str, cx: &mut Context<Self>) {
         self.tracks_open.remove(lead);
         self.refold();
         if self.track_cursor.as_ref().is_some_and(|t| t.lead == lead) {

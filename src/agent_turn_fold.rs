@@ -6,6 +6,9 @@
 use super::*;
 use crate::agent_turns::{Kind, Turn};
 
+/// The folded or opened turn's line (chore 56): one plain line of words.
+const TURN_LINE: f32 = 24.0;
+
 /// A row's place in a turn fold, kept per row to lay out again only the rows whose place changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Mark {
@@ -112,13 +115,56 @@ impl AgentTab {
             })
             .count();
         let words = crate::agent_turns::words(t.steps, took, live);
-        self.fold_line(
-            ("agent-turn-fold", ix),
-            tracks::fold_words(&words, failed, None, &look.c),
-            fold.opened,
-            key(fold.you),
-            look,
-        )
+        // Chore 56 (your pick A): plain dim words and a chevron, no card; brighter on hover.
+        let c = &look.c;
+        let (view, opened, key) = (look.view.clone(), fold.opened, key(fold.you));
+        div()
+            .id(("agent-turn-fold", ix))
+            .h(px(TURN_LINE))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .whitespace_nowrap()
+            .text_size(px(text::UI))
+            .text_color(hsla(c.dim))
+            .cursor_pointer()
+            .hover(|d| d.text_color(hsla(c.text)))
+            .children(tracks::fold_words(&words, failed, None, c))
+            .child(crate::icons::icon(
+                if opened {
+                    crate::icons::Icon::ChevronUp
+                } else {
+                    crate::icons::Icon::ChevronDown
+                },
+                px(12.),
+                hsla(c.dim),
+            ))
+            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                cx.stop_propagation();
+                let key = key.clone();
+                view.update(cx, |this, cx| {
+                    if opened {
+                        this.fold_tracks(&key, cx)
+                    } else {
+                        this.toggle_tracks_open(key, cx)
+                    }
+                })
+                .ok();
+            })
+    }
+
+    /// An opened turn's row hung off its rail (chore 56): a hairline down its left, `gap` above
+    /// it inside the rail so the line runs on between rows.
+    pub(super) fn turn_rail(&self, body: AnyElement, gap: f32, look: &Look) -> AnyElement {
+        div()
+            .w_full()
+            .ml(px(4.))
+            .pl(px(14.))
+            .pt(px(gap))
+            .border_l_1()
+            .border_color(hsla(look.c.panel_border))
+            .child(body)
+            .into_any_element()
     }
 
     /// Whether turn `fold` goes on (the shown view's last, while it works), and how long it took
@@ -132,9 +178,9 @@ impl AgentTab {
         (live, took)
     }
 
-    /// Whether row `k` is inside an opened turn's folding part (its messages drawn quieter, as
-    /// the steps' headings).
-    pub(super) fn narration_at(&self, k: usize) -> bool {
+    /// Whether row `k` is inside an opened turn's folding part (chore 56: drawn plain on its
+    /// rail, its messages quieter as the steps' headings).
+    pub(super) fn in_open_turn(&self, k: usize) -> bool {
         self.turn_fold(k).is_some_and(|f| f.opened)
     }
 

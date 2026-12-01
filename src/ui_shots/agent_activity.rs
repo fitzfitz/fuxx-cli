@@ -524,6 +524,9 @@ pub(super) fn agent_turn_fold() {
             drawn(cx, "turn-folded") && !drawn(cx, "tool-row"),
             "{n}: folded again"
         );
+        // Chore 56: ends opened, its calls plain rows on the turn's rail (the picture).
+        click(cx, window, part(cx, tab, n, "turn-folded"));
+        assert!(drawn(cx, "turn-head") && drawn(cx, "tool-row"), "{n}: open");
     });
 }
 

@@ -23,7 +23,9 @@ impl AgentTab {
         // A call inside a busy step is drawn by the step's first row (the agent activity chore).
         let cached = pane.rows.get(k + pane.head as usize);
         let role = cached.and_then(|r| r.role.as_ref());
-        if role == Some(&crate::agent_steps::Role::Inside) {
+        // Chore 56: inside an opened turn every call is its own plain row (no step card).
+        let open_turn = self.in_open_turn(k);
+        if role == Some(&crate::agent_steps::Role::Inside) && !open_turn {
             return div().into_any_element();
         }
         // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing.
@@ -54,7 +56,7 @@ impl AgentTab {
         }
         // A busy step's first row draws its tracks; a readable tool row its cached words.
         let body = match (cached.and_then(|r| r.tracks.clone()), &fold) {
-            (Some(tracks), _) => self.tracks(ix, &tracks, look),
+            (Some(tracks), _) if !open_turn => self.tracks(ix, &tracks, look),
             (None, Some(f)) if f.run.start == k => {
                 let line = self.fold_line(
                     ("agent-run-fold", ix),
@@ -84,7 +86,14 @@ impl AgentTab {
             }
             _ => self.item_body(k, ix, item, cached.and_then(|r| r.words.clone()), look),
         };
-        // The turn's line on its first row: alone while folded, over the row opened.
+        // The turn's line on its first row: alone while folded, over the row opened. Chore 56:
+        // an opened turn's rows hang off a rail, their gap inside it so the line runs on (a
+        // message a little apart, the calls close).
+        let rail_gap = if matches!(item, Item::Tool { .. }) {
+            2.
+        } else {
+            8.
+        };
         let body = match &turn {
             Some(t) if t.turn.head == k => {
                 let line = self.turn_line(t, ix, look);
@@ -93,14 +102,14 @@ impl AgentTab {
                         .w_full()
                         .flex()
                         .flex_col()
-                        .gap(px(8.))
                         .child(self.marked("turn-head", line))
-                        .child(body)
+                        .child(self.turn_rail(body, 4., look))
                         .into_any_element()
                 } else {
                     self.marked("turn-folded", line).into_any_element()
                 }
             }
+            _ if open_turn => self.turn_rail(body, rail_gap, look),
             _ => body,
         };
         let text_column = chat::AVATAR + chat::AVATAR_GAP;
@@ -171,7 +180,13 @@ impl AgentTab {
             })
             .w_full()
             .px(px(AREA_X))
-            .pt(px(gap_before_at(items, order, k)))
+            .pt(px(
+                if open_turn && turn.as_ref().is_some_and(|t| t.turn.head != k) {
+                    0.
+                } else {
+                    gap_before_at(items, order, k)
+                },
+            ))
             .when(last, |d| d.pb(px(chat::LAST_BOTTOM)))
             // The column centred in the tab (the box under it too: `box_area`).
             .flex()
@@ -399,12 +414,12 @@ impl AgentTab {
             Item::Agent { .. } => {
                 let blocks = self.blocks_at(k, ix).unwrap_or_default();
                 // Chore 52: inside an opened turn its messages head the steps, quieter.
-                let narration = self.narration_at(k);
+                let narration = self.in_open_turn(k);
                 div()
                     .w_full()
                     .max_w(px(chat::COLUMN_MAX - 32.))
                     .text_color(hsla(if narration { c.dim } else { c.text }))
-                    .when(narration, |d| d.text_size(px(text::UI)))
+                    .when(narration, |d| d.text_size(px(text::META)))
                     .child(md_preview::column(&blocks, ix, &look.draw))
                     .into_any_element()
             }
@@ -942,6 +957,25 @@ impl AgentTab {
             Shape::Middle => (false, false),
             Shape::Last => (false, true),
         };
+        // Chore 56: inside an opened turn, a plain row: no card, its hover only.
+        if pane.cache.order().get(k) == Some(&ix) && self.in_open_turn(k) {
+            return div()
+                .id(("agent-tool", ix))
+                .group("agent-tool-row")
+                .relative()
+                .w_full()
+                .h(px(PLAIN_ROW))
+                .px(px(6.))
+                .ml(px(-6.))
+                .rounded(px(5.))
+                .flex()
+                .items_center()
+                .gap(px(chat::TOOL_GAP))
+                .text_size(px(text::META))
+                .when_some(hover, |d, hover| {
+                    d.cursor_pointer().hover(move |s| s.bg(hsla(hover)))
+                });
+        }
         div()
             .id(("agent-tool", ix))
             .group("agent-tool-row")
@@ -1124,6 +1158,9 @@ impl AgentTab {
         })
     }
 }
+
+/// A call's plain row inside an opened turn (chore 56).
+const PLAIN_ROW: f32 = 24.0;
 
 /// A done run of tool rows (chore 49): its rows (the view's), whether it is opened, its words
 /// (counts, how many failed) and its first call (what opens it).
