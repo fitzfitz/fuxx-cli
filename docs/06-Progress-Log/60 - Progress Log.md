@@ -51,6 +51,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   terminal for AI coding agents on macOS" and a description with the agents' names, SoftwareApplication JSON-LD,
   robots.txt naming a sitemap.xml; you verified the domain in Google Search Console (Bing: not wanted). Chore 51
   (note 93): the README links the site under its tagline, and the GitHub repo's website is set to it.
+  For search too: GitHub topics on fuxx-cli (terminal, terminal-emulator, macos, rust, gpui, gpu, ai-agents,
+  coding-agents, claude-code, codex, ai-coding, developer-tools) and fuxx-landing (landing-page, tanstack-start,
+  react, cloudflare-workers, threejs, gsap); fuxx-cli's repo description is now the site's description.
 - **Next task:** your trace run of the streaming-scroll stutter; check Search Console's Pages report in about a week.
 
 ### 2026-11-30 — v0.13.14 released
