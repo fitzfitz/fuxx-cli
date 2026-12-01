@@ -44,6 +44,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-01 — Landing site: a FAQ and /llms.txt, for AI chats and search
+
+- **What:** your words: "how can I make fuxx … be suggested within claude chat, gemini chat or any other AI chats",
+  then "do 4 and draft the posts", "deploy and push". fuxx-landing `f2ac963` (deployed, version 5ec93084, pushed):
+  a FAQ section (eight questions, each answer only what the inventory says, tested), FAQPage JSON-LD from it, and
+  `/llms.txt` built from the FAQ and the inventory; the live page downloads `fuxx-0.13.16.zip`. Post drafts (Show
+  HN, r/ClaudeAI, r/commandline, an awesome-list line, Product Hunt) in fuxx-landing
+  `docs/drafts/2026-12-01-launch-posts.md`, not committed. Found: Cloudflare's managed robots.txt tells ClaudeBot,
+  GPTBot, Google-Extended, CCBot and others to stay away (`ai-train=no`).
+- **Next task:** yours: Cloudflare's AI-bot block off for fitzfitz.site, Bing Webmaster Tools, the posts.
+
 ### 2026-12-01 — v0.13.16 released
 
 - **What:** your words: "push and release". Version 0.13.16 (`6316411`), tag `v0.13.16`, Release run 46627256371
