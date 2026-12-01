@@ -1419,8 +1419,19 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         cx.activate(true);
-        if let Some(terminal) = self.pending_show.click(terminal, self.restoring) {
+        let shown = self.pending_show.click(terminal, self.restoring);
+        // Chore 55: where each click went, in fuxx.log (a freeze after one wasn't reproduced).
+        eprintln!(
+            "[fuxx] banner click: about {terminal:?}, {}",
+            if shown.is_some() {
+                "showing it"
+            } else {
+                "after the sessions reopen"
+            }
+        );
+        if let Some(terminal) = shown {
             self.show_clicked(terminal, window, cx);
+            eprintln!("[fuxx] banner click: shown");
         }
     }
 
@@ -1447,6 +1458,7 @@ impl Workspace {
             native_notify::this_run(),
             |id| self.agents.contains_key(&TabId(id)),
         );
+        eprintln!("[fuxx] banner click: lands on {landing:?}");
         match landing {
             native_notify::Landing::Terminal(id) => self.jump_to_notification(id, window, cx),
             native_notify::Landing::Tab(id) => self.show_agent_waiting(TabId(id), window, cx),

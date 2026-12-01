@@ -1,0 +1,173 @@
+//! The turn fold in the agent tab (chore 52; the rule is `agent_turns`): Main's turns, found
+//! after each sync of its rows; a turn's fold line on the row after your message; the rows it
+//! hides laid out again when they fold or open; and each live turn's start and end, for the
+//! line's "Worked for".
+
+use super::*;
+use crate::agent_turns::{Kind, Turn};
+
+/// A row's place in a turn fold, kept per row to lay out again only the rows whose place changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Mark {
+    Shown,
+    Hidden,
+    Head { opened: bool },
+}
+
+/// The turn a row belongs to: the turn, whether it is opened, and your message's item (its key).
+pub(super) struct TurnFold {
+    pub turn: Turn,
+    pub opened: bool,
+    pub you: usize,
+}
+
+/// What `tracks_open` holds for an opened turn: your message's item.
+fn key(you: usize) -> String {
+    format!("turn:{you}")
+}
+
+fn kind_of(item: &Item) -> Kind {
+    match item {
+        Item::You { .. } => Kind::You,
+        Item::Agent { .. } => Kind::Agent,
+        Item::Tool { .. } => Kind::Tool,
+        Item::Permission { answer: None, .. } | Item::Question { reply: None, .. } => Kind::Ask,
+        Item::Permission { plan: Some(_), .. } => Kind::Plan,
+        _ => Kind::Other,
+    }
+}
+
+impl AgentTab {
+    /// Main's turns found again (none in a lane's view), and the rows whose place in them
+    /// changed laid out again: GPUI's list keeps a row's height until it is spliced.
+    pub(super) fn refold(&mut self) {
+        let main = self.view == crate::agent_lanes::View::Main;
+        let items = self.conversation.items();
+        let Some(pane) = self.panes.get_mut(&self.view) else {
+            return;
+        };
+        let order = pane.cache.order();
+        let turns = if main {
+            let kinds: Vec<Kind> = order.iter().map(|&ix| kind_of(&items[ix])).collect();
+            crate::agent_turns::turns(&kinds)
+        } else {
+            Vec::new()
+        };
+        let mut marks = vec![Mark::Shown; order.len()];
+        for t in &turns {
+            let opened = self.tracks_open.contains(&key(order[t.head - 1]));
+            marks[t.head] = Mark::Head { opened };
+            if !opened {
+                marks[t.head + 1..t.tail].fill(Mark::Hidden);
+            }
+        }
+        let head = pane.head as usize;
+        let mut k = 0;
+        let same = marks.len().min(pane.turn_marks.len());
+        while k < same {
+            if marks[k] == pane.turn_marks[k] {
+                k += 1;
+                continue;
+            }
+            let start = k;
+            while k < same && marks[k] != pane.turn_marks[k] {
+                k += 1;
+            }
+            pane.list.splice(start + head..k + head, k - start);
+        }
+        pane.turn_marks = marks;
+        pane.turns = turns;
+    }
+
+    /// Row `k`'s turn (its fold line, or a row it hides), if any.
+    pub(super) fn turn_fold(&self, k: usize) -> Option<TurnFold> {
+        let pane = self.pane();
+        let turn = crate::agent_turns::turn_at(&pane.turns, k)?.clone();
+        let you = *pane.cache.order().get(turn.head - 1)?;
+        Some(TurnFold {
+            opened: self.tracks_open.contains(&key(you)),
+            turn,
+            you,
+        })
+    }
+
+    /// The fold line of turn `fold` (on the row of item `ix`): "Worked for 5m 41s · 9 steps"
+    /// ("Working for …" while it goes on), its failed calls, a chevron; the whole line folds or
+    /// opens it.
+    pub(super) fn turn_line(&self, fold: &TurnFold, ix: usize, look: &Look) -> Stateful<gpui::Div> {
+        let items = self.conversation.items();
+        let order = self.pane().cache.order();
+        let t = &fold.turn;
+        let (live, took) = self.turn_clock(fold);
+        let failed = order[t.head..t.end]
+            .iter()
+            .filter(|&&i| {
+                matches!(
+                    &items[i],
+                    Item::Tool {
+                        ok: Some(false),
+                        ..
+                    }
+                )
+            })
+            .count();
+        let words = crate::agent_turns::words(t.steps, took, live);
+        self.fold_line(
+            ("agent-turn-fold", ix),
+            tracks::fold_words(&words, failed, None, &look.c),
+            fold.opened,
+            key(fold.you),
+            look,
+        )
+    }
+
+    /// Whether turn `fold` goes on (the shown view's last, while it works), and how long it took
+    /// or has taken so far (None for a turn only restored).
+    fn turn_clock(&self, fold: &TurnFold) -> (bool, Option<std::time::Duration>) {
+        let live = fold.turn.end == self.pane().cache.order().len() && self.view_busy();
+        let took = self.turn_times.get(&fold.you).and_then(|&(start, end)| {
+            let end = if live { Some(Instant::now()) } else { end };
+            end.map(|e| e.saturating_duration_since(start))
+        });
+        (live, took)
+    }
+
+    /// Whether row `k` is inside an opened turn's folding part (its messages drawn quieter, as
+    /// the steps' headings).
+    pub(super) fn narration_at(&self, k: usize) -> bool {
+        self.turn_fold(k).is_some_and(|f| f.opened)
+    }
+
+    /// Each live turn's start and end, by your message's item (the line's "Worked for"): it
+    /// starts when the tab is seen working after your message, ends when it is seen idle again.
+    /// A turn only restored has none.
+    pub(super) fn note_turn_times(&mut self) {
+        let items = self.conversation.items();
+        self.turn_times
+            .retain(|&ix, _| matches!(items.get(ix), Some(Item::You { .. })));
+        let Some(you) = self.conversation.latest_you() else {
+            return;
+        };
+        let now = Instant::now();
+        if self.working() {
+            self.turn_times.entry(you).or_insert((now, None));
+        } else if let Some((_, end)) = self.turn_times.get_mut(&you) {
+            end.get_or_insert(now);
+        }
+    }
+}
+
+#[cfg(feature = "ui-shots")]
+impl AgentTab {
+    /// Scenes: the words of the shown view's first turn that folds, and whether it is opened.
+    pub fn shot_turn_line(&self) -> Option<(String, bool)> {
+        let pane = self.pane();
+        let head = pane.turns.first()?.head;
+        let fold = self.turn_fold(head)?;
+        let (live, took) = self.turn_clock(&fold);
+        Some((
+            crate::agent_turns::words(fold.turn.steps, took, live),
+            fold.opened,
+        ))
+    }
+}

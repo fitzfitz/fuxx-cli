@@ -673,6 +673,8 @@ impl AgentTab {
         if !self.tracks_open.remove(&lead) {
             self.tracks_open.insert(lead);
         }
+        // Chore 52: a turn's rows fold or open with it.
+        self.refold();
         cx.notify();
     }
 
@@ -802,6 +804,7 @@ impl AgentTab {
     /// click, or the keyboard, which goes back to the box).
     fn fold_tracks(&mut self, lead: &str, cx: &mut Context<Self>) {
         self.tracks_open.remove(lead);
+        self.refold();
         if self.track_cursor.as_ref().is_some_and(|t| t.lead == lead) {
             self.track_cursor = None;
             self.refocus = Some(Refocus::Box);

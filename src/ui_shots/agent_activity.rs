@@ -73,6 +73,7 @@ const fn scene(name: &'static str, run: fn(), sources: &'static [&'static str]) 
 pub(super) const SCENES: &[Scene] = &[
     scene("agent-tool-row-long", agent_tool_row_long, SOURCES),
     scene("agent-run-fold", agent_run_fold, SOURCES),
+    scene("agent-turn-fold", agent_turn_fold, SOURCES),
     scene("agent-tracks-busy", agent_tracks_busy, SOURCES),
     Scene {
         // Two frames' pixels compared: nothing but the running arc moves (still under reduce
@@ -367,9 +368,10 @@ fn failed_run(output: &str) -> String {
     format!("Exit code 101\n{output}")
 }
 
-/// Chore 49: a done run of tool rows (two calls, then the agent's words, the turn over) is one
+/// Chore 49: a done run of tool rows (the agent's words, then two calls, the turn over) is one
 /// folded line and none of its rows is built; a click opens it (its header, then its rows), a
-/// click on the header folds it again.
+/// click on the header folds it again. Chore 52: the calls come after the turn's last message, so
+/// the turn itself has nothing to fold and the run shows its own fold.
 pub(super) fn agent_run_fold() {
     shoot("agent-run-fold", DIMS, |n, cx, window, tab, _| {
         feed(cx, tab, |t, cx| t.send("Check the build".into(), cx));
@@ -392,15 +394,15 @@ pub(super) fn agent_run_fold() {
             cx,
             tab,
             vec![
+                Event::MessageDone {
+                    message: "msg_before".into(),
+                    text: "Checking the build.".into(),
+                    parent: None,
+                },
                 bash("r1", "git status --short"),
                 done("r1"),
                 bash("r2", "cargo build"),
                 done("r2"),
-                Event::MessageDone {
-                    message: "msg_after".into(),
-                    text: "The build is clean.".into(),
-                    parent: None,
-                },
                 Event::TurnDone {
                     ok: true,
                     message: None,
@@ -424,6 +426,102 @@ pub(super) fn agent_run_fold() {
         click(cx, window, part(cx, tab, n, "run-head"));
         assert!(
             drawn(cx, "run-folded") && !drawn(cx, "tool-row"),
+            "{n}: folded again"
+        );
+    });
+}
+
+/// Chore 52 (your pick A): while the agent works, the steps before its latest message fold into
+/// one line ("Working for … · 2 steps") with the current step shown under it; once the turn is
+/// over only its last message stays under the line ("Worked for … · 2 steps"). A click opens the
+/// whole turn (its calls as they are, no run folded inside), a click on its line folds it again.
+pub(super) fn agent_turn_fold() {
+    shoot("agent-turn-fold", DIMS, |n, cx, window, tab, _| {
+        feed(cx, tab, |t, cx| t.send("Write the design doc".into(), cx));
+        let say = |id: &str, text: &str| Event::MessageDone {
+            message: id.into(),
+            text: text.into(),
+            parent: None,
+        };
+        let bash = |id: &str, cmd: &str| Event::ToolStarted {
+            id: id.into(),
+            name: "Bash".into(),
+            summary: cmd.into(),
+            parent: None,
+            detail: Some(crate::providers::ToolDetail::Command(cmd.into())),
+            writes: Vec::new(),
+            texts: Vec::new(),
+        };
+        let done = |id: &str| Event::ToolFinished {
+            id: id.into(),
+            ok: true,
+            summary: "ok".into(),
+            output: Some("ok".into()),
+        };
+        give(
+            cx,
+            tab,
+            vec![
+                say("m1", "Outline first."),
+                bash("t1", "ls docs"),
+                done("t1"),
+                say("m2", "Now the document model."),
+                bash("t2", "cat docs/model.md"),
+            ],
+        );
+        let names = ["turn-folded", "turn-head", "tool-row", "run-folded"];
+        let drawn = |cx: &mut VisualTestAppContext, name: &str| {
+            cx.read(|cx| tab.read(cx).shot_forget(&names));
+            let _ = frame_fresh(cx, window);
+            cx.read(|cx| tab.read(cx).shot_part_now(name))
+        };
+        let line = |cx: &mut VisualTestAppContext| {
+            cx.read(|cx| tab.read(cx).shot_turn_line())
+                .expect("a turn fold")
+        };
+        // Working: the first step folded, the current one (its running call) shown.
+        assert!(drawn(cx, "turn-folded"), "{n}: the steps before fold");
+        assert!(drawn(cx, "tool-row"), "{n}: the current step shows");
+        let (words, opened) = line(cx);
+        assert!(
+            words.starts_with("Working for ") && words.ends_with(" · 2 steps") && !opened,
+            "{n}: {words:?}"
+        );
+        give(
+            cx,
+            tab,
+            vec![
+                done("t2"),
+                say("m3", "The design doc is in."),
+                Event::TurnDone {
+                    ok: true,
+                    message: None,
+                },
+            ],
+        );
+        // Done: the line and the last message; no call built.
+        assert!(drawn(cx, "turn-folded"), "{n}: folded once done");
+        assert!(!drawn(cx, "tool-row"), "{n}: no call built while folded");
+        let (words, _) = line(cx);
+        assert!(
+            words.starts_with("Worked for ") && words.ends_with(" · 2 steps"),
+            "{n}: {words:?}"
+        );
+        // Opened: the turn's line over its rows, each call as it is.
+        click(cx, window, part(cx, tab, n, "turn-folded"));
+        assert!(
+            drawn(cx, "turn-head") && drawn(cx, "tool-row"),
+            "{n}: opened"
+        );
+        assert!(
+            !drawn(cx, "run-folded"),
+            "{n}: no run folds inside an opened turn"
+        );
+        assert!(line(cx).1, "{n}: says opened");
+        // Folded again from its line.
+        click(cx, window, part(cx, tab, n, "turn-head"));
+        assert!(
+            drawn(cx, "turn-folded") && !drawn(cx, "tool-row"),
             "{n}: folded again"
         );
     });

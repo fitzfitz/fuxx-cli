@@ -30,6 +30,7 @@ mod agent_sweep;
 mod agent_tab;
 mod agent_tool_modal;
 mod agent_top;
+mod agent_turns;
 mod agent_view_cache;
 mod api;
 mod api_client;
@@ -163,6 +164,7 @@ mod split_tree;
 mod ssh_control;
 mod ssh_hosts;
 mod ssh_target;
+mod stall_watch;
 mod status;
 mod status_bar;
 mod status_mark;
@@ -393,8 +395,12 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-shift-tab", PrevTab, Some("FileTab")),
         KeyBinding::new("up", browser_tab::SuggestPrev, Some("AddressField")),
         KeyBinding::new("down", browser_tab::SuggestNext, Some("AddressField")),
-        KeyBinding::new("cmd-v", name_input::Paste, Some("AddressField > NameInput")),
         // The sidebar's rename box only; other keys type into it.
+        // Chore 53: every text box's ⌘C, ⌘X and ⌘V (they used to be bound box by box, ⌘V
+        // only, and the file tab's find box and others had none).
+        KeyBinding::new("cmd-c", name_input::Copy, Some("NameInput")),
+        KeyBinding::new("cmd-x", name_input::Cut, Some("NameInput")),
+        KeyBinding::new("cmd-v", name_input::Paste, Some("NameInput")),
         KeyBinding::new("backspace", name_input::Backspace, Some("NameInput")),
         // ⌘Z / ⇧⌘Z in every text field (the 2026-11-24 chores).
         KeyBinding::new("cmd-z", name_input::Undo, Some("NameInput")),
@@ -497,7 +503,6 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("down", palette::SelectNext, Some("Palette")),
         KeyBinding::new("tab", palette::NextScope, Some("Palette")),
         KeyBinding::new("shift-tab", palette::PrevScope, Some("Palette")),
-        KeyBinding::new("cmd-v", name_input::Paste, Some("Palette > NameInput")),
         // The pane bar's + menu (chore 2026-11-23): its box is a NameInput too; ↑↓ move the
         // light, ←→ along the icon row while it's lit (later than the caret's ←→, so they win
         // there; elsewhere they stay the caret's).
@@ -513,15 +518,9 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
             new_tab_menu::IconNext,
             Some("(NewTabMenu && icons) > NameInput"),
         ),
-        KeyBinding::new("cmd-v", name_input::Paste, Some("NewTabMenu > NameInput")),
         // The branch switcher: its box is a NameInput too; these keys move through its list.
         KeyBinding::new("up", branch_switcher::SelectPrev, Some("BranchSwitcher")),
         KeyBinding::new("down", branch_switcher::SelectNext, Some("BranchSwitcher")),
-        KeyBinding::new(
-            "cmd-v",
-            name_input::Paste,
-            Some("BranchSwitcher > NameInput"),
-        ),
         // The Help panel: its box is a NameInput too; these keys scroll its list a row.
         KeyBinding::new("up", help_panel::ScrollUp, Some("HelpPanel")),
         KeyBinding::new("down", help_panel::ScrollDown, Some("HelpPanel")),
@@ -580,10 +579,6 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         // Wave 3: the agent tab's box (its Cut / Copy / Paste / Select All menu at the caret).
         KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("Composer")),
         KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("Composer")),
-        // The browser's address box: its box is a NameInput too; an address is pasted.
-        KeyBinding::new("cmd-v", name_input::Paste, Some("AddressBox > NameInput")),
-        // Settings' boxes (the Sound links, M11s).
-        KeyBinding::new("cmd-v", name_input::Paste, Some("Preferences > NameInput")),
         // Only so the Edit menu shows ⌘X and ⌘A: no element in fuxx has this context, so
         // these keys never reach the actions (see `edit_menu`).
         KeyBinding::new("cmd-x", Cut, Some("EditMenuOnly")),
@@ -1219,6 +1214,21 @@ fn main() {
             app_icon::show_in_dock();
             // Motion follows the `animations` setting and macOS Reduce motion from here on.
             reduce_motion::watch(cx);
+            // Chore 55: from the app bundle, a stall of the main thread is written to fuxx.log
+            // with a sample of where it is (`stall_watch`).
+            if native_notify::is_bundled()
+                && let Some(home) = home_dir()
+            {
+                let start = std::time::Instant::now();
+                stall_watch::start(start, daemon::logs_dir(&home));
+                cx.spawn(async move |cx| {
+                    loop {
+                        cx.background_executor().timer(stall_watch::BEAT).await;
+                        stall_watch::beat(start);
+                    }
+                })
+                .detach();
+            }
             let persistent = cx.global::<appearance::Appearance>().persistent;
             if persistent {
                 cx.bind_keys(persistent_bindings());
@@ -2073,6 +2083,41 @@ mod tests {
         assert!(runs(&keymap, "cmd-v", TERMINAL).partial_eq(&Paste));
     }
 
+    /// Chore 53 (your report, 2026-12-01: "on the input field like copy, paste" in a file tab):
+    /// every text box takes ⌘C, ⌘X and ⌘V, wherever it sits: the file tab's find box (⌘C was
+    /// the file's copy, ⌘V nothing), the Files filter, a rename box, the folder picker.
+    #[test]
+    fn every_text_box_takes_copy_cut_and_paste() {
+        use crate::name_input;
+        let keymap = keymap();
+        let boxes: [&[&str]; 6] = [
+            &["Workspace", "FileTab", "NameInput"],
+            &["Workspace", "FileTree", "NameInput"],
+            &["Workspace", "NameInput"],
+            &["Workspace", "AgentTab", "FolderPicker", "NameInput"],
+            &["Workspace", "HostPicker", "NameInput"],
+            &["Workspace", "BrowserTab", "AddressField", "NameInput"],
+        ];
+        for stack in boxes {
+            let keys: [(&str, Box<dyn Action>); 3] = [
+                ("cmd-c", Box::new(name_input::Copy)),
+                ("cmd-x", Box::new(name_input::Cut)),
+                ("cmd-v", Box::new(name_input::Paste)),
+            ];
+            for (key, action) in keys {
+                let got = runs(&keymap, key, stack);
+                assert!(
+                    got.partial_eq(&*action),
+                    "{key} in {stack:?}: {}",
+                    got.name()
+                );
+            }
+        }
+        // Out of a box, ⌘C is the file tab's and the terminal's again.
+        assert!(runs(&keymap, "cmd-c", &["Workspace", "FileTab"]).partial_eq(&Copy));
+        assert!(runs(&keymap, "cmd-v", TERMINAL).partial_eq(&Paste));
+    }
+
     /// Settings' boxes (the Sound links, M11s) take ⌘V (your report, 2026-11-11: "textfield di
     /// settings > sound, tidak bisa paste").
     #[test]
@@ -2167,11 +2212,11 @@ mod tests {
         let keymap = keymap();
         let tab: &[&str] = &["Workspace", "FileTab"];
         let find_box: &[&str] = &["Workspace", "FileTab", "NameInput"];
-        let keys: [(&str, Box<dyn Action>); 6] = [
+        // ⌘C: the file's selection from the tab, the box's from the box (chore 53).
+        let keys: [(&str, Box<dyn Action>); 5] = [
             ("cmd-f", Box::new(Find)),
             ("cmd-g", Box::new(FindNext)),
             ("cmd-shift-g", Box::new(FindPrev)),
-            ("cmd-c", Box::new(Copy)),
             ("ctrl-tab", Box::new(NextTab)),
             ("ctrl-shift-tab", Box::new(PrevTab)),
         ];

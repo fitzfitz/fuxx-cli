@@ -234,6 +234,8 @@ const TOOLBAR: f32 = crate::browser_tab::BAR;
 const FILE_TOOLBAR: f32 = 42.0;
 const BAR_PAD: f32 = 6.0;
 const BUTTON: f32 = 24.0;
+/// The hairline between two groups of the header's controls (chore 54).
+const CONTROLS_RULE: f32 = 16.0;
 const FIND_BOX: f32 = 260.0;
 /// The room below the last line (M11i): as tall as the card's rounded corners, so no line's
 /// tint, match or selection reaches them.
@@ -499,14 +501,14 @@ pub fn find_label(query: &str, current: Option<usize>, count: usize, capped: boo
     }
 }
 
-/// The header chip's text: `M · +3 −1` for a changed file, `A · +12` for a new one; None when
+/// The header chip's text: `M +3 −1` for a changed file, `A +12` for a new one; None when
 /// nothing changed or git has not answered.
 pub fn chip_label(counts: Option<(usize, usize, bool)>) -> Option<String> {
     let (added, removed, new) = counts?;
     if added == 0 && removed == 0 {
         return None;
     }
-    let mut out = String::from(if new { "A \u{b7}" } else { "M \u{b7}" });
+    let mut out = String::from(if new { "A" } else { "M" });
     if added > 0 {
         out.push_str(&format!(" +{added}"));
     }
@@ -514,6 +516,25 @@ pub fn chip_label(counts: Option<(usize, usize, bool)>) -> Option<String> {
         out.push_str(&format!(" \u{2212}{removed}"));
     }
     Some(out)
+}
+
+/// The chip's coloured parts (chore 54): its letter in the change's colour, `+N` in the added
+/// one's and `−N` in the removed one's, as byte ranges of `chip_label`'s words.
+pub fn chip_spans(words: &str) -> Vec<(std::ops::Range<usize>, LineChange)> {
+    let mut spans = Vec::new();
+    let mut at = 0;
+    for (i, part) in words.split(' ').enumerate() {
+        let range = at..at + part.len();
+        at = range.end + 1;
+        let change = match part.chars().next() {
+            _ if i == 0 && part == "A" => LineChange::Added,
+            _ if i == 0 => LineChange::Changed,
+            Some('+') => LineChange::Added,
+            _ => LineChange::DeletedAfter,
+        };
+        spans.push((range, change));
+    }
+    spans
 }
 
 /// Where the file lives, for the header: the folders from the repo's name down (`repo / a / b`),
@@ -7725,7 +7746,6 @@ impl FileTab {
     fn view_segment(
         &self,
         view: View,
-        (first, last): (bool, bool),
         current: bool,
         ui: UiColors,
         cx: &mut Context<Self>,
@@ -7744,8 +7764,6 @@ impl FileTab {
             (false, false) => ui.text_dim,
         };
         let at = self.toggle_at.clone();
-        // Inside the 1 pt border: its 5 pt corners less the border.
-        let inner = px(4.0);
         div()
             .id(id)
             .relative()
@@ -7754,12 +7772,8 @@ impl FileTab {
             .items_center()
             .h_full()
             .px(px(10.0))
-            .when(first, |d| d.rounded_l(inner))
-            .when(last, |d| d.rounded_r(inner))
-            .when(!first, |d| {
-                d.border_l_1().border_color(hsla(ui.panel_border))
-            })
-            .bg(hsla(if current { ui.card_selected } else { ui.panel }))
+            .rounded(px(5.0))
+            .when(current, |d| d.bg(hsla(ui.card_selected)))
             .text_color(hsla(ink))
             .when(!current && !faint, |d| {
                 d.cursor_pointer()
@@ -7787,38 +7801,70 @@ impl FileTab {
             )
     }
 
-    /// The view switch (M11ae): `views` as joined segments, a 1 pt border, 5 pt corners.
+    /// The view switch (M11ae; chore 54: ghost segments in the controls' bar): `views` side
+    /// by side, the current one filled.
     fn view_switch(&self, views: &[View], ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let current = current_view(self.mode, self.preview_shown());
-        let last = views.len() - 1;
         let segments: Vec<_> = views
             .iter()
-            .enumerate()
-            .map(|(i, &view)| self.view_segment(view, (i == 0, i == last), view == current, ui, cx))
+            .map(|&view| self.view_segment(view, view == current, ui, cx))
             .collect();
         div()
             .flex()
             .flex_none()
             .flex_row()
             .h(px(BUTTON))
-            .rounded(px(5.0))
-            .border_1()
-            .border_color(hsla(ui.panel_border))
-            .text_size(px(text::NAME))
+            .text_size(px(text::META))
             .children(segments)
             .into_any_element()
     }
 
+    /// The header's controls in one bar (chore 54, your pick B): `groups` (the change jumps, the
+    /// view switch, Wrap / Side by side / Open) side by side, a hairline between two; the bar
+    /// `panel` with a 1 pt `panel_border`. None with no control at all.
+    fn controls_bar(groups: Vec<Vec<AnyElement>>, ui: UiColors) -> Option<AnyElement> {
+        let mut groups = groups.into_iter().filter(|g| !g.is_empty()).peekable();
+        groups.peek()?;
+        let mut children = Vec::new();
+        while let Some(group) = groups.next() {
+            children.extend(group);
+            if groups.peek().is_some() {
+                children.push(
+                    div()
+                        .flex_none()
+                        .w(px(1.0))
+                        .h(px(CONTROLS_RULE))
+                        .mx(px(2.0))
+                        .bg(hsla(ui.panel_border))
+                        .into_any_element(),
+                );
+            }
+        }
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .flex_row()
+                .items_center()
+                .gap(px(2.0))
+                .p(px(2.0))
+                .rounded(px(7.0))
+                .border_1()
+                .border_color(hsla(ui.panel_border))
+                .bg(hsla(ui.panel))
+                .children(children)
+                .into_any_element(),
+        )
+    }
+
     /// The bar's title (M11ae): the file's name, and its change chip once git answered
-    /// (`chip_label`) with whether the file is new to git.
-    fn title_words(&self) -> (String, Option<(String, bool)>) {
+    /// (`chip_label`).
+    fn title_words(&self) -> (String, Option<String>) {
         let name = self.path.file_name().map_or_else(
             || self.path.display().to_string(),
             |n| n.to_string_lossy().into_owned(),
         );
-        let counts = self.doc().and_then(|d| d.counts);
-        let chip = chip_label(counts).zip(counts.map(|(_, _, new)| new));
-        (name, chip)
+        (name, chip_label(self.doc().and_then(|d| d.counts)))
     }
 
     /// The bar's second line (M11ae, note 80), part by part: Where; the Type, once coloured
@@ -7838,32 +7884,24 @@ impl FileTab {
         parts
     }
 
-    /// The change chip (M11ae): `M` in the change bars' blue or `A` in their green, the counts
-    /// after it in `text_dim`; `text::META` on `panel`, a 1 pt `panel_border`, fully rounded.
-    fn chip(words: String, new: bool, theme: &Theme, ui: UiColors) -> AnyElement {
-        let change = if new {
-            LineChange::Added
-        } else {
-            LineChange::Changed
-        };
-        let letter = HighlightStyle {
-            color: Some(hsla(BarColours::of(theme).of_change(change))),
-            ..Default::default()
-        };
-        let first = words.chars().next().map_or(0, char::len_utf8);
+    /// The change chip (M11ae; chore 54: plain words, no pill): `M` in the change bars' blue or
+    /// `A` in their green, `+N` in the added colour and `−N` in the removed one (`chip_spans`),
+    /// `text::META`.
+    fn chip(words: String, theme: &Theme) -> AnyElement {
+        let bars = BarColours::of(theme);
+        let highlights = chip_spans(&words).into_iter().map(|(range, change)| {
+            let style = HighlightStyle {
+                color: Some(hsla(bars.of_change(change))),
+                font_weight: (range.start == 0).then_some(FontWeight::SEMIBOLD),
+                ..Default::default()
+            };
+            (range, style)
+        });
         div()
-            .flex()
             .flex_none()
-            .items_center()
-            .px(px(6.0))
-            .rounded_full()
-            .border_1()
-            .border_color(hsla(ui.panel_border))
-            .bg(hsla(ui.panel))
             .text_size(px(text::META))
-            .text_color(hsla(ui.text_dim))
             .whitespace_nowrap()
-            .child(StyledText::new(words).with_highlights([(0..first, letter)]))
+            .child(StyledText::new(words).with_highlights(highlights))
             .into_any_element()
     }
 
@@ -8004,7 +8042,7 @@ impl FileTab {
                     .text_color(hsla(ui.text))
                     .child(SharedString::from(name)),
             )
-            .children(chip.map(|(words, new)| Self::chip(words, new, theme, ui)));
+            .children(chip.map(|words| Self::chip(words, theme)));
         let details = div()
             .flex()
             .flex_row()
@@ -8099,11 +8137,14 @@ impl FileTab {
                     .gap(px(8.0))
                     .children(notes)
                     .children(follow)
-                    .children(jumps.into_iter().flatten())
-                    .children(switch)
-                    .children(wrap)
-                    .children(side)
-                    .children(open)
+                    .children(Self::controls_bar(
+                        vec![
+                            jumps.into_iter().flatten().collect(),
+                            switch.into_iter().collect(),
+                            [wrap, side, open].into_iter().flatten().collect(),
+                        ],
+                        ui,
+                    ))
                     // Where they are (the scenes check they stay in the pane).
                     .child(
                         canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
@@ -9006,11 +9047,7 @@ impl FileTab {
     /// ` · `).
     pub fn header_words(&self) -> (String, Option<String>, String) {
         let (name, chip) = self.title_words();
-        (
-            name,
-            chip.map(|(words, _)| words),
-            self.meta_parts().join(" \u{b7} "),
-        )
+        (name, chip, self.meta_parts().join(" \u{b7} "))
     }
 
     /// "waiting", "rows", "same", "binary", "norepo" or "refuse".
@@ -10185,21 +10222,38 @@ mod tests {
     fn the_chip_says_modified_or_added_with_its_counts() {
         assert_eq!(
             chip_label(Some((3, 1, false))).as_deref(),
-            Some("M \u{b7} +3 \u{2212}1")
+            Some("M +3 \u{2212}1")
         );
-        assert_eq!(
-            chip_label(Some((3, 0, false))).as_deref(),
-            Some("M \u{b7} +3")
-        );
+        assert_eq!(chip_label(Some((3, 0, false))).as_deref(), Some("M +3"));
         assert_eq!(
             chip_label(Some((0, 2, false))).as_deref(),
-            Some("M \u{b7} \u{2212}2")
+            Some("M \u{2212}2")
         );
-        assert_eq!(
-            chip_label(Some((12, 0, true))).as_deref(),
-            Some("A \u{b7} +12")
-        );
+        assert_eq!(chip_label(Some((12, 0, true))).as_deref(), Some("A +12"));
         assert_eq!(chip_label(Some((0, 0, false))), None);
+        // Chore 54: each part in its own colour.
+        let words = chip_label(Some((3, 1, false))).unwrap();
+        let parts: Vec<(&str, LineChange)> = chip_spans(&words)
+            .into_iter()
+            .map(|(r, c)| (&words[r], c))
+            .collect();
+        assert_eq!(
+            parts,
+            [
+                ("M", LineChange::Changed),
+                ("+3", LineChange::Added),
+                ("\u{2212}1", LineChange::DeletedAfter)
+            ]
+        );
+        let words = chip_label(Some((12, 0, true))).unwrap();
+        let parts: Vec<(&str, LineChange)> = chip_spans(&words)
+            .into_iter()
+            .map(|(r, c)| (&words[r], c))
+            .collect();
+        assert_eq!(
+            parts,
+            [("A", LineChange::Added), ("+12", LineChange::Added)]
+        );
         assert_eq!(chip_label(None), None);
     }
 
@@ -10272,10 +10326,7 @@ mod tests {
         let mut doc = Doc::new("a\n".into(), 4);
         assert!(doc.set_counts(Some((3, 1, false))));
         assert!(!doc.set_counts(Some((3, 1, false))), "the same again");
-        assert_eq!(
-            chip_label(doc.counts).as_deref(),
-            Some("M \u{b7} +3 \u{2212}1")
-        );
+        assert_eq!(chip_label(doc.counts).as_deref(), Some("M +3 \u{2212}1"));
         // The file reverted: the diff says unchanged, so no chip.
         assert!(doc.set_counts(Some((0, 0, false))));
         assert_eq!(chip_label(doc.counts), None);
@@ -10283,7 +10334,7 @@ mod tests {
         doc.set_counts(Some((1, 0, true)));
         let mut fresh = Doc::new("a\nb\n".into(), 5);
         fresh.carry_over(&doc, false);
-        assert_eq!(chip_label(fresh.counts).as_deref(), Some("A \u{b7} +1"));
+        assert_eq!(chip_label(fresh.counts).as_deref(), Some("A +1"));
     }
 
     #[test]

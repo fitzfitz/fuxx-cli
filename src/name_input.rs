@@ -7,11 +7,11 @@
 use std::ops::Range;
 
 use gpui::{
-    App, Bounds, Context, ElementId, ElementInputHandler, Entity, EntityInputHandler, EventEmitter,
-    FocusHandle, Focusable, GlobalElementId, InspectorElementId, LayoutId, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ShapedLine, Style, Subscription,
-    TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point,
-    prelude::*, px, relative, size,
+    App, Bounds, ClipboardItem, Context, ElementId, ElementInputHandler, Entity,
+    EntityInputHandler, EventEmitter, FocusHandle, Focusable, GlobalElementId, InspectorElementId,
+    LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ShapedLine,
+    Style, Subscription, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div,
+    fill, point, prelude::*, px, relative, size,
 };
 
 use crate::appearance::Appearance;
@@ -25,6 +25,8 @@ actions!(
         Clear,
         Confirm,
         Cancel,
+        Copy,
+        Cut,
         Paste,
         ShowCharacterPalette,
         Delete,
@@ -392,6 +394,29 @@ impl NameInput {
         cx.emit(NameInputEvent::Cancel);
     }
 
+    /// The selected text to the clipboard (chore 53); with nothing selected, nothing.
+    fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
+        let range = self.selection();
+        if !range.is_empty() {
+            cx.write_to_clipboard(ClipboardItem::new_string(self.text[range].to_string()));
+        }
+    }
+
+    /// The selected text to the clipboard and out of the box (chore 53); one undo step.
+    fn cut(&mut self, _: &Cut, _: &mut Window, cx: &mut Context<Self>) {
+        let range = self.selection();
+        if range.is_empty() {
+            return;
+        }
+        cx.write_to_clipboard(ClipboardItem::new_string(
+            self.text[range.clone()].to_string(),
+        ));
+        self.forget_run_if_selected();
+        self.remember(crate::undo_history::EditKind::Delete);
+        self.put(range, "");
+        cx.notify();
+    }
+
     /// The clipboard's text, one line of it, in place of the selection (or at the end).
     fn paste(&mut self, _: &Paste, _: &mut Window, cx: &mut Context<Self>) {
         let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) else {
@@ -660,6 +685,8 @@ impl Render for NameInput {
             .on_action(cx.listener(Self::clear))
             .on_action(cx.listener(Self::confirm))
             .on_action(cx.listener(Self::cancel))
+            .on_action(cx.listener(Self::copy))
+            .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::show_character_palette))
             .on_action(cx.listener(Self::delete))

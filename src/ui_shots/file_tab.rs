@@ -913,7 +913,7 @@ fn file_header_scenes() {
         let build = build_for(theme, a_rs.clone(), slot.clone());
         let want = words_of(
             "a.rs",
-            Some("M \u{b7} +2 \u{2212}1"),
+            Some("M +2 \u{2212}1"),
             format!("{repo_name} / src \u{b7} Rust \u{b7} 4 lines \u{b7} edited just now"),
         );
         let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
@@ -1074,7 +1074,7 @@ fn file_header_scenes() {
         let build = build_for(theme, new_rs.clone(), slot.clone());
         let want = words_of(
             "new.rs",
-            Some("A \u{b7} +3"),
+            Some("A +3"),
             format!("{repo_name} / src \u{b7} Rust \u{b7} 3 lines \u{b7} edited just now"),
         );
         render_with(
@@ -1134,7 +1134,7 @@ fn file_header_scenes() {
         let (changed, reverted) = (
             words_of(
                 "a.rs",
-                Some("M \u{b7} +2 \u{2212}1"),
+                Some("M +2 \u{2212}1"),
                 format!("{repo_name} / src \u{b7} Rust \u{b7} 4 lines \u{b7} edited just now"),
             ),
             words_of(
@@ -1168,7 +1168,7 @@ fn file_header_scenes() {
         let build = diff_build(new_rs.clone(), slot.clone());
         let want = words_of(
             "new.rs",
-            Some("A \u{b7} +3"),
+            Some("A +3"),
             format!("{repo_name} / src \u{b7} Rust \u{b7} 3 lines \u{b7} edited just now"),
         );
         render_with(
@@ -1191,12 +1191,12 @@ fn file_header_scenes() {
         let (before, after) = (
             words_of(
                 "a.rs",
-                Some("M \u{b7} +2 \u{2212}1"),
+                Some("M +2 \u{2212}1"),
                 format!("{repo_name} / src \u{b7} Rust \u{b7} 4 lines \u{b7} edited just now"),
             ),
             words_of(
                 "a.rs",
-                Some("M \u{b7} +3 \u{2212}1"),
+                Some("M +3 \u{2212}1"),
                 format!("{repo_name} / src \u{b7} Rust \u{b7} 5 lines \u{b7} edited just now"),
             ),
         );
@@ -1368,6 +1368,18 @@ fn file_view_scenes() {
                 frame(cx, window);
                 let label = cx.read(|cx| tab.read(cx).find_label());
                 assert_eq!(label, format!("1 of {fn_count}"), "{n}: ⌘F fn");
+                // Chore 53: the find box's own ⌘C, ⌘X and ⌘V.
+                cx.simulate_keystrokes(window, "cmd-a cmd-c");
+                let copied = cx.read_from_clipboard().and_then(|c| c.text());
+                assert_eq!(copied.as_deref(), Some("fn"), "{n}: ⌘C in the find box");
+                cx.simulate_keystrokes(window, "cmd-a cmd-x");
+                frame(cx, window);
+                let label = cx.read(|cx| tab.read(cx).find_label());
+                assert_ne!(label, format!("1 of {fn_count}"), "{n}: ⌘X empties the box");
+                cx.simulate_keystrokes(window, "cmd-v");
+                frame(cx, window);
+                let label = cx.read(|cx| tab.read(cx).find_label());
+                assert_eq!(label, format!("1 of {fn_count}"), "{n}: ⌘V puts it back");
                 // Lines 2–3 (0-based 1–2), from line 2's start to line 3's 5th byte.
                 let g = cx.read(|cx| tab.read(cx).geom()).expect("drawn");
                 let at = |line: usize, x: f32| {

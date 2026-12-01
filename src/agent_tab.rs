@@ -93,6 +93,9 @@ pub(crate) mod popover;
 
 #[path = "agent_ledger_view.rs"]
 mod ledger_view;
+
+#[path = "agent_turn_fold.rs"]
+mod turn_fold;
 #[cfg(feature = "ui-shots")]
 pub(crate) use ask_view::ShotAsk;
 #[cfg(feature = "ui-shots")]
@@ -1383,6 +1386,9 @@ struct Pane {
     /// The message its latest-prompt strip says (chore after M11ar): Main's your latest, a
     /// lane's its task; its row, and its one line, built once per message.
     latest: Option<latest::Latest>,
+    /// Its turns that fold (chore 52, Main only) and each row's place in them, as laid out.
+    turns: Vec<crate::agent_turns::Turn>,
+    turn_marks: Vec<turn_fold::Mark>,
 }
 
 impl Pane {
@@ -1397,6 +1403,8 @@ impl Pane {
             head: false,
             tail: false,
             latest: None,
+            turns: Vec::new(),
+            turn_marks: Vec::new(),
         }
     }
 }
@@ -1630,8 +1638,11 @@ pub struct AgentTab {
     track_cursor: Option<tracks::TrackCursor>,
     tracks_all: HashSet<String>,
     files_all: HashSet<String>,
-    /// Done steps opened again (chore 45: a done step's card folds to its header), by lead call.
+    /// Done steps opened again (chore 45: a done step's card folds to its header), by lead call;
+    /// opened turns (chore 52), by `turn:<your message's item>`.
     tracks_open: HashSet<String>,
+    /// Each turn seen live: its start and end, by your message's item (chore 52).
+    turn_times: HashMap<usize, (Instant, Option<Instant>)>,
     /// The shown view's turn ledger (the folder tab's words after the status, and its
     /// popover); None: no live turn.
     pub(crate) ledger: Option<crate::agent_ledger::Ledger>,
@@ -2470,6 +2481,7 @@ impl AgentTab {
             track_cursor: None,
             tracks_all: HashSet::new(),
             tracks_open: HashSet::new(),
+            turn_times: HashMap::new(),
             files_all: HashSet::new(),
             ledger: None,
             code_copied: Rc::default(),
@@ -3345,6 +3357,7 @@ impl AgentTab {
                     // after a restart said "Couldn't resume…").
                     self.run.resume = None;
                     self.tool_times.clear();
+                    self.turn_times.clear();
                     self.track_cursor = None;
                     self.tracks_all.clear();
                     self.files_all.clear();
@@ -3416,6 +3429,7 @@ impl AgentTab {
 
     /// After the conversation changed: rows, events, placeholder, the elapsed ticker, a redraw.
     fn after_change(&mut self, live: bool, cx: &mut Context<Self>) {
+        self.note_turn_times();
         // A Working arc for each running tool's row (spec B-B), none for the others.
         // The conversation keeps the running calls (the perf chore): no scan.
         let items = self.conversation.items();
@@ -3629,6 +3643,8 @@ impl AgentTab {
             self.stopped =
                 rewind::stopped_link(items, self.conversation.latest_you(), self.branching());
         }
+        // Chore 52: the turns that fold, and the rows whose place in them changed laid out again.
+        self.refold();
     }
 
     /// The shown view's list.

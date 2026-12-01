@@ -26,9 +26,19 @@ impl AgentTab {
         if role == Some(&crate::agent_steps::Role::Inside) {
             return div().into_any_element();
         }
+        // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing.
+        let turn = self.turn_fold(k);
+        if turn.as_ref().is_some_and(|t| !t.opened && t.turn.head != k) {
+            return div().into_any_element();
+        }
         // Chore 49: a done run of tool rows folds to one line (its first row draws it; the
-        // rest build nothing); opened, its first row carries a header that folds it.
-        let fold = self.run_fold(k, order, items);
+        // rest build nothing); opened, its first row carries a header that folds it. Not inside
+        // an opened turn: its calls show as they are.
+        let fold = if turn.is_some() {
+            None
+        } else {
+            self.run_fold(k, order, items)
+        };
         if fold.as_ref().is_some_and(|f| !f.opened && f.run.start != k) {
             return div().into_any_element();
         }
@@ -73,6 +83,25 @@ impl AgentTab {
                 }
             }
             _ => self.item_body(k, ix, item, cached.and_then(|r| r.words.clone()), look),
+        };
+        // The turn's line on its first row: alone while folded, over the row opened.
+        let body = match &turn {
+            Some(t) if t.turn.head == k => {
+                let line = self.turn_line(t, ix, look);
+                if t.opened {
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.))
+                        .child(self.marked("turn-head", line))
+                        .child(body)
+                        .into_any_element()
+                } else {
+                    self.marked("turn-folded", line).into_any_element()
+                }
+            }
+            _ => body,
         };
         let text_column = chat::AVATAR + chat::AVATAR_GAP;
         let column = div().w_full().max_w(px(chat::COLUMN_MAX));
@@ -369,10 +398,13 @@ impl AgentTab {
             } => self.resumed_row(lane, ended, said.as_deref(), *run, look),
             Item::Agent { .. } => {
                 let blocks = self.blocks_at(k, ix).unwrap_or_default();
+                // Chore 52: inside an opened turn its messages head the steps, quieter.
+                let narration = self.narration_at(k);
                 div()
                     .w_full()
                     .max_w(px(chat::COLUMN_MAX - 32.))
-                    .text_color(hsla(c.text))
+                    .text_color(hsla(if narration { c.dim } else { c.text }))
+                    .when(narration, |d| d.text_size(px(text::UI)))
                     .child(md_preview::column(&blocks, ix, &look.draw))
                     .into_any_element()
             }

@@ -359,6 +359,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-lanes-row-tip",
     "agent-tool-row-long",
     "agent-run-fold",
+    "agent-turn-fold",
     "agent-tracks-busy",
     "agent-tracks-running",
     "agent-tracks-failure",

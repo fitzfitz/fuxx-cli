@@ -312,6 +312,8 @@ define_class!(
             handler: &DynBlock<dyn Fn()>,
         ) {
             let id = response.notification().request().identifier().to_string();
+            // Chore 55: each click in fuxx.log, to follow a freeze after one.
+            eprintln!("[fuxx] banner click: {id}");
             match ON_CLICK.get() {
                 Some(on_click) => on_click(about_of(&id)),
                 None => eprintln!("[fuxx] notifications: a click on {id} with nobody to hear it"),
