@@ -2103,6 +2103,7 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
     Not checked in the bundled app yet (it needs a release).
   - **Checks:** tests 3081 green; both clippy runs unchanged (31 / 35); `cargo fmt --check` clean; scenes since
     HEAD (`--changed`): 405 passed, 1 failed (`agent-tab-wide`, as on master).
+  - **Released in v0.13.15** (2026-12-01, `733d1a2`, run 46605975874).
   - [ ] Your check (52): after a turn, one "Worked for … · N steps" line with only the last message under it; while
     it works, "Working for …" with the current step under it; a click opens the whole turn, its line folds it.
   - [ ] Your check (53): ⌘C / ⌘X / ⌘V in the file tab's find box (and the Files filter, a rename).
