@@ -2060,3 +2060,52 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
   `9d4a9f7`; Google Search Console verified). The README's header gets a `fuxx.fitzfitz.site` link under the
   tagline; `fitzfitz/fuxx-cli`'s GitHub website is `https://fuxx.fitzfitz.site`. Docs and a repo setting only: no
   code, so no tests or scenes.
+- **Chores 52–55 (2026-12-01).** Your words: "is there any way to simplify this … we summarize every actions in 1
+  simple dropdowns … and we only do summarize outputs at the end", then "Go with A"; "shortkeys are not functioning
+  on file tab, fix it" ("on the input field like copy, paste, etc"); "the layout for this is very ugly. fix it",
+  then mockups and "go with B"; "when I click fuxx notification, now Im stuck cannot click anywhere and anything",
+  then "Log + stall watchdog". Built on master; no subagent review (chores).
+  - **Chore 52: a turn folds to one line (your pick A).** `agent_turns` (pure): a turn is the rows after your
+    message up to your next; it folds when the rows before its last message from the agent hold a call. Folded, the
+    row after your message draws one `fold_line`, "Worked for 5m 41s · 9 steps" ("Working for 2m 5s · 4 steps"
+    while it goes on; "Worked · N steps" for a turn only restored, which has no times), its failed calls after it;
+    the rows it hides build nothing. Kept shown: the last message on (while working, the current step: the latest
+    message and the calls after it). Opened: its line over the whole turn, the calls as they are (no run folds
+    inside), the messages quieter (dim, UI size) as the steps' headings. `agent_turn_fold` (the tab's side): the
+    turns found after each row sync, the rows whose place changed spliced (GPUI keeps a row's height until then), a
+    turn's start/end noted as the tab is seen working/idle, opened turns kept in `tracks_open` as `turn:<item>`.
+    - Your rule kept: a question or permission waiting on you is never folded (the kept part starts at it).
+    - My calls: Main only (a subagent's view keeps its run folds); an answered plan stays shown (Show plan) and the
+      work after it folds as a turn of its own (the plan scenes found it folding away); a "step" is a run of tool
+      rows; the status strip's "Done · 0:42" over the box stays (it carries the turn's chips; the "Done · 5:41" you
+      showed was another app's).
+    - Scenes: `agent-turn-fold` (new: working, the first step folded and the current call shown; done, no call
+      built; opened, no run folded inside; folded again). `agent-run-fold` now puts the calls after the turn's last
+      message (else the turn folds them first). Rule tests: 7 (written with the code, not run RED first).
+  - **Chore 53: copy, cut and paste in every text box.** Cause: the one-line box (`NameInput`) had no Copy or Cut,
+    and ⌘V was bound box by box (seven boxes; the file tab's find box, the Files filter, rename and others had
+    none), so ⌘C in the find box copied the file's selection. Now `name_input::{Copy, Cut, Paste}` on ⌘C/⌘X/⌘V for
+    every box (the seven per-box ⌘V bindings gone). Keymap test RED first (`cmd-c … terminal::Copy`); the old test
+    that held ⌘C in the find box to be the file's changed with it; `file-tab` now types in the find box and checks
+    ⌘A⌘C, ⌘X, ⌘V for real.
+  - **Chore 54: the file tab's header (your pick B, from mockups).** Two lines kept; the chip is plain words, `M +4
+    −4` (the letter in the change's colour and semibold, `+N` the added colour, `−N` the removed; the ` · ` gone,
+    `chip_spans`); every control in one bar (`controls_bar`: `panel`, a 1 pt `panel_border`, 7 pt corners) with a
+    16 pt hairline between the change jumps, the view switch (ghost segments now, the current one filled) and Wrap /
+    Side by side / Open. My call: the Follow and Notes pills stay left of the bar. Looked at: `file-tab-header`
+    (both themes), `-narrow`, `file-tab-view`.
+  - **Chore 55: banner clicks logged, and a stall watchdog.** Not reproduced: the banner-click scene passes, no hang
+    report, the system log unreadable here, and the running app's main thread idle. So the next freeze says where
+    it is: each click's steps go to `fuxx.log` (`banner click: <id>`, where it lands, `shown`); `stall_watch`
+    (bundle only): the main thread beats every 0.5 s, a watcher looks every 1 s, a beat 3 s old writes "stall: …"
+    and a 2 s `sample` to `~/Library/Logs/fuxx/stall-<unix seconds>.txt` (once per stall, the newest five kept),
+    "stall over after …" when it beats again; a look that came 1.5 s late (sleep, App Nap) judges nothing. 4 tests.
+    Not checked in the bundled app yet (it needs a release).
+  - **Checks:** tests 3081 green; both clippy runs unchanged (31 / 35); `cargo fmt --check` clean; scenes since
+    HEAD (`--changed`): 405 passed, 1 failed (`agent-tab-wide`, as on master).
+  - [ ] Your check (52): after a turn, one "Worked for … · N steps" line with only the last message under it; while
+    it works, "Working for …" with the current step under it; a click opens the whole turn, its line folds it.
+  - [ ] Your check (53): ⌘C / ⌘X / ⌘V in the file tab's find box (and the Files filter, a rename).
+  - [ ] Your check (54): the header reads cleanly in your theme.
+  - [ ] Your report (55): if fuxx freezes again, the `stall-*.txt` next to `fuxx.log` (or none, which says it
+    wasn't a stall).

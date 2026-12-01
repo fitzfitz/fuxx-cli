@@ -44,6 +44,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-01 — Chores 52–55 built (turn fold, copy/paste in boxes, the file header, a stall watchdog)
+
+- **What:** your words: "Go with A", "shortkeys are not functioning on file tab, fix it" (copy, paste in its box),
+  "go with B" (from mockups), and "Log + stall watchdog" after fuxx froze on a banner click. 52: a turn folds to one
+  "Worked for … · N steps" line with only its last message under it ("Working for …" and the current step while it
+  goes on). 53: every one-line box takes ⌘C, ⌘X and ⌘V. 54: the file header's chip as plain coloured words and its
+  controls in one bar. 55: banner clicks logged and a stall watchdog that samples a freeze (not reproduced here).
+  Tests 3081 green; clippy unchanged; scenes since HEAD 405/406 (`agent-tab-wide`, as on master). Note 93 has the
+  details and your checks.
+- **Next task:** your word on a release (the watchdog only helps from the installed app), then your on-screen checks.
+
 ### 2026-12-01 — Landing site SEO; chore 51 (the repo links the site)
 
 - **What:** your words: "I want fuxx-landing has SEO so it registered on search engine", then "both, change the
