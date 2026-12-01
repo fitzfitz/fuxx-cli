@@ -49,8 +49,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **What:** your words: "push and release". Version 0.13.15 (`733d1a2`), tag `v0.13.15`, Release run 46605975874:
   test, both slices and the release job green; `fuxx-0.13.15.zip` (32 MB). It carries chores 52–55 (the turn fold,
   copy/cut/paste in every text box, the file header, banner clicks logged and the stall watchdog).
-- **Next task:** the landing site's update (your word: "deploy landing"); then your on-screen checks (note 93), and
-  a `stall-*.txt` if fuxx freezes again.
+- **Landing:** on your word ("deploy landing") fuxx-landing `400c2d7` (the inventory for 0.13.15: a whole turn folds
+  to one line; seven refreshed pictures, each looked at) shipped (version 2c33fe60) and was pushed; the live page
+  downloads `fuxx-0.13.15.zip`. The first ship minutes after the release still got 0.13.14 from GitHub's API (a
+  stale answer); shipped again once it said 0.13.15.
+- **Next task:** your on-screen checks (note 93), and a `stall-*.txt` if fuxx freezes again.
 
 ### 2026-12-01 — Chores 52–55 built (turn fold, copy/paste in boxes, the file header, a stall watchdog)
 
