@@ -2055,3 +2055,8 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
       anywhere opens one, its header folds it.
     - [ ] Your check (48): a row with a long description and a long error keeps its chevron inside.
     - [ ] Your run (50): the trace of a fast trackpad scroll while a reply streams.
+- **Chore 51: the repo points at the landing site (2026-12-01).** Your words: "yes do both" (set the site as the
+  GitHub repo's website, and link it at the top of the README), after the landing site's SEO work (fuxx-landing
+  `9d4a9f7`; Google Search Console verified). The README's header gets a `fuxx.fitzfitz.site` link under the
+  tagline; `fitzfitz/fuxx-cli`'s GitHub website is `https://fuxx.fitzfitz.site`. Docs and a repo setting only: no
+  code, so no tests or scenes.

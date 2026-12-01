@@ -44,6 +44,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-01 — Landing site SEO; chore 51 (the repo links the site)
+
+- **What:** your words: "I want fuxx-landing has SEO so it registered on search engine", then "both, change the
+  title too", "deploy", "push it". fuxx-landing `9d4a9f7` (deployed, pushed): the search title "fuxx — a GPU
+  terminal for AI coding agents on macOS" and a description with the agents' names, SoftwareApplication JSON-LD,
+  robots.txt naming a sitemap.xml; you verified the domain in Google Search Console (Bing: not wanted). Chore 51
+  (note 93): the README links the site under its tagline, and the GitHub repo's website is set to it.
+- **Next task:** your trace run of the streaming-scroll stutter; check Search Console's Pages report in about a week.
+
 ### 2026-11-30 — v0.13.14 released
 
 - **What:** your word: "release". Version 0.13.14 (`62005a6`), tag `v0.13.14`, Release run 46408721107: test,

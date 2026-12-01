@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Your not-so-friendly neighborhood CLI.</strong><br>
-  A native, GPU-fast terminal for people who run AI coding agents and refuse to babysit them.
+  A native, GPU-fast terminal for people who run AI coding agents and refuse to babysit them.<br>
+  <a href="https://fuxx.fitzfitz.site"><strong>fuxx.fitzfitz.site</strong></a>
 </p>
 
 <p align="center">
