@@ -44,6 +44,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-01 — v0.13.16 released
+
+- **What:** your words: "push and release". Version 0.13.16 (`6316411`), tag `v0.13.16`, Release run 46627256371
+  (it waited about 15 min for a GitHub macOS runner): test, both slices and the release job green;
+  `fuxx-0.13.16.zip` (32 MB). It carries chore 56 (the turn line, simpler).
+- **Next task:** your on-screen check (note 93); the landing site on your word.
+
 ### 2026-12-01 — Chore 56 built (the turn line, simpler)
 
 - **What:** your words: "simplify this … make it looks like its inside a dropdown and make the font size smaller",

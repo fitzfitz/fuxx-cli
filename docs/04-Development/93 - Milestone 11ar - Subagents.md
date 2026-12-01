@@ -2119,4 +2119,5 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
   plain mode), the calls inside a step's card shown as their own rows (no tracks inside an opened turn). A click on
   a row opens its detail, as before. `agent-turn-fold` now ends opened (its picture). Checks: tests 3081 green;
   clippy unchanged (31 / 35); fmt clean; scenes since HEAD 405 passed, 1 failed (`agent-tab-wide`, as on master).
+  - **Released in v0.13.16** (2026-12-01, `6316411`, run 46627256371).
   - [ ] Your check (56): the folded line plain; opened, the rail with small rows and dim notes.
