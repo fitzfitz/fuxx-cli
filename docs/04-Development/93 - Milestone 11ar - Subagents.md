@@ -2110,3 +2110,13 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
   - [ ] Your check (54): the header reads cleanly in your theme.
   - [ ] Your report (55): if fuxx freezes again, the `stall-*.txt` next to `fuxx.log` (or none, which says it
     wasn't a stall).
+- **Chore 56: the turn line, simpler (2026-12-01, your pick A from mockups).** Your words, on chore 52's line in
+  0.13.15: "simplify this", and inside: "simplify the content inside as well, make it looks like its inside a
+  dropdown and make the font size smaller", then "go with A". The turn's line is plain dim words at `text::UI` and a
+  12 pt chevron, no card (brighter on hover; the whole line folds or opens it). Opened, the turn's rows hang off a
+  hairline rail (`turn_rail`: 4 pt in, 14 pt to the text, the gap inside the rail so the line runs on); its
+  messages dim at `text::META`; every call a plain 24 pt row at `text::META` (no card, its hover only; `tool_shell`'s
+  plain mode), the calls inside a step's card shown as their own rows (no tracks inside an opened turn). A click on
+  a row opens its detail, as before. `agent-turn-fold` now ends opened (its picture). Checks: tests 3081 green;
+  clippy unchanged (31 / 35); fmt clean; scenes since HEAD 405 passed, 1 failed (`agent-tab-wide`, as on master).
+  - [ ] Your check (56): the folded line plain; opened, the rail with small rows and dim notes.

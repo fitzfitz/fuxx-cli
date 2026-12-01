@@ -44,6 +44,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-01 — Chore 56 built (the turn line, simpler)
+
+- **What:** your words: "simplify this … make it looks like its inside a dropdown and make the font size smaller",
+  then "go with A" (mockups). The turn's line is plain dim words and a chevron; opened, its rows hang off a thin
+  rail, the notes dim and every call a plain small row (no cards, step cards shown as their rows). Tests 3081 green;
+  clippy unchanged; scenes since HEAD 405/406 (`agent-tab-wide`, as on master). Note 93 has the details.
+- **Next task:** your word on push / release, then your on-screen check (note 93).
+
 ### 2026-12-01 — v0.13.15 released
 
 - **What:** your words: "push and release". Version 0.13.15 (`733d1a2`), tag `v0.13.15`, Release run 46605975874:
