@@ -54,6 +54,24 @@ pub struct CommandInfo {
     pub description: String,
 }
 
+/// One usage window of the agent's account (an agent's extra: Claude's live rate limits), as its usage listing
+/// names it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RateWindow {
+    pub limit: String,
+    pub state: LimitStatus,
+    /// Unix seconds.
+    pub resets_at: Option<i64>,
+    pub used_pct: Option<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum LimitStatus {
+    Fine,
+    Close,
+    Reached,
+}
+
 /// What the session cost so far.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cost {

@@ -5,7 +5,10 @@
 use super::client::AcpClient;
 use super::lifecycle::Phase;
 use crate::event::{AcpEvent, StopReason};
+use crate::ids::SessionId;
+use crate::profiles::LaneRef;
 use crate::wire::drafts::{WireSessionMessage, WireSubagent};
+use crate::wire::updates::WireToolCall;
 
 /// What fuxx has said of one lane so far.
 #[derive(Debug, Default)]
@@ -63,6 +66,11 @@ impl AcpClient {
         let to_child = &wire.sender_session_id == main && &wire.recipient_session_id != main;
         let from_child = &wire.recipient_session_id == main && &wire.sender_session_id != main;
         if to_child {
+            // The message that gave a child its task names it (an agent's tool call: `LaneRef::Call`).
+            if let Some(message) = &wire.message_id {
+                self.lane_by_call
+                    .insert(message.clone(), wire.recipient_session_id.clone());
+            }
             let lane = self
                 .lanes
                 .entry(wire.recipient_session_id.clone())
@@ -79,6 +87,30 @@ impl AcpClient {
                 lane: wire.sender_session_id.clone(),
                 text: wire.text(),
             });
+        }
+    }
+
+    /// The lane a tool call runs in, as the agent's profile says; a lane named for the first time starts here.
+    pub(super) fn tool_lane(
+        &mut self,
+        wire: &WireToolCall,
+        events: &mut Vec<AcpEvent>,
+    ) -> Option<SessionId> {
+        match self.profile().tool_lane(&wire.tool_call_id, wire.meta())? {
+            LaneRef::Call(call) => self.lane_by_call.get(&call).cloned(),
+            LaneRef::Session(lane) => {
+                let known = self.lanes.entry(lane.clone()).or_default();
+                if !known.started {
+                    known.started = true;
+                    events.push(AcpEvent::SubagentStarted {
+                        lane: lane.clone(),
+                        title: "Subagent".into(),
+                        kind: String::new(),
+                        cancel: false,
+                    });
+                }
+                Some(lane)
+            }
         }
     }
 }

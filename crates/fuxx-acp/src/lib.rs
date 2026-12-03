@@ -15,9 +15,9 @@ mod wire;
 pub use error::AcpError;
 pub use event::{
     AcpAction, AcpEvent, Catalog, Choice, CommandInfo, ConfigOption, Cost, FormAnswer, FormOption,
-    FormQuestion, ImageBlock, ModeInfo, Output, PermKind, PermOption, PermissionAsk, PlanEntry,
-    PlanState, QuestionAsk, StopReason, ToolCall, ToolContent, ToolKind,
+    FormQuestion, ImageBlock, LimitStatus, ModeInfo, Output, PermKind, PermOption, PermissionAsk,
+    PlanEntry, PlanState, QuestionAsk, RateWindow, StopReason, ToolCall, ToolContent, ToolKind,
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
-pub use profiles::AcpProfile;
+pub use profiles::{AcpProfile, LaneRef};
 pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};

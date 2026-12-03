@@ -210,6 +210,8 @@ pub(crate) struct WireSessionMessage {
     pub(crate) sender_session_id: SessionId,
     pub(crate) recipient_session_id: SessionId,
     #[serde(default)]
+    pub(crate) message_id: Option<String>,
+    #[serde(default)]
     content: Vec<ContentBlock>,
 }
 

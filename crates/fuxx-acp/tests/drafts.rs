@@ -222,3 +222,16 @@ fn a_subagent_running_again_is_resumed() {
         }]
     );
 }
+
+#[test]
+fn stopping_a_subagent_cancels_its_own_session() {
+    let mut c = ready();
+    let out = c
+        .act(AcpAction::StopSubagent {
+            lane: SessionId("child".into()),
+        })
+        .lines;
+    let v = parse(&out[0]);
+    assert_eq!(v["method"], "session/cancel");
+    assert_eq!(v["params"], json!({"sessionId": "child"}));
+}

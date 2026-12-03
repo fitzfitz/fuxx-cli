@@ -85,3 +85,19 @@ pub fn story(events: Vec<AcpEvent>) -> Vec<AcpEvent> {
         .filter(|e| !matches!(e, AcpEvent::Catalog(_) | AcpEvent::Usage { .. }))
         .collect()
 }
+
+/// A client for `profile` (a real agent's), its session open as `main`.
+pub fn ready_as(profile: &'static dyn AcpProfile, main: &str) -> AcpClient {
+    let mut c = AcpClient::new(
+        profile,
+        OpenOptions {
+            cwd: "/tmp/fx".into(),
+            resume: None,
+            client_version: "0.13.16".into(),
+        },
+    );
+    c.hello();
+    let new = format!(r#"{{"jsonrpc":"2.0","id":2,"result":{{"sessionId":"{main}"}}}}"#);
+    feed(&mut c, &format!("{INIT_OK}\n{new}"));
+    c
+}

@@ -604,3 +604,72 @@ fn a_plan_approval_carries_the_plan() {
         ("Add a test", markdown)
     );
 }
+
+/// A Claude ACP tab with its session open as the rich fixture's main session.
+fn claude_rich_open() -> Box<dyn Translator> {
+    let mut t = translator("claude+acp", &start(None));
+    let open = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
+                {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"8fc368df-9f5b-4c68-a7e4-234f63e85576\"}}";
+    decode(&mut t, open);
+    t
+}
+
+#[test]
+fn a_subagents_tool_calls_land_in_its_lane() {
+    let mut t = claude_rich_open();
+    let lines: Vec<&str> =
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+            .lines()
+            .filter(|l| {
+                l.contains("subagent_update")
+                    || l.contains("session_message")
+                    || l.contains("parentToolUseId")
+            })
+            .collect();
+    let (events, _) = decode(&mut t, &lines.join("\n"));
+    let parents: Vec<Option<&str>> = events
+        .iter()
+        .filter_map(|e| {
+            if let Event::ToolStarted { parent, .. } = e {
+                Some(parent.as_deref())
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert!(
+        !parents.is_empty() && parents.iter().all(|p| *p == Some("aeae3593293aede09")),
+        "{parents:?}"
+    );
+}
+
+#[test]
+fn claudes_rate_limits_reach_the_usage_strip() {
+    let mut t = claude_rich_open();
+    let usage = include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl")
+        .lines()
+        .find(|l| l.contains("_claude/rateLimit"))
+        .unwrap();
+    let (events, _) = decode(&mut t, usage);
+    assert!(
+        events.contains(&Event::RateLimit(crate::providers::RateLimit {
+            limit: "Current session".into(),
+            state: crate::providers::LimitState::Fine,
+            resets_at: Some(1796287800),
+            used_pct: Some(9),
+        }))
+    );
+}
+
+#[test]
+fn stopping_a_lane_cancels_its_session() {
+    let mut t = claude_rich_open();
+    let out = t.encode(&Action::StopSubagent {
+        lane: "aeae3593293aede09".into(),
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(
+        (v["method"].as_str(), v["params"]["sessionId"].as_str()),
+        (Some("session/cancel"), Some("aeae3593293aede09"))
+    );
+}

@@ -23,6 +23,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
             ),
+            parent: None,
         },
     ),
     ToolUpdated(
@@ -41,6 +42,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
             ),
+            parent: None,
         },
     ),
     ToolFinished {
@@ -89,6 +91,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            parent: None,
         },
     ),
     ToolUpdated(
@@ -105,6 +108,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            parent: None,
         },
     ),
     Permission(
@@ -131,6 +135,7 @@ expression: story(events)
                 raw_input: Some(
                     "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
                 ),
+                parent: None,
             },
             options: [
                 PermOption {
@@ -166,6 +171,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            parent: None,
         },
     ),
     ToolUpdated(
@@ -188,6 +194,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            parent: None,
         },
     ),
     ToolFinished {

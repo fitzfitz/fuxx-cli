@@ -1,6 +1,6 @@
 //! Tool calls and the plan, as fuxx sees them. Owns: `ToolCall` and its parts, `PlanEntry`. Must not: parse JSON.
 
-use crate::ids::ToolCallId;
+use crate::ids::{SessionId, ToolCallId};
 use std::path::PathBuf;
 
 /// One tool call, as far as the agent has said: it fills in over the call's updates.
@@ -15,6 +15,8 @@ pub struct ToolCall {
     pub locations: Vec<PathBuf>,
     /// Its input, pretty-printed JSON; None when the agent gave none.
     pub raw_input: Option<String>,
+    /// The subagent lane it runs in (its child session); None: the main agent's.
+    pub parent: Option<SessionId>,
 }
 
 impl ToolCall {
@@ -27,6 +29,7 @@ impl ToolCall {
             content: Vec::new(),
             locations: Vec::new(),
             raw_input: None,
+            parent: None,
         }
     }
 

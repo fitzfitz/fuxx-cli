@@ -1,7 +1,11 @@
 //! Claude Code over ACP, through the `claude-agent-acp` adapter (npm `@agentclientprotocol/claude-agent-acp`,
-//! 0.114.0 recorded in Task 0). Owns: Claude's ACP specifics.
+//! 0.114.0 recorded in Task 0). Owns: Claude's ACP specifics — its program, a subagent's tool calls filed by
+//! `_meta.claudeCode.parentToolUseId`, its rate limits from `_meta["_claude/rateLimit"]` (the same shape as its
+//! stream's `rate_limit_info`, named and graded as `src/providers/claude.rs` does, which this crate can't call).
 
-use super::AcpProfile;
+use super::{AcpProfile, LaneRef};
+use crate::event::{LimitStatus, RateWindow};
+use serde_json::Value;
 
 pub struct Claude;
 
@@ -16,4 +20,50 @@ impl AcpProfile for Claude {
     fn program(&self) -> &'static str {
         "claude-agent-acp"
     }
+
+    fn tool_lane(&self, _call: &str, meta: Option<&Value>) -> Option<LaneRef> {
+        let parent = meta?.get("claudeCode")?.get("parentToolUseId")?.as_str()?;
+        Some(LaneRef::Call(parent.to_string()))
+    }
+
+    fn rate_limits(&self, meta: Option<&Value>) -> Vec<RateWindow> {
+        let Some(info) = meta.and_then(|m| m.get("_claude/rateLimit")) else {
+            return Vec::new();
+        };
+        let Some(windows) = info.get("unifiedWindows").and_then(Value::as_object) else {
+            let kind = info
+                .get("rateLimitType")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            return window(kind, info).into_iter().collect();
+        };
+        windows
+            .iter()
+            .filter_map(|(kind, w)| window(kind, w))
+            .collect()
+    }
+}
+
+/// One window (`five_hour`, `seven_day`, …): its status, reset and use.
+fn window(kind: &str, w: &Value) -> Option<RateWindow> {
+    let state = match w.get("status")?.as_str()? {
+        "allowed" => LimitStatus::Fine,
+        "allowed_warning" => LimitStatus::Close,
+        "rejected" => LimitStatus::Reached,
+        _ => return None,
+    };
+    let limit = match kind {
+        "five_hour" => "Current session",
+        "seven_day" => "Current week (all models)",
+        other => other,
+    };
+    Some(RateWindow {
+        limit: limit.to_string(),
+        state,
+        resets_at: w.get("resetsAt").and_then(Value::as_i64),
+        used_pct: w
+            .get("utilization")
+            .and_then(Value::as_f64)
+            .map(|u| (u * 100.0).round().clamp(0.0, 100.0) as u8),
+    })
 }

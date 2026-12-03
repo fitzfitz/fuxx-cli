@@ -60,12 +60,19 @@ impl AcpClient {
                     .collect();
                 events.push(AcpEvent::Catalog(self.catalog.clone()));
             }
-            SessionUpdate::UsageUpdate { used, size, cost } => {
+            SessionUpdate::UsageUpdate {
+                used,
+                size,
+                cost,
+                meta,
+            } => {
                 events.push(AcpEvent::Usage {
                     used,
                     size,
                     cost: cost.map(|c| c.into_cost()),
                 });
+                let windows = self.profile().rate_limits(meta.as_ref());
+                events.extend(windows.into_iter().map(AcpEvent::RateLimit));
             }
             SessionUpdate::PromptSuggestionsUpdate { suggestions } => {
                 if let Some(first) = suggestions.first() {
@@ -85,11 +92,15 @@ impl AcpClient {
         if start {
             self.messages.close(events);
         }
+        let parent = self.tool_lane(&wire, events);
         let call = self
             .tools
             .entry(id.clone())
             .or_insert_with(|| ToolCall::empty(id.clone()));
         let status = wire.merge_into(call);
+        if parent.is_some() {
+            call.parent = parent;
+        }
         if start {
             events.push(AcpEvent::ToolStarted(call.clone()));
         }

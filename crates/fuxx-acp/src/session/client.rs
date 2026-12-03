@@ -50,6 +50,8 @@ pub struct AcpClient {
     pub(super) asks: HashMap<RpcId, Vec<PermOption>>,
     pub(super) questions: HashMap<RpcId, Vec<FormQuestion>>,
     pub(super) lanes: HashMap<SessionId, Lane>,
+    /// Which child each task message went to (`LaneRef::Call`).
+    pub(super) lane_by_call: HashMap<String, SessionId>,
     pub(super) settings: VecDeque<Setting>,
     out: Outgoing,
     pending: HashMap<RpcId, Pending>,
@@ -71,6 +73,7 @@ impl AcpClient {
             asks: HashMap::new(),
             questions: HashMap::new(),
             lanes: HashMap::new(),
+            lane_by_call: HashMap::new(),
             settings: VecDeque::new(),
             out: Outgoing::default(),
             pending: HashMap::new(),
@@ -146,6 +149,12 @@ impl AcpClient {
             }
             AcpAction::Answer { ask, answers } => self.answer_question(&ask, &answers, &mut o),
             AcpAction::Skip { ask } => self.skip_question(&ask, &mut o),
+            AcpAction::StopSubagent { lane } => {
+                o.lines.push(Outgoing::notification(
+                    "session/cancel",
+                    types::cancel(&lane),
+                ));
+            }
         }
         o
     }

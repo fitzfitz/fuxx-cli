@@ -46,6 +46,8 @@ pub(crate) enum SessionUpdate {
         size: u64,
         #[serde(default)]
         cost: Option<WireCost>,
+        #[serde(rename = "_meta", default)]
+        meta: Option<Value>,
     },
     PromptSuggestionsUpdate {
         #[serde(default)]
@@ -98,6 +100,8 @@ pub(crate) struct WireToolCall {
     content: Option<Vec<WireContent>>,
     locations: Option<Vec<WireLocation>>,
     raw_input: Option<Value>,
+    #[serde(rename = "_meta")]
+    meta: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -131,6 +135,11 @@ pub(crate) enum ToolStatus {
 }
 
 impl WireToolCall {
+    /// Its `_meta` (an agent's extras), for the profile.
+    pub(crate) fn meta(&self) -> Option<&Value> {
+        self.meta.as_ref()
+    }
+
     /// Puts what this message says into `call` (content and files replace, as ACP says); the call's status now.
     pub(crate) fn merge_into(self, call: &mut ToolCall) -> ToolStatus {
         if let Some(title) = self.title {

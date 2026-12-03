@@ -1,9 +1,22 @@
-//! Agent profiles: what one agent needs beyond plain ACP (how to start it; from Tasks 5–6, its extras).
-//! Owns: the `AcpProfile` trait and one profile per agent. Must not: hold session state. Agent names appear only in
-//! this folder.
+//! Agent profiles: what one agent needs beyond plain ACP — how to start it, and its extras: what it says only in its
+//! own `_meta`. Owns: the `AcpProfile` trait (each extra a hook with a do-nothing default, so the session never names
+//! an agent) and one profile per agent. Raw JSON is read here and in `wire/` only. Must not: hold session state.
 
 pub mod agy;
 pub mod claude;
+
+use crate::event::RateWindow;
+use crate::ids::SessionId;
+use serde_json::Value;
+
+/// Which subagent lane a tool call runs in, as an agent's extra says.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LaneRef {
+    /// The main agent's tool call that gave the subagent its task (the id of the message to the child).
+    Call(String),
+    /// The child session itself.
+    Session(SessionId),
+}
 
 /// One ACP agent's own details.
 pub trait AcpProfile: Sync {
@@ -12,4 +25,12 @@ pub trait AcpProfile: Sync {
     fn command(&self) -> Vec<String>;
     /// The program, as looked up on `PATH`.
     fn program(&self) -> &'static str;
+    /// The lane tool call `call` (with its `_meta`) runs in. Default: none (the main agent's).
+    fn tool_lane(&self, _call: &str, _meta: Option<&Value>) -> Option<LaneRef> {
+        None
+    }
+    /// The account's usage windows a `usage_update`'s `_meta` carries. Default: none.
+    fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
+        Vec::new()
+    }
 }

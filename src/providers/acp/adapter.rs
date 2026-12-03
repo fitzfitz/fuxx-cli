@@ -157,6 +157,16 @@ impl AcpTranslator {
                 cost_usd: cost.filter(|c| c.currency == "USD").map(|c| c.amount),
             }],
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
+            AcpEvent::RateLimit(w) => vec![Event::RateLimit(crate::providers::RateLimit {
+                limit: w.limit,
+                state: match w.state {
+                    fuxx_acp::LimitStatus::Fine => crate::providers::LimitState::Fine,
+                    fuxx_acp::LimitStatus::Close => crate::providers::LimitState::Close,
+                    fuxx_acp::LimitStatus::Reached => crate::providers::LimitState::Reached,
+                },
+                resets_at: w.resets_at,
+                used_pct: w.used_pct,
+            })],
             AcpEvent::Permission(ask) => {
                 let id = ask.ask.to_string();
                 self.asks
@@ -253,7 +263,7 @@ impl AcpTranslator {
                 id: id.clone(),
                 name: kind_name(&call.kind),
                 summary: call.title.clone(),
-                parent: None,
+                parent: call.parent.as_ref().map(|lane| lane.0.clone()),
                 detail: detail(&call),
                 writes,
                 texts,
@@ -275,7 +285,7 @@ impl AcpTranslator {
             detail: detail(&call),
             writes,
             texts,
-            parent: None,
+            parent: call.parent.as_ref().map(|lane| lane.0.clone()),
         };
         self.calls.insert(call.id.0.clone(), call);
         vec![event]
@@ -356,6 +366,9 @@ impl AcpTranslator {
                 Ask::Permission(_) => return None,
             },
             Action::Interrupt => AcpAction::Interrupt,
+            Action::StopSubagent { lane } => AcpAction::StopSubagent {
+                lane: SessionId(lane.clone()),
+            },
             Action::SetMode { mode } => AcpAction::SetMode(mode.clone()),
             Action::SetModel { model } => AcpAction::SetConfig {
                 option: self.options.get(MODEL)?.clone(),

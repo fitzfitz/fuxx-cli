@@ -7,7 +7,9 @@ mod drafts;
 mod permission;
 mod tools;
 
-pub use catalog::{Catalog, Choice, CommandInfo, ConfigOption, Cost, ModeInfo};
+pub use catalog::{
+    Catalog, Choice, CommandInfo, ConfigOption, Cost, LimitStatus, ModeInfo, RateWindow,
+};
 pub use drafts::{FormAnswer, FormOption, FormQuestion, QuestionAsk};
 pub use permission::{PermKind, PermOption, PermissionAsk};
 pub use tools::{PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
@@ -82,6 +84,8 @@ pub enum AcpEvent {
     SubagentEnded { lane: SessionId, stop: StopReason },
     /// Subagent `lane` works again after it had stopped.
     SubagentResumed { lane: SessionId },
+    /// One of the account's usage windows, as the agent reports it while it works (an agent's extra).
+    RateLimit(RateWindow),
 }
 
 /// Why a turn ended, as ACP names it.
@@ -142,6 +146,8 @@ pub enum AcpAction {
     },
     /// Don't answer question `ask` (the agent goes on without).
     Skip { ask: RpcId },
+    /// Stop subagent `lane` alone (`session/cancel` of its own session).
+    StopSubagent { lane: SessionId },
 }
 
 /// What one call gave: events for the app, lines for the agent's stdin.

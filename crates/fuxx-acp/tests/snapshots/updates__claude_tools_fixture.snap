@@ -13,6 +13,7 @@ expression: tools
             content: [],
             locations: [],
             raw_input: None,
+            parent: None,
         },
     ),
     ToolFinished {
@@ -34,6 +35,7 @@ expression: tools
             content: [],
             locations: [],
             raw_input: None,
+            parent: None,
         },
     ),
     ToolFinished {
@@ -55,6 +57,7 @@ expression: tools
             content: [],
             locations: [],
             raw_input: None,
+            parent: None,
         },
     ),
     ToolFinished {
@@ -76,6 +79,7 @@ expression: tools
             content: [],
             locations: [],
             raw_input: None,
+            parent: None,
         },
     ),
     Permission(
@@ -102,6 +106,7 @@ expression: tools
                 raw_input: Some(
                     "{\n  \"content\": \"hi\\n\",\n  \"file_path\": \"/tmp/fx/notes.txt\"\n}",
                 ),
+                parent: None,
             },
             options: [
                 PermOption {
