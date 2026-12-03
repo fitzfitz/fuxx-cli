@@ -94,26 +94,26 @@ scripts/acp-probe.py  scripts/check-file-size.sh
 `docs/04-Development/95 - Milestone 11av - ACP Client.md`. Modify `docs/01-Overview/12 - Scope.md`,
 `docs/04-Development/40 - Roadmap.md`, `docs/03-Tech-Stack/30 - Tech Stack.md`.
 
-- [ ] **Step 1:** Context7 + crates.io: ACP protocol v1 shapes (`initialize`, `session/new|load|prompt|cancel|
+- [x] **Step 1:** Context7 + crates.io: ACP protocol v1 shapes (`initialize`, `session/new|load|prompt|cancel|
   set_mode`, config options, every `session/update` kind, `session/request_permission`, `fs/*`, `terminal/*`); the
   current versions of `thiserror`, `insta`, `proptest`; whether `agent-client-protocol-schema` is types-only (serde,
   no runtime) — if so it may back `wire/types.rs`, else our own structs. Record all in [[30 - Tech Stack]].
-- [ ] **Step 2:** Verify the Claude adapter's npm package, binary name and install command
+- [x] **Step 2:** Verify the Claude adapter's npm package, binary name and install command
   (`github.com/agentclientprotocol/claude-agent-acp`); install it; note its version.
-- [ ] **Step 3:** `scripts/acp-probe.sh <program> [args…] < script.jsonl` — writes the script's lines to the agent,
+- [x] **Step 3:** `scripts/acp-probe.sh <program> [args…] < script.jsonl` — writes the script's lines to the agent,
   answers `fs/*` and `terminal/*` with canned results, saves the agent's stdout and stderr. Record, from `agy acp`
   (1.5.20) and the Claude adapter, in a scratch repo under a public example path: initialize; a plain turn; a tool
   call needing permission (allow, then deny); a shell command (does it use `terminal/*`?); a file edit (does it use
   `fs/write_text_file`?); a plan; a mode change; a model change; a question; a subagent; cancel mid-turn;
   `session/load`; usage.
-- [ ] **Step 4:** Note 95: the **parity checklist** per agent (rows: questions, permissions, subagents, plan, modes,
+- [x] **Step 4:** Note 95: the **parity checklist** per agent (rows: questions, permissions, subagents, plan, modes,
   models and effort, resume, Rewind/Fork, stop, queued messages, images, usage, prompt suggestions, background
   shells, `/` commands, cancel) with "stream-json today" (notes 79/93), "ACP today" (fixtures), and the **extra** that
   could close each gap (`_meta` field or extension method seen) or "none seen"; each agent's mode ids, config option
   ids, auth methods.
-- [ ] **Step 5:** Scope (ACP client in scope, your words 2026-12-02; Codex/Gemini/opencode next round), Roadmap
+- [x] **Step 5:** Scope (ACP client in scope, your words 2026-12-02; Codex/Gemini/opencode next round), Roadmap
   (M11av **current**, ahead of M11as, M11at, M11ad — your reorder 2026-12-02).
-- [ ] **Step 6:** Commit `docs: M11av Task 0 — ACP runs, fixtures, parity checklists`. **Stop and report to the
+- [x] **Step 6:** Commit `docs: M11av Task 0 — ACP runs, fixtures, parity checklists`. **Stop and report to the
   user:** versions, GO / NO-GO per agent with headline gaps. One NO-GO → continue with the other (its Task 5 or 6
   dropped); both → stop the milestone.
 
@@ -148,11 +148,11 @@ src/event.rs, src/wire/{mod,rpc,types}.rs, src/session/{mod,client,lifecycle}.rs
   merge-base HEAD base`: an **added** file over 800 lines → `FAIL`, over 400 → `WARN`; a **modified** file whose net
   growth exceeds 50 lines → `FAIL`; exit 1 on any FAIL.
 
-- [ ] **Step 1:** Workspace + crate skeleton: root `[workspace] members = ["crates/*"]` (the root package stays the
+- [x] **Step 1:** Workspace + crate skeleton: root `[workspace] members = ["crates/*"]` (the root package stays the
   default member, so `cargo build` / `cargo test --bin fuxx` are unchanged), the crate's `Cargo.toml` with `[lints]`
   and the Task 0 versions; `lib.rs` re-exports only the door. Run `cargo build`, then the release bundle script once
   — both still produce the one `fuxx` binary / `fuxx.app`.
-- [ ] **Step 2: Write the failing tests** in `crates/fuxx-acp/tests/lifecycle.rs` (Task 0 fixtures; `insta` snapshots
+- [x] **Step 2: Write the failing tests** in `crates/fuxx-acp/tests/lifecycle.rs` (Task 0 fixtures; `insta` snapshots
   of `Output` where noted):
   - `hello_is_initialize_with_fuxx_capabilities` (snapshot).
   - `unknown_request_gets_method_not_found` — `on_line(r#"{"jsonrpc":"2.0","id":7,"method":"x/unknown","params":{}}"#)`
@@ -166,12 +166,12 @@ src/event.rs, src/wire/{mod,rpc,types}.rs, src/session/{mod,client,lifecycle}.rs
   - `interrupt_is_session_cancel_notification` — one line, no `id`, carrying the session id.
   - `src/wire/rpc.rs`'s sibling `tests.rs`, with `proptest`: any `RpcId` (number or string) round-trips through a
     request and its response unchanged; `parse` never panics on arbitrary strings.
-- [ ] **Step 3:** Run `cargo test -p fuxx-acp` — FAIL.
-- [ ] **Step 4:** Implement `ids`, `error`, `wire/rpc` (framing, id counter), `wire/types` (the typed messages used so
+- [x] **Step 3:** Run `cargo test -p fuxx-acp` — FAIL.
+- [x] **Step 4:** Implement `ids`, `error`, `wire/rpc` (framing, id counter), `wire/types` (the typed messages used so
   far), `session/{client,lifecycle}`, `event`. Images go as `image` blocks only when `promptCapabilities.image`.
-- [ ] **Step 5:** Write `scripts/check-file-size.sh`; check it with an 801-line scratch file (FAIL), then remove it.
-- [ ] **Step 6:** `cargo insta review` (accept the reviewed snapshots); the per-task gate — PASS.
-- [ ] **Step 7:** Tick note 95; commit `M11av Task 1: fuxx-acp crate — JSON-RPC, lifecycle, turns`.
+- [x] **Step 5:** Write `scripts/check-file-size.sh`; check it with an 801-line scratch file (FAIL), then remove it.
+- [x] **Step 6:** `cargo insta review` (accept the reviewed snapshots); the per-task gate — PASS.
+- [x] **Step 7:** Tick note 95; commit `M11av Task 1: fuxx-acp crate — JSON-RPC, lifecycle, turns`.
 
 ### Task 2: The crate — updates and permissions
 
@@ -193,14 +193,14 @@ Modify `event.rs`, `wire/types.rs`, `session/client.rs`.
 - `SetMode(String)` → `session/set_mode`; `SetConfig { option: String, value: String }` → the config-option request
   Task 0 recorded.
 
-- [ ] **Step 1: Write the failing tests** (`tests/updates.rs`, fixtures + snapshots): `tool_call_diff_fixture`
+- [x] **Step 1: Write the failing tests** (`tests/updates.rs`, fixtures + snapshots): `tool_call_diff_fixture`
   (snapshot), `tool_call_update_completed_and_failed`, `unknown_content_is_other`, `plan_states_map`,
   `mode_update_and_catalog_from_session_new`, `commands_update_keeps_models`, `set_mode_and_config_requests`,
   `usage_update_keeps_tokens_and_cost` (53000 / 200000, cost USD 0.045), `suggestions_first_wins_empty_list_none`,
   `permission_fixture_card_and_buttons` (Allow / AlwaysAllow / Deny → each `optionId`), `interrupt_cancels_open_asks`,
   `load_replay_gives_past_user_messages`.
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement `updates.rs`, `permissions.rs`, the types.
-- [ ] **Step 4:** Gate — PASS. **Step 5:** Tick note 95; commit `M11av Task 2: fuxx-acp — updates, permissions`.
+- [x] **Step 2:** Run — FAIL. **Step 3:** Implement `updates.rs`, `permissions.rs`, the types.
+- [x] **Step 4:** Gate — PASS. **Step 5:** Tick note 95; commit `M11av Task 2: fuxx-acp — updates, permissions`.
 
 ### Task 3: The app adapter and wiring — providers, setting, tabs, restore, install check
 
@@ -236,7 +236,7 @@ agent-tab record (`grep -rn provider_name src`). Each existing file ≤ 50 lines
   — agy as `presets::install_command("agy")`, Claude the adapter's (Task 0). Before spawning an ACP agent the tab
   checks `program()` is on the login `PATH`; if not, the start error with the exact copy.
 
-- [ ] **Step 1: Write the failing tests** (`src/providers/acp/tests.rs` and beside the touched code):
+- [x] **Step 1: Write the failing tests** (`src/providers/acp/tests.rs` and beside the touched code):
   `protocol_parses_stream_acp_any_case`, `agent_protocol_defaults_to_stream_and_warns_on_bad_value`,
   `agent_protocol_values_write_nothing_for_stream`, `resolve_stream_is_todays_provider_and_acp_is_the_profile`
   (`resolve("claude", Acp).unwrap().protocol() == Acp`; `resolve("codex", Acp)` is None), `adapter_maps_plain_turn`,
@@ -244,11 +244,11 @@ agent-tab record (`grep -rn provider_name src`). Each existing file ≤ 50 lines
   `saved_agent_tab_without_protocol_reads_as_stream`, `saved_agent_tab_keeps_acp_after_setting_changes`,
   `missing_program_gives_install_message`, `tab_writes_take_lines_after_decode` (scene tab: the `session/new` answer
   puts the held `session/prompt` in `written`).
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement. Preferences, on the page with "Prompt suggestions": switches
+- [x] **Step 2:** Run — FAIL. **Step 3:** Implement. Preferences, on the page with "Prompt suggestions": switches
   **"Claude over ACP"** and **"Antigravity over ACP"**, line "Applies to new agent tabs." (AI's copy).
-- [ ] **Step 4:** Gate — PASS. By hand: `agent-protocol.agy = acp`, open an agy tab, send, see the reply; the same for
+- [x] **Step 4:** Gate — PASS. By hand: `agent-protocol.agy = acp`, open an agy tab, send, see the reply; the same for
   Claude. Write what was seen in note 95.
-- [ ] **Step 5:** Tick note 95; commit `M11av Task 3: ACP adapter and wiring`.
+- [x] **Step 5:** Tick note 95; commit `M11av Task 3: ACP adapter and wiring`.
 
 ### Task 4: The standard drafts — questions, subagents, plan updates
 
@@ -280,18 +280,18 @@ call 2026-12-03, "go with A".)*
   labels.
 - `notice` updates → `AcpEvent::Notice(text)`; `session_info_update` (a title) → ignored for now (no UI asks for it).
 
-- [ ] **Step 1: Write the failing tests** (`tests/drafts.rs`, the Task 0 fixtures `acp-claude-question`,
+- [x] **Step 1: Write the failing tests** (`tests/drafts.rs`, the Task 0 fixtures `acp-claude-question`,
   `acp-agy-question`, `acp-claude-rich`, snapshots): `claude_question_fixture_is_a_question`,
   `agy_question_fixture_is_a_question` (keys, options, multi as recorded), `answer_encodes_accept_with_content`,
   `skip_encodes_decline`, `url_or_unknown_form_is_declined_with_notice`,
   `claude_subagent_fixture_starts_and_ends_one_lane` (lane = the child session id, title "Count lines in README.md",
   cancel true), `plan_update_is_a_plan_draft`, `switch_mode_permission_carries_the_plan`; app side
   (`src/providers/acp/tests.rs`): `adapter_maps_question_and_answer`, `adapter_maps_subagent_lane`.
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement `wire/drafts.rs`, `session/{questions,subagents}.rs`, the adapter
+- [x] **Step 2:** Run — FAIL. **Step 3:** Implement `wire/drafts.rs`, `session/{questions,subagents}.rs`, the adapter
   mappings.
-- [ ] **Step 4:** Gate — PASS. By hand (each agent): ask for a multiple-choice question — the card shows, the answer
+- [x] **Step 4:** Gate — PASS. By hand (each agent): ask for a multiple-choice question — the card shows, the answer
   reaches the agent; Claude: a subagent shows as a lane. Note it in 95.
-- [ ] **Step 5:** Tick note 95; commit `M11av Task 4: ACP drafts — questions, subagents, plan updates`.
+- [x] **Step 5:** Tick note 95; commit `M11av Task 4: ACP drafts — questions, subagents, plan updates`.
 
 ### Task 5: Claude's extras (dropped if Task 0 said NO-GO for Claude)
 
@@ -313,10 +313,10 @@ back a queued message (`promptQueueing`); rate limits from `usage_update._meta["
 suggestions and background shells only if a run shows them. A row Task 5 can't close stays a gap (hidden), written in
 note 95.
 
-- [ ] **Step 1: Write the failing tests:** `acp_claude_<row>_from_fixture` per closed row (snapshots; e.g. the subagent
+- [x] **Step 1: Write the failing tests:** `acp_claude_<row>_from_fixture` per closed row (snapshots; e.g. the subagent
   fixture → `SubagentStarted` … `SubagentEnded` for one lane id its children carry as `parent`), plus
   `generic_profile_ignores_claude_meta` (same fixture, a profile with no extras → only generic events).
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement. **Step 4:** Gate — PASS; fill the checklist's "ACP in fuxx"
+- [x] **Step 2:** Run — FAIL. **Step 3:** Implement. **Step 4:** Gate — PASS; fill the checklist's "ACP in fuxx"
   column for Claude. **Step 5:** Commit `M11av Task 5: Claude over ACP — extras`.
 
 ### Task 6: agy's extras (dropped if Task 0 said NO-GO for agy)
@@ -324,19 +324,19 @@ note 95.
 **Files:** Modify `crates/fuxx-acp/src/profiles/agy.rs` (+ `event.rs` / adapter for any new row). Create
 `crates/fuxx-acp/tests/extras_agy.rs`.
 
-- [ ] **Step 1: Write the failing tests:** `acp_agy_<row>_from_fixture` per closed row of agy's checklist (child
+- [x] **Step 1: Write the failing tests:** `acp_agy_<row>_from_fixture` per closed row of agy's checklist (child
   tool calls grouped into one lane by their `<child>:<call>` id prefix, under the "Run invoke_subagent" call),
   plus `generic_profile_ignores_agy_meta`.
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement. **Step 4:** Gate — PASS; fill agy's column. **Step 5:** Commit
+- [x] **Step 2:** Run — FAIL. **Step 3:** Implement. **Step 4:** Gate — PASS; fill agy's column. **Step 5:** Commit
   `M11av Task 6: agy over ACP — extras`.
 
 ### Milestone end (not a task)
 
-- [ ] Scenes in `src/ui_shots/acp.rs`: `prefs-agent-protocol`, `acp-question-card`, `acp-subagent-lane`,
+- [x] (partly: `acp-question-card`, `acp-agy-question-card`, `acp-subagent-lane` built; the other three deferred, note 95) Scenes in `src/ui_shots/acp.rs`: `prefs-agent-protocol`, `acp-question-card`, `acp-subagent-lane`,
   `acp-resume-notice`, `acp-install-missing`; the full `scripts/ui-shots.sh`.
-- [ ] `cargo machete`; one whole-branch review on the most capable model (spec, this plan, note 50's architecture
+- [x] `cargo machete`; one whole-branch review on the most capable model (spec, this plan, note 50's architecture
   rules, the diff); one fix wave; full ui-shots again.
-- [ ] Docs: note 95 "as built" + your on-screen checklist; Roadmap (M11av 🟨 built); `STRUCTURE.md` (the workspace and
+- [x] Docs: note 95 "as built" + your on-screen checklist; Roadmap (M11av 🟨 built); `STRUCTURE.md` (the workspace and
   new folders); [[20 - Architecture Overview]], [[11 - Features]], [[30 - Tech Stack]]; Progress Log.
   `scripts/prune-target.sh` after the gates.
 - [ ] Not here: switching an agent's default to ACP — it waits for your approval of its checklist.

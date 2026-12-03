@@ -13,6 +13,8 @@ fuxx-cli/
 ├── Cargo.toml            package manifest (crate name: fuxx, version); GPUI as a pinned git dependency;
 │                         dev builds keep line tables only (`--profile debugging` for full debug info)
 ├── Cargo.lock            exact dependency versions, incl. the resolved GPUI commit
+├── crates/fuxx-acp/      M11av · the ACP client: a GPUI-free, sans-IO workspace crate built into the one binary
+│                         (wire/, session/, event/, profiles/ for Claude and agy; tests/ with recorded fixtures)
 ├── src/                  the app, one focused module per file (below)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
@@ -251,6 +253,9 @@ src/
 ├── providers/claude.rs   M11aa · Claude Code's stream-json to events and back (recorded fixtures in providers/fixtures/)
 │   └── providers/claude/activity.rs   activity view · Claude's tool calls as activities (files, `Exit code N`, tool errors)
 ├── providers/agy.rs      M11aa · Antigravity's (`agy`) stream-json to events and back
+├── providers/protocol.rs M11av · stream or ACP: a tab's provider id (`claude+acp`), the `agent-protocol.<agent>` settings
+├── providers/acp/        M11av · Claude and agy over ACP: mod.rs (door), provider.rs (the shared Provider), agents.rs
+│                         (the two twins), adapter.rs (Translator over fuxx_acp), catalog.rs, asks.rs, drafts.rs, tools.rs
 │   └── providers/agy/activity.rs      activity view · agy's tool calls as activities (exit header, a lane's `toolSummary`)
 ├── agent_process.rs      M11aa · runs an agent as a piped child (own session and process group), streams its lines
 ├── agent_conversation.rs M11aa · the conversation model: folds a provider's events into chat items, lanes and a status (pure)

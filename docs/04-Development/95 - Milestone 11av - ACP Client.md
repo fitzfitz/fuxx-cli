@@ -4,8 +4,9 @@ tags: [milestone, acp, agents]
 
 # 95 - Milestone 11av - ACP Client
 
-**Status:** 🟨 Task 0 done 2026-12-03; both agents GO; **Task 4 (files and terminals) deferred** to the round with
-Codex, Gemini and opencode (your call: "go with A"). Building Tasks 1–6 on branch `m11av-acp-client`.
+**Status:** 🟨 **built 2026-12-03** on branch `m11av-acp-client` (Tasks 0–6, a whole-branch review and its fix wave),
+**waiting for your on-screen check** (below) and your word on merge / push. Task 4's original "files and terminals"
+is deferred to the round with Codex, Gemini and opencode (your call: "go with A").
 
 Your words: "Let's do ACP integration … without touch the current claude/antigravity" → "our current claude and agy
 will use ACP" → "go with A" (side by side, then switch) → "full client" → "ACP plus extras" → "approved, write the
@@ -127,3 +128,60 @@ still shows in the rows.
   deferred — "go with A", 2026-12-03)*
 - [x] Task 5 — Claude's extras (2026-12-03): a subagent's tool calls in its lane, stopping one subagent, live rate limits. Still gaps (hidden): Rewind/Fork, taking back a queued message, relaying to a running subagent; prompt suggestions and background shells never appeared in the runs
 - [x] Task 6 — agy's extras (2026-12-03): a subagent's tool calls (ids `<child>:<call>`) as a lane named "Subagent", ended with the turn
+
+## As built (2026-12-03)
+
+- **Settings → General → "Claude over ACP" / "Antigravity over ACP"** (`agent-protocol.claude|agy = acp`): new tabs of
+  that agent speak ACP; a tab keeps its protocol in its provider id (`claude+acp`), so restore and resume use it.
+  Default off: today's stream-json tabs are unchanged (`claude.rs`, `agy.rs` untouched).
+- **`crates/fuxx-acp`** (GPUI-free, sans-IO; 61 tests with insta snapshots and proptests) and the app's thin
+  `src/providers/acp/` (adapter, the two agents, menus, asks and lanes, drafts, tool rows; 33 tests + an ignored
+  real-agent test `real_turn_over_acp`, both agents passing a real turn in ~12 s).
+- **What an ACP tab shows:** replies; tool calls filled in as they run (`Event::ToolChanged`) with diffs, so "who
+  wrote this line" is exact from the diffs; permissions on today's card with the agent's own options; the plan on
+  the plan-approval card; questions as today's card (**agy's for the first time**); subagents as lanes (Claude's from
+  `subagent_update`, agy's from its call ids), their own words in their lane, stopping one (Claude); live mode, model
+  and effort (confirmed to the tab); usage, cost and Claude's live rate limits; `/` commands; resume through
+  `session/load` (history shown once); a failed open said at once; "isn't installed" with the install command.
+- **Whole-branch review** (Fable, fresh context): "with fixes" — 2 Critical and 6 Important found and fixed test-first
+  (a subagent's own updates leaking into the main session; live switches not confirmed; respawn duplicating history;
+  a failed open stranding the tab; menus shared between a folder's stream and ACP tabs; multi-question forms; "Ask
+  Main about it"; card ids repeating). Tests: crate 61, app 3116; clippy at the 31-warning baseline; ui-shots 408 of
+  409 (`agent-tab-wide` is display-dependent: its 1600-pt window is clamped to this Mac's 1512-pt screen).
+
+### ACP in fuxx (the parity checklists' last column)
+
+- **Claude:** permissions ✓, plan approval ✓, questions ✓, subagents ✓ (lanes, their words, stop one), modes / models /
+  effort ✓ live, resume ✓, cancel ✓, images ✓, usage + cost + rate limits ✓, `/` commands ✓. **Gaps (hidden in ACP tabs):**
+  Rewind/Fork, taking back a queued message, relaying to a running subagent; prompt suggestions and background shells
+  never appeared in the runs. So Claude's default stays stream-json for now.
+- **agy:** permissions ✓ (new), questions ✓ (new), modes / models / thinking level ✓ live (new), resume ✓, cancel ✓,
+  images ✓, usage ✓, `/` commands ✓, subagents as a lane of their calls (titled "Subagent", ended with the turn).
+  **Gaps:** plan (agy writes it to a file), stopping a subagent, Rewind/Fork. agy over ACP already does more than its
+  stream-json; switching its default is your call.
+
+### Your on-screen check
+
+1. Settings → General shows "Claude over ACP" and "Antigravity over ACP" under "Prompt suggestions", both off.
+2. With "Antigravity over ACP" on, a **new** agy tab starts (its badge as before) and answers a message; an existing
+   agy tab is unchanged.
+3. Ask agy for something that edits a file: the permission card shows Allow / Deny; Deny stops the edit.
+4. Ask agy to ask you a multiple-choice question: the question card shows; your pick reaches agy.
+5. Switch the mode chip (e.g. to Plan and back) and the model: the chip follows, and a new message runs in it.
+6. With "Claude over ACP" on (after `npm install -g @agentclientprotocol/claude-agent-acp`), a Claude tab answers;
+   ask for a subagent: a lane appears with its task, and its reply stays in the lane.
+7. Ask Claude to plan something in Plan mode: the plan-approval card shows the plan.
+8. Quit and reopen fuxx: an ACP tab comes back as ACP, its earlier messages shown once.
+9. With the adapter uninstalled (or renamed), a new Claude ACP tab says "`claude-agent-acp` isn't installed. Install it
+   with: …".
+10. Turn a switch off again: new tabs of that agent are stream-json; its menus aren't mixed with the ACP tab's.
+
+### Deferred (the review's minors and what wasn't built)
+
+Three planned scenes (`prefs-agent-protocol`, `acp-resume-notice`, `acp-install-missing`); the review's 16 minors are
+listed in the ledger and the final report (among them: "isn't installed" also on a missing folder; the plan's resume
+copy replaced by the tab's existing "Couldn't resume that conversation; this is a new one"; Claude's command output
+keeps its ```` ```console ```` fence; a cut-off reply (`max_tokens`) ends without words; the scripting API lists
+`claude+acp`). `authenticate` (an agent not logged in) shows the agent's error and fails the message — logging in
+from fuxx isn't built.
+

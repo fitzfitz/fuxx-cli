@@ -44,6 +44,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-03 — M11av ACP client built (Tasks 0–6, review, fix wave)
+
+- **What:** your words: "Let's do ACP integration" → "go with A" (side by side) → "full client" → "ACP plus extras" →
+  the architecture rules ("love all these") → Task 0's GO for both agents → "go with A" (files and terminals deferred).
+  Built on `m11av-acp-client`: the first workspace crate `crates/fuxx-acp` (sans-IO ACP client), `src/providers/acp/`,
+  Settings → General → "Claude over ACP" / "Antigravity over ACP". agy over ACP brings its permissions and questions to
+  fuxx for the first time. A whole-branch review on Fable found 2 Critical + 6 Important, all fixed test-first.
+  Crate 61 tests, app 3116; clippy at baseline; ui-shots 408/409 (`agent-tab-wide` display-dependent); real turns of
+  both agents pass. Note 95 has the checklists, gaps and your 10-item on-screen check.
+- **Next task:** your on-screen check (note 95), then your word on merging to master and pushing; then M11as.
+
 ### 2026-12-03 — Chore 58 built (double-click a word, triple-click all)
 
 - **What:** your words: "when I dbl click a word/character, it should block 1 word, triple click will blocks all".

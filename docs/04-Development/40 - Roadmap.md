@@ -122,11 +122,13 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **M11au — Plugin settings** — 🟨 built 2026-11-22 (4 tasks), **released in v0.12.6** (2026-11-23, run 45070831970), waiting for your on-screen check; planned 2026-11-22 on your approval of fuxx-completes' suggestion-list design (§4.4, §6), built in a worktree by an agent on branch `plugin-settings`: a plugin declares settings in `fuxx-plugin.conf` (`setting.<name> = bool|number <default> <label>`), Settings → Plugins shows a switch or a number field for each, the values live in fuxx's settings file and only the changed ones are exported as `FUXX_PLUGIN_SETTING_<NAME>` while its zsh scripts load; uninstall removes them. Independent of M11ar. [[94 - Milestone 11au - Plugin Settings]], plan [[M11au Plan - Plugin Settings]].
 - **M12 — Ship as a real `.app`:** (after M11d; not planned yet) take M4b's bundle and sign/notarize it with a Developer ID (no more "Open Anyway"). *The notification identity and click-to-session moved to M11c on 2026-11-06.* Universal (Apple Silicon + Intel) per **D7**, decided 2026-10-26.
 - **M13 — Homebrew cask** for install. (Later: Windows support.)
-- **M11av — ACP client** — **current** (brought forward 2026-12-02 by you, ahead of M11as, M11at and M11ad: "Let's do
-  ACP integration"; design approved 2026-12-02, architecture 2026-12-03). 🟨 **Task 0 done 2026-12-03** (real runs of
-  `agy acp` 1.5.20 and `claude-agent-acp` 0.114.0, 14 fixtures, a parity checklist per agent): both GO; neither agent
-  uses fuxx's terminals or file writes (Task 4 is your call). Waiting for your word before Task 1.
-  [[95 - Milestone 11av - ACP Client]], plan [[M11av Plan - ACP Client]]. *(Original entry, 2026-11-24: one generic
+- **M11av — ACP client** — **current**: 🟨 **built 2026-12-03** on branch `m11av-acp-client` (Tasks 0–6, a whole-branch
+  review on Fable and its fix wave: 2 Critical + 6 Important fixed; crate 61 tests, app 3116, ui-shots 408/409 with the
+  display-dependent `agent-tab-wide`), **waiting for your on-screen check** (10 items in note 95) and your word on merge /
+  push. Brought forward 2026-12-02 by you, ahead of M11as, M11at and M11ad. Claude and agy over ACP side by side with
+  stream-json, chosen per agent (Settings → General); the full-client host (terminals, file writes) deferred to the
+  round with Codex, Gemini and opencode ("go with A"). [[95 - Milestone 11av - ACP Client]], plan
+  [[M11av Plan - ACP Client]].
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
 
 ---
