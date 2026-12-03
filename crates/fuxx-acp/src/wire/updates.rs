@@ -1,0 +1,226 @@
+//! `session/update` notifications, typed: one enum by the `sessionUpdate` kind, tolerant (unknown kinds and content
+//! become `Other`). Each wire shape turns itself into fuxx's event types here, so JSON never leaves `wire/`.
+//! Owns: the update shapes. Must not: keep state across updates (the session does).
+
+use crate::event::{Cost, PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
+use crate::wire::types::WireConfigOption;
+use serde::Deserialize;
+use serde_json::Value;
+use std::path::PathBuf;
+
+/// A `session/update` notification.
+#[derive(Debug, Deserialize)]
+pub(crate) struct SessionNotification {
+    pub(crate) update: SessionUpdate,
+}
+
+/// One update, by its `sessionUpdate` kind.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "sessionUpdate", rename_all = "snake_case")]
+pub(crate) enum SessionUpdate {
+    AgentMessageChunk(Chunk),
+    AgentThoughtChunk(Chunk),
+    /// A message of yours, replayed by `session/load`.
+    UserMessageChunk(Chunk),
+    ToolCall(WireToolCall),
+    ToolCallUpdate(WireToolCall),
+    Plan {
+        #[serde(default)]
+        entries: Vec<WirePlanEntry>,
+    },
+    CurrentModeUpdate {
+        #[serde(rename = "currentModeId")]
+        current_mode_id: String,
+    },
+    AvailableCommandsUpdate {
+        #[serde(rename = "availableCommands", default)]
+        available_commands: Vec<WireCommand>,
+    },
+    ConfigOptionUpdate {
+        #[serde(rename = "configOptions", default)]
+        config_options: Vec<WireConfigOption>,
+    },
+    UsageUpdate {
+        used: u64,
+        size: u64,
+        #[serde(default)]
+        cost: Option<WireCost>,
+    },
+    PromptSuggestionsUpdate {
+        #[serde(default)]
+        suggestions: Vec<WireSuggestion>,
+    },
+    #[serde(other)]
+    Other,
+}
+
+/// A piece of a message: its content and, when the agent names messages, the message's id.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Chunk {
+    pub(crate) content: ContentBlock,
+    #[serde(default)]
+    pub(crate) message_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub(crate) enum ContentBlock {
+    Text {
+        text: String,
+    },
+    #[serde(other)]
+    Other,
+}
+
+impl ContentBlock {
+    pub(crate) fn text(&self) -> Option<&str> {
+        match self {
+            ContentBlock::Text { text } => Some(text),
+            ContentBlock::Other => None,
+        }
+    }
+}
+
+/// A tool call or an update to one: every field but the id may be missing (an update says only what changed).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct WireToolCall {
+    pub(crate) tool_call_id: String,
+    title: Option<String>,
+    kind: Option<String>,
+    status: Option<String>,
+    content: Option<Vec<WireContent>>,
+    locations: Option<Vec<WireLocation>>,
+    raw_input: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum WireContent {
+    Content {
+        content: ContentBlock,
+    },
+    Diff {
+        path: PathBuf,
+        #[serde(rename = "oldText", default)]
+        old_text: Option<String>,
+        #[serde(rename = "newText")]
+        new_text: String,
+    },
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Debug, Deserialize)]
+struct WireLocation {
+    path: PathBuf,
+}
+
+/// How a tool call stands after an update.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum ToolStatus {
+    Running,
+    Completed,
+    Failed,
+}
+
+impl WireToolCall {
+    /// Puts what this message says into `call` (content and files replace, as ACP says); the call's status now.
+    pub(crate) fn merge_into(self, call: &mut ToolCall) -> ToolStatus {
+        if let Some(title) = self.title {
+            call.title = title;
+        }
+        if let Some(kind) = self.kind {
+            call.kind = ToolKind::parse(&kind);
+        }
+        if let Some(content) = self.content {
+            call.content = content.into_iter().map(WireContent::into_content).collect();
+        }
+        if let Some(locations) = self.locations {
+            call.locations = locations.into_iter().map(|l| l.path).collect();
+        }
+        if let Some(input) = self
+            .raw_input
+            .filter(|v| !v.is_null() && v.as_object().is_none_or(|o| !o.is_empty()))
+        {
+            call.raw_input = serde_json::to_string_pretty(&input).ok();
+        }
+        match self.status.as_deref() {
+            Some("completed") => ToolStatus::Completed,
+            Some("failed") => ToolStatus::Failed,
+            _ => ToolStatus::Running,
+        }
+    }
+}
+
+impl WireContent {
+    fn into_content(self) -> ToolContent {
+        match self {
+            WireContent::Content {
+                content: ContentBlock::Text { text },
+            } => ToolContent::Text(text),
+            WireContent::Diff {
+                path,
+                old_text,
+                new_text,
+            } => ToolContent::Diff {
+                path,
+                old: old_text,
+                new: new_text,
+            },
+            WireContent::Content { .. } | WireContent::Other => ToolContent::Other,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WirePlanEntry {
+    content: String,
+    #[serde(default)]
+    status: String,
+}
+
+impl WirePlanEntry {
+    pub(crate) fn into_entry(self) -> PlanEntry {
+        PlanEntry {
+            text: self.content,
+            state: PlanState::parse(&self.status),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireCommand {
+    pub(crate) name: String,
+    #[serde(default)]
+    pub(crate) description: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireCost {
+    amount: f64,
+    currency: String,
+}
+
+impl WireCost {
+    pub(crate) fn into_cost(self) -> Cost {
+        Cost {
+            amount: self.amount,
+            currency: self.currency,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireSuggestion {
+    #[serde(default)]
+    prompt: Vec<ContentBlock>,
+}
+
+impl WireSuggestion {
+    /// Its text blocks, joined.
+    pub(crate) fn text(&self) -> String {
+        self.prompt.iter().filter_map(ContentBlock::text).collect()
+    }
+}

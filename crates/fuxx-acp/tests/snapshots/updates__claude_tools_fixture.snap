@@ -1,0 +1,132 @@
+---
+source: crates/fuxx-acp/tests/updates.rs
+expression: tools
+---
+[
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "toolu_012u5YDMvUe4qHHraqCbxahK",
+            ),
+            title: "Terminal",
+            kind: Execute,
+            content: [],
+            locations: [],
+            raw_input: None,
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "toolu_012u5YDMvUe4qHHraqCbxahK",
+        ),
+        ok: false,
+        output: Some(
+            "```\nPreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.\n```",
+        ),
+    },
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "toolu_013NTcfJERmKJ1zqBZB1DTc7",
+            ),
+            title: "Terminal",
+            kind: Execute,
+            content: [],
+            locations: [],
+            raw_input: None,
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "toolu_013NTcfJERmKJ1zqBZB1DTc7",
+        ),
+        ok: true,
+        output: Some(
+            "```console\nREADME.md\nmain.rs\n```",
+        ),
+    },
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "toolu_01ScmqgYKNAwQumT8g1Y8QcQ",
+            ),
+            title: "Preparing file…",
+            kind: Edit,
+            content: [],
+            locations: [],
+            raw_input: None,
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "toolu_01ScmqgYKNAwQumT8g1Y8QcQ",
+        ),
+        ok: false,
+        output: Some(
+            "```\nPreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/notes.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.\n```",
+        ),
+    },
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "toolu_013fvwxRMiUmoaGWLNBNm2WP",
+            ),
+            title: "Preparing file…",
+            kind: Edit,
+            content: [],
+            locations: [],
+            raw_input: None,
+        },
+    ),
+    Permission(
+        PermissionAsk {
+            ask: Num(
+                0,
+            ),
+            call: ToolCall {
+                id: ToolCallId(
+                    "toolu_013fvwxRMiUmoaGWLNBNm2WP",
+                ),
+                title: "Write /tmp/fx/notes.txt",
+                kind: Edit,
+                content: [
+                    Diff {
+                        path: "/tmp/fx/notes.txt",
+                        old: None,
+                        new: "hi\n",
+                    },
+                ],
+                locations: [
+                    "/tmp/fx/notes.txt",
+                ],
+                raw_input: Some(
+                    "{\n  \"content\": \"hi\\n\",\n  \"file_path\": \"/tmp/fx/notes.txt\"\n}",
+                ),
+            },
+            options: [
+                PermOption {
+                    id: "allow-once",
+                    name: "Yes",
+                    kind: AllowOnce,
+                },
+                PermOption {
+                    id: "allow-with-updates",
+                    name: "Yes, allow all edits in fuxx-acp-demo-claude-tools-claude/ during this session",
+                    kind: AllowAlways,
+                },
+                PermOption {
+                    id: "reject",
+                    name: "No",
+                    kind: RejectOnce,
+                },
+            ],
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "toolu_013fvwxRMiUmoaGWLNBNm2WP",
+        ),
+        ok: true,
+        output: None,
+    },
+]

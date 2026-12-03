@@ -1,11 +1,12 @@
 //! Opening the session: `initialize`, then `session/load` (a resume the agent can take) or `session/new`. A resume
-//! that can't happen starts a new conversation and says so. Owns: the phases. Must not: run turns.
+//! that can't happen starts a new conversation and says so. The open answer brings the session's menus; held
+//! settings go first, then held messages. Owns: the phases. Must not: run turns.
 
 use super::client::AcpClient;
 use crate::error::AcpError;
 use crate::event::{AcpEvent, Output};
 use crate::ids::SessionId;
-use crate::wire::types::{self, InitializeResult, NewSessionResult};
+use crate::wire::types::{self, InitializeResult, OpenResult};
 use serde_json::Value;
 
 /// The notice when a resume can't happen.
@@ -21,12 +22,15 @@ pub(super) enum Phase {
 }
 
 /// What a request of fuxx's was, to read its answer.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum Pending {
     Initialize,
     Load,
     New,
     Prompt,
+    /// `session/set_mode` to this mode.
+    SetMode(String),
+    SetConfig,
 }
 
 impl AcpClient {
@@ -51,8 +55,11 @@ impl AcpClient {
     }
 
     pub(super) fn on_loaded(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
-        match (result, self.opts.resume.clone()) {
-            (Ok(_), Some(session)) => self.ready(session, o),
+        match (
+            result.and_then(types::read::<OpenResult>),
+            self.opts.resume.clone(),
+        ) {
+            (Ok(open), Some(session)) => self.ready(session, open, o),
             _ => {
                 o.events.push(AcpEvent::Notice(RESUME_NOTICE.into()));
                 self.open_new(o);
@@ -61,8 +68,26 @@ impl AcpClient {
     }
 
     pub(super) fn on_new(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
-        match result.and_then(types::read::<NewSessionResult>) {
-            Ok(new) => self.ready(new.session_id, o),
+        match result.and_then(types::read::<OpenResult>) {
+            Ok(OpenResult {
+                session_id: Some(session),
+                modes,
+                config_options,
+            }) => {
+                self.ready(
+                    session,
+                    OpenResult {
+                        session_id: None,
+                        modes,
+                        config_options,
+                    },
+                    o,
+                );
+            }
+            Ok(_) => self.fail(
+                AcpError::InvalidParams("session/new gave no sessionId".into()),
+                o,
+            ),
             Err(e) => self.fail(e, o),
         }
     }
@@ -72,14 +97,32 @@ impl AcpClient {
         self.request(Pending::New, "session/new", params, o);
     }
 
-    /// The session is open: a load's replayed reply ends here, and held messages go.
-    fn ready(&mut self, session: SessionId, o: &mut Output) {
+    /// The session is open: a load's replayed reply ends here, its menus are known, held work goes.
+    fn ready(&mut self, session: SessionId, open: OpenResult, o: &mut Output) {
         self.messages.close(&mut o.events);
+        if let Some(modes) = open.modes {
+            self.catalog.current_mode = modes.current_mode_id;
+            self.catalog.modes = modes
+                .available_modes
+                .into_iter()
+                .map(|m| m.into_mode())
+                .collect();
+        }
+        if let Some(options) = open.config_options {
+            self.catalog.options = options.into_iter().map(|c| c.into_option()).collect();
+        }
+        let model = self.catalog.current("model").map(String::from);
         o.events.push(AcpEvent::Started {
             session: session.clone(),
-            model: None,
+            model,
         });
+        if !self.catalog.is_empty() {
+            o.events.push(AcpEvent::Catalog(self.catalog.clone()));
+        }
         self.phase = Phase::Ready(session);
+        while let Some(setting) = self.settings.pop_front() {
+            self.setting(setting, o);
+        }
         self.flush(o);
     }
 

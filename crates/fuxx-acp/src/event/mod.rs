@@ -1,7 +1,16 @@
 //! What goes in and out of the client: the events it reports, the actions it takes, and one call's output.
-//! Owns: `AcpEvent`, `AcpAction`, `Output` and their small types. Must not: hold state or parse JSON.
+//! Owns: `AcpEvent`, `AcpAction`, `Output`; their parts live in `tools`, `catalog`, `permission`.
+//! Must not: hold state or parse JSON.
 
-use crate::ids::SessionId;
+mod catalog;
+mod permission;
+mod tools;
+
+pub use catalog::{Catalog, Choice, CommandInfo, ConfigOption, Cost, ModeInfo};
+pub use permission::{PermKind, PermOption, PermissionAsk};
+pub use tools::{PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
+
+use crate::ids::{RpcId, SessionId, ToolCallId};
 
 /// Something the agent did, in fuxx's terms.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +34,34 @@ pub enum AcpEvent {
     TurnFailed(String),
     /// Something went wrong outside a turn (starting, opening the session).
     Error(String),
+    /// A tool call began (the reply before it is done).
+    ToolStarted(ToolCall),
+    /// A running tool call changed (its title, content, files).
+    ToolUpdated(ToolCall),
+    /// A tool call ended: `ok` unless it failed; its text output, if any.
+    ToolFinished {
+        id: ToolCallId,
+        ok: bool,
+        output: Option<String>,
+    },
+    /// The agent's plan, whole.
+    Plan(Vec<PlanEntry>),
+    /// The session's mode now.
+    Mode(String),
+    /// The session's menus changed (sent whole).
+    Catalog(Catalog),
+    /// Tokens in the context window (`used` of `size`) and the cost so far.
+    Usage {
+        used: u64,
+        size: u64,
+        cost: Option<Cost>,
+    },
+    /// The agent's guess at your next message.
+    Suggestion(String),
+    /// A message of yours from before, replayed by a resume.
+    PastUser(String),
+    /// The agent asks before a tool call; answer with `Allow`, `AlwaysAllow` or `Deny`.
+    Permission(PermissionAsk),
 }
 
 /// Why a turn ended, as ACP names it.
@@ -66,8 +103,18 @@ pub enum AcpAction {
         text: String,
         images: Vec<ImageBlock>,
     },
-    /// Stop the running turn (`session/cancel`); nothing when none runs.
+    /// Stop the running turn (`session/cancel`), and cancel any permission still asked; nothing when none runs.
     Interrupt,
+    /// Answer permission `ask` with its allow-once option.
+    Allow { ask: RpcId },
+    /// Answer permission `ask` with its allow-always option.
+    AlwaysAllow { ask: RpcId },
+    /// Answer permission `ask` with its reject option.
+    Deny { ask: RpcId },
+    /// Switch the session's mode (held until the session is open).
+    SetMode(String),
+    /// Set config option `option` to `value` (held until the session is open).
+    SetConfig { option: String, value: String },
 }
 
 /// What one call gave: events for the app, lines for the agent's stdin.

@@ -1,13 +1,15 @@
 ---
 source: crates/fuxx-acp/tests/lifecycle.rs
-expression: events
+expression: story(events)
 ---
 [
     Started {
         session: SessionId(
             "7f2140dc-6b97-47d4-898e-11b5af6944b2",
         ),
-        model: None,
+        model: Some(
+            "opus",
+        ),
     },
     TextDelta {
         message: "msg_011CheDTwkdzwkrDhEPT5XgQ",

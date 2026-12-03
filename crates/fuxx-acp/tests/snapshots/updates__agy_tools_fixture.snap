@@ -1,0 +1,219 @@
+---
+source: crates/fuxx-acp/tests/updates.rs
+expression: story(events)
+---
+[
+    Started {
+        session: SessionId(
+            "dff30435-c1eb-4f4e-b446-7eee7536c69e",
+        ),
+        model: Some(
+            "gemini-4-neon",
+        ),
+    },
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "call_201766082540142749",
+            ),
+            title: "ls",
+            kind: Execute,
+            content: [],
+            locations: [],
+            raw_input: Some(
+                "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
+            ),
+        },
+    ),
+    ToolUpdated(
+        ToolCall {
+            id: ToolCallId(
+                "call_201766082540142749",
+            ),
+            title: "ls",
+            kind: Execute,
+            content: [
+                Text(
+                    "Created At: 2026-12-03T12:11:07Z\nCompleted At: 2026-12-03T12:11:08Z\nCommand exited with code 0.\n\nCommand output:\nREADME.md\tmain.rs\r\n",
+                ),
+            ],
+            locations: [],
+            raw_input: Some(
+                "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
+            ),
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "call_201766082540142749",
+        ),
+        ok: true,
+        output: Some(
+            "Created At: 2026-12-03T12:11:07Z\nCompleted At: 2026-12-03T12:11:08Z\nCommand exited with code 0.\n\nCommand output:\nREADME.md\tmain.rs\r\n",
+        ),
+    },
+    TextDelta {
+        message: "m1",
+        text: "`ls` printed **2** entries:\n\n",
+    },
+    TextDelta {
+        message: "m1",
+        text: "- [README.md](file:///tmp/fx/",
+    },
+    TextDelta {
+        message: "m1",
+        text: "README.md)\n- [main.rs](file:///tmp/fx-agy",
+    },
+    TextDelta {
+        message: "m1",
+        text: "-tools-agy/main.rs)",
+    },
+    MessageDone {
+        message: "m1",
+        text: "`ls` printed **2** entries:\n\n- [README.md](file:///tmp/fx/README.md)\n- [main.rs](file:///tmp/fx-agy-tools-agy/main.rs)",
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+    ToolStarted(
+        ToolCall {
+            id: ToolCallId(
+                "call_17778464149421703002",
+            ),
+            title: "File ../../../tmp/fx/notes.txt",
+            kind: Edit,
+            content: [],
+            locations: [
+                "/tmp/fx/notes.txt",
+            ],
+            raw_input: Some(
+                "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            ),
+        },
+    ),
+    ToolUpdated(
+        ToolCall {
+            id: ToolCallId(
+                "call_17778464149421703002",
+            ),
+            title: "File notes.txt",
+            kind: Edit,
+            content: [],
+            locations: [
+                "/tmp/fx/notes.txt",
+            ],
+            raw_input: Some(
+                "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            ),
+        },
+    ),
+    Permission(
+        PermissionAsk {
+            ask: Str(
+                "1",
+            ),
+            call: ToolCall {
+                id: ToolCallId(
+                    "call_17778464149421703002",
+                ),
+                title: "File notes.txt",
+                kind: Edit,
+                content: [
+                    Diff {
+                        path: "/tmp/fx/notes.txt",
+                        old: None,
+                        new: "hi\n",
+                    },
+                ],
+                locations: [
+                    "/tmp/fx/notes.txt",
+                ],
+                raw_input: Some(
+                    "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+                ),
+            },
+            options: [
+                PermOption {
+                    id: "allow",
+                    name: "Allow",
+                    kind: AllowOnce,
+                },
+                PermOption {
+                    id: "deny",
+                    name: "Deny",
+                    kind: RejectOnce,
+                },
+            ],
+        },
+    ),
+    ToolUpdated(
+        ToolCall {
+            id: ToolCallId(
+                "call_17778464149421703002",
+            ),
+            title: "File ../../../tmp/fx/notes.txt",
+            kind: Edit,
+            content: [
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    old: None,
+                    new: "hi\n",
+                },
+            ],
+            locations: [
+                "/tmp/fx/notes.txt",
+            ],
+            raw_input: Some(
+                "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            ),
+        },
+    ),
+    ToolUpdated(
+        ToolCall {
+            id: ToolCallId(
+                "call_17778464149421703002",
+            ),
+            title: "File ../../../tmp/fx/notes.txt",
+            kind: Edit,
+            content: [
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    old: None,
+                    new: "hi\n",
+                },
+            ],
+            locations: [
+                "/tmp/fx/notes.txt",
+            ],
+            raw_input: Some(
+                "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            ),
+        },
+    ),
+    ToolFinished {
+        id: ToolCallId(
+            "call_17778464149421703002",
+        ),
+        ok: true,
+        output: None,
+    },
+    TextDelta {
+        message: "m2",
+        text: "Created [notes",
+    },
+    TextDelta {
+        message: "m2",
+        text: ".txt](file:///tmp/fx/notes.txt",
+    },
+    TextDelta {
+        message: "m2",
+        text: ") containing `hi`.",
+    },
+    MessageDone {
+        message: "m2",
+        text: "Created [notes.txt](file:///tmp/fx/notes.txt) containing `hi`.",
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+]

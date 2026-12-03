@@ -2,7 +2,9 @@
 //! (missing fields default, unknown kinds become `Other`): agents differ and add fields. Owns: the ACP shapes.
 //! Must not: decide anything (the session does).
 
+use super::updates::WireToolCall;
 use crate::error::AcpError;
+use crate::event::{Choice, ConfigOption, ModeInfo, PermKind, PermOption};
 use crate::ids::SessionId;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -34,11 +36,130 @@ pub(crate) struct PromptCapabilities {
     pub(crate) image: bool,
 }
 
-/// The answer to `session/new`.
+/// The answer to `session/new` or `session/load` (a load's has no session id), and what the session offers.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct OpenResult {
+    pub(crate) session_id: Option<SessionId>,
+    pub(crate) modes: Option<Modes>,
+    pub(crate) config_options: Option<Vec<WireConfigOption>>,
+}
+
+/// The session's modes and the current one.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct Modes {
+    pub(crate) current_mode_id: Option<String>,
+    pub(crate) available_modes: Vec<WireMode>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct WireMode {
+    id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+impl WireMode {
+    pub(crate) fn into_mode(self) -> ModeInfo {
+        ModeInfo {
+            id: self.id,
+            name: self.name,
+            description: self.description,
+        }
+    }
+}
+
+/// The answer to `session/set_config_option`: every option as it is now.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct ConfigOptionsResult {
+    pub(crate) config_options: Vec<WireConfigOption>,
+}
+
+/// One config option on the wire.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct NewSessionResult {
-    pub(crate) session_id: SessionId,
+pub(crate) struct WireConfigOption {
+    id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    category: Option<String>,
+    #[serde(default)]
+    current_value: Value,
+    #[serde(default)]
+    options: Vec<WireChoice>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct WireChoice {
+    value: Value,
+    name: String,
+    description: Option<String>,
+}
+
+/// A value as text: a string as it is, anything else (a boolean option's) as JSON.
+fn as_text(value: Value) -> String {
+    match value {
+        Value::String(s) => s,
+        other => other.to_string(),
+    }
+}
+
+impl WireConfigOption {
+    pub(crate) fn into_option(self) -> ConfigOption {
+        ConfigOption {
+            id: self.id,
+            name: self.name,
+            category: self.category,
+            current: as_text(self.current_value),
+            choices: self
+                .options
+                .into_iter()
+                .map(|c| Choice {
+                    value: as_text(c.value),
+                    name: c.name,
+                    description: c.description,
+                })
+                .collect(),
+        }
+    }
+}
+
+/// `session/request_permission`'s params: the tool call and the answers offered.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RequestPermission {
+    pub(crate) tool_call: WireToolCall,
+    #[serde(default)]
+    options: Vec<WireOption>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WireOption {
+    option_id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    kind: String,
+}
+
+impl RequestPermission {
+    pub(crate) fn options(&self) -> Vec<PermOption> {
+        self.options
+            .iter()
+            .map(|o| PermOption {
+                id: o.option_id.clone(),
+                name: o.name.clone(),
+                kind: PermKind::parse(&o.kind),
+            })
+            .collect()
+    }
 }
 
 /// The answer to `session/prompt`: how the turn ended.
@@ -46,53 +167,6 @@ pub(crate) struct NewSessionResult {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PromptResult {
     pub(crate) stop_reason: String,
-}
-
-/// A `session/update` notification.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SessionNotification {
-    pub(crate) update: SessionUpdate,
-}
-
-/// One update, by its `sessionUpdate` kind.
-#[derive(Debug, Deserialize)]
-#[serde(tag = "sessionUpdate", rename_all = "snake_case")]
-pub(crate) enum SessionUpdate {
-    AgentMessageChunk(Chunk),
-    AgentThoughtChunk(Chunk),
-    /// A message of yours, replayed by `session/load` (its content is read from Task 2 on).
-    UserMessageChunk {},
-    #[serde(other)]
-    Other,
-}
-
-/// A piece of a message: its content and, when the agent names messages, the message's id.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Chunk {
-    pub(crate) content: ContentBlock,
-    #[serde(default)]
-    pub(crate) message_id: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub(crate) enum ContentBlock {
-    Text {
-        text: String,
-    },
-    #[serde(other)]
-    Other,
-}
-
-impl ContentBlock {
-    pub(crate) fn text(&self) -> Option<&str> {
-        match self {
-            ContentBlock::Text { text } => Some(text),
-            ContentBlock::Other => None,
-        }
-    }
 }
 
 /// `initialize`'s params: what fuxx is and the drafts it takes part in (no `fs`, no `terminal`: note 95).
@@ -155,4 +229,22 @@ pub(crate) fn prompt_blocks(
         text.push_str(&image.path);
     }
     vec![text_block(&text)]
+}
+
+/// `session/set_mode`'s params.
+pub(crate) fn set_mode(session: &SessionId, mode: &str) -> Value {
+    json!({"sessionId": session, "modeId": mode})
+}
+
+/// `session/set_config_option`'s params (a select option: `type: "id"`).
+pub(crate) fn set_config(session: &SessionId, option: &str, value: &str) -> Value {
+    json!({"sessionId": session, "configId": option, "type": "id", "value": value})
+}
+
+/// A permission answer: the option picked, or cancelled (`None`).
+pub(crate) fn permission_outcome(option: Option<&str>) -> Value {
+    match option {
+        Some(id) => json!({"outcome": {"outcome": "selected", "optionId": id}}),
+        None => json!({"outcome": {"outcome": "cancelled"}}),
+    }
 }

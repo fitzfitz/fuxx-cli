@@ -1,72 +1,11 @@
 //! The session's lifecycle (M11av Task 1): initialize → session/new or session/load → prompts and turns, through the
 //! public door only. Recorded fixtures (Task 0) pin the agents' real shapes.
 
-use fuxx_acp::{
-    AcpAction, AcpClient, AcpEvent, AcpProfile, ImageBlock, OpenOptions, SessionId, StopReason,
-};
+mod common;
+
+use common::*;
+use fuxx_acp::{AcpAction, AcpEvent, ImageBlock, SessionId, StopReason};
 use serde_json::{Value, json};
-
-struct TestAgent;
-
-impl AcpProfile for TestAgent {
-    fn command(&self, extra: &[String]) -> Vec<String> {
-        let mut argv = vec!["test-agent".to_string()];
-        argv.extend_from_slice(extra);
-        argv
-    }
-    fn program(&self) -> &'static str {
-        "test-agent"
-    }
-    fn install_command(&self) -> &'static str {
-        "true"
-    }
-}
-
-static AGENT: TestAgent = TestAgent;
-
-fn client(resume: Option<&str>) -> AcpClient {
-    AcpClient::new(
-        &AGENT,
-        OpenOptions {
-            cwd: "/tmp/fx".into(),
-            resume: resume.map(|s| SessionId(s.into())),
-            client_version: "0.13.16".into(),
-        },
-    )
-}
-
-fn parse(line: &str) -> Value {
-    serde_json::from_str(line).expect("a JSON line")
-}
-
-/// Feeds `lines` (JSON objects, one per line) and gathers what comes out.
-fn feed(c: &mut AcpClient, lines: &str) -> (Vec<AcpEvent>, Vec<String>) {
-    let (mut events, mut out) = (Vec::new(), Vec::new());
-    for line in lines.lines().filter(|l| !l.trim().is_empty()) {
-        let o = c.on_line(line);
-        events.extend(o.events);
-        out.extend(o.lines);
-    }
-    (events, out)
-}
-
-fn send(text: &str) -> AcpAction {
-    AcpAction::Send {
-        text: text.into(),
-        images: Vec::new(),
-    }
-}
-
-const INIT_OK: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true}}}"#;
-const NEW_OK: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"sessionId":"s-new"}}"#;
-
-/// A client with its session open (`s-new`), nothing pending.
-fn ready() -> AcpClient {
-    let mut c = client(None);
-    c.hello();
-    feed(&mut c, &format!("{INIT_OK}\n{NEW_OK}"));
-    c
-}
 
 #[test]
 fn hello_is_initialize_with_fuxx_capabilities() {
@@ -222,7 +161,7 @@ fn claude_plain_turn_fixture() {
     c.hello();
     c.act(send("Reply with exactly: hello from fuxx"));
     let (events, _) = feed(&mut c, include_str!("fixtures/acp-claude-plain.jsonl"));
-    insta::assert_debug_snapshot!(events);
+    insta::assert_debug_snapshot!(story(events));
 }
 
 #[test]
@@ -231,7 +170,7 @@ fn agy_plain_turn_fixture() {
     c.hello();
     c.act(send("Reply with exactly: hello from fuxx"));
     let (events, _) = feed(&mut c, include_str!("fixtures/acp-agy-plain.jsonl"));
-    insta::assert_debug_snapshot!(events);
+    insta::assert_debug_snapshot!(story(events));
 }
 
 #[test]

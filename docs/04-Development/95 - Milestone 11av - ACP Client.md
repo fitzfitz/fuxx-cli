@@ -121,7 +121,7 @@ still shows in the rows.
 
 - [x] Task 0 — real runs, fixtures, checklists (2026-12-03)
 - [x] Task 1 — the crate: workspace, JSON-RPC, lifecycle, turns (2026-12-03; 21 crate tests)
-- [ ] Task 2 — the crate: updates and permissions
+- [x] Task 2 — the crate: updates and permissions (2026-12-03; 39 crate tests)
 - [ ] Task 3 — the app adapter and wiring
 - [ ] Task 4 — the standard drafts: questions, subagents, plan updates *(the old Task 4, files and terminals, is
   deferred — "go with A", 2026-12-03)*

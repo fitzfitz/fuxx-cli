@@ -1,18 +1,19 @@
 //! The client: the crate's state machine. Agent lines in (`on_line`), your actions in (`act`); events and lines out.
-//! Dispatches answers to the request they answer, updates to the conversation, and the agent's own requests (an
-//! unknown one is refused at once, so the agent never waits). Holds messages until the session is open and no turn
-//! runs. Owns: pending requests, the held queue, the running turn. Must not: do I/O.
+//! Dispatches answers to the request they answer, updates to the conversation (`updates`), the agent's permission
+//! requests (`permissions`); an agent request fuxx doesn't serve is refused at once. Holds settings until the session
+//! is open, and messages until it is open and no turn runs. Owns: pending requests, held work, the running turn, the
+//! session's tool calls and menus. Must not: do I/O.
 
 use super::lifecycle::{Pending, Phase};
 use super::turn::Messages;
 use crate::error::AcpError;
-use crate::event::{AcpAction, AcpEvent, ImageBlock, Output, StopReason};
-use crate::ids::{RpcId, SessionId};
+use crate::event::{
+    AcpAction, AcpEvent, Catalog, ImageBlock, Output, PermKind, PermOption, StopReason, ToolCall,
+};
+use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
 use crate::wire::rpc::{self, Incoming, Outgoing};
-use crate::wire::types::{
-    self, AgentCapabilities, PromptResult, SessionNotification, SessionUpdate,
-};
+use crate::wire::types::{self, AgentCapabilities, ConfigOptionsResult, PromptResult};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -28,6 +29,13 @@ pub struct OpenOptions {
     pub client_version: String,
 }
 
+/// A setting held until the session is open.
+#[derive(Clone, Debug)]
+pub(super) enum Setting {
+    Mode(String),
+    Config { option: String, value: String },
+}
+
 /// One ACP conversation, sans-IO.
 pub struct AcpClient {
     profile: &'static dyn AcpProfile,
@@ -35,6 +43,10 @@ pub struct AcpClient {
     pub(super) phase: Phase,
     pub(super) caps: AgentCapabilities,
     pub(super) messages: Messages,
+    pub(super) tools: HashMap<ToolCallId, ToolCall>,
+    pub(super) catalog: Catalog,
+    pub(super) asks: HashMap<RpcId, Vec<PermOption>>,
+    pub(super) settings: VecDeque<Setting>,
     out: Outgoing,
     pending: HashMap<RpcId, Pending>,
     held: VecDeque<(String, Vec<ImageBlock>)>,
@@ -50,6 +62,10 @@ impl AcpClient {
             phase: Phase::Initializing,
             caps: AgentCapabilities::default(),
             messages: Messages::default(),
+            tools: HashMap::new(),
+            catalog: Catalog::default(),
+            asks: HashMap::new(),
+            settings: VecDeque::new(),
             out: Outgoing::default(),
             pending: HashMap::new(),
             held: VecDeque::new(),
@@ -75,10 +91,10 @@ impl AcpClient {
         let mut o = Output::default();
         match rpc::parse(line) {
             Some(Incoming::Response { id, result }) => self.on_response(&id, result, &mut o),
-            Some(Incoming::Request { id, method, .. }) => {
-                o.lines
-                    .push(Outgoing::error(&id, &AcpError::UnknownMethod(method)));
-            }
+            Some(Incoming::Request { id, method, params }) => match method.as_str() {
+                "session/request_permission" => self.on_permission(id, params, &mut o),
+                _ => Self::refuse(&id, method, &mut o),
+            },
             Some(Incoming::Notification { method, params }) if method == "session/update" => {
                 self.on_update(params, &mut o);
             }
@@ -97,12 +113,28 @@ impl AcpClient {
                 self.flush(&mut o);
             }
             AcpAction::Interrupt => {
+                self.cancel_asks(&mut o);
                 if let (Some(_), Phase::Ready(session)) = (&self.turn, &self.phase) {
                     o.lines.push(Outgoing::notification(
                         "session/cancel",
                         types::cancel(session),
                     ));
                 }
+            }
+            AcpAction::Allow { ask } => {
+                self.answer(&ask, &[PermKind::AllowOnce, PermKind::AllowAlways], &mut o)
+            }
+            AcpAction::AlwaysAllow { ask } => {
+                self.answer(&ask, &[PermKind::AllowAlways, PermKind::AllowOnce], &mut o);
+            }
+            AcpAction::Deny { ask } => self.answer(
+                &ask,
+                &[PermKind::RejectOnce, PermKind::RejectAlways],
+                &mut o,
+            ),
+            AcpAction::SetMode(mode) => self.setting(Setting::Mode(mode), &mut o),
+            AcpAction::SetConfig { option, value } => {
+                self.setting(Setting::Config { option, value }, &mut o)
             }
         }
         o
@@ -113,6 +145,24 @@ impl AcpClient {
         let (id, line) = self.out.request(method, params);
         self.pending.insert(id, kind);
         o.lines.push(line);
+    }
+
+    /// Sends `setting` now if the session is open, else holds it.
+    pub(super) fn setting(&mut self, setting: Setting, o: &mut Output) {
+        let Phase::Ready(session) = &self.phase else {
+            return self.settings.push_back(setting);
+        };
+        let session = session.clone();
+        match setting {
+            Setting::Mode(mode) => {
+                let params = types::set_mode(&session, &mode);
+                self.request(Pending::SetMode(mode), "session/set_mode", params, o);
+            }
+            Setting::Config { option, value } => {
+                let params = types::set_config(&session, &option, &value);
+                self.request(Pending::SetConfig, "session/set_config_option", params, o);
+            }
+        }
     }
 
     /// Sends the next held message, when the session is open and no turn runs.
@@ -140,6 +190,24 @@ impl AcpClient {
             Some(Pending::Load) => self.on_loaded(result, o),
             Some(Pending::New) => self.on_new(result, o),
             Some(Pending::Prompt) => self.on_turn_end(result, o),
+            Some(Pending::SetMode(mode)) => match result {
+                Ok(_) => {
+                    self.catalog.current_mode = Some(mode.clone());
+                    o.events.push(AcpEvent::Mode(mode));
+                }
+                Err(e) => o.events.push(AcpEvent::Error(e.to_string())),
+            },
+            Some(Pending::SetConfig) => match result.and_then(types::read::<ConfigOptionsResult>) {
+                Ok(r) => {
+                    self.catalog.options = r
+                        .config_options
+                        .into_iter()
+                        .map(|c| c.into_option())
+                        .collect();
+                    o.events.push(AcpEvent::Catalog(self.catalog.clone()));
+                }
+                Err(e) => o.events.push(AcpEvent::Error(e.to_string())),
+            },
             None => {}
         }
     }
@@ -155,26 +223,5 @@ impl AcpClient {
                 Err(e) => AcpEvent::TurnFailed(e.to_string()),
             });
         self.flush(o);
-    }
-
-    fn on_update(&mut self, params: Value, o: &mut Output) {
-        let Ok(note) = types::read::<SessionNotification>(params) else {
-            return;
-        };
-        match note.update {
-            SessionUpdate::AgentMessageChunk(chunk) => {
-                if let Some(text) = chunk.content.text() {
-                    self.messages
-                        .reply_chunk(chunk.message_id, text, &mut o.events);
-                }
-            }
-            SessionUpdate::AgentThoughtChunk(chunk) => {
-                if let Some(text) = chunk.content.text() {
-                    self.messages.thought_chunk(text, &mut o.events);
-                }
-            }
-            SessionUpdate::UserMessageChunk {} => self.messages.close(&mut o.events),
-            SessionUpdate::Other => {}
-        }
     }
 }

@@ -1,8 +1,11 @@
 //! The session: one ACP conversation's state machine — opening it (`lifecycle`), running turns and dispatching what
-//! the agent says (`client`), and the reply being written (`turn`). Must not: do I/O; JSON stays in `wire/`.
+//! the agent says (`client`), applying its updates (`updates`), its permission requests (`permissions`), and the
+//! reply being written (`turn`). Must not: do I/O; JSON stays in `wire/`.
 
 mod client;
 mod lifecycle;
+mod permissions;
 mod turn;
+mod updates;
 
 pub use client::{AcpClient, OpenOptions};

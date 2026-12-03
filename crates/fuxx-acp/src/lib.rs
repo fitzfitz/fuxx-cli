@@ -13,7 +13,11 @@ mod session;
 mod wire;
 
 pub use error::AcpError;
-pub use event::{AcpAction, AcpEvent, ImageBlock, Output, StopReason};
+pub use event::{
+    AcpAction, AcpEvent, Catalog, Choice, CommandInfo, ConfigOption, Cost, ImageBlock, ModeInfo,
+    Output, PermKind, PermOption, PermissionAsk, PlanEntry, PlanState, StopReason, ToolCall,
+    ToolContent, ToolKind,
+};
 pub use ids::{RpcId, SessionId, ToolCallId};
 pub use profiles::AcpProfile;
 pub use session::{AcpClient, OpenOptions};

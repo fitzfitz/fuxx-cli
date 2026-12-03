@@ -79,6 +79,11 @@ impl Outgoing {
         json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string()
     }
 
+    /// The answer to the agent's request `id`.
+    pub(crate) fn respond(id: &RpcId, result: Value) -> String {
+        json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string()
+    }
+
     /// An error answer to the agent's request `id`.
     pub(crate) fn error(id: &RpcId, error: &AcpError) -> String {
         json!({"jsonrpc": "2.0", "id": id, "error": {"code": error.code(), "message": error.to_string()}}).to_string()
