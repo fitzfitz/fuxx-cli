@@ -1,0 +1,19 @@
+//! fuxx-acp — fuxx's ACP (Agent Client Protocol) client (M11av).
+//!
+//! A GPUI-free, sans-IO state machine: the agent's stdout lines go in ([`AcpClient::on_line`]), your actions go in
+//! ([`AcpClient::act`]); typed [`AcpEvent`]s and the lines to write to the agent's stdin come out ([`Output`]).
+//! The app owns the process and every other I/O. This file is the crate's only public door.
+//! Must not: spawn processes, touch the disk, know GPUI, or name an agent outside `profiles/`.
+
+mod error;
+mod event;
+mod ids;
+mod profiles;
+mod session;
+mod wire;
+
+pub use error::AcpError;
+pub use event::{AcpAction, AcpEvent, ImageBlock, Output, StopReason};
+pub use ids::{RpcId, SessionId, ToolCallId};
+pub use profiles::AcpProfile;
+pub use session::{AcpClient, OpenOptions};

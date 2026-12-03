@@ -1,0 +1,23 @@
+---
+source: crates/fuxx-acp/tests/lifecycle.rs
+expression: events
+---
+[
+    Started {
+        session: SessionId(
+            "3ec2e06d-d633-4db5-b673-36c7c4baa6f5",
+        ),
+        model: None,
+    },
+    TextDelta {
+        message: "m1",
+        text: "hello from fuxx",
+    },
+    MessageDone {
+        message: "m1",
+        text: "hello from fuxx",
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+]
