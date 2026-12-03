@@ -971,7 +971,7 @@ impl AgentTab {
         let provider = self.provider?;
         match cx
             .try_global::<Catalogs>()?
-            .catalog(provider.info().name, &self.start.cwd)?
+            .catalog(&provider.catalog_key(), &self.start.cwd)?
         {
             Lookup::Ready(catalog) => Some(catalog),
             _ => None,

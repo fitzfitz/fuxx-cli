@@ -392,8 +392,8 @@ fn read_catalog_of(
 
 /// Read `provider`'s catalog for `folder` in the background (unless it is loading or read).
 pub fn load_catalog(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App) {
-    let agent = provider.info().name;
-    if !with_catalogs(cx, |c| c.begin_catalog(agent, &folder)) {
+    let agent = provider.catalog_key();
+    if !with_catalogs(cx, |c| c.begin_catalog(&agent, &folder)) {
         return;
     }
     cx.spawn(async move |cx| {
@@ -406,7 +406,7 @@ pub fn load_catalog(provider: &'static dyn Provider, folder: PathBuf, cx: &mut A
             Ok(catalog) => Lookup::Ready(catalog),
             Err(why) => Lookup::Failed(why),
         };
-        cx.update(|cx| store_catalog(agent, &folder, found, cx));
+        cx.update(|cx| store_catalog(&agent, &folder, found, cx));
     })
     .detach();
 }

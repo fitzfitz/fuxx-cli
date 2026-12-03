@@ -283,6 +283,11 @@ pub trait Provider: Sync {
     fn translator_for(&self, _start: &Start) -> Box<dyn Translator> {
         self.translator()
     }
+    /// The key its menus (the catalog) are kept under for a folder (M11av: a protocol's menus are its own, so an ACP
+    /// tab's never mix with a stream tab's). Default: its name.
+    fn catalog_key(&self) -> String {
+        self.info().name.to_string()
+    }
     /// The line to show when its process couldn't start (`message`: the OS's words), when the provider can say it
     /// better (M11av: an ACP adapter that isn't installed). Default: none.
     fn spawn_failure(&self, _message: &str) -> Option<String> {

@@ -44,6 +44,9 @@ impl AcpClient {
         match stop {
             Some(stop) if !lane.ended => {
                 lane.ended = true;
+                if let Some(messages) = self.lane_messages.get_mut(&lane_id) {
+                    messages.close(events);
+                }
                 events.push(AcpEvent::SubagentEnded {
                     lane: lane_id,
                     stop,

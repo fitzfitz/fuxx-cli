@@ -9,7 +9,7 @@ use super::subagents::Lane;
 use super::turn::Messages;
 use crate::error::AcpError;
 use crate::event::{
-    AcpAction, AcpEvent, Catalog, FormQuestion, ImageBlock, Output, PermKind, PermOption,
+    AcpAction, AcpEvent, Applied, Catalog, FormQuestion, ImageBlock, Output, PermKind, PermOption,
     StopReason, ToolCall,
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
@@ -50,6 +50,8 @@ pub struct AcpClient {
     pub(super) asks: HashMap<RpcId, Vec<PermOption>>,
     pub(super) questions: HashMap<RpcId, Vec<FormQuestion>>,
     pub(super) lanes: HashMap<SessionId, Lane>,
+    /// Each subagent's own reply being written (its session's chunks: C1).
+    pub(super) lane_messages: HashMap<SessionId, Messages>,
     /// Which child each task message went to (`LaneRef::Call`).
     pub(super) lane_by_call: HashMap<String, SessionId>,
     pub(super) settings: VecDeque<Setting>,
@@ -73,6 +75,7 @@ impl AcpClient {
             asks: HashMap::new(),
             questions: HashMap::new(),
             lanes: HashMap::new(),
+            lane_messages: HashMap::new(),
             lane_by_call: HashMap::new(),
             settings: VecDeque::new(),
             out: Outgoing::default(),
@@ -179,13 +182,25 @@ impl AcpClient {
             }
             Setting::Config { option, value } => {
                 let params = types::set_config(&session, &option, &value);
-                self.request(Pending::SetConfig, "session/set_config_option", params, o);
+                self.request(
+                    Pending::SetConfig { option, value },
+                    "session/set_config_option",
+                    params,
+                    o,
+                );
             }
         }
     }
 
     /// Sends the next held message, when the session is open and no turn runs.
     pub(super) fn flush(&mut self, o: &mut Output) {
+        if let Phase::Failed(why) = &self.phase {
+            let failed = self
+                .held
+                .drain(..)
+                .map(|_| AcpEvent::TurnFailed(why.clone()));
+            return o.events.extend(failed);
+        }
         let Phase::Ready(session) = &self.phase else {
             return;
         };
@@ -209,24 +224,40 @@ impl AcpClient {
             Some(Pending::Load) => self.on_loaded(result, o),
             Some(Pending::New) => self.on_new(result, o),
             Some(Pending::Prompt) => self.on_turn_end(result, o),
-            Some(Pending::SetMode(mode)) => match result {
-                Ok(_) => {
+            Some(Pending::SetMode(mode)) => {
+                let refused = result.err().map(|e| e.to_string());
+                o.events.push(AcpEvent::Applied {
+                    setting: Applied::Mode,
+                    value: mode.clone(),
+                    refused: refused.clone(),
+                });
+                if refused.is_none() {
                     self.catalog.current_mode = Some(mode.clone());
                     o.events.push(AcpEvent::Mode(mode));
                 }
-                Err(e) => o.events.push(AcpEvent::Error(e.to_string())),
-            },
-            Some(Pending::SetConfig) => match result.and_then(types::read::<ConfigOptionsResult>) {
-                Ok(r) => {
-                    self.catalog.options = r
-                        .config_options
-                        .into_iter()
-                        .map(|c| c.into_option())
-                        .collect();
-                    o.events.push(AcpEvent::Catalog(self.catalog.clone()));
+            }
+            Some(Pending::SetConfig { option, value }) => {
+                match result.and_then(types::read::<ConfigOptionsResult>) {
+                    Err(e) => o.events.push(AcpEvent::Applied {
+                        setting: Applied::Config(option),
+                        value,
+                        refused: Some(e.to_string()),
+                    }),
+                    Ok(r) => {
+                        o.events.push(AcpEvent::Applied {
+                            setting: Applied::Config(option),
+                            value,
+                            refused: None,
+                        });
+                        self.catalog.options = r
+                            .config_options
+                            .into_iter()
+                            .map(|c| c.into_option())
+                            .collect();
+                        o.events.push(AcpEvent::Catalog(self.catalog.clone()));
+                    }
                 }
-                Err(e) => o.events.push(AcpEvent::Error(e.to_string())),
-            },
+            }
             None => {}
         }
     }
@@ -234,6 +265,9 @@ impl AcpClient {
     fn on_turn_end(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
         self.turn = None;
         self.messages.close(&mut o.events);
+        for messages in self.lane_messages.values_mut() {
+            messages.close(&mut o.events);
+        }
         self.end_lanes_by_calls(&mut o.events);
         o.events
             .push(match result.and_then(types::read::<PromptResult>) {

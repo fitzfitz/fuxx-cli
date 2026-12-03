@@ -18,7 +18,8 @@ pub(super) enum Phase {
     Initializing,
     Opening,
     Ready(SessionId),
-    Failed,
+    /// It couldn't open: the agent's words.
+    Failed(String),
 }
 
 /// What a request of fuxx's was, to read its answer.
@@ -30,7 +31,11 @@ pub(super) enum Pending {
     Prompt,
     /// `session/set_mode` to this mode.
     SetMode(String),
-    SetConfig,
+    /// `session/set_config_option` of this option to this value.
+    SetConfig {
+        option: String,
+        value: String,
+    },
 }
 
 impl AcpClient {
@@ -126,8 +131,12 @@ impl AcpClient {
         self.flush(o);
     }
 
+    /// The session can't open: said once, and every message held (and any sent later) fails with the same words,
+    /// so nothing waits on a session that won't come.
     fn fail(&mut self, e: AcpError, o: &mut Output) {
-        self.phase = Phase::Failed;
-        o.events.push(AcpEvent::Error(e.to_string()));
+        let why = e.to_string();
+        self.phase = Phase::Failed(why.clone());
+        o.events.push(AcpEvent::Error(why));
+        self.flush(o);
     }
 }

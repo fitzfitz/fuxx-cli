@@ -80,7 +80,7 @@ impl ElicitationCreate {
 fn question(key: &str, prop: &Value, options: Vec<FormOption>, multi: bool) -> FormQuestion {
     FormQuestion {
         key: key.to_string(),
-        title: prop["title"].as_str().unwrap_or(key).to_string(),
+        title: prop["title"].as_str().unwrap_or_default().to_string(),
         description: prop["description"].as_str().map(String::from),
         options,
         multi,

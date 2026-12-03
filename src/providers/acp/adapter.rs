@@ -16,6 +16,9 @@ use fuxx_acp::{
 };
 use std::collections::{HashMap, HashSet};
 
+/// Runs so far, for ids unique across runs (I6).
+static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 /// The error row for a line `agent_process` dropped as too long (its id is lost with it).
 const OVERLONG: &str = "The agent sent a message over 8 MB; fuxx dropped it";
 
@@ -36,6 +39,10 @@ pub(super) struct AcpTranslator {
     /// Each tool call as it stands, and the files it has named.
     calls: HashMap<String, ToolCall>,
     named: HashMap<String, HashSet<String>>,
+    /// This run's number: the ids fuxx shows are unique across runs of a tab (I6).
+    run: u64,
+    /// The session's mode has been said (I3).
+    mode_said: bool,
 }
 
 impl AcpTranslator {
@@ -64,6 +71,8 @@ impl AcpTranslator {
             pending,
             replay: start.resume.is_some().then(Vec::new),
             calls: HashMap::new(),
+            run: RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            mode_said: false,
             named: HashMap::new(),
         }
     }
@@ -79,15 +88,28 @@ impl AcpTranslator {
                     model,
                 });
             }
-            AcpEvent::Catalog(catalog) => out.push(Event::Catalog(self.catalog(&catalog))),
+            AcpEvent::Catalog(catalog) => {
+                // Each ACP tab pins its own mode (I3): the session's, said once, not the shared catalog's.
+                if !self.mode_said
+                    && let Some(mode) = catalog.current_mode.clone()
+                {
+                    self.mode_said = true;
+                    out.push(Event::Mode(mode));
+                }
+                out.push(Event::Catalog(self.catalog(&catalog)));
+            }
             AcpEvent::PastUser(text) => {
                 if let Some(past) = self.replay.as_mut() {
                     past.push(Past::You { text, id: None });
                 }
             }
             other => {
+                let live = matches!(
+                    other,
+                    AcpEvent::Error(_) | AcpEvent::Notice(_) | AcpEvent::TurnFailed(_)
+                );
                 let events = self.convert(other);
-                match self.replay.as_mut() {
+                match self.replay.as_mut().filter(|_| !live) {
                     Some(past) => past.extend(events.into_iter().map(Past::Event)),
                     None => out.extend(events),
                 }
@@ -101,16 +123,48 @@ impl AcpTranslator {
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
             AcpEvent::Error(text) => vec![Event::Error(text)],
-            AcpEvent::TextDelta { message, text } => vec![Event::TextDelta {
+            AcpEvent::TextDelta {
                 message,
                 text,
-                parent: None,
-            }],
-            AcpEvent::MessageDone { message, text } => vec![Event::MessageDone {
+                lane,
+            } => vec![Event::TextDelta {
                 message,
                 text,
-                parent: None,
+                parent: lane.map(|l| l.0),
             }],
+            AcpEvent::MessageDone {
+                message,
+                text,
+                lane,
+            } => vec![Event::MessageDone {
+                message,
+                text,
+                parent: lane.map(|l| l.0),
+            }],
+            // C2: the tab waits for each live change it asked for to be confirmed or refused.
+            AcpEvent::Applied {
+                setting,
+                value,
+                refused,
+            } => {
+                let kind = match &setting {
+                    fuxx_acp::Applied::Mode => Some(crate::providers::ChangeKind::Mode),
+                    fuxx_acp::Applied::Config(o) if self.options.get(MODEL) == Some(o) => {
+                        Some(crate::providers::ChangeKind::Model)
+                    }
+                    fuxx_acp::Applied::Config(o) if self.options.get(EFFORT) == Some(o) => {
+                        Some(crate::providers::ChangeKind::Effort)
+                    }
+                    fuxx_acp::Applied::Config(_) => None,
+                };
+                kind.map(|kind| Event::Applied {
+                    kind,
+                    value,
+                    ok: refused.is_none(),
+                })
+                .into_iter()
+                .collect()
+            }
             AcpEvent::TurnDone { stop } => {
                 let refused = stop == StopReason::Refusal;
                 vec![Event::TurnDone {
@@ -168,7 +222,7 @@ impl AcpTranslator {
                 used_pct: w.used_pct,
             })],
             AcpEvent::Permission(ask) => {
-                let id = ask.ask.to_string();
+                let id = format!("{}.{}", self.run, ask.ask);
                 self.asks
                     .insert(id.clone(), Ask::Permission(ask.ask.clone()));
                 let always = ask
@@ -188,7 +242,7 @@ impl AcpTranslator {
                 }]
             }
             AcpEvent::Question(ask) => {
-                let id = ask.ask.to_string();
+                let id = format!("{}.{}", self.run, ask.ask);
                 let only = ask.questions.len() == 1;
                 let questions = ask
                     .questions
@@ -384,7 +438,28 @@ impl AcpTranslator {
                 option: self.options.get(EFFORT)?.clone(),
                 value: effort.clone(),
             },
-            _ => return None,
+            // The closing bar's "Ask Main about it" on a lane: a message to the main agent naming the subagent (I5;
+            // the same words as agy's stream translator).
+            Action::About {
+                label, text, live, ..
+            } => {
+                let state = if *live {
+                    "which is still working"
+                } else {
+                    "which has finished"
+                };
+                let label = label.replace('"', "'").replace('\n', " ");
+                AcpAction::Send {
+                    text: format!("About your subagent \"{label}\", {state}:\n\n{text}"),
+                    images: Vec::new(),
+                }
+            }
+            // Not offered over ACP (gaps in note 95): `Provider` says so, so the tab never sends them.
+            Action::StopShell { .. }
+            | Action::Relay { .. }
+            | Action::AllowInto { .. }
+            | Action::RewindFiles { .. }
+            | Action::CancelQueued { .. } => return None,
         })
     }
 }

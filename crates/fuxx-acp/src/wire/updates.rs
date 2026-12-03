@@ -3,15 +3,18 @@
 //! Owns: the update shapes. Must not: keep state across updates (the session does).
 
 use crate::event::{Cost, PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
+use crate::ids::SessionId;
 use crate::wire::drafts::{WireSessionMessage, WireSubagent};
 use crate::wire::types::WireConfigOption;
 use serde::Deserialize;
 use serde_json::Value;
 use std::path::PathBuf;
 
-/// A `session/update` notification.
+/// A `session/update` notification, and the session it is of (a subagent's own updates name its session).
 #[derive(Debug, Deserialize)]
 pub(crate) struct SessionNotification {
+    #[serde(rename = "sessionId", default)]
+    pub(crate) session_id: Option<SessionId>,
     pub(crate) update: SessionUpdate,
 }
 

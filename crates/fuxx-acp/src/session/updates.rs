@@ -3,8 +3,10 @@
 //! updates the client's tool calls and catalog. Must not: write lines (updates need no answer).
 
 use super::client::AcpClient;
+use super::lifecycle::Phase;
+use super::turn::Messages;
 use crate::event::{AcpEvent, Output, ToolCall};
-use crate::ids::ToolCallId;
+use crate::ids::{SessionId, ToolCallId};
 use crate::wire::types;
 use crate::wire::updates::{SessionNotification, SessionUpdate, ToolStatus, WireToolCall};
 use serde_json::Value;
@@ -15,6 +17,10 @@ impl AcpClient {
             return;
         };
         let events = &mut o.events;
+        // A subagent's own updates name its session (C1): they stay in its lane.
+        if let Some(lane) = note.session_id.filter(|s| !self.is_main(s)) {
+            return self.on_lane_update(lane, note.update, events);
+        }
         match note.update {
             SessionUpdate::AgentMessageChunk(chunk) => {
                 if let Some(text) = chunk.content.text() {
@@ -32,8 +38,8 @@ impl AcpClient {
                     events.push(AcpEvent::PastUser(text.to_string()));
                 }
             }
-            SessionUpdate::ToolCall(wire) => self.tool(wire, true, events),
-            SessionUpdate::ToolCallUpdate(wire) => self.tool(wire, false, events),
+            SessionUpdate::ToolCall(wire) => self.tool(wire, true, None, events),
+            SessionUpdate::ToolCallUpdate(wire) => self.tool(wire, false, None, events),
             SessionUpdate::Plan { entries } => {
                 events.push(AcpEvent::Plan(
                     entries.into_iter().map(|e| e.into_entry()).collect(),
@@ -87,12 +93,18 @@ impl AcpClient {
 
     /// A tool call (`start`) or an update to one: the reply before a new call is done; an update reports the call as
     /// it now stands (also the one that ends it, so its final content is seen), then an end says so.
-    fn tool(&mut self, wire: WireToolCall, start: bool, events: &mut Vec<AcpEvent>) {
+    fn tool(
+        &mut self,
+        wire: WireToolCall,
+        start: bool,
+        lane: Option<SessionId>,
+        events: &mut Vec<AcpEvent>,
+    ) {
         let id = ToolCallId(wire.tool_call_id.clone());
         if start {
             self.messages.close(events);
         }
-        let parent = self.tool_lane(&wire, events);
+        let parent = self.tool_lane(&wire, events).or(lane);
         let call = self
             .tools
             .entry(id.clone())
@@ -118,6 +130,40 @@ impl AcpClient {
             }
             ToolStatus::Running if !start => events.push(AcpEvent::ToolUpdated(call.clone())),
             ToolStatus::Running => {}
+        }
+    }
+
+    /// Whether `session` is the main agent's (before the session opens, every update is: subagents run in turns).
+    fn is_main(&self, session: &SessionId) -> bool {
+        match &self.phase {
+            Phase::Ready(main) => main == session,
+            _ => true,
+        }
+    }
+
+    /// An update of subagent `lane`'s own session: its words and its calls in its lane; its menus, usage, mode and
+    /// plan are not the tab's.
+    fn on_lane_update(
+        &mut self,
+        lane: SessionId,
+        update: SessionUpdate,
+        events: &mut Vec<AcpEvent>,
+    ) {
+        match update {
+            SessionUpdate::AgentMessageChunk(chunk) => {
+                if let Some(text) = chunk.content.text() {
+                    let messages = self
+                        .lane_messages
+                        .entry(lane.clone())
+                        .or_insert_with(|| Messages::of_lane(lane));
+                    messages.reply_chunk(chunk.message_id, text, events);
+                }
+            }
+            SessionUpdate::ToolCall(wire) => self.tool(wire, true, Some(lane), events),
+            SessionUpdate::ToolCallUpdate(wire) => self.tool(wire, false, Some(lane), events),
+            SessionUpdate::SubagentUpdate(wire) => self.on_subagent(wire, events),
+            SessionUpdate::SessionMessage(wire) => self.on_session_message(wire, events),
+            _ => {}
         }
     }
 }

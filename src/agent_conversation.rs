@@ -393,7 +393,15 @@ impl Conversation {
                 })
             }
             Event::Activity { id, activity } => self.set_activity(&id, activity),
-            Event::History(past) => self.past(past),
+            // Only into a chat that shows nothing of the conversation yet: a respawn's replay is already on screen (I1).
+            Event::History(past) => {
+                let shown = self.items.iter().any(|i| {
+                    matches!(i, Item::You { .. } | Item::Agent { .. } | Item::Tool { .. })
+                });
+                if !shown {
+                    self.past(past);
+                }
+            }
             Event::ToolChanged {
                 id,
                 summary,

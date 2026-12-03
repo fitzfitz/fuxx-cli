@@ -661,7 +661,7 @@ impl AgentTab {
         let found = self
             .provider
             .zip(cx.try_global::<Catalogs>())
-            .and_then(|(p, catalogs)| catalogs.catalog(p.info().name, &self.start.cwd));
+            .and_then(|(p, catalogs)| catalogs.catalog(&p.catalog_key(), &self.start.cwd));
         found.cloned().unwrap_or(Lookup::Loading)
     }
 

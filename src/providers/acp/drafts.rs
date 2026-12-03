@@ -7,12 +7,13 @@ use fuxx_acp::{FormAnswer, FormQuestion, StopReason, ToolCall, ToolKind};
 /// Today's card for one form question. A title that is itself a question is the card's text; else it is the
 /// header, and the form's own words (`message`, one question) or the title are the text.
 pub(super) fn question(q: &FormQuestion, message: &str, only: bool) -> Question {
-    let (header, text) = if q.title.trim_end().ends_with('?') {
-        (String::new(), q.title.clone())
-    } else if only && !message.is_empty() {
-        (q.title.clone(), message.to_string())
-    } else {
-        (q.title.clone(), q.title.clone())
+    let description = q.description.as_deref().filter(|d| !d.trim().is_empty());
+    let (header, text) = match description {
+        // Several questions: each one's words are its field's description (I4).
+        Some(words) => (q.title.clone(), words.to_string()),
+        None if q.title.trim_end().ends_with('?') => (String::new(), q.title.clone()),
+        None if only && !message.is_empty() => (q.title.clone(), message.to_string()),
+        None => (q.title.clone(), q.title.clone()),
     };
     Question {
         header,

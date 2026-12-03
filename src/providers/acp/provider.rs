@@ -109,6 +109,10 @@ impl Provider for AcpProvider {
         }
     }
 
+    fn catalog_key(&self) -> String {
+        crate::providers::protocol::tab_provider(self.agent(), crate::providers::Protocol::Acp)
+    }
+
     fn spawn_failure(&self, message: &str) -> Option<String> {
         let missing = message.contains("os error 2") || message.contains("No such file");
         let install = (self.install)()?;

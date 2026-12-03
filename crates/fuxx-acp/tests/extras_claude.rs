@@ -49,23 +49,27 @@ fn a_subagents_tool_calls_file_under_its_lane() {
     );
 }
 
+/// The plain fixture's session: its usage line is that session's.
+const PLAIN: &str = "7f2140dc-6b97-47d4-898e-11b5af6944b2";
+
+fn plain_usage() -> &'static str {
+    include_str!("fixtures/acp-claude-plain.jsonl")
+        .lines()
+        .find(|l| l.contains("_claude/rateLimit"))
+        .unwrap()
+}
+
 #[test]
-fn a_generic_profile_ignores_claudes_meta() {
-    let mut c = ready_as(&AGENT, MAIN);
-    let (events, _) = feed(&mut c, &subagent_lines());
-    assert!(child_parents(&events).iter().all(Option::is_none));
-    let (events, _) = feed(&mut c, include_str!("fixtures/acp-claude-plain.jsonl"));
+fn a_generic_profile_reads_no_rate_limits() {
+    let mut c = ready_as(&AGENT, PLAIN);
+    let (events, _) = feed(&mut c, plain_usage());
     assert!(!events.iter().any(|e| matches!(e, AcpEvent::RateLimit(_))));
 }
 
 #[test]
 fn claudes_rate_limits_come_from_usage() {
-    let mut c = ready_as(&claude::PROFILE, MAIN);
-    let usage = include_str!("fixtures/acp-claude-plain.jsonl")
-        .lines()
-        .find(|l| l.contains("_claude/rateLimit"))
-        .unwrap();
-    let (events, _) = feed(&mut c, usage);
+    let mut c = ready_as(&claude::PROFILE, PLAIN);
+    let (events, _) = feed(&mut c, plain_usage());
     let windows: Vec<&RateWindow> = events
         .iter()
         .filter_map(|e| {

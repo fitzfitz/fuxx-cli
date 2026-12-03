@@ -197,12 +197,11 @@ fn a_permission_is_todays_card_and_allow_answers_it() {
     else {
         panic!("{events:?}")
     };
-    assert_eq!(
-        (id.as_str(), tool.as_str(), what.as_str()),
-        ("p1", "edit", "Write a.txt")
-    );
+    assert!(id.ends_with(".p1"), "{id}");
+    assert_eq!((tool.as_str(), what.as_str()), ("edit", "Write a.txt"));
+    let id = id.clone();
     assert_eq!(always.as_deref(), Some("Yes, always"));
-    let out = t.encode(&Action::Allow { id: "p1".into() });
+    let out = t.encode(&Action::Allow { id });
     let v: Value = serde_json::from_str(&out[0]).unwrap();
     assert_eq!(v["result"]["outcome"]["optionId"], "allow-once");
 }
@@ -286,7 +285,8 @@ fn the_catalog_maps_models_efforts_and_mode() {
     else {
         panic!()
     };
-    assert_eq!(c.mode.as_deref(), Some("auto"));
+    assert_eq!(c.mode, None, "each ACP tab pins its own mode (I3)");
+    assert!(events.contains(&Event::Mode("auto".into())));
     let opus = c
         .models
         .iter()
@@ -645,7 +645,11 @@ fn a_subagents_tool_calls_land_in_its_lane() {
 
 #[test]
 fn claudes_rate_limits_reach_the_usage_strip() {
-    let mut t = claude_rich_open();
+    // The usage line is the plain recording's session's: the tab is opened as that session.
+    let mut t = translator("claude+acp", &start(None));
+    let open = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
+                {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"7f2140dc-6b97-47d4-898e-11b5af6944b2\"}}";
+    decode(&mut t, open);
     let usage = include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl")
         .lines()
         .find(|l| l.contains("_claude/rateLimit"))
@@ -695,4 +699,162 @@ fn an_agy_subagent_is_a_lane_before_its_calls() {
         matches!(&events[1], Event::ToolStarted { parent: Some(p), .. } if p == child),
         "{events:?}"
     );
+}
+
+// The final review's fixes (C1, C2, I1–I6).
+
+#[test]
+fn a_childs_reply_is_in_its_lane_not_the_main_agents() {
+    let mut t = claude_rich_open();
+    let child = "aeae3593293aede09";
+    let lines: Vec<&str> =
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+            .lines()
+            .filter(|l| {
+                l.contains("subagent_update") || l.contains("session_message") || l.contains(child)
+            })
+            .collect();
+    let (events, _) = decode(&mut t, &lines.join("\n"));
+    assert!(
+        events.iter().any(
+            |e| matches!(e, Event::MessageDone { parent: Some(p), text, .. }
+        if p == child && text.starts_with("README.md has 3 lines"))
+        ),
+        "{events:?}"
+    );
+    assert!(!events.iter().any(|e| matches!(
+        e,
+        Event::MessageDone { parent: None, .. } | Event::Catalog(_)
+    )));
+}
+
+#[test]
+fn a_switch_is_confirmed_to_the_tab() {
+    use crate::providers::ChangeKind;
+    let mut t = translator("claude+acp", &start(None));
+    decode(
+        &mut t,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+    );
+    t.encode(&Action::SetMode {
+        mode: "plan".into(),
+    });
+    let (events, _) = decode(&mut t, r#"{"jsonrpc":"2.0","id":3,"result":{}}"#);
+    assert_eq!(
+        events[0],
+        Event::Applied {
+            kind: ChangeKind::Mode,
+            value: "plan".into(),
+            ok: true
+        }
+    );
+    t.encode(&Action::SetModel {
+        model: "nope".into(),
+    });
+    let (events, _) = decode(
+        &mut t,
+        r#"{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"unknown model"}}"#,
+    );
+    assert_eq!(
+        events[0],
+        Event::Applied {
+            kind: ChangeKind::Model,
+            value: "nope".into(),
+            ok: false
+        }
+    );
+}
+
+#[test]
+fn a_session_that_cant_open_says_so_even_on_a_resume() {
+    let mut t = translator("claude+acp", &start(Some("old")));
+    let lines = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
+                 {\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32000,\"message\":\"Authentication required\"}}";
+    let (events, _) = decode(&mut t, lines);
+    assert!(
+        events.contains(&Event::Error("Authentication required".into())),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn each_question_of_a_form_reads_its_own_words() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let ask = json!({"jsonrpc": "2.0", "id": 9, "method": "elicitation/create", "params": {"sessionId": "s-new",
+        "mode": "form", "message": "Please answer the following questions.", "requestedSchema": {"type": "object",
+        "properties": {
+            "question_0": {"type": "string", "title": "Colour", "description": "Which colour?", "oneOf": [{"const": "red", "title": "Red"}]},
+            "question_1": {"type": "string", "description": "Which size?", "oneOf": [{"const": "s", "title": "Small"}]}}}}});
+    let (events, _) = decode(&mut t, &ask.to_string());
+    let Some(Event::Question { questions, .. }) = events.last() else {
+        panic!("{events:?}")
+    };
+    let read: Vec<(&str, &str)> = questions
+        .iter()
+        .map(|q| (q.header.as_str(), q.text.as_str()))
+        .collect();
+    assert_eq!(read, [("Colour", "Which colour?"), ("", "Which size?")]);
+}
+
+#[test]
+fn asking_main_about_a_lane_is_a_message() {
+    let mut t = translator("agy+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let out = t.encode(&Action::About {
+        lane: "x".into(),
+        label: "Count".into(),
+        text: "Why 3?".into(),
+        id: None,
+        live: false,
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    let text = v["params"]["prompt"][0]["text"].as_str().unwrap();
+    assert!(
+        text.starts_with("About your subagent \"Count\", which has finished:")
+            && text.ends_with("Why 3?"),
+        "{text}"
+    );
+}
+
+#[test]
+fn card_ids_differ_between_runs() {
+    let ask = r#"{"jsonrpc":"2.0","id":0,"method":"session/request_permission","params":{"sessionId":"s-new","toolCall":{"toolCallId":"t1","title":"Write","kind":"edit"},"options":[{"optionId":"a","name":"Yes","kind":"allow_once"}]}}"#;
+    let id = |t: &mut Box<dyn Translator>| match decode(t, ask).0.pop() {
+        Some(Event::Permission { id, .. }) => id,
+        other => panic!("{other:?}"),
+    };
+    let (mut one, mut two) = (
+        translator("claude+acp", &start(None)),
+        translator("claude+acp", &start(None)),
+    );
+    decode(&mut one, INIT_NEW);
+    decode(&mut two, INIT_NEW);
+    assert_ne!(id(&mut one), id(&mut two));
+}
+
+#[test]
+fn history_goes_only_into_a_chat_that_shows_nothing_yet() {
+    let mut c = Conversation::new();
+    c.apply(Event::Notice("Conversation restored".into()));
+    let past = || {
+        Event::History(vec![Past::You {
+            text: "earlier".into(),
+            id: None,
+        }])
+    };
+    c.apply(past());
+    c.apply(past());
+    let yours = c
+        .items()
+        .iter()
+        .filter(|i| matches!(i, Item::You { .. }))
+        .count();
+    assert_eq!(yours, 1, "a respawn's replay isn't shown twice");
+}
+
+#[test]
+fn each_protocol_keeps_its_own_menus() {
+    assert_eq!(by_name("claude+acp").unwrap().catalog_key(), "claude+acp");
+    assert_eq!(by_name("claude").unwrap().catalog_key(), "claude");
 }

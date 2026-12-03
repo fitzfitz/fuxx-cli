@@ -3,6 +3,7 @@
 //! Must not: know JSON-RPC.
 
 use crate::event::AcpEvent;
+use crate::ids::SessionId;
 
 #[derive(Debug, Default)]
 pub(super) struct Messages {
@@ -12,9 +13,19 @@ pub(super) struct Messages {
     thought: Option<String>,
     /// Ids fuxx made so far.
     made: u64,
+    /// The subagent lane these messages are of; None: the main agent's.
+    lane: Option<SessionId>,
 }
 
 impl Messages {
+    /// The messages of subagent `lane` (its own session).
+    pub(super) fn of_lane(lane: SessionId) -> Self {
+        Messages {
+            lane: Some(lane),
+            ..Messages::default()
+        }
+    }
+
     /// More of a reply; `id` the agent's message id, when it names messages.
     pub(super) fn reply_chunk(&mut self, id: Option<String>, text: &str, out: &mut Vec<AcpEvent>) {
         self.thought = None;
@@ -31,6 +42,7 @@ impl Messages {
             out.push(AcpEvent::TextDelta {
                 message: message.clone(),
                 text: text.to_string(),
+                lane: self.lane.clone(),
             });
         }
     }
@@ -54,7 +66,11 @@ impl Messages {
     /// The reply being written is done (if any); the next chunk starts a new message.
     pub(super) fn close(&mut self, out: &mut Vec<AcpEvent>) {
         if let Some((message, text)) = self.reply.take() {
-            out.push(AcpEvent::MessageDone { message, text });
+            out.push(AcpEvent::MessageDone {
+                message,
+                text,
+                lane: self.lane.clone(),
+            });
         }
         self.thought = None;
     }

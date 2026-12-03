@@ -57,22 +57,27 @@ expression: story(events)
     TextDelta {
         message: "m1",
         text: "`ls` printed **2** entries:\n\n",
+        lane: None,
     },
     TextDelta {
         message: "m1",
         text: "- [README.md](file:///tmp/fx/",
+        lane: None,
     },
     TextDelta {
         message: "m1",
         text: "README.md)\n- [main.rs](file:///tmp/fx-agy",
+        lane: None,
     },
     TextDelta {
         message: "m1",
         text: "-tools-agy/main.rs)",
+        lane: None,
     },
     MessageDone {
         message: "m1",
         text: "`ls` printed **2** entries:\n\n- [README.md](file:///tmp/fx/README.md)\n- [main.rs](file:///tmp/fx-agy-tools-agy/main.rs)",
+        lane: None,
     },
     TurnDone {
         stop: EndTurn,
@@ -207,18 +212,22 @@ expression: story(events)
     TextDelta {
         message: "m2",
         text: "Created [notes",
+        lane: None,
     },
     TextDelta {
         message: "m2",
         text: ".txt](file:///tmp/fx/notes.txt",
+        lane: None,
     },
     TextDelta {
         message: "m2",
         text: ") containing `hi`.",
+        lane: None,
     },
     MessageDone {
         message: "m2",
         text: "Created [notes.txt](file:///tmp/fx/notes.txt) containing `hi`.",
+        lane: None,
     },
     TurnDone {
         stop: EndTurn,

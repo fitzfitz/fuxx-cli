@@ -14,14 +14,17 @@ expression: story(events)
     TextDelta {
         message: "msg_011CheDTwkdzwkrDhEPT5XgQ",
         text: "h",
+        lane: None,
     },
     TextDelta {
         message: "msg_011CheDTwkdzwkrDhEPT5XgQ",
         text: "ello from fuxx",
+        lane: None,
     },
     MessageDone {
         message: "msg_011CheDTwkdzwkrDhEPT5XgQ",
         text: "hello from fuxx",
+        lane: None,
     },
     TurnDone {
         stop: EndTurn,

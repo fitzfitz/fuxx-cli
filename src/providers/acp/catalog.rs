@@ -44,6 +44,7 @@ pub(super) fn app_catalog(c: &fuxx_acp::Catalog) -> Catalog {
                 aliases: Vec::new(),
             })
             .collect(),
-        mode: c.current_mode.clone(),
+        // Each ACP tab pins its own mode (`Event::Mode`), so the store shared by a folder's tabs carries none (I3).
+        mode: None,
     }
 }

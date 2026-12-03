@@ -27,11 +27,20 @@ pub enum AcpEvent {
     /// A line to show in the conversation that isn't the agent's own words.
     Notice(String),
     /// More of the agent's reply `message`.
-    TextDelta { message: String, text: String },
+    TextDelta {
+        message: String,
+        text: String,
+        /// The subagent lane (its own session) that says it; None: the main agent.
+        lane: Option<SessionId>,
+    },
     /// More of the agent's thinking (`message`: its own id, apart from replies).
     Thought { message: String, text: String },
     /// Reply `message` is complete: its whole `text`.
-    MessageDone { message: String, text: String },
+    MessageDone {
+        message: String,
+        text: String,
+        lane: Option<SessionId>,
+    },
     /// The turn ended.
     TurnDone { stop: StopReason },
     /// The turn failed: the agent's words.
@@ -86,6 +95,20 @@ pub enum AcpEvent {
     SubagentResumed { lane: SessionId },
     /// One of the account's usage windows, as the agent reports it while it works (an agent's extra).
     RateLimit(RateWindow),
+    /// A setting you asked for (`SetMode`, `SetConfig`) took (`refused` None), or the agent refused it, in its words.
+    Applied {
+        setting: Applied,
+        value: String,
+        refused: Option<String>,
+    },
+}
+
+/// Which setting an `AcpEvent::Applied` is about.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Applied {
+    Mode,
+    /// A config option, by its id.
+    Config(String),
 }
 
 /// Why a turn ended, as ACP names it.

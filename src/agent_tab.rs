@@ -2303,7 +2303,12 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) {
         if let Some(provider) = self.provider {
-            crate::agent_catalog::store_catalog(provider.info().name, &self.start.cwd, found, cx);
+            crate::agent_catalog::store_catalog(
+                &provider.catalog_key(),
+                &self.start.cwd,
+                found,
+                cx,
+            );
         }
         cx.notify();
     }
@@ -2391,7 +2396,7 @@ impl AgentTab {
             cx.on_release(|this, cx| {
                 if let (true, Some(provider)) = (this.catalog_pending, this.provider) {
                     crate::agent_catalog::fail_catalog_if_loading(
-                        provider.info().name,
+                        &provider.catalog_key(),
                         &this.start.cwd,
                         "its tab closed before it answered",
                         cx,
@@ -2959,14 +2964,14 @@ impl AgentTab {
     /// The catalog for the box's menus: from this tab's own process when the agent answers it at
     /// start (marked loading until it does), else from a probe.
     fn ask_catalog(&mut self, provider: &'static dyn Provider, cx: &mut Context<Self>) {
-        let agent = provider.info().name;
+        let agent = provider.catalog_key();
         if provider.catalog_on_start() {
             let cwd = self.start.cwd.clone();
             // Still waiting on this process's answer even when the entry already says loading
             // (a restart, or another tab asked first): if it ends unanswered, the entry fails.
             self.catalog_pending = true;
             cx.update_default_global(|c: &mut crate::agent_catalog::Catalogs, _| {
-                c.begin_catalog(agent, &cwd);
+                c.begin_catalog(&agent, &cwd);
             });
         } else {
             crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
@@ -2980,7 +2985,7 @@ impl AgentTab {
         }
         if let Some(provider) = self.provider {
             crate::agent_catalog::fail_catalog_if_loading(
-                provider.info().name,
+                &provider.catalog_key(),
                 &self.start.cwd,
                 "it ended without answering",
                 cx,
@@ -3386,7 +3391,7 @@ impl AgentTab {
                     self.catalog_pending = false;
                     if let Some(provider) = self.provider {
                         crate::agent_catalog::store_catalog(
-                            provider.info().name,
+                            &provider.catalog_key(),
                             &self.start.cwd,
                             crate::agent_catalog::Lookup::Ready(catalog.clone()),
                             cx,
@@ -3395,9 +3400,9 @@ impl AgentTab {
                 }
                 Event::Skills(skills) => {
                     if let Some(provider) = self.provider {
-                        let (agent, cwd) = (provider.info().name, self.start.cwd.clone());
+                        let (agent, cwd) = (provider.catalog_key(), self.start.cwd.clone());
                         cx.update_default_global(|c: &mut crate::agent_catalog::Catalogs, _| {
-                            c.mark_skills(agent, &cwd, skills)
+                            c.mark_skills(&agent, &cwd, skills)
                         });
                     }
                 }
@@ -4898,7 +4903,7 @@ impl AgentTab {
     ) -> ModelChoice {
         use crate::agent_catalog::{Catalogs, Lookup};
         let listed = cx.try_global::<Catalogs>().and_then(|c| {
-            match c.catalog(provider.info().name, &self.start.cwd) {
+            match c.catalog(&provider.catalog_key(), &self.start.cwd) {
                 Some(Lookup::Ready(catalog)) => catalog.models.iter().find(|m| m.id == id).cloned(),
                 _ => None,
             }
@@ -5179,7 +5184,7 @@ impl AgentTab {
             && let Some(provider) = self.provider
         {
             crate::agent_catalog::fail_catalog_if_loading(
-                provider.info().name,
+                &provider.catalog_key(),
                 &before.cwd,
                 "its tab moved to another folder",
                 cx,
@@ -5273,7 +5278,7 @@ impl AgentTab {
         let cwd = self.start.cwd.clone();
         if self.no_process {
             cx.update_default_global(|c: &mut crate::agent_catalog::Catalogs, _| {
-                c.begin_catalog(provider.info().name, &cwd);
+                c.begin_catalog(&provider.catalog_key(), &cwd);
             });
         } else {
             crate::agent_catalog::load_catalog(provider, cwd, cx);
