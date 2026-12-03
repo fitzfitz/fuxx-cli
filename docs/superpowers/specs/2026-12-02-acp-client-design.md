@@ -28,6 +28,11 @@ meant to end up on ACP; the stream-json paths stay until each agent's ACP run is
 3. **Permissions:** `session/request_permission` → today's permission card. Its buttons are the agent's own options
    (`allow_once` / `allow_always` / `reject_once` / `reject_always`, with the agent's labels), in today's
    Allow / Always allow / Deny look.
+> **Goals 4 and 5 deferred (2026-12-03, your call "go with A" after Task 0):** neither Claude's adapter nor agy uses
+> client terminals or file writes, so the host moves to the round with Codex, Gemini and opencode, and fuxx advertises
+> neither `fs` nor `terminal` until then. Edits stay exact from the agents' `diff` content; command output shows in the
+> tool rows. The standard drafts the agents do use (questions, subagents, plan updates) are generic (plan Task 4).
+
 4. **Full client — terminals.** `terminal/create` runs the command in a real fuxx terminal (a PTY and
    `alacritty_terminal` grid, the same kind as a pane), hidden by default; `terminal/output`, `terminal/wait_for_exit`,
    `terminal/kill`, `terminal/release` behave as the spec says (output byte limit honoured, truncation reported).

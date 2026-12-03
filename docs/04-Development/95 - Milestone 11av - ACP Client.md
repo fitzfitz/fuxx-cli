@@ -4,8 +4,8 @@ tags: [milestone, acp, agents]
 
 # 95 - Milestone 11av - ACP Client
 
-**Status:** 🟨 Task 0 done 2026-12-03 (real runs, fixtures, parity checklists) — **waiting for your GO / NO-GO** before
-Task 1. Branch `m11av-acp-client`.
+**Status:** 🟨 Task 0 done 2026-12-03; both agents GO; **Task 4 (files and terminals) deferred** to the round with
+Codex, Gemini and opencode (your call: "go with A"). Building Tasks 1–6 on branch `m11av-acp-client`.
 
 Your words: "Let's do ACP integration … without touch the current claude/antigravity" → "our current claude and agy
 will use ACP" → "go with A" (side by side, then switch) → "full client" → "ACP plus extras" → "approved, write the
@@ -98,9 +98,11 @@ fork / list / options / resume / status / title, `promptCapabilities.image`.
 
 ### Versions and the crate decision (Task 0 Step 1)
 
-- `agent-client-protocol-schema` **1.22.0** is types-only (serde, `serde_with`; `schemars` is a default feature to
-  switch off; `unstable_*` features for drafts; rust-version 1.88, fuxx builds on 1.100) → it backs `wire/types.rs`
-  with `default-features = false` plus the `unstable_*` features the drafts above need.
+- `agent-client-protocol-schema` **1.22.0** is types-only, but its `unstable_*` features don't cover the drafts both
+  agents use (`subagent_update`, `session_message`, `plan_update`, `elicitation/create`), and its types are strict
+  where the agents aren't (agy repeats fields in snake_case). **Ruling (2026-12-03): `wire/types.rs` is fuxx's own
+  serde structs** for the subset used, tolerant (`#[serde(default)]`, unknown kinds kept as `Other`). One dependency
+  fewer.
 - Not used: `agent-client-protocol` 5.6.1's connection (async runtime; the crate stays sans-IO).
 - `thiserror` 2.0.21, `insta` 1.49.0, `proptest` 1.12.0.
 
@@ -121,6 +123,7 @@ still shows in the rows.
 - [ ] Task 1 — the crate: workspace, JSON-RPC, lifecycle, turns
 - [ ] Task 2 — the crate: updates and permissions
 - [ ] Task 3 — the app adapter and wiring
-- [ ] Task 4 — the full client: files and terminals
+- [ ] Task 4 — the standard drafts: questions, subagents, plan updates *(the old Task 4, files and terminals, is
+  deferred — "go with A", 2026-12-03)*
 - [ ] Task 5 — Claude's extras
 - [ ] Task 6 — agy's extras

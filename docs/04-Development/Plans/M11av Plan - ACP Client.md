@@ -4,20 +4,25 @@
 > builds every task itself; no screenshot scenes per task; the full `scripts/ui-shots.sh`, one whole-branch review on
 > the most capable model, one fix wave and the full screenshots again only at the end). Steps use checkbox (`- [ ]`).
 
-**Goal:** A full ACP client in fuxx — one generic ACP client that shows the conversation, runs the agent's commands
-in real fuxx terminals and writes its files — with Claude (through `claude-agent-acp`) and agy (through `agy acp`)
-able to run on it side by side with today's stream-json paths, chosen per agent, default unchanged.
+**Goal:** One generic ACP client in fuxx that shows the whole conversation (permissions, plan, questions, subagents,
+modes, models, usage) — with Claude (through `claude-agent-acp`) and agy (through `agy acp`) able to run on it side by
+side with today's stream-json paths, chosen per agent, default unchanged.
+
+**Revised 2026-12-03 after Task 0** (your call: "go with A"): neither agent uses client terminals or file writes, so
+the full-client host (the old Task 4) moves to the round that adds Codex, Gemini and opencode, and fuxx does **not**
+advertise `fs` or `terminal`. The drafts both agents do use (questions as `elicitation/create`, subagents, plan
+updates) are generic ACP and form the new Task 4; Tasks 5 and 6 keep only each agent's own extras. Wire types are
+fuxx's own serde structs (Task 1 ruling: the schema crate lacks these drafts and is strict where the agents aren't).
 
 **Architecture:** The first crate of a Cargo workspace (same repo, one `fuxx` binary): `crates/fuxx-acp`, a GPUI-free,
-**sans-IO** ACP client — agent lines in; typed `AcpEvent`s, lines to write and `HostRequest`s out. JSON-RPC is
+**sans-IO** ACP client — agent lines in; typed `AcpEvent`s and lines to write out. JSON-RPC is
 hand-written over fuxx's existing line-based `agent_process`. In the app, a thin subfeature `src/providers/acp/` adapts
-it to today's `Provider` / `Translator` and `Event` language, and does the I/O the agent asks for (files, terminals).
+it to today's `Provider` / `Translator` and `Event` language.
 Each agent's quirks and extras live in a crate profile (`crates/fuxx-acp/src/profiles/{claude,agy}.rs`);
 `src/providers/claude.rs` and `src/providers/agy.rs` are not touched.
 
 **Tech Stack:** Rust, GPUI (pinned rev, unchanged), `serde` / `serde_json`, `thiserror` (crate errors), `insta` and
-`proptest` (crate dev-dependencies), `alacritty_terminal` + `portable-pty` (existing, the agent's terminals). Versions
-via Context7 in Task 0.
+`proptest` (crate dev-dependencies). Versions from Task 0 (note 95).
 
 **Spec:** `docs/superpowers/specs/2026-12-02-acp-client-design.md` (approved 2026-12-02; architecture 2026-12-03).
 Rules: [[50 - Agentic Workflow]] "Architecture rules for new code". Note: [[95 - Milestone 11av - ACP Client]].
@@ -34,11 +39,12 @@ Rules: [[50 - Agentic Workflow]] "Architecture rules for new code". Note: [[95 -
   `cargo clippy -p fuxx-acp --all-targets -- -D warnings`, `cargo fmt --all --check`, `scripts/check-file-size.sh`.
 - Settings keys: `agent-protocol.claude = stream | acp`, `agent-protocol.agy = stream | acp`; default `stream`; a bad
   value warns and counts as `stream`. Applies to **new** agent tabs; a tab keeps its protocol (saved with it).
-- `initialize` sends `protocolVersion: 1`, `clientCapabilities.fs.readTextFile: true`, `fs.writeTextFile: true`,
-  `terminal: true`, `clientInfo.name: "fuxx"`, `version` = the app version. `session/new` and `session/load` send `cwd`
+- `initialize` sends `protocolVersion: 1`, `clientCapabilities` = `{"plan": {}, "subagents": {}, "elicitation":
+  {"form": {}}, "session": {"promptSuggestions": {}, "notices": {}, "compaction": {}}}` (no `fs`, no `terminal`),
+  `clientInfo.name: "fuxx"`, `version` = the app version. `session/new` and `session/load` send `cwd`
   = the tab's folder (absolute) and `mcpServers: []`.
-- A relative path from the agent → JSON-RPC `-32602` "path must be absolute". fuxx trusts the agent's own
-  `session/request_permission`; no extra fuxx prompt.
+- fuxx trusts the agent's own `session/request_permission`; no extra fuxx prompt. `auth/status_update` and
+  `_auth/status_update` (they carry your account email) are dropped: never shown, never logged.
 - Copy, exact: **"Couldn't resume — started a new conversation"** (notice row); **"`<program>` isn't installed.
   Install it with: `<command>`"** (start error); **"The agent sent a message over 8 MB; fuxx dropped it"** (error row).
 - ACP agents are children of the app via `agent_process` (process groups, end-all on quit), as today.
@@ -51,32 +57,30 @@ Rules: [[50 - Agentic Workflow]] "Architecture rules for new code". Note: [[95 -
 Cargo.toml                         + [workspace] members = ["crates/*"]; + fuxx-acp = { path = "crates/fuxx-acp" }
 crates/fuxx-acp/
   Cargo.toml                       [lints]: unreachable_pub, clippy::too_many_lines, clippy::cognitive_complexity
-  src/lib.rs                       the door: AcpClient, AcpEvent, AcpAction, HostRequest, HostReply, ids, AcpError
+  src/lib.rs                       the door: AcpClient, AcpEvent, AcpAction, ids, AcpError
   src/ids.rs  error.rs  event.rs
-  src/wire/      rpc.rs, types.rs              JSON-RPC framing; typed ACP messages
-  src/session/   client.rs, lifecycle.rs, updates.rs, permissions.rs
-  src/host/      requests.rs, text.rs          HostRequest parsing/answers; pure clip/slice helpers
+  src/wire/      rpc.rs, types.rs, drafts.rs   JSON-RPC framing; typed ACP messages; the draft messages
+  src/session/   client.rs, lifecycle.rs, updates.rs, permissions.rs, questions.rs, subagents.rs
   src/profiles/  mod.rs (AcpProfile), claude.rs, agy.rs
-  tests/         lifecycle.rs, updates.rs, host.rs, extras_claude.rs, extras_agy.rs, fixtures/, snapshots/
+  tests/         lifecycle.rs, updates.rs, drafts.rs, extras_claude.rs, extras_agy.rs, fixtures/, snapshots/
 src/providers/acp/
   mod.rs                           the door: by_name(), the two AcpProviders
   agents.rs                        ProviderInfo + profile for "claude" / "agy"
   adapter.rs                       AcpTranslator: Translator over AcpClient; AcpEvent → Event; Action → AcpAction
-  host/          mod.rs (AgentHost), files.rs, terminals.rs
-  components/    terminal_row.rs
   tests.rs
 src/ui_shots/acp.rs                the milestone's scenes (not in the 5.7k-line agent_box scenes file)
-scripts/acp-probe.sh  scripts/check-file-size.sh
+scripts/acp-probe.py  scripts/check-file-size.sh
 ```
 
 ## Review Focus
 
 1. **A request fuxx doesn't know** (unknown method, or an `_` extension no profile takes) → answered at once with
    `-32601`; the agent never waits forever. (Task 1.)
-2. **The agent process dies mid-turn** with a permission card open and a terminal running → the card closes, its
-   terminals are killed and marked ended, the tab ends as today's do. (Task 4.)
-3. **A file the host can't read or write** (missing, no permission, not UTF-8, a directory) → a JSON-RPC error with
-   the OS message; never a panic or a silent success; writes create missing parent folders. (Task 4.)
+2. **The agent process dies mid-turn** with a permission card or a question card open → the card closes, the tab
+   ends as today's do; nothing waits on an answer that can't be written. (Task 3.)
+3. **A question form fuxx can't draw** (an `elicitation/create` whose schema has a field other than a single choice,
+   a multiple choice or text, or `mode: "url"`) → answered at once with `{"action": "decline"}` and a notice row "The
+   agent asked something fuxx can't show"; the agent never waits forever. (Task 4.)
 4. **A message typed before the session is open** → held, sent as the first `session/prompt` once the session
    exists; never dropped, never sent twice. (Task 1.)
 5. **A line over `agent_process::MAX_LINE` (8 MB)** arrives as the overlong marker, its id lost → the exact error row
@@ -178,7 +182,7 @@ Modify `event.rs`, `wire/types.rs`, `session/client.rs`.
 - `ToolStarted(ToolCall)`, `ToolUpdated(ToolCall)`, `ToolFinished { id: ToolCallId, ok: bool, output: Option<String> }`;
   `pub struct ToolCall { id: ToolCallId, title: String, kind: ToolKind, content: Vec<ToolContent>, locations:
   Vec<PathBuf>, raw_input: Option<String> }`; `pub enum ToolContent { Text(String), Diff { path: PathBuf, old:
-  Option<String>, new: String }, Terminal(TerminalId) }`; `ToolKind` = ACP's kinds plus `Other(String)`.
+  Option<String>, new: String }, Other }`; `ToolKind` = ACP's kinds plus `Other(String)`.
 - `Plan(Vec<PlanEntry>)` (`PlanEntry { text, state: PlanState::{Pending, Active, Done} }`), `Mode(String)`,
   `Catalog { modes: Vec<ModeInfo>, current_mode: Option<String>, models: Vec<ModelOption>, commands:
   Vec<CommandInfo> }` (sent whole whenever any part changes), `Usage { used: u64, size: u64, cost: Option<Cost> }`,
@@ -190,7 +194,7 @@ Modify `event.rs`, `wire/types.rs`, `session/client.rs`.
   Task 0 recorded.
 
 - [ ] **Step 1: Write the failing tests** (`tests/updates.rs`, fixtures + snapshots): `tool_call_diff_fixture`
-  (snapshot), `tool_call_update_completed_and_failed`, `terminal_content_is_terminal_id`, `plan_states_map`,
+  (snapshot), `tool_call_update_completed_and_failed`, `unknown_content_is_other`, `plan_states_map`,
   `mode_update_and_catalog_from_session_new`, `commands_update_keeps_models`, `set_mode_and_config_requests`,
   `usage_update_keeps_tokens_and_cost` (53000 / 200000, cost USD 0.045), `suggestions_first_wins_empty_list_none`,
   `permission_fixture_card_and_buttons` (Allow / AlwaysAllow / Deny → each `optionId`), `interrupt_cancels_open_asks`,
@@ -213,14 +217,13 @@ agent-tab record (`grep -rn provider_name src`). Each existing file ≤ 50 lines
   `Provider::protocol(&self) -> Protocol` (default `Stream`); `Provider::translator_for(&self, start: &Start) ->
   Box<dyn Translator>` (default `self.translator()`; the tab calls it where it calls `translator()` today);
   `pub fn resolve(name: &str, protocol: Protocol) -> Option<&'static dyn Provider>` (`Stream` → `by_name`; `Acp` →
-  `acp::by_name`); `Event::Host(fuxx_acp::HostRequest)`, `Action::HostReply(fuxx_acp::HostReply)` (types finished in
-  Task 4; the stream translators ignore them); one new `ToolDetail::Terminal(String)`.
+  `acp::by_name`).
 - `providers/acp/adapter.rs`: `pub(super) struct AcpTranslator { client: AcpClient, lines: Vec<String> }` implementing
   `Translator` (`hello` → `client.hello()`; `decode` → `client.on_line`, events mapped, lines kept for `take_lines`;
   the overlong marker → `Event::Error(exact copy)`); `fn to_events(e: AcpEvent) -> Vec<Event>`; `fn to_action(a:
   &Action) -> Option<AcpAction>`. Ids become `String` here, at the edge. `Usage` → `context_pct = round(used * 100 /
-  size)`, `cost_usd` only for USD; `ToolContent::Diff` → `ToolDetail::Diff` + `writes` + `texts`;
-  `ToolContent::Terminal` → `ToolDetail::Terminal(id)`; `Plan` → `Todo`; `Permission` → `Event::Permission { id:
+  size)`, `cost_usd` only for USD; `ToolContent::Diff` → `ToolDetail::Diff` + `writes` + `texts` (so
+  "who wrote this line" is exact from the diffs); `Plan` → `Todo`; `Permission` → `Event::Permission { id:
   ask, tool: kind, what: title, detail: raw_input, always: always_label, about: None, by: None, plan: None }`.
 - `providers/acp/agents.rs`: `pub(super) static ACP_CLAUDE`, `ACP_AGY: AcpProvider` — the stream provider's look
   (name `"claude"` / `"agy"`, badge, logo, label) with the ACP mode ids from note 95, plus the crate profile.
@@ -247,52 +250,48 @@ agent-tab record (`grep -rn provider_name src`). Each existing file ≤ 50 lines
   Claude. Write what was seen in note 95.
 - [ ] **Step 5:** Tick note 95; commit `M11av Task 3: ACP adapter and wiring`.
 
-### Task 4: The full client — files and terminals through fuxx
+### Task 4: The standard drafts — questions, subagents, plan updates
 
-**Files:** Create `crates/fuxx-acp/src/host/{mod,requests,text}.rs`, `crates/fuxx-acp/tests/host.rs`,
-`src/providers/acp/host/{mod,files,terminals}.rs`, `src/providers/acp/components/terminal_row.rs`. Modify
-`crates/fuxx-acp/src/{event.rs, session/client.rs}`, `src/providers/acp/adapter.rs`, `src/agent_tab.rs` (own an
-`AgentHost`, hand it `Event::Host`, `end_all` in `end_process` and on close, feed writes to M11af's authorship as
-`ToolStarted.writes` is fed), `src/agent_rows.rs` (draw `ToolDetail::Terminal` with the component), the split-open
-path `open-links-in = split` uses.
+*(The old Task 4, files and terminals through fuxx, is deferred to the round with Codex, Gemini and opencode — your
+call 2026-12-03, "go with A".)*
 
-**Interfaces (produces):**
-- Crate: `pub struct HostRequest { pub call: RpcId, pub what: HostCall }`; `pub enum HostCall { ReadFile { path:
-  PathBuf, line: Option<u32>, limit: Option<u32> }, WriteFile { path: PathBuf, content: String }, TerminalCreate {
-  command: String, args: Vec<String>, env: Vec<(String, String)>, cwd: Option<PathBuf>, output_limit: Option<u64> },
-  TerminalOutput(TerminalId), TerminalWait(TerminalId), TerminalKill(TerminalId), TerminalRelease(TerminalId) }`;
-  `pub struct HostReply { pub call: RpcId, pub result: Result<HostAnswer, AcpError> }`; `pub enum HostAnswer {
-  Text(String), Done, Created(TerminalId), Output { output: String, truncated: bool, exit: Option<ExitStatus> },
-  Exited(ExitStatus) }`; `pub struct ExitStatus { pub code: Option<u32>, pub signal: Option<String> }`.
-  `AcpEvent::Host(HostRequest)`; `AcpAction::HostReply(HostReply)`. A relative path → `AcpError::RelativePath`
-  answered inside `on_line`, no event.
-- Crate pure helpers (`host/text.rs`): `pub fn clip_output(text: &str, limit: Option<u64>) -> (String, bool)` (keeps the
-  end within `limit` bytes, cut forward to a char boundary); `pub fn read_slice(text: &str, line: Option<u32>, limit:
-  Option<u32>) -> String` (1-based `line`).
-- App `host/mod.rs`: `pub(crate) struct AgentHost`; `pub(crate) fn handle(&mut self, req: HostRequest, cx) ->
-  Task<HostReply>`; `pub(crate) fn view(&self, id: &str) -> Option<Entity<TerminalView>>`; `pub(crate) fn
-  end_all(&mut self)`. `files.rs`: `pub(super) fn read(path, line, limit) -> Result<String, AcpError>`,
-  `pub(super) fn write_atomic(path, content) -> Result<(), AcpError>` (temp file in the same folder + rename, parents
-  created); both run via `cx.background_spawn`. `terminals.rs`: `pub(super) trait Terminals` (the test seam: `spawn`,
-  `output`, `exit`, `kill`), the real one over `TerminalView::spawn(cx, Some(argv), cwd, None, &env)`, a fake in tests.
-  Hosted views are view-only (no typing, no ⌃C); a released terminal keeps its output until the tab closes;
-  `end_all` kills, never just drops.
-- `components/terminal_row.rs`: the row for `ToolDetail::Terminal(id)` — the command and `tail_text(3)` live while it
-  runs, then "exit <code>" (or the signal); a click opens `host.view(id)` as a split on the right.
+**Files:** Create `crates/fuxx-acp/src/wire/drafts.rs`, `crates/fuxx-acp/src/session/{questions,subagents}.rs`,
+`crates/fuxx-acp/tests/drafts.rs`. Modify `event.rs`, `session/{client,updates}.rs`, `src/providers/acp/adapter.rs`.
 
-- [ ] **Step 1: Write the failing tests:** crate `tests/host.rs` — `fs_and_terminal_requests_become_host_events` (all
-  seven), `relative_path_is_refused_with_invalid_params`, `host_reply_encodes_result_and_error` (`Created` →
-  `{"terminalId"}`, `Output` → `{"output","truncated","exitStatus"}`, an error → its `AcpError::code`); `host/text.rs`'s
-  sibling tests — `clip_output("héllo wörld", Some(6)) == ("wörld".into(), true)`, `Some(5)` → `("örld", true)`,
-  `None` → `(whole, false)`, `read_slice("a\nb\nc\nd", Some(2), Some(2)) == "b\nc"`, and `proptest`: `clip_output`'s
-  result is valid UTF-8, ≤ limit bytes and a suffix of the input. App `host` sibling tests —
-  `write_atomic_creates_parents_and_replaces`, `write_into_a_directory_errs`, `read_non_utf8_errs_with_message`,
-  `process_end_kills_terminals_and_closes_permission_card` (fake `Terminals`), `tab_close_kills_hosted_terminals`.
-- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement, reusing `TerminalView::spawn`, the split-open path and M11af's
-  authorship entry (no copies).
-- [ ] **Step 4:** Gate — PASS. By hand (each GO agent): a turn that runs `ls` and edits a file — live lines in the
-  row, the pane opens, the file view marks the lines as the agent's. Note it in 95.
-- [ ] **Step 5:** Tick note 95; commit `M11av Task 4: full ACP client — files and terminals`.
+**Interfaces (produces),** added to `AcpEvent` / `AcpAction`, each mirroring an app event that exists today:
+- Questions: `elicitation/create` with `mode: "form"` → `AcpEvent::Question { ask: RpcId, call: Option<ToolCallId>,
+  questions: Vec<FormQuestion> }`, `FormQuestion { key: String, header: String, text: String, options:
+  Vec<FormOption>, multi: bool, other: bool }` read from `requestedSchema` (a string `enum` / `oneOf` → single choice;
+  an `array` of those → multi; a free `string` property → `other`); `AcpAction::Answer { ask: RpcId, answers:
+  Vec<(String, FormValue)> }` → `{"action": "accept", "content": {key: value}}`; `AcpAction::Skip { ask }` →
+  `{"action": "decline"}`. Anything else (Review Focus 3) → `decline` at once + `AcpEvent::Notice("The agent asked
+  something fuxx can't show")`. Adapter: `Event::Question { id: ask, questions, by: None }` (header, text, options as
+  `QOption`, multi); `Action::Answer { id, answers }` → `AcpAction::Answer`; `Action::Deny` on a question → `Skip`.
+- Subagents: `subagent_update` → `AcpEvent::SubagentStarted { lane: SessionId, title, kind, cancel: bool }` the first
+  time a child id is seen, `SubagentEnded { lane, ok: bool }` when its state goes idle / ended with a stop reason;
+  `session_message` Main → child → the child's task text (on `SubagentStarted` if it came first, else
+  `SubagentTask { lane, text }`); child → Main → `SubagentReply { lane, text }`. Which lane a tool call belongs to is
+  the profile's (Tasks 5 / 6); the generic code leaves `parent` empty. Adapter: `Event::SubagentStarted { id: lane,
+  parent: None, label: title, kind, task, model: None, controls: LaneControls { stop: cancel, .. } }`,
+  `Event::SubagentEnded { id, end }`.
+- Plan updates: `plan_update` with `plan.type: "markdown"` → `AcpEvent::PlanDraft { title, markdown }` (title = the
+  first `# ` heading, "Plan:" taken off); a permission whose tool call kind is `switch_mode` while a plan draft is
+  known → the adapter fills `Event::Permission.plan`, so today's plan card shows; its `exit-plan-*` options keep their
+  labels.
+- `notice` updates → `AcpEvent::Notice(text)`; `session_info_update` (a title) → ignored for now (no UI asks for it).
+
+- [ ] **Step 1: Write the failing tests** (`tests/drafts.rs`, the Task 0 fixtures `acp-claude-question`,
+  `acp-agy-question`, `acp-claude-rich`, snapshots): `claude_question_fixture_is_a_question`,
+  `agy_question_fixture_is_a_question` (keys, options, multi as recorded), `answer_encodes_accept_with_content`,
+  `skip_encodes_decline`, `url_or_unknown_form_is_declined_with_notice`,
+  `claude_subagent_fixture_starts_and_ends_one_lane` (lane = the child session id, title "Count lines in README.md",
+  cancel true), `plan_update_is_a_plan_draft`, `switch_mode_permission_carries_the_plan`; app side
+  (`src/providers/acp/tests.rs`): `adapter_maps_question_and_answer`, `adapter_maps_subagent_lane`.
+- [ ] **Step 2:** Run — FAIL. **Step 3:** Implement `wire/drafts.rs`, `session/{questions,subagents}.rs`, the adapter
+  mappings.
+- [ ] **Step 4:** Gate — PASS. By hand (each agent): ask for a multiple-choice question — the card shows, the answer
+  reaches the agent; Claude: a subagent shows as a lane. Note it in 95.
+- [ ] **Step 5:** Tick note 95; commit `M11av Task 4: ACP drafts — questions, subagents, plan updates`.
 
 ### Task 5: Claude's extras (dropped if Task 0 said NO-GO for Claude)
 
@@ -307,8 +306,12 @@ action: &AcpAction, out: &mut wire::Outgoing, session: &SessionId) -> Option<Vec
 none, forwarded by `AcpProvider`). `SessionUpdateRaw` / `RawParams` are `wire/` types that keep `_meta` and unknown
 fields — raw JSON only inside `wire/` and `profiles/`. New `AcpEvent` / `AcpAction` variants mirror, field for field,
 the app events of each closed row (e.g. `SubagentStarted { lane, kind, prompt }`, `Question { .. }`,
-`ShellStarted { .. }`, `StopSubagent { lane }`); the adapter maps them one to one. Claude's readers: exactly the
-note-95 rows whose "extra" names a field or method seen in Task 0; "none seen" rows stay gaps (hidden).
+`ShellStarted { .. }`, `StopSubagent { lane }`); the adapter maps them one to one. Claude's readers (note 95): a child's tool calls into
+its lane via `_meta.claudeCode.parentToolUseId`; stopping a subagent (the child's `cancel` capability) and relaying
+through `session_message`; Rewind (`_session/rewind`, opted into in `initialize`) and Fork (`session/fork`); taking
+back a queued message (`promptQueueing`); rate limits from `usage_update._meta["_claude/rateLimit"]`; prompt
+suggestions and background shells only if a run shows them. A row Task 5 can't close stays a gap (hidden), written in
+note 95.
 
 - [ ] **Step 1: Write the failing tests:** `acp_claude_<row>_from_fixture` per closed row (snapshots; e.g. the subagent
   fixture → `SubagentStarted` … `SubagentEnded` for one lane id its children carry as `parent`), plus
@@ -321,16 +324,16 @@ note-95 rows whose "extra" names a field or method seen in Task 0; "none seen" r
 **Files:** Modify `crates/fuxx-acp/src/profiles/agy.rs` (+ `event.rs` / adapter for any new row). Create
 `crates/fuxx-acp/tests/extras_agy.rs`.
 
-- [ ] **Step 1: Write the failing tests:** `acp_agy_<row>_from_fixture` per closed row of agy's checklist (its
-  questions answered through ACP when the fixture shows agy waiting, else by message as today; subagents; usage),
+- [ ] **Step 1: Write the failing tests:** `acp_agy_<row>_from_fixture` per closed row of agy's checklist (child
+  tool calls grouped into one lane by their `<child>:<call>` id prefix, under the "Run invoke_subagent" call),
   plus `generic_profile_ignores_agy_meta`.
 - [ ] **Step 2:** Run — FAIL. **Step 3:** Implement. **Step 4:** Gate — PASS; fill agy's column. **Step 5:** Commit
   `M11av Task 6: agy over ACP — extras`.
 
 ### Milestone end (not a task)
 
-- [ ] Scenes in `src/ui_shots/acp.rs`: `acp-terminal-row` (running, exited), `acp-terminal-split`,
-  `prefs-agent-protocol`, `acp-resume-notice`, `acp-install-missing`; the full `scripts/ui-shots.sh`.
+- [ ] Scenes in `src/ui_shots/acp.rs`: `prefs-agent-protocol`, `acp-question-card`, `acp-subagent-lane`,
+  `acp-resume-notice`, `acp-install-missing`; the full `scripts/ui-shots.sh`.
 - [ ] `cargo machete`; one whole-branch review on the most capable model (spec, this plan, note 50's architecture
   rules, the diff); one fix wave; full ui-shots again.
 - [ ] Docs: note 95 "as built" + your on-screen checklist; Roadmap (M11av 🟨 built); `STRUCTURE.md` (the workspace and

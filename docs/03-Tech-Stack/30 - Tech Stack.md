@@ -82,9 +82,9 @@ Agent tabs run the agents' own CLIs, nothing linked in: **Claude Code** and **An
 **ACP (M11av, 2026-12-03, Task 0):** the same two agents can also run over the Agent Client Protocol — agy through
 its own `agy acp` (1.5.20), Claude through **`@agentclientprotocol/claude-agent-acp`** 0.114.0 (npm; binary
 `claude-agent-acp`). fuxx's side is the workspace crate `crates/fuxx-acp` (GPUI-free, sans-IO, hand-written JSON-RPC
-over the existing line-based agent process). Its wire types come from **`agent-client-protocol-schema` 1.22.0**
-(types only, `default-features = false`, plus the `unstable_*` features for the drafts used); the
-`agent-client-protocol` 5.6.1 connection layer is **not** used (it brings an async runtime). Crate errors use
+over the existing line-based agent process). Its wire types are its own tolerant serde structs (the
+`agent-client-protocol-schema` 1.22.0 types lack the drafts both agents use, note 95); the `agent-client-protocol`
+5.6.1 connection layer is **not** used (it brings an async runtime). Crate errors use
 **`thiserror` 2.0.21**; its tests **`insta` 1.49.0** snapshots and **`proptest` 1.12.0**. Fixtures are recorded with
 `scripts/acp-probe.py` and scrubbed by `record-agent-fixture.py --scrub-file`.
 
