@@ -130,6 +130,11 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   round with Codex, Gemini and opencode ("go with A"). [[95 - Milestone 11av - ACP Client]], plan
   [[M11av Plan - ACP Client]].
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
+- **Order (your word 2026-12-04, "yes, go in that order"):** (1) the **one Agents toggle** (Terminal Agentic | ACP), a
+  chore under M11av — plan [[M11av Chore Plan - One Agents Toggle]]; (2) **M11ax — More agents over ACP** (Codex,
+  opencode, Gemini, and any ACP agent you add by its command) — design and plan [[M11ax Plan - More Agents over ACP]];
+  (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
+  2026-12-04; built in the next sessions.
 - **M11aw — Accounts and API keys** — 📝 **design first**, added 2026-12-03 by you ("yes, add it to the plan and design
   it", after asking how to connect a subscription or an API key in fuxx). Log in to each agent, or give it an API key,
   from inside fuxx instead of a terminal. Touches your credentials, so the design settles what is stored, where, and
