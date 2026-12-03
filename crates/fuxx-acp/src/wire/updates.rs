@@ -3,6 +3,7 @@
 //! Owns: the update shapes. Must not: keep state across updates (the session does).
 
 use crate::event::{Cost, PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
+use crate::wire::drafts::{WireSessionMessage, WireSubagent};
 use crate::wire::types::WireConfigOption;
 use serde::Deserialize;
 use serde_json::Value;
@@ -50,6 +51,10 @@ pub(crate) enum SessionUpdate {
         #[serde(default)]
         suggestions: Vec<WireSuggestion>,
     },
+    /// A subagent's state (draft).
+    SubagentUpdate(WireSubagent),
+    /// A message between sessions: main ↔ subagent (draft).
+    SessionMessage(WireSessionMessage),
     #[serde(other)]
     Other,
 }

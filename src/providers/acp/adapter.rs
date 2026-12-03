@@ -3,29 +3,30 @@
 //! call writes named once); fuxx's `Action`s become ACP actions. Owns: the ids fuxx shows for ACP's (asks, options).
 //! Must not: name an agent, or do I/O (the tab writes `take_lines`).
 
+use super::asks::{Ask, Lane};
+use super::catalog::{EFFORT, MODEL};
+use super::drafts;
 use super::tools::{activity, detail, edit_text, kind_name};
 use crate::providers::{
-    Action, AgentCommand, Catalog, CommandKind, EditText, EffortChoice, Event, ModelChoice, Past,
-    Start, TodoItem, TodoState, Translator,
+    Action, Catalog, EditText, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
 };
 use fuxx_acp::{
     AcpAction, AcpClient, AcpEvent, AcpProfile, ImageBlock, OpenOptions, PermKind, PlanState,
-    RESUME_NOTICE, RpcId, SessionId, StopReason, ToolCall, ToolContent,
+    RESUME_NOTICE, SessionId, StopReason, ToolCall, ToolContent,
 };
 use std::collections::{HashMap, HashSet};
 
 /// The error row for a line `agent_process` dropped as too long (its id is lost with it).
 const OVERLONG: &str = "The agent sent a message over 8 MB; fuxx dropped it";
-/// The config option categories fuxx's model and effort menus map to.
-const MODEL: &str = "model";
-const EFFORT: &str = "thought_level";
 
 pub(super) struct AcpTranslator {
     client: AcpClient,
     /// Lines to write, from what was read.
     lines: Vec<String>,
-    /// Open asks, by the id fuxx shows.
-    asks: HashMap<String, RpcId>,
+    /// Open asks (permissions and questions), by the id fuxx shows.
+    pub(super) asks: HashMap<String, Ask>,
+    /// Subagents by lane: shown once their task is known (fuxx's lane carries it).
+    pub(super) lanes: HashMap<String, Lane>,
     /// The agent's option ids for model and effort, once its menus are known.
     options: HashMap<&'static str, String>,
     /// The start's model and effort, set once the options are known.
@@ -58,6 +59,7 @@ impl AcpTranslator {
             client,
             lines: Vec::new(),
             asks: HashMap::new(),
+            lanes: HashMap::new(),
             options: HashMap::new(),
             pending,
             replay: start.resume.is_some().then(Vec::new),
@@ -157,7 +159,8 @@ impl AcpTranslator {
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
             AcpEvent::Permission(ask) => {
                 let id = ask.ask.to_string();
-                self.asks.insert(id.clone(), ask.ask.clone());
+                self.asks
+                    .insert(id.clone(), Ask::Permission(ask.ask.clone()));
                 let always = ask
                     .options
                     .iter()
@@ -171,11 +174,69 @@ impl AcpTranslator {
                     always,
                     about: None,
                     by: None,
-                    plan: None,
+                    plan: drafts::plan(&ask.call),
                 }]
             }
-            // Thinking isn't shown (the stream translators drop it too); the rest is handled in `map`.
+            AcpEvent::Question(ask) => {
+                let id = ask.ask.to_string();
+                let only = ask.questions.len() == 1;
+                let questions = ask
+                    .questions
+                    .iter()
+                    .map(|q| drafts::question(q, &ask.message, only))
+                    .collect();
+                self.asks
+                    .insert(id.clone(), Ask::Question(ask.ask, ask.questions));
+                vec![Event::Question {
+                    id,
+                    questions,
+                    by: None,
+                }]
+            }
+            AcpEvent::SubagentStarted {
+                lane,
+                title,
+                kind,
+                cancel,
+            } => {
+                self.lanes.insert(
+                    lane.0,
+                    Lane {
+                        title,
+                        kind,
+                        cancel,
+                        shown: false,
+                    },
+                );
+                vec![]
+            }
+            AcpEvent::SubagentTask { lane, text } => {
+                self.show_lane(&lane.0, text).into_iter().collect()
+            }
+            AcpEvent::SubagentEnded { lane, stop } => {
+                let mut events: Vec<Event> =
+                    self.show_lane(&lane.0, String::new()).into_iter().collect();
+                events.push(Event::SubagentEnded {
+                    id: lane.0,
+                    end: drafts::lane_end(&stop),
+                });
+                events
+            }
+            AcpEvent::SubagentResumed { lane } => {
+                let stop = self.lanes.get(&lane.0).is_some_and(|l| l.cancel);
+                vec![Event::SubagentResumed {
+                    id: lane.0,
+                    controls: LaneControls {
+                        stop,
+                        ..LaneControls::default()
+                    },
+                    said: None,
+                }]
+            }
+            // Thinking isn't shown (the stream translators drop it too); a subagent's reply reaches the main agent's
+            // own tool row; the rest is handled in `map`.
             AcpEvent::Thought { .. }
+            | AcpEvent::SubagentReply { .. }
             | AcpEvent::Started { .. }
             | AcpEvent::Catalog(_)
             | AcpEvent::PastUser(_) => {
@@ -261,44 +322,7 @@ impl AcpTranslator {
                 None => self.pending.push((category, value)),
             }
         }
-        let choices = |category: &str| {
-            c.options
-                .iter()
-                .find(|o| o.category.as_deref() == Some(category))
-                .map(|o| o.choices.clone())
-        };
-        let efforts: Vec<EffortChoice> = choices(EFFORT)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|choice| EffortChoice {
-                level: choice.value,
-                model_id: None,
-            })
-            .collect();
-        Catalog {
-            models: choices(MODEL)
-                .unwrap_or_default()
-                .into_iter()
-                .map(|choice| ModelChoice {
-                    id: choice.value,
-                    label: choice.name,
-                    resolves_to: None,
-                    efforts: efforts.clone(),
-                })
-                .collect(),
-            fallback_models: false,
-            commands: c
-                .commands
-                .iter()
-                .map(|cmd| AgentCommand {
-                    name: cmd.name.clone(),
-                    about: cmd.description.clone(),
-                    kind: CommandKind::Command,
-                    aliases: Vec::new(),
-                })
-                .collect(),
-            mode: c.current_mode.clone(),
-        }
+        super::catalog::app_catalog(c)
     }
 
     fn action(&mut self, action: &Action) -> Option<AcpAction> {
@@ -315,13 +339,21 @@ impl AcpTranslator {
                     .collect(),
             },
             Action::Allow { id } => AcpAction::Allow {
-                ask: self.asks.remove(id)?,
+                ask: self.permission(id)?,
             },
             Action::AlwaysAllow { id } => AcpAction::AlwaysAllow {
-                ask: self.asks.remove(id)?,
+                ask: self.permission(id)?,
             },
-            Action::Deny { id, .. } => AcpAction::Deny {
-                ask: self.asks.remove(id)?,
+            Action::Deny { id, .. } => match self.asks.remove(id)? {
+                Ask::Permission(ask) => AcpAction::Deny { ask },
+                Ask::Question(ask, _) => AcpAction::Skip { ask },
+            },
+            Action::Answer { id, answers } => match self.asks.remove(id)? {
+                Ask::Question(ask, questions) => AcpAction::Answer {
+                    ask,
+                    answers: drafts::answers(&questions, answers),
+                },
+                Ask::Permission(_) => return None,
             },
             Action::Interrupt => AcpAction::Interrupt,
             Action::SetMode { mode } => AcpAction::SetMode(mode.clone()),

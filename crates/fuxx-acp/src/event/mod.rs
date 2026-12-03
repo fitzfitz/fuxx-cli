@@ -3,10 +3,12 @@
 //! Must not: hold state or parse JSON.
 
 mod catalog;
+mod drafts;
 mod permission;
 mod tools;
 
 pub use catalog::{Catalog, Choice, CommandInfo, ConfigOption, Cost, ModeInfo};
+pub use drafts::{FormAnswer, FormOption, FormQuestion, QuestionAsk};
 pub use permission::{PermKind, PermOption, PermissionAsk};
 pub use tools::{PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
 
@@ -62,6 +64,24 @@ pub enum AcpEvent {
     PastUser(String),
     /// The agent asks before a tool call; answer with `Allow`, `AlwaysAllow` or `Deny`.
     Permission(PermissionAsk),
+    /// The agent asks you a question (a form); answer with `Answer` or `Skip`.
+    Question(QuestionAsk),
+    /// A subagent began: `lane` its own session.
+    SubagentStarted {
+        lane: SessionId,
+        title: String,
+        kind: String,
+        /// It can be stopped on its own.
+        cancel: bool,
+    },
+    /// What the main agent asked subagent `lane` to do.
+    SubagentTask { lane: SessionId, text: String },
+    /// What subagent `lane` reported back.
+    SubagentReply { lane: SessionId, text: String },
+    /// Subagent `lane` stopped working.
+    SubagentEnded { lane: SessionId, stop: StopReason },
+    /// Subagent `lane` works again after it had stopped.
+    SubagentResumed { lane: SessionId },
 }
 
 /// Why a turn ended, as ACP names it.
@@ -115,6 +135,13 @@ pub enum AcpAction {
     SetMode(String),
     /// Set config option `option` to `value` (held until the session is open).
     SetConfig { option: String, value: String },
+    /// Answer question `ask`.
+    Answer {
+        ask: RpcId,
+        answers: Vec<FormAnswer>,
+    },
+    /// Don't answer question `ask` (the agent goes on without).
+    Skip { ask: RpcId },
 }
 
 /// What one call gave: events for the app, lines for the agent's stdin.

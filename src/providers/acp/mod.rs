@@ -4,6 +4,9 @@
 
 mod adapter;
 mod agents;
+mod asks;
+mod catalog;
+mod drafts;
 mod provider;
 mod tools;
 

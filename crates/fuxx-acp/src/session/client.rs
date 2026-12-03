@@ -5,10 +5,12 @@
 //! session's tool calls and menus. Must not: do I/O.
 
 use super::lifecycle::{Pending, Phase};
+use super::subagents::Lane;
 use super::turn::Messages;
 use crate::error::AcpError;
 use crate::event::{
-    AcpAction, AcpEvent, Catalog, ImageBlock, Output, PermKind, PermOption, StopReason, ToolCall,
+    AcpAction, AcpEvent, Catalog, FormQuestion, ImageBlock, Output, PermKind, PermOption,
+    StopReason, ToolCall,
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
@@ -46,6 +48,8 @@ pub struct AcpClient {
     pub(super) tools: HashMap<ToolCallId, ToolCall>,
     pub(super) catalog: Catalog,
     pub(super) asks: HashMap<RpcId, Vec<PermOption>>,
+    pub(super) questions: HashMap<RpcId, Vec<FormQuestion>>,
+    pub(super) lanes: HashMap<SessionId, Lane>,
     pub(super) settings: VecDeque<Setting>,
     out: Outgoing,
     pending: HashMap<RpcId, Pending>,
@@ -65,6 +69,8 @@ impl AcpClient {
             tools: HashMap::new(),
             catalog: Catalog::default(),
             asks: HashMap::new(),
+            questions: HashMap::new(),
+            lanes: HashMap::new(),
             settings: VecDeque::new(),
             out: Outgoing::default(),
             pending: HashMap::new(),
@@ -93,6 +99,7 @@ impl AcpClient {
             Some(Incoming::Response { id, result }) => self.on_response(&id, result, &mut o),
             Some(Incoming::Request { id, method, params }) => match method.as_str() {
                 "session/request_permission" => self.on_permission(id, params, &mut o),
+                "elicitation/create" => self.on_elicitation(id, params, &mut o),
                 _ => Self::refuse(&id, method, &mut o),
             },
             Some(Incoming::Notification { method, params }) if method == "session/update" => {
@@ -114,6 +121,7 @@ impl AcpClient {
             }
             AcpAction::Interrupt => {
                 self.cancel_asks(&mut o);
+                self.cancel_questions(&mut o);
                 if let (Some(_), Phase::Ready(session)) = (&self.turn, &self.phase) {
                     o.lines.push(Outgoing::notification(
                         "session/cancel",
@@ -136,6 +144,8 @@ impl AcpClient {
             AcpAction::SetConfig { option, value } => {
                 self.setting(Setting::Config { option, value }, &mut o)
             }
+            AcpAction::Answer { ask, answers } => self.answer_question(&ask, &answers, &mut o),
+            AcpAction::Skip { ask } => self.skip_question(&ask, &mut o),
         }
         o
     }

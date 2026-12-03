@@ -5,6 +5,8 @@
 mod client;
 mod lifecycle;
 mod permissions;
+mod questions;
+mod subagents;
 mod turn;
 mod updates;
 

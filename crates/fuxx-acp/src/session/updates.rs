@@ -72,6 +72,8 @@ impl AcpClient {
                     events.push(AcpEvent::Suggestion(first.text()));
                 }
             }
+            SessionUpdate::SubagentUpdate(wire) => self.on_subagent(wire, events),
+            SessionUpdate::SessionMessage(wire) => self.on_session_message(wire, events),
             SessionUpdate::Other => {}
         }
     }

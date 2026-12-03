@@ -468,3 +468,139 @@ fn real_turn_over_acp() {
         );
     }
 }
+
+/// The first question in a fixture, read by the adapter after one message.
+fn question_in(
+    id: &str,
+    fixture: &str,
+) -> (Box<dyn Translator>, String, Vec<crate::providers::Question>) {
+    let mut t = translator(id, &start(None));
+    t.encode(&Action::Send {
+        text: "Ask me".into(),
+        images: Vec::new(),
+        id: None,
+    });
+    let (events, _) = decode(&mut t, fixture);
+    let Some((ask, questions)) = events.into_iter().find_map(|e| match e {
+        Event::Question { id, questions, .. } => Some((id, questions)),
+        _ => None,
+    }) else {
+        panic!("no question")
+    };
+    (t, ask, questions)
+}
+
+#[test]
+fn a_question_is_todays_card_and_its_answer_goes_back() {
+    let (mut t, ask, questions) = question_in(
+        "claude+acp",
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-question.jsonl"),
+    );
+    assert_eq!(
+        (questions[0].header.as_str(), questions[0].text.as_str()),
+        ("Greeting", "Which greeting should main.rs print?")
+    );
+    assert_eq!(questions[0].options.len(), 4);
+    assert!(!questions[0].multi);
+    let answers = vec![crate::providers::QAnswer {
+        labels: vec!["Hi there!".into()],
+        other: None,
+    }];
+    let out = t.encode(&Action::Answer { id: ask, answers });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(
+        v["result"],
+        json!({"action": "accept", "content": {"question_0": "Hi there!"}})
+    );
+}
+
+#[test]
+fn a_question_titled_as_a_question_reads_as_one() {
+    let (_, _, questions) = question_in(
+        "agy+acp",
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
+    );
+    assert_eq!(
+        (questions[0].header.as_str(), questions[0].text.as_str()),
+        ("", "Which greeting should main.rs print?")
+    );
+}
+
+#[test]
+fn skipping_a_question_declines_it() {
+    let (mut t, ask, _) = question_in(
+        "agy+acp",
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
+    );
+    let out = t.encode(&Action::Deny {
+        id: ask,
+        reason: None,
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(v["result"], json!({"action": "decline"}));
+}
+
+#[test]
+fn a_subagent_is_a_lane_with_its_task() {
+    let mut t = translator("claude+acp", &start(None));
+    let open = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
+                {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"8fc368df-9f5b-4c68-a7e4-234f63e85576\"}}";
+    decode(&mut t, open);
+    let lines: Vec<&str> =
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+            .lines()
+            .filter(|l| l.contains("subagent_update") || l.contains("session_message"))
+            .collect();
+    let (events, _) = decode(&mut t, &lines.join("\n"));
+    let Some(Event::SubagentStarted {
+        id,
+        label,
+        kind,
+        task,
+        controls,
+        ..
+    }) = events.first()
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(
+        (id.as_str(), label.as_str(), kind.as_str()),
+        (
+            "aeae3593293aede09",
+            "Count lines in README.md",
+            "general-purpose"
+        )
+    );
+    assert!(task.starts_with("Count the lines"));
+    assert!(controls.stop);
+    assert!(events.contains(&Event::SubagentEnded {
+        id: "aeae3593293aede09".into(),
+        end: crate::providers::LaneEnd::Done
+    }));
+}
+
+#[test]
+fn a_plan_approval_carries_the_plan() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let markdown = "# Plan: Add a test\n\n1. Write it\n2. Run it";
+    decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "p", "title": "Approve Plan",
+        "kind": "switch_mode", "content": [{"type": "content", "content": {"type": "text", "text": markdown}}]}),
+        ),
+    );
+    let ask = r#"{"jsonrpc":"2.0","id":5,"method":"session/request_permission","params":{"sessionId":"s-new","toolCall":{"toolCallId":"p","kind":"switch_mode"},"options":[{"optionId":"exit-plan-default","name":"Yes, and manually approve edits","kind":"allow_once"},{"optionId":"exit-plan-auto","name":"Yes, and use auto mode","kind":"allow_always"},{"optionId":"reject","name":"No, keep planning","kind":"reject_once"}]}}"#;
+    let (events, _) = decode(&mut t, ask);
+    let Some(Event::Permission {
+        plan: Some(plan), ..
+    }) = events.last()
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(
+        (plan.title.as_str(), plan.markdown.as_str()),
+        ("Add a test", markdown)
+    );
+}
