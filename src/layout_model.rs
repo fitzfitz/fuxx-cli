@@ -1204,6 +1204,34 @@ impl Model {
         true
     }
 
+    /// The group the sidebar shows workspace `ws` in: where a drag put it, else its own
+    /// (`own_group`: its first terminal's, by `terminal_group`, else its home).
+    pub fn shown_group_of(
+        &self,
+        ws: WorkspaceId,
+        terminal_group: impl Fn(u64) -> Option<groups::GroupKey>,
+    ) -> Option<groups::GroupKey> {
+        let w = self.workspace(ws)?;
+        let terminal = self.terminals(ws).first().and_then(|&t| terminal_group(t));
+        shown_group(w.placed.as_ref(), own_group(terminal, w.home.as_ref()))
+    }
+
+    /// `group_together` by the groups the sidebar shows (`shown_group_of`), so an agent-only
+    /// workspace stays in its home folder's run. True when something moved.
+    pub fn regroup(&mut self, terminal_group: impl Fn(u64) -> Option<groups::GroupKey>) -> bool {
+        let shown: Vec<(WorkspaceId, Option<groups::GroupKey>)> = self
+            .workspaces
+            .iter()
+            .map(|w| (w.id, self.shown_group_of(w.id, &terminal_group)))
+            .collect();
+        self.group_together(|w| {
+            shown
+                .iter()
+                .find(|(id, _)| *id == w.id)
+                .and_then(|(_, key)| key.clone())
+        })
+    }
+
     /// The next unused id (ids are shared by workspaces, panes and tabs).
     fn next(&mut self) -> u64 {
         self.next_id += 1;
@@ -3427,6 +3455,39 @@ mod tests {
             model: None,
             effort: None,
         }
+    }
+
+    #[test]
+    fn an_agent_only_workspace_is_regrouped_with_its_home_folder() {
+        // The sidebar draws an agent-only workspace under its home folder, so the regroup must
+        // keep it there too, not in the ungrouped run (else its folder header shows twice).
+        let mut m = Model::new();
+        let lone = m.new_workspace(0, term(1)).unwrap().workspace;
+        let agent_a = m
+            .new_workspace(1, agent(Some("a"), None))
+            .unwrap()
+            .workspace;
+        m.set_home(agent_a, Some(Placed::Folder("/x/a".into())));
+        let agent_b = m
+            .new_workspace(2, agent(Some("b"), None))
+            .unwrap()
+            .workspace;
+        m.set_home(agent_b, Some(Placed::Folder("/x/b".into())));
+        let term_a = m.new_workspace(3, term(2)).unwrap().workspace;
+        let term_b = m.new_workspace(4, term(3)).unwrap().workspace;
+        let folder = |id: u64| match id {
+            2 => Some(groups::GroupKey::Folder("/x/a".into())),
+            3 => Some(groups::GroupKey::Folder("/x/b".into())),
+            _ => None,
+        };
+        assert_eq!(
+            m.shown_group_of(agent_a, folder),
+            Some(groups::GroupKey::Folder("/x/a".into()))
+        );
+        assert!(m.regroup(folder));
+        let order: Vec<_> = m.workspaces().iter().map(|w| w.id).collect();
+        assert_eq!(order, [lone, agent_a, term_a, agent_b, term_b]);
+        ok(&m);
     }
 
     #[test]

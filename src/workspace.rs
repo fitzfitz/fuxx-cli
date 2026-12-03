@@ -2022,30 +2022,14 @@ impl Workspace {
         let ids = self.session_ids();
         self.places.retain(|id| ids.contains(&id));
         self.programs.retain(|id| ids.contains(&id));
+        // The same groups the sidebar draws (an agent-only workspace by its home folder).
         let sessions = self.sessions.items();
-        let group_of = |id: u64| {
+        self.model.regroup(|id| {
             sessions
                 .iter()
                 .find(|s| s.id == id)
                 .and_then(Session::group)
-        };
-        let model = &self.model;
-        let first = |w: &layout_model::Workspace| model.terminals(w.id).first().copied();
-        let groups: Vec<(WorkspaceId, Option<GroupKey>)> = model
-            .workspaces()
-            .iter()
-            .map(|w| {
-                let own = first(w).and_then(group_of);
-                (w.id, layout_model::shown_group(w.placed.as_ref(), own))
-            })
-            .collect();
-        let group = |w: &layout_model::Workspace| {
-            groups
-                .iter()
-                .find(|(id, _)| *id == w.id)
-                .and_then(|(_, key)| key.clone())
-        };
-        self.model.group_together(group);
+        });
         let order: Vec<u64> = self
             .model
             .display_order()
@@ -2171,22 +2155,28 @@ impl Workspace {
         self.sessions.items().iter().find(|s| s.id == id)
     }
 
-    /// A workspace's sidebar group: its first terminal's (its host, else its folder).
+    /// A workspace's sidebar group (`layout_model::Model::shown_group_of`).
     pub(crate) fn workspace_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
-        let placed = self.model.workspace(ws).and_then(|w| w.placed.as_ref());
-        layout_model::shown_group(placed, self.folder_group(ws))
+        self.model.shown_group_of(ws, |id| self.session_group(id))
+    }
+
+    /// The group session `id` is in (its host, else its folder).
+    fn session_group(&self, id: u64) -> Option<GroupKey> {
+        self.sessions
+            .items()
+            .iter()
+            .find(|s| s.id == id)
+            .and_then(Session::group)
     }
 
     /// The group a workspace's folder (or host) puts it in, wherever a drag put it (`placed`):
     /// its first terminal's, else the folder it remembers (`layout_model::own_group`).
     pub(crate) fn folder_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
-        let terminal = self.model.terminals(ws).first().and_then(|&first| {
-            self.sessions
-                .items()
-                .iter()
-                .find(|s| s.id == first)
-                .and_then(Session::group)
-        });
+        let terminal = self
+            .model
+            .terminals(ws)
+            .first()
+            .and_then(|&first| self.session_group(first));
         let home = self.model.workspace(ws).and_then(|w| w.home.as_ref());
         crate::layout_model::own_group(terminal, home)
     }
