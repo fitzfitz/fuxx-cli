@@ -258,7 +258,13 @@ impl AcpTranslator {
     fn tool_started(&mut self, call: ToolCall) -> Vec<Event> {
         let id = call.id.0.clone();
         let (writes, texts) = self.new_writes(&call);
-        let events = vec![
+        // A lane no task named yet (agy's) is shown before the first call that runs in it.
+        let lane = call
+            .parent
+            .as_ref()
+            .and_then(|lane| self.show_lane(&lane.0, String::new()));
+        let mut events: Vec<Event> = lane.into_iter().collect();
+        events.extend([
             Event::ToolStarted {
                 id: id.clone(),
                 name: kind_name(&call.kind),
@@ -272,7 +278,7 @@ impl AcpTranslator {
                 id: id.clone(),
                 activity: activity(&call, true, None),
             },
-        ];
+        ]);
         self.calls.insert(id, call);
         events
     }

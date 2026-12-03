@@ -16,6 +16,8 @@ pub(super) struct Lane {
     started: bool,
     ended: bool,
     tasked: bool,
+    /// Named only by its tool calls (no subagent updates): it ends with the main turn.
+    by_calls: bool,
 }
 
 impl AcpClient {
@@ -102,6 +104,7 @@ impl AcpClient {
                 let known = self.lanes.entry(lane.clone()).or_default();
                 if !known.started {
                     known.started = true;
+                    known.by_calls = true;
                     events.push(AcpEvent::SubagentStarted {
                         lane: lane.clone(),
                         title: "Subagent".into(),
@@ -111,6 +114,27 @@ impl AcpClient {
                 }
                 Some(lane)
             }
+        }
+    }
+
+    /// The main turn ended: so did every lane named only by its tool calls (nothing else would end it).
+    pub(super) fn end_lanes_by_calls(&mut self, events: &mut Vec<AcpEvent>) {
+        let mut ending: Vec<&SessionId> = self
+            .lanes
+            .iter()
+            .filter(|(_, lane)| lane.by_calls && lane.started && !lane.ended)
+            .map(|(id, _)| id)
+            .collect();
+        ending.sort_by(|a, b| a.0.cmp(&b.0));
+        let ending: Vec<SessionId> = ending.into_iter().cloned().collect();
+        for id in ending {
+            if let Some(lane) = self.lanes.get_mut(&id) {
+                lane.ended = true;
+            }
+            events.push(AcpEvent::SubagentEnded {
+                lane: id,
+                stop: StopReason::EndTurn,
+            });
         }
     }
 }

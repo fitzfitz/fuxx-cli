@@ -1,6 +1,9 @@
-//! Antigravity over ACP, through its own `agy acp` (1.5.20 recorded in Task 0). Owns: agy's ACP specifics.
+//! Antigravity over ACP, through its own `agy acp` (1.5.20 recorded in Task 0). Owns: agy's ACP specifics — its
+//! program, and a subagent's tool calls, whose ids are `<child>:<call>` (agy sends no subagent updates).
 
-use super::AcpProfile;
+use super::{AcpProfile, LaneRef};
+use crate::ids::SessionId;
+use serde_json::Value;
 
 pub struct Agy;
 
@@ -14,5 +17,10 @@ impl AcpProfile for Agy {
 
     fn program(&self) -> &'static str {
         "agy"
+    }
+
+    fn tool_lane(&self, call: &str, _meta: Option<&Value>) -> Option<LaneRef> {
+        let (child, _) = call.split_once(':')?;
+        Some(LaneRef::Session(SessionId(child.to_string())))
     }
 }

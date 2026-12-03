@@ -234,6 +234,7 @@ impl AcpClient {
     fn on_turn_end(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
         self.turn = None;
         self.messages.close(&mut o.events);
+        self.end_lanes_by_calls(&mut o.events);
         o.events
             .push(match result.and_then(types::read::<PromptResult>) {
                 Ok(r) => AcpEvent::TurnDone {

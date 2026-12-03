@@ -673,3 +673,26 @@ fn stopping_a_lane_cancels_its_session() {
         (Some("session/cancel"), Some("aeae3593293aede09"))
     );
 }
+
+#[test]
+fn an_agy_subagent_is_a_lane_before_its_calls() {
+    let mut t = translator("agy+acp", &start(None));
+    let open = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
+                {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"6be5c91f-d18f-4b57-bbe8-3434103e81f8\"}}";
+    decode(&mut t, open);
+    let child = "d7dc0b92-6342-44ac-8c54-c0f67b4a6a55";
+    let lines: Vec<&str> =
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-rich.jsonl")
+            .lines()
+            .filter(|l| l.contains(&format!("\"{child}:")))
+            .collect();
+    let (events, _) = decode(&mut t, &lines.join("\n"));
+    assert!(
+        matches!(&events[0], Event::SubagentStarted { id, label, .. } if id == child && label == "Subagent"),
+        "{events:?}"
+    );
+    assert!(
+        matches!(&events[1], Event::ToolStarted { parent: Some(p), .. } if p == child),
+        "{events:?}"
+    );
+}

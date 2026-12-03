@@ -126,4 +126,4 @@ still shows in the rows.
 - [x] Task 4 — the standard drafts: questions, subagents, plan updates (2026-12-03): both agents' questions as today's card (agy's for the first time), Claude's subagents as lanes, the plan on the approval card *(the old Task 4, files and terminals, is
   deferred — "go with A", 2026-12-03)*
 - [x] Task 5 — Claude's extras (2026-12-03): a subagent's tool calls in its lane, stopping one subagent, live rate limits. Still gaps (hidden): Rewind/Fork, taking back a queued message, relaying to a running subagent; prompt suggestions and background shells never appeared in the runs
-- [ ] Task 6 — agy's extras
+- [x] Task 6 — agy's extras (2026-12-03): a subagent's tool calls (ids `<child>:<call>`) as a lane named "Subagent", ended with the turn
