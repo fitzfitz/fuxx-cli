@@ -266,6 +266,20 @@ impl EditBuffer {
         self.goal = None;
     }
 
+    /// A multi-click at `at`: two select the word there (a pill whole; a lone mark itself),
+    /// three or more everything.
+    pub fn select_by_clicks(&mut self, at: usize, clicks: usize) {
+        if clicks >= 3 {
+            self.select_all();
+            return;
+        }
+        let at = self.snap(at);
+        let word = self
+            .atom_around(at)
+            .unwrap_or_else(|| crate::chat_select::word_at(&self.text, at));
+        self.select_range(word.start, word.end);
+    }
+
     /// Replace everything; the caret goes to the end (the wrap stays).
     pub fn set_text(&mut self, text: &str) {
         *self = Self {
@@ -1302,8 +1316,8 @@ impl Composer {
         Some(range.start + col)
     }
 
-    /// A click puts the caret there (⇧: selects to there); a double-click selects it all; a
-    /// drag selects.
+    /// A click puts the caret there (⇧: selects to there); a double-click selects the word, a
+    /// triple-click it all; a drag selects.
     fn mouse_down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         // A click ends a typed word's run (the review: typing after it joined the old word).
         self.history.break_run();
@@ -1327,7 +1341,8 @@ impl Composer {
             return;
         }
         if e.click_count >= 2 {
-            self.buf.select_all();
+            let at = self.index_at(e.position).unwrap_or(self.buf.text().len());
+            self.buf.select_by_clicks(at, e.click_count);
         } else if let Some(at) = self.index_at(e.position) {
             self.buf.move_to(at, e.modifiers.shift);
             self.dragging = true;
@@ -2311,6 +2326,20 @@ mod tests {
         EditBuffer, atom_spans, code_spans, ghost_font, ghost_ink, hidden_ticks, shown_row,
         shown_rows,
     };
+
+    /// Your words, 2026-12-03: "when I dbl click a word/character, it should block 1 word, triple
+    /// click will blocks all". Two clicks select the word under the click (a lone mark: itself),
+    /// three or more select everything.
+    #[test]
+    fn a_double_click_selects_the_word_and_a_triple_click_all() {
+        let mut b = EditBuffer::new("fix the sidebar, please");
+        b.select_by_clicks(9, 2); // inside "sidebar"
+        assert_eq!(b.selection(), 8..15);
+        b.select_by_clicks(15, 2); // on ","
+        assert_eq!(b.selection(), 15..16);
+        b.select_by_clicks(9, 3);
+        assert_eq!(b.selection(), 0..23);
+    }
 
     /// The commit box (the 2026-11-25 chores: "need to be textarea, max 2 lines"): five lines
     /// in a box capped at 2 rows show 2; fewer than the cap show as many as there are, never 0.
