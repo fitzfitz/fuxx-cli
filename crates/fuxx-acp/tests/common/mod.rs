@@ -7,16 +7,11 @@ use serde_json::Value;
 pub struct TestAgent;
 
 impl AcpProfile for TestAgent {
-    fn command(&self, extra: &[String]) -> Vec<String> {
-        let mut argv = vec!["test-agent".to_string()];
-        argv.extend_from_slice(extra);
-        argv
+    fn command(&self) -> Vec<String> {
+        vec!["test-agent".to_string()]
     }
     fn program(&self) -> &'static str {
         "test-agent"
-    }
-    fn install_command(&self) -> &'static str {
-        "true"
     }
 }
 

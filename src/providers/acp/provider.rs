@@ -1,0 +1,122 @@
+//! The one `Provider` both ACP agents share: what differs per agent comes in from `agents.rs` (its stream twin for
+//! the look and the classic view, its profile, its modes, how to install it). Owns: the `Provider` answers of an
+//! ACP agent. Must not: parse anything (the adapter and `fuxx_acp` do).
+
+use super::adapter::AcpTranslator;
+use crate::providers::{
+    Applies, ChangeKind, ModeChoice, Provider, ProviderInfo, Start, Translator,
+};
+use fuxx_acp::AcpProfile;
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+pub(super) struct AcpProvider {
+    /// The same agent's stream-json provider: its look, its classic view.
+    twin: &'static dyn Provider,
+    profile: &'static dyn AcpProfile,
+    modes: &'static [ModeChoice],
+    install: fn() -> Option<&'static str>,
+    /// Built once from the twin's look (leaked once per agent: it lives as long as the program).
+    info: OnceLock<&'static ProviderInfo>,
+}
+
+impl AcpProvider {
+    pub(super) const fn new(
+        twin: &'static dyn Provider,
+        profile: &'static dyn AcpProfile,
+        modes: &'static [ModeChoice],
+        install: fn() -> Option<&'static str>,
+    ) -> Self {
+        AcpProvider {
+            twin,
+            profile,
+            modes,
+            install,
+            info: OnceLock::new(),
+        }
+    }
+
+    /// The agent's name (its stream twin's).
+    pub(super) fn agent(&self) -> &'static str {
+        self.twin.info().name
+    }
+}
+
+impl Provider for AcpProvider {
+    fn info(&self) -> &'static ProviderInfo {
+        self.info.get_or_init(|| {
+            let twin = self.twin.info();
+            Box::leak(Box::new(ProviderInfo {
+                name: twin.name,
+                label: twin.label,
+                badge: twin.badge,
+                who: twin.who,
+                badge_rgb: twin.badge_rgb,
+                logo: twin.logo,
+                interrupts: true,
+                modes: self.modes,
+                default_mode: None,
+            }))
+        })
+    }
+
+    fn argv(&self, _start: &Start) -> Vec<String> {
+        self.profile.command()
+    }
+
+    fn classic_argv(&self, conversation: &str) -> Vec<String> {
+        self.twin.classic_argv(conversation)
+    }
+
+    fn program(&self) -> &'static str {
+        self.profile.program()
+    }
+
+    fn is_conversation_id(&self, id: &str) -> bool {
+        self.twin.is_conversation_id(id)
+    }
+
+    fn translator(&self) -> Box<dyn Translator> {
+        let start = Start {
+            cwd: PathBuf::from("/"),
+            resume: None,
+            new_id: None,
+            mode: None,
+            model: None,
+            effort: None,
+            extra_args: Vec::new(),
+            branch: None,
+        };
+        self.translator_for(&start)
+    }
+
+    fn translator_for(&self, start: &Start) -> Box<dyn Translator> {
+        Box::new(AcpTranslator::new(self.profile, start))
+    }
+
+    fn sends_images(&self) -> bool {
+        true
+    }
+
+    fn catalog_on_start(&self) -> bool {
+        true
+    }
+
+    fn applies(&self, change: ChangeKind) -> Applies {
+        match change {
+            ChangeKind::Model | ChangeKind::Effort | ChangeKind::Mode => Applies::Live,
+            ChangeKind::Folder => Applies::Restart,
+        }
+    }
+
+    fn spawn_failure(&self, message: &str) -> Option<String> {
+        let missing = message.contains("os error 2") || message.contains("No such file");
+        let install = (self.install)()?;
+        missing.then(|| {
+            format!(
+                "`{}` isn't installed. Install it with: `{install}`",
+                self.program()
+            )
+        })
+    }
+}

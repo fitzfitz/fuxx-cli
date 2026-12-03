@@ -257,3 +257,11 @@ fn account_status_lines_are_dropped() {
     );
     assert!(events.is_empty() && out.is_empty());
 }
+
+#[test]
+fn the_profiles_start_each_agent_in_acp_mode() {
+    use fuxx_acp::AcpProfile;
+    use fuxx_acp::profiles::{agy, claude};
+    assert_eq!(claude::PROFILE.command(), ["claude-agent-acp"]);
+    assert_eq!(agy::PROFILE.command(), ["agy", "acp"]);
+}

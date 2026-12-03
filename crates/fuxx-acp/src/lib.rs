@@ -8,7 +8,7 @@
 mod error;
 mod event;
 mod ids;
-mod profiles;
+pub mod profiles;
 mod session;
 mod wire;
 
@@ -20,4 +20,4 @@ pub use event::{
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
 pub use profiles::AcpProfile;
-pub use session::{AcpClient, OpenOptions};
+pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};

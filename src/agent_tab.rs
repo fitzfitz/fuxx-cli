@@ -358,6 +358,13 @@ fn edit_events(
             texts,
             parent,
             ..
+        }
+        | Event::ToolChanged {
+            id,
+            writes,
+            texts,
+            parent,
+            ..
         } => {
             let paths: Vec<PathBuf> = writes
                 .iter()
@@ -2079,7 +2086,7 @@ impl AgentTab {
         let name = provider.info().name.to_string();
         let mut this = Self::base(Some(provider), name, start, window, cx);
         this.no_process = true;
-        this.translator = Some(provider.translator());
+        this.translator = Some(provider.translator_for(&this.start));
         this
     }
 
@@ -2942,7 +2949,7 @@ impl AgentTab {
         }
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
-        let mut translator = provider.translator();
+        let mut translator = provider.translator_for(&start);
         for line in translator.hello() {
             process.send(line);
         }
@@ -3132,10 +3139,14 @@ impl AgentTab {
     fn on_process(&mut self, event: ProcessEvent, cx: &mut Context<Self>) {
         match event {
             ProcessEvent::Line(line) => {
-                let events = match self.translator.as_mut() {
-                    Some(t) => t.decode(&line),
-                    None => Vec::new(),
+                let (events, answers) = match self.translator.as_mut() {
+                    Some(t) => (t.decode(&line), t.take_lines()),
+                    None => (Vec::new(), Vec::new()),
                 };
+                // What the translator answers the agent with (M11av: ACP's requests and its open session).
+                if let Some(process) = &self.process {
+                    answers.into_iter().for_each(|answer| process.send(answer));
+                }
                 if !events.is_empty() {
                     self.on_events(events, cx);
                 }
@@ -3179,7 +3190,10 @@ impl AgentTab {
                 self.process = None;
                 self.abandon_edits(cx);
                 let label = self.label().to_string();
-                let why = format!("Couldn't start {label}: {message}");
+                let why = self
+                    .provider
+                    .and_then(|p| p.spawn_failure(&message))
+                    .unwrap_or_else(|| format!("Couldn't start {label}: {message}"));
                 self.conversation.failed_to_start(&why);
                 cx.emit(AgentTabEvent::Failed(why));
                 self.after_change(true, cx);

@@ -393,6 +393,13 @@ impl Conversation {
                 })
             }
             Event::Activity { id, activity } => self.set_activity(&id, activity),
+            Event::History(past) => self.past(past),
+            Event::ToolChanged {
+                id,
+                summary,
+                detail,
+                ..
+            } => self.change_tool(&id, summary, detail),
             Event::ToolFinished {
                 id,
                 ok,
@@ -812,6 +819,24 @@ impl Conversation {
             && let Item::You { taken, .. } = &mut *self.items.get_mut(ix)
         {
             *taken = true;
+        }
+    }
+
+    /// Tool call `id`'s row as it now stands (M11av: ACP fills a call in over updates).
+    fn change_tool(&mut self, id: &str, summary: Option<String>, detail: Option<ToolDetail>) {
+        if let Some(ix) = self.items.tool_index(id)
+            && let Item::Tool {
+                summary: s,
+                detail: d,
+                ..
+            } = &mut *self.items.get_mut(ix)
+        {
+            if let Some(summary) = summary {
+                *s = summary;
+            }
+            if detail.is_some() {
+                *d = detail;
+            }
         }
     }
 

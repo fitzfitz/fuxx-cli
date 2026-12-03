@@ -4,6 +4,8 @@ version = "0.13.16"
 edition = "2024"
 
 [dependencies]
+# fuxx's ACP client (M11av): a workspace crate, GPUI-free and sans-IO.
+fuxx-acp = { path = "crates/fuxx-acp" }
 # Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
 similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned

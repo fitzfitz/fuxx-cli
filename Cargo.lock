@@ -1989,6 +1989,7 @@ dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
  "futures",
+ "fuxx-acp",
  "gpui",
  "gpui_platform",
  "memchr",

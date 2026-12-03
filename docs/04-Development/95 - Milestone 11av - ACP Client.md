@@ -122,7 +122,7 @@ still shows in the rows.
 - [x] Task 0 — real runs, fixtures, checklists (2026-12-03)
 - [x] Task 1 — the crate: workspace, JSON-RPC, lifecycle, turns (2026-12-03; 21 crate tests)
 - [x] Task 2 — the crate: updates and permissions (2026-12-03; 39 crate tests)
-- [ ] Task 3 — the app adapter and wiring
+- [x] Task 3 — the app adapter and wiring (2026-12-03): Settings → General → "Claude over ACP" / "Antigravity over ACP"; a tab's provider id carries its protocol (`claude+acp`); real turns of both agents through the adapter pass (`real_turn_over_acp`, ignored test, ~9 s). Your on-screen check: below
 - [ ] Task 4 — the standard drafts: questions, subagents, plan updates *(the old Task 4, files and terminals, is
   deferred — "go with A", 2026-12-03)*
 - [ ] Task 5 — Claude's extras

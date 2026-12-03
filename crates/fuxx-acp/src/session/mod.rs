@@ -9,3 +9,4 @@ mod turn;
 mod updates;
 
 pub use client::{AcpClient, OpenOptions};
+pub use lifecycle::RESUME_NOTICE;

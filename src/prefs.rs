@@ -136,6 +136,11 @@ pub fn agent_suggestions_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }
 }
 
+/// `agent-protocol.<agent>` values to write (M11av): `acp`, or nothing (stream is the default, so no line).
+pub fn agent_protocol_values(acp: bool) -> Vec<String> {
+    if acp { vec!["acp".to_string()] } else { vec![] }
+}
+
 /// `browser-keep-data` values to write: `on`, or nothing (off is the default, so no line).
 pub fn browser_keep_data_values(on: bool) -> Vec<String> {
     if on { vec!["on".to_string()] } else { vec![] }

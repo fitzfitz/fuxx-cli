@@ -1,0 +1,470 @@
+//! The app side of ACP (M11av Task 3): picking the protocol, the `+acp` provider ids, and the adapter that turns
+//! `fuxx_acp`'s events into fuxx's `Event`s and fuxx's `Action`s into ACP actions.
+
+use crate::agent_conversation::{Conversation, Item};
+use crate::providers::protocol::{self, Protocol};
+use crate::providers::{Action, Event, Past, Start, Translator, by_name};
+use crate::settings::Entry;
+use serde_json::{Value, json};
+use std::path::PathBuf;
+
+fn start(resume: Option<&str>) -> Start {
+    Start {
+        cwd: PathBuf::from("/tmp/fx"),
+        resume: resume.map(String::from),
+        new_id: None,
+        mode: None,
+        model: None,
+        effort: None,
+        extra_args: Vec::new(),
+        branch: None,
+    }
+}
+
+fn translator(id: &str, start: &Start) -> Box<dyn Translator> {
+    let mut t = by_name(id).expect("an ACP provider").translator_for(start);
+    t.hello();
+    t
+}
+
+/// Decodes every line; the events, and the lines the translator wants written meanwhile.
+fn decode(t: &mut Box<dyn Translator>, lines: &str) -> (Vec<Event>, Vec<String>) {
+    let (mut events, mut out) = (Vec::new(), Vec::new());
+    for line in lines.lines().filter(|l| !l.trim().is_empty()) {
+        events.extend(t.decode(line));
+        out.extend(t.take_lines());
+    }
+    (events, out)
+}
+
+fn method(line: &str) -> String {
+    let v: Value = serde_json::from_str(line).unwrap();
+    v["method"].as_str().unwrap_or("").to_string()
+}
+
+fn update(u: Value) -> String {
+    json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "s-new", "update": u}}).to_string()
+}
+
+const INIT_NEW: &str = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{\"loadSession\":true}}}\n\
+                        {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"s-new\"}}";
+
+fn entry(key: &str, value: &str) -> Entry {
+    Entry {
+        key: key.into(),
+        value: value.into(),
+    }
+}
+
+#[test]
+fn protocol_parses_stream_acp_any_case() {
+    assert_eq!(Protocol::parse(" ACP "), Some(Protocol::Acp));
+    assert_eq!(Protocol::parse("stream"), Some(Protocol::Stream));
+    assert_eq!(Protocol::parse("json"), None);
+}
+
+#[test]
+fn a_tab_provider_id_carries_the_protocol() {
+    assert_eq!(
+        protocol::tab_provider("claude", Protocol::Acp),
+        "claude+acp"
+    );
+    assert_eq!(protocol::tab_provider("claude", Protocol::Stream), "claude");
+    assert_eq!(protocol::split("agy+acp"), ("agy", Protocol::Acp));
+    assert_eq!(protocol::split("agy"), ("agy", Protocol::Stream));
+}
+
+#[test]
+fn acp_agents_come_from_settings_and_bad_values_warn() {
+    let entries = [
+        entry("agent-protocol.claude", "acp"),
+        entry("agent-protocol.agy", "stream"),
+        entry("agent-protocol.agy", "json"),
+    ];
+    let (acp, warnings) = protocol::acp_agents(&entries);
+    assert_eq!(acp, ["claude"]);
+    assert_eq!(
+        warnings,
+        ["agent-protocol.agy \"json\": expected stream or acp"]
+    );
+    assert_eq!(protocol::acp_agents(&[]).0, Vec::<String>::new());
+}
+
+#[test]
+fn protocol_values_write_nothing_for_stream() {
+    assert!(crate::prefs::agent_protocol_values(false).is_empty());
+    assert_eq!(crate::prefs::agent_protocol_values(true), ["acp"]);
+}
+
+#[test]
+fn by_name_routes_acp_ids_to_the_acp_twin() {
+    let acp = by_name("claude+acp").unwrap();
+    assert_eq!(acp.argv(&start(None)), ["claude-agent-acp"]);
+    assert_eq!((acp.info().name, acp.info().label), ("claude", "Claude"));
+    assert_ne!(
+        by_name("claude").unwrap().argv(&start(None))[0],
+        "claude-agent-acp"
+    );
+    assert_eq!(
+        by_name("agy+acp").unwrap().argv(&start(None)),
+        ["agy", "acp"]
+    );
+    assert!(by_name("codex+acp").is_none());
+}
+
+#[test]
+fn the_adapter_plays_a_plain_turn() {
+    let mut t = translator("agy+acp", &start(None));
+    assert!(
+        t.encode(&Action::Send {
+            text: "Reply with exactly: hello from fuxx".into(),
+            images: Vec::new(),
+            id: None
+        })
+        .is_empty()
+    );
+    let (events, out) = decode(
+        &mut t,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
+    );
+    assert!(
+        out.iter().any(|l| method(l) == "session/prompt"),
+        "the held message goes once the session opens"
+    );
+    assert!(events.contains(&Event::Started {
+        conversation: "3ec2e06d-d633-4db5-b673-36c7c4baa6f5".into(),
+        model: Some("gemini-4-neon".into())
+    }));
+    assert!(events.iter().any(
+        |e| matches!(e, Event::MessageDone { text, parent: None, .. } if text == "hello from fuxx")
+    ));
+    assert!(matches!(
+        events.last(),
+        Some(Event::TurnDone {
+            ok: true,
+            message: None
+        })
+    ));
+}
+
+#[test]
+fn usage_maps_to_percent_and_dollars() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "usage_update", "used": 53000, "size": 200000,
+        "cost": {"amount": 0.045, "currency": "USD"}}),
+        ),
+    );
+    assert_eq!(
+        events,
+        [Event::Usage {
+            context_pct: Some(27),
+            cost_usd: Some(0.045)
+        }]
+    );
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "usage_update", "used": 1, "size": 100,
+        "cost": {"amount": 2.0, "currency": "EUR"}}),
+        ),
+    );
+    assert_eq!(
+        events,
+        [Event::Usage {
+            context_pct: Some(1),
+            cost_usd: None
+        }]
+    );
+}
+
+#[test]
+fn a_permission_is_todays_card_and_allow_answers_it() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let ask = r#"{"jsonrpc":"2.0","id":"p1","method":"session/request_permission","params":{"sessionId":"s-new","toolCall":{"toolCallId":"t1","title":"Write a.txt","kind":"edit"},"options":[{"optionId":"allow-once","name":"Yes","kind":"allow_once"},{"optionId":"allow-with-updates","name":"Yes, always","kind":"allow_always"},{"optionId":"reject","name":"No","kind":"reject_once"}]}}"#;
+    let (events, _) = decode(&mut t, ask);
+    let Some(Event::Permission {
+        id,
+        tool,
+        what,
+        always,
+        ..
+    }) = events.last()
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(
+        (id.as_str(), tool.as_str(), what.as_str()),
+        ("p1", "edit", "Write a.txt")
+    );
+    assert_eq!(always.as_deref(), Some("Yes, always"));
+    let out = t.encode(&Action::Allow { id: "p1".into() });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(v["result"]["outcome"]["optionId"], "allow-once");
+}
+
+#[test]
+fn an_overlong_line_is_the_exact_error_row() {
+    let mut t = translator("agy+acp", &start(None));
+    assert_eq!(
+        t.decode(r#"{"type":"fuxx_overlong"}"#),
+        [Event::Error(
+            "The agent sent a message over 8 MB; fuxx dropped it".into()
+        )]
+    );
+}
+
+#[test]
+fn a_resume_replay_arrives_as_one_history() {
+    let id = "3ec2e06d-d633-4db5-b673-36c7c4baa6f5";
+    let mut t = translator("agy+acp", &start(Some(id)));
+    let (events, _) = decode(
+        &mut t,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-load.jsonl"),
+    );
+    let Some(Event::History(past)) = events.first() else {
+        panic!("{events:?}")
+    };
+    assert!(
+        matches!(&past[0], Past::You { text, .. } if text == "Reply with exactly: hello from fuxx")
+    );
+    assert!(past.iter().any(
+        |p| matches!(p, Past::Event(Event::MessageDone { text, .. }) if text == "hello from fuxx")
+    ));
+    assert!(matches!(&events[1], Event::Started { conversation, .. } if conversation == id));
+}
+
+#[test]
+fn a_tool_update_changes_its_row_and_names_its_file_once() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let (events, _) = decode(
+        &mut t,
+        &update(json!({"sessionUpdate": "tool_call", "toolCallId": "t1",
+        "title": "Preparing file…", "kind": "edit"})),
+    );
+    assert!(
+        matches!(&events[0], Event::ToolStarted { id, writes, .. } if id == "t1" && writes.is_empty())
+    );
+    let diff = json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "title": "Write /tmp/fx/a.txt",
+        "content": [{"type": "diff", "path": "/tmp/fx/a.txt", "oldText": null, "newText": "hi\n"}]});
+    let (events, _) = decode(&mut t, &update(diff.clone()));
+    let Some(Event::ToolChanged {
+        summary,
+        writes,
+        detail,
+        ..
+    }) = events.first()
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(summary.as_deref(), Some("Write /tmp/fx/a.txt"));
+    assert_eq!(writes, &["/tmp/fx/a.txt".to_string()]);
+    assert!(
+        matches!(detail, Some(crate::providers::ToolDetail::Diff { unified, .. }) if unified.contains("+hi"))
+    );
+    let (events, _) = decode(&mut t, &update(diff));
+    assert!(
+        matches!(&events[0], Event::ToolChanged { writes, .. } if writes.is_empty()),
+        "named once"
+    );
+}
+
+#[test]
+fn the_catalog_maps_models_efforts_and_mode() {
+    let mut t = translator("claude+acp", &start(None));
+    let (events, _) = decode(
+        &mut t,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+    );
+    // The last catalog: the session's menus, then its `/` commands as the agent lists them.
+    let Some(Event::Catalog(c)) = events.iter().rev().find(|e| matches!(e, Event::Catalog(_)))
+    else {
+        panic!()
+    };
+    assert_eq!(c.mode.as_deref(), Some("auto"));
+    let opus = c
+        .models
+        .iter()
+        .find(|m| m.id == "opus")
+        .expect("opus offered");
+    assert_eq!(opus.label, "Opus 5.5");
+    assert!(!opus.efforts.is_empty(), "the effort option's levels");
+    assert!(c.commands.iter().any(|cmd| cmd.name == "compact"));
+}
+
+#[test]
+fn model_and_effort_use_the_agents_own_option_ids() {
+    let mut claude = translator("claude+acp", &start(None));
+    decode(
+        &mut claude,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+    );
+    let out = claude.encode(&Action::SetEffort {
+        effort: "high".into(),
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(
+        (
+            v["params"]["configId"].as_str(),
+            v["params"]["value"].as_str()
+        ),
+        (Some("effort"), Some("high"))
+    );
+    let mut agy = translator("agy+acp", &start(None));
+    decode(
+        &mut agy,
+        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
+    );
+    let out = agy.encode(&Action::SetEffort {
+        effort: "low".into(),
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(v["params"]["configId"], "thought_level");
+}
+
+#[test]
+fn a_start_mode_is_set_once_the_session_opens() {
+    let mut s = start(None);
+    s.mode = Some("plan".into());
+    let mut t = translator("claude+acp", &s);
+    let (_, out) = decode(&mut t, INIT_NEW);
+    assert!(
+        out.iter().any(|l| method(l) == "session/set_mode"),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn a_missing_program_says_how_to_install_it() {
+    let claude = by_name("claude+acp").unwrap();
+    assert_eq!(
+        claude
+            .spawn_failure("No such file or directory (os error 2)")
+            .as_deref(),
+        Some(
+            "`claude-agent-acp` isn't installed. Install it with: `npm install -g @agentclientprotocol/claude-agent-acp`"
+        )
+    );
+    assert_eq!(
+        claude.spawn_failure("Permission denied (os error 13)"),
+        None
+    );
+    assert!(
+        by_name("agy+acp")
+            .unwrap()
+            .spawn_failure("No such file or directory (os error 2)")
+            .is_some()
+    );
+}
+
+#[test]
+fn history_and_tool_changes_reach_the_conversation() {
+    let mut c = Conversation::new();
+    c.apply(Event::History(vec![Past::You {
+        text: "earlier".into(),
+        id: None,
+    }]));
+    assert!(matches!(&c.items()[0], Item::You { text, .. } if text == "earlier"));
+    c.apply(Event::ToolStarted {
+        id: "t1".into(),
+        name: "edit".into(),
+        summary: "Preparing file…".into(),
+        parent: None,
+        detail: None,
+        writes: Vec::new(),
+        texts: Vec::new(),
+    });
+    c.apply(Event::ToolChanged {
+        id: "t1".into(),
+        summary: Some("Write a.txt".into()),
+        detail: None,
+        writes: Vec::new(),
+        texts: Vec::new(),
+        parent: None,
+    });
+    assert!(
+        matches!(c.items().last(), Some(Item::Tool { summary, .. }) if summary == "Write a.txt")
+    );
+}
+
+/// A real turn with the real agent, through this adapter (by hand: `cargo test --bin fuxx real_turn -- --ignored`;
+/// needs the agent installed and logged in, and spends a little of its quota).
+fn real_turn(id: &str) -> Vec<Event> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::sync::mpsc;
+    use std::time::{Duration, Instant};
+    let provider = by_name(id).unwrap();
+    let dir = crate::test_temp::dir(&format!("acp-real-{}", id.replace('+', "-")));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = start(None);
+    s.cwd = dir.clone();
+    let argv = provider.argv(&s);
+    let mut child = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .current_dir(&dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("the agent starts");
+    let mut stdin = child.stdin.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    let stdout = child.stdout.take().unwrap();
+    std::thread::spawn(move || {
+        BufReader::new(stdout)
+            .lines()
+            .map_while(Result::ok)
+            .for_each(|l| drop(tx.send(l)))
+    });
+    let mut t = provider.translator_for(&s);
+    let send = Action::Send {
+        text: "Reply with exactly: hello from fuxx".into(),
+        images: Vec::new(),
+        id: None,
+    };
+    for line in t.hello().into_iter().chain(t.encode(&send)) {
+        writeln!(stdin, "{line}").unwrap();
+    }
+    let (mut events, deadline) = (Vec::new(), Instant::now() + Duration::from_secs(120));
+    while Instant::now() < deadline && !events.iter().any(|e| matches!(e, Event::TurnDone { .. })) {
+        let Ok(line) = rx.recv_timeout(Duration::from_millis(500)) else {
+            continue;
+        };
+        events.extend(t.decode(&line));
+        for answer in t.take_lines() {
+            writeln!(stdin, "{answer}").unwrap();
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    events
+}
+
+#[test]
+#[ignore = "runs the real agents"]
+fn real_turn_over_acp() {
+    for id in ["agy+acp", "claude+acp"] {
+        let events = real_turn(id);
+        assert!(
+            events.iter().any(|e| matches!(e, Event::Started { .. })),
+            "{id}: {events:?}"
+        );
+        assert!(
+            events.iter().any(
+                |e| matches!(e, Event::MessageDone { text, .. } if text.contains("hello from fuxx"))
+            ),
+            "{id}: {events:?}"
+        );
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::TurnDone { ok: true, .. })),
+            "{id}: {events:?}"
+        );
+    }
+}

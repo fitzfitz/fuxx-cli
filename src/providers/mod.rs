@@ -5,8 +5,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub mod acp;
 pub mod agy;
 pub mod claude;
+pub mod protocol;
+
+pub use protocol::Protocol;
 
 /// What fuxx shows and decides about a provider without starting it.
 pub struct ProviderInfo {
@@ -274,6 +278,16 @@ pub trait Provider: Sync {
         Vec::new()
     }
     fn translator(&self) -> Box<dyn Translator>;
+    /// The translator for a run that starts as `start` says (M11av: an ACP translator opens or resumes its session
+    /// itself). Default: `translator`.
+    fn translator_for(&self, _start: &Start) -> Box<dyn Translator> {
+        self.translator()
+    }
+    /// The line to show when its process couldn't start (`message`: the OS's words), when the provider can say it
+    /// better (M11av: an ACP adapter that isn't installed). Default: none.
+    fn spawn_failure(&self, _message: &str) -> Option<String> {
+        None
+    }
     /// Whether the agent takes an image in the message itself (`Action::Send`'s `images`); if
     /// not, an image goes as its path in the text.
     fn sends_images(&self) -> bool {
@@ -442,6 +456,10 @@ pub trait Translator: Send {
     /// One stderr line of the agent's process, to events (agy says there that it refused a
     /// mode: `Event::ModeRefused`). None by default.
     fn decode_stderr(&mut self, _line: &str) -> Vec<Event> {
+        Vec::new()
+    }
+    /// Lines to write that `decode` produced (M11av: ACP answers the agent from what it reads). None by default.
+    fn take_lines(&mut self) -> Vec<String> {
         Vec::new()
     }
 }
@@ -699,6 +717,19 @@ pub enum Event {
     },
     Notice(String),
     Error(String),
+    /// A resumed conversation's history, sent by the agent itself (M11av: ACP's `session/load` replays it), shown
+    /// as `Provider::history`'s is.
+    History(Vec<Past>),
+    /// Tool call `id` changed as it ran (M11av: ACP fills a call in over updates): its new `summary` and `detail`
+    /// (None: as they were), and files it now writes that it hadn't named (named once).
+    ToolChanged {
+        id: String,
+        summary: Option<String>,
+        detail: Option<ToolDetail>,
+        writes: Vec<String>,
+        texts: Vec<EditText>,
+        parent: Option<String>,
+    },
     /// The provider's own start answered the catalog.
     Catalog(Catalog),
     /// The agent's guess at your next message, after a turn of the main conversation (Claude's
@@ -1063,8 +1094,12 @@ pub fn all() -> &'static [&'static dyn Provider] {
     &ALL
 }
 
+/// The provider of a tab's provider id: `claude` is today's, `claude+acp` its ACP twin (M11av, `protocol`).
 pub fn by_name(name: &str) -> Option<&'static dyn Provider> {
-    all().iter().copied().find(|p| p.info().name == name)
+    match protocol::split(name) {
+        (agent, Protocol::Acp) => acp::by_name(agent),
+        (agent, Protocol::Stream) => all().iter().copied().find(|p| p.info().name == agent),
+    }
 }
 
 /// The prompt for a commit message from the staged `diff` (M11aq's ✦): one imperative summary

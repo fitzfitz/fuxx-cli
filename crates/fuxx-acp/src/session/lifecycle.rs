@@ -10,7 +10,7 @@ use crate::wire::types::{self, InitializeResult, OpenResult};
 use serde_json::Value;
 
 /// The notice when a resume can't happen.
-pub(super) const RESUME_NOTICE: &str = "Couldn't resume — started a new conversation";
+pub const RESUME_NOTICE: &str = "Couldn't resume — started a new conversation";
 
 /// Where the session is.
 #[derive(Debug)]

@@ -53,6 +53,8 @@ pub struct Appearance {
     /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
+    /// The agents whose new tabs speak ACP (`agent-protocol.<agent> = acp`, M11av); none by default.
+    pub agent_acp: Vec<String>,
     /// `browser-keep-data = on|off`: browser windows opened from now on keep cookies, logins and
     /// site data on disk between runs (default off: each run starts from nothing).
     pub browser_keep_data: bool,
@@ -519,6 +521,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
+    let (agent_acp, acp_warnings) = crate::providers::protocol::acp_agents(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);
@@ -542,6 +545,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&status_bar_warnings)
         .chain(&agent_sweep_warnings)
         .chain(&suggestions_warnings)
+        .chain(&acp_warnings)
         .chain(&keep_data_warnings)
         .chain(&check_updates_warnings)
         .chain(&cursor_style_warnings)
@@ -579,6 +583,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         status_bar,
         agent_sweep,
         agent_suggestions,
+        agent_acp,
         browser_keep_data,
         check_updates,
         cursor_style,
