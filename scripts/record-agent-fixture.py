@@ -60,6 +60,11 @@ def scrub_event(e, scrub):
             if isinstance(o.get("account"), dict):
                 o["account"] = {k: "user@example.com" if k == "email" else "example"
                                 for k in o["account"]}
+            # M11av: ACP's auth/status_update names the account anywhere, not only under `account`.
+            if isinstance(o.get("email"), str):
+                o["email"] = "user@example.com"
+            if isinstance(o.get("organization"), str):
+                o["organization"] = "Example Org"
             for k, v in o.items():
                 o[k] = walk(v)
             return o
@@ -637,6 +642,17 @@ def trim_plain_output(doc):
     return doc
 
 
+def neutral_acp_commands(e):
+    """M11av: an ACP `available_commands_update` lists the user's own skills; keep the built-ins
+    and one made-up entry, in ACP's shape."""
+    update = (e.get("params") or {}).get("update") if isinstance(e.get("params"), dict) else None
+    if isinstance(update, dict) and isinstance(update.get("availableCommands"), list):
+        keep = [c for c in update["availableCommands"] if c.get("name") in BUILTIN_COMMANDS]
+        update["availableCommands"] = keep + [{"name": "example-skill", "description": "An example skill.",
+                                               "input": None}]
+    return e
+
+
 def scrub_jsonl(text, workdirs):
     """`--scrub-file` on a recorded .jsonl (e.g. a fixture recorded before a scrub existed): each
     JSON line through the string scrub, scrub_event and the trim (with its neutral lists); a line
@@ -651,7 +667,7 @@ def scrub_jsonl(text, workdirs):
         if not isinstance(e, dict):
             out.append(line)
             continue
-        e = neutral_init(scrub_event(e, lambda x: scrub_text(x, workdirs)))
+        e = neutral_acp_commands(neutral_init(scrub_event(e, lambda x: scrub_text(x, workdirs))))
         if TRIM:
             e = trim_lists(e)
         new = json.dumps(e, ensure_ascii=False)

@@ -1,0 +1,46 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "fs": {
+     "readTextFile": true,
+     "writeTextFile": true
+    },
+    "terminal": true,
+    "plan": {},
+    "subagents": {},
+    "session": {
+     "promptSuggestions": {},
+     "notices": {},
+     "compaction": {}
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.13.16"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Write the numbers from 1 to 3000, one per line, with no other text."
+    }
+   ]
+  },
+  "cancel_after": 4
+ }
+]

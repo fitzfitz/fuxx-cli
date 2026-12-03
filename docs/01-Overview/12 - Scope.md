@@ -208,6 +208,14 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   and "Orchestrating…"; and the agent activity view (file tracks per busy step, honest check outcomes, the turn
   ledger). Each is written up, with what it leaves out, in [[93 - Milestone 11ar - Subagents]] ("Chores after M11ar").
 
+- **ACP client** (M11av, brought forward 2026-12-02 by you: "Let's do ACP integration … without touch the current
+  claude/antigravity", "our current claude and agy will use ACP", "go with A", "full client", "ACP plus extras"): one
+  generic ACP client (`crates/fuxx-acp`) so Claude (through `claude-agent-acp`) and agy (`agy acp`) can run over ACP
+  **side by side** with today's stream-json paths, chosen per agent (`agent-protocol.<agent>`, default `stream`); a
+  parity checklist per agent, and ACP becomes an agent's default only on your approval. Not in it: removing the
+  stream-json paths, Codex / Gemini / opencode (next round), ACP agents in the background service or on remote hosts,
+  fuxx serving as an ACP agent. See [[95 - Milestone 11av - ACP Client]].
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope
@@ -222,8 +230,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   embedded browser, SSH workspaces, remote/tmux daemon — all deferred". Split panes left it on 2026-10-27 (M8), and
   the browser, SSH workspaces and the local background daemon on 2026-10-27 too, built as M10a–M10c, see "In scope"
   above.)*
-- Agent tabs on remote hosts, and agent providers beyond Claude Code and Antigravity until the planned **ACP
-  client** ([[40 - Roadmap]]; Codex and opencode presets run as terminal tabs today).
+- Agent tabs on remote hosts, and agent providers beyond Claude Code and Antigravity: Codex, Gemini and opencode come
+  in the round after the **ACP client** (M11av, above); their presets run as terminal tabs today.
 
 ## The rule
 

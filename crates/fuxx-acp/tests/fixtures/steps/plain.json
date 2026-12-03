@@ -1,0 +1,5 @@
+[
+  {"method": "initialize", "params": {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": true, "writeTextFile": true}, "terminal": true}, "clientInfo": {"name": "fuxx", "version": "0.13.16"}}},
+  {"method": "session/new", "params": {"cwd": "$CWD", "mcpServers": []}},
+  {"method": "session/prompt", "params": {"sessionId": "$SESSION", "prompt": [{"type": "text", "text": "Reply with exactly: hello from fuxx"}]}}
+]

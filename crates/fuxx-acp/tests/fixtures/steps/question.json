@@ -1,0 +1,48 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "fs": {
+     "readTextFile": true,
+     "writeTextFile": true
+    },
+    "terminal": true,
+    "plan": {},
+    "subagents": {},
+    "session": {
+     "promptSuggestions": {},
+     "notices": {},
+     "compaction": {}
+    },
+    "elicitation": {
+     "form": {}
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.13.16"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Ask me one multiple-choice question about which greeting main.rs should print, using your ask-question tool, and wait for my answer."
+    }
+   ]
+  }
+ }
+]

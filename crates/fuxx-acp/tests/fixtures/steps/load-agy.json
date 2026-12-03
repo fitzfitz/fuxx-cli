@@ -1,0 +1,46 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "fs": {
+     "readTextFile": true,
+     "writeTextFile": true
+    },
+    "terminal": true,
+    "plan": {},
+    "subagents": {},
+    "session": {
+     "promptSuggestions": {},
+     "notices": {},
+     "compaction": {}
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.13.16"
+   }
+  }
+ },
+ {
+  "method": "session/load",
+  "params": {
+   "sessionId": "3ec2e06d-d633-4db5-b673-36c7c4baa6f5",
+   "cwd": "/tmp/fuxx-acp-demo",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "In one short sentence: what did I ask you earlier in this conversation?"
+    }
+   ]
+  }
+ }
+]
