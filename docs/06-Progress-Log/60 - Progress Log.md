@@ -44,6 +44,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-03 — Chore 57 built (a folder's header shows once)
+
+- **What:** your report: two folder groups each showed twice in the sidebar. An agent-only workspace was regrouped as
+  ungrouped (it has no terminal) but drawn under its remembered folder. The regroup and the sidebar now share one
+  rule (`Model::shown_group_of`). Tests 3082 green; clippy unchanged; `sidebar` scenes 13 passed. Note 93 has the details.
+- **Next task:** your on-screen check, then your word on push / release; then back to the M11av plan.
+
 ### 2026-12-01 — Landing site: a FAQ and /llms.txt, for AI chats and search
 
 - **What:** your words: "how can I make fuxx … be suggested within claude chat, gemini chat or any other AI chats",

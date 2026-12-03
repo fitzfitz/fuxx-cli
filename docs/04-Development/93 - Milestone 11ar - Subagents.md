@@ -2121,3 +2121,12 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
   clippy unchanged (31 / 35); fmt clean; scenes since HEAD 405 passed, 1 failed (`agent-tab-wide`, as on master).
   - **Released in v0.13.16** (2026-12-01, `6316411`, run 46627256371).
   - [ ] Your check (56): the folded line plain; opened, the rail with small rows and dim notes.
+- **Chore 57: a folder's header shows once (2026-12-03, your report).** Your words, on a sidebar with two folder groups
+  each shown twice: "can you fix this first". The cause: `sync` regrouped each workspace by its first terminal's
+  folder only, but the sidebar draws a workspace with no terminal (an agent tab alone) under the folder it remembers
+  (`home`, since the 2026-11-24 chores). So the regroup put such a workspace in the ungrouped run at the top while
+  the sidebar drew a header for it there, and again for its folder's other workspaces lower down. Now both ask one
+  rule, `Model::shown_group_of` (where a drag put it, else its first terminal's group, else its home), and `sync`
+  calls `Model::regroup`. Test `an_agent_only_workspace_is_regrouped_with_its_home_folder`. Checks: tests 3082
+  green; clippy unchanged (31 / 35); fmt clean; `sidebar` scenes 13 passed.
+  - [ ] Your check (57): each folder's header once, its agent-only workspaces under it.
