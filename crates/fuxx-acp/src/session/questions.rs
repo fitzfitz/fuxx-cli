@@ -5,17 +5,16 @@
 use super::client::AcpClient;
 use crate::event::{AcpEvent, FormAnswer, Output, QuestionAsk};
 use crate::ids::RpcId;
+use crate::wire::Payload;
 use crate::wire::drafts::{self, ElicitationCreate};
 use crate::wire::rpc::Outgoing;
-use crate::wire::types;
-use serde_json::Value;
 
 /// The notice when a question can't be shown.
 const CANT_SHOW: &str = "The agent asked something fuxx can't show";
 
 impl AcpClient {
-    pub(super) fn on_elicitation(&mut self, id: RpcId, params: Value, o: &mut Output) {
-        let form = types::read::<ElicitationCreate>(params).ok();
+    pub(super) fn on_elicitation(&mut self, id: RpcId, params: Payload, o: &mut Output) {
+        let form = params.read::<ElicitationCreate>().ok();
         let Some((form, questions)) = form.and_then(|f| f.questions().map(|q| (f, q))) else {
             o.lines.push(Outgoing::respond(&id, drafts::decline()));
             return o.events.push(AcpEvent::Notice(CANT_SHOW.into()));

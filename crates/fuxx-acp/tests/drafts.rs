@@ -147,7 +147,7 @@ fn a_multiple_choice_answers_a_list() {
     }];
     let out = c
         .act(AcpAction::Answer {
-            ask: RpcId::Num(9),
+            ask: RpcId::Num(9.into()),
             answers,
         })
         .lines;

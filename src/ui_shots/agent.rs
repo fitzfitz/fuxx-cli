@@ -635,6 +635,17 @@ pub(super) fn scene_sized(
     dims: (f32, f32),
     act: impl Fn(&str, &mut VisualTestAppContext, AnyWindowHandle, &Entity<AgentTab>) + Clone,
 ) {
+    scene_with(&CLAUDE, start(), name, dims, act)
+}
+
+/// `scene_sized`, a tab of `provider` starting as `start` says (M11av: ACP tabs).
+pub(super) fn scene_with(
+    provider: &'static dyn Provider,
+    start: Start,
+    name: &str,
+    dims: (f32, f32),
+    act: impl Fn(&str, &mut VisualTestAppContext, AnyWindowHandle, &Entity<AgentTab>) + Clone,
+) {
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let slot: Slot = Rc::default();
@@ -646,7 +657,7 @@ pub(super) fn scene_sized(
             slug,
             &theme,
             size(px(dims.0), px(dims.1)),
-            build(theme, slot),
+            build_with(provider, theme, slot, start.clone()),
             move |cx, window| {
                 let tab = tab_of(&keep);
                 act(&n, cx, window, &tab);

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 /// The longest stdout line kept; a longer one is dropped and replaced by `OVERLONG_MARKER`.
 pub const MAX_LINE: usize = 8 * 1024 * 1024;
 /// Sent in place of a line over `MAX_LINE`; every translator ignores this type.
-const OVERLONG_MARKER: &str = r#"{"type":"fuxx_overlong"}"#;
+pub(crate) const OVERLONG_MARKER: &str = r#"{"type":"fuxx_overlong"}"#;
 /// How much of the end of stderr is kept for `Exited`.
 const STDERR_TAIL: usize = 4 * 1024;
 /// How many stderr lines are sent one by one (`ErrLine`); a chatty agent's later ones only

@@ -987,7 +987,9 @@ fn agent_list_entry(e: &AgentListEntry) -> Value {
     json!({
         "id": format!("a{}", e.id),
         "kind": "agent",
-        "provider": e.provider,
+        // The agent, and how fuxx talks to it (M11av: a tab's provider id is `claude` or `claude+acp`).
+        "provider": crate::providers::protocol::split(e.provider).0,
+        "protocol": crate::providers::protocol::split(e.provider).1.as_str(),
         "name": e.name,
         "status": e.status.as_str(),
         "workspace": e.workspace,
@@ -1502,9 +1504,22 @@ mod tests {
         assert_eq!(
             v,
             json!({
-                "id": "a3", "kind": "agent", "provider": "claude", "name": "Fix the build",
-                "status": "waiting", "workspace": 2, "pane": 1,
+                "id": "a3", "kind": "agent", "provider": "claude", "protocol": "stream",
+                "name": "Fix the build", "status": "waiting", "workspace": 2, "pane": 1,
             })
+        );
+        // An ACP tab (M11av): the agent's name, and its protocol beside it.
+        let acp = agent_list_entry(&AgentListEntry {
+            id: 4,
+            provider: "claude+acp",
+            name: "Fix the build",
+            status: Status::Waiting,
+            workspace: 2,
+            pane: 1,
+        });
+        assert_eq!(
+            (acp["provider"].as_str(), acp["protocol"].as_str()),
+            (Some("claude"), Some("acp"))
         );
         assert_eq!(
             cli::render("ls", &json!([v]), false),

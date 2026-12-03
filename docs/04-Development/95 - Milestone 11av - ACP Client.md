@@ -176,12 +176,35 @@ still shows in the rows.
    with: …".
 10. Turn a switch off again: new tabs of that agent are stream-json; its menus aren't mixed with the ACP tab's.
 
-### Deferred (the review's minors and what wasn't built)
+### Chores after M11av: the review's minors, all fixed (2026-12-03)
 
-Three planned scenes (`prefs-agent-protocol`, `acp-resume-notice`, `acp-install-missing`); the review's 16 minors are
-listed in the ledger and the final report (among them: "isn't installed" also on a missing folder; the plan's resume
-copy replaced by the tab's existing "Couldn't resume that conversation; this is a new one"; Claude's command output
-keeps its ```` ```console ```` fence; a cut-off reply (`max_tokens`) ends without words; the scripting API lists
-`claude+acp`). `authenticate` (an agent not logged in) shows the agent's error and fails the message — logging in
-from fuxx isn't built.
+Your words: "what is this deffered section?" → "fix them all". Built on master, test-first (crate 69 tests, app 3124;
+the five ACP scenes pass; the changed scenes 410 of 411, the one failure the display-dependent `agent-tab-wide`).
 
+- **"Isn't installed"** only for a missing program: a tab whose folder is gone gets the OS's words (`spawn_failure`
+  checks the folder).
+- **Logging in:** an agent that answers "auth required" (ACP's −32000) says how to log in — agy: "Antigravity isn't
+  logged in: run `agy acp --login` in a terminal"; Claude: "Claude isn't logged in: run `claude` in a terminal and type
+  /login" (each profile's `login_hint`).
+- **A cut-off reply says so:** "The reply was cut off: it reached the agent's length limit" (other stop reasons: "The
+  turn ended: …").
+- **Command output** loses Claude's ```` ```console ```` fence; **a diff** is drawn again only when it changed;
+  **finished calls** are forgotten (no whole files kept for the session); **the overlong marker** is matched by text
+  (one parse per line, as before).
+- **Odd request ids** (null, a decimal, past `i64`) are answered with themselves; **another ACP version** fails to open
+  with "The agent speaks ACP version N; fuxx speaks version 1".
+- **Form order** is the schema's (`serde_json`'s `preserve_order` declared by the crate).
+- **An image for an agent that takes none** goes by its marker (`[Image #1]`), never a blank line.
+- **"Prompt suggestions" off** is honoured: the session isn't asked for them and none are shown.
+- **Settings:** `agent-protocol.<unknown agent>` warns ("fuxx has no ACP agent called …"); a bad value counts as stream.
+- **Scripting API:** `session.list` rows for agent tabs say the agent in `provider` (`"claude"`, as before) and a new
+  `"protocol": "stream" | "acp"`.
+- **agy lanes** only from a conversation-id-shaped prefix (`<uuid>:<call>`), never any id with a colon.
+- **No raw JSON past `wire/`** (rule 7): the session reads an opaque `wire::Payload`; `adapter.rs` split into
+  `actions.rs` and `calls.rs` (382 lines); the app tests into `tests/` (`minors.rs` for these).
+- **No "Conversation restored"** above an ACP tab's replayed history (`Provider::replays_history`); a failed resume still
+  says "Couldn't resume that conversation; this is a new one".
+- **Scenes:** `acp-resume-notice`, `acp-install-missing` (`src/ui_shots/acp_notices.rs`); the Preferences switches are
+  pictured by the existing `preferences` scene (every section).
+- **Your on-screen check, three more items:** (11) with agy logged out, an agy ACP tab says how to log in; (12) a long
+  reply cut off says so; (13) with "Prompt suggestions" off, an ACP tab shows no guess.

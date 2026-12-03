@@ -6,13 +6,13 @@
 use super::asks::{Ask, Lane};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
-use super::tools::{activity, detail, edit_text, kind_name};
+use super::tools::{activity, kind_name, plain_output};
 use crate::providers::{
-    Action, Catalog, EditText, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
+    Action, Catalog, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
 };
 use fuxx_acp::{
-    AcpAction, AcpClient, AcpEvent, AcpProfile, ImageBlock, OpenOptions, PermKind, PlanState,
-    RESUME_NOTICE, SessionId, StopReason, ToolCall, ToolContent,
+    AcpAction, AcpClient, AcpEvent, AcpProfile, OpenOptions, PermKind, PlanState, RESUME_NOTICE,
+    SessionId, StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -21,38 +21,41 @@ static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1)
 
 /// The error row for a line `agent_process` dropped as too long (its id is lost with it).
 const OVERLONG: &str = "The agent sent a message over 8 MB; fuxx dropped it";
+/// The notice when a reply reached the agent's length limit.
+const CUT_OFF: &str = "The reply was cut off: it reached the agent's length limit";
 
 pub(super) struct AcpTranslator {
-    client: AcpClient,
+    pub(super) client: AcpClient,
     /// Lines to write, from what was read.
-    lines: Vec<String>,
+    pub(super) lines: Vec<String>,
     /// Open asks (permissions and questions), by the id fuxx shows.
     pub(super) asks: HashMap<String, Ask>,
     /// Subagents by lane: shown once their task is known (fuxx's lane carries it).
     pub(super) lanes: HashMap<String, Lane>,
     /// The agent's option ids for model and effort, once its menus are known.
-    options: HashMap<&'static str, String>,
+    pub(super) options: HashMap<&'static str, String>,
     /// The start's model and effort, set once the options are known.
     pending: Vec<(&'static str, String)>,
     /// A resume's replay, gathered until the session has started.
     replay: Option<Vec<Past>>,
     /// Each tool call as it stands, and the files it has named.
-    calls: HashMap<String, ToolCall>,
-    named: HashMap<String, HashSet<String>>,
+    pub(super) calls: HashMap<String, ToolCall>,
+    pub(super) named: HashMap<String, HashSet<String>>,
     /// This run's number: the ids fuxx shows are unique across runs of a tab (I6).
-    run: u64,
+    pub(super) run: u64,
     /// The session's mode has been said (I3).
     mode_said: bool,
 }
 
 impl AcpTranslator {
-    pub(super) fn new(profile: &'static dyn AcpProfile, start: &Start) -> Self {
+    pub(super) fn new(profile: &'static dyn AcpProfile, start: &Start, suggestions: bool) -> Self {
         let mut client = AcpClient::new(
             profile,
             OpenOptions {
                 cwd: start.cwd.clone(),
                 resume: start.resume.clone().map(SessionId),
                 client_version: env!("CARGO_PKG_VERSION").to_string(),
+                prompt_suggestions: suggestions,
             },
         );
         if let Some(mode) = &start.mode {
@@ -166,11 +169,19 @@ impl AcpTranslator {
                 .collect()
             }
             AcpEvent::TurnDone { stop } => {
+                // A turn cut short says how; a refusal is a failed turn.
+                let said = match &stop {
+                    StopReason::MaxTokens => Some(CUT_OFF.to_string()),
+                    StopReason::Other(reason) => Some(format!("The turn ended: {reason}")),
+                    _ => None,
+                };
                 let refused = stop == StopReason::Refusal;
-                vec![Event::TurnDone {
+                let mut events: Vec<Event> = said.map(Event::Notice).into_iter().collect();
+                events.push(Event::TurnDone {
                     ok: !refused,
                     message: refused.then(|| "The agent declined".to_string()),
-                }]
+                });
+                events
             }
             AcpEvent::TurnFailed(text) => vec![Event::TurnDone {
                 ok: false,
@@ -179,10 +190,13 @@ impl AcpTranslator {
             AcpEvent::ToolStarted(call) => self.tool_started(call),
             AcpEvent::ToolUpdated(call) => self.tool_changed(call),
             AcpEvent::ToolFinished { id, ok, output } => {
+                let output = output.map(|o| plain_output(&o));
+                // A finished call is forgotten: its content (whole files, for an edit) isn't kept for the session.
+                self.named.remove(&id.0);
                 let activity = self
                     .calls
-                    .get(&id.0)
-                    .map(|call| activity(call, ok, output.as_deref()));
+                    .remove(&id.0)
+                    .map(|call| activity(&call, ok, output.as_deref()));
                 let mut events = vec![Event::ToolFinished {
                     id: id.0.clone(),
                     ok,
@@ -309,65 +323,6 @@ impl AcpTranslator {
         }
     }
 
-    fn tool_started(&mut self, call: ToolCall) -> Vec<Event> {
-        let id = call.id.0.clone();
-        let (writes, texts) = self.new_writes(&call);
-        // A lane no task named yet (agy's) is shown before the first call that runs in it.
-        let lane = call
-            .parent
-            .as_ref()
-            .and_then(|lane| self.show_lane(&lane.0, String::new()));
-        let mut events: Vec<Event> = lane.into_iter().collect();
-        events.extend([
-            Event::ToolStarted {
-                id: id.clone(),
-                name: kind_name(&call.kind),
-                summary: call.title.clone(),
-                parent: call.parent.as_ref().map(|lane| lane.0.clone()),
-                detail: detail(&call),
-                writes,
-                texts,
-            },
-            Event::Activity {
-                id: id.clone(),
-                activity: activity(&call, true, None),
-            },
-        ]);
-        self.calls.insert(id, call);
-        events
-    }
-
-    fn tool_changed(&mut self, call: ToolCall) -> Vec<Event> {
-        let (writes, texts) = self.new_writes(&call);
-        let event = Event::ToolChanged {
-            id: call.id.0.clone(),
-            summary: Some(call.title.clone()),
-            detail: detail(&call),
-            writes,
-            texts,
-            parent: call.parent.as_ref().map(|lane| lane.0.clone()),
-        };
-        self.calls.insert(call.id.0.clone(), call);
-        vec![event]
-    }
-
-    /// The files `call` writes that it hadn't named yet, and what it puts in them.
-    fn new_writes(&mut self, call: &ToolCall) -> (Vec<String>, Vec<EditText>) {
-        let named = self.named.entry(call.id.0.clone()).or_default();
-        let mut writes = Vec::new();
-        let mut texts = Vec::new();
-        for content in &call.content {
-            if let ToolContent::Diff { path, old, new } = content {
-                let path = path.display().to_string();
-                if named.insert(path.clone()) {
-                    writes.push(path);
-                    texts.push(edit_text(old.as_deref(), new));
-                }
-            }
-        }
-        (writes, texts)
-    }
-
     /// fuxx's catalog from the session's menus; the option ids for model and effort are kept, and a start's model
     /// and effort set now that they're known.
     fn catalog(&mut self, c: &fuxx_acp::Catalog) -> Catalog {
@@ -394,74 +349,6 @@ impl AcpTranslator {
         }
         super::catalog::app_catalog(c)
     }
-
-    fn action(&mut self, action: &Action) -> Option<AcpAction> {
-        Some(match action {
-            Action::Send { text, images, .. } => AcpAction::Send {
-                text: text.clone(),
-                images: images
-                    .iter()
-                    .map(|p| ImageBlock {
-                        mime_type: p.media_type.to_string(),
-                        data: p.data.to_string(),
-                        path: String::new(),
-                    })
-                    .collect(),
-            },
-            Action::Allow { id } => AcpAction::Allow {
-                ask: self.permission(id)?,
-            },
-            Action::AlwaysAllow { id } => AcpAction::AlwaysAllow {
-                ask: self.permission(id)?,
-            },
-            Action::Deny { id, .. } => match self.asks.remove(id)? {
-                Ask::Permission(ask) => AcpAction::Deny { ask },
-                Ask::Question(ask, _) => AcpAction::Skip { ask },
-            },
-            Action::Answer { id, answers } => match self.asks.remove(id)? {
-                Ask::Question(ask, questions) => AcpAction::Answer {
-                    ask,
-                    answers: drafts::answers(&questions, answers),
-                },
-                Ask::Permission(_) => return None,
-            },
-            Action::Interrupt => AcpAction::Interrupt,
-            Action::StopSubagent { lane } => AcpAction::StopSubagent {
-                lane: SessionId(lane.clone()),
-            },
-            Action::SetMode { mode } => AcpAction::SetMode(mode.clone()),
-            Action::SetModel { model } => AcpAction::SetConfig {
-                option: self.options.get(MODEL)?.clone(),
-                value: model.clone(),
-            },
-            Action::SetEffort { effort } => AcpAction::SetConfig {
-                option: self.options.get(EFFORT)?.clone(),
-                value: effort.clone(),
-            },
-            // The closing bar's "Ask Main about it" on a lane: a message to the main agent naming the subagent (I5;
-            // the same words as agy's stream translator).
-            Action::About {
-                label, text, live, ..
-            } => {
-                let state = if *live {
-                    "which is still working"
-                } else {
-                    "which has finished"
-                };
-                let label = label.replace('"', "'").replace('\n', " ");
-                AcpAction::Send {
-                    text: format!("About your subagent \"{label}\", {state}:\n\n{text}"),
-                    images: Vec::new(),
-                }
-            }
-            // Not offered over ACP (gaps in note 95): `Provider` says so, so the tab never sends them.
-            Action::StopShell { .. }
-            | Action::Relay { .. }
-            | Action::AllowInto { .. }
-            | Action::RewindFiles { .. }
-            | Action::CancelQueued { .. } => return None,
-        })
-    }
 }
 
 impl Translator for AcpTranslator {
@@ -470,9 +357,7 @@ impl Translator for AcpTranslator {
     }
 
     fn decode(&mut self, line: &str) -> Vec<Event> {
-        let overlong = serde_json::from_str::<serde_json::Value>(line)
-            .is_ok_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("fuxx_overlong"));
-        if overlong {
+        if line.trim() == crate::agent_process::OVERLONG_MARKER {
             return vec![Event::Error(OVERLONG.into())];
         }
         let output = self.client.on_line(line);

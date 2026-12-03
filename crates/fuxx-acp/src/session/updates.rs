@@ -7,13 +7,12 @@ use super::lifecycle::Phase;
 use super::turn::Messages;
 use crate::event::{AcpEvent, Output, ToolCall};
 use crate::ids::{SessionId, ToolCallId};
-use crate::wire::types;
+use crate::wire::Payload;
 use crate::wire::updates::{SessionNotification, SessionUpdate, ToolStatus, WireToolCall};
-use serde_json::Value;
 
 impl AcpClient {
-    pub(super) fn on_update(&mut self, params: Value, o: &mut Output) {
-        let Ok(note) = types::read::<SessionNotification>(params) else {
+    pub(super) fn on_update(&mut self, params: Payload, o: &mut Output) {
+        let Ok(note) = params.read::<SessionNotification>() else {
             return;
         };
         let events = &mut o.events;
@@ -81,7 +80,7 @@ impl AcpClient {
                 events.extend(windows.into_iter().map(AcpEvent::RateLimit));
             }
             SessionUpdate::PromptSuggestionsUpdate { suggestions } => {
-                if let Some(first) = suggestions.first() {
+                if let Some(first) = suggestions.first().filter(|_| self.opts.prompt_suggestions) {
                     events.push(AcpEvent::Suggestion(first.text()));
                 }
             }
@@ -122,6 +121,8 @@ impl AcpClient {
                     events.push(AcpEvent::ToolUpdated(call.clone()));
                 }
                 let output = call.text();
+                // A finished call is forgotten: its content (whole files, for an edit) isn't kept for the session.
+                self.tools.remove(&id);
                 events.push(AcpEvent::ToolFinished {
                     id,
                     ok: status == ToolStatus::Completed,

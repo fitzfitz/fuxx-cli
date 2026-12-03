@@ -2086,7 +2086,7 @@ impl AgentTab {
         let name = provider.info().name.to_string();
         let mut this = Self::base(Some(provider), name, start, window, cx);
         this.no_process = true;
-        this.translator = Some(provider.translator_for(&this.start));
+        this.translator = Some(provider.translator_for(&this.start, true));
         this
     }
 
@@ -2781,7 +2781,8 @@ impl AgentTab {
         self.path = path;
         let none = past.is_empty();
         self.conversation.past(past);
-        if self.start.resume.is_some() && none {
+        let replays = self.provider.is_some_and(|p| p.replays_history());
+        if self.start.resume.is_some() && none && !replays {
             self.conversation
                 .apply(Event::Notice(RESTORED_NOTICE.into()));
         }
@@ -2954,7 +2955,7 @@ impl AgentTab {
         }
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
-        let mut translator = provider.translator_for(&start);
+        let mut translator = provider.translator_for(&start, suggest);
         for line in translator.hello() {
             process.send(line);
         }
@@ -3197,7 +3198,7 @@ impl AgentTab {
                 let label = self.label().to_string();
                 let why = self
                     .provider
-                    .and_then(|p| p.spawn_failure(&message))
+                    .and_then(|p| p.spawn_failure(&message, &self.start))
                     .unwrap_or_else(|| format!("Couldn't start {label}: {message}"));
                 self.conversation.failed_to_start(&why);
                 cx.emit(AgentTabEvent::Failed(why));

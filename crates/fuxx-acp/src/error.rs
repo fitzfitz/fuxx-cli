@@ -10,6 +10,9 @@ pub enum AcpError {
     /// A message's params didn't have the shape the method needs.
     #[error("invalid params: {0}")]
     InvalidParams(String),
+    /// The agent speaks another version of ACP.
+    #[error("The agent speaks ACP version {0}; fuxx speaks version 1")]
+    Version(u64),
     /// The agent answered a request of fuxx's with an error.
     #[error("{message}")]
     Rpc { code: i64, message: String },
@@ -21,6 +24,7 @@ impl AcpError {
         match self {
             AcpError::UnknownMethod(_) => -32601,
             AcpError::InvalidParams(_) => -32602,
+            AcpError::Version(_) => -32600,
             AcpError::Rpc { code, .. } => *code,
         }
     }

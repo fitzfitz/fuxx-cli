@@ -85,7 +85,7 @@ expression: tools
     Permission(
         PermissionAsk {
             ask: Num(
-                0,
+                Number(0),
             ),
             call: ToolCall {
                 id: ToolCallId(
@@ -104,7 +104,7 @@ expression: tools
                     "/tmp/fx/notes.txt",
                 ],
                 raw_input: Some(
-                    "{\n  \"content\": \"hi\\n\",\n  \"file_path\": \"/tmp/fx/notes.txt\"\n}",
+                    "{\n  \"file_path\": \"/tmp/fx/notes.txt\",\n  \"content\": \"hi\\n\"\n}",
                 ),
                 parent: None,
             },

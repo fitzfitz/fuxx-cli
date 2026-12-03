@@ -18,7 +18,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx-acp/src/session/subagents.rs",
 ];
 
-const fn visual(name: &'static str, run: fn()) -> Scene {
+pub(super) const fn visual(name: &'static str, run: fn()) -> Scene {
     Scene {
         name,
         run,
@@ -35,8 +35,9 @@ pub(super) const SCENES: &[Scene] = &[
     visual("acp-subagent-lane", acp_subagent_lane),
 ];
 
-const DIMS: (f32, f32) = (900.0, 700.0);
-const ASK: &str = "Ask me one multiple-choice question about which greeting main.rs should print";
+pub(super) const DIMS: (f32, f32) = (900.0, 700.0);
+pub(super) const ASK: &str =
+    "Ask me one multiple-choice question about which greeting main.rs should print";
 
 /// `lines` (a recording, or the part of one a scene needs) through provider `id`'s ACP translator, after one message.
 fn acp_events(id: &str, lines: &str) -> Vec<Event> {
@@ -50,7 +51,9 @@ fn acp_events(id: &str, lines: &str) -> Vec<Event> {
         extra_args: Vec::new(),
         branch: None,
     };
-    let mut t = by_name(id).expect("an ACP provider").translator_for(&start);
+    let mut t = by_name(id)
+        .expect("an ACP provider")
+        .translator_for(&start, true);
     t.hello();
     t.encode(&Action::Send {
         text: ASK.into(),

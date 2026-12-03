@@ -7,7 +7,8 @@ description = "fuxx's ACP (Agent Client Protocol) client: a GPUI-free, sans-IO s
 
 [dependencies]
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.150"
+# preserve_order: a form's questions keep the schema's order (the app has it on through another crate).
+serde_json = { version = "1.0.150", features = ["preserve_order"] }
 thiserror = "2.0.21"
 
 [dev-dependencies]

@@ -87,11 +87,15 @@ impl Provider for AcpProvider {
             extra_args: Vec::new(),
             branch: None,
         };
-        self.translator_for(&start)
+        self.translator_for(&start, true)
     }
 
-    fn translator_for(&self, start: &Start) -> Box<dyn Translator> {
-        Box::new(AcpTranslator::new(self.profile, start))
+    fn translator_for(&self, start: &Start, suggestions: bool) -> Box<dyn Translator> {
+        Box::new(AcpTranslator::new(self.profile, start, suggestions))
+    }
+
+    fn replays_history(&self) -> bool {
+        true
     }
 
     fn sends_images(&self) -> bool {
@@ -113,7 +117,11 @@ impl Provider for AcpProvider {
         crate::providers::protocol::tab_provider(self.agent(), crate::providers::Protocol::Acp)
     }
 
-    fn spawn_failure(&self, message: &str) -> Option<String> {
+    fn spawn_failure(&self, message: &str, start: &Start) -> Option<String> {
+        // A folder that's gone fails the same way ("os error 2"): only a missing program is said this way.
+        if !start.cwd.is_dir() {
+            return None;
+        }
         let missing = message.contains("os error 2") || message.contains("No such file");
         let install = (self.install)()?;
         missing.then(|| {

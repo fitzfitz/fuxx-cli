@@ -28,12 +28,13 @@ string_id!(
     ToolCallId
 );
 
-/// A JSON-RPC message id, kept exactly as the peer sent it (a number or a string).
+/// A JSON-RPC message id, kept exactly as the peer sent it: any number (a float, past `i64`), a string, or null.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RpcId {
-    Num(i64),
+    Num(serde_json::Number),
     Str(String),
+    Null,
 }
 
 impl fmt::Display for RpcId {
@@ -41,6 +42,7 @@ impl fmt::Display for RpcId {
         match self {
             RpcId::Num(n) => write!(f, "{n}"),
             RpcId::Str(s) => f.write_str(s),
+            RpcId::Null => f.write_str("null"),
         }
     }
 }

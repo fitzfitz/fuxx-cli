@@ -121,3 +121,16 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
         ..Activity::default()
     }
 }
+
+/// A command's output as text: one code fence around all of it (Claude's adapter sends ```` ```console ````) taken off.
+pub(super) fn plain_output(text: &str) -> String {
+    let lines: Vec<&str> = text.trim_end().lines().collect();
+    match (lines.first(), lines.last()) {
+        (Some(open), Some(close))
+            if lines.len() >= 2 && open.starts_with("```") && close.trim() == "```" =>
+        {
+            lines[1..lines.len() - 1].join("\n")
+        }
+        _ => text.to_string(),
+    }
+}

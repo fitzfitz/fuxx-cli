@@ -20,7 +20,21 @@ impl AcpProfile for Agy {
     }
 
     fn tool_lane(&self, call: &str, _meta: Option<&Value>) -> Option<LaneRef> {
-        let (child, _) = call.split_once(':')?;
+        let (child, _) = call.split_once(':').filter(|(child, _)| is_uuid(child))?;
         Some(LaneRef::Session(SessionId(child.to_string())))
     }
+
+    fn login_hint(&self) -> Option<&'static str> {
+        Some("Antigravity isn't logged in: run `agy acp --login` in a terminal")
+    }
+}
+
+/// A conversation id's shape (8-4-4-4-12 hex digits): only such a prefix names a subagent.
+fn is_uuid(text: &str) -> bool {
+    let groups: Vec<&str> = text.split('-').collect();
+    groups.len() == 5
+        && groups
+            .iter()
+            .zip([8, 4, 4, 4, 12])
+            .all(|(g, n)| g.len() == n && g.chars().all(|c| c.is_ascii_hexdigit()))
 }

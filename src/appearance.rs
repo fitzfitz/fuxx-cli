@@ -521,7 +521,8 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
-    let (agent_acp, acp_warnings) = crate::providers::protocol::acp_agents(&entries);
+    let (agent_acp, acp_warnings) =
+        crate::providers::protocol::acp_agents(&entries, &crate::providers::acp::names());
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);

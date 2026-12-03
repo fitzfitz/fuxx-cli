@@ -62,7 +62,7 @@ fn a_lane_named_by_its_calls_ends_with_the_turn() {
     let mut c = ready_as(&agy::PROFILE, MAIN);
     c.act(send("go"));
     let call = json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": MAIN, "update":
-        {"sessionUpdate": "tool_call", "toolCallId": "kid:call_1", "title": "ls", "kind": "execute"}}});
+        {"sessionUpdate": "tool_call", "toolCallId": "11111111-2222-3333-4444-555555555555:call_1", "title": "ls", "kind": "execute"}}});
     feed(&mut c, &call.to_string());
     let (events, _) = feed(
         &mut c,
@@ -70,7 +70,7 @@ fn a_lane_named_by_its_calls_ends_with_the_turn() {
     );
     assert!(
         events.contains(&AcpEvent::SubagentEnded {
-            lane: SessionId("kid".into()),
+            lane: SessionId("11111111-2222-3333-4444-555555555555".into()),
             stop: StopReason::EndTurn
         }),
         "{events:?}"
@@ -85,5 +85,19 @@ fn a_generic_profile_reads_no_lane_from_ids() {
         !events
             .iter()
             .any(|e| matches!(e, AcpEvent::SubagentStarted { .. }))
+    );
+}
+
+#[test]
+fn an_id_with_a_colon_but_no_child_session_is_no_lane() {
+    let mut c = ready_as(&agy::PROFILE, MAIN);
+    let call = json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": MAIN, "update":
+        {"sessionUpdate": "tool_call", "toolCallId": "mcp:read_file", "title": "read", "kind": "read"}}});
+    let (events, _) = feed(&mut c, &call.to_string());
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, AcpEvent::SubagentStarted { .. })),
+        "{events:?}"
     );
 }

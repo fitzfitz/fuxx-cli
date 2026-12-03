@@ -2,7 +2,10 @@ use super::*;
 use proptest::prelude::*;
 
 fn any_id() -> impl Strategy<Value = RpcId> {
-    prop_oneof![any::<i64>().prop_map(RpcId::Num), ".*".prop_map(RpcId::Str)]
+    prop_oneof![
+        any::<i64>().prop_map(|n| RpcId::Num(n.into())),
+        ".*".prop_map(RpcId::Str)
+    ]
 }
 
 proptest! {
@@ -18,7 +21,7 @@ proptest! {
     #[test]
     fn a_request_keeps_its_id(id in any_id(), method in "[a-z/_]{1,20}") {
         let line = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": {}}).to_string();
-        prop_assert_eq!(parse(&line), Some(Incoming::Request { id, method, params: json!({}) }));
+        prop_assert_eq!(parse(&line), Some(Incoming::Request { id, method, params: Payload(json!({})) }));
     }
 
     /// Any text at all: parse never panics.
@@ -31,9 +34,9 @@ proptest! {
 #[test]
 fn fuxx_numbers_its_requests_from_one() {
     let mut out = Outgoing::default();
-    let (a, _) = out.request("initialize", json!({}));
-    let (b, line) = out.request("session/new", json!({}));
-    assert_eq!((a, b.clone()), (RpcId::Num(1), RpcId::Num(2)));
+    let (a, _) = out.request("initialize", Payload(json!({})));
+    let (b, line) = out.request("session/new", Payload(json!({})));
+    assert_eq!((a, b.clone()), (RpcId::Num(1.into()), RpcId::Num(2.into())));
     assert_eq!(serde_json::from_str::<Value>(&line).unwrap()["id"], 2);
 }
 
@@ -43,7 +46,7 @@ fn an_error_answer_parses_to_an_rpc_error() {
     assert_eq!(
         parse(line),
         Some(Incoming::Response {
-            id: RpcId::Num(3),
+            id: RpcId::Num(3.into()),
             result: Err(AcpError::Rpc {
                 code: -32603,
                 message: "boom".into()

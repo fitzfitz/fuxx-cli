@@ -44,6 +44,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-03 — M11av chore: the review's 16 minors fixed
+
+- **What:** your words: "fix them all". On master: "isn't installed" only for a missing program; how to log in when
+  an agent needs it; a cut-off reply says so; plain command output; diffs drawn only when changed; finished calls
+  forgotten; odd request ids and the protocol version; form order; image markers; "Prompt suggestions" off honoured;
+  settings warnings; the scripting API's `protocol` field; agy lanes from id-shaped prefixes only; no raw JSON past
+  `wire/`; no "Conversation restored" over an ACP history; two more scenes. Crate 69, app 3124; scenes 410/411
+  (`agent-tab-wide` display-dependent). Note 95 "Chores after M11av".
+- **Next task:** your on-screen check (note 95, 13 items), then your word on push.
+
 ### 2026-12-03 — M11av ACP client built (Tasks 0–6, review, fix wave)
 
 - **What:** your words: "Let's do ACP integration" → "go with A" (side by side) → "full client" → "ACP plus extras" →

@@ -1,0 +1,147 @@
+//! The M11av review's minors, on the app side (chore after M11av): a missing folder, a diff drawn only when it
+//! changed, plain output, a cut-off reply, an image's marker, suggestions off, the protocol settings, history.
+
+use super::*;
+
+#[test]
+fn a_missing_folder_isnt_a_missing_program() {
+    let mut gone = start(None);
+    gone.cwd = PathBuf::from("/nonexistent/fuxx-folder");
+    assert_eq!(
+        by_name("claude+acp")
+            .unwrap()
+            .spawn_failure("No such file or directory (os error 2)", &gone),
+        None
+    );
+}
+
+#[test]
+fn an_unchanged_diff_isnt_drawn_again() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "Write", "kind": "edit",
+        "content": [{"type": "diff", "path": "/tmp/fx/a.txt", "oldText": null, "newText": "hi\n"}]}),
+        ),
+    );
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "title": "Write a.txt"}),
+        ),
+    );
+    assert!(
+        matches!(&events[0], Event::ToolChanged { detail: None, summary: Some(s), .. } if s == "Write a.txt"),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn a_fenced_output_reads_plain() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "ls", "kind": "execute"}),
+        ),
+    );
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "status": "completed",
+        "content": [{"type": "content", "content": {"type": "text", "text": "```console\nREADME.md\nmain.rs\n```"}}]}),
+        ),
+    );
+    assert!(events.iter().any(|e| matches!(e, Event::ToolFinished { output: Some(o), .. } if o == "README.md\nmain.rs")), "{events:?}");
+}
+
+#[test]
+fn a_cut_off_reply_says_so() {
+    let mut t = translator("claude+acp", &start(None));
+    t.encode(&Action::Send {
+        text: "go".into(),
+        images: Vec::new(),
+        id: None,
+    });
+    decode(&mut t, INIT_NEW);
+    let (events, _) = decode(
+        &mut t,
+        r#"{"jsonrpc":"2.0","id":3,"result":{"stopReason":"max_tokens"}}"#,
+    );
+    assert_eq!(
+        events,
+        [
+            Event::Notice("The reply was cut off: it reached the agent's length limit".into()),
+            Event::TurnDone {
+                ok: true,
+                message: None
+            }
+        ]
+    );
+}
+
+#[test]
+fn an_image_goes_by_its_label_to_an_agent_without_images() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let picture = crate::providers::Picture {
+        media_type: "image/png",
+        bytes: std::sync::Arc::from(Vec::<u8>::new()),
+        data: std::sync::Arc::from("aGk="),
+        label: Some(std::sync::Arc::from("[Image #1]")),
+    };
+    let out = t.encode(&Action::Send {
+        text: "look".into(),
+        images: vec![picture],
+        id: None,
+    });
+    let v: Value = serde_json::from_str(&out[0]).unwrap();
+    assert_eq!(
+        v["params"]["prompt"],
+        json!([{"type": "text", "text": "look\n[Image #1]"}])
+    );
+}
+
+#[test]
+fn prompt_suggestions_off_arent_asked_for() {
+    let mut t = by_name("claude+acp")
+        .unwrap()
+        .translator_for(&start(None), false);
+    let v: Value = serde_json::from_str(&t.hello()[0]).unwrap();
+    assert!(
+        v["params"]["clientCapabilities"]["session"]
+            .get("promptSuggestions")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_protocol_for_an_unknown_agent_or_a_bad_value_warns_and_is_stream() {
+    let entries = [
+        entry("agent-protocol.claude", "acp"),
+        entry("agent-protocol.claude", "json"),
+        entry("agent-protocol.codex", "acp"),
+    ];
+    let (acp, warnings) = protocol::acp_agents(&entries, &["claude", "agy"]);
+    assert_eq!(
+        acp,
+        Vec::<String>::new(),
+        "a bad value after a good one counts as stream"
+    );
+    assert_eq!(
+        warnings,
+        [
+            "agent-protocol.claude \"json\": expected stream or acp".to_string(),
+            "agent-protocol.codex: fuxx has no ACP agent called codex (claude, agy)".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn an_acp_tab_replays_its_own_history() {
+    assert!(by_name("claude+acp").unwrap().replays_history());
+    assert!(!by_name("claude").unwrap().replays_history());
+}

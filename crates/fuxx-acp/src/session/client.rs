@@ -14,9 +14,9 @@ use crate::event::{
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
+use crate::wire::Payload;
 use crate::wire::rpc::{self, Incoming, Outgoing};
 use crate::wire::types::{self, AgentCapabilities, ConfigOptionsResult, PromptResult};
-use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
@@ -29,6 +29,8 @@ pub struct OpenOptions {
     pub resume: Option<SessionId>,
     /// fuxx's version, for `clientInfo`.
     pub client_version: String,
+    /// fuxx's "Prompt suggestions" setting: off, the agent isn't asked for them and none are passed on.
+    pub prompt_suggestions: bool,
 }
 
 /// A setting held until the session is open.
@@ -93,7 +95,7 @@ impl AcpClient {
     /// The first lines to write: `initialize`.
     pub fn hello(&mut self) -> Vec<String> {
         let mut o = Output::default();
-        let params = types::initialize(&self.opts.client_version);
+        let params = types::initialize(&self.opts.client_version, self.opts.prompt_suggestions);
         self.request(Pending::Initialize, "initialize", params, &mut o);
         o.lines
     }
@@ -163,7 +165,7 @@ impl AcpClient {
     }
 
     /// Sends a request and remembers what it was.
-    pub(super) fn request(&mut self, kind: Pending, method: &str, params: Value, o: &mut Output) {
+    pub(super) fn request(&mut self, kind: Pending, method: &str, params: Payload, o: &mut Output) {
         let (id, line) = self.out.request(method, params);
         self.pending.insert(id, kind);
         o.lines.push(line);
@@ -210,15 +212,14 @@ impl AcpClient {
         let Some((text, images)) = self.held.pop_front() else {
             return;
         };
-        let blocks = types::prompt_blocks(&text, &images, self.caps.prompt_capabilities.image);
-        let params = types::prompt(session, blocks);
+        let params = types::prompt(session, &text, &images, self.caps.prompt_capabilities.image);
         let (id, line) = self.out.request("session/prompt", params);
         self.pending.insert(id.clone(), Pending::Prompt);
         self.turn = Some(id);
         o.lines.push(line);
     }
 
-    fn on_response(&mut self, id: &RpcId, result: Result<Value, AcpError>, o: &mut Output) {
+    fn on_response(&mut self, id: &RpcId, result: Result<Payload, AcpError>, o: &mut Output) {
         match self.pending.remove(id) {
             Some(Pending::Initialize) => self.on_initialized(result, o),
             Some(Pending::Load) => self.on_loaded(result, o),
@@ -237,7 +238,7 @@ impl AcpClient {
                 }
             }
             Some(Pending::SetConfig { option, value }) => {
-                match result.and_then(types::read::<ConfigOptionsResult>) {
+                match result.and_then(Payload::read::<ConfigOptionsResult>) {
                     Err(e) => o.events.push(AcpEvent::Applied {
                         setting: Applied::Config(option),
                         value,
@@ -262,7 +263,7 @@ impl AcpClient {
         }
     }
 
-    fn on_turn_end(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
+    fn on_turn_end(&mut self, result: Result<Payload, AcpError>, o: &mut Output) {
         self.turn = None;
         self.messages.close(&mut o.events);
         for messages in self.lane_messages.values_mut() {
@@ -270,7 +271,7 @@ impl AcpClient {
         }
         self.end_lanes_by_calls(&mut o.events);
         o.events
-            .push(match result.and_then(types::read::<PromptResult>) {
+            .push(match result.and_then(Payload::read::<PromptResult>) {
                 Ok(r) => AcpEvent::TurnDone {
                     stop: StopReason::parse(&r.stop_reason),
                 },

@@ -22,7 +22,9 @@ fn start(resume: Option<&str>) -> Start {
 }
 
 fn translator(id: &str, start: &Start) -> Box<dyn Translator> {
-    let mut t = by_name(id).expect("an ACP provider").translator_for(start);
+    let mut t = by_name(id)
+        .expect("an ACP provider")
+        .translator_for(start, true);
     t.hello();
     t
 }
@@ -81,13 +83,16 @@ fn acp_agents_come_from_settings_and_bad_values_warn() {
         entry("agent-protocol.agy", "stream"),
         entry("agent-protocol.agy", "json"),
     ];
-    let (acp, warnings) = protocol::acp_agents(&entries);
+    let (acp, warnings) = protocol::acp_agents(&entries, &["claude", "agy"]);
     assert_eq!(acp, ["claude"]);
     assert_eq!(
         warnings,
         ["agent-protocol.agy \"json\": expected stream or acp"]
     );
-    assert_eq!(protocol::acp_agents(&[]).0, Vec::<String>::new());
+    assert_eq!(
+        protocol::acp_agents(&[], &["claude"]).0,
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -125,7 +130,7 @@ fn the_adapter_plays_a_plain_turn() {
     );
     let (events, out) = decode(
         &mut t,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
     );
     assert!(
         out.iter().any(|l| method(l) == "session/prompt"),
@@ -223,7 +228,7 @@ fn a_resume_replay_arrives_as_one_history() {
     let mut t = translator("agy+acp", &start(Some(id)));
     let (events, _) = decode(
         &mut t,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-load.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-load.jsonl"),
     );
     let Some(Event::History(past)) = events.first() else {
         panic!("{events:?}")
@@ -278,7 +283,7 @@ fn the_catalog_maps_models_efforts_and_mode() {
     let mut t = translator("claude+acp", &start(None));
     let (events, _) = decode(
         &mut t,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
     );
     // The last catalog: the session's menus, then its `/` commands as the agent lists them.
     let Some(Event::Catalog(c)) = events.iter().rev().find(|e| matches!(e, Event::Catalog(_)))
@@ -302,7 +307,7 @@ fn model_and_effort_use_the_agents_own_option_ids() {
     let mut claude = translator("claude+acp", &start(None));
     decode(
         &mut claude,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
     );
     let out = claude.encode(&Action::SetEffort {
         effort: "high".into(),
@@ -318,7 +323,7 @@ fn model_and_effort_use_the_agents_own_option_ids() {
     let mut agy = translator("agy+acp", &start(None));
     decode(
         &mut agy,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-plain.jsonl"),
     );
     let out = agy.encode(&Action::SetEffort {
         effort: "low".into(),
@@ -342,22 +347,24 @@ fn a_start_mode_is_set_once_the_session_opens() {
 #[test]
 fn a_missing_program_says_how_to_install_it() {
     let claude = by_name("claude+acp").unwrap();
+    let mut home = start(None);
+    home.cwd = PathBuf::from("/");
     assert_eq!(
         claude
-            .spawn_failure("No such file or directory (os error 2)")
+            .spawn_failure("No such file or directory (os error 2)", &home)
             .as_deref(),
         Some(
             "`claude-agent-acp` isn't installed. Install it with: `npm install -g @agentclientprotocol/claude-agent-acp`"
         )
     );
     assert_eq!(
-        claude.spawn_failure("Permission denied (os error 13)"),
+        claude.spawn_failure("Permission denied (os error 13)", &home),
         None
     );
     assert!(
         by_name("agy+acp")
             .unwrap()
-            .spawn_failure("No such file or directory (os error 2)")
+            .spawn_failure("No such file or directory (os error 2)", &home)
             .is_some()
     );
 }
@@ -421,7 +428,7 @@ fn real_turn(id: &str) -> Vec<Event> {
             .map_while(Result::ok)
             .for_each(|l| drop(tx.send(l)))
     });
-    let mut t = provider.translator_for(&s);
+    let mut t = provider.translator_for(&s, true);
     let send = Action::Send {
         text: "Reply with exactly: hello from fuxx".into(),
         images: Vec::new(),
@@ -494,7 +501,7 @@ fn question_in(
 fn a_question_is_todays_card_and_its_answer_goes_back() {
     let (mut t, ask, questions) = question_in(
         "claude+acp",
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-question.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-question.jsonl"),
     );
     assert_eq!(
         (questions[0].header.as_str(), questions[0].text.as_str()),
@@ -518,7 +525,7 @@ fn a_question_is_todays_card_and_its_answer_goes_back() {
 fn a_question_titled_as_a_question_reads_as_one() {
     let (_, _, questions) = question_in(
         "agy+acp",
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
     );
     assert_eq!(
         (questions[0].header.as_str(), questions[0].text.as_str()),
@@ -530,7 +537,7 @@ fn a_question_titled_as_a_question_reads_as_one() {
 fn skipping_a_question_declines_it() {
     let (mut t, ask, _) = question_in(
         "agy+acp",
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-question.jsonl"),
     );
     let out = t.encode(&Action::Deny {
         id: ask,
@@ -547,7 +554,7 @@ fn a_subagent_is_a_lane_with_its_task() {
                 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"8fc368df-9f5b-4c68-a7e4-234f63e85576\"}}";
     decode(&mut t, open);
     let lines: Vec<&str> =
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
             .lines()
             .filter(|l| l.contains("subagent_update") || l.contains("session_message"))
             .collect();
@@ -618,7 +625,7 @@ fn claude_rich_open() -> Box<dyn Translator> {
 fn a_subagents_tool_calls_land_in_its_lane() {
     let mut t = claude_rich_open();
     let lines: Vec<&str> =
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
             .lines()
             .filter(|l| {
                 l.contains("subagent_update")
@@ -650,7 +657,7 @@ fn claudes_rate_limits_reach_the_usage_strip() {
     let open = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}\n\
                 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"7f2140dc-6b97-47d4-898e-11b5af6944b2\"}}";
     decode(&mut t, open);
-    let usage = include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl")
+    let usage = include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl")
         .lines()
         .find(|l| l.contains("_claude/rateLimit"))
         .unwrap();
@@ -686,7 +693,7 @@ fn an_agy_subagent_is_a_lane_before_its_calls() {
     decode(&mut t, open);
     let child = "d7dc0b92-6342-44ac-8c54-c0f67b4a6a55";
     let lines: Vec<&str> =
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-agy-rich.jsonl")
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-agy-rich.jsonl")
             .lines()
             .filter(|l| l.contains(&format!("\"{child}:")))
             .collect();
@@ -708,7 +715,7 @@ fn a_childs_reply_is_in_its_lane_not_the_main_agents() {
     let mut t = claude_rich_open();
     let child = "aeae3593293aede09";
     let lines: Vec<&str> =
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
             .lines()
             .filter(|l| {
                 l.contains("subagent_update") || l.contains("session_message") || l.contains(child)
@@ -734,7 +741,7 @@ fn a_switch_is_confirmed_to_the_tab() {
     let mut t = translator("claude+acp", &start(None));
     decode(
         &mut t,
-        include_str!("../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
+        include_str!("../../../../crates/fuxx-acp/tests/fixtures/acp-claude-plain.jsonl"),
     );
     t.encode(&Action::SetMode {
         mode: "plan".into(),
@@ -772,7 +779,9 @@ fn a_session_that_cant_open_says_so_even_on_a_resume() {
                  {\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32000,\"message\":\"Authentication required\"}}";
     let (events, _) = decode(&mut t, lines);
     assert!(
-        events.contains(&Event::Error("Authentication required".into())),
+        events.contains(&Event::Error(
+            "Claude isn't logged in: run `claude` in a terminal and type /login".into()
+        )),
         "{events:?}"
     );
 }
@@ -858,3 +867,6 @@ fn each_protocol_keeps_its_own_menus() {
     assert_eq!(by_name("claude+acp").unwrap().catalog_key(), "claude+acp");
     assert_eq!(by_name("claude").unwrap().catalog_key(), "claude");
 }
+
+// The M11av review's minors (chore after M11av).
+mod minors;

@@ -6,8 +6,8 @@ use super::client::AcpClient;
 use crate::error::AcpError;
 use crate::event::{AcpEvent, Output};
 use crate::ids::SessionId;
+use crate::wire::Payload;
 use crate::wire::types::{self, InitializeResult, OpenResult};
-use serde_json::Value;
 
 /// The notice when a resume can't happen.
 pub const RESUME_NOTICE: &str = "Couldn't resume — started a new conversation";
@@ -39,11 +39,14 @@ pub(super) enum Pending {
 }
 
 impl AcpClient {
-    pub(super) fn on_initialized(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
-        let init = match result.and_then(types::read::<InitializeResult>) {
+    pub(super) fn on_initialized(&mut self, result: Result<Payload, AcpError>, o: &mut Output) {
+        let init = match result.and_then(Payload::read::<InitializeResult>) {
             Ok(init) => init,
             Err(e) => return self.fail(e, o),
         };
+        if let Some(version) = init.protocol_version.filter(|v| *v != 1) {
+            return self.fail(AcpError::Version(version), o);
+        }
         self.caps = init.agent_capabilities;
         self.phase = Phase::Opening;
         match self.opts.resume.clone() {
@@ -59,9 +62,9 @@ impl AcpClient {
         }
     }
 
-    pub(super) fn on_loaded(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
+    pub(super) fn on_loaded(&mut self, result: Result<Payload, AcpError>, o: &mut Output) {
         match (
-            result.and_then(types::read::<OpenResult>),
+            result.and_then(Payload::read::<OpenResult>),
             self.opts.resume.clone(),
         ) {
             (Ok(open), Some(session)) => self.ready(session, open, o),
@@ -72,8 +75,8 @@ impl AcpClient {
         }
     }
 
-    pub(super) fn on_new(&mut self, result: Result<Value, AcpError>, o: &mut Output) {
-        match result.and_then(types::read::<OpenResult>) {
+    pub(super) fn on_new(&mut self, result: Result<Payload, AcpError>, o: &mut Output) {
+        match result.and_then(Payload::read::<OpenResult>) {
             Ok(OpenResult {
                 session_id: Some(session),
                 modes,
@@ -134,7 +137,11 @@ impl AcpClient {
     /// The session can't open: said once, and every message held (and any sent later) fails with the same words,
     /// so nothing waits on a session that won't come.
     fn fail(&mut self, e: AcpError, o: &mut Output) {
-        let why = e.to_string();
+        // ACP's "auth required" (-32000): the agent's profile says how to log in, when it knows.
+        let login = matches!(e, AcpError::Rpc { code: -32000, .. })
+            .then(|| self.profile().login_hint())
+            .flatten();
+        let why = login.map_or_else(|| e.to_string(), String::from);
         self.phase = Phase::Failed(why.clone());
         o.events.push(AcpEvent::Error(why));
         self.flush(o);

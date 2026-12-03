@@ -29,6 +29,10 @@ pub trait AcpProfile: Sync {
     fn tool_lane(&self, _call: &str, _meta: Option<&Value>) -> Option<LaneRef> {
         None
     }
+    /// What to say when the agent needs a login (ACP's "auth required"): how to log in. Default: none (its words).
+    fn login_hint(&self) -> Option<&'static str> {
+        None
+    }
     /// The account's usage windows a `usage_update`'s `_meta` carries. Default: none.
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
         Vec::new()

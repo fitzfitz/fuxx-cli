@@ -2,6 +2,7 @@
 //! state (`subagent_update`) and a message between sessions (`session_message`). Owns: those shapes; the form's
 //! JSON Schema stays here. Must not: keep state (the session does).
 
+use super::Payload;
 use crate::event::{FormAnswer, FormOption, FormQuestion};
 use crate::ids::{SessionId, ToolCallId};
 use crate::wire::updates::ContentBlock;
@@ -141,7 +142,7 @@ fn options(prop: &Value) -> Option<Vec<FormOption>> {
 }
 
 /// The answer to a form: each question's pick(s) and its own words.
-pub(crate) fn accept(questions: &[FormQuestion], answers: &[FormAnswer]) -> Value {
+pub(crate) fn accept(questions: &[FormQuestion], answers: &[FormAnswer]) -> Payload {
     let mut content = Map::new();
     for answer in answers {
         let Some(q) = questions.iter().find(|q| q.key == answer.key) else {
@@ -159,17 +160,17 @@ pub(crate) fn accept(questions: &[FormQuestion], answers: &[FormAnswer]) -> Valu
             content.insert(key.clone(), json!(words));
         }
     }
-    json!({"action": "accept", "content": content})
+    Payload(json!({"action": "accept", "content": content}))
 }
 
 /// Not answered: the agent goes on without.
-pub(crate) fn decline() -> Value {
-    json!({"action": "decline"})
+pub(crate) fn decline() -> Payload {
+    Payload(json!({"action": "decline"}))
 }
 
 /// Withdrawn: the turn is being stopped.
-pub(crate) fn cancel() -> Value {
-    json!({"action": "cancel"})
+pub(crate) fn cancel() -> Payload {
+    Payload(json!({"action": "cancel"}))
 }
 
 /// `subagent_update`: a child session's state.

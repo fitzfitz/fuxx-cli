@@ -1,6 +1,7 @@
 //! JSON-RPC 2.0 over newline-delimited JSON: one line in → one `Incoming`; fuxx's requests, notifications and answers
 //! → one line each. Owns: framing and fuxx's request ids. Must not: know ACP's methods.
 
+use super::Payload;
 use crate::error::AcpError;
 use crate::ids::RpcId;
 use serde_json::{Value, json};
@@ -11,16 +12,16 @@ pub(crate) enum Incoming {
     /// The answer to one of fuxx's requests.
     Response {
         id: RpcId,
-        result: Result<Value, AcpError>,
+        result: Result<Payload, AcpError>,
     },
     /// The agent asks fuxx for something; it waits for an answer.
     Request {
         id: RpcId,
         method: String,
-        params: Value,
+        params: Payload,
     },
     /// The agent tells fuxx something; no answer.
-    Notification { method: String, params: Value },
+    Notification { method: String, params: Payload },
 }
 
 /// The message on `line`; None for anything that isn't a JSON-RPC object.
@@ -34,8 +35,15 @@ pub(crate) fn parse(line: &str) -> Option<Incoming> {
     let params = msg.remove("params").unwrap_or(Value::Null);
     if let Some(Value::String(method)) = msg.remove("method") {
         return Some(match id {
-            Some(id) => Incoming::Request { id, method, params },
-            None => Incoming::Notification { method, params },
+            Some(id) => Incoming::Request {
+                id,
+                method,
+                params: Payload(params),
+            },
+            None => Incoming::Notification {
+                method,
+                params: Payload(params),
+            },
         });
     }
     let id = id?;
@@ -54,7 +62,7 @@ pub(crate) fn parse(line: &str) -> Option<Incoming> {
     let result = msg.remove("result").unwrap_or(Value::Null);
     Some(Incoming::Response {
         id,
-        result: Ok(result),
+        result: Ok(Payload(result)),
     })
 }
 
@@ -66,22 +74,22 @@ pub(crate) struct Outgoing {
 
 impl Outgoing {
     /// A request: its id (to match the answer) and its line.
-    pub(crate) fn request(&mut self, method: &str, params: Value) -> (RpcId, String) {
+    pub(crate) fn request(&mut self, method: &str, params: Payload) -> (RpcId, String) {
         self.last += 1;
-        let id = RpcId::Num(self.last);
+        let id = RpcId::Num(self.last.into());
         let line =
-            json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}).to_string();
+            json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params.0}).to_string();
         (id, line)
     }
 
     /// A notification (no id, no answer).
-    pub(crate) fn notification(method: &str, params: Value) -> String {
-        json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string()
+    pub(crate) fn notification(method: &str, params: Payload) -> String {
+        json!({"jsonrpc": "2.0", "method": method, "params": params.0}).to_string()
     }
 
     /// The answer to the agent's request `id`.
-    pub(crate) fn respond(id: &RpcId, result: Value) -> String {
-        json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string()
+    pub(crate) fn respond(id: &RpcId, result: Payload) -> String {
+        json!({"jsonrpc": "2.0", "id": id, "result": result.0}).to_string()
     }
 
     /// An error answer to the agent's request `id`.

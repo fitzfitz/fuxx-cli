@@ -21,6 +21,10 @@ impl AcpProfile for Claude {
         "claude-agent-acp"
     }
 
+    fn login_hint(&self) -> Option<&'static str> {
+        Some("Claude isn't logged in: run `claude` in a terminal and type /login")
+    }
+
     fn tool_lane(&self, _call: &str, meta: Option<&Value>) -> Option<LaneRef> {
         let parent = meta?.get("claudeCode")?.get("parentToolUseId")?.as_str()?;
         Some(LaneRef::Call(parent.to_string()))

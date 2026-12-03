@@ -279,9 +279,14 @@ pub trait Provider: Sync {
     }
     fn translator(&self) -> Box<dyn Translator>;
     /// The translator for a run that starts as `start` says (M11av: an ACP translator opens or resumes its session
-    /// itself). Default: `translator`.
-    fn translator_for(&self, _start: &Start) -> Box<dyn Translator> {
+    /// itself; `suggestions`: fuxx's "Prompt suggestions" setting). Default: `translator`.
+    fn translator_for(&self, _start: &Start, _suggestions: bool) -> Box<dyn Translator> {
         self.translator()
+    }
+    /// Whether the agent replays a resumed conversation's history itself (M11av: ACP's `session/load`), so the tab
+    /// waits for it rather than saying the history couldn't be read. Default: no.
+    fn replays_history(&self) -> bool {
+        false
     }
     /// The key its menus (the catalog) are kept under for a folder (M11av: a protocol's menus are its own, so an ACP
     /// tab's never mix with a stream tab's). Default: its name.
@@ -290,7 +295,7 @@ pub trait Provider: Sync {
     }
     /// The line to show when its process couldn't start (`message`: the OS's words), when the provider can say it
     /// better (M11av: an ACP adapter that isn't installed). Default: none.
-    fn spawn_failure(&self, _message: &str) -> Option<String> {
+    fn spawn_failure(&self, _message: &str, _start: &Start) -> Option<String> {
         None
     }
     /// Whether the agent takes an image in the message itself (`Action::Send`'s `images`); if

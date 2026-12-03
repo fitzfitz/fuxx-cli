@@ -16,6 +16,14 @@ pub enum Protocol {
 }
 
 impl Protocol {
+    /// Its settings word.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Protocol::Stream => "stream",
+            Protocol::Acp => "acp",
+        }
+    }
+
     /// `stream` or `acp`, trimmed, any case.
     pub fn parse(value: &str) -> Option<Protocol> {
         match value.trim().to_lowercase().as_str() {
@@ -47,25 +55,32 @@ pub fn split(id: &str) -> (&str, Protocol) {
     }
 }
 
-/// The agents set to ACP by `agent-protocol.<agent>` lines (the last line for an agent wins; an empty value is the
-/// default, stream), in the order first named; and a warning for each value that is neither.
-pub fn acp_agents(entries: &[Entry]) -> (Vec<String>, Vec<String>) {
+/// The agents set to ACP by `agent-protocol.<agent>` lines (the last line for an agent wins; an empty or bad value is
+/// the default, stream), in the order first named, of the `known` ACP agents; and a warning for each bad value or
+/// unknown agent.
+pub fn acp_agents(entries: &[Entry], known: &[&str]) -> (Vec<String>, Vec<String>) {
     let mut set: Vec<(String, Protocol)> = Vec::new();
     let mut warnings = Vec::new();
     for entry in entries.iter().filter(|e| e.key.starts_with(KEY)) {
         let agent = &entry.key[KEY.len()..];
+        if !known.contains(&agent) {
+            let names = known.join(", ");
+            warnings.push(format!(
+                "{}: fuxx has no ACP agent called {agent} ({names})",
+                entry.key
+            ));
+            continue;
+        }
+        // An empty value is the default; a bad one warns and counts as the default too.
         let protocol = match entry.value.trim() {
             "" => Protocol::Stream,
-            value => match Protocol::parse(value) {
-                Some(p) => p,
-                None => {
-                    warnings.push(format!(
-                        "{} \"{}\": expected stream or acp",
-                        entry.key, entry.value
-                    ));
-                    continue;
-                }
-            },
+            value => Protocol::parse(value).unwrap_or_else(|| {
+                warnings.push(format!(
+                    "{} \"{}\": expected stream or acp",
+                    entry.key, entry.value
+                ));
+                Protocol::Stream
+            }),
         };
         match set.iter_mut().find(|(a, _)| a == agent) {
             Some(slot) => slot.1 = protocol,

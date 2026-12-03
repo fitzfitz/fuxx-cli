@@ -2,24 +2,19 @@
 //! (missing fields default, unknown kinds become `Other`): agents differ and add fields. Owns: the ACP shapes.
 //! Must not: decide anything (the session does).
 
+use super::Payload;
 use super::updates::WireToolCall;
-use crate::error::AcpError;
 use crate::event::{Choice, ConfigOption, ModeInfo, PermKind, PermOption};
 use crate::ids::SessionId;
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::path::Path;
-
-/// `value` as a `T`; a shape it can't take is `InvalidParams`.
-pub(crate) fn read<T: DeserializeOwned>(value: Value) -> Result<T, AcpError> {
-    serde_json::from_value(value).map_err(|e| AcpError::InvalidParams(e.to_string()))
-}
 
 /// The answer to `initialize`.
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct InitializeResult {
+    pub(crate) protocol_version: Option<u64>,
     pub(crate) agent_capabilities: AgentCapabilities,
 }
 
@@ -170,61 +165,66 @@ pub(crate) struct PromptResult {
 }
 
 /// `initialize`'s params: what fuxx is and the drafts it takes part in (no `fs`, no `terminal`: note 95).
-pub(crate) fn initialize(client_version: &str) -> Value {
-    json!({
+pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
+    let mut session = json!({"notices": {}, "compaction": {}});
+    if suggestions {
+        session["promptSuggestions"] = json!({});
+    }
+    Payload(json!({
         "protocolVersion": 1,
         "clientCapabilities": {
             "plan": {},
             "subagents": {},
             "elicitation": {"form": {}},
-            "session": {"promptSuggestions": {}, "notices": {}, "compaction": {}},
+            "session": session,
         },
         "clientInfo": {"name": "fuxx", "version": client_version},
-    })
+    }))
 }
 
 /// `session/new`'s params.
-pub(crate) fn new_session(cwd: &Path) -> Value {
-    json!({"cwd": cwd, "mcpServers": []})
+pub(crate) fn new_session(cwd: &Path) -> Payload {
+    Payload(json!({"cwd": cwd, "mcpServers": []}))
 }
 
 /// `session/load`'s params.
-pub(crate) fn load_session(session: &SessionId, cwd: &Path) -> Value {
-    json!({"sessionId": session, "cwd": cwd, "mcpServers": []})
+pub(crate) fn load_session(session: &SessionId, cwd: &Path) -> Payload {
+    Payload(json!({"sessionId": session, "cwd": cwd, "mcpServers": []}))
 }
 
 /// `session/prompt`'s params.
-pub(crate) fn prompt(session: &SessionId, blocks: Vec<Value>) -> Value {
-    json!({"sessionId": session, "prompt": blocks})
+pub(crate) fn prompt(
+    session: &SessionId,
+    text: &str,
+    images: &[crate::event::ImageBlock],
+    images_ok: bool,
+) -> Payload {
+    Payload(json!({"sessionId": session, "prompt": prompt_blocks(text, images, images_ok)}))
 }
 
-pub(crate) fn text_block(text: &str) -> Value {
+fn text_block(text: &str) -> Value {
     json!({"type": "text", "text": text})
 }
 
-pub(crate) fn image_block(mime_type: &str, data: &str) -> Value {
+fn image_block(mime_type: &str, data: &str) -> Value {
     json!({"type": "image", "mimeType": mime_type, "data": data})
 }
 
 /// `session/cancel`'s params.
-pub(crate) fn cancel(session: &SessionId) -> Value {
-    json!({"sessionId": session})
+pub(crate) fn cancel(session: &SessionId) -> Payload {
+    Payload(json!({"sessionId": session}))
 }
 
 /// A message's prompt blocks: its text, then its images as image blocks when the agent takes them (`images_ok`),
 /// else each image's path on a line of its own after the text.
-pub(crate) fn prompt_blocks(
-    text: &str,
-    images: &[crate::event::ImageBlock],
-    images_ok: bool,
-) -> Vec<Value> {
+fn prompt_blocks(text: &str, images: &[crate::event::ImageBlock], images_ok: bool) -> Vec<Value> {
     if images_ok {
         let mut blocks = vec![text_block(text)];
         blocks.extend(images.iter().map(|i| image_block(&i.mime_type, &i.data)));
         return blocks;
     }
     let mut text = text.to_string();
-    for image in images {
+    for image in images.iter().filter(|i| !i.path.is_empty()) {
         text.push('\n');
         text.push_str(&image.path);
     }
@@ -232,19 +232,19 @@ pub(crate) fn prompt_blocks(
 }
 
 /// `session/set_mode`'s params.
-pub(crate) fn set_mode(session: &SessionId, mode: &str) -> Value {
-    json!({"sessionId": session, "modeId": mode})
+pub(crate) fn set_mode(session: &SessionId, mode: &str) -> Payload {
+    Payload(json!({"sessionId": session, "modeId": mode}))
 }
 
 /// `session/set_config_option`'s params (a select option: `type: "id"`).
-pub(crate) fn set_config(session: &SessionId, option: &str, value: &str) -> Value {
-    json!({"sessionId": session, "configId": option, "type": "id", "value": value})
+pub(crate) fn set_config(session: &SessionId, option: &str, value: &str) -> Payload {
+    Payload(json!({"sessionId": session, "configId": option, "type": "id", "value": value}))
 }
 
 /// A permission answer: the option picked, or cancelled (`None`).
-pub(crate) fn permission_outcome(option: Option<&str>) -> Value {
+pub(crate) fn permission_outcome(option: Option<&str>) -> Payload {
     match option {
-        Some(id) => json!({"outcome": {"outcome": "selected", "optionId": id}}),
-        None => json!({"outcome": {"outcome": "cancelled"}}),
+        Some(id) => Payload(json!({"outcome": {"outcome": "selected", "optionId": id}})),
+        None => Payload(json!({"outcome": {"outcome": "cancelled"}})),
     }
 }

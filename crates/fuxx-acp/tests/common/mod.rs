@@ -24,6 +24,7 @@ pub fn client(resume: Option<&str>) -> AcpClient {
             cwd: "/tmp/fx".into(),
             resume: resume.map(|s| SessionId(s.into())),
             client_version: "0.13.16".into(),
+            prompt_suggestions: true,
         },
     )
 }
@@ -94,6 +95,7 @@ pub fn ready_as(profile: &'static dyn AcpProfile, main: &str) -> AcpClient {
             cwd: "/tmp/fx".into(),
             resume: None,
             client_version: "0.13.16".into(),
+            prompt_suggestions: true,
         },
     );
     c.hello();

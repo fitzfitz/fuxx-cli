@@ -5,13 +5,13 @@ use super::client::AcpClient;
 use crate::error::AcpError;
 use crate::event::{AcpEvent, Output, PermKind, PermOption, PermissionAsk, ToolCall};
 use crate::ids::{RpcId, ToolCallId};
+use crate::wire::Payload;
 use crate::wire::rpc::Outgoing;
 use crate::wire::types::{self, RequestPermission};
-use serde_json::Value;
 
 impl AcpClient {
-    pub(super) fn on_permission(&mut self, id: RpcId, params: Value, o: &mut Output) {
-        let request = match types::read::<RequestPermission>(params) {
+    pub(super) fn on_permission(&mut self, id: RpcId, params: Payload, o: &mut Output) {
+        let request = match params.read::<RequestPermission>() {
             Ok(request) => request,
             Err(e) => return o.lines.push(Outgoing::error(&id, &e)),
         };

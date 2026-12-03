@@ -75,3 +75,8 @@ pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
         .find(|p| p.agent() == agent)
         .map(|p| p as &'static dyn Provider)
 }
+
+/// The agents fuxx can run over ACP, by name.
+pub(crate) fn names() -> Vec<&'static str> {
+    [&CLAUDE, &AGY].into_iter().map(|p| p.agent()).collect()
+}
