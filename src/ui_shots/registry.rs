@@ -14,7 +14,7 @@
 //! `--changed` follows.
 
 use super::{
-    Scene, agent, agent_activity, agent_ask, agent_box, agent_lanes, agent_long, agent_notice,
+    Scene, acp, agent, agent_activity, agent_ask, agent_box, agent_lanes, agent_long, agent_notice,
     agent_permission, agent_rewind, agent_shells, agent_subagents, ask, branch, changes, chrome,
     chrome_parts, command, file_tab, file_tab_md, file_tab_md_reader, menus, naming, notes,
     overlays, palette, panes, payoff, right_sidebar, sidebar, status_bar, terminal, welcome,
@@ -61,6 +61,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_subagents::FILE, agent_subagents::SCENES),
     (agent_long::FILE, agent_long::SCENES),
     (agent_notice::FILE, agent_notice::SCENES),
+    (acp::FILE, acp::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
     (agent_ask::FILE, agent_ask::SCENES),
     (ask::FILE, ask::SCENES),
@@ -403,6 +404,9 @@ pub(super) const ORDER: &[&str] = &[
     "agent-corner-tabs-all-done",
     "agent-corner-tabs-needs-you",
     "agent-notice-long",
+    "acp-question-card",
+    "acp-agy-question-card",
+    "acp-subagent-lane",
     "agent-long-chat",
     "agent-scroll-streaming",
     "agent-rewind",
