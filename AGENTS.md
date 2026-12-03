@@ -86,6 +86,11 @@ is pre-1.0 and consumed as a **pinned git dep** — verify the rev. See [`docs/0
   time, pull it into one shared piece instead of copy-pasting. When a file starts to bloat, split
   it into focused modules instead of adding more. Design each piece so the next feature can reuse
   it without editing it. (Applies to new code; this doesn't permit unplanned refactors — Hard Rule 3.)
+- **Architecture rules for new code (2026-12-03)** — feature/subfeature folders (≤ 3 levels), one public door per
+  module, one dependency direction, GPUI-free parts as crates in `crates/` (same repo, one binary), sans-IO
+  protocols, typed ids and `thiserror` errors, tests in sibling files (`insta`, `proptest`), files ≤ 800 lines
+  (`scripts/check-file-size.sh` in the gate). The full list: [`docs/05-Agentic-Workflow/50 - Agentic Workflow.md`]
+  "Architecture rules for new code".
 
 ## What you must NOT do
 

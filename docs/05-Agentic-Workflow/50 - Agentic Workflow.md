@@ -60,6 +60,44 @@ bloated files and we don't want code duplications").
 
 This covers the code being written. It doesn't permit refactors outside the plan; propose those first.
 
+## Architecture rules for new code (your call, 2026-12-03)
+
+Your words: "learn from our mistakes, I want the architecture strong from now on. I don't want a bloated file"
+→ "categorize by features/subfeatures as well" → "love all these". Why: `src/` had 215 files flat in one folder and
+94 files over 1,000 lines (`file_tab.rs` 12.4k, `agent_tab.rs` 8.1k), much of it tests inside the code files.
+These rules govern **new code** from M11av on; existing files move only in a milestone planned for it.
+
+1. **Feature first, then kind.** `src/<feature>/<subfeature>/<kind>/file.rs`, at most 3 folder levels under `src/`
+   (deeper means split the feature). No top-level `helpers/` or `utils/` drawers. Kinds inside a (sub)feature:
+   `wire/` (parse and write external formats), `session/` or `model/` (pure state), `host/` or `services/` (side
+   effects: disk, processes, PTYs, network), `views/` (GPUI views that own state), `components/` (GPUI pieces that
+   only draw), `tests/` + `fixtures/`. Shared, kept small: `src/ui/` (reusable components, theme tokens),
+   `src/platform/` (macOS specifics), `src/util/` (tiny generic helpers named by subject, never `misc.rs`).
+2. **When a folder is earned.** A subfeature gets a folder only with 3+ files and a public door of its own; a kind
+   folder only with 2+ files of that kind. Otherwise flat files.
+3. **One door.** A (sub)feature's `mod.rs` (or a crate's `lib.rs`) is its only public API; the rest is
+   `pub(super)` / `pub(crate)`. Siblings talk only through each other's door.
+4. **One direction.** views → services/host → model/wire. Models depend on nothing; components never do I/O; pure
+   code stays GPUI-free.
+5. **Crates for hard boundaries.** A self-contained, GPUI-free part becomes a crate in `crates/` (a Cargo workspace,
+   same repo, built into the one `fuxx` binary; nothing published). Its tests run alone (`cargo test -p <crate>`).
+   First one: `crates/fuxx-acp` (M11av).
+6. **Sans-IO protocols.** Protocol logic is a pure state machine (lines in → events and lines out); the app does the
+   I/O and feeds results back.
+7. **Typed at the edge.** JSON becomes typed structs in `wire/`; no `serde_json::Value` past it. Ids are newtypes
+   (`SessionId`, `ToolCallId`, …), not `String`.
+8. **Typed errors.** `thiserror` enums per crate/feature; errors become your words only at the UI edge.
+9. **Traits only at real seams** (several implementations, or a test stand-in); a closed set is an enum.
+10. **Tests beside, not inside.** Unit tests in a sibling `tests.rs` (`#[cfg(test)] mod tests;`); whole-flow tests in
+    a crate's `tests/`; `insta` snapshots for "fixture in → events out"; `proptest` for parsers and pure helpers.
+11. **Size budget.** A code file: soft cap 400 lines, hard cap 800 (tests excluded). `scripts/check-file-size.sh`
+    in the per-task gate fails a file **created** on the branch over 800 lines, and an existing file that grows by
+    more than 50 lines in a milestone (new logic goes in a new file). A `//!` header in every module says what it
+    owns and what it must not do.
+12. **Lints.** New crates carry a `[lints]` table (`unreachable_pub`, `clippy::too_many_lines`,
+    `clippy::cognitive_complexity`); the app crate's lints stay as they are until its cleanup. `cargo machete` (unused
+    dependencies) runs at each milestone end.
+
 ## How a milestone is built (your call, 2026-11-19)
 
 Chosen to cut the wall-clock time per milestone ("I'd go with your 3 suggestions… do this 3 suggestions in

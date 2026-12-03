@@ -71,8 +71,12 @@ The module-by-module map is `STRUCTURE.md` at the repo root.
   The make-or-break milestone proved this in [[41 - Milestone 1 - One Terminal Pane]].
 - **Agent tabs speak each agent's own machine-readable mode** (stream-json), one provider file per agent, so
   agent quirks stay in `src/providers/<agent>.rs` and the chat is provider-neutral
-  ([[Proposal - Chat View and Agent Tabs]], [[79 - Milestone 11aa - Agent Tabs]]). An ACP client is planned later
-  ([[40 - Roadmap]]).
+  ([[Proposal - Chat View and Agent Tabs]], [[79 - Milestone 11aa - Agent Tabs]]). An ACP client is M11av
+  (current, 2026-12-02): a GPUI-free `crates/fuxx-acp` plus a thin adapter in `src/providers/acp/`
+  ([[95 - Milestone 11av - ACP Client]]).
+- **Architecture rules for new code** (your call, 2026-12-03): feature-first folders, one door per module, crates for
+  GPUI-free parts (a Cargo workspace in the same repo, one binary), sans-IO protocols, typed ids and errors, a file
+  size budget. See [[50 - Agentic Workflow]] "Architecture rules for new code".
 
 ## Related
 
