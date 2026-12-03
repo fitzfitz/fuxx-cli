@@ -44,6 +44,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-03 — Chore 58 built (double-click a word, triple-click all)
+
+- **What:** your words: "when I dbl click a word/character, it should block 1 word, triple click will blocks all".
+  In the agent chat input (and the commit box, which shares it) two clicks now select the word, three the whole text.
+  Tests 3083 green; clippy unchanged; `composer` / `agent-box` scenes 63 passed. Note 93 has the details.
+- **Next task:** your on-screen check, then your word on push / release; then back to the M11av plan.
+
 ### 2026-12-03 — Chore 57 built (a folder's header shows once)
 
 - **What:** your report: two folder groups each showed twice in the sidebar. An agent-only workspace was regrouped as

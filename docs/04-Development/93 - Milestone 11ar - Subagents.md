@@ -2130,3 +2130,11 @@ Chores 47–50 (after them) are **released in v0.13.14** (2026-11-30, run 464087
   calls `Model::regroup`. Test `an_agent_only_workspace_is_regrouped_with_its_home_folder`. Checks: tests 3082
   green; clippy unchanged (31 / 35); fmt clean; `sidebar` scenes 13 passed.
   - [ ] Your check (57): each folder's header once, its agent-only workspaces under it.
+- **Chore 58: a double-click selects a word, a triple-click all (2026-12-03).** Your words: "also on agent chat input,
+  when I dbl click a word/character, it should block 1 word, triple click will blocks all". A double-click selected
+  the whole input before. Now `EditBuffer::select_by_clicks`: two clicks select the word under the click (letters,
+  digits, `_`, by `chat_select::word_at`, the chat's own rule; on a lone mark, that mark; on a pasted-image pill, the
+  pill whole), three or more select everything. The commit box shares the input, so it does the same. Test
+  `a_double_click_selects_the_word_and_a_triple_click_all`. Checks: tests 3083 green; clippy unchanged (31 / 35);
+  fmt clean; `composer` and `agent-box` scenes 63 passed.
+  - [ ] Your check (58): a double-click selects one word, a triple-click the whole input.
