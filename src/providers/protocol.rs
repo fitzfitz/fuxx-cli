@@ -1,9 +1,9 @@
 //! Which protocol an agent tab speaks (M11av): Terminal Agentic (the agent's own stream-json), or ACP. A tab's
 //! provider id says it — `claude` or `claude+acp` — so the layout model and the restore file keep it with no field of
 //! their own, and an old file reads as Terminal Agentic. The one `agent-protocol = terminal | acp` setting picks it
-//! for new tabs. Owns: `Protocol`, the id helpers, the old-line warnings. Must not: know any agent's details.
+//! for new tabs. Owns: `Protocol`, the id helpers, the settings reader. Must not: know any agent's details.
 
-use crate::settings::Entry;
+use crate::settings::{Entry, choice_from_entries};
 
 /// How fuxx talks to an agent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -38,7 +38,7 @@ impl Protocol {
 
 /// The ending an ACP tab's provider id carries.
 const ACP_ID: &str = "+acp";
-/// The start of the old per-agent keys, `agent-protocol.<agent>` (never released; replaced by one setting).
+/// The start of the old per-agent keys, `agent-protocol.<agent>` (v0.13.17; replaced by one setting).
 const OLD_KEY: &str = "agent-protocol.";
 
 /// The provider id of a tab of `agent` speaking `protocol`.
@@ -66,10 +66,42 @@ pub fn new_tab_provider(agent: &str, chosen: Protocol) -> String {
 }
 
 /// One warning for each old `agent-protocol.<agent>` line, which is read for nothing.
-pub fn old_per_agent_lines(entries: &[Entry]) -> Vec<String> {
+fn old_per_agent_lines(entries: &[Entry]) -> Vec<String> {
     entries
         .iter()
         .filter(|e| e.key.starts_with(OLD_KEY))
         .map(|e| format!("{} is replaced by agent-protocol = acp | terminal", e.key))
         .collect()
+}
+
+/// Whether an old per-agent line says `acp` (the last line for each agent counts), so a v0.13.17 choice of ACP
+/// carries over while there's no `agent-protocol` line.
+fn old_lines_say_acp(entries: &[Entry]) -> bool {
+    let mut last: Vec<(&str, bool)> = Vec::new();
+    for e in entries.iter().filter(|e| e.key.starts_with(OLD_KEY)) {
+        let acp = e.value.trim().eq_ignore_ascii_case("acp");
+        match last.iter_mut().find(|(k, _)| *k == e.key) {
+            Some(slot) => slot.1 = acp,
+            None => last.push((&e.key, acp)),
+        }
+    }
+    last.iter().any(|&(_, acp)| acp)
+}
+
+/// `agent-protocol`, Terminal Agentic by default (see `choice_from_entries`). With no `agent-protocol` line, a
+/// v0.13.17 `agent-protocol.<agent> = acp` line still means ACP; every old line warns.
+pub fn from_entries(entries: &[Entry]) -> (Protocol, Vec<String>) {
+    let (chosen, mut warnings) = choice_from_entries(
+        entries,
+        "agent-protocol",
+        Protocol::Stream,
+        &Protocol::ALL,
+        Protocol::value,
+    );
+    warnings.extend(old_per_agent_lines(entries));
+    let set = entries.iter().any(|e| e.key == "agent-protocol");
+    if !set && old_lines_say_acp(entries) {
+        return (Protocol::Acp, warnings);
+    }
+    (chosen, warnings)
 }

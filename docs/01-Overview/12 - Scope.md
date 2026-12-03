@@ -211,7 +211,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 - **ACP client** (M11av, brought forward 2026-12-02 by you: "Let's do ACP integration … without touch the current
   claude/antigravity", "our current claude and agy will use ACP", "go with A", "full client", "ACP plus extras"): one
   generic ACP client (`crates/fuxx-acp`) so Claude (through `claude-agent-acp`) and agy (`agy acp`) can run over ACP
-  **side by side** with today's stream-json paths, chosen per agent (`agent-protocol.<agent>`, default `stream`); a
+  **side by side** with today's stream-json paths, chosen by one setting since 2026-12-04 (`agent-protocol = terminal |
+  acp`, default `terminal`; v0.13.17 chose per agent with `agent-protocol.<agent>`); a
   parity checklist per agent, and ACP becomes an agent's default only on your approval. Not in it: removing the
   stream-json paths, Codex / Gemini / opencode (next round), ACP agents in the background service or on remote hosts,
   fuxx serving as an ACP agent. See [[95 - Milestone 11av - ACP Client]].

@@ -13,7 +13,7 @@ use crate::plugin_store::{self, Folders};
 use crate::plugin_themes::{self, PluginTheme};
 use crate::presets::{self, Preset};
 use crate::restore::RestoreMode;
-use crate::settings::{self, Entry};
+use crate::settings::{self, Entry, choice_from_entries};
 use crate::theme::{self, Theme};
 
 pub struct Appearance {
@@ -216,20 +216,6 @@ fn open_links_from_entries(entries: &[Entry]) -> (OpenLinksIn, Vec<String>) {
     )
 }
 
-/// `agent-protocol`, Terminal Agentic by default (see `choice_from_entries`); an old per-agent line warns.
-fn agent_protocol_from_entries(entries: &[Entry]) -> (crate::providers::Protocol, Vec<String>) {
-    use crate::providers::{Protocol, protocol};
-    let (chosen, mut warnings) = choice_from_entries(
-        entries,
-        "agent-protocol",
-        Protocol::Stream,
-        &Protocol::ALL,
-        Protocol::value,
-    );
-    warnings.extend(protocol::old_per_agent_lines(entries));
-    (chosen, warnings)
-}
-
 /// An environment variable as a path; unset or empty counts as absent.
 fn env_path(name: &str) -> Option<PathBuf> {
     std::env::var_os(name)
@@ -363,37 +349,6 @@ fn sound_on_from_entries(entries: &[Entry]) -> ([bool; SOUNDS], Vec<String>) {
 /// `check-updates`, on by default (see `switch_from_entries`).
 fn check_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "check-updates", true)
-}
-
-/// The last valid `key` entry wins: one of `choices`, named by `value` (any case); an empty value
-/// resets to `default`. Returns the setting and a warning per invalid value (the previous value
-/// stays), naming the choices.
-fn choice_from_entries<T: Copy>(
-    entries: &[Entry],
-    key: &str,
-    default: T,
-    choices: &[T],
-    value: fn(T) -> &'static str,
-) -> (T, Vec<String>) {
-    let mut chosen = default;
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key == key) {
-        let given = entry.value.trim().to_lowercase();
-        if given.is_empty() {
-            chosen = default;
-        } else if let Some(&c) = choices.iter().find(|&&c| value(c) == given) {
-            chosen = c;
-        } else {
-            let names: Vec<&str> = choices.iter().map(|&c| value(c)).collect();
-            let (last, rest) = names.split_last().expect("at least one choice");
-            warnings.push(format!(
-                "{key} \"{}\": expected {} or {last}",
-                entry.value,
-                rest.join(", ")
-            ));
-        }
-    }
-    (chosen, warnings)
 }
 
 /// `cursor-style`, bar by default (see `choice_from_entries`).
@@ -535,7 +490,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
-    let (agent_protocol, acp_warnings) = agent_protocol_from_entries(&entries);
+    let (agent_protocol, acp_warnings) = crate::providers::protocol::from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);
@@ -862,34 +817,6 @@ mod tests {
         assert_eq!(
             OpenLinksIn::ALL.map(OpenLinksIn::label),
             ["Split on the right", "Tab in this pane", "Default browser"]
-        );
-    }
-
-    #[test]
-    fn agents_setting_defaults_to_terminal_and_old_lines_warn() {
-        use crate::providers::Protocol;
-        assert_eq!(agent_protocol_from_entries(&[]), (Protocol::Stream, vec![]));
-        assert_eq!(
-            agent_protocol_from_entries(&[entry("agent-protocol", "ACP")]),
-            (Protocol::Acp, vec![])
-        );
-        assert_eq!(
-            agent_protocol_from_entries(&[entry("agent-protocol", "terminal")]).0,
-            Protocol::Stream
-        );
-        assert_eq!(
-            agent_protocol_from_entries(&[entry("agent-protocol.claude", "acp")]),
-            (
-                Protocol::Stream,
-                vec![
-                    "agent-protocol.claude is replaced by agent-protocol = acp | terminal"
-                        .to_string()
-                ]
-            )
-        );
-        assert_eq!(
-            agent_protocol_from_entries(&[entry("agent-protocol", "json")]).1,
-            ["agent-protocol \"json\": expected terminal or acp"]
         );
     }
 

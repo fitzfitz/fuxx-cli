@@ -136,12 +136,10 @@ pub fn agent_suggestions_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }
 }
 
-/// `agent-protocol` values to write (M11av): `acp`, or nothing (Terminal Agentic is the default, so no line).
+/// `agent-protocol` values to write (M11av): the choice, always as a line — a default left as no line would lose
+/// to an old v0.13.17 `agent-protocol.<agent> = acp` line.
 pub fn agent_protocol_values(protocol: crate::providers::Protocol) -> Vec<String> {
-    match protocol {
-        crate::providers::Protocol::Stream => vec![],
-        crate::providers::Protocol::Acp => vec![protocol.value().to_string()],
-    }
+    vec![protocol.value().to_string()]
 }
 
 /// `browser-keep-data` values to write: `on`, or nothing (off is the default, so no line).

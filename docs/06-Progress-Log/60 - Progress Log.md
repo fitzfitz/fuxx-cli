@@ -48,8 +48,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **What:** your words: "just make 1 toggle to switch from ACP to "Terminal Agentic"" → "yes, build the toggle". On
   master: one setting, `agent-protocol = terminal | acp` (default terminal), shown as Settings → General → **Agents:
-  Terminal Agentic | ACP**, replacing the two "over ACP" switches; it applies to new Claude and agy tabs. Old
-  per-agent lines warn. The scripting API's `protocol` says `"terminal"` / `"acp"`. Preferences' segmented choices now
+  Terminal Agentic | ACP**, replacing the two "over ACP" switches; it applies to new Claude and agy tabs. v0.13.17's
+  per-agent lines warn, and an old `= acp` still means ACP until you choose (the review's fix). The scripting API's `protocol` says `"terminal"` / `"acp"`. Preferences' segmented choices now
   share one `choice_switch`. App 3125 tests, crate green, fmt and file sizes ok; clippy shows only warnings in files
   this chore didn't touch (Homebrew's clippy 1.100's new lints); `preferences` scene passes. Note 95.
 - **Next task:** your on-screen check (note 95, items 14–17), then **M11ax — More agents over ACP**.

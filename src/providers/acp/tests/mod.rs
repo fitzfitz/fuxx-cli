@@ -59,33 +59,6 @@ fn entry(key: &str, value: &str) -> Entry {
 }
 
 #[test]
-fn protocol_choice_has_terminal_agentic_and_acp() {
-    assert_eq!(Protocol::ALL, [Protocol::Stream, Protocol::Acp]);
-    assert_eq!(
-        Protocol::ALL.map(Protocol::label),
-        ["Terminal Agentic", "ACP"]
-    );
-    assert_eq!(Protocol::ALL.map(Protocol::value), ["terminal", "acp"]);
-}
-
-#[test]
-fn a_new_tab_is_acp_only_for_an_agent_with_an_acp_twin() {
-    assert_eq!(
-        protocol::new_tab_provider("claude", Protocol::Acp),
-        "claude+acp"
-    );
-    assert_eq!(protocol::new_tab_provider("agy", Protocol::Acp), "agy+acp");
-    assert_eq!(
-        protocol::new_tab_provider("claude", Protocol::Stream),
-        "claude"
-    );
-    assert_eq!(
-        protocol::new_tab_provider("nobody", Protocol::Acp),
-        "nobody"
-    );
-}
-
-#[test]
 fn a_tab_provider_id_carries_the_protocol() {
     assert_eq!(
         protocol::tab_provider("claude", Protocol::Acp),
@@ -94,28 +67,6 @@ fn a_tab_provider_id_carries_the_protocol() {
     assert_eq!(protocol::tab_provider("claude", Protocol::Stream), "claude");
     assert_eq!(protocol::split("agy+acp"), ("agy", Protocol::Acp));
     assert_eq!(protocol::split("agy"), ("agy", Protocol::Stream));
-}
-
-#[test]
-fn old_per_agent_lines_each_warn_once() {
-    let entries = [
-        entry("agent-protocol.claude", "acp"),
-        entry("agent-protocol", "acp"),
-        entry("agent-protocol.agy", ""),
-    ];
-    assert_eq!(
-        protocol::old_per_agent_lines(&entries),
-        [
-            "agent-protocol.claude is replaced by agent-protocol = acp | terminal",
-            "agent-protocol.agy is replaced by agent-protocol = acp | terminal",
-        ]
-    );
-}
-
-#[test]
-fn agent_protocol_values_write_nothing_for_terminal() {
-    assert!(crate::prefs::agent_protocol_values(Protocol::Stream).is_empty());
-    assert_eq!(crate::prefs::agent_protocol_values(Protocol::Acp), ["acp"]);
 }
 
 #[test]
@@ -886,4 +837,5 @@ fn each_protocol_keeps_its_own_menus() {
 }
 
 // The M11av review's minors (chore after M11av).
+mod agents_toggle;
 mod minors;

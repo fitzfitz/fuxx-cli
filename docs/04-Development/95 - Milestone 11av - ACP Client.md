@@ -214,22 +214,26 @@ the five ACP scenes pass; the changed scenes 410 of 411, the one failure the dis
 Your words: "for the setting toggle, just make 1 toggle to switch from ACP to "Terminal Agentic" which terminal agentic
 is the claude/agy we already built right now" → "yes, go in that order" → "yes, build the toggle". Plan
 [[M11av Chore Plan - One Agents Toggle]]. Built on master, test-first (app 3125 tests, crate green; the `preferences`
-scene passes, its fingerprints rewritten).
+scene passes, its fingerprints rewritten). A whole-change review (Fable) found 2 Important, both fixed: v0.13.17's
+per-agent lines carry over (they were released, not test-only) and the Features / Scope notes describe the one choice.
 
 - **The setting:** `agent-protocol = terminal | acp`, default `terminal` (Terminal Agentic: today's stream-json Claude
   and agy). Settings → General → Interface shows **Agents: Terminal Agentic | ACP** ("How new agent tabs talk to their
   agent."), where the two "over ACP" switches were; ⌘K finds it by "agents", "acp", "terminal agentic".
 - **Applies to new agent tabs**, and only to an agent with an ACP twin (Claude, agy); a tab keeps its protocol.
-- **Old lines** `agent-protocol.claude` / `agent-protocol.agy` are read for nothing and warn: "agent-protocol.claude is
-  replaced by agent-protocol = acp | terminal". `agent-protocol = stream` is not a value (it warns, and is Terminal
-  Agentic).
+- **Old lines** `agent-protocol.claude` / `agent-protocol.agy` (released in v0.13.17) warn: "agent-protocol.claude is
+  replaced by agent-protocol = acp | terminal". While there's no `agent-protocol` line, an old `= acp` line still means
+  ACP, so an updated v0.13.17 user keeps ACP; choosing in Preferences writes the line out (`terminal` too, so it wins
+  over the old lines). `agent-protocol = stream` is not a value (it warns, and is Terminal Agentic).
 - **Scripting API:** `session.list`'s `"protocol"` now says `"terminal"` or `"acp"` (v0.13.17 said `"stream"`; note it
   in the next release).
-- **Code:** `Protocol::ALL` / `label` / `value`, `protocol::new_tab_provider`, `protocol::old_per_agent_lines`;
-  `acp_agents`, `Protocol::parse`/`as_str` and `acp::names` removed; Preferences' four segmented choices (cursor style,
-  cursor fun, open links in, agents) share one `choice_switch`.
+- **Code:** `Protocol::ALL` / `label` / `value`, `protocol::new_tab_provider`, `protocol::from_entries` (the reader,
+  through `choice_from_entries`, moved to `settings.rs` for it); `acp_agents`, `Protocol::parse`/`as_str` and
+  `acp::names` removed; Preferences' four segmented choices (cursor style, cursor fun, open links in, agents) share one
+  `choice_switch`; tests in `src/providers/acp/tests/agents_toggle.rs`.
 - **Your on-screen check** (replaces items 1, 2, 6 and 10's "switch" wording above): (14) Settings → General shows
   Agents: Terminal Agentic | ACP under "Prompt suggestions", Terminal Agentic chosen; (15) choose ACP: a **new** Claude
-  or agy tab is ACP (an existing tab unchanged); (16) choose Terminal Agentic: new tabs are stream-json again; (17) an old
-  `agent-protocol.claude = acp` line in the settings file shows the "is replaced by" warning in the log.
+  or agy tab is ACP (an existing tab unchanged); (16) choose Terminal Agentic: new tabs are stream-json again; (17) with only an
+  old `agent-protocol.claude = acp` line in the settings file, the choice shows ACP and the log has the "is replaced by"
+  warning; choosing Terminal Agentic then makes new tabs stream-json.
 

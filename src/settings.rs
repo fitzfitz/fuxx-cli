@@ -179,6 +179,37 @@ fn load_file(
     }
 }
 
+/// The last valid `key` entry wins: one of `choices`, named by `value` (any case); an empty value
+/// resets to `default`. Returns the setting and a warning per invalid value (the previous value
+/// stays), naming the choices.
+pub fn choice_from_entries<T: Copy>(
+    entries: &[Entry],
+    key: &str,
+    default: T,
+    choices: &[T],
+    value: fn(T) -> &'static str,
+) -> (T, Vec<String>) {
+    let mut chosen = default;
+    let mut warnings = Vec::new();
+    for entry in entries.iter().filter(|e| e.key == key) {
+        let given = entry.value.trim().to_lowercase();
+        if given.is_empty() {
+            chosen = default;
+        } else if let Some(&c) = choices.iter().find(|&&c| value(c) == given) {
+            chosen = c;
+        } else {
+            let names: Vec<&str> = choices.iter().map(|&c| value(c)).collect();
+            let (last, rest) = names.split_last().expect("at least one choice");
+            warnings.push(format!(
+                "{key} \"{}\": expected {} or {last}",
+                entry.value,
+                rest.join(", ")
+            ));
+        }
+    }
+    (chosen, warnings)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
