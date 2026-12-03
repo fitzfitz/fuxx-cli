@@ -130,6 +130,10 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   round with Codex, Gemini and opencode ("go with A"). [[95 - Milestone 11av - ACP Client]], plan
   [[M11av Plan - ACP Client]].
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
+- **M11aw — Accounts and API keys** — 📝 **design first**, added 2026-12-03 by you ("yes, add it to the plan and design
+  it", after asking how to connect a subscription or an API key in fuxx). Log in to each agent, or give it an API key,
+  from inside fuxx instead of a terminal. Touches your credentials, so the design settles what is stored, where, and
+  what each agent sees, before any code. Being designed now.
 
 ---
 

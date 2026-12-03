@@ -216,6 +216,9 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   stream-json paths, Codex / Gemini / opencode (next round), ACP agents in the background service or on remote hosts,
   fuxx serving as an ACP agent. See [[95 - Milestone 11av - ACP Client]].
 
+- **Accounts and API keys** (M11aw, added 2026-12-03 by you: "yes, add it to the plan and design it"): log in to each
+  agent, or give it an API key, from inside fuxx. Design first: what is stored, where, and what each agent sees.
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope
