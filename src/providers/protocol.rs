@@ -1,7 +1,7 @@
-//! Which protocol an agent tab speaks (M11av): today's stream-json, or ACP. A tab's provider id says it — `claude`
-//! or `claude+acp` — so the layout model and the restore file keep it with no field of their own, and an old file
-//! reads as stream. The `agent-protocol.<agent>` settings pick it for new tabs. Owns: `Protocol`, the id helpers,
-//! the settings reader. Must not: know any agent's details.
+//! Which protocol an agent tab speaks (M11av): Terminal Agentic (the agent's own stream-json), or ACP. A tab's
+//! provider id says it — `claude` or `claude+acp` — so the layout model and the restore file keep it with no field of
+//! their own, and an old file reads as Terminal Agentic. The one `agent-protocol = terminal | acp` setting picks it
+//! for new tabs. Owns: `Protocol`, the id helpers, the old-line warnings. Must not: know any agent's details.
 
 use crate::settings::Entry;
 
@@ -16,28 +16,30 @@ pub enum Protocol {
 }
 
 impl Protocol {
-    /// Its settings word.
-    pub fn as_str(self) -> &'static str {
+    /// Every choice, in the order Preferences shows them.
+    pub const ALL: [Protocol; 2] = [Protocol::Stream, Protocol::Acp];
+
+    /// Its name in Preferences.
+    pub fn label(self) -> &'static str {
         match self {
-            Protocol::Stream => "stream",
-            Protocol::Acp => "acp",
+            Protocol::Stream => "Terminal Agentic",
+            Protocol::Acp => "ACP",
         }
     }
 
-    /// `stream` or `acp`, trimmed, any case.
-    pub fn parse(value: &str) -> Option<Protocol> {
-        match value.trim().to_lowercase().as_str() {
-            "stream" => Some(Protocol::Stream),
-            "acp" => Some(Protocol::Acp),
-            _ => None,
+    /// Its settings word, also the scripting API's `protocol`.
+    pub fn value(self) -> &'static str {
+        match self {
+            Protocol::Stream => "terminal",
+            Protocol::Acp => "acp",
         }
     }
 }
 
 /// The ending an ACP tab's provider id carries.
 const ACP_ID: &str = "+acp";
-/// The settings key's start: `agent-protocol.<agent>`.
-const KEY: &str = "agent-protocol.";
+/// The start of the old per-agent keys, `agent-protocol.<agent>` (never released; replaced by one setting).
+const OLD_KEY: &str = "agent-protocol.";
 
 /// The provider id of a tab of `agent` speaking `protocol`.
 pub fn tab_provider(agent: &str, protocol: Protocol) -> String {
@@ -55,42 +57,19 @@ pub fn split(id: &str) -> (&str, Protocol) {
     }
 }
 
-/// The agents set to ACP by `agent-protocol.<agent>` lines (the last line for an agent wins; an empty or bad value is
-/// the default, stream), in the order first named, of the `known` ACP agents; and a warning for each bad value or
-/// unknown agent.
-pub fn acp_agents(entries: &[Entry], known: &[&str]) -> (Vec<String>, Vec<String>) {
-    let mut set: Vec<(String, Protocol)> = Vec::new();
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key.starts_with(KEY)) {
-        let agent = &entry.key[KEY.len()..];
-        if !known.contains(&agent) {
-            let names = known.join(", ");
-            warnings.push(format!(
-                "{}: fuxx has no ACP agent called {agent} ({names})",
-                entry.key
-            ));
-            continue;
-        }
-        // An empty value is the default; a bad one warns and counts as the default too.
-        let protocol = match entry.value.trim() {
-            "" => Protocol::Stream,
-            value => Protocol::parse(value).unwrap_or_else(|| {
-                warnings.push(format!(
-                    "{} \"{}\": expected stream or acp",
-                    entry.key, entry.value
-                ));
-                Protocol::Stream
-            }),
-        };
-        match set.iter_mut().find(|(a, _)| a == agent) {
-            Some(slot) => slot.1 = protocol,
-            None => set.push((agent.to_string(), protocol)),
-        }
+/// The provider id of a new tab of `agent` when the setting is `chosen`: ACP only for an agent with an ACP twin.
+pub fn new_tab_provider(agent: &str, chosen: Protocol) -> String {
+    match chosen {
+        Protocol::Acp if super::acp::by_name(agent).is_some() => tab_provider(agent, Protocol::Acp),
+        _ => agent.to_string(),
     }
-    let acp = set
-        .into_iter()
-        .filter(|(_, p)| *p == Protocol::Acp)
-        .map(|(a, _)| a)
-        .collect();
-    (acp, warnings)
+}
+
+/// One warning for each old `agent-protocol.<agent>` line, which is read for nothing.
+pub fn old_per_agent_lines(entries: &[Entry]) -> Vec<String> {
+    entries
+        .iter()
+        .filter(|e| e.key.starts_with(OLD_KEY))
+        .map(|e| format!("{} is replaced by agent-protocol = acp | terminal", e.key))
+        .collect()
 }

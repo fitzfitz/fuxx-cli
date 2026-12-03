@@ -51,17 +51,17 @@ which terminal agentic is the claude/agy we already built right now" → "yes, g
   plain name.
 - API: `"protocol": split(e.provider).1.value()`.
 
-- [ ] **Step 1: Failing tests** — `protocol_choice_reads_terminal_acp_and_old_stream` (`parse("terminal") ==
+- [x] **Step 1: Failing tests** — `protocol_choice_reads_terminal_acp_and_old_stream` (`parse("terminal") ==
   Some(Stream)`, `"ACP"` → `Acp`, `"stream"` → `Stream`; labels; values), `agents_setting_defaults_to_terminal_and_old_lines_warn`
   (no line → `Stream`; `agent-protocol = acp` → `Acp`; `agent-protocol.claude = acp` → `Stream` + the exact warning),
   `agent_protocol_values_write_nothing_for_terminal`, the API test's `"protocol": "terminal"` / `"acp"`, and the
   preferences inventory tests (`Section::General.controls()` has `Agents` where the two switches were; palette count
   30 → 29; `all[3].name == "Agents"`, `all[4].name == "Ask before closing a tab"`, `all[23].name == "Keep history and
   data"`). Remove the tests of `acp_agents`.
-- [ ] **Step 2:** `cargo test --bin fuxx` — FAIL (missing items).
-- [ ] **Step 3:** implement as the interfaces say; delete what's replaced (no dead paths).
-- [ ] **Step 4:** gate — PASS; `scripts/ui-shots.sh preferences` — PASS (the General page shows the choice).
-- [ ] **Step 5:** note 95 "Chores after M11av": a bullet with your words, the setting, on-screen items (Preferences →
+- [x] **Step 2:** `cargo test --bin fuxx` — FAIL (missing items).
+- [x] **Step 3:** implement as the interfaces say; delete what's replaced (no dead paths).
+- [x] **Step 4:** gate — PASS; `scripts/ui-shots.sh preferences` — PASS (the General page shows the choice).
+- [x] **Step 5:** note 95 "Chores after M11av": a bullet with your words, the setting, on-screen items (Preferences →
   General shows Agents: Terminal Agentic | ACP; ACP makes new Claude and agy tabs ACP; Terminal Agentic makes them
   stream-json; an old per-agent line warns); Progress Log entry; commit
   `M11av chore: one Agents toggle — Terminal Agentic | ACP`.

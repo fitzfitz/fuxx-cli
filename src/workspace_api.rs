@@ -989,7 +989,7 @@ fn agent_list_entry(e: &AgentListEntry) -> Value {
         "kind": "agent",
         // The agent, and how fuxx talks to it (M11av: a tab's provider id is `claude` or `claude+acp`).
         "provider": crate::providers::protocol::split(e.provider).0,
-        "protocol": crate::providers::protocol::split(e.provider).1.as_str(),
+        "protocol": crate::providers::protocol::split(e.provider).1.value(),
         "name": e.name,
         "status": e.status.as_str(),
         "workspace": e.workspace,
@@ -1504,7 +1504,7 @@ mod tests {
         assert_eq!(
             v,
             json!({
-                "id": "a3", "kind": "agent", "provider": "claude", "protocol": "stream",
+                "id": "a3", "kind": "agent", "provider": "claude", "protocol": "terminal",
                 "name": "Fix the build", "status": "waiting", "workspace": 2, "pane": 1,
             })
         );

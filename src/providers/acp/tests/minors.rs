@@ -119,28 +119,6 @@ fn prompt_suggestions_off_arent_asked_for() {
 }
 
 #[test]
-fn a_protocol_for_an_unknown_agent_or_a_bad_value_warns_and_is_stream() {
-    let entries = [
-        entry("agent-protocol.claude", "acp"),
-        entry("agent-protocol.claude", "json"),
-        entry("agent-protocol.codex", "acp"),
-    ];
-    let (acp, warnings) = protocol::acp_agents(&entries, &["claude", "agy"]);
-    assert_eq!(
-        acp,
-        Vec::<String>::new(),
-        "a bad value after a good one counts as stream"
-    );
-    assert_eq!(
-        warnings,
-        [
-            "agent-protocol.claude \"json\": expected stream or acp".to_string(),
-            "agent-protocol.codex: fuxx has no ACP agent called codex (claude, agy)".to_string(),
-        ]
-    );
-}
-
-#[test]
 fn an_acp_tab_replays_its_own_history() {
     assert!(by_name("claude+acp").unwrap().replays_history());
     assert!(!by_name("claude").unwrap().replays_history());

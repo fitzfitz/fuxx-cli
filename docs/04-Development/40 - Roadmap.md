@@ -131,7 +131,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   [[M11av Plan - ACP Client]].
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
 - **Order (your word 2026-12-04, "yes, go in that order"):** (1) the **one Agents toggle** (Terminal Agentic | ACP), a
-  chore under M11av — plan [[M11av Chore Plan - One Agents Toggle]]; (2) **M11ax — More agents over ACP** (Codex,
+  chore under M11av — plan [[M11av Chore Plan - One Agents Toggle]] — 🟨 **built 2026-12-04** on master, waiting for
+  your on-screen check (note 95, items 14–17); (2) **M11ax — More agents over ACP** (Codex,
   opencode, Gemini, and any ACP agent you add by its command) — design and plan [[M11ax Plan - More Agents over ACP]];
   (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
   2026-12-04; built in the next sessions.

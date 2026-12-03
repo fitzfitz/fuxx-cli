@@ -53,8 +53,8 @@ pub struct Appearance {
     /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
-    /// The agents whose new tabs speak ACP (`agent-protocol.<agent> = acp`, M11av); none by default.
-    pub agent_acp: Vec<String>,
+    /// `agent-protocol = terminal | acp`: how new agent tabs talk to their agent (M11av); Terminal Agentic by default.
+    pub agent_protocol: crate::providers::Protocol,
     /// `browser-keep-data = on|off`: browser windows opened from now on keep cookies, logins and
     /// site data on disk between runs (default off: each run starts from nothing).
     pub browser_keep_data: bool,
@@ -214,6 +214,20 @@ fn open_links_from_entries(entries: &[Entry]) -> (OpenLinksIn, Vec<String>) {
         &OpenLinksIn::ALL,
         OpenLinksIn::value,
     )
+}
+
+/// `agent-protocol`, Terminal Agentic by default (see `choice_from_entries`); an old per-agent line warns.
+fn agent_protocol_from_entries(entries: &[Entry]) -> (crate::providers::Protocol, Vec<String>) {
+    use crate::providers::{Protocol, protocol};
+    let (chosen, mut warnings) = choice_from_entries(
+        entries,
+        "agent-protocol",
+        Protocol::Stream,
+        &Protocol::ALL,
+        Protocol::value,
+    );
+    warnings.extend(protocol::old_per_agent_lines(entries));
+    (chosen, warnings)
 }
 
 /// An environment variable as a path; unset or empty counts as absent.
@@ -521,8 +535,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
-    let (agent_acp, acp_warnings) =
-        crate::providers::protocol::acp_agents(&entries, &crate::providers::acp::names());
+    let (agent_protocol, acp_warnings) = agent_protocol_from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);
@@ -584,7 +597,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         status_bar,
         agent_sweep,
         agent_suggestions,
-        agent_acp,
+        agent_protocol,
         browser_keep_data,
         check_updates,
         cursor_style,
@@ -849,6 +862,34 @@ mod tests {
         assert_eq!(
             OpenLinksIn::ALL.map(OpenLinksIn::label),
             ["Split on the right", "Tab in this pane", "Default browser"]
+        );
+    }
+
+    #[test]
+    fn agents_setting_defaults_to_terminal_and_old_lines_warn() {
+        use crate::providers::Protocol;
+        assert_eq!(agent_protocol_from_entries(&[]), (Protocol::Stream, vec![]));
+        assert_eq!(
+            agent_protocol_from_entries(&[entry("agent-protocol", "ACP")]),
+            (Protocol::Acp, vec![])
+        );
+        assert_eq!(
+            agent_protocol_from_entries(&[entry("agent-protocol", "terminal")]).0,
+            Protocol::Stream
+        );
+        assert_eq!(
+            agent_protocol_from_entries(&[entry("agent-protocol.claude", "acp")]),
+            (
+                Protocol::Stream,
+                vec![
+                    "agent-protocol.claude is replaced by agent-protocol = acp | terminal"
+                        .to_string()
+                ]
+            )
+        );
+        assert_eq!(
+            agent_protocol_from_entries(&[entry("agent-protocol", "json")]).1,
+            ["agent-protocol \"json\": expected terminal or acp"]
         );
     }
 

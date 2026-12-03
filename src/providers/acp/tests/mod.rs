@@ -59,10 +59,30 @@ fn entry(key: &str, value: &str) -> Entry {
 }
 
 #[test]
-fn protocol_parses_stream_acp_any_case() {
-    assert_eq!(Protocol::parse(" ACP "), Some(Protocol::Acp));
-    assert_eq!(Protocol::parse("stream"), Some(Protocol::Stream));
-    assert_eq!(Protocol::parse("json"), None);
+fn protocol_choice_has_terminal_agentic_and_acp() {
+    assert_eq!(Protocol::ALL, [Protocol::Stream, Protocol::Acp]);
+    assert_eq!(
+        Protocol::ALL.map(Protocol::label),
+        ["Terminal Agentic", "ACP"]
+    );
+    assert_eq!(Protocol::ALL.map(Protocol::value), ["terminal", "acp"]);
+}
+
+#[test]
+fn a_new_tab_is_acp_only_for_an_agent_with_an_acp_twin() {
+    assert_eq!(
+        protocol::new_tab_provider("claude", Protocol::Acp),
+        "claude+acp"
+    );
+    assert_eq!(protocol::new_tab_provider("agy", Protocol::Acp), "agy+acp");
+    assert_eq!(
+        protocol::new_tab_provider("claude", Protocol::Stream),
+        "claude"
+    );
+    assert_eq!(
+        protocol::new_tab_provider("nobody", Protocol::Acp),
+        "nobody"
+    );
 }
 
 #[test]
@@ -77,28 +97,25 @@ fn a_tab_provider_id_carries_the_protocol() {
 }
 
 #[test]
-fn acp_agents_come_from_settings_and_bad_values_warn() {
+fn old_per_agent_lines_each_warn_once() {
     let entries = [
         entry("agent-protocol.claude", "acp"),
-        entry("agent-protocol.agy", "stream"),
-        entry("agent-protocol.agy", "json"),
+        entry("agent-protocol", "acp"),
+        entry("agent-protocol.agy", ""),
     ];
-    let (acp, warnings) = protocol::acp_agents(&entries, &["claude", "agy"]);
-    assert_eq!(acp, ["claude"]);
     assert_eq!(
-        warnings,
-        ["agent-protocol.agy \"json\": expected stream or acp"]
-    );
-    assert_eq!(
-        protocol::acp_agents(&[], &["claude"]).0,
-        Vec::<String>::new()
+        protocol::old_per_agent_lines(&entries),
+        [
+            "agent-protocol.claude is replaced by agent-protocol = acp | terminal",
+            "agent-protocol.agy is replaced by agent-protocol = acp | terminal",
+        ]
     );
 }
 
 #[test]
-fn protocol_values_write_nothing_for_stream() {
-    assert!(crate::prefs::agent_protocol_values(false).is_empty());
-    assert_eq!(crate::prefs::agent_protocol_values(true), ["acp"]);
+fn agent_protocol_values_write_nothing_for_terminal() {
+    assert!(crate::prefs::agent_protocol_values(Protocol::Stream).is_empty());
+    assert_eq!(crate::prefs::agent_protocol_values(Protocol::Acp), ["acp"]);
 }
 
 #[test]

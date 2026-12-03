@@ -802,16 +802,11 @@ impl Workspace {
             .or_else(|| self.places.home.clone())
             .or_else(crate::workspace::home_dir)
             .unwrap_or_else(|| PathBuf::from("/"));
-        // Over ACP when the settings say so for this agent (M11av): the tab's provider id says it.
-        let acp = cx
+        // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av): the tab's provider id says it.
+        let chosen = cx
             .try_global::<crate::appearance::Appearance>()
-            .is_some_and(|a| a.agent_acp.iter().any(|x| x == provider));
-        let protocol = if acp {
-            providers::Protocol::Acp
-        } else {
-            providers::Protocol::Stream
-        };
-        let id = providers::protocol::tab_provider(provider, protocol);
+            .map_or_else(Default::default, |a| a.agent_protocol);
+        let id = providers::protocol::new_tab_provider(provider, chosen);
         // Its default mode, unless this Mac remembers the agent refusing it (2026-11-24: agy's
         // account has no Auto): then the mode it ran in instead, with no warning.
         let default = providers::by_name(&id).and_then(|p| p.info().default_mode);

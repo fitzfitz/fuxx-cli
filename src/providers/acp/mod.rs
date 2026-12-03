@@ -12,7 +12,7 @@ mod drafts;
 mod provider;
 mod tools;
 
-pub(crate) use agents::{by_name, names};
+pub(crate) use agents::by_name;
 
 #[cfg(test)]
 mod tests;

@@ -32,6 +32,7 @@ use crate::plugin_settings;
 use crate::plugins;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
+use crate::providers::Protocol;
 use crate::restore::RestoreMode;
 use crate::settings;
 use crate::sounds::{self, SoundKey};
@@ -162,8 +163,7 @@ impl Section {
                         Switch(OnOff::Animations),
                         Switch(OnOff::AgentSweep),
                         Switch(OnOff::AgentSuggestions),
-                        Switch(OnOff::ClaudeAcp),
-                        Switch(OnOff::AgyAcp),
+                        Agents,
                         Switch(OnOff::ConfirmClose),
                         Switch(OnOff::StatusBar),
                         TipsCard,
@@ -303,6 +303,8 @@ pub(crate) enum Control {
     CursorFun,
     /// Where a clicked link opens (`open-links-in`; batch 3, chore 6).
     OpenLinks,
+    /// How new agent tabs talk to their agent: Terminal Agentic or ACP (`agent-protocol`, M11av).
+    Agents,
     Switch(OnOff),
     /// A key's sound link (M11s): a field, ▶, and the problem under it.
     Sound(SoundKey),
@@ -324,14 +326,13 @@ impl Control {
             Control::CursorStyle => "Style",
             Control::CursorFun => "Fun",
             Control::OpenLinks => "Open links in",
+            Control::Agents => "Agents",
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
             Control::Switch(OnOff::Animations) => "Animations",
             Control::Switch(OnOff::AgentSweep) => "Agent box sweep",
             Control::Switch(OnOff::AgentSuggestions) => "Prompt suggestions",
-            Control::Switch(OnOff::ClaudeAcp) => "Claude over ACP",
-            Control::Switch(OnOff::AgyAcp) => "Antigravity over ACP",
             Control::Switch(OnOff::ConfirmClose) => "Ask before closing a tab",
             Control::Switch(OnOff::StatusBar) => "Status Bar",
             Control::Switch(OnOff::CheckUpdates) => "Check for updates",
@@ -359,6 +360,7 @@ impl Control {
             Control::CursorStyle => CURSOR_NOTE,
             Control::CursorFun => "A little extra as you type.",
             Control::OpenLinks => "Links you click in terminals, files and the agent chat.",
+            Control::Agents => "How new agent tabs talk to their agent.",
             Control::Sound(SoundKey::Enter) => "When you press Enter in a terminal.",
             Control::Sound(SoundKey::CtrlC) => "When you press Ctrl + C in a terminal.",
             Control::Sound(SoundKey::Banner) => {
@@ -373,7 +375,6 @@ impl Control {
             Control::Switch(OnOff::AgentSuggestions) => {
                 "Claude guesses your next message; Tab takes it."
             }
-            Control::Switch(OnOff::ClaudeAcp | OnOff::AgyAcp) => "Applies to new agent tabs.",
             Control::Switch(OnOff::ConfirmClose) => {
                 "An agent or terminal tab asks before it closes."
             }
@@ -433,6 +434,10 @@ impl Control {
             Control::CursorStyle => (None, &["cursor-style", "bar", "block", "underline"]),
             Control::CursorFun => (None, &["cursor-fun", "trail", "sparks"]),
             Control::OpenLinks => (None, &["open-links-in", "link", "url", "split"]),
+            Control::Agents => (
+                None,
+                &["agent-protocol", "acp", "terminal agentic", "protocol"],
+            ),
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
             Control::Sound(SoundKey::Banner) => (
@@ -453,9 +458,6 @@ pub(crate) enum OnOff {
     AgentSweep,
     /// `agent-suggestions`: Claude guesses your next message (applies to agents started after).
     AgentSuggestions,
-    /// `agent-protocol.claude` / `agent-protocol.agy = acp`: new tabs of that agent over ACP (M11av).
-    ClaudeAcp,
-    AgyAcp,
     /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
     ConfirmClose,
     /// `status-bar`: the bar at the window's bottom (M11v part 3).
@@ -481,8 +483,6 @@ impl OnOff {
             OnOff::Animations => "animations",
             OnOff::AgentSweep => "agent-sweep",
             OnOff::AgentSuggestions => "agent-suggestions",
-            OnOff::ClaudeAcp => "agent-protocol.claude",
-            OnOff::AgyAcp => "agent-protocol.agy",
             OnOff::ConfirmClose => "confirm-close",
             OnOff::StatusBar => "status-bar",
             OnOff::CheckUpdates => "check-updates",
@@ -503,7 +503,6 @@ impl OnOff {
             OnOff::Animations => prefs::animations_values(on),
             OnOff::AgentSweep => prefs::agent_sweep_values(on),
             OnOff::AgentSuggestions => prefs::agent_suggestions_values(on),
-            OnOff::ClaudeAcp | OnOff::AgyAcp => prefs::agent_protocol_values(on),
             OnOff::ConfirmClose => prefs::confirm_close_values(on),
             OnOff::StatusBar => prefs::status_bar_values(on),
             OnOff::CheckUpdates => prefs::check_updates_values(on),
@@ -524,8 +523,6 @@ impl OnOff {
             OnOff::Animations => a.animations,
             OnOff::AgentSweep => a.agent_sweep,
             OnOff::AgentSuggestions => a.agent_suggestions,
-            OnOff::ClaudeAcp => a.agent_acp.iter().any(|x| x == "claude"),
-            OnOff::AgyAcp => a.agent_acp.iter().any(|x| x == "agy"),
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
             OnOff::CheckUpdates => a.check_updates,
@@ -1221,6 +1218,7 @@ impl PreferencesView {
             Control::CursorStyle => cursor_style_switch(ui, cx).into_any_element(),
             Control::CursorFun => cursor_fun_switch(ui, cx).into_any_element(),
             Control::OpenLinks => open_links_switch(ui, cx).into_any_element(),
+            Control::Agents => agents_switch(ui, cx).into_any_element(),
             Control::Switch(s) => on_off_switch(s, ui, cx).into_any_element(),
             Control::Sound(key) => self.sound_control(key, ui, cx).into_any_element(),
             Control::PluginInstall => {
@@ -1743,52 +1741,84 @@ fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
         ))
 }
 
+/// A segmented choice for `key` (the shared shape of the choices below): one option per `all`, the one `read` from
+/// the settings marked; a click on another writes its `values`.
+fn choice_switch<T: Copy + PartialEq + 'static>(
+    key: &'static str,
+    all: &[T],
+    label: fn(T) -> &'static str,
+    read: fn(&Appearance) -> T,
+    values: fn(T) -> Vec<String>,
+    ui: UiColors,
+    cx: &Context<PreferencesView>,
+) -> Div {
+    let now = read(cx.global::<Appearance>());
+    switch(ui).children(all.iter().copied().enumerate().map(|(i, c)| {
+        option((key, i), c == now, ui)
+            .child(label(c))
+            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                // Clicking the option already chosen changes nothing.
+                if read(cx.global::<Appearance>()) != c {
+                    apply(cx, key, &values(c));
+                }
+            }))
+    }))
+}
+
 /// The cursor's shape when no program has chosen one: Bar, Underline, Hollow or Block.
 fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let now = cx.global::<Appearance>().cursor_style;
-    switch(ui).children(
-        CursorShapeSetting::ALL
-            .into_iter()
-            .enumerate()
-            .map(|(i, style)| {
-                option(("cursor-style", i), style == now, ui)
-                    .child(style.label())
-                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                        // Clicking the option already chosen changes nothing.
-                        if cx.global::<Appearance>().cursor_style != style {
-                            apply(cx, "cursor-style", &prefs::cursor_style_values(style));
-                        }
-                    }))
-            }),
+    let read = |a: &Appearance| a.cursor_style;
+    choice_switch(
+        "cursor-style",
+        &CursorShapeSetting::ALL,
+        CursorShapeSetting::label,
+        read,
+        prefs::cursor_style_values,
+        ui,
+        cx,
     )
 }
 
 /// The cursor's Fun: Off, Trail or Sparks.
 fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let now = cx.global::<Appearance>().cursor_fun;
-    switch(ui).children(CursorFun::ALL.into_iter().enumerate().map(|(i, fun)| {
-        option(("cursor-fun", i), fun == now, ui)
-            .child(fun.label())
-            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                if cx.global::<Appearance>().cursor_fun != fun {
-                    apply(cx, "cursor-fun", &prefs::cursor_fun_values(fun));
-                }
-            }))
-    }))
+    let read = |a: &Appearance| a.cursor_fun;
+    choice_switch(
+        "cursor-fun",
+        &CursorFun::ALL,
+        CursorFun::label,
+        read,
+        prefs::cursor_fun_values,
+        ui,
+        cx,
+    )
 }
 
 /// Where a clicked link opens: a split on the right, a tab in this pane, the default browser.
 fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let now = cx.global::<Appearance>().open_links_in;
-    switch(ui).children(OpenLinksIn::ALL.into_iter().enumerate().map(|(i, choice)| {
-        option(("open-links-in", i), choice == now, ui)
-            .child(choice.label())
-            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                if cx.global::<Appearance>().open_links_in != choice {
-                    apply(cx, "open-links-in", &prefs::open_links_values(choice));
-                }
-            }))
-    }))
+    let read = |a: &Appearance| a.open_links_in;
+    choice_switch(
+        "open-links-in",
+        &OpenLinksIn::ALL,
+        OpenLinksIn::label,
+        read,
+        prefs::open_links_values,
+        ui,
+        cx,
+    )
+}
+
+/// How new agent tabs talk to their agent: Terminal Agentic or ACP (M11av).
+fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
+    let read = |a: &Appearance| a.agent_protocol;
+    choice_switch(
+        "agent-protocol",
+        &Protocol::ALL,
+        Protocol::label,
+        read,
+        prefs::agent_protocol_values,
+        ui,
+        cx,
+    )
 }
 
 /// An on / off switch for `setting` (M11x): a click turns it the other way.
@@ -2177,14 +2207,14 @@ mod tests {
     #[test]
     fn palette_settings_cover_every_control() {
         let all = palette_settings();
-        // 30 since M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
+        // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
         // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
         // agent box sweep, 24 since M11ab's "Commands as cards").
-        assert_eq!(all.len(), 30);
+        assert_eq!(all.len(), 29);
         let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 30, "names unique");
+        assert_eq!(names.len(), 29, "names unique");
         let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
         assert!(
             all.windows(2)
@@ -2200,13 +2230,12 @@ mod tests {
         assert_eq!(all[0].name, "Animations");
         assert_eq!(all[1].name, "Agent box sweep");
         assert_eq!(all[2].name, "Prompt suggestions");
-        assert_eq!(all[3].name, "Claude over ACP");
-        assert_eq!(all[4].name, "Antigravity over ACP");
-        assert_eq!(all[5].name, "Ask before closing a tab");
-        assert_eq!(all[6].name, "Status Bar");
-        // (Seven later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
-        // links in", "Ask before closing a tab" and M11av's two "over ACP" come before it.)
-        assert_eq!(all[24].name, "Keep history and data");
+        assert_eq!(all[3].name, "Agents");
+        assert_eq!(all[4].name, "Ask before closing a tab");
+        assert_eq!(all[5].name, "Status Bar");
+        // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
+        // links in", "Ask before closing a tab" and the Agents choice come before it.)
+        assert_eq!(all[23].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
                 if let Control::Switch(switch) = control {
@@ -2389,8 +2418,7 @@ mod tests {
                                 "Prompt suggestions",
                                 "Claude guesses your next message; Tab takes it."
                             ),
-                            ("Claude over ACP", "Applies to new agent tabs."),
-                            ("Antigravity over ACP", "Applies to new agent tabs."),
+                            ("Agents", "How new agent tabs talk to their agent."),
                             (
                                 "Ask before closing a tab",
                                 "An agent or terminal tab asks before it closes."
@@ -2580,8 +2608,7 @@ mod tests {
                 Switch(OnOff::Animations),
                 Switch(OnOff::AgentSweep),
                 Switch(OnOff::AgentSuggestions),
-                Switch(OnOff::ClaudeAcp),
-                Switch(OnOff::AgyAcp),
+                Agents,
                 Switch(OnOff::ConfirmClose),
                 Switch(OnOff::StatusBar),
                 TipsCard,
@@ -2642,8 +2669,7 @@ mod tests {
             Switch(OnOff::Animations),
             Switch(OnOff::AgentSweep),
             Switch(OnOff::AgentSuggestions),
-            Switch(OnOff::ClaudeAcp),
-            Switch(OnOff::AgyAcp),
+            Agents,
             Switch(OnOff::ConfirmClose),
             Switch(OnOff::StatusBar),
             Switch(OnOff::CheckUpdates),
