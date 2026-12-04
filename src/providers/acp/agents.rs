@@ -92,6 +92,11 @@ pub(crate) fn account_env(agent: &str, folder: &std::path::Path) -> Vec<(String,
         .unwrap_or_default()
 }
 
+/// `agent`'s own commands to log in, read its status and log out (M11aw); none known for an agent fuxx doesn't know.
+pub(crate) fn account_ways(agent: &str) -> fuxx_acp::AccountWays {
+    find(agent).map_or(fuxx_acp::AccountWays::NONE, |p| p.client().account_ways())
+}
+
 /// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
 /// command is a server, not a CLI).
 pub(crate) fn runs_in_terminal(agent: &str) -> bool {

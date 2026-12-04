@@ -13,6 +13,36 @@ use crate::ids::SessionId;
 use serde_json::Value;
 use std::path::Path;
 
+/// A way to log in an agent has, run in a terminal (M11aw, note 97).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SignIn {
+    /// What fuxx's menus call it ("Claude subscription").
+    pub label: &'static str,
+    /// The command, program first.
+    pub command: &'static [&'static str],
+}
+
+/// How an agent's logins are handled from fuxx (M11aw): its own commands, run by fuxx pointed at an account's folder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AccountWays {
+    /// Its ways to log in, the first the usual one.
+    pub sign_ins: &'static [SignIn],
+    /// The command that prints its login status; None: it has none.
+    pub status: Option<&'static [&'static str]>,
+    /// The command that logs it out, run in an account's folder before the folder is deleted; None: deleting the
+    /// folder is enough (its login is only there).
+    pub sign_out: Option<&'static [&'static str]>,
+}
+
+impl AccountWays {
+    /// No way known (an added agent).
+    pub const NONE: AccountWays = AccountWays {
+        sign_ins: &[],
+        status: None,
+        sign_out: None,
+    };
+}
+
 /// Which subagent lane a tool call runs in, as an agent's extra says.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LaneRef {
@@ -42,6 +72,10 @@ pub trait AcpProfile: Sync {
     /// one Keychain item for every folder).
     fn account_env(&self, _folder: &Path) -> Vec<(String, String)> {
         Vec::new()
+    }
+    /// Its own commands to log in, read its status and log out (M11aw). Default: none known.
+    fn account_ways(&self) -> AccountWays {
+        AccountWays::NONE
     }
     /// The account's usage windows a `usage_update`'s `_meta` carries. Default: none.
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {

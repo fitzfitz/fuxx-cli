@@ -1,7 +1,7 @@
 //! The accounts as the app holds them (a GPUI global): the accounts file, read once at startup and saved on every
 //! change, and the folder accounts live under. A file that can't be read is never written over. Must not: draw.
 
-use crate::accounts::{AccountId, Accounts, AccountsError};
+use crate::accounts::{AccountId, Accounts, AccountsError, Shown, Statuses};
 use gpui::{App, Global};
 use std::path::{Path, PathBuf};
 
@@ -13,6 +13,8 @@ pub(crate) struct Store {
     file: PathBuf,
     /// Why the file couldn't be read: then nothing is saved over it.
     broken: Option<String>,
+    /// Each account's login status, as its rows show it (Task 3).
+    statuses: Statuses,
 }
 
 impl Global for Store {}
@@ -33,6 +35,7 @@ impl Store {
             root: config.join("accounts"),
             file,
             broken,
+            statuses: Statuses::default(),
         }
     }
 
@@ -42,6 +45,11 @@ impl Store {
 
     pub(crate) fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// Account `id` of `agent`'s status as its row shows it.
+    pub(crate) fn shown(&self, agent: &str, id: &AccountId) -> Shown {
+        self.statuses.shown(agent, id)
     }
 
     /// Changes the accounts with `change` and saves them; refused (nothing changed) while the file can't be read.
@@ -87,4 +95,32 @@ pub(crate) fn tab_start(
     let id = super::account_for_tab(saved, agent, &store.accounts);
     let env = super::start_env(&store.accounts, &store.root, agent, &id);
     (id, env)
+}
+
+/// Reads account `id` of `agent`'s status again, off the UI thread (at most one probe per account at a time); views
+/// that observe the `Store` redraw when it lands.
+pub(crate) fn refresh(agent: &str, id: &AccountId, cx: &mut App) {
+    let Some(store) = cx.try_global::<Store>() else {
+        return;
+    };
+    let folder = Accounts::folder(&store.root, agent, id);
+    let (agent, id) = (agent.to_string(), id.clone());
+    if !cx.global_mut::<Store>().statuses.begin(&agent, &id) {
+        return;
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    cx.spawn(async move |cx| {
+        let probe = (agent.clone(), folder);
+        let status = cx
+            .background_executor()
+            .spawn(async move {
+                let (agent, folder) = probe;
+                super::read_status(&agent, folder.as_deref(), &home, &super::probe::run_command)
+            })
+            .await;
+        cx.update_global::<Store, _>(|store, _| store.statuses.finish(&agent, &id, status));
+    })
+    .detach();
 }

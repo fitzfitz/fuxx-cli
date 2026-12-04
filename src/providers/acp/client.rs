@@ -35,6 +35,14 @@ impl Client {
         }
     }
 
+    /// The agent's own commands to log in, read its status and log out (M11aw).
+    pub(super) fn account_ways(self) -> fuxx_acp::AccountWays {
+        match self {
+            Client::Acp(profile) => profile.account_ways(),
+            Client::Codex => fuxx_codex::ACCOUNT_WAYS,
+        }
+    }
+
     pub(super) fn open(self, opts: OpenOptions) -> Box<dyn AgentClient> {
         match self {
             Client::Acp(profile) => Box::new(AcpClient::new(profile, opts)),

@@ -1,7 +1,7 @@
 //! Gemini CLI through its own machine mode, `gemini --acp` (0.72.0 recorded in M11ax Task 0, note 96; older builds
 //! named the flag `--experimental-acp`). Owns: Gemini's program and its login hint.
 
-use super::AcpProfile;
+use super::{AccountWays, AcpProfile, SignIn};
 use std::path::Path;
 
 pub struct Gemini;
@@ -26,6 +26,18 @@ impl AcpProfile for Gemini {
             ("GEMINI_CLI_HOME".into(), folder.display().to_string()),
             ("GEMINI_FORCE_FILE_STORAGE".into(), "true".into()),
         ]
+    }
+
+    /// Gemini signs in from its own screen (no terminal login over ACP, no status command: fuxx reads its files).
+    fn account_ways(&self) -> AccountWays {
+        AccountWays {
+            sign_ins: &[SignIn {
+                label: "Sign in (then type /quit)",
+                command: &["gemini"],
+            }],
+            status: None,
+            sign_out: None,
+        }
     }
 
     fn login_hint(&self) -> Option<&'static str> {

@@ -3,7 +3,7 @@
 //! `_meta.claudeCode.parentToolUseId`, its rate limits from `_meta["_claude/rateLimit"]` (the same shape as its
 //! stream's `rate_limit_info`, named and graded as `src/providers/claude.rs` does, which this crate can't call).
 
-use super::{AcpProfile, LaneRef};
+use super::{AccountWays, AcpProfile, LaneRef, SignIn};
 use crate::event::{LimitStatus, RateWindow};
 use serde_json::Value;
 use std::path::Path;
@@ -29,6 +29,25 @@ impl AcpProfile for Claude {
     /// Claude keeps its login per config folder: a Keychain item named from a hash of the folder (note 97).
     fn account_env(&self, folder: &Path) -> Vec<(String, String)> {
         vec![("CLAUDE_CONFIG_DIR".into(), folder.display().to_string())]
+    }
+
+    /// Claude Code's own `auth` commands (2.1.335): its status prints JSON, exit 1 when logged out (note 97).
+    fn account_ways(&self) -> AccountWays {
+        AccountWays {
+            sign_ins: &[
+                SignIn {
+                    label: "Claude subscription",
+                    command: &["claude", "auth", "login", "--claudeai"],
+                },
+                SignIn {
+                    label: "Anthropic Console (API billing)",
+                    command: &["claude", "auth", "login", "--console"],
+                },
+            ],
+            status: Some(&["claude", "auth", "status"]),
+            // Its login is a Keychain item keyed to the folder: deleting the folder would leave it behind.
+            sign_out: Some(&["claude", "auth", "logout"]),
+        }
     }
 
     fn tool_lane(&self, _call: &str, meta: Option<&Value>) -> Option<LaneRef> {

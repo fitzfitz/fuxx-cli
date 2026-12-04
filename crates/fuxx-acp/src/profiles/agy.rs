@@ -1,7 +1,7 @@
 //! Antigravity over ACP, through its own `agy acp` (1.5.20 recorded in Task 0). Owns: agy's ACP specifics — its
 //! program, and a subagent's tool calls, whose ids are `<child>:<call>` (agy sends no subagent updates).
 
-use super::{AcpProfile, LaneRef};
+use super::{AccountWays, AcpProfile, LaneRef, SignIn};
 use crate::ids::SessionId;
 use serde_json::Value;
 
@@ -22,6 +22,19 @@ impl AcpProfile for Agy {
     fn tool_lane(&self, call: &str, _meta: Option<&Value>) -> Option<LaneRef> {
         let (child, _) = call.split_once(':').filter(|(child, _)| is_uuid(child))?;
         Some(LaneRef::Session(SessionId(child.to_string())))
+    }
+
+    /// `agy acp --login` (what it offers at `initialize`); no status command. System only: its login is one Keychain
+    /// item for every folder (note 97).
+    fn account_ways(&self) -> AccountWays {
+        AccountWays {
+            sign_ins: &[SignIn {
+                label: "Log in with Google",
+                command: &["agy", "acp", "--login"],
+            }],
+            status: None,
+            sign_out: None,
+        }
     }
 
     fn login_hint(&self) -> Option<&'static str> {

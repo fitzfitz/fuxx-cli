@@ -2,7 +2,7 @@
 //! program and its login hint. Its modes and models come as plain config options; it showed no extras to read (a
 //! subagent is a plain `task` call with no child-session data).
 
-use super::AcpProfile;
+use super::{AccountWays, AcpProfile, SignIn};
 use std::path::Path;
 
 pub struct Opencode;
@@ -32,6 +32,19 @@ impl AcpProfile for Opencode {
                 folder.join("state").display().to_string(),
             ),
         ]
+    }
+
+    /// Its CLI's `auth` commands (1.19.6; what `opencode acp` offers at `initialize`). Its logins are only in the
+    /// folder, so deleting it logs out.
+    fn account_ways(&self) -> AccountWays {
+        AccountWays {
+            sign_ins: &[SignIn {
+                label: "Log in to a provider",
+                command: &["opencode", "auth", "login"],
+            }],
+            status: Some(&["opencode", "auth", "list"]),
+            sign_out: None,
+        }
     }
 
     fn login_hint(&self) -> Option<&'static str> {

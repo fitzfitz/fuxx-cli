@@ -123,6 +123,8 @@ impl AcpTranslator {
 
     fn convert(&mut self, event: AcpEvent) -> Vec<Event> {
         match event {
+            // M11aw: the tab's Log in uses them (Task 4).
+            AcpEvent::LoginMethods(_) => vec![],
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],

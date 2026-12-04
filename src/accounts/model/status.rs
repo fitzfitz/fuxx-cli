@@ -180,6 +180,16 @@ pub(crate) fn agy() -> Status {
     Status::Unknown
 }
 
+/// The status `agent`'s status command printed (`AccountWays::status`); Unknown for an agent with no parser.
+pub(crate) fn parse(agent: &str, output: &str) -> Status {
+    match agent {
+        "claude" => claude(output),
+        "codex" => codex(output),
+        "opencode" => opencode(output),
+        _ => Status::Unknown,
+    }
+}
+
 /// `text` without its terminal colour escapes (`ESC [ … letter`).
 fn without_escapes(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

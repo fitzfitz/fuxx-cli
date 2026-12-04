@@ -20,6 +20,23 @@ pub fn account_env(folder: &std::path::Path) -> Vec<(String, String)> {
     vec![("CODEX_HOME".into(), folder.display().to_string())]
 }
 
+/// Codex's own login commands (0.174.0). Its status is words on stderr, so it runs through `sh` with stderr joined to
+/// stdout (note 97).
+pub const ACCOUNT_WAYS: fuxx_acp::AccountWays = fuxx_acp::AccountWays {
+    sign_ins: &[
+        fuxx_acp::SignIn {
+            label: "ChatGPT",
+            command: &["codex", "login"],
+        },
+        fuxx_acp::SignIn {
+            label: "API key (paste it, then press Ctrl-D)",
+            command: &["codex", "login", "--with-api-key"],
+        },
+    ],
+    status: Some(&["sh", "-c", "exec codex login status 2>&1"]),
+    sign_out: Some(&["codex", "logout"]),
+};
+
 /// The command line that starts Codex's app-server, program first.
 pub fn command() -> Vec<String> {
     vec![PROGRAM.to_string(), "app-server".to_string()]

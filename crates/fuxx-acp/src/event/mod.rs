@@ -19,6 +19,9 @@ use crate::ids::{RpcId, SessionId, ToolCallId};
 /// Something the agent did, in fuxx's terms.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AcpEvent {
+    /// The logins the agent can run in a terminal (ACP's terminal auth), as it offered them at `initialize`; only
+    /// when it offered one.
+    LoginMethods(Vec<LoginMethod>),
     /// The session is open (new, or loaded for a resume).
     Started {
         session: SessionId,
@@ -178,4 +181,15 @@ pub enum AcpAction {
 pub struct Output {
     pub events: Vec<AcpEvent>,
     pub lines: Vec<String>,
+}
+
+/// A way to log in the agent runs in a terminal (M11aw), as it offered it at `initialize`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoginMethod {
+    pub id: String,
+    /// The agent's name for it ("Claude Subscription").
+    pub name: String,
+    pub description: Option<String>,
+    /// The command to run, program first.
+    pub command: Vec<String>,
 }

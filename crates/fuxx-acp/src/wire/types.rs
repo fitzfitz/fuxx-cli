@@ -16,6 +16,8 @@ use std::path::Path;
 pub(crate) struct InitializeResult {
     pub(crate) protocol_version: Option<u64>,
     pub(crate) agent_capabilities: AgentCapabilities,
+    /// Kept raw: `wire::auth` reads it leniently, so a strange entry never fails `initialize` (M11aw).
+    pub(crate) auth_methods: Value,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
@@ -208,7 +210,8 @@ pub(crate) struct PromptResult {
     pub(crate) stop_reason: String,
 }
 
-/// `initialize`'s params: what fuxx is and the drafts it takes part in (no `fs`, no `terminal`: note 95).
+/// `initialize`'s params: what fuxx is and the drafts it takes part in (no `fs`, no `terminal`: note 95), and that it
+/// runs an agent's terminal login (M11aw: `auth.terminal`, and the older `_meta["terminal-auth"]`).
 pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
     let mut session = json!({"notices": {}, "compaction": {}});
     if suggestions {
@@ -221,6 +224,8 @@ pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
             "subagents": {},
             "elicitation": {"form": {}},
             "session": session,
+            "auth": {"terminal": true},
+            "_meta": {"terminal-auth": true},
         },
         "clientInfo": {"name": "fuxx", "version": client_version},
     }))

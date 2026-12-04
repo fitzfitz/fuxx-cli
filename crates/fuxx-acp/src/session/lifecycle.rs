@@ -50,6 +50,11 @@ impl AcpClient {
             return self.fail(AcpError::Version(version), o);
         }
         self.caps = init.agent_capabilities;
+        let logins =
+            crate::wire::auth::terminal_logins(&init.auth_methods, &self.profile().command());
+        if !logins.is_empty() {
+            o.events.push(AcpEvent::LoginMethods(logins));
+        }
         self.phase = Phase::Opening;
         match self.opts.resume.clone() {
             Some(session) if self.caps.load_session => {

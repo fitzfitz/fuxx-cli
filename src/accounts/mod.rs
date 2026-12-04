@@ -6,8 +6,11 @@ mod model;
 mod services;
 
 pub(crate) use model::status;
-pub(crate) use model::{AccountId, Accounts, AccountsError, How, Status};
-pub(crate) use services::{Store, account_for_tab, can_add, env_for, init, start_env, tab_start};
+pub(crate) use model::{AccountId, Accounts, AccountsError, How, Shown, Status, Statuses};
+pub(crate) use services::{
+    Store, account_for_tab, can_add, env_for, init, prepare_folder, read_status, refresh,
+    run_command, sign_in_line, sign_ins, start_env, tab_start,
+};
 
 #[cfg(test)]
 mod tests;

@@ -17,10 +17,10 @@ pub use agent_client::AgentClient;
 pub use error::AcpError;
 pub use event::{
     AcpAction, AcpEvent, Applied, Catalog, Choice, CommandInfo, ConfigOption, Cost, FormAnswer,
-    FormOption, FormQuestion, ImageBlock, LimitStatus, ModeInfo, Output, PermKind, PermOption,
-    PermissionAsk, PlanEntry, PlanState, QuestionAsk, RateWindow, StopReason, ToolCall,
+    FormOption, FormQuestion, ImageBlock, LimitStatus, LoginMethod, ModeInfo, Output, PermKind,
+    PermOption, PermissionAsk, PlanEntry, PlanState, QuestionAsk, RateWindow, StopReason, ToolCall,
     ToolContent, ToolKind,
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
-pub use profiles::{AcpProfile, LaneRef};
+pub use profiles::{AccountWays, AcpProfile, LaneRef, SignIn};
 pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};

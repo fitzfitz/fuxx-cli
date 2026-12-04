@@ -128,7 +128,7 @@ pub fn remove_old_shims(dir: &Path) -> bool {
 }
 
 /// `s` in single quotes for `sh`, a `'` inside written `'\''`.
-fn sh_quote(s: &str) -> String {
+pub(crate) fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
