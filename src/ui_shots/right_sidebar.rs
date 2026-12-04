@@ -746,41 +746,39 @@ fn files_scenes() {
             if scene != "files" {
                 continue;
             }
-            // M11v part 4: every icon one quiet grey (`text_faint`), in its 16 pt box; colour is
-            // left to the changed files' names and letters.
-            let quiet = ui.text_faint;
-            let (red, cyan) = (theme.palette[1], theme.palette[6]);
+            // The icons chore (2026-12-04): each row its kind's logo, in its own colours (each
+            // logo's main fill; Cargo.toml's red is the same in its light variant). The changed
+            // files' names and letters keep their git colours.
+            let rgb = |v: u32| alacritty_terminal::vte::ansi::Rgb {
+                r: (v >> 16) as u8,
+                g: (v >> 8) as u8,
+                b: v as u8,
+            };
             let icon = |row: usize, c| ink_in(row, icon_left(row), icon_left(row) + 16.0, c);
-            for (row, what) in [
-                (0, "docs"),
-                (1, "src (open)"),
-                (2, "util (open)"),
-                (3, "a.rs"),
-                (4, "main.rs"),
-                (6, "Cargo.toml"),
-                (7, "notes.txt"),
-                (9, "README.md"),
+            for (row, what, logo) in [
+                (0, "docs", 0x0277bd),
+                (1, "src (open)", 0x4caf50),
+                (2, "util (open)", 0x8d6e63),
+                (3, "a.rs", 0xff7043),
+                (4, "main.rs", 0xff7043),
+                (6, "Cargo.toml", 0xef5350),
+                (7, "notes.txt", 0x42a5f5),
+                (9, "README.md", 0x42a5f5),
             ] {
-                assert!(icon(row, quiet), "{n}: {what}'s icon in the quiet grey");
-                assert!(
-                    !icon(row, red) && !icon(row, cyan),
-                    "{n}: {what}'s icon isn't tinted by its type"
-                );
+                assert!(icon(row, rgb(logo)), "{n}: {what}'s logo");
             }
             // An open folder's icon differs from a closed one's, in its 16 pt box (`(ROW - 16) / 2`
             // down the row). (No triangles, part 4: the icon alone says open or closed.)
-            // (The icon set's folder and folder-open since 2026-11-20: their ink differs.)
-            let ink = |row: usize| -> Vec<bool> {
+            // (Since the icons chore: their logos' pixels differ.)
+            let ink = |row: usize| {
                 let top = list_top + row as f32 * ROW + (ROW - 16.0) / 2.0;
                 (0..16 * 16)
                     .map(|k| {
                         let (x, y) = (k % 16, k / 16);
-                        let p = at(icon_left(row) + x as f32 + 0.5, top + y as f32 + 0.5);
-                        near(p, quiet, 40)
+                        at(icon_left(row) + x as f32 + 0.5, top + y as f32 + 0.5)
                     })
-                    .collect()
+                    .collect::<Vec<_>>()
             };
-            assert!(ink(1).contains(&true), "{n}: src's icon drawn");
             assert_ne!(ink(1), ink(0), "{n}: src open, docs closed");
             // Indent guides: 1 pt in `guide` at each level above the row, at the middle of
             // that level's icon (`edge` + 8 + 16 d), the row's full height; none at the

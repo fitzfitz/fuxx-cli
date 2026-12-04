@@ -2434,7 +2434,8 @@ fn tabs_minimal_scenes() {
                 // dark theme (spec B-C), over the tab's fill.
                 rgb(0xd97757),
                 ui.accent,
-                ui.text_dim,
+                // notes.md's Markdown logo in its own blue (the icons chore, 2026-12-04).
+                rgb(0x42a5f5),
             ];
             for (i, place) in tabs.iter().enumerate() {
                 let what = format!("{n}: {}", kinds[i]);
@@ -2941,7 +2942,7 @@ fn new_tab_menu_scene() {
                 "{n}: ⌘T's lit"
             );
             assert_eq!(model.icon_meta(), Some(("Terminal", Some("⌘T"))), "{n}");
-            // The presets, with their logos (claude, agy) or badges (the others).
+            // The presets, each with its logo (the icons chore: Codex, opencode and Gemini too).
             let rows: Vec<(String, bool, bool)> = model
                 .agents
                 .iter()
@@ -2956,9 +2957,9 @@ fn new_tab_menu_scene() {
             let want = [
                 ("claude", true, true),
                 ("agy", true, true),
-                ("opencode", false, false),
-                ("codex", false, true),
-                ("gemini", false, true),
+                ("opencode", true, false),
+                ("codex", true, true),
+                ("gemini", true, true),
             ];
             assert_eq!(
                 rows,
