@@ -217,6 +217,12 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   stream-json paths, Codex / Gemini / opencode (next round), ACP agents in the background service or on remote hosts,
   fuxx serving as an ACP agent. See [[95 - Milestone 11av - ACP Client]].
 
+- **More agents** (M11ax, your words 2026-12-04: "can you setup also for codex and opencode and any others", "yes,
+  use codex app-server"): **Codex** (through its own `codex app-server`), **opencode** and **Gemini CLI** as agent
+  tabs on the Native side only (shown as "Native", never by the protocol's name), and any agent that speaks the
+  protocol, added with `custom-agent = name: command`. Not in it: subagent lanes for the three (none recorded), a
+  Terminal Agentic side for them (their CLIs run in a terminal instead). See [[96 - Milestone 11ax - More Agents]].
+
 - **Accounts and API keys** (M11aw, added 2026-12-03 by you: "yes, add it to the plan and design it"): log in to each
   agent, or give it an API key, from inside fuxx. Design first: what is stored, where, and what each agent sees.
 
@@ -234,8 +240,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   embedded browser, SSH workspaces, remote/tmux daemon — all deferred". Split panes left it on 2026-10-27 (M8), and
   the browser, SSH workspaces and the local background daemon on 2026-10-27 too, built as M10a–M10c, see "In scope"
   above.)*
-- Agent tabs on remote hosts, and agent providers beyond Claude Code and Antigravity: Codex, Gemini and opencode come
-  in the round after the **ACP client** (M11av, above); their presets run as terminal tabs today.
+- Agent tabs on remote hosts. *(Agent providers beyond Claude Code and Antigravity left this line on 2026-12-04:
+  Codex, opencode, Gemini and added agents are in, M11ax above.)*
 
 ## The rule
 

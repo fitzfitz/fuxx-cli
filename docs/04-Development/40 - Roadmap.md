@@ -132,9 +132,10 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
 - **Order (your word 2026-12-04, "yes, go in that order"):** (1) the **one Agents toggle** (Terminal Agentic | ACP), a
   chore under M11av — plan [[M11av Chore Plan - One Agents Toggle]] — 🟨 **built 2026-12-04** on master, waiting for
-  your on-screen check (note 95, items 14–17); (2) **M11ax — More agents** — **current**: 🟨 **Task 0 done 2026-12-04** on branch
-  `m11ax-more-agents` (Codex through `codex app-server`, opencode, Gemini — all GO; "Native" on screen, never "ACP"),
-  waiting for your word to build Tasks 1–5 — [[96 - Milestone 11ax - More Agents]], plan [[M11ax Plan - More Agents over ACP]];
+  your on-screen check (note 95, items 14–17); (2) **M11ax — More agents** — **current**: 🟨 **built 2026-12-04** on branch
+  `m11ax-more-agents` (Tasks 0–5: Codex through `codex app-server` in its own crate, opencode, Gemini, agents you add
+  with `custom-agent`; "Native" on screen, never "ACP"; a whole-branch review on Opus and its fix wave; app 3137 tests,
+  ui-shots 415/415), waiting for your on-screen check (13 items in note 96) and your word on merge / push — [[96 - Milestone 11ax - More Agents]], plan [[M11ax Plan - More Agents over ACP]];
   (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
   2026-12-04; built in the next sessions.
 - **M11aw — Accounts and API keys** — 📝 **design first**, added 2026-12-03 by you ("yes, add it to the plan and design

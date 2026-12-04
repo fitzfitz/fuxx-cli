@@ -4,12 +4,13 @@ tags: [milestone, agents]
 
 # 96 - Milestone 11ax - More Agents
 
-**Status:** 🟨 **Task 0 done 2026-12-04** on branch `m11ax-more-agents` — the three agents recorded, **all GO**;
-waiting for your word to build Tasks 1–5.
+**Status:** 🟨 **built 2026-12-04** on branch `m11ax-more-agents` (Tasks 0–5, scenes, a whole-branch review on Opus and
+its fix wave) — **waiting for your on-screen check** (below) and your word on merge / push.
 
 Your words: "can you setup also for codex and opencode and any others …" → "yes, go in that order" → approving the
 design: "make sure "ACP" stays in code only, never introduce it in client side. This is our secret sauce" → the name
-on screen: **Native** → "yes, use codex app-server and install them" → "done, logged in all three".
+on screen: **Native** → "yes, use codex app-server and install them" → "done, logged in all three" → "yes, build
+tasks 1–5".
 
 - Plan: [[M11ax Plan - More Agents over ACP]] (changed 2026-12-04: Codex through `codex app-server`; "Native" on screen)
 - The client it builds on: [[95 - Milestone 11av - ACP Client]]
@@ -98,3 +99,54 @@ Fixtures: `crates/fuxx-codex/tests/fixtures/codex-{plain,tools,deny,cancel,rich,
   in". Install line: `npm install -g @google/gemini-cli`. Its classic view is hidden.
 - **Task 5's extras:** none of the three showed child-session data, so lanes stay a gap for all three; Gemini's model
   menu comes from `models` (+ `session/set_model`) since its config options carry none.
+
+## As built (2026-12-04)
+
+- **Native on screen (Task 1).** Settings → General → **Agents: Terminal Agentic | Native**; the settings word is
+  `agent-protocol = terminal | native` (an old `acp` still reads, silently); tab ids end `+native` (old `+acp` ids
+  restore); the scripting API says `"native"`. A test checks every user-facing string for the protocol's name.
+- **opencode and Gemini (Task 2):** a profile each in `crates/fuxx-acp/src/profiles/` (`opencode acp`,
+  `gemini --acp`, their login hints), and a generic profile for an agent you add.
+- **Codex (Task 3):** a second GPUI-free, sans-IO crate, `crates/fuxx-codex`, speaking `codex app-server` and giving
+  the same events behind the shared `fuxx_acp::AgentClient` trait: the handshake, `account/read` (the login hint
+  before the first turn), `model/list` (models and their efforts), thread start / resume (a failed resume starts anew
+  with a notice), turns with the approval preset and plan mode, approvals and questions, Stop, usage and the rate-limit
+  windows. Its modes: **Read only**, **Auto** (the start), **Full access**, **Plan**.
+- **In the app (Task 4):** Codex (badge CX), opencode (OC) and Gemini (GM) open as Native agent tabs **whatever the
+  Agents toggle says** (they have no Terminal Agentic side); Claude and agy follow the toggle. A **Gemini** preset joins
+  the built-ins (`npm install -g @google/gemini-cli` on the Welcome card when it's missing). Typed in the + menu, each
+  of the three also offers "**<agent> in a terminal**", which runs its own CLI in a terminal tab. The classic view
+  resumes with `codex resume <id>` / `opencode --session <id>` (Gemini: none). Add any agent that speaks the protocol:
+  `custom-agent = kimi: kimi acp` in the settings file makes a **kimi** preset that opens a Native tab; a bad line or
+  a built-in name warns; the line removed, it is gone on the next reload.
+- **Gemini's model menu (Task 5):** from its `models` list, switched with `session/set_model` (any agent whose options
+  carry no model gets the same). Gaps that stay: subagent lanes for all three (none recorded).
+- **Real runs:** a turn through each real agent passed (`real_turn_over_acp`; Gemini on `gemini-3.5-flash-lite`, its
+  default model was out of daily quota). App 3137 tests, fuxx-acp and fuxx-codex green, ui-shots 415/415 with four
+  new scenes (`codex-turn`, `opencode-turn`, `gemini-turn`, `welcome-agents`).
+- **The review's fixes:** an added agent offers no "in a terminal" row (its command is a server); added agents follow
+  the settings on reload; resume ids for the classic view are letters, digits, `-` and `_` only; Stop pressed before
+  Codex has named the turn is sent once it does; a long command's "Always allow" label is cut to its first line.
+- **Left for later (minor):** a customised preset's flags (`agent-preset = opencode: opencode --model x`) are dropped
+  now that it opens a Native tab; a `custom-agent` line replaces an `agent-preset` of the same name without a warning;
+  an added agent whose program is missing gets the plain failure; Codex's **Deny** stops the whole turn when Codex
+  offers no "decline", and its **Always allow** writes Codex's own lasting rule.
+
+## On-screen check
+
+1. Settings → General → Agents shows **Terminal Agentic | Native**; nothing on screen says "ACP".
+2. ⌘T's + menu: **codex**, **opencode** and **gemini** rows; a click opens a Native agent tab with its badge (CX, OC,
+   GM), with Agents on Terminal Agentic too.
+3. Codex tab: a reply streams; a command it runs shows as a call; the model and effort menus list Codex's models; the
+   mode menu has Read only / Auto / Full access / Plan; Plan mode asks its questions as a card.
+4. Codex asks before a command outside the workspace (Read only mode): Allow, Always allow (a short label), Deny.
+5. Codex: Stop right after sending stops the turn.
+6. Codex: the usage meter shows its limits (the hour window and the week).
+7. opencode tab: a reply, its tools, its model menu (82 models) and Build / Plan.
+8. Gemini tab: a reply, its model menu (Auto, the Gemini models), its four modes; a permission card for a command.
+9. Type "codex" in the + menu: "codex in a terminal" runs the Codex CLI in a terminal tab.
+10. Welcome card (Help → Welcome to fuxx): five agents; one that isn't installed shows its install line and Copy.
+11. Classic view on a Codex tab opens `codex resume …` in a terminal; on a Gemini tab it isn't offered.
+12. `custom-agent = <name>: <command>` in `~/.config/fuxx/config` adds a preset that opens a Native tab; removing the
+    line and saving removes it.
+13. Close and reopen fuxx: Codex, opencode and Gemini tabs restore and continue their conversations.

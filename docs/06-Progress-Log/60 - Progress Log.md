@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-11-25):** **v0.13.7 released** (run 45598556984): the 2026-11-25 chore batch (14 chores, reviewed;
+- **Latest (2026-12-04):** **M11ax — More agents** 🟨 built on branch `m11ax-more-agents` (Codex, opencode, Gemini and
+  added agents as Native agent tabs; note 96), waiting for your on-screen check and your word on merge / push.
+- **Before (2026-11-25):** **v0.13.7 released** (run 45598556984): the 2026-11-25 chore batch (14 chores, reviewed;
   note 93). Waiting for your on-screen check (note 93's 14 items). Before it the same day: v0.13.6 (scroll lag).
 - **Before (2026-11-25):** **v0.13.5 released** (run 45538971154): the chore batch (twelve chores and their review
   fixes, note 93) and v0.13.4's launch-crash fix (v0.13.4 itself never published); fuxx-completes 0.1.1 (the gutter
@@ -43,6 +45,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-04 — M11ax built: Codex, opencode, Gemini and added agents
+
+- **What:** your word "yes, build tasks 1–5". On branch `m11ax-more-agents`: the **Native** name on screen and in the
+  settings word (old words still read); opencode and Gemini profiles; **`crates/fuxx-codex`**, Codex's app-server
+  behind the shared `AgentClient` trait; the three as Native agent tabs whatever the toggle says, a Gemini built-in
+  preset, "<agent> in a terminal" in the + menu, `custom-agent` lines; Gemini's model menu from its `models` list.
+  Scenes `codex-turn`, `opencode-turn`, `gemini-turn`, `welcome-agents`. A whole-branch review on Opus (no Critical, no
+  "ACP" on screen) and its fix wave (5 fixes, each test-first). App 3137 tests, fuxx-acp 79, fuxx-codex 21; ui-shots
+  415/415; a real turn passed with each real agent. Note 96 "As built" and its 13-item on-screen check.
+- **Next task:** your on-screen check (note 96) and your word on merge / push; then **M11aw — Accounts and API keys**.
 
 ### 2026-12-04 — M11ax Task 0: Codex, opencode and Gemini recorded — all GO
 
