@@ -456,7 +456,8 @@ impl Workspace {
             return;
         };
         let provider = providers::by_name(name);
-        let start = self.agent_start(kind, cx).unwrap_or_else(|| Start {
+        let mut start = self.agent_start(kind, cx).unwrap_or_else(|| Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/"),
             resume: None,
             new_id: None,
@@ -466,6 +467,15 @@ impl Workspace {
             extra_args: Vec::new(),
             branch: None,
         });
+        // It starts on its account (M11aw: the one it kept, else the active one; noted with it): its history, every
+        // (re)start and its rewinds use it.
+        let agent = provider.map_or(name.as_str(), |p| p.info().name);
+        let (account, account_env) =
+            crate::accounts::tab_start(self.model.agent_account(tab), agent, cx);
+        start.env = account_env;
+        if self.model.set_agent_account(tab, Some(account)) {
+            self.save();
+        }
         let name = name.clone();
         #[cfg(feature = "ui-shots")]
         let offline = self.agents_offline;
@@ -526,19 +536,9 @@ impl Workspace {
         let (label, badge, badge_rgb) = provider_look(&name);
         let id = self.next_agent_id;
         self.next_agent_id += 1;
-        // Before its boot task starts the process: its programs' auto-opens land beside it, and
-        // it starts on its account (M11aw: the one it kept, else the active one; noted with it).
+        // Before its boot task starts the process: its programs' auto-opens land beside it.
         let socket = self.socket.clone();
-        let agent = provider.map_or(name.as_str(), |p| p.info().name);
-        let (account, account_env) =
-            crate::accounts::tab_start(self.model.agent_account(tab), agent, cx);
-        view.update(cx, |view, _| {
-            view.set_link_caller(socket, id);
-            view.set_account_env(account_env);
-        });
-        if self.model.set_agent_account(tab, Some(account)) {
-            self.save();
-        }
+        view.update(cx, |view, _| view.set_link_caller(socket, id));
         self.agents.insert(
             tab,
             AgentSlot {
@@ -581,6 +581,7 @@ impl Workspace {
             .map(presets::extra_args)
             .unwrap_or_default();
         Some(Start {
+            env: Vec::new(),
             cwd: cwd.clone(),
             resume: conversation.clone(),
             new_id: None,
@@ -1769,6 +1770,9 @@ impl Workspace {
             }
             return;
         };
+        // On the tab's account (M11aw): its env in front.
+        let env = view.as_ref().map(|v| v.read(cx).account_env().to_vec());
+        let command = crate::accounts::with_env(&env.unwrap_or_default(), &command);
         let project = (self.places.home.as_ref() != Some(&cwd)).then_some(cwd);
         let launch = Launch {
             saved: SavedSession {

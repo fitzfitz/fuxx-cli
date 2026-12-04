@@ -1509,6 +1509,7 @@ mod tests {
 
     fn start(resume: Option<&str>, mode: Option<&str>, extra: &[&str]) -> Start {
         Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/tmp/fx"),
             resume: resume.map(String::from),
             new_id: None,

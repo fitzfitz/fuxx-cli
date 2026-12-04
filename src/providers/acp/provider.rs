@@ -122,6 +122,7 @@ impl Provider for AcpProvider {
 
     fn translator(&self) -> Box<dyn Translator> {
         let start = Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/"),
             resume: None,
             new_id: None,

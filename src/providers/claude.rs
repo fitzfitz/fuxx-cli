@@ -227,6 +227,7 @@ impl Provider for Claude {
     /// half a second and leaves no transcript (Task 0).
     fn catalog_probes(&self) -> Vec<Probe> {
         let start = Start {
+            env: Vec::new(),
             cwd: PathBuf::from("."),
             resume: None,
             new_id: None,
@@ -334,7 +335,7 @@ impl Provider for Claude {
                 .to_vec(),
             stdin: Vec::new(),
             until: None,
-            env: self.process_env(false),
+            env: [self.process_env(false), start.env.clone()].concat(),
         })
     }
 
@@ -573,10 +574,11 @@ fn transcript_text(home: &Path, start: &Start) -> Option<String> {
     // The id comes from the sessions file: only a session id's shape is joined into a path.
     let id = start.resume.as_ref().filter(|id| uuid_shaped(id))?;
     let cwd = std::fs::canonicalize(&start.cwd).unwrap_or_else(|_| start.cwd.clone());
-    let here = transcript_path(home, &cwd, id);
+    let dir = config_dir(home, start);
+    let here = transcript_at(&dir, &cwd, id);
     std::fs::read_to_string(&here).ok().or_else(|| {
         let name = here.file_name()?;
-        std::fs::read_dir(home.join(".claude").join("projects"))
+        std::fs::read_dir(dir.join("projects"))
             .ok()?
             .flatten()
             .find_map(|entry| std::fs::read_to_string(entry.path().join(name)).ok())
@@ -603,14 +605,28 @@ const CHECKPOINTS: (&str, &str) = ("CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING", 
 
 /// Where Claude keeps conversation `id` begun in folder `cwd` (its realpath: the caller resolves
 /// it): `<home>/.claude/projects/<cwd with / and . turned into ->/<id>.jsonl` (M11aa Task 0).
+#[cfg(test)]
 pub fn transcript_path(home: &Path, cwd: &Path, id: &str) -> PathBuf {
+    transcript_at(&home.join(".claude"), cwd, id)
+}
+
+/// Claude's folder for `start`'s tab: its account's (`CLAUDE_CONFIG_DIR`, M11aw), else `~/.claude`.
+fn config_dir(home: &Path, start: &Start) -> PathBuf {
+    start
+        .env
+        .iter()
+        .find(|(k, _)| k == "CLAUDE_CONFIG_DIR")
+        .map_or_else(|| home.join(".claude"), |(_, v)| PathBuf::from(v))
+}
+
+/// Conversation `id`'s transcript under Claude's folder `dir`, for one started in `cwd`.
+fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
     let mangled: String = cwd
         .to_string_lossy()
         .chars()
         .map(|c| if c == '/' || c == '.' { '-' } else { c })
         .collect();
-    home.join(".claude")
-        .join("projects")
+    dir.join("projects")
         .join(mangled)
         .join(format!("{id}.jsonl"))
 }
@@ -2867,6 +2883,7 @@ mod tests {
         // `--replay-user-messages`: Claude echoes each message when it reads it (recorded
         // 2026-11-22: a note sent mid-turn came back inside that turn, one `result` for both).
         let start = Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/tmp/fx"),
             resume: None,
             new_id: None,
@@ -4175,6 +4192,7 @@ mod tests {
     #[test]
     fn a_missing_transcript_is_no_history() {
         let start = Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/nonexistent/fuxx-test"),
             resume: Some("no-such-id".into()),
             new_id: None,
@@ -4630,6 +4648,7 @@ mod tests {
     #[test]
     fn argv_drops_flags_fuxx_owns() {
         let s = Start {
+            env: Vec::new(),
             cwd: "/tmp".into(),
             resume: None,
             new_id: None,
@@ -4659,6 +4678,7 @@ mod tests {
     #[test]
     fn argv_drops_every_owned_flag_and_value_and_adds_resume() {
         let s = Start {
+            env: Vec::new(),
             cwd: "/tmp".into(),
             resume: Some("abc".into()),
             new_id: None,
@@ -4766,6 +4786,7 @@ mod tests {
             "a new one each time"
         );
         let fresh = Start {
+            env: Vec::new(),
             cwd: "/tmp".into(),
             resume: None,
             new_id: Some(id.clone()),
@@ -5008,6 +5029,7 @@ mod tests {
     #[test]
     fn argv_passes_the_auto_mode() {
         let s = Start {
+            env: Vec::new(),
             cwd: "/tmp".into(),
             resume: None,
             new_id: None,
@@ -5027,6 +5049,7 @@ mod tests {
     #[test]
     fn argv_passes_model_effort_and_mode_only_when_chosen() {
         let mut s = Start {
+            env: Vec::new(),
             cwd: "/tmp".into(),
             resume: None,
             new_id: None,
@@ -5565,6 +5588,7 @@ mod tests {
         let new_entry = transcript_path(&home, &moved_real, id);
         std::fs::create_dir_all(new_entry.parent().unwrap().join("memory")).unwrap();
         let start = Start {
+            env: Vec::new(),
             cwd: moved.clone(),
             resume: Some(id.into()),
             new_id: None,
@@ -5608,6 +5632,7 @@ mod tests {
         std::fs::write(projects.join("escape.jsonl"), transcript).unwrap();
         std::fs::write(home.join(".claude/escape.jsonl"), transcript).unwrap();
         let start = |id: &str| Start {
+            env: Vec::new(),
             cwd: folder.clone(),
             resume: Some(id.into()),
             new_id: None,
@@ -5634,6 +5659,7 @@ mod branch_tests {
 
     fn start(resume: Option<&str>, new_id: Option<&str>, branch: Option<Branch>) -> Start {
         Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/tmp/fx"),
             resume: resume.map(String::from),
             new_id: new_id.map(String::from),
@@ -5762,6 +5788,30 @@ mod branch_tests {
         let at = transcript_path(home, &std::fs::canonicalize(cwd).unwrap(), id);
         std::fs::create_dir_all(at.parent().unwrap()).unwrap();
         std::fs::write(at, text).unwrap();
+    }
+
+    /// A tab on an added account (M11aw) reads its transcript from the account's folder, and its
+    /// one-off rewind runs on that account, not on your own login.
+    #[test]
+    fn an_accounts_tab_reads_and_rewinds_on_its_account() {
+        let home = crate::test_temp::dir("fuxx-claude-account-own");
+        let account = crate::test_temp::dir("fuxx-claude-account-folder");
+        for dir in [&home, &account] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        let cwd = home.join("code/my-app");
+        std::fs::create_dir_all(&cwd).unwrap();
+        let text = include_str!("fixtures/claude-transcript.jsonl");
+        write_transcript(&account, &cwd, S, text);
+        let dir = account.join(".claude").display().to_string();
+        let mut s = start(Some(S), None, None);
+        s.cwd = cwd;
+        assert!(history_in(&home, &s).is_empty(), "your own login has none");
+        s.env = vec![("CLAUDE_CONFIG_DIR".into(), dir.clone())];
+        assert!(!history_in(&home, &s).is_empty());
+        let probe = CLAUDE.rewind_files_probe(&s, U).unwrap();
+        assert!(probe.env.contains(&("CLAUDE_CONFIG_DIR".into(), dir)));
+        let _ = [home, account].map(std::fs::remove_dir_all);
     }
 
     /// The point to resume at is the cut message's `parentUuid` (any chain entry); the first

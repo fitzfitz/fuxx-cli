@@ -2930,6 +2930,7 @@ mod tests {
 
     fn start(model: Option<&str>, effort: Option<&str>) -> Start {
         Start {
+            env: Vec::new(),
             cwd: "/tmp/my-app".into(),
             resume: None,
             new_id: None,

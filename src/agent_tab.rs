@@ -1763,8 +1763,6 @@ pub struct AgentTab {
     /// The scripting socket and this tab's `aN` (`set_link_caller`): its process's programs
     /// open their pages beside it (`auto_open::agent_env`, `fuxx link open`).
     link_caller: Option<(PathBuf, u64)>,
-    /// M11aw: what points the agent at the tab's account (none: System), set before its first start.
-    account_env: Vec<(String, String)>,
     /// The command line of the last start (scenes check a restart resumes), and the environment
     /// it was given.
     #[cfg(feature = "ui-shots")]
@@ -2268,9 +2266,10 @@ impl AgentTab {
         self.link_caller = socket.map(|socket| (socket, id));
     }
 
-    /// The tab's account (M11aw): every start and restart sets `env`, so a switch never moves a running tab.
-    pub(crate) fn set_account_env(&mut self, env: Vec<(String, String)>) {
-        self.account_env = env;
+    /// What points the agent at the tab's account (M11aw; `Start::env`, fixed when the tab was made: a switch never
+    /// moves a running tab).
+    pub(crate) fn account_env(&self) -> &[(String, String)] {
+        &self.start.env
     }
 
     /// The environment the last (re)start added (prompt suggestions' switch).
@@ -2565,7 +2564,6 @@ impl AgentTab {
             waiting: Vec::new(),
             asked: Asked::default(),
             link_caller: None,
-            account_env: Vec::new(),
             #[cfg(feature = "ui-shots")]
             last_argv: Vec::new(),
             #[cfg(feature = "ui-shots")]
@@ -2945,7 +2943,7 @@ impl AgentTab {
             .is_none_or(|a| a.agent_suggestions);
         let argv = with_suggestions(provider.argv(&start), &provider.suggestion_flags(), suggest);
         let mut env = provider.process_env(suggest);
-        env.extend(self.account_env.iter().cloned());
+        env.extend(start.env.iter().cloned());
         #[cfg(feature = "ui-shots")]
         {
             self.last_argv = argv.clone();

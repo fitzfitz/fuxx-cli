@@ -16,5 +16,6 @@ pub(crate) use remove::{delete_folder, plan_removal};
 pub(crate) use signin::sign_in_line;
 pub(crate) use signin::{
     agent_of_command, login_command, needs_login, prepare_folder, sign_in_launch, sign_ins,
+    with_env,
 };
 pub(crate) use store::{Store, active_env, init, probe, refresh, switch, tab_start};

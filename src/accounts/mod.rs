@@ -9,12 +9,12 @@ mod views;
 pub(crate) use model::status;
 pub(crate) use model::{
     ACCOUNTS, AccountId, AccountRow, Accounts, AccountsError, How, LOG_IN, Login, RemoveAsk,
-    SYSTEM, Shown, SignInAsk, SignInWaits, Status, Statuses, Wait, login_line, next_label,
-    retry_tab, rows,
+    SYSTEM, Shown, SignInAsk, SignInWaits, Status, Statuses, Wait, can_sign_in, login_line,
+    next_label, retry_tab, rows,
 };
 pub(crate) use services::{
     Store, active_env, agent_of_command, can_add, init, login_command, needs_login, prepare_folder,
-    probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start,
+    probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start, with_env,
 };
 pub(crate) use views::{AgentsPage, active_status, check_found, login_beside, popover_row};
 

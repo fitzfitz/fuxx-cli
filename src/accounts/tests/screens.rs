@@ -230,6 +230,39 @@ fn its_message_is_sent_once_the_status_reads_logged_in() {
     assert_eq!(accounts::retry_tab(&page, &logged_in), None);
 }
 
+/// A sign-in only into an account on the list (System always): a tab still on a removed account can't make a login
+/// fuxx no longer shows or removes.
+#[test]
+fn a_removed_account_cant_be_signed_in() {
+    let mut list = Accounts::default();
+    let work = list.add("claude", "Work").id;
+    assert!(accounts::can_sign_in(&list, "claude", &AccountId::system()));
+    assert!(accounts::can_sign_in(&list, "claude", &work));
+    assert!(
+        !accounts::can_sign_in(&list, "codex", &work),
+        "another agent's"
+    );
+    list.remove("claude", &work);
+    assert!(!accounts::can_sign_in(&list, "claude", &work));
+}
+
+/// A tab's second Log in replaces its first: when either terminal ends, the tab is retried once, not twice.
+#[test]
+fn a_tabs_newer_sign_in_replaces_its_older_one() {
+    let wait = |tab| Wait {
+        agent: "claude".into(),
+        account: AccountId::system(),
+        tab,
+    };
+    let mut waits = SignInWaits::default();
+    waits.opened(7, wait(Some(TabId(4))));
+    waits.opened(8, wait(None));
+    waits.opened(9, wait(Some(TabId(4))));
+    assert!(waits.ended(7).is_none(), "replaced");
+    assert!(waits.ended(8).is_some(), "the Agents page's stays");
+    assert!(waits.ended(9).is_some());
+}
+
 /// The Welcome card: a built-in agent found on the PATH says whether it is logged in (its active
 /// account): Log in when not, who when it is; nothing while unknown or not found.
 #[test]

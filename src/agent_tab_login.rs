@@ -22,7 +22,11 @@ impl AgentTab {
     /// The sign-in worked: the agent starts again (on the same conversation once one began) and the message that met
     /// the login error is sent again; its rows and the error go. With no message (the session failed as it opened),
     /// only the error rows at the end go.
+    /// Nothing happens unless the tab still waits on its login (its last message met the error, nothing since).
     pub(crate) fn retry_after_login(&mut self, cx: &mut Context<Self>) {
+        if !awaits_login(self.conversation.items(), |e| self.login_needed(e)) {
+            return;
+        }
         let resend = self.run.sends.pop();
         let items = self.conversation.items();
         let cut = match resend {
@@ -52,3 +56,17 @@ impl AgentTab {
         self.after_change(true, cx);
     }
 }
+
+/// Whether `items` end waiting on a login: since your last message (or from the start), an error `needs` says is the
+/// agent not being logged in.
+fn awaits_login(items: &[Item], needs: impl Fn(&str) -> bool) -> bool {
+    items
+        .iter()
+        .rev()
+        .take_while(|i| !matches!(i, Item::You { .. }))
+        .any(|i| matches!(i, Item::Error(e) if needs(e)))
+}
+
+#[cfg(test)]
+#[path = "agent_tab_login_tests.rs"]
+mod tests;

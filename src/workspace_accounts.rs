@@ -8,6 +8,9 @@ use crate::accounts::{self, AccountId, Store};
 use crate::layout_model::{TabId, TabKind};
 use crate::workspace::{At, Workspace};
 
+/// A tab's Log in when its account was removed (Settings → Agents) while it ran.
+const REMOVED: &str = "This tab's account was removed in Settings \u{2192} Agents: open a new tab to use another one.";
+
 /// `agent`'s name on screen (`Claude`), else its own.
 fn agent_label(agent: &str) -> &str {
     crate::providers::acp::account_agents()
@@ -31,6 +34,13 @@ impl Workspace {
         let Some(store) = cx.try_global::<Store>() else {
             return;
         };
+        if !accounts::can_sign_in(store.accounts(), agent, &account) {
+            if let Some(slot) = tab.and_then(|t| self.agents.get(&t)) {
+                let notice = REMOVED.to_string();
+                slot.view.update(cx, |view, cx| view.notice(notice, cx));
+            }
+            return;
+        }
         let folder = if account.is_system() {
             None
         } else {

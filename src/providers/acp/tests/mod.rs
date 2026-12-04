@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 fn start(resume: Option<&str>) -> Start {
     Start {
+        env: Vec::new(),
         cwd: PathBuf::from("/tmp/fx"),
         resume: resume.map(String::from),
         new_id: None,

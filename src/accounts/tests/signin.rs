@@ -52,6 +52,20 @@ fn signin_runs_the_agents_own_command_in_the_accounts_folder() {
     );
 }
 
+/// A tab's classic view types the agent's resume on the tab's account (its env, quoted, in front); System's is as it was.
+#[test]
+fn a_command_runs_on_the_accounts_env() {
+    let env = [("CLAUDE_CONFIG_DIR".to_string(), "/h/my $dir".to_string())];
+    assert_eq!(
+        accounts::with_env(&env, "claude --resume x"),
+        "CLAUDE_CONFIG_DIR='/h/my $dir' claude --resume x"
+    );
+    assert_eq!(
+        accounts::with_env(&[], "claude --resume x"),
+        "claude --resume x"
+    );
+}
+
 #[test]
 fn an_accounts_folder_is_made_private_and_only_under_the_root() {
     use std::os::unix::fs::PermissionsExt;

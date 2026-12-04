@@ -18,13 +18,19 @@ pub(crate) fn sign_in_line(
     folder: Option<&Path>,
 ) -> String {
     let env = folder.map(|f| super::env_for(agent, f)).unwrap_or_default();
-    let quote = crate::auto_open::sh_quote;
-    let words: Vec<String> = env
+    let words: Vec<String> = command
         .iter()
-        .map(|(k, v)| format!("{k}={}", quote(v)))
-        .chain(command.iter().map(|w| quote(w.as_ref())))
+        .map(|w| crate::auto_open::sh_quote(w.as_ref()))
         .collect();
-    format!("{} && exit", words.join(" "))
+    format!("{} && exit", with_env(&env, &words.join(" ")))
+}
+
+/// Shell line `command` run with `env` (an account's: each value quoted) in front of it; none: `command` as it is.
+pub(crate) fn with_env(env: &[(String, String)], command: &str) -> String {
+    env.iter()
+        .map(|(k, v)| format!("{k}={} ", crate::auto_open::sh_quote(v)))
+        .chain(std::iter::once(command.to_string()))
+        .collect()
 }
 
 /// Makes account `id`'s folder under `root` (both `0700`) for its sign-in, and gives its path. Refused for System and

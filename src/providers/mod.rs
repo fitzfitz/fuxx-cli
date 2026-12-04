@@ -235,6 +235,9 @@ pub struct Start {
     /// Start a new conversation branched off an old one (batch 3, chore 2: Rewind and Fork),
     /// under `new_id`; it wins over `resume`. None: as `resume` and `new_id` say.
     pub branch: Option<Branch>,
+    /// What points the agent at the tab's account (M11aw; none: System): every process, probe and
+    /// transcript of the tab uses it.
+    pub env: Vec<(String, String)>,
 }
 
 pub trait Provider: Sync {
@@ -1417,6 +1420,7 @@ mod tests {
         assert_eq!(Plain.fresh_message_id(), None);
         assert!(Plain.process_env(true).is_empty());
         let start = Start {
+            env: Vec::new(),
             cwd: PathBuf::from("/tmp"),
             resume: Some("x".into()),
             new_id: None,

@@ -2,7 +2,7 @@
 //! on it (its Log in). When the terminal ends, the account's status decides whether the tab sends its message again.
 //! Must not: run anything.
 
-use crate::accounts::{AccountId, Status};
+use crate::accounts::{AccountId, Accounts, Status};
 use crate::layout_model::TabId;
 
 /// What a sign-in terminal is for.
@@ -19,8 +19,11 @@ pub(crate) struct Wait {
 pub(crate) struct SignInWaits(Vec<(u64, Wait)>);
 
 impl SignInWaits {
-    /// Session `session` runs the sign-in `wait` says.
+    /// Session `session` runs the sign-in `wait` says; a tab's newer sign-in replaces its older one (it retries once).
     pub(crate) fn opened(&mut self, session: u64, wait: Wait) {
+        if wait.tab.is_some() {
+            self.0.retain(|(_, w)| w.tab != wait.tab);
+        }
         self.0.push((session, wait));
     }
 
@@ -35,6 +38,12 @@ impl SignInWaits {
 /// reads logged out. An agent with no status (agy) reads Unknown; its sign-in closes its terminal only when it worked.
 pub(crate) fn retry_tab(wait: &Wait, status: &Status) -> Option<TabId> {
     wait.tab.filter(|_| *status != Status::LoggedOut)
+}
+
+/// Whether `agent`'s account `id` can be signed in: System, or one on the list (not one removed while a tab used it: its
+/// login would be one fuxx no longer shows or removes).
+pub(crate) fn can_sign_in(accounts: &Accounts, agent: &str, id: &AccountId) -> bool {
+    id.is_system() || accounts.get(agent, id).is_some()
 }
 
 /// A sign-in a screen asks the Workspace for (it opens the terminal tab).

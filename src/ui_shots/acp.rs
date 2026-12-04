@@ -42,6 +42,7 @@ pub(super) const ASK: &str =
 /// `lines` (a recording, or the part of one a scene needs) through provider `id`'s ACP translator, after one message.
 pub(super) fn acp_events(id: &str, lines: &str) -> Vec<Event> {
     let start = Start {
+        env: Vec::new(),
         cwd: "/tmp/fx".into(),
         resume: None,
         new_id: None,

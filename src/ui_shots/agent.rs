@@ -544,6 +544,7 @@ fn cwd() -> PathBuf {
 
 pub(super) fn start() -> Start {
     Start {
+        env: Vec::new(),
         cwd: cwd(),
         resume: None,
         new_id: None,

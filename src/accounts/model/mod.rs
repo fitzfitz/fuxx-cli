@@ -8,7 +8,7 @@ mod shown;
 pub(crate) mod status;
 
 pub(crate) use file::{AccountId, Accounts, AccountsError};
-pub(crate) use login::{SignInAsk, SignInWaits, Wait, retry_tab};
+pub(crate) use login::{SignInAsk, SignInWaits, Wait, can_sign_in, retry_tab};
 #[cfg(test)]
 pub(crate) use rows::status_words;
 pub(crate) use rows::{
