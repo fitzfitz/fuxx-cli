@@ -4,12 +4,27 @@
 
 mod model;
 mod services;
+mod views;
 
 pub(crate) use model::status;
-pub(crate) use model::{AccountId, Accounts, AccountsError, How, Shown, Status, Statuses};
+pub(crate) use model::{
+    ACCOUNTS, AccountId, AccountRow, Accounts, AccountsError, How, LOG_IN, Login, RemoveAsk,
+    SYSTEM, Shown, SignInAsk, SignInWaits, Status, Statuses, Wait, login_line, next_label,
+    retry_tab, rows,
+};
 pub(crate) use services::{
-    Store, account_for_tab, can_add, env_for, init, prepare_folder, read_status, refresh,
-    run_command, sign_in_line, sign_ins, start_env, tab_start,
+    Store, active_env, agent_of_command, can_add, init, login_command, needs_login, prepare_folder,
+    probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start,
+};
+pub(crate) use views::{AgentsPage, active_status, check_found, login_beside, popover_row};
+
+// What only the tests reach from outside the feature.
+#[cfg(test)]
+pub(crate) use model::status_words;
+#[cfg(test)]
+pub(crate) use services::{
+    account_for_tab, delete_folder, env_for, plan_removal, read_status, run_command, sign_in_line,
+    start_env,
 };
 
 #[cfg(test)]

@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-04):** **M11ax — More agents** 🟨 built and merged to master (Codex, opencode, Gemini and added agents
+- **Latest (2026-12-04):** **M11aw — Accounts** 🟨 Tasks 0–4 built on branch `m11aw-accounts` (note 97); the
+  milestone end (scenes, review, fix wave) is next.
+- **Before (2026-12-04):** **M11ax — More agents** 🟨 built and merged to master (Codex, opencode, Gemini and added agents
   as Native agent tabs; note 96), waiting for your on-screen check; push on your word.
 - **Before (2026-11-25):** **v0.13.7 released** (run 45598556984): the 2026-11-25 chore batch (14 chores, reviewed;
   note 93). Waiting for your on-screen check (note 93's 14 items). Before it the same day: v0.13.6 (scroll lag).
@@ -45,6 +47,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-04 — M11aw Tasks 1–4: accounts, sign-in and the screens
+
+- **What:** your word "yes, approve all four, build tasks 1–4". On branch `m11aw-accounts`: the accounts file and the
+  status parsers (Task 1); tabs start on their account and keep it (Task 2); each agent's own sign-in, status and
+  logout, and the logins ACP agents offer (Task 3); Settings → Agents, the usage popover's account switcher, the
+  Welcome card's login lines and the agent tab's Log in (Task 4). fuxx stores no secrets; account folders are `0700`;
+  Remove runs the agent's logout, then deletes only inside `~/.config/fuxx/accounts/`. App 3192 tests pass.
+- **Learned:** a sign-in typed as `… && exit` tells success by the tab closing; that is what lets agy (no status
+  command) send the waiting message again.
+- **Blocked:** a real sign-in needs your browser: Task 2's by-hand check moved to note 97's on-screen check. Tasks 1–3
+  were committed without their doc updates; this entry and note 97 cover them.
+- **Next task:** the milestone end — scenes, the full UI screenshots, one whole-branch review (security focus), its fix
+  wave, note 97 "as built".
 
 ### 2026-12-04 — M11aw Task 0: each agent's account folder, sign-in and status
 

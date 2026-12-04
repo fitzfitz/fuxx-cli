@@ -45,3 +45,50 @@ pub(crate) fn prepare_folder(root: &Path, agent: &str, id: &AccountId) -> std::i
     std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o700))?;
     Ok(folder)
 }
+
+/// The terminal session that runs `command` for `agent` (pointed at `folder`'s account; None: its own login) in your
+/// `home` folder, under the name `Log in: <title>`. Its name is no preset's: a restore opens a plain shell there.
+pub(crate) fn sign_in_launch(
+    agent: &str,
+    command: &[impl AsRef<str>],
+    folder: Option<&Path>,
+    title: &str,
+    home: &Path,
+) -> crate::restore::Launch {
+    let preset = crate::presets::Preset {
+        name: format!("Log in: {title}"),
+        command: sign_in_line(agent, command, folder),
+    };
+    crate::restore::Launch {
+        saved: crate::restore::SavedSession {
+            preset: Some(preset),
+            cwd: Some(home.to_path_buf()),
+            ..Default::default()
+        },
+        run_preset: true,
+    }
+}
+
+/// Whether `error` (an agent tab's error row) says `agent` isn't logged in: its own login words (M11av) are in it.
+pub(crate) fn needs_login(agent: &str, error: &str) -> bool {
+    crate::providers::acp::login_hint(agent).is_some_and(|hint| error.contains(hint))
+}
+
+/// What a tab's Log in runs for `agent`: the first login the agent `offered` (ACP terminal auth, its own words), else
+/// its own usual sign-in; None when fuxx knows neither.
+pub(crate) fn login_command(agent: &str, offered: &[Vec<String>]) -> Option<Vec<String>> {
+    offered.first().cloned().or_else(|| {
+        sign_ins(agent)
+            .first()
+            .map(|way| way.command.iter().map(|w| w.to_string()).collect())
+    })
+}
+
+/// The agent that can have accounts whose program `command` (a preset's) runs, by its first word.
+pub(crate) fn agent_of_command(command: &str) -> Option<&'static str> {
+    let program = command.split_whitespace().next()?;
+    crate::providers::acp::account_agents()
+        .into_iter()
+        .map(|(agent, _)| agent)
+        .find(|agent| *agent == program)
+}

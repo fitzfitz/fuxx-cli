@@ -801,6 +801,8 @@ pub struct Workspace {
     pub(crate) browser_data_kept: bool,
     /// The Welcome card has been shown (M11k): kept in the sessions file.
     pub(crate) welcomed: bool,
+    /// The sign-in terminals open now (M11aw): what each logs in, and the agent tab waiting on it.
+    pub(crate) sign_in_waits: crate::accounts::SignInWaits,
     /// The folders agent tabs and workspaces were opened in, newest first (M11ak's Recent):
     /// kept in the sessions file.
     pub(crate) recent_folders: RecentFolders,
@@ -1125,6 +1127,7 @@ impl Workspace {
             address_box: None,
             browser_data_kept: false,
             welcomed: true,
+            sign_in_waits: Default::default(),
             recent_folders: RecentFolders::default(),
             browser_wiping: false,
             restoring: true,
@@ -2593,6 +2596,8 @@ impl Workspace {
                 if session.disconnected.is_some() {
                     return; // already held
                 }
+                self.sign_in_ended(session.id, cx);
+                let session = &self.sessions.items()[index];
                 match on_exit(session.ssh.as_ref(), *code, session.opened_at.elapsed()) {
                     // Ended by itself (or by a close already under way): nothing more to end.
                     ExitAction::Close => self.remove_at(index, None, window, cx),

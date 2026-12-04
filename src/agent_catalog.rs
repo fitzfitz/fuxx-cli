@@ -164,6 +164,14 @@ impl Catalogs {
         self.usage.insert(agent.to_string(), (found, now));
     }
 
+    /// Drop all `agent`'s usage (its active account changed: M11aw).
+    pub fn forget_usage(&mut self, agent: &str) {
+        self.usage.remove(agent);
+        self.usage_ready.remove(agent);
+        self.limits.remove(agent);
+        self.limits_seen.retain(|(a, _), _| a != agent);
+    }
+
     /// Keep what the agent said about a limit, in place of what it said about that limit before.
     pub fn note_limit(&mut self, agent: &str, limit: RateLimit) {
         self.note_limit_at(agent, limit, Instant::now());
@@ -414,9 +422,11 @@ pub fn load_catalog(provider: &'static dyn Provider, folder: PathBuf, cx: &mut A
 /// Read `provider`'s usage limits in the background (unless a fresh reading is loading or read).
 pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App) {
     let agent = provider.info().name;
-    let Some(probe) = provider.usage_probe() else {
+    let Some(mut probe) = provider.usage_probe() else {
         return;
     };
+    // Read from the agent's active account (M11aw).
+    probe.env.extend(crate::accounts::active_env(agent, cx));
     if !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
         return;
     }
@@ -435,6 +445,18 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
         cx.update(|cx| with_catalogs(cx, |c| c.set_usage(agent, found, Instant::now())));
     })
     .detach();
+}
+
+/// `agent`'s active account changed (M11aw): its usage is read again from the new one.
+pub fn forget_usage(agent: &str, cx: &mut App) {
+    with_catalogs(cx, |c| c.forget_usage(agent));
+    let home = crate::workspace::home_dir().unwrap_or_default();
+    if let Some(&provider) = crate::providers::all()
+        .iter()
+        .find(|p| p.info().name == agent)
+    {
+        load_usage(provider, home, cx);
+    }
 }
 
 /// Read the folders `provider` itself knows (`Provider::known_folders`, under your home) in the

@@ -58,6 +58,9 @@ mod latest;
 #[path = "agent_rewind.rs"]
 mod rewind;
 
+#[path = "agent_tab_login.rs"]
+mod login;
+
 #[path = "agent_pills.rs"]
 pub(crate) mod pills;
 
@@ -256,6 +259,8 @@ pub enum AgentTabEvent {
     NewConversationIn(PathBuf),
     /// The error tab's Close.
     Close,
+    /// The login error's Log in (M11aw): run the first login the agent offered (else its own).
+    LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
@@ -1539,6 +1544,8 @@ pub struct AgentTab {
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
     run: Run,
+    /// The logins the agent offered (M11aw), for the login error's Log in.
+    login_methods: Vec<Vec<String>>,
     /// The agent's guess at your next message (`Event::Suggestion`), drawn faint in the empty
     /// box while Main is idle (`ghost_for`); Tab takes it. Never saved.
     pub(crate) suggestion: Option<String>,
@@ -2449,6 +2456,7 @@ impl AgentTab {
             paused: false,
             queued: Vec::new(),
             run: Run::default(),
+            login_methods: Vec::new(),
             suggestion: None,
             recall: None,
             unconfirmed: None,
@@ -3436,6 +3444,7 @@ impl AgentTab {
                     self.suggestion = keeps_suggestion(self.status(), !self.queued.is_empty())
                         .then(|| text.clone());
                 }
+                Event::LoginMethods(methods) => self.login_methods = methods.clone(),
                 _ => {}
             }
             let shell_ending = self.shell_ending(&event);

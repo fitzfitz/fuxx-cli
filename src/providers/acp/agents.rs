@@ -97,6 +97,21 @@ pub(crate) fn account_ways(agent: &str) -> fuxx_acp::AccountWays {
     find(agent).map_or(fuxx_acp::AccountWays::NONE, |p| p.client().account_ways())
 }
 
+/// The words `agent`'s session fails with when it isn't logged in (M11aw: its tab shows Log in on them).
+pub(crate) fn login_hint(agent: &str) -> Option<&'static str> {
+    find(agent).and_then(|p| p.client().login_hint())
+}
+
+/// The agents that can have accounts (M11aw), as their presets name them, with their names on screen: the built-in
+/// ones (an added agent keeps its own login).
+pub(crate) fn account_agents() -> Vec<(&'static str, &'static str)> {
+    [&CLAUDE, &AGY]
+        .into_iter()
+        .chain(native_agents::ALL)
+        .map(|p| (p.agent(), p.info().label))
+        .collect()
+}
+
 /// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
 /// command is a server, not a CLI).
 pub(crate) fn runs_in_terminal(agent: &str) -> bool {

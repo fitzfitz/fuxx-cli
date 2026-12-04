@@ -18,7 +18,9 @@ mod provider;
 mod tools;
 
 pub(crate) use added::set as set_added;
-pub(crate) use agents::{account_env, account_ways, by_name, native_only, runs_in_terminal};
+pub(crate) use agents::{
+    account_agents, account_env, account_ways, by_name, login_hint, native_only, runs_in_terminal,
+};
 
 #[cfg(test)]
 mod tests;

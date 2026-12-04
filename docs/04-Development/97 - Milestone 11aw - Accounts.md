@@ -4,8 +4,9 @@ tags: [milestone, agents, accounts]
 
 # 97 - Milestone 11aw - Accounts
 
-**Status:** 📝 **Task 0 done 2026-12-04** on branch `m11aw-accounts`: each agent's folder, sign-in and status checked
-on this machine. Your word on the four changes below: "yes, approve all four, build tasks 1–4" (2026-12-04).
+**Status:** 🟨 **Tasks 0–4 built 2026-12-04** on branch `m11aw-accounts` (your word: "yes, approve all four, build
+tasks 1–4"). Left: the milestone end (scenes, the full UI screenshots, one whole-branch review with a security focus,
+its fix wave, "as built") and your on-screen check below.
 
 Your words: "how do I make a connection to my subscription or api key?" → "yes, add it to the plan and design it" →
 "follow how orca does it" → "what about first time setting?" → "yes, go in that order. Plan it good and detailed" →
@@ -53,6 +54,40 @@ account) is the first real sign-in.
 2. **opencode's sign-in** is `opencode auth login`, not `opencode acp --login`. fuxx reads it from `initialize`.
 3. **opencode's status** is read from the text list (`opencode auth list --format json` doesn't exist).
 4. **agy: System only.**
+
+## Tasks 1–4: what was built (2026-12-04)
+- **Task 1, the model** (`src/accounts/model/`): the accounts file `~/.config/fuxx/accounts.json` (agent, id, label,
+  active; no secrets; `0600`). An account's folder is never stored: it is always `accounts/<agent>/<id>`, from
+  checked lowercase words. Ids (`a1`, `a2`, …) are never reused. One status parser per agent over Task 0's fixtures.
+- **Task 2, starting on an account:** each agent's profile says what points it at a folder (`account_env`); a new tab
+  takes the agent's active account and keeps it (saved with the tab; System is not written, so old files read as
+  System). Only the tab's own agent runs on the account; model lists and the ✦ message still use System.
+- **Task 3, sign-in and status:** each agent's own sign-in, status and logout (`account_ways` in its profile); a
+  sign-in is a shell line typed into a fuxx terminal tab (`ENV='folder' 'cmd' … && exit`: success closes the tab).
+  Statuses are read off the UI thread, one probe per account at a time. fuxx now tells ACP agents it can run a
+  terminal login and reads the logins they offer.
+- **Task 4, the screens:**
+  - **Settings → Agents** (after General): each agent's accounts, System first, with their status in words ("Logged
+    in as … · subscription", "Not logged in", "Checking…"), the active one marked; **Use**, **Log in**, **Rename**,
+    **Remove** (asks first: "Signs it out and deletes its folder."); **Add account: <way>**, one per way the agent
+    signs in. agy says it keeps one login. A sign-in closes the panel and opens a terminal tab in the focused pane.
+  - **Remove:** the agent's own logout runs in the account's folder, then the folder is deleted — only a real folder
+    strictly inside `~/.config/fuxx/accounts/`, never a link — then the account leaves the list.
+  - **Usage popover:** under the hovered agent's name, an **Account** switcher (once it has an added account). A switch
+    makes new tabs use that account and reads the usage again from it.
+  - **Welcome card:** a found agent says **Not logged in** with **Log in**, or **Logged in as …** with **Accounts…**
+    (Settings → Agents); not found keeps its install line.
+  - **The agent tab's Log in:** an error with the agent's own login words gets **Log in**. It runs the first login the
+    agent offered (else its usual sign-in) on the tab's account; when the terminal ends, the status is read again,
+    and unless it reads logged out the agent starts again and your message is sent again.
+
+### Your on-screen check (after the milestone end)
+1. Settings → Agents lists Claude, Antigravity, Codex, opencode and Gemini, each System row with its real status.
+2. Add account: Claude subscription → a terminal tab signs in; after it closes, the new row reads logged in.
+3. Rename it; Remove it (the question, then the row goes and its folder is gone).
+4. Status bar usage popover → hover Claude → Account switcher; switch, and a new Claude tab answers from that account.
+5. Welcome to fuxx (Help menu): each found agent's login line and its button.
+6. A Native tab of a logged-out account shows Log in; after signing in, your message goes through.
 
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

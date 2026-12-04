@@ -1,7 +1,6 @@
 // fuxx — a native GPU terminal for running AI coding agents.
 // Many sessions in one window, each with a live status ring and background notifications.
 
-#[allow(dead_code, unused_imports)] // M11aw: Tasks 2–4 use it (removed in Task 4)
 mod accounts;
 mod activity;
 mod activity_panel;
@@ -193,6 +192,7 @@ mod vt_snapshot;
 mod welcome;
 mod welcome_items;
 mod workspace;
+mod workspace_accounts;
 mod workspace_agent;
 mod workspace_api;
 mod workspace_browser;

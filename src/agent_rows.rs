@@ -689,6 +689,7 @@ impl AgentTab {
             Item::Error(t) => {
                 let classic = self.provider.is_some() && self.conversation_id().is_some();
                 let closable = self.provider.is_none();
+                let log_in = self.login_needed(t);
                 // An error (spec B-B): a card washed with the failure's colour, its octagon,
                 // the message in the body's colour (readable), its buttons under it.
                 self.marked("error", div())
@@ -722,12 +723,20 @@ impl AgentTab {
                                     .child(SharedString::from(t.clone())),
                             ),
                     )
-                    .when(classic || closable, |d| {
+                    .when(classic || closable || log_in, |d| {
                         d.child(
                             div()
                                 .flex()
                                 .gap(px(6.))
                                 .text_size(px(text::META + 0.5))
+                                // M11aw: the sign-in in a terminal tab; the message goes once it worked.
+                                .when(log_in, |d| {
+                                    d.child(
+                                        button(("agent-log-in", ix), "Log in", true, c).on_click(
+                                            on_tab(&look.view, |this, cx| this.log_in(cx)),
+                                        ),
+                                    )
+                                })
                                 .when(classic, |d| {
                                     d.child(
                                         button(

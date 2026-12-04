@@ -1068,6 +1068,7 @@ impl Workspace {
                 self.open_branch_switcher_in(folder.clone(), window, cx)
             }
             AgentTabEvent::Close => self.close_agent_tab(tab, false, window, cx),
+            AgentTabEvent::LogIn(offered) => self.log_in_tab(tab, offered, window, cx),
             AgentTabEvent::OpenClassic(_) => self.open_classic(tab, window, cx),
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)

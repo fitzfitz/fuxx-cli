@@ -1,8 +1,8 @@
 //! The accounts as the app holds them (a GPUI global): the accounts file, read once at startup and saved on every
 //! change, and the folder accounts live under. A file that can't be read is never written over. Must not: draw.
 
-use crate::accounts::{AccountId, Accounts, AccountsError, Shown, Statuses};
-use gpui::{App, Global};
+use crate::accounts::{AccountId, Accounts, AccountsError, Shown, Status, Statuses};
+use gpui::{App, Global, Task};
 use std::path::{Path, PathBuf};
 
 pub(crate) struct Store {
@@ -100,14 +100,24 @@ pub(crate) fn tab_start(
 /// Reads account `id` of `agent`'s status again, off the UI thread (at most one probe per account at a time); views
 /// that observe the `Store` redraw when it lands.
 pub(crate) fn refresh(agent: &str, id: &AccountId, cx: &mut App) {
+    let begun = cx
+        .try_global::<Store>()
+        .is_some()
+        .then(|| cx.global_mut::<Store>().statuses.begin(agent, id));
+    if begun == Some(true) {
+        probe(agent, id, cx).detach();
+    }
+}
+
+/// Reads account `id` of `agent`'s status now (a sign-in just ended), off the UI thread; the rows show it when it
+/// lands, and so does the task. No accounts global (a scene): Unknown.
+pub(crate) fn probe(agent: &str, id: &AccountId, cx: &mut App) -> Task<Status> {
     let Some(store) = cx.try_global::<Store>() else {
-        return;
+        return Task::ready(Status::Unknown);
     };
     let folder = Accounts::folder(&store.root, agent, id);
     let (agent, id) = (agent.to_string(), id.clone());
-    if !cx.global_mut::<Store>().statuses.begin(&agent, &id) {
-        return;
-    }
+    cx.global_mut::<Store>().statuses.begin(&agent, &id);
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -120,7 +130,31 @@ pub(crate) fn refresh(agent: &str, id: &AccountId, cx: &mut App) {
                 super::read_status(&agent, folder.as_deref(), &home, &super::probe::run_command)
             })
             .await;
-        cx.update_global::<Store, _>(|store, _| store.statuses.finish(&agent, &id, status));
+        cx.update_global::<Store, _>(|store, _| store.statuses.finish(&agent, &id, status.clone()));
+        status
     })
-    .detach();
+}
+
+/// Makes account `id` `agent`'s active one (the usage popover's switch, the Agents page): new tabs start on it and
+/// the usage figures are read from it. Running tabs keep theirs.
+pub(crate) fn switch(agent: &str, id: &AccountId, cx: &mut App) {
+    if cx.try_global::<Store>().is_none() {
+        return;
+    }
+    let changed = cx.global_mut::<Store>().change(|a| a.set_active(agent, id));
+    match changed {
+        Ok(true) => crate::agent_catalog::forget_usage(agent, cx),
+        Ok(false) => {}
+        Err(e) => eprintln!("fuxx: accounts: {e}"),
+    }
+}
+
+/// The environment that points `agent` at its active account (none for System): what its usage is read with.
+pub(crate) fn active_env(agent: &str, cx: &App) -> Vec<(String, String)> {
+    cx.try_global::<Store>()
+        .map(|store| {
+            let id = store.accounts.active_for(agent);
+            super::start_env(&store.accounts, &store.root, agent, &id)
+        })
+        .unwrap_or_default()
 }

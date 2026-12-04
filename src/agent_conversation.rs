@@ -709,6 +709,7 @@ impl Conversation {
             // conversation's.
             Event::Catalog(_)
             | Event::Suggestion(_)
+            | Event::LoginMethods(_)
             | Event::Skills(_)
             | Event::RateLimit(_)
             | Event::Mode(_)

@@ -860,6 +860,13 @@ impl Workspace {
                         )
                     })
                     .into_any_element();
+                // Its accounts under its name, to switch the active one (M11aw).
+                let header = div()
+                    .flex()
+                    .flex_col()
+                    .child(header)
+                    .children(crate::accounts::popover_row(agent.name, &ui, cx))
+                    .into_any_element();
                 // The agent box's usage panel, with the agent's name over it (one look: your
                 // words, 2026-11-22, "why can't we just reuse it").
                 let rows =

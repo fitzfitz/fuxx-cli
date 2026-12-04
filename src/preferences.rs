@@ -104,6 +104,8 @@ const CURSOR_NOTE: &str =
 pub(crate) enum Section {
     #[default]
     General,
+    /// Each agent's accounts (M11aw).
+    Agents,
     Appearance,
     Sessions,
     Browser,
@@ -115,8 +117,9 @@ pub(crate) enum Section {
 
 impl Section {
     /// In the list's order, top to bottom.
-    pub(crate) const ALL: [Section; 6] = [
+    pub(crate) const ALL: [Section; 7] = [
         Section::General,
+        Section::Agents,
         Section::Appearance,
         Section::Sessions,
         Section::Browser,
@@ -127,6 +130,7 @@ impl Section {
     pub(crate) fn title(self) -> &'static str {
         match self {
             Section::General => "General",
+            Section::Agents => "Agents",
             Section::Appearance => "Appearance",
             Section::Sessions => "Sessions",
             Section::Browser => "Browser",
@@ -139,6 +143,9 @@ impl Section {
     pub(crate) fn lede(self) -> &'static str {
         match self {
             Section::General => "How fuxx looks around your terminals and keeps itself up to date.",
+            Section::Agents => {
+                "Your logins for each agent. New tabs use the active one; fuxx keeps no passwords or keys."
+            }
             Section::Appearance => "Colours, type and the cursor in every terminal.",
             Section::Sessions => "What fuxx keeps when you quit and opens when you come back.",
             Section::Browser => "The browser tabs inside your panes.",
@@ -174,6 +181,10 @@ impl Section {
                     rows: &[Switch(OnOff::CheckUpdates)],
                 },
             ],
+            Section::Agents => &[Group {
+                title: "Accounts",
+                rows: &[AgentAccounts],
+            }],
             Section::Appearance => &[
                 Group {
                     title: "Theme",
@@ -312,6 +323,8 @@ pub(crate) enum Control {
     PluginInstall,
     /// The installed plugins, each with its buttons (M11y).
     PluginList,
+    /// Each agent's accounts, each with its buttons (M11aw).
+    AgentAccounts,
 }
 
 impl Control {
@@ -330,6 +343,7 @@ impl Control {
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
+            Control::AgentAccounts => "Agent accounts",
             Control::Switch(OnOff::Animations) => "Animations",
             Control::Switch(OnOff::AgentSweep) => "Agent box sweep",
             Control::Switch(OnOff::AgentSuggestions) => "Prompt suggestions",
@@ -367,7 +381,7 @@ impl Control {
                 "Plays when fuxx shows a banner; never for what only goes to the 🔔 list."
             }
             Control::PluginInstall => "Paste a repo link and press Enter.",
-            Control::PluginList => "",
+            Control::PluginList | Control::AgentAccounts => "",
             Control::Switch(OnOff::Animations) => ANIMATIONS_NOTE,
             Control::Switch(OnOff::AgentSweep) => {
                 "A light runs once round the agent box when you open its tab."
@@ -440,6 +454,7 @@ impl Control {
             ),
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
+            Control::AgentAccounts => (None, &["account", "login", "sign in", "api key"]),
             Control::Sound(SoundKey::Banner) => (
                 Some(SoundKey::Banner.key()),
                 &["sound", "audio", "notification", "banner"],
@@ -676,6 +691,8 @@ pub struct PreferencesView {
     /// A field for each number setting of the installed plugins (M11au), made as the Plugins
     /// page draws and dropped when its plugin or setting goes.
     plugin_fields: Vec<PluginField>,
+    /// Settings → Agents (M11aw); its sign-ins open in the workspace.
+    agents_page: gpui::Entity<crate::accounts::AgentsPage>,
 }
 
 /// One plugin number setting's field and what saves it.
@@ -789,6 +806,15 @@ impl PreferencesView {
         sound_subs.push(cx.on_release(|this, cx| this.save_fields(cx)));
 
         let plugin_link = cx.new(|cx| NameInput::new(String::new(), window, cx));
+        let asked = workspace.clone();
+        let agents_page = cx.new(|cx| {
+            crate::accounts::AgentsPage::new(
+                move |ask, window, cx| {
+                    let _ = asked.update(cx, |w, cx| w.sign_in_asked(ask, window, cx));
+                },
+                cx,
+            )
+        });
         let plugin_subs = vec![
             // A plugin installed or removed changes the theme list, so the Appearance page
             // is rebuilt without reopening the panel.
@@ -827,6 +853,7 @@ impl PreferencesView {
             plugin_link,
             _plugins: plugin_subs,
             plugin_fields: Vec::new(),
+            agents_page,
         }
     }
 
@@ -1179,6 +1206,9 @@ impl PreferencesView {
         if control == Control::PluginList {
             return preferences_plugins::plugin_cards(self, ui, cx);
         }
+        if control == Control::AgentAccounts {
+            return div().child(self.agents_page.clone());
+        }
         let problem = match control {
             Control::Sound(key) => sounds::problem(key, cx),
             _ => None,
@@ -1224,7 +1254,7 @@ impl PreferencesView {
             Control::PluginInstall => {
                 preferences_plugins::install_card(self, ui, cx).into_any_element()
             }
-            Control::PluginList => div().into_any_element(),
+            Control::PluginList | Control::AgentAccounts => div().into_any_element(),
         };
         div()
             .flex()
@@ -2210,11 +2240,11 @@ mod tests {
         // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
         // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
         // agent box sweep, 24 since M11ab's "Commands as cards").
-        assert_eq!(all.len(), 29);
+        assert_eq!(all.len(), 30);
         let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 29, "names unique");
+        assert_eq!(names.len(), 30, "names unique");
         let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
         assert!(
             all.windows(2)
@@ -2235,7 +2265,8 @@ mod tests {
         assert_eq!(all[5].name, "Status Bar");
         // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
         // links in", "Ask before closing a tab" and the Agents choice come before it.)
-        assert_eq!(all[23].name, "Keep history and data");
+        assert_eq!(all[8].name, "Agent accounts");
+        assert_eq!(all[24].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
                 if let Control::Switch(switch) = control {
@@ -2595,6 +2626,7 @@ mod tests {
             titles,
             [
                 "General",
+                "Agents",
                 "Appearance",
                 "Sessions",
                 "Browser",
@@ -2656,6 +2688,7 @@ mod tests {
             ]
         );
         assert_eq!(Section::Plugins.controls(), [PluginInstall, PluginList]);
+        assert_eq!(Section::Agents.controls(), [AgentAccounts]);
         // Every control, in exactly one section, under its own label.
         let every = [
             Theme,
@@ -2687,6 +2720,7 @@ mod tests {
             PluginInstall,
             PluginList,
             OpenLinks,
+            AgentAccounts,
         ];
         let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
         for control in every {
@@ -2700,7 +2734,7 @@ mod tests {
         labels.dedup();
         assert_eq!(labels.len(), every.len(), "two controls share a label");
         // The arrow keys move through the list and stop at its ends.
-        assert_eq!(Section::General.step(true), Section::Appearance);
+        assert_eq!(Section::General.step(true), Section::Agents);
         assert_eq!(Section::Sessions.step(false), Section::Appearance);
         assert_eq!(Section::Browser.step(true), Section::Sound);
         assert_eq!(Section::Sound.step(true), Section::Plugins);

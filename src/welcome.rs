@@ -83,9 +83,15 @@ const RADIUS: f32 = 6.0;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WelcomeEvent {
     /// Start `choice` in `folder` (Return on an agent row, or the Start button).
-    Start { folder: PathBuf, choice: Choice },
+    Start {
+        folder: PathBuf,
+        choice: Choice,
+    },
     /// Esc or the Skip button.
     Skip,
+    /// M11aw: an agent's Log in (its active account), and Accounts… (Settings → Agents).
+    LogIn(&'static str),
+    Accounts,
 }
 
 /// The keys the card shows, read from the key-binding table: each preset's (⌃⌘n, none past
@@ -141,11 +147,11 @@ impl Said {
     }
 }
 
-/// What an agent row shows after its name: its status word (if any), or, for a built-in not
-/// found, the command that installs it (chore 41).
+/// What an agent row shows after its name: its status word (if any), or a line of its own: for
+/// a built-in not found, the command that installs it (chore 41); else its login (M11aw).
 enum Beside {
     Status(Option<SharedString>),
-    Install(AnyElement),
+    Line(AnyElement),
 }
 
 /// The Welcome card.
@@ -210,6 +216,9 @@ impl Welcome {
         cx: &mut Context<Self>,
     ) -> Self {
         presets.truncate(MAX_PRESETS);
+        // A login status landing redraws its row (M11aw).
+        cx.observe_global::<crate::accounts::Store>(|_, cx| cx.notify())
+            .detach();
         let found = vec![Found::Checking; presets.len()];
         let chosen = default_row(&found);
         Self {
@@ -247,6 +256,8 @@ impl Welcome {
             return;
         }
         self.found = found;
+        let commands = self.presets.iter().map(|p| p.command.as_str());
+        crate::accounts::check_found(commands.zip(self.found.iter().copied()), cx);
         if !self.moved {
             self.choose(default_row(&self.found));
         }
@@ -502,7 +513,7 @@ impl Welcome {
                     .child(name),
             )
             .map(|r| match beside {
-                Beside::Install(install) => r.child(install),
+                Beside::Line(line) => r.child(line),
                 Beside::Status(status) => r
                     .when_some(status, |r, status| {
                         r.child(
@@ -750,11 +761,22 @@ impl Render for Welcome {
             // Chore 41: not found, the command that installs it, in the row in place of the
             // status (the card keeps its height; the list's rows stay one child each).
             let found = self.found.get(i).copied().unwrap_or(Found::Checking);
+            let login = crate::accounts::active_status(&preset.command, cx);
             let beside = match install_hint(found, preset) {
                 Some(command) => {
-                    Beside::Install(self.install_line(i, command, &mut said, &ui, mono.clone(), cx))
+                    Beside::Line(self.install_line(i, command, &mut said, &ui, mono.clone(), cx))
                 }
-                None => Beside::Status(status),
+                None => match login.and_then(|(agent, shown)| {
+                    let log_in = cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        cx.emit(WelcomeEvent::LogIn(agent))
+                    });
+                    let accounts =
+                        cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(WelcomeEvent::Accounts));
+                    crate::accounts::login_beside(i, found, Some(&shown), &ui, log_in, accounts)
+                }) {
+                    Some(line) => Beside::Line(line),
+                    None => Beside::Status(status),
+                },
             };
             agents.push(self.agent_row(Row::Preset(i), name, beside, keys, &ui, cx));
         }
@@ -987,6 +1009,14 @@ impl Workspace {
             WelcomeEvent::Skip => self.skip_welcome(window, cx),
             WelcomeEvent::Start { folder, choice } => {
                 self.run_welcome_pick(folder.clone(), choice.clone(), window, cx)
+            }
+            WelcomeEvent::LogIn(agent) => {
+                self.skip_welcome(window, cx);
+                self.log_in_active(agent, window, cx);
+            }
+            WelcomeEvent::Accounts => {
+                self.skip_welcome(window, cx);
+                self.open_preferences_at(crate::preferences::Section::Agents, window, cx);
             }
         }
     }

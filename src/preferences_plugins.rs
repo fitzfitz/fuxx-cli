@@ -193,7 +193,12 @@ fn settings_rows(
 }
 
 /// A button that does something while `enabled`; faint, with no hover and no click, otherwise.
-fn action(label: String, enabled: bool, id: gpui::ElementId, ui: UiColors) -> gpui::Stateful<Div> {
+pub(crate) fn action(
+    label: String,
+    enabled: bool,
+    id: gpui::ElementId,
+    ui: UiColors,
+) -> gpui::Stateful<Div> {
     div()
         .id(id)
         .flex_none()

@@ -58,6 +58,15 @@ pub(crate) fn claude(stdout: &str) -> Status {
     }
 }
 
+/// What `How::ApiKey` means for `agent`'s row: Claude reads it only for a key in your environment (its Console login
+/// is `Console`), which beats any login.
+pub(crate) fn api_key_words(agent: &str) -> &'static str {
+    match agent {
+        "claude" => "an API key in your environment is used",
+        _ => "API key",
+    }
+}
+
 /// `codex login status`'s words (Codex 0.174.0 prints them on stderr: pass stdout and stderr together).
 pub(crate) fn codex(output: &str) -> Status {
     for line in output.lines().map(str::trim) {
@@ -186,6 +195,7 @@ pub(crate) fn parse(agent: &str, output: &str) -> Status {
         "claude" => claude(output),
         "codex" => codex(output),
         "opencode" => opencode(output),
+        "agy" => agy(),
         _ => Status::Unknown,
     }
 }

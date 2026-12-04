@@ -43,6 +43,14 @@ impl Client {
         }
     }
 
+    /// The words the agent's session fails with when it isn't logged in (M11av), if it has them.
+    pub(super) fn login_hint(self) -> Option<&'static str> {
+        match self {
+            Client::Acp(profile) => profile.login_hint(),
+            Client::Codex => Some(fuxx_codex::LOGIN_HINT),
+        }
+    }
+
     pub(super) fn open(self, opts: OpenOptions) -> Box<dyn AgentClient> {
         match self {
             Client::Acp(profile) => Box::new(AcpClient::new(profile, opts)),

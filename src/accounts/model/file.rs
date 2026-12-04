@@ -20,6 +20,7 @@ impl AccountId {
     }
 
     /// An id as a file or a saved tab names it; `Accounts::folder` checks it before any use.
+    #[cfg(test)]
     pub(crate) fn from_file(id: &str) -> Self {
         Self(id.into())
     }

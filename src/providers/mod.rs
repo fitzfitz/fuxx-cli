@@ -745,6 +745,9 @@ pub enum Event {
     /// The agent's guess at your next message, after a turn of the main conversation (Claude's
     /// `prompt_suggestion`); never empty.
     Suggestion(String),
+    /// The logins the agent offers to run in a terminal (ACP terminal auth, M11aw), each a whole
+    /// command: its tab's Log in runs the first.
+    LoginMethods(Vec<Vec<String>>),
     /// The names of the skills the agent has (the cache marks those commands `Skill`).
     Skills(Vec<String>),
     /// A usage limit changed state.

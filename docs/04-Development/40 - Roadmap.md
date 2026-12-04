@@ -138,10 +138,11 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   ui-shots 415/415), merged to master, waiting for your on-screen check (13 items in note 96); push on your word — [[96 - Milestone 11ax - More Agents]], plan [[M11ax Plan - More Agents over ACP]];
   (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
   2026-12-04; built in the next sessions.
-- **M11aw — Accounts and API keys** — **current** (started 2026-12-04, "start M11aw"): 📝 **Task 0 done** on branch
-  `m11aw-accounts` (each agent's folder, sign-in and status checked; fixtures kept); **stopped for your word** on four
-  changes to the plan (Gemini also sets `GEMINI_FORCE_FILE_STORAGE`; opencode signs in with `opencode auth login` and
-  has no JSON status; agy System only). Added 2026-12-03 by you ("yes, add it to the plan and design it"). Log in to
+- **M11aw — Accounts and API keys** — **current** (started 2026-12-04, "start M11aw"): 🟨 **Tasks 0–4 built** on
+  branch `m11aw-accounts` (your word "yes, approve all four, build tasks 1–4": Gemini also sets
+  `GEMINI_FORCE_FILE_STORAGE`; opencode signs in with `opencode auth login` and has no JSON status; agy System only).
+  Settings → Agents, the usage popover's account switcher, the Welcome card's login lines and the tab's Log in are in;
+  left: the milestone end (scenes, review, fix wave) and your on-screen check. Added 2026-12-03 by you ("yes, add it to the plan and design it"). Log in to
   each agent, or switch accounts, from inside fuxx; fuxx stores no secrets. [[97 - Milestone 11aw - Accounts]], plan
   [[M11aw Plan - Accounts]].
 

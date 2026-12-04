@@ -1915,6 +1915,7 @@ mod tests {
             headers(&settings),
             [
                 "General",
+                "Agents",
                 "Appearance",
                 "Sessions",
                 "Browser",
@@ -1924,8 +1925,8 @@ mod tests {
         );
         assert_eq!(
             keys(&settings).len(),
-            29,
-            "M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice"
+            30,
+            "M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice; M11aw: Agent accounts"
         );
 
         let root = Path::new("/w/fuxx-cli");
