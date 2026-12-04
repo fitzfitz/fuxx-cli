@@ -127,6 +127,20 @@ impl Section {
         Section::Plugins,
     ];
 
+    /// Its icon in the list (the icons chore, 2026-12-04).
+    pub(crate) fn icon(self) -> crate::icons::Icon {
+        use crate::icons::Icon;
+        match self {
+            Section::General => Icon::Gear,
+            Section::Agents => Icon::Bot,
+            Section::Appearance => Icon::Palette,
+            Section::Sessions => Icon::Layers,
+            Section::Browser => Icon::Globe,
+            Section::Sound => Icon::Volume,
+            Section::Plugins => Icon::Puzzle,
+        }
+    }
+
     pub(crate) fn title(self) -> &'static str {
         match self {
             Section::General => "General",
@@ -1112,18 +1126,21 @@ impl PreferencesView {
             )
             .children(Section::ALL.iter().enumerate().map(|(i, &section)| {
                 let current = section == self.section;
+                let ink = if current { ui.text } else { ui.text_dim };
                 div()
                     .id(("section", i))
                     .h(px(NAV_ROW))
                     .flex()
                     .items_center()
+                    .gap(px(8.0))
                     .px(px(10.0))
                     .rounded(px(9.0))
                     .text_size(px(ROW_NAME_SIZE))
-                    .text_color(hsla(if current { ui.text } else { ui.text_dim }))
+                    .text_color(hsla(ink))
                     .when(current, |r| r.bg(hsla(ui.row_active)))
                     .when(!current, |r| r.hover(|s| s.bg(hsla(ui.row_hover))))
                     .cursor_pointer()
+                    .child(crate::icons::icon(section.icon(), px(14.0), hsla(ink)))
                     .child(section.title())
                     .on_click(
                         cx.listener(move |this, _: &ClickEvent, _, cx| this.select(section, cx)),
@@ -2208,6 +2225,25 @@ fn write_font_step(path: &Path, size: f32, step: prefs::FontStep) -> Result<(), 
 mod tests {
     use super::*;
     use crate::prefs::FontStep;
+
+    /// The icons chore (2026-12-04): an outline icon before each section's name.
+    #[test]
+    fn each_section_has_its_icon() {
+        use crate::icons::Icon;
+        let icons = Section::ALL.map(Section::icon);
+        assert_eq!(
+            icons,
+            [
+                Icon::Gear,
+                Icon::Bot,
+                Icon::Palette,
+                Icon::Layers,
+                Icon::Globe,
+                Icon::Volume,
+                Icon::Puzzle
+            ]
+        );
+    }
 
     /// Review fix: closing the panel keeps what was typed in a sound field (not yet saved):
     /// the fields whose text, trimmed, differs from the saved link.
