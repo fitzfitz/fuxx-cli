@@ -3953,15 +3953,6 @@ mod tests {
         assert_eq!(said(pinned), "\u{2733} Claude \u{b7} src");
     }
 
-    /// As `who_where`, an agent without its glyph: its mark is drawn before it.
-    pub fn who_where_marked(who: &Who, place: Option<&str>) -> String {
-        match (who, place) {
-            (Who::Agent { name, .. }, Some(place)) => format!("{name}{WHO_SEP}{place}"),
-            (Who::Agent { name, .. }, None) => name.to_string(),
-            _ => who_where(who, place),
-        }
-    }
-
     /// Who is in front (plan-time call 6): the first agent fuxx has a provider for (the row's
     /// agent tab, the agent in its terminal, the workspace's agent tabs), else the program in
     /// front, else the shell; an agent with no provider is just a program.

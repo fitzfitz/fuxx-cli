@@ -91,3 +91,24 @@ fn codex_follows_the_theme_ink() {
     assert_eq!(Logo::OpenCode.tone(&light), 0);
     assert_eq!(Logo::Claude.tone(&dark), Logo::Claude.tone(&light));
 }
+
+/// opencode's marks are MIT: its copyright and permission notice ship beside them, and the
+/// NOTICE points at it (the review, 2026-12-04).
+#[test]
+fn the_mit_marks_ship_their_licence() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/logos");
+    let licence = std::fs::read_to_string(dir.join("opencode-LICENSE")).unwrap_or_default();
+    assert!(
+        licence.contains("Copyright (c) 2025 opencode"),
+        "no copyright line"
+    );
+    assert!(
+        licence.contains("Permission is hereby granted"),
+        "no permission notice"
+    );
+    let notice = std::fs::read_to_string(dir.join("NOTICE.md")).unwrap();
+    assert!(
+        notice.contains("opencode-LICENSE"),
+        "NOTICE doesn't point at it"
+    );
+}

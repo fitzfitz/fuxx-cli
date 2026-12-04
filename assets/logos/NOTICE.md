@@ -14,5 +14,5 @@ own colours, and are used only to name that agent.
   colour `#8E75B2`. Gemini is a trademark of Google.
 - `opencode.svg`, `opencode-light.svg`: opencode's mark for dark and light backgrounds,
   `packages/identity/mark.svg` (its inner drawing, unwrapped) and `mark-light.svg` from
-  [opencode](https://github.com/anomalyco/opencode) at commit `ba9db8e7` (MIT). opencode is its
-  authors' trademark.
+  [opencode](https://github.com/anomalyco/opencode) at commit `ba9db8e7` (MIT, Copyright (c) 2025
+  opencode: see `opencode-LICENSE` here). opencode is its authors' trademark.
