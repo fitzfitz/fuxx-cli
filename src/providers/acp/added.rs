@@ -43,6 +43,7 @@ fn make(name: &str, command: Vec<String>) -> &'static AcpProvider {
         name,
         Box::leak(badge.into_boxed_str()),
         0x3a3a3a,
+        None,
     )));
     let profile: &'static Generic = Box::leak(Box::new(Generic::new(command)));
     Box::leak(Box::new(AcpProvider::new(

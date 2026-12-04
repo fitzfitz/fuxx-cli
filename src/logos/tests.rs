@@ -1,0 +1,93 @@
+//! The logos' tests.
+
+use super::*;
+
+#[test]
+fn a_sized_logo_keeps_its_drawing_and_takes_the_size() {
+    let claude = sized_svg(CLAUDE_SVG, 14.0);
+    assert!(
+        claude.starts_with("<svg width=\"14\" height=\"14\" "),
+        "{}",
+        &claude[..80]
+    );
+    assert!(claude.contains("viewBox=\"0 0 24 24\""));
+    // Antigravity's file has a size and no viewBox: its 96 × 96 becomes the viewBox.
+    let agy = sized_svg(ANTIGRAVITY_SVG, 18.0);
+    assert!(
+        agy.starts_with("<svg width=\"18\" height=\"18\" "),
+        "{}",
+        &agy[..80]
+    );
+    assert!(agy.contains("viewBox=\"0 0 96 96\""));
+    assert_eq!(
+        agy.matches("width=\"96\"").count(),
+        0,
+        "its own size is replaced"
+    );
+}
+
+#[test]
+fn each_id_tone_and_size_is_made_once() {
+    let mut made = 0;
+    for tone in [0, 0, 0, 1] {
+        cached(("test-logo", 1234, tone), || {
+            made += 1;
+            None
+        });
+    }
+    assert_eq!(made, 2, "once per tone");
+}
+
+#[test]
+fn fill_svg_sets_the_root_fill() {
+    let filled = fill_svg("<svg viewBox=\"0 0 24 24\"><path/></svg>", 0xECECEC);
+    let root = &filled[..filled.find('>').unwrap()];
+    assert!(root.contains("fill=\"#ececec\""), "{filled}");
+    assert!(filled.contains("<path/>"), "{filled}");
+}
+
+#[test]
+fn each_mark_has_its_drawing() {
+    for logo in [
+        Logo::Claude,
+        Logo::Antigravity,
+        Logo::Codex,
+        Logo::Gemini,
+        Logo::OpenCode,
+    ] {
+        for tone in [0, 1] {
+            // Drawn at any size: a viewBox, its own or made from its size.
+            let svg = sized_svg(&logo.svg(tone), 16.0);
+            assert!(svg.contains("<svg") && svg.contains("viewBox"), "{logo:?}");
+        }
+    }
+    assert!(Logo::Gemini.svg(0).to_uppercase().contains("8E75B2"));
+    assert!(Logo::OpenCode.svg(1).contains("#131010"), "dark");
+    assert!(Logo::OpenCode.svg(0).contains("#FDFCFC"), "light");
+}
+
+#[test]
+fn codex_follows_the_theme_ink() {
+    use alacritty_terminal::vte::ansi::Rgb;
+    let theme = |bg: u8, fg: u8| crate::theme::Theme {
+        background: Rgb {
+            r: bg,
+            g: bg,
+            b: bg,
+        },
+        foreground: Rgb {
+            r: fg,
+            g: fg,
+            b: fg,
+        },
+        ..Default::default()
+    };
+    let (dark, light) = (theme(0x10, 0xe0), theme(0xf8, 0x20));
+    let (d, l) = (Logo::Codex.tone(&dark), Logo::Codex.tone(&light));
+    assert_ne!(d, l);
+    assert!(Logo::Codex.svg(d).contains("#e0e0e0"));
+    assert!(Logo::Codex.svg(l).contains("#202020"));
+    assert_eq!(Logo::OpenCode.tone(&dark), 1);
+    assert_eq!(Logo::OpenCode.tone(&light), 0);
+    assert_eq!(Logo::Claude.tone(&dark), Logo::Claude.tone(&light));
+}

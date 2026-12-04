@@ -2,15 +2,18 @@
 //! Gemini CLI over ACP — each with its modes, its client and how to install it (note 96). Owns: their data.
 
 use super::provider::{AcpProvider, Client, Look};
+use crate::logos::Logo;
 use crate::providers::{ModeChoice, ProviderInfo};
 use fuxx_acp::profiles;
 
-/// A look of an agent fuxx runs only this way (its modes come from its provider).
+/// A look of an agent fuxx runs only this way (its modes come from its provider); `logo` its mark
+/// (the icons chore, 2026-12-04), none for an added agent (its letters show).
 pub(super) const fn look(
     name: &'static str,
     label: &'static str,
     badge: &'static str,
     rgb: u32,
+    logo: Option<Logo>,
 ) -> ProviderInfo {
     ProviderInfo {
         name,
@@ -18,7 +21,7 @@ pub(super) const fn look(
         badge,
         who: ("\u{25c6}", label),
         badge_rgb: rgb,
-        logo: None,
+        logo,
         interrupts: true,
         modes: &[],
         default_mode: None,
@@ -28,7 +31,7 @@ pub(super) const fn look(
 /// Codex through its own `codex app-server`; its modes are `fuxx_codex`'s approval presets (Task 3).
 static CODEX: AcpProvider = AcpProvider::new(
     Look::Own {
-        info: &look("codex", "Codex", "CX", 0x2f3a46),
+        info: &look("codex", "Codex", "CX", 0x2f3a46, Some(Logo::Codex)),
         classic: &["codex", "resume"],
     },
     Client::Codex,
@@ -60,7 +63,7 @@ static CODEX: AcpProvider = AcpProvider::new(
 /// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
 static OPENCODE: AcpProvider = AcpProvider::new(
     Look::Own {
-        info: &look("opencode", "opencode", "OC", 0x3a3a3a),
+        info: &look("opencode", "opencode", "OC", 0x3a3a3a, Some(Logo::OpenCode)),
         classic: &["opencode", "--session"],
     },
     Client::Acp(&profiles::opencode::PROFILE),
@@ -83,7 +86,7 @@ static OPENCODE: AcpProvider = AcpProvider::new(
 /// index, not a session id: no classic view.
 static GEMINI: AcpProvider = AcpProvider::new(
     Look::Own {
-        info: &look("gemini", "Gemini", "GM", 0x2b4c8c),
+        info: &look("gemini", "Gemini", "GM", 0x2b4c8c, Some(Logo::Gemini)),
         classic: &[],
     },
     Client::Acp(&profiles::gemini::PROFILE),

@@ -68,6 +68,7 @@ fn added_agents_follow_the_settings() {
     assert_eq!(kimi.argv(&start(None)), ["kimi", "acp"]);
     assert_eq!(kimi.info().label, "kimi");
     assert_eq!(kimi.info().badge, "KI");
+    assert_eq!(kimi.info().logo, None, "an added agent keeps its letters");
     assert!(by_name("kimi").is_some(), "its preset finds it");
     assert!(!crate::providers::acp::runs_in_terminal("kimi"));
     assert!(crate::providers::acp::runs_in_terminal("codex"));

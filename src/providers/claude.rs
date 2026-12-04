@@ -3015,6 +3015,15 @@ mod tests {
             crate::providers::agy::AGY.info().logo,
             Some(Logo::Antigravity)
         );
+        // The icons chore (2026-12-04): the native agents' marks.
+        for (agent, logo) in [
+            ("codex", Logo::Codex),
+            ("gemini", Logo::Gemini),
+            ("opencode", Logo::OpenCode),
+        ] {
+            let info = crate::providers::by_name(agent).map(|p| p.info().logo);
+            assert_eq!(info, Some(Some(logo)), "{agent}");
+        }
     }
 
     #[test]

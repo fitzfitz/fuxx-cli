@@ -3128,7 +3128,8 @@ pub(super) fn agent_sidebar_waiting() {
                     row.who,
                     crate::sidebar::Who::Agent {
                         glyph: "\u{2733}",
-                        name: "Claude"
+                        name: "Claude",
+                        logo: Some(crate::logos::Logo::Claude),
                     },
                     "{n}: web's row is Claude's"
                 );

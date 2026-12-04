@@ -110,6 +110,8 @@ pub enum Who {
     Agent {
         glyph: &'static str,
         name: &'static str,
+        /// Its mark, drawn in place of the glyph (the icons chore, 2026-12-04).
+        logo: Option<crate::logos::Logo>,
     },
     Program(String),
     Shell(String),
@@ -119,7 +121,7 @@ impl Who {
     /// As line two says it: "✳ Claude", "› npm", "›_ zsh".
     pub fn label(&self) -> String {
         match self {
-            Who::Agent { glyph, name } => format!("{glyph} {name}"),
+            Who::Agent { glyph, name, .. } => format!("{glyph} {name}"),
             Who::Program(name) => format!("\u{203a} {name}"),
             Who::Shell(name) => format!("\u{203a}_ {name}"),
         }
@@ -131,6 +133,15 @@ pub fn who_where(who: &Who, place: Option<&str>) -> String {
     match place {
         Some(place) => format!("{}{WHO_SEP}{place}", who.label()),
         None => who.label(),
+    }
+}
+
+/// As `who_where`, an agent without its glyph: its mark is drawn before it.
+pub fn who_where_marked(who: &Who, place: Option<&str>) -> String {
+    match (who, place) {
+        (Who::Agent { name, .. }, Some(place)) => format!("{name}{WHO_SEP}{place}"),
+        (Who::Agent { name, .. }, None) => name.to_string(),
+        _ => who_where(who, place),
     }
 }
 
@@ -149,7 +160,8 @@ pub fn who_in_front<'a>(
         .find_map(crate::providers::by_name);
     if let Some(provider) = agent {
         let (glyph, name) = provider.info().who;
-        return Who::Agent { glyph, name };
+        let logo = provider.info().logo;
+        return Who::Agent { glyph, name, logo };
     }
     match program.filter(|p| !p.is_empty()) {
         Some(program) => Who::Program(program.to_string()),
@@ -2253,9 +2265,20 @@ impl Workspace {
             LineTwo::Note(note) => under().child(text(note, ui.text_faint)),
             LineTwo::Title(title) => under().child(text(title, ui.text_faint)),
             // Who is in front and where (M11al §2.4), cut at its end.
-            LineTwo::WhoWhere { who, place } => {
-                under().child(text(who_where(&who, place.as_deref()), ui.text_faint))
-            }
+            // An agent's mark before its name (the icons chore), else its glyph.
+            LineTwo::WhoWhere { who, place } => match match &who {
+                Who::Agent { logo: Some(l), .. } => crate::logos::image(*l, text::META, cx),
+                _ => None,
+            } {
+                Some(mark) => under()
+                    .gap(px(4.0))
+                    .child(gpui::img(mark).flex_none().size(px(text::META)))
+                    .child(text(
+                        who_where_marked(&who, place.as_deref()),
+                        ui.text_faint,
+                    )),
+                None => under().child(text(who_where(&who, place.as_deref()), ui.text_faint)),
+            },
         });
         let (source, tab_source) = (self.sidebar.drag_source.clone(), self.tab_drag.clone());
         let preview = DragPreview {
@@ -3866,10 +3889,17 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         let npm = Who::Program("npm".into());
         let zsh = Who::Shell("zsh".into());
         assert_eq!(claude.label(), "\u{2733} Claude");
+        // The icons chore: with its mark drawn, line two drops the glyph.
+        assert_eq!(who_where_marked(&claude, Some("api")), "Claude · api");
+        assert_eq!(
+            who_where_marked(&zsh, Some("api")),
+            who_where(&zsh, Some("api"))
+        );
         assert_eq!(npm.label(), "\u{203a} npm");
         assert_eq!(zsh.label(), "\u{203a}_ zsh");
         assert_eq!(who_where(&zsh, None), "\u{203a}_ zsh");
@@ -3922,6 +3952,15 @@ mod tests {
         assert_eq!(said(pinned), "\u{2733} Claude \u{b7} src");
     }
 
+    /// As `who_where`, an agent without its glyph: its mark is drawn before it.
+    pub fn who_where_marked(who: &Who, place: Option<&str>) -> String {
+        match (who, place) {
+            (Who::Agent { name, .. }, Some(place)) => format!("{name}{WHO_SEP}{place}"),
+            (Who::Agent { name, .. }, None) => name.to_string(),
+            _ => who_where(who, place),
+        }
+    }
+
     /// Who is in front (plan-time call 6): the first agent fuxx has a provider for (the row's
     /// agent tab, the agent in its terminal, the workspace's agent tabs), else the program in
     /// front, else the shell; an agent with no provider is just a program.
@@ -3930,10 +3969,12 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         let agy = Who::Agent {
             glyph: "A",
             name: "agy",
+            logo: Some(crate::logos::Logo::Antigravity),
         };
         assert_eq!(who_in_front([Some("claude")], Some("npm"), "zsh"), claude);
         assert_eq!(who_in_front([None, Some("agy")], None, "zsh"), agy);
@@ -3990,6 +4031,7 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         assert_eq!(who_of(&f), claude);
     }
@@ -4013,6 +4055,7 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         assert_eq!(who_of(&running), claude);
     }
@@ -4048,6 +4091,7 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         assert_eq!(who_of(&f), claude);
     }
@@ -4065,6 +4109,7 @@ mod tests {
         let claude = Who::Agent {
             glyph: "\u{2733}",
             name: "Claude",
+            logo: Some(crate::logos::Logo::Claude),
         };
         assert_eq!(who_of(&f), claude);
     }
