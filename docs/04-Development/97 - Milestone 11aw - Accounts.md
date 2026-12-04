@@ -5,11 +5,11 @@ tags: [milestone, agents, accounts]
 # 97 - Milestone 11aw - Accounts
 
 **Status:** 📝 **Task 0 done 2026-12-04** on branch `m11aw-accounts`: each agent's folder, sign-in and status checked
-on this machine. **Stopped for your word** on the four changes below before Task 1.
+on this machine. Your word on the four changes below: "yes, approve all four, build tasks 1–4" (2026-12-04).
 
 Your words: "how do I make a connection to my subscription or api key?" → "yes, add it to the plan and design it" →
 "follow how orca does it" → "what about first time setting?" → "yes, go in that order. Plan it good and detailed" →
-"start M11aw".
+"start M11aw" → "yes, approve all four, build tasks 1–4".
 
 - Plan: [[M11aw Plan - Accounts]]
 - Builds on: [[95 - Milestone 11av - ACP Client]], [[96 - Milestone 11ax - More Agents]], the usage popover of
@@ -43,7 +43,7 @@ terminal).
 each agent's own code and from logged-out reads in an empty folder. Task 2's by-hand check (a Claude tab on an added
 account) is the first real sign-in.
 
-### Changes to the plan (each needs your word)
+### Changes to the plan (approved 2026-12-04)
 1. **Gemini:** added accounts also set `GEMINI_FORCE_FILE_STORAGE=true`. Without it, an API key entered in an added
    account would overwrite your System key in the Keychain. With it, the key is an encrypted file in the account's
    `0700` folder (Gemini's own fallback; its encryption key comes from the host and user names, so the folder's

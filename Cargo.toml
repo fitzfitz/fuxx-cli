@@ -27,6 +27,8 @@ memchr = "2.8"
 serde = { version = "1.0.228", features = ["derive"] }
 # JSON for the restore file. Already in Cargo.lock via GPUI.
 serde_json = "1.0.150"
+# Typed errors for new features (note 50, rule 8; M11aw accounts). Already in Cargo.lock via fuxx-acp.
+thiserror = "2.0.21"
 # The agent browser (M10c): a WKWebView in its own NSWindow, driven through objc2. Default
 # features off: they pull in every WebKit class plus crates fuxx doesn't otherwise have.
 # M11ac Part 2 (Mermaid in the Preview) adds WKContentWorld and WKFrameInfo for `callAsyncJavaScript`.
@@ -42,6 +44,10 @@ objc2-user-notifications = { version = "0.3.2", default-features = false, featur
 # with two-face's bundled syntaxes (more languages than syntect's defaults, e.g. TOML, TypeScript).
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
 two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+
+[dev-dependencies]
+# Property tests for pure helpers (note 50, rule 10; M11aw: account folders stay inside their root).
+proptest = "1.12.0"
 
 # A Cargo workspace (M11av, note 50 rule 5): GPUI-free parts live as crates in `crates/`, built into
 # the one `fuxx` binary. The root package stays the default member, so `cargo build` / `cargo test`
