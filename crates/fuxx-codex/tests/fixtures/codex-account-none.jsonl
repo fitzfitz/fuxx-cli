@@ -1,0 +1,4 @@
+{"id": 1, "result": {"userAgent": "fuxx/0.174.0 (Mac OS 26.5.2; arm64) unknown (fuxx; 0.13.17)", "codexHome": "/tmp/nohome", "platformFamily": "unix", "platformOs": "macos"}}
+{"method": "remoteControl/status/changed", "params": {"status": "disabled", "serverName": "example", "installationId": "example", "environmentId": null}, "emittedAtMs": 1796360537892}
+{"id": 3, "result": {"account": null, "userId": null, "requiresOpenaiAuth": true, "workspaceRouting": null}}
+{"error": {"code": -32600, "message": "codex account authentication required to read rate limits"}, "id": 4}

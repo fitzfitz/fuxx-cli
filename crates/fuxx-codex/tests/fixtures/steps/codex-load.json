@@ -1,0 +1,6 @@
+[
+  {"method": "initialize", "params": {"clientInfo": {"name": "fuxx", "version": "0.13.17"}, "capabilities": {"experimentalApi": true}}},
+  {"method": "initialized", "notify": true, "params": {}},
+  {"method": "thread/resume", "params": {"threadId": "THREAD"}},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "input": [{"type": "text", "text": "What did I ask you to reply with before? One line."}]}, "until": "turn/completed"}
+]

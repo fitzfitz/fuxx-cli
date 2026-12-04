@@ -22,7 +22,7 @@ is switched off). stdout lines are scrubbed and written to <out>; stderr, if any
 and signature_delta signatures blanked, `account` replaced, hook output removed). `--no-trim`
 only keeps the long lists in the init lines; the default cuts them to 3 entries.
 """
-import base64, copy, json, os, queue, re, signal, subprocess, sys, threading, time
+import base64, copy, json, os, queue, re, signal, socket, subprocess, sys, threading, time, urllib.parse
 
 TIMEOUT = 180
 CLAUDE = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json",
@@ -65,6 +65,10 @@ def scrub_event(e, scrub):
                 o["email"] = "user@example.com"
             if isinstance(o.get("organization"), str):
                 o["organization"] = "Example Org"
+            # M11ax: Codex's app-server names the account and the machine by these keys.
+            for k in ("userId", "accountId", "chatgptAccountId", "installationId", "serverName"):
+                if isinstance(o.get(k), str):
+                    o[k] = "example"
             for k, v in o.items():
                 o[k] = walk(v)
             return o
@@ -197,6 +201,12 @@ def scrub_text(s, workdirs):
     s = re.sub(r"-(private-)?(var-folders|tmp)-[A-Za-z0-9-]+", "-tmp-fx", s)  # mangled cwd in ~/.claude/projects names
     for w in sorted(set(workdirs), key=len, reverse=True):  # after: keeps `-tmp-fx-moved` whole
         s = s.replace(w, "/tmp/fx").replace(mangle(w), "-tmp-fx")
+        # M11ax: a markdown link writes the path URL-encoded; a sibling scratch dir (a scratch
+        # CODEX_HOME beside the workdir) names the parent.
+        s = s.replace(urllib.parse.quote(w), "/tmp/fx")
+        parent = os.path.dirname(w)
+        if len(parent) > 1:
+            s = s.replace(parent + "/", "/tmp/").replace(urllib.parse.quote(parent) + "/", "/tmp/")
     s = s.replace(os.path.expanduser("~"), "~")
     # A local time's UTC offset tells the owner's timezone (agy's `Created At: …+hh:mm`): UTC.
     s = re.sub(r"(T\d\d:\d\d:\d\d(?:\.\d+)?)[+-]\d\d:\d\d", r"\1Z", s)
@@ -205,6 +215,12 @@ def scrub_text(s, workdirs):
                "(UTC)", s)
     # A server's per-request error id (agy's AGY_ERROR line) traces back to the account.
     s = re.sub(r'("error_id"\s*:\s*")[^"]*"', r'\g<1>00000000-0000-0000-0000-000000000000"', s)
+    # M11ax: the machine's name (Codex's remote-control status), a server's request trace ids.
+    host = socket.gethostname()
+    if host:
+        s = s.replace(host, "host")
+    s = re.sub(r"(cf-ray: |request id: )[A-Za-z0-9_-]+", r"\g<1>0", s)
+    s = re.sub(r"/console/org_[A-Za-z0-9]+", "/console/org_example", s)
     name = os.path.basename(os.path.expanduser("~"))  # e.g. `ls -l` owners, a git author
     return re.sub(re.escape(name), "user", s, flags=re.IGNORECASE)
 

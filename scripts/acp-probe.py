@@ -14,6 +14,13 @@ command for real (60 s cap), session/request_permission by --permission, anythin
 Writes the agent's stdout lines to RAW.jsonl, what was sent to RAW.sent.jsonl, stderr to RAW.stderr.
 The output is raw: put it through `record-agent-fixture.py --scrub-file` before it becomes a fixture.
 A recording tool only; fuxx never runs it.
+
+--codex (M11ax): Codex's `codex app-server` dialect instead. "$SESSION" is the thread id (thread/start,
+thread/resume); "$TURN" the last turn/start's turn id. A step may say "notify": true (send it without an id),
+"until": "<method>" (after the answer, wait for that notification, e.g. "turn/completed") and
+"interrupt_after": seconds (send turn/interrupt that long after the step). Approvals are answered by
+--permission (allow_once → accept, allow_always → acceptForSession, reject_once → decline); a question
+(item/tool/requestUserInput) by each question's first option.
 """
 import argparse
 import json
@@ -28,6 +35,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--out", required=True)
 parser.add_argument("--cwd", required=True)
 parser.add_argument("--permission", default="allow_once")
+parser.add_argument("--codex", action="store_true")
 parser.add_argument("steps")
 parser.add_argument("command", nargs=argparse.REMAINDER)
 args = parser.parse_args()
@@ -51,6 +59,8 @@ out = open(args.out, "w")
 sent = open(stem + ".sent.jsonl", "w")
 terminals = {}
 session = None
+turn = None
+CODEX_DECISION = {"allow_once": "accept", "allow_always": "acceptForSession", "reject_once": "decline"}
 
 
 def send(msg):
@@ -63,7 +73,7 @@ def send(msg):
 
 def fill(value):
     if isinstance(value, str):
-        return value.replace("$SESSION", session or "").replace("$CWD", args.cwd)
+        return value.replace("$SESSION", session or "").replace("$TURN", turn or "").replace("$CWD", args.cwd)
     if isinstance(value, list):
         return [fill(v) for v in value]
     if isinstance(value, dict):
@@ -74,7 +84,12 @@ def fill(value):
 def answer(msg):
     method, params, rid = msg["method"], msg.get("params", {}), msg["id"]
     try:
-        if method == "session/request_permission":
+        if args.codex and method.endswith("/requestApproval"):
+            result = {"decision": CODEX_DECISION.get(args.permission, "accept")}
+        elif args.codex and method == "item/tool/requestUserInput":
+            result = {"answers": {q["id"]: {"answers": [(q.get("options") or [{"label": ""}])[0]["label"]]}
+                                  for q in params.get("questions", [])}}
+        elif method == "session/request_permission":
             kinds = {o.get("kind"): o["optionId"] for o in params.get("options", [])}
             pick = kinds.get(args.permission) or next(iter(kinds.values()), None)
             outcome = {"outcome": "selected", "optionId": pick} if pick else {"outcome": "cancelled"}
@@ -108,11 +123,15 @@ def answer(msg):
         send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32603, "message": str(e)}})
 
 
-def pump_until(want_id, deadline, cancel_at):
-    global session
+def pump_until(want_id, deadline, cancel_at, until=None):
+    global session, turn
     while time.time() < deadline:
         if cancel_at and time.time() >= cancel_at:
-            send({"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": session}})
+            if args.codex:
+                send({"jsonrpc": "2.0", "id": 9000, "method": "turn/interrupt",
+                      "params": {"threadId": session, "turnId": turn}})
+            else:
+                send({"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": session}})
             cancel_at = None
         try:
             line = lines.get(timeout=0.5)
@@ -128,10 +147,18 @@ def pump_until(want_id, deadline, cancel_at):
             continue
         if "method" in msg and "id" in msg:
             answer(msg)
+        elif until and msg.get("method") == until:
+            return msg
         elif msg.get("id") == want_id:
-            sid = (msg.get("result") or {}).get("sessionId")
+            result = msg.get("result") or {}
+            sid = result.get("sessionId") or (result.get("thread") or {}).get("id")
             if sid:
                 session = sid
+            if (result.get("turn") or {}).get("id"):
+                turn = result["turn"]["id"]
+            if until and "error" not in msg:
+                want_id = None
+                continue
             return msg
     if want_id != -1:
         print("timed out waiting for id %s" % want_id, file=sys.stderr)
@@ -142,9 +169,13 @@ for n, step in enumerate(steps, start=1):
     params = fill(step.get("params", {}))
     if step["method"] == "session/load":
         session = params.get("sessionId")
+    if step.get("notify"):
+        send({"jsonrpc": "2.0", "method": step["method"], "params": params})
+        continue
     send({"jsonrpc": "2.0", "id": n, "method": step["method"], "params": params})
-    cancel_at = time.time() + step["cancel_after"] if "cancel_after" in step else None
-    reply = pump_until(n, time.time() + step.get("timeout", 300), cancel_at)
+    after = step.get("cancel_after", step.get("interrupt_after"))
+    cancel_at = time.time() + after if after is not None else None
+    reply = pump_until(n, time.time() + step.get("timeout", 300), cancel_at, step.get("until"))
     print("%s -> %s" % (step["method"], "error" if reply is None or "error" in reply else "ok"), file=sys.stderr)
 
 pump_until(-1, time.time() + 3, None)  # let trailing notifications land

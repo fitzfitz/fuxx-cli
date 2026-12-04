@@ -1,0 +1,7 @@
+[
+  {"method": "initialize", "params": {"clientInfo": {"name": "fuxx", "version": "0.13.17"}, "capabilities": {"experimentalApi": true}}},
+  {"method": "initialized", "notify": true, "params": {}},
+  {"method": "model/list", "params": {}},
+  {"method": "thread/start", "params": {"cwd": "$CWD", "approvalPolicy": "on-request", "sandbox": "workspace-write"}},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "input": [{"type": "text", "text": "Reply with exactly: hello from fuxx"}]}, "until": "turn/completed"}
+]

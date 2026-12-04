@@ -1,0 +1,74 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "fs": {
+     "readTextFile": true,
+     "writeTextFile": true
+    },
+    "terminal": true,
+    "plan": {},
+    "subagents": {},
+    "session": {
+     "promptSuggestions": {},
+     "notices": {},
+     "compaction": {}
+    },
+    "elicitation": {
+     "form": {}
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.13.16"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/set_model",
+  "params": {
+   "sessionId": "$SESSION",
+   "modelId": "gemini-3.5-flash-lite"
+  }
+ },
+ {
+  "method": "session/set_mode",
+  "params": {
+   "sessionId": "$SESSION",
+   "modeId": "default"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Run the shell command ls in this folder with your shell tool and tell me how many entries it printed."
+    }
+   ]
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Create a file notes.txt in this folder containing exactly the line: hi"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,6 @@
+[
+  {"method": "initialize", "params": {"clientInfo": {"name": "fuxx", "version": "0.13.17"}, "capabilities": {"experimentalApi": true}}},
+  {"method": "initialized", "notify": true, "params": {}},
+  {"method": "thread/start", "params": {"cwd": "$CWD", "approvalPolicy": "on-request", "sandbox": "workspace-write"}},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "input": [{"type": "text", "text": "Count slowly from 1 to 200, one number per line."}]}, "until": "turn/completed", "interrupt_after": 6}
+]

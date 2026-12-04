@@ -1,0 +1,8 @@
+[
+  {"method": "initialize", "params": {"clientInfo": {"name": "fuxx", "version": "0.13.17"}, "capabilities": {"experimentalApi": true}}},
+  {"method": "initialized", "notify": true, "params": {}},
+  {"method": "collaborationMode/list", "params": {}},
+  {"method": "thread/start", "params": {"cwd": "$CWD", "approvalPolicy": "on-request", "sandbox": "workspace-write"}},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "collaborationMode": {"mode": "plan", "settings": {"model": "gpt-6-luna", "reasoning_effort": "low", "developer_instructions": null}}, "input": [{"type": "text", "text": "I want a multiply function in calc.py. Before planning, ask me one multiple-choice question with your question tool about whether it should accept floats. Then give a short plan."}]}, "until": "turn/completed"},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "collaborationMode": {"mode": "default", "settings": {"model": "gpt-6-luna", "reasoning_effort": "low", "developer_instructions": null}}, "input": [{"type": "text", "text": "Now implement it by editing calc.py with your patch tool, using a todo list as you go."}]}, "until": "turn/completed"}
+]

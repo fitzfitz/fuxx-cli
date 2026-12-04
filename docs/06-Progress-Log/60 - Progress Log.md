@@ -44,6 +44,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-04 — M11ax Task 0: Codex, opencode and Gemini recorded — all GO
+
+- **What:** your words: "start M11ax" → approved, "ACP" in code only ("Native" on screen) → "yes, use codex app-server
+  and install them" → "done, logged in all three". The plan changed first (Codex through `codex app-server`, built
+  into Codex, as Orca does — no add-on; a "Native" rename task). Installed from npm (brew was compiling llvm; stopped):
+  Codex 0.174.0, opencode 1.19.6, Gemini 0.72.0. Recorded and scrubbed every case per agent; the probe gained a
+  `--codex` dialect, the scrubber Codex's account/machine keys. Findings in note 96: Codex asks questions and
+  approvals, reports rate limits, and needs `account/read` for a fast login check; opencode needs no login for free
+  models but has no questions or lanes; Gemini reads files through fuxx and has a tight free quota.
+- **Next task:** your word on note 96, then **Task 1 — the Native name**.
+
 ### 2026-12-04 — M11av chore: one Agents toggle (Terminal Agentic | ACP)
 
 - **What:** your words: "just make 1 toggle to switch from ACP to "Terminal Agentic"" → "yes, build the toggle". On

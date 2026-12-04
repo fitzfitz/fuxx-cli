@@ -1,0 +1,6 @@
+[
+  {"method": "initialize", "params": {"clientInfo": {"name": "fuxx", "version": "0.13.17"}, "capabilities": {"experimentalApi": true}}},
+  {"method": "initialized", "notify": true, "params": {}},
+  {"method": "thread/start", "params": {"cwd": "$CWD", "approvalPolicy": "untrusted", "sandbox": "read-only"}},
+  {"method": "turn/start", "params": {"threadId": "$SESSION", "input": [{"type": "text", "text": "First make a short plan with your plan tool. Then run the shell command 'ls' and add a subtract(a, b) function to calc.py. Keep it short."}]}, "until": "turn/completed"}
+]

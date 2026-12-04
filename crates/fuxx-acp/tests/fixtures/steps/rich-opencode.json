@@ -1,0 +1,99 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "fs": {
+     "readTextFile": true,
+     "writeTextFile": true
+    },
+    "terminal": true,
+    "plan": {},
+    "subagents": {},
+    "session": {
+     "promptSuggestions": {},
+     "notices": {},
+     "compaction": {}
+    },
+    "elicitation": {
+     "form": {}
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.13.16"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "mode",
+   "type": "id",
+   "value": "plan"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Plan how to add a unit test for calc.py in at most 3 steps. Do not change any files."
+    }
+   ]
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "mode",
+   "type": "id",
+   "value": "build"
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "model",
+   "type": "id",
+   "value": "opencode/deepseek-v4.1-flash-free"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Ask me one multiple-choice question about whether calc.py should accept floats, using your ask-question tool, and wait for my answer."
+    }
+   ]
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Use a subagent (your task or agent tool) to count the lines in calc.py, then report the number."
+    }
+   ]
+  }
+ }
+]
