@@ -46,6 +46,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-04 — M11aw Task 0: each agent's account folder, sign-in and status
+
+- **What:** your word "start M11aw". On branch `m11aw-accounts`: checked, against your System login (read only) and
+  an empty scratch folder, where each agent keeps its login and how fuxx can read its status. Claude
+  (`CLAUDE_CONFIG_DIR`, a Keychain item per folder), Codex (`CODEX_HOME`, `auth.json`), opencode (`XDG_DATA_HOME` /
+  `XDG_STATE_HOME`) and Gemini (`GEMINI_CLI_HOME`) each keep an added account apart. agy does not (its Keychain item
+  is shared), so it offers System only. Fixtures in `src/accounts/fixtures/` (scrubbed), including each ACP agent's
+  `initialize` reply. Note 97.
+- **Learned:** Gemini's typed API key lives in one Keychain item for every folder unless `GEMINI_FORCE_FILE_STORAGE`
+  is set, while its Google login is a file per folder; opencode's sign-in is `opencode auth login` (from its
+  `initialize`) and its status is text only; agy's `--app-data-dir` must be relative.
+- **Blocked:** your word on the four plan changes in note 97; no real sign-in yet (each needs your browser).
+- **Next task:** Task 1 — the accounts file and the status parsers.
+
 ### 2026-12-04 — M11ax built: Codex, opencode, Gemini and added agents
 
 - **What:** your word "yes, build tasks 1–5". On branch `m11ax-more-agents`: the **Native** name on screen and in the

@@ -132,16 +132,18 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   ACP provider, agy first, then Codex, Gemini and opencode, Claude after a parity check.)*
 - **Order (your word 2026-12-04, "yes, go in that order"):** (1) the **one Agents toggle** (Terminal Agentic | ACP), a
   chore under M11av — plan [[M11av Chore Plan - One Agents Toggle]] — 🟨 **built 2026-12-04** on master, waiting for
-  your on-screen check (note 95, items 14–17); (2) **M11ax — More agents** — **current**: 🟨 **built 2026-12-04** on branch
+  your on-screen check (note 95, items 14–17); (2) **M11ax — More agents** — (current until M11aw, 2026-12-04): 🟨 **built 2026-12-04** on branch
   `m11ax-more-agents` (Tasks 0–5: Codex through `codex app-server` in its own crate, opencode, Gemini, agents you add
   with `custom-agent`; "Native" on screen, never "ACP"; a whole-branch review on Opus and its fix wave; app 3137 tests,
   ui-shots 415/415), merged to master, waiting for your on-screen check (13 items in note 96); push on your word — [[96 - Milestone 11ax - More Agents]], plan [[M11ax Plan - More Agents over ACP]];
   (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
   2026-12-04; built in the next sessions.
-- **M11aw — Accounts and API keys** — 📝 **design first**, added 2026-12-03 by you ("yes, add it to the plan and design
-  it", after asking how to connect a subscription or an API key in fuxx). Log in to each agent, or give it an API key,
-  from inside fuxx instead of a terminal. Touches your credentials, so the design settles what is stored, where, and
-  what each agent sees, before any code. Being designed now.
+- **M11aw — Accounts and API keys** — **current** (started 2026-12-04, "start M11aw"): 📝 **Task 0 done** on branch
+  `m11aw-accounts` (each agent's folder, sign-in and status checked; fixtures kept); **stopped for your word** on four
+  changes to the plan (Gemini also sets `GEMINI_FORCE_FILE_STORAGE`; opencode signs in with `opencode auth login` and
+  has no JSON status; agy System only). Added 2026-12-03 by you ("yes, add it to the plan and design it"). Log in to
+  each agent, or switch accounts, from inside fuxx; fuxx stores no secrets. [[97 - Milestone 11aw - Accounts]], plan
+  [[M11aw Plan - Accounts]].
 
 ---
 
