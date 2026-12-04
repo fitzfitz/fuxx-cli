@@ -33,7 +33,7 @@ fn an_agent_on_another_protocol_version_doesnt_open() {
     assert_eq!(
         events,
         [AcpEvent::Error(
-            "The agent speaks ACP version 2; fuxx speaks version 1".into()
+            "The agent speaks protocol version 2; fuxx speaks version 1".into()
         )]
     );
 }

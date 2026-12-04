@@ -11,7 +11,7 @@ pub enum AcpError {
     #[error("invalid params: {0}")]
     InvalidParams(String),
     /// The agent speaks another version of ACP.
-    #[error("The agent speaks ACP version {0}; fuxx speaks version 1")]
+    #[error("The agent speaks protocol version {0}; fuxx speaks version 1")]
     Version(u64),
     /// The agent answered a request of fuxx's with an error.
     #[error("{message}")]

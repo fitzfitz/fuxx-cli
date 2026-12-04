@@ -1,0 +1,23 @@
+[package]
+name = "fuxx-codex"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "fuxx's client for Codex's app-server: a GPUI-free, sans-IO state machine giving fuxx-acp's events (M11ax)."
+
+[dependencies]
+fuxx-acp = { path = "../fuxx-acp" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.150", features = ["preserve_order"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+insta = "1.49.0"
+
+# Architecture rules for new code (note 50, rule 12).
+[lints.rust]
+unreachable_pub = "warn"
+
+[lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"

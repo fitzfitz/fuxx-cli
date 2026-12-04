@@ -62,7 +62,7 @@ fn entry(key: &str, value: &str) -> Entry {
 fn a_tab_provider_id_carries_the_protocol() {
     assert_eq!(
         protocol::tab_provider("claude", Protocol::Acp),
-        "claude+acp"
+        "claude+native"
     );
     assert_eq!(protocol::tab_provider("claude", Protocol::Stream), "claude");
     assert_eq!(protocol::split("agy+acp"), ("agy", Protocol::Acp));
@@ -832,10 +832,14 @@ fn history_goes_only_into_a_chat_that_shows_nothing_yet() {
 
 #[test]
 fn each_protocol_keeps_its_own_menus() {
-    assert_eq!(by_name("claude+acp").unwrap().catalog_key(), "claude+acp");
+    assert_eq!(
+        by_name("claude+native").unwrap().catalog_key(),
+        "claude+native"
+    );
     assert_eq!(by_name("claude").unwrap().catalog_key(), "claude");
 }
 
 // The M11av review's minors (chore after M11av).
 mod agents_toggle;
 mod minors;
+mod native_name;

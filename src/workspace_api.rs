@@ -1519,7 +1519,7 @@ mod tests {
         });
         assert_eq!(
             (acp["provider"].as_str(), acp["protocol"].as_str()),
-            (Some("claude"), Some("acp"))
+            (Some("claude"), Some("native"))
         );
         assert_eq!(
             cli::render("ls", &json!([v]), false),

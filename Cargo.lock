@@ -2018,6 +2018,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuxx-codex"
+version = "0.1.0"
+dependencies = [
+ "fuxx-acp",
+ "insta",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

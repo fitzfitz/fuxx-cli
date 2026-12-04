@@ -137,7 +137,7 @@ pub fn agent_suggestions_values(on: bool) -> Vec<String> {
 }
 
 /// `agent-protocol` values to write (M11av): the choice, always as a line — a default left as no line would lose
-/// to an old v0.13.17 `agent-protocol.<agent> = acp` line.
+/// to an old v0.13.17 `agent-protocol.<agent> = acp` line. Writes `native` (M11ax).
 pub fn agent_protocol_values(protocol: crate::providers::Protocol) -> Vec<String> {
     vec![protocol.value().to_string()]
 }

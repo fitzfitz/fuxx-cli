@@ -436,7 +436,7 @@ impl Control {
             Control::OpenLinks => (None, &["open-links-in", "link", "url", "split"]),
             Control::Agents => (
                 None,
-                &["agent-protocol", "acp", "terminal agentic", "protocol"],
+                &["agent-protocol", "native", "terminal agentic", "protocol"],
             ),
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
