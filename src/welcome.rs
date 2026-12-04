@@ -772,7 +772,16 @@ impl Render for Welcome {
                     });
                     let accounts =
                         cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(WelcomeEvent::Accounts));
-                    crate::accounts::login_beside(i, found, Some(&shown), &ui, log_in, accounts)
+                    let say = &mut |s: String| said.say(s);
+                    crate::accounts::login_beside(
+                        i,
+                        found,
+                        Some(&shown),
+                        &ui,
+                        say,
+                        log_in,
+                        accounts,
+                    )
                 }) {
                     Some(line) => Beside::Line(line),
                     None => Beside::Status(status),

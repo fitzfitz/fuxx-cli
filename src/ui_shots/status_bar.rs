@@ -92,7 +92,7 @@ pub(super) const SCENES: &[Scene] = &[
 ];
 
 /// The folder the status bar's terminals work in, a deep one, and a 40-character branch.
-const FUXX: &str = "/Users/me/code/fuxx-cli";
+pub(super) const FUXX: &str = "/Users/me/code/fuxx-cli";
 
 const DEEP: &str = "/Users/me/code/clients/acme-corporation/platform/services/payments/api-gateway";
 
@@ -107,7 +107,7 @@ const BAR_SESSIONS: [ShotSession; 2] = [
 
 /// `BAR_SESSIONS`, `active` the one shown, claude found in `folder` on `branch` and running
 /// `claude`, the sidebar `width` wide; `ports`, claude's listening ports.
-fn bar_workspace(
+pub(super) fn bar_workspace(
     active: usize,
     width: f32,
     (folder, branch): (&str, &str),
@@ -257,11 +257,58 @@ fn status_bar_hidden_scenes() {
     }
 }
 
+/// The usage the M11ap scenes show: Claude 37 % used this session, Antigravity's two groups.
+pub(super) fn usage_catalogs() -> crate::agent_catalog::Catalogs {
+    use crate::agent_catalog::{Catalogs, Lookup};
+    use crate::providers::{Reset, UsageGroup, UsageLimit};
+    let now = crate::agent_box::now_unix();
+    let read = |name: &str, left: u8, secs: i64| UsageLimit::Read {
+        name: name.into(),
+        left_pct: left,
+        resets: Some(Reset::At(now + secs)),
+    };
+    let group = |name: &str, limits| UsageGroup {
+        name: name.into(),
+        about: None,
+        limits,
+    };
+    let mut c = Catalogs::default();
+    let at = std::time::Instant::now();
+    c.set_usage(
+        "claude",
+        Lookup::Ready(vec![group(
+            "",
+            vec![
+                read("Current session", 63, 3_700),
+                read("Current week (all models)", 23, 83_000),
+                read("Current week (Fable)", 35, 83_000),
+            ],
+        )]),
+        at,
+    );
+    c.set_usage(
+        "agy",
+        Lookup::Ready(vec![
+            group(
+                "Gemini Models",
+                vec![
+                    read("Weekly Limit", 2, 600_000),
+                    read("Five Hour Limit", 2, 16_000),
+                ],
+            ),
+            group(
+                "Claude and GPT models",
+                vec![read("Weekly Limit", 45, 470_000)],
+            ),
+        ]),
+        at,
+    );
+    c
+}
+
 /// M11ap: the usage strip (Claude 77 % · 1h, Antigravity 98 % · 4h), then its popover open
 /// with both agents' limits as "% used" in their bands.
 fn status_bar_usage_scenes() {
-    use crate::agent_catalog::{Catalogs, Lookup};
-    use crate::providers::{Reset, UsageGroup, UsageLimit};
     use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -274,48 +321,7 @@ fn status_bar_usage_scenes() {
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
                 cx.set_global(sidebar_appearance(theme, cx));
-                let now = crate::agent_box::now_unix();
-                let read = |name: &str, left: u8, secs: i64| UsageLimit::Read {
-                    name: name.into(),
-                    left_pct: left,
-                    resets: Some(Reset::At(now + secs)),
-                };
-                let group = |name: &str, limits| UsageGroup {
-                    name: name.into(),
-                    about: None,
-                    limits,
-                };
-                let mut c = Catalogs::default();
-                let at = std::time::Instant::now();
-                c.set_usage(
-                    "claude",
-                    Lookup::Ready(vec![group(
-                        "",
-                        vec![
-                            read("Current session", 63, 3_700),
-                            read("Current week (all models)", 23, 83_000),
-                            read("Current week (Fable)", 35, 83_000),
-                        ],
-                    )]),
-                    at,
-                );
-                c.set_usage(
-                    "agy",
-                    Lookup::Ready(vec![
-                        group(
-                            "Gemini Models",
-                            vec![
-                                read("Weekly Limit", 2, 600_000),
-                                read("Five Hour Limit", 2, 16_000),
-                            ],
-                        ),
-                        group(
-                            "Claude and GPT models",
-                            vec![read("Weekly Limit", 45, 470_000)],
-                        ),
-                    ]),
-                    at,
-                );
+                let c = usage_catalogs();
                 cx.set_global(c);
                 let ws = cx.new(|cx| {
                     let mut ws = bar_workspace(

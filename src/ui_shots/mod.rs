@@ -49,6 +49,7 @@ use crate::theme::{self, Theme, UiColors};
 use crate::ui_tokens::{self, contrast};
 use crate::workspace::{Overlay, Workspace};
 
+mod accounts;
 mod acp;
 mod acp_notices;
 mod agent;

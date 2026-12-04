@@ -14,10 +14,10 @@
 //! `--changed` follows.
 
 use super::{
-    Scene, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_lanes, agent_long,
-    agent_notice, agent_permission, agent_rewind, agent_shells, agent_subagents, ask, branch,
-    changes, chrome, chrome_parts, command, file_tab, file_tab_md, file_tab_md_reader, menus,
-    naming, native_agents, notes, overlays, palette, panes, payoff, right_sidebar, sidebar,
+    Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_lanes,
+    agent_long, agent_notice, agent_permission, agent_rewind, agent_shells, agent_subagents, ask,
+    branch, changes, chrome, chrome_parts, command, file_tab, file_tab_md, file_tab_md_reader,
+    menus, naming, native_agents, notes, overlays, palette, panes, payoff, right_sidebar, sidebar,
     status_bar, terminal, welcome, window,
 };
 
@@ -64,6 +64,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (acp::FILE, acp::SCENES),
     (acp_notices::FILE, acp_notices::SCENES),
     (native_agents::FILE, native_agents::SCENES),
+    (accounts::FILE, accounts::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
     (agent_ask::FILE, agent_ask::SCENES),
     (ask::FILE, ask::SCENES),
@@ -415,6 +416,11 @@ pub(super) const ORDER: &[&str] = &[
     "opencode-turn",
     "gemini-turn",
     "welcome-agents",
+    "prefs-agents-accounts",
+    "usage-popover-accounts",
+    "welcome-logins",
+    "agent-tab-log-in",
+    "agent-tab-log-in-retry",
     "agent-long-chat",
     "agent-scroll-streaming",
     "agent-rewind",

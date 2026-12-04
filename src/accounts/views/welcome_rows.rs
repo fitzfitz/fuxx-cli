@@ -39,11 +39,13 @@ pub(crate) fn check_found<'a>(found: impl Iterator<Item = (&'a str, Found)>, cx:
 }
 
 /// Preset `i`'s login line, with its button: None when it says nothing (the row keeps its status word).
+/// Its words go through `say` (the card's: the UI screenshots read what it drew).
 pub(crate) fn login_beside(
     i: usize,
     found: Found,
     shown: Option<&Shown>,
     ui: &UiColors,
+    say: &mut dyn FnMut(String) -> gpui::SharedString,
     on_log_in: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     on_accounts: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Option<AnyElement> {
@@ -74,7 +76,7 @@ pub(crate) fn login_beside(
                     .min_w(px(0.0))
                     .truncate()
                     .text_color(hsla(ui.text_faint))
-                    .child(words),
+                    .child(say(words)),
             )
             .child(
                 div()
@@ -93,7 +95,7 @@ pub(crate) fn login_beside(
                         cx.stop_propagation();
                         click(event, window, cx)
                     })
-                    .child(button),
+                    .child(say(button.into())),
             )
             .into_any_element(),
     )

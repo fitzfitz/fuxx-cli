@@ -52,6 +52,12 @@ impl Store {
         self.statuses.shown(agent, id)
     }
 
+    /// For the UI screenshots: account `id` of `agent` reads `status` (no probe runs).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_status(&mut self, agent: &str, id: &AccountId, status: Status) {
+        self.statuses.finish(agent, id, status);
+    }
+
     /// Changes the accounts with `change` and saves them; refused (nothing changed) while the file can't be read.
     pub(crate) fn change<T>(
         &mut self,

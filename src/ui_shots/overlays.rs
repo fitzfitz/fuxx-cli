@@ -623,7 +623,7 @@ fn panel_scenes() {
 }
 
 /// Open Preferences over `ws` on `section` (the tips card `dismissed` or not) and draw.
-fn open_preferences_on(
+pub(super) fn open_preferences_on(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &gpui::Entity<Workspace>,
@@ -851,12 +851,12 @@ fn preferences_scenes() {
             assert!(is_open(cx), "preferences-keys: ⌘, opens it");
             press_keys(cx, window, "cmd-,");
             assert!(!is_open(cx), "preferences-keys: ⌘, closes it");
-            // A click inside the panel (the nav's Appearance row) is the panel's: it stays open and
-            // shows Appearance (the scrim behind it gets only clicks outside it).
+            // A click inside the panel (the nav's second row, Agents since M11aw) is the panel's: it
+            // stays open and shows it (the scrim behind it gets only clicks outside it).
             open_preferences_on(cx, window, &ws, Section::General, true);
             let (pw, ph) = panel_size(w, h);
             let (x0, y0) = ((w - pw) / 2.0, (h - ph) / 2.0);
-            // Appearance's row: under "Settings" (18 + 21 pt) and General's row (32 + 2 pt).
+            // Agents' row: under "Settings" (18 + 21 pt) and General's row (32 + 2 pt).
             let row = point(px(x0 + 100.0), px(y0 + 18.0 + 21.0 + 34.0 + 16.0));
             cx.simulate_click(window, row, gpui::Modifiers::none());
             settle(cx, window);
@@ -869,7 +869,7 @@ fn preferences_scenes() {
             });
             assert_eq!(
                 shown,
-                Some(Section::Appearance),
+                Some(Section::Agents),
                 "preferences-keys: the nav's click"
             );
             press_keys(cx, window, "escape");

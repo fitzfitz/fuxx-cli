@@ -60,6 +60,12 @@ impl AgentsPage {
         }
     }
 
+    /// For the UI screenshots: Remove's question open on `agent`'s account `id`.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_ask_remove(&mut self, agent: &str, id: &AccountId) {
+        self.asking.ask(agent, id);
+    }
+
     fn start_rename(
         &mut self,
         agent: &str,

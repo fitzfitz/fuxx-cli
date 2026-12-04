@@ -965,6 +965,11 @@ impl PreferencesView {
         }
     }
 
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn agents_page(&self) -> gpui::Entity<crate::accounts::AgentsPage> {
+        self.agents_page.clone()
+    }
+
     /// The section shown.
     #[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
     pub(crate) fn section(&self) -> Section {
