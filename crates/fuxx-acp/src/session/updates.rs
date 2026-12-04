@@ -63,6 +63,7 @@ impl AcpClient {
                     .into_iter()
                     .map(|o| o.into_option())
                     .collect();
+                self.keep_models();
                 events.push(AcpEvent::Catalog(self.catalog.clone()));
             }
             SessionUpdate::UsageUpdate {

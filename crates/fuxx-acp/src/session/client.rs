@@ -9,14 +9,16 @@ use super::subagents::Lane;
 use super::turn::Messages;
 use crate::error::AcpError;
 use crate::event::{
-    AcpAction, AcpEvent, Applied, Catalog, FormQuestion, ImageBlock, Output, PermKind, PermOption,
-    StopReason, ToolCall,
+    AcpAction, AcpEvent, Applied, Catalog, ConfigOption, FormQuestion, ImageBlock, Output,
+    PermKind, PermOption, StopReason, ToolCall,
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
 use crate::wire::Payload;
 use crate::wire::rpc::{self, Incoming, Outgoing};
-use crate::wire::types::{self, AgentCapabilities, ConfigOptionsResult, PromptResult};
+use crate::wire::types::{
+    self, AgentCapabilities, ConfigOptionsResult, MODELS_OPTION, PromptResult,
+};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
@@ -57,6 +59,8 @@ pub struct AcpClient {
     /// Which child each task message went to (`LaneRef::Call`).
     pub(super) lane_by_call: HashMap<String, SessionId>,
     pub(super) settings: VecDeque<Setting>,
+    /// The model option made from `models` (set through `session/set_model`), when the agent has no model option.
+    pub(super) models: Option<ConfigOption>,
     out: Outgoing,
     pending: HashMap<RpcId, Pending>,
     held: VecDeque<(String, Vec<ImageBlock>)>,
@@ -80,6 +84,7 @@ impl AcpClient {
             lane_messages: HashMap::new(),
             lane_by_call: HashMap::new(),
             settings: VecDeque::new(),
+            models: None,
             out: Outgoing::default(),
             pending: HashMap::new(),
             held: VecDeque::new(),
@@ -182,6 +187,12 @@ impl AcpClient {
                 let params = types::set_mode(&session, &mode);
                 self.request(Pending::SetMode(mode), "session/set_mode", params, o);
             }
+            Setting::Config { option, value }
+                if self.models.is_some() && option == MODELS_OPTION =>
+            {
+                let params = types::set_model(&session, &value);
+                self.request(Pending::SetModel(value), "session/set_model", params, o);
+            }
             Setting::Config { option, value } => {
                 let params = types::set_config(&session, &option, &value);
                 self.request(
@@ -255,12 +266,39 @@ impl AcpClient {
                             .into_iter()
                             .map(|c| c.into_option())
                             .collect();
+                        self.keep_models();
                         o.events.push(AcpEvent::Catalog(self.catalog.clone()));
                     }
                 }
             }
+            Some(Pending::SetModel(value)) => {
+                let refused = result.err().map(|e| e.to_string());
+                if refused.is_none()
+                    && let Some(models) = &mut self.models
+                {
+                    models.current = value.clone();
+                    self.keep_models();
+                }
+                o.events.push(AcpEvent::Applied {
+                    setting: Applied::Config(MODELS_OPTION.into()),
+                    value,
+                    refused: refused.clone(),
+                });
+                if refused.is_none() {
+                    o.events.push(AcpEvent::Catalog(self.catalog.clone()));
+                }
+            }
             None => {}
         }
+    }
+
+    /// The model option made from `models`, in the catalog as it stands (after the options were replaced).
+    pub(super) fn keep_models(&mut self) {
+        let Some(models) = &self.models else {
+            return;
+        };
+        self.catalog.options.retain(|o| o.id != MODELS_OPTION);
+        self.catalog.options.push(models.clone());
     }
 
     fn on_turn_end(&mut self, result: Result<Payload, AcpError>, o: &mut Output) {

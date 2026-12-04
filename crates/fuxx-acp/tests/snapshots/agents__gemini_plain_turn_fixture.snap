@@ -1,6 +1,5 @@
 ---
 source: crates/fuxx-acp/tests/agents.rs
-assertion_line: 62
 expression: story(events)
 ---
 [
@@ -8,7 +7,9 @@ expression: story(events)
         session: SessionId(
             "fcfbcfe6-4c9e-469e-a737-094bd7f6189a",
         ),
-        model: None,
+        model: Some(
+            "auto",
+        ),
     },
     Thought {
         message: "t1",

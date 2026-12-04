@@ -38,6 +38,50 @@ pub(crate) struct OpenResult {
     pub(crate) session_id: Option<SessionId>,
     pub(crate) modes: Option<Modes>,
     pub(crate) config_options: Option<Vec<WireConfigOption>>,
+    /// The unstable model list (Gemini's), read when no config option is about the model (M11ax Task 5).
+    pub(crate) models: Option<SessionModels>,
+}
+
+/// The id fuxx gives the model option it makes from `models`.
+pub(crate) const MODELS_OPTION: &str = "model";
+
+/// The session's models (unstable ACP) and the current one.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct SessionModels {
+    current_model_id: Option<String>,
+    available_models: Vec<WireModel>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WireModel {
+    model_id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+impl SessionModels {
+    /// As a model option, set through `session/set_model`.
+    pub(crate) fn into_option(self) -> ConfigOption {
+        ConfigOption {
+            id: MODELS_OPTION.into(),
+            name: "Model".into(),
+            category: Some("model".into()),
+            current: self.current_model_id.unwrap_or_default(),
+            choices: self
+                .available_models
+                .into_iter()
+                .map(|m| Choice {
+                    value: m.model_id,
+                    name: m.name,
+                    description: m.description,
+                })
+                .collect(),
+        }
+    }
 }
 
 /// The session's modes and the current one.
@@ -234,6 +278,11 @@ fn prompt_blocks(text: &str, images: &[crate::event::ImageBlock], images_ok: boo
 /// `session/set_mode`'s params.
 pub(crate) fn set_mode(session: &SessionId, mode: &str) -> Payload {
     Payload(json!({"sessionId": session, "modeId": mode}))
+}
+
+/// `session/set_model`'s params (unstable ACP).
+pub(crate) fn set_model(session: &SessionId, model: &str) -> Payload {
+    Payload(json!({"sessionId": session, "modelId": model}))
 }
 
 /// `session/set_config_option`'s params (a select option: `type: "id"`).

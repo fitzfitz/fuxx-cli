@@ -36,6 +36,8 @@ pub(super) enum Pending {
         option: String,
         value: String,
     },
+    /// `session/set_model` to this model (the option made from `models`).
+    SetModel(String),
 }
 
 impl AcpClient {
@@ -81,6 +83,7 @@ impl AcpClient {
                 session_id: Some(session),
                 modes,
                 config_options,
+                models,
             }) => {
                 self.ready(
                     session,
@@ -88,6 +91,7 @@ impl AcpClient {
                         session_id: None,
                         modes,
                         config_options,
+                        models,
                     },
                     o,
                 );
@@ -119,6 +123,12 @@ impl AcpClient {
         if let Some(options) = open.config_options {
             self.catalog.options = options.into_iter().map(|c| c.into_option()).collect();
         }
+        // No option is about the model: the unstable `models` list makes one, kept through later option updates.
+        self.models = open
+            .models
+            .filter(|_| self.catalog.current("model").is_none())
+            .map(|m| m.into_option());
+        self.keep_models();
         let model = self.catalog.current("model").map(String::from);
         o.events.push(AcpEvent::Started {
             session: session.clone(),

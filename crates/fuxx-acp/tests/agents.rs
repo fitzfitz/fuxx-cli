@@ -84,6 +84,60 @@ fn gemini_catalog_has_models_and_modes() {
     let modes: Vec<&str> = catalog.modes.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(modes, ["default", "autoEdit", "yolo", "plan"]);
     assert_eq!(catalog.current_mode.as_deref(), Some("default"));
+    // Task 5: Gemini's models come from its unstable `models` field (no model config option).
+    assert_eq!(catalog.current("model"), Some("auto"));
+}
+
+/// Task 5: Gemini's model menu — a model option made from `models`, set through `session/set_model`.
+#[test]
+fn gemini_models_from_fixture() {
+    let mut c = client_for(&gemini::PROFILE);
+    c.hello();
+    let fixture = include_str!("fixtures/acp-gemini-plain.jsonl");
+    let open: String = fixture.lines().take(2).collect::<Vec<_>>().join("\n");
+    let (events, _) = feed(&mut c, &open);
+    let model = last_catalog(&events)
+        .options
+        .into_iter()
+        .find(|o| o.category.as_deref() == Some("model"))
+        .expect("a model option");
+    let ids: Vec<&str> = model.choices.iter().map(|c| c.value.as_str()).collect();
+    assert_eq!(ids[0], "auto");
+    assert!(ids.contains(&"gemini-3.5-flash-lite"));
+    let out = c.act(fuxx_acp::AcpAction::SetConfig {
+        option: model.id.clone(),
+        value: "gemini-3.5-flash-lite".into(),
+    });
+    let sent = parse(&out.lines[0]);
+    assert_eq!(sent["method"], "session/set_model");
+    assert_eq!(sent["params"]["modelId"], "gemini-3.5-flash-lite");
+    let id = sent["id"].clone();
+    let (events, _) = feed(
+        &mut c,
+        &format!(r#"{{"jsonrpc":"2.0","id":{id},"result":{{}}}}"#),
+    );
+    assert!(events.iter().any(|e| matches!(e,
+        AcpEvent::Applied { value, refused: None, .. } if value == "gemini-3.5-flash-lite")));
+    assert_eq!(
+        last_catalog(&events).current("model"),
+        Some("gemini-3.5-flash-lite")
+    );
+}
+
+/// An agent whose config options carry a model keeps them: `models` is read only when they don't.
+#[test]
+fn opencode_keeps_its_model_option() {
+    let events = plain_turn(
+        &opencode::PROFILE,
+        include_str!("fixtures/acp-opencode-plain.jsonl"),
+    );
+    let catalog = last_catalog(&events);
+    let models = catalog
+        .options
+        .iter()
+        .filter(|o| o.category.as_deref() == Some("model"))
+        .count();
+    assert_eq!(models, 1);
 }
 
 #[test]
