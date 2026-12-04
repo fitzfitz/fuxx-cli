@@ -84,6 +84,14 @@ pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
     find(agent).map(|p| p as &'static dyn Provider)
 }
 
+/// The environment that starts `agent` on an account's `folder` (M11aw): what its profile says — the same for its
+/// stream twin, which keeps its login in the same place. Empty: the agent has only its own login.
+pub(crate) fn account_env(agent: &str, folder: &std::path::Path) -> Vec<(String, String)> {
+    find(agent)
+        .map(|p| p.client().account_env(folder))
+        .unwrap_or_default()
+}
+
 /// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
 /// command is a server, not a CLI).
 pub(crate) fn runs_in_terminal(agent: &str) -> bool {

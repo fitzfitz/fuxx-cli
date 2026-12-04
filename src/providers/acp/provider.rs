@@ -56,6 +56,10 @@ impl AcpProvider {
     }
 
     /// Whether fuxx runs this agent only this way (it has no stream twin).
+    pub(super) fn client(&self) -> Client {
+        self.client
+    }
+
     pub(super) fn native_only(&self) -> bool {
         matches!(self.look, Look::Own { .. })
     }

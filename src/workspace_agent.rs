@@ -526,9 +526,19 @@ impl Workspace {
         let (label, badge, badge_rgb) = provider_look(&name);
         let id = self.next_agent_id;
         self.next_agent_id += 1;
-        // Before its boot task starts the process: its programs' auto-opens land beside it.
+        // Before its boot task starts the process: its programs' auto-opens land beside it, and
+        // it starts on its account (M11aw: the one it kept, else the active one; noted with it).
         let socket = self.socket.clone();
-        view.update(cx, |view, _| view.set_link_caller(socket, id));
+        let agent = provider.map_or(name.as_str(), |p| p.info().name);
+        let (account, account_env) =
+            crate::accounts::tab_start(self.model.agent_account(tab), agent, cx);
+        view.update(cx, |view, _| {
+            view.set_link_caller(socket, id);
+            view.set_account_env(account_env);
+        });
+        if self.model.set_agent_account(tab, Some(account)) {
+            self.save();
+        }
         self.agents.insert(
             tab,
             AgentSlot {

@@ -1321,6 +1321,7 @@ fn main() {
             // to decide whether its shell loads helper plugins. Set later, launch terminals would
             // start without them. (`Appearance`, which it needs, is set above.)
             plugins::init(cx);
+            accounts::init(cx);
             let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let windows_before = reduce_motion::window_numbers();
             let (light_x, light_y) = TRAFFIC_LIGHTS;

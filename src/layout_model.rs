@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::accounts::AccountId;
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
@@ -199,6 +200,8 @@ pub struct Model {
     /// The agent tabs whose classic view runs in a background-service terminal: that
     /// session's id (R13). Saved with each tab.
     agent_classics: Vec<(TabId, u64)>,
+    /// M11aw: the account each agent tab started on (System included). Saved with each tab.
+    agent_accounts: Vec<(TabId, AccountId)>,
 }
 
 /// The saved-file version that holds workspaces (version 1 held sessions and their layouts).
@@ -279,6 +282,9 @@ pub enum SavedTab {
         /// older files load and the file reads as before.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         classic: Option<u64>,
+        /// M11aw: the account it runs on; a file from before reads as System.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        account: Option<AccountId>,
     },
 }
 
@@ -612,6 +618,25 @@ impl Model {
         true
     }
 
+    /// The account agent tab `tab` runs on (M11aw); None until the tab picks one.
+    pub fn agent_account(&self, tab: TabId) -> Option<AccountId> {
+        let found = self.agent_accounts.iter().find(|(t, _)| *t == tab);
+        found.map(|(_, id)| id.clone())
+    }
+
+    /// Note the account agent tab `tab` runs on. False when `tab` is unknown, not an agent tab, or already so.
+    pub fn set_agent_account(&mut self, tab: TabId, account: Option<AccountId>) -> bool {
+        let is_agent = self
+            .tab(tab)
+            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }));
+        if !is_agent || self.agent_account(tab) == account {
+            return false;
+        }
+        self.agent_accounts.retain(|(t, _)| *t != tab);
+        self.agent_accounts.extend(account.map(|id| (tab, id)));
+        true
+    }
+
     /// Forget every agent tab's classic view in background-service session `session` (its
     /// terminal closed). False when none was there.
     pub fn forget_agent_classics_in(&mut self, session: u64) -> bool {
@@ -680,6 +705,7 @@ impl Model {
         self.md_previews.retain(|&t| t != tab);
         self.side_by_sides.retain(|&t| t != tab);
         self.agent_classics.retain(|(t, _)| *t != tab);
+        self.agent_accounts.retain(|(t, _)| *t != tab);
         closed.tabs.insert(0, taken);
         Some(closed)
     }
@@ -1014,6 +1040,8 @@ impl Model {
                             model: model.clone(),
                             effort: effort.clone(),
                             classic: self.agent_classic(t.id),
+                            // System is not written: a tab without one reads as System.
+                            account: self.agent_account(t.id).filter(|a| !a.is_system()),
                         },
                     };
                     if t.id == pane.active {
@@ -1317,6 +1345,10 @@ impl Model {
             } = st
             {
                 self.agent_classics.push((id, *session));
+            }
+            if let SavedTab::Agent { account, .. } = st {
+                let account = account.clone().unwrap_or_else(AccountId::system);
+                self.agent_accounts.push((id, account));
             }
             tabs.push(Tab { id, kind });
         }
@@ -3638,6 +3670,7 @@ mod tests {
                     classic: None,
                     model: None,
                     effort: None,
+                    account: None,
                 }],
                 active: 0,
             }),

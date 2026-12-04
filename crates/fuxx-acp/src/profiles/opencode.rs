@@ -3,6 +3,7 @@
 //! subagent is a plain `task` call with no child-session data).
 
 use super::AcpProfile;
+use std::path::Path;
 
 pub struct Opencode;
 
@@ -16,6 +17,21 @@ impl AcpProfile for Opencode {
 
     fn program(&self) -> &'static str {
         "opencode"
+    }
+
+    /// opencode keeps its logins (`auth.json`) and database under its data folder, its locks under its state folder
+    /// (note 97); its config stays yours.
+    fn account_env(&self, folder: &Path) -> Vec<(String, String)> {
+        vec![
+            (
+                "XDG_DATA_HOME".into(),
+                folder.join("data").display().to_string(),
+            ),
+            (
+                "XDG_STATE_HOME".into(),
+                folder.join("state").display().to_string(),
+            ),
+        ]
     }
 
     fn login_hint(&self) -> Option<&'static str> {

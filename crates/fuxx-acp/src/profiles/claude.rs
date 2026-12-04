@@ -6,6 +6,7 @@
 use super::{AcpProfile, LaneRef};
 use crate::event::{LimitStatus, RateWindow};
 use serde_json::Value;
+use std::path::Path;
 
 pub struct Claude;
 
@@ -23,6 +24,11 @@ impl AcpProfile for Claude {
 
     fn login_hint(&self) -> Option<&'static str> {
         Some("Claude isn't logged in: run `claude` in a terminal and type /login")
+    }
+
+    /// Claude keeps its login per config folder: a Keychain item named from a hash of the folder (note 97).
+    fn account_env(&self, folder: &Path) -> Vec<(String, String)> {
+        vec![("CLAUDE_CONFIG_DIR".into(), folder.display().to_string())]
     }
 
     fn tool_lane(&self, _call: &str, meta: Option<&Value>) -> Option<LaneRef> {

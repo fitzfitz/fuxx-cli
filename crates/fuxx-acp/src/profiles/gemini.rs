@@ -2,6 +2,7 @@
 //! named the flag `--experimental-acp`). Owns: Gemini's program and its login hint.
 
 use super::AcpProfile;
+use std::path::Path;
 
 pub struct Gemini;
 
@@ -15,6 +16,16 @@ impl AcpProfile for Gemini {
 
     fn program(&self) -> &'static str {
         "gemini"
+    }
+
+    /// Gemini keeps a Google login in `<folder>/.gemini/oauth_creds.json`; file storage keeps a typed API key there
+    /// too, not in the one Keychain item every folder shares (note 97). Never `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE`:
+    /// it moves Google logins into that shared item.
+    fn account_env(&self, folder: &Path) -> Vec<(String, String)> {
+        vec![
+            ("GEMINI_CLI_HOME".into(), folder.display().to_string()),
+            ("GEMINI_FORCE_FILE_STORAGE".into(), "true".into()),
+        ]
     }
 
     fn login_hint(&self) -> Option<&'static str> {

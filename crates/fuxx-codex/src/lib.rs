@@ -14,6 +14,12 @@ pub use session::{CodexClient, LOGIN_HINT};
 /// The program, as looked up on `PATH`.
 pub const PROGRAM: &str = "codex";
 
+/// The environment that points Codex at an account's `folder` (fuxx's accounts, note 97): its `auth.json` and config
+/// live there.
+pub fn account_env(folder: &std::path::Path) -> Vec<(String, String)> {
+    vec![("CODEX_HOME".into(), folder.display().to_string())]
+}
+
 /// The command line that starts Codex's app-server, program first.
 pub fn command() -> Vec<String> {
     vec![PROGRAM.to_string(), "app-server".to_string()]

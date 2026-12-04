@@ -3,9 +3,11 @@
 //! is the door. Must not: read or write an agent's credentials.
 
 mod model;
+mod services;
 
 pub(crate) use model::status;
 pub(crate) use model::{AccountId, Accounts, AccountsError, How, Status};
+pub(crate) use services::{Store, account_for_tab, can_add, env_for, init, start_env, tab_start};
 
 #[cfg(test)]
 mod tests;

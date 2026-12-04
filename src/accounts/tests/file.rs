@@ -168,3 +168,28 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn the_store_saves_each_change() {
+    let config = crate::test_temp::dir("accounts-store");
+    let mut store = crate::accounts::Store::at(&config);
+    let work = store.change(|a| a.add("claude", "Work")).unwrap();
+    let again = Accounts::load(&config.join("accounts.json")).unwrap();
+    assert_eq!(
+        again.get("claude", &work.id).map(|a| a.label.as_str()),
+        Some("Work")
+    );
+    assert_eq!(store.root(), config.join("accounts"));
+}
+
+#[test]
+fn the_store_never_writes_over_a_file_it_could_not_read() {
+    let config = crate::test_temp::dir("accounts-store-broken");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(config.join("accounts.json"), "{ yours, broken").unwrap();
+    let mut store = crate::accounts::Store::at(&config);
+    assert!(store.change(|a| a.add("claude", "Work")).is_err());
+    assert_eq!(store.accounts().of("claude").count(), 0);
+    let left = std::fs::read_to_string(config.join("accounts.json")).unwrap();
+    assert_eq!(left, "{ yours, broken");
+}

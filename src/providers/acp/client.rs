@@ -27,6 +27,14 @@ impl Client {
         }
     }
 
+    /// The environment that starts the agent on an account's `folder` (M11aw); empty: it has only its own login.
+    pub(super) fn account_env(self, folder: &std::path::Path) -> Vec<(String, String)> {
+        match self {
+            Client::Acp(profile) => profile.account_env(folder),
+            Client::Codex => fuxx_codex::account_env(folder),
+        }
+    }
+
     pub(super) fn open(self, opts: OpenOptions) -> Box<dyn AgentClient> {
         match self {
             Client::Acp(profile) => Box::new(AcpClient::new(profile, opts)),
