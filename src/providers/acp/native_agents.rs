@@ -1,0 +1,116 @@
+//! The agents fuxx runs only the Native way, with their own looks (M11ax): Codex through its app-server, opencode and
+//! Gemini CLI over ACP — each with its modes, its client and how to install it (note 96). Owns: their data.
+
+use super::provider::{AcpProvider, Client, Look};
+use crate::providers::{ModeChoice, ProviderInfo};
+use fuxx_acp::profiles;
+
+/// A look of an agent fuxx runs only this way (its modes come from its provider).
+pub(super) const fn look(
+    name: &'static str,
+    label: &'static str,
+    badge: &'static str,
+    rgb: u32,
+) -> ProviderInfo {
+    ProviderInfo {
+        name,
+        label,
+        badge,
+        who: ("\u{25c6}", label),
+        badge_rgb: rgb,
+        logo: None,
+        interrupts: true,
+        modes: &[],
+        default_mode: None,
+    }
+}
+
+/// Codex through its own `codex app-server`; its modes are `fuxx_codex`'s approval presets (Task 3).
+static CODEX: AcpProvider = AcpProvider::new(
+    Look::Own {
+        info: &look("codex", "Codex", "CX", 0x2f3a46),
+        classic: &["codex", "resume"],
+    },
+    Client::Codex,
+    &[
+        ModeChoice {
+            id: "read-only",
+            label: "Read only",
+            about: "Ask before every command and edit",
+        },
+        ModeChoice {
+            id: "auto",
+            label: "Auto",
+            about: "Edit and run commands in the workspace; ask before anything outside it",
+        },
+        ModeChoice {
+            id: "full-access",
+            label: "Full access",
+            about: "Never ask; full disk and network access",
+        },
+        ModeChoice {
+            id: "plan",
+            label: "Plan",
+            about: "Plan first and ask questions; change nothing",
+        },
+    ],
+    || crate::presets::install_command("codex"),
+);
+
+/// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
+static OPENCODE: AcpProvider = AcpProvider::new(
+    Look::Own {
+        info: &look("opencode", "opencode", "OC", 0x3a3a3a),
+        classic: &["opencode", "--session"],
+    },
+    Client::Acp(&profiles::opencode::PROFILE),
+    &[
+        ModeChoice {
+            id: "build",
+            label: "Build",
+            about: "Edit files and run commands",
+        },
+        ModeChoice {
+            id: "plan",
+            label: "Plan",
+            about: "Plan and read only; change nothing",
+        },
+    ],
+    || crate::presets::install_command("opencode"),
+);
+
+/// Gemini CLI through `gemini --acp`; its modes as Gemini names them (Task 0). Its `--resume` takes "latest" or an
+/// index, not a session id: no classic view.
+static GEMINI: AcpProvider = AcpProvider::new(
+    Look::Own {
+        info: &look("gemini", "Gemini", "GM", 0x2b4c8c),
+        classic: &[],
+    },
+    Client::Acp(&profiles::gemini::PROFILE),
+    &[
+        ModeChoice {
+            id: "default",
+            label: "Default",
+            about: "Ask before edits and commands",
+        },
+        ModeChoice {
+            id: "autoEdit",
+            label: "Auto edit",
+            about: "Approve file edits without asking",
+        },
+        ModeChoice {
+            id: "yolo",
+            label: "YOLO",
+            about: "Approve everything without asking",
+        },
+        ModeChoice {
+            id: "plan",
+            label: "Plan",
+            about: "Plan first; change nothing",
+        },
+    ],
+    || crate::presets::install_command("gemini"),
+);
+
+/// The three, for finding one by its name.
+pub(super) const ALL: [&AcpProvider; 3] = [&CODEX, &OPENCODE, &GEMINI];

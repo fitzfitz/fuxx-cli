@@ -482,6 +482,9 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     );
 
     let (presets, preset_warnings) = presets::from_entries(&entries);
+    for (name, command) in presets::custom_agents(&entries).0 {
+        crate::providers::acp::add(&name, command);
+    }
     let (restore, restore_warnings) = RestoreMode::from_entries(&entries);
     let (scripting, scripting_warnings) = scripting_from_entries(&entries);
     let (persistent, persistent_warnings) = persistent_from_entries(&entries);

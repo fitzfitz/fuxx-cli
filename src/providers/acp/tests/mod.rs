@@ -82,7 +82,7 @@ fn by_name_routes_acp_ids_to_the_acp_twin() {
         by_name("agy+acp").unwrap().argv(&start(None)),
         ["agy", "acp"]
     );
-    assert!(by_name("codex+acp").is_none());
+    assert!(by_name("aider+acp").is_none());
 }
 
 #[test]
@@ -423,7 +423,18 @@ fn real_turn(id: &str) -> Vec<Event> {
 #[test]
 #[ignore = "runs the real agents"]
 fn real_turn_over_acp() {
-    for id in ["agy+acp", "claude+acp"] {
+    let only = std::env::var("FUXX_REAL_TURN").ok();
+    let all = [
+        "agy+acp",
+        "claude+acp",
+        "codex+native",
+        "opencode+native",
+        "gemini+native",
+    ];
+    for id in all
+        .into_iter()
+        .filter(|id| only.as_deref().is_none_or(|o| id.starts_with(o)))
+    {
         let events = real_turn(id);
         assert!(
             events.iter().any(|e| matches!(e, Event::Started { .. })),
@@ -840,6 +851,7 @@ fn each_protocol_keeps_its_own_menus() {
 }
 
 // The M11av review's minors (chore after M11av).
+mod agents;
 mod agents_toggle;
 mod minors;
 mod native_name;

@@ -153,6 +153,8 @@ pub enum Item {
     New(NewKind),
     /// A preset, by its place.
     Agent(usize),
+    /// A Native-only preset (Codex, Gemini…), by its place, run in a terminal instead.
+    AgentInTerminal(usize),
     /// Open this address (a typed one, a web search, a history page) in a new browser tab.
     Url(String),
     Tab(TabId),
@@ -220,14 +222,24 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
     section("Open URL", url.into_iter().collect());
     let agents = best(q, s.agents, |a| &a.name, usize::MAX)
         .into_iter()
-        .map(|(a, positions)| Row {
-            item: Item::Agent(a.preset),
-            icon: RowIcon::Agent(a.preset),
-            label: a.name.clone(),
-            positions,
-            meta: (!a.enabled()).then(|| NOT_INSTALLED.to_string()),
-            enabled: a.enabled(),
+        .flat_map(|(a, positions)| {
+            let row = |item, label| Row {
+                item,
+                icon: RowIcon::Agent(a.preset),
+                label,
+                positions: positions.clone(),
+                meta: (!a.enabled()).then(|| NOT_INSTALLED.to_string()),
+                enabled: a.enabled(),
+            };
+            let terminal = crate::providers::acp::native_only(&a.name).then(|| {
+                row(
+                    Item::AgentInTerminal(a.preset),
+                    format!("{} in a terminal", a.name),
+                )
+            });
+            [Some(row(Item::Agent(a.preset), a.name.clone())), terminal]
         })
+        .flatten()
         .collect();
     section("Agents", agents);
     let new = [NewKind::Terminal, NewKind::Browser]
@@ -325,6 +337,7 @@ pub enum Choice {
     New(NewKind),
     /// A preset, by its place.
     Agent(usize),
+    AgentInTerminal(usize),
     Url(String),
     Tab(TabId),
     /// ⌘K on Files with this query.
@@ -530,6 +543,7 @@ impl MenuModel {
         Some(match &row.item {
             Item::New(k) => Choice::New(*k),
             Item::Agent(p) => Choice::Agent(*p),
+            Item::AgentInTerminal(p) => Choice::AgentInTerminal(*p),
             Item::Url(url) => Choice::Url(url.clone()),
             Item::Tab(t) => Choice::Tab(*t),
             Item::Files => Choice::Files(self.query.trim().to_string()),
@@ -1397,26 +1411,28 @@ impl Workspace {
             Choice::New(NewKind::File) => {
                 self.open_palette_with(Scope::Files, String::new(), window, cx)
             }
-            Choice::Agent(n) => self.new_preset_tab(pane, n, window, cx),
+            Choice::Agent(n) => self.new_preset_tab(pane, n, false, window, cx),
+            Choice::AgentInTerminal(n) => self.new_preset_tab(pane, n, true, window, cx),
             Choice::Url(url) => self.new_browser_tab_at(pane, Some(url), window, cx),
             Choice::Tab(tab) => self.select_tab(tab, window, cx),
             Choice::Files(query) => self.open_palette_with(Scope::Files, query, window, cx),
         }
     }
 
-    /// Preset `n` as a new tab at the end of `pane`'s bar: a provider's as its agent tab;
-    /// another's (opencode, codex…) as a terminal that runs it, where the pane's terminal is.
+    /// Preset `n` as a new tab at the end of `pane`'s bar: a provider's as its agent tab (unless
+    /// `in_terminal`); another's as a terminal that runs it, where the pane's terminal is.
     fn new_preset_tab(
         &mut self,
         pane: PaneId,
         n: usize,
+        in_terminal: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let Some(preset) = cx.global::<Appearance>().presets.get(n).cloned() else {
             return;
         };
-        if let Some(provider) = crate::presets::provider_for(&preset) {
+        if let Some(provider) = crate::presets::provider_for(&preset).filter(|_| !in_terminal) {
             self.new_agent_tab(pane, provider.info().name, window, cx);
             return;
         }
@@ -1754,7 +1770,9 @@ mod tests {
                 "# Agents",
                 "claude",
                 "codex",
+                "codex in a terminal",
                 "opencode",
+                "opencode in a terminal",
                 "# Tabs",
                 "cargo test",
                 "Claude",

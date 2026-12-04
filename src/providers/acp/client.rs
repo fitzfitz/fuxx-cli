@@ -1,0 +1,36 @@
+//! What speaks to an agent: `fuxx_acp`'s ACP client with the agent's profile, or `fuxx_codex`'s client for Codex's
+//! app-server (M11ax) — both behind `fuxx_acp::AgentClient`. Owns: `Client`. Must not: name an agent's details.
+
+use fuxx_acp::{AcpClient, AcpProfile, AgentClient, OpenOptions};
+
+/// What speaks to the agent.
+#[derive(Clone, Copy)]
+pub(super) enum Client {
+    /// ACP, through `fuxx_acp` with the agent's profile.
+    Acp(&'static dyn AcpProfile),
+    /// Codex's own app-server, through `fuxx_codex`.
+    Codex,
+}
+
+impl Client {
+    pub(super) fn command(self) -> Vec<String> {
+        match self {
+            Client::Acp(profile) => profile.command(),
+            Client::Codex => fuxx_codex::command(),
+        }
+    }
+
+    pub(super) fn program(self) -> &'static str {
+        match self {
+            Client::Acp(profile) => profile.program(),
+            Client::Codex => fuxx_codex::PROGRAM,
+        }
+    }
+
+    pub(super) fn open(self, opts: OpenOptions) -> Box<dyn AgentClient> {
+        match self {
+            Client::Acp(profile) => Box::new(AcpClient::new(profile, opts)),
+            Client::Codex => Box::new(fuxx_codex::CodexClient::new(opts)),
+        }
+    }
+}

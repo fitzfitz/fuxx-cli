@@ -1,58 +1,80 @@
-//! The one `Provider` both ACP agents share: what differs per agent comes in from `agents.rs` (its stream twin for
-//! the look and the classic view, its profile, its modes, how to install it). Owns: the `Provider` answers of an
-//! ACP agent. Must not: parse anything (the adapter and `fuxx_acp` do).
+//! The one `Provider` every ACP agent shares: what differs per agent comes in from `agents.rs` (its look — a stream
+//! twin's or its own — and classic view, its client, its modes, how to install it). Owns: the `Provider` answers of
+//! an ACP agent. Must not: parse anything (the adapter, `fuxx_acp` and `fuxx_codex` do).
 
 use super::adapter::AcpTranslator;
+pub(super) use super::client::Client;
 use crate::providers::{
     Applies, ChangeKind, ModeChoice, Provider, ProviderInfo, Start, Translator,
 };
-use fuxx_acp::AcpProfile;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-pub(super) struct AcpProvider {
+/// How an agent looks and opens its classic view.
+pub(super) enum Look {
     /// The same agent's stream-json provider: its look, its classic view.
-    twin: &'static dyn Provider,
-    profile: &'static dyn AcpProfile,
+    Twin(&'static dyn Provider),
+    /// An agent fuxx runs only this way: its own look (its `modes` and `interrupts` are the provider's), and the
+    /// command its CLI resumes a conversation with, the id after it (empty: no classic view).
+    Own {
+        info: &'static ProviderInfo,
+        classic: &'static [&'static str],
+    },
+}
+
+pub(super) struct AcpProvider {
+    look: Look,
+    client: Client,
     modes: &'static [ModeChoice],
     install: fn() -> Option<&'static str>,
-    /// Built once from the twin's look (leaked once per agent: it lives as long as the program).
+    /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
 
 impl AcpProvider {
     pub(super) const fn new(
-        twin: &'static dyn Provider,
-        profile: &'static dyn AcpProfile,
+        look: Look,
+        client: Client,
         modes: &'static [ModeChoice],
         install: fn() -> Option<&'static str>,
     ) -> Self {
         AcpProvider {
-            twin,
-            profile,
+            look,
+            client,
             modes,
             install,
             info: OnceLock::new(),
         }
     }
 
-    /// The agent's name (its stream twin's).
+    /// The agent's name (its look's).
     pub(super) fn agent(&self) -> &'static str {
-        self.twin.info().name
+        match &self.look {
+            Look::Twin(twin) => twin.info().name,
+            Look::Own { info, .. } => info.name,
+        }
+    }
+
+    /// Whether fuxx runs this agent only this way (it has no stream twin).
+    pub(super) fn native_only(&self) -> bool {
+        matches!(self.look, Look::Own { .. })
     }
 }
 
 impl Provider for AcpProvider {
     fn info(&self) -> &'static ProviderInfo {
         self.info.get_or_init(|| {
-            let twin = self.twin.info();
+            let look = match &self.look {
+                Look::Twin(twin) => twin.info(),
+                Look::Own { info, .. } => info,
+            };
             Box::leak(Box::new(ProviderInfo {
-                name: twin.name,
-                label: twin.label,
-                badge: twin.badge,
-                who: twin.who,
-                badge_rgb: twin.badge_rgb,
-                logo: twin.logo,
+                name: look.name,
+                label: look.label,
+                badge: look.badge,
+                who: look.who,
+                badge_rgb: look.badge_rgb,
+                logo: look.logo,
                 interrupts: true,
                 modes: self.modes,
                 default_mode: None,
@@ -61,19 +83,31 @@ impl Provider for AcpProvider {
     }
 
     fn argv(&self, _start: &Start) -> Vec<String> {
-        self.profile.command()
+        self.client.command()
     }
 
     fn classic_argv(&self, conversation: &str) -> Vec<String> {
-        self.twin.classic_argv(conversation)
+        match &self.look {
+            Look::Twin(twin) => twin.classic_argv(conversation),
+            Look::Own { classic, .. } => classic
+                .iter()
+                .map(|w| w.to_string())
+                .chain([conversation.to_string()])
+                .collect(),
+        }
     }
 
     fn program(&self) -> &'static str {
-        self.profile.program()
+        self.client.program()
     }
 
     fn is_conversation_id(&self, id: &str) -> bool {
-        self.twin.is_conversation_id(id)
+        match &self.look {
+            Look::Twin(twin) => twin.is_conversation_id(id),
+            Look::Own { classic, .. } => {
+                !classic.is_empty() && !id.is_empty() && !id.contains(char::is_whitespace)
+            }
+        }
     }
 
     fn translator(&self) -> Box<dyn Translator> {
@@ -91,7 +125,8 @@ impl Provider for AcpProvider {
     }
 
     fn translator_for(&self, start: &Start, suggestions: bool) -> Box<dyn Translator> {
-        Box::new(AcpTranslator::new(self.profile, start, suggestions))
+        let client = self.client.open(AcpTranslator::options(start, suggestions));
+        Box::new(AcpTranslator::new(client, start))
     }
 
     fn replays_history(&self) -> bool {

@@ -1,4 +1,4 @@
-//! The adapter: fuxx's `Translator` over a `fuxx_acp::AcpClient`. Agent lines go to the client; its events become
+//! The adapter: fuxx's `Translator` over a `fuxx_acp::AgentClient` (ACP's client, or Codex's). Agent lines go to the client; its events become
 //! fuxx's `Event`s (a resume's replay gathered into one `History`, a tool call filled in by `ToolChanged`, each file a
 //! call writes named once); fuxx's `Action`s become ACP actions. Owns: the ids fuxx shows for ACP's (asks, options).
 //! Must not: name an agent, or do I/O (the tab writes `take_lines`).
@@ -11,8 +11,8 @@ use crate::providers::{
     Action, Catalog, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
 };
 use fuxx_acp::{
-    AcpAction, AcpClient, AcpEvent, AcpProfile, OpenOptions, PermKind, PlanState, RESUME_NOTICE,
-    SessionId, StopReason, ToolCall,
+    AcpAction, AcpEvent, AgentClient, OpenOptions, PermKind, PlanState, RESUME_NOTICE, SessionId,
+    StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -25,7 +25,7 @@ const OVERLONG: &str = "The agent sent a message over 8 MB; fuxx dropped it";
 const CUT_OFF: &str = "The reply was cut off: it reached the agent's length limit";
 
 pub(super) struct AcpTranslator {
-    pub(super) client: AcpClient,
+    pub(super) client: Box<dyn AgentClient>,
     /// Lines to write, from what was read.
     pub(super) lines: Vec<String>,
     /// Open asks (permissions and questions), by the id fuxx shows.
@@ -48,16 +48,17 @@ pub(super) struct AcpTranslator {
 }
 
 impl AcpTranslator {
-    pub(super) fn new(profile: &'static dyn AcpProfile, start: &Start, suggestions: bool) -> Self {
-        let mut client = AcpClient::new(
-            profile,
-            OpenOptions {
-                cwd: start.cwd.clone(),
-                resume: start.resume.clone().map(SessionId),
-                client_version: env!("CARGO_PKG_VERSION").to_string(),
-                prompt_suggestions: suggestions,
-            },
-        );
+    /// The options a client opens a session with, from fuxx's start.
+    pub(super) fn options(start: &Start, suggestions: bool) -> OpenOptions {
+        OpenOptions {
+            cwd: start.cwd.clone(),
+            resume: start.resume.clone().map(SessionId),
+            client_version: env!("CARGO_PKG_VERSION").to_string(),
+            prompt_suggestions: suggestions,
+        }
+    }
+
+    pub(super) fn new(mut client: Box<dyn AgentClient>, start: &Start) -> Self {
         if let Some(mode) = &start.mode {
             client.act(AcpAction::SetMode(mode.clone())); // held until the session opens
         }

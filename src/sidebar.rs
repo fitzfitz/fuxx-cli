@@ -3938,12 +3938,12 @@ mod tests {
         assert_eq!(who_in_front([Some("claude")], Some("npm"), "zsh"), claude);
         assert_eq!(who_in_front([None, Some("agy")], None, "zsh"), agy);
         assert_eq!(
-            who_in_front([Some("codex"), Some("claude")], None, "zsh"),
+            who_in_front([Some("aider"), Some("claude")], None, "zsh"),
             claude
         );
         assert_eq!(
-            who_in_front([Some("codex")], Some("codex"), "zsh"),
-            Who::Program("codex".into())
+            who_in_front([Some("aider")], Some("aider"), "zsh"),
+            Who::Program("aider".into())
         );
         assert_eq!(
             who_in_front([None], Some("npm"), "zsh"),

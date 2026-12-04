@@ -619,10 +619,10 @@ mod tests {
             .info()
             .badge_rgb;
         assert_eq!(claude.rgb, Some(badge));
-        let codex = agent_mark_for("codex");
-        assert_eq!(&*codex.name, "codex");
-        assert_eq!(codex.letter, 'C');
-        assert_eq!(codex.rgb, None);
+        let aider = agent_mark_for("aider");
+        assert_eq!(&*aider.name, "aider");
+        assert_eq!(aider.letter, 'A');
+        assert_eq!(aider.rgb, None);
     }
 
     #[test]

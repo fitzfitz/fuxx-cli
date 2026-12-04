@@ -1108,7 +1108,16 @@ pub fn all() -> &'static [&'static dyn Provider] {
 pub fn by_name(name: &str) -> Option<&'static dyn Provider> {
     match protocol::split(name) {
         (agent, Protocol::Acp) => acp::by_name(agent),
-        (agent, Protocol::Stream) => all().iter().copied().find(|p| p.info().name == agent),
+        // An agent fuxx runs only the Native way answers to its plain name too (its preset's).
+        (agent, Protocol::Stream) => all()
+            .iter()
+            .copied()
+            .find(|p| p.info().name == agent)
+            .or_else(|| {
+                acp::native_only(agent)
+                    .then(|| acp::by_name(agent))
+                    .flatten()
+            }),
     }
 }
 
@@ -1420,9 +1429,13 @@ mod tests {
     }
 
     #[test]
-    fn by_name_finds_claude_and_agy_and_nothing_else() {
+    fn by_name_finds_the_agents_and_nothing_else() {
         assert_eq!(by_name("claude").map(|p| p.info().name), Some("claude"));
         assert_eq!(by_name("agy").map(|p| p.info().label), Some("Antigravity"));
-        assert!(by_name("opencode").is_none());
+        assert_eq!(
+            by_name("opencode").map(|p| p.catalog_key()),
+            Some("opencode+native".into())
+        );
+        assert!(by_name("aider").is_none());
     }
 }

@@ -66,9 +66,11 @@ pub fn split(id: &str) -> (&str, Protocol) {
     }
 }
 
-/// The provider id of a new tab of `agent` when the setting is `chosen`: ACP only for an agent with an ACP twin.
+/// The provider id of a new tab of `agent` when the setting is `chosen`: ACP for an agent with an ACP twin, and
+/// always for one fuxx runs only that way (Codex, opencode, Gemini, an added agent).
 pub fn new_tab_provider(agent: &str, chosen: Protocol) -> String {
     match chosen {
+        _ if super::acp::native_only(agent) => tab_provider(agent, Protocol::Acp),
         Protocol::Acp if super::acp::by_name(agent).is_some() => tab_provider(agent, Protocol::Acp),
         _ => agent.to_string(),
     }

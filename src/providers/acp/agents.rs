@@ -1,14 +1,16 @@
-//! The ACP twins of fuxx's two agents: each the stream provider's look (name, label, badge, logo) with its ACP
-//! modes, its `fuxx_acp` profile and how to install its ACP program. Owns: the agent-specific data of this folder.
+//! The agents fuxx runs this way: the twins of Claude and agy (each the stream provider's look with its modes, its
+//! `fuxx_acp` profile and how to install its program), then those it runs only this way (`native_agents`, `added`).
+//! Owns: the twins, and finding an agent by its name.
 
-use super::provider::AcpProvider;
+use super::provider::{AcpProvider, Client, Look};
+use super::{added, native_agents};
 use crate::providers::{ModeChoice, Provider, agy, claude};
 use fuxx_acp::profiles;
 
 /// Claude Code through `claude-agent-acp`; its modes as the adapter names them (Task 0).
 static CLAUDE: AcpProvider = AcpProvider::new(
-    &claude::CLAUDE,
-    &profiles::claude::PROFILE,
+    Look::Twin(&claude::CLAUDE),
+    Client::Acp(&profiles::claude::PROFILE),
     &[
         ModeChoice {
             id: "default",
@@ -41,8 +43,8 @@ static CLAUDE: AcpProvider = AcpProvider::new(
 
 /// Antigravity through `agy acp`; its modes as agy names them (Task 0).
 static AGY: AcpProvider = AcpProvider::new(
-    &agy::AGY,
-    &profiles::agy::PROFILE,
+    Look::Twin(&agy::AGY),
+    Client::Acp(&profiles::agy::PROFILE),
     &[
         ModeChoice {
             id: "default",
@@ -68,10 +70,22 @@ static AGY: AcpProvider = AcpProvider::new(
     || crate::presets::install_command("agy"),
 );
 
-/// The ACP twin of agent `agent` (its stream provider's name), if fuxx has one.
-pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
+/// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.
+fn find(agent: &str) -> Option<&'static AcpProvider> {
     [&CLAUDE, &AGY]
         .into_iter()
+        .chain(native_agents::ALL)
         .find(|p| p.agent() == agent)
-        .map(|p| p as &'static dyn Provider)
+        .or_else(|| added::find(agent))
+}
+
+/// The ACP provider of agent `agent`, if fuxx has one.
+pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
+    find(agent).map(|p| p as &'static dyn Provider)
+}
+
+/// Whether fuxx runs `agent` only this way (Codex, opencode, Gemini, an added agent): its tabs are Native whatever
+/// the toggle says.
+pub(crate) fn native_only(agent: &str) -> bool {
+    find(agent).is_some_and(AcpProvider::native_only)
 }

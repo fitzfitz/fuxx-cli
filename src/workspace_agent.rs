@@ -802,7 +802,8 @@ impl Workspace {
             .or_else(|| self.places.home.clone())
             .or_else(crate::workspace::home_dir)
             .unwrap_or_else(|| PathBuf::from("/"));
-        // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av): the tab's provider id says it.
+        // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av), or always for an agent run
+        // only that way (M11ax): the tab's provider id says it.
         let chosen = cx
             .try_global::<crate::appearance::Appearance>()
             .map_or_else(Default::default, |a| a.agent_protocol);
@@ -2401,7 +2402,7 @@ mod tests {
             launch_plan_for(&p("claude", "claude --model sonnet")),
             LaunchPlan::ShellThenAgent("claude")
         );
-        assert_eq!(launch_plan_for(&p("codex", "codex")), LaunchPlan::Classic);
+        assert_eq!(launch_plan_for(&p("aider", "aider")), LaunchPlan::Classic);
     }
 
     #[test]

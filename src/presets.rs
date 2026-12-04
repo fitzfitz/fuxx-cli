@@ -1,4 +1,4 @@
-//! Agent presets: the built-in four plus `agent-preset` lines from the settings file.
+//! Agent presets: the built-in five plus `agent-preset` and `custom-agent` lines from the settings file.
 //! Pure and GPUI-free, so the rules are unit-tested.
 
 use crate::settings::Entry;
@@ -43,7 +43,7 @@ pub const MAX_PRESETS: usize = 9;
 
 /// The presets that exist before any `agent-preset` line.
 pub fn builtins() -> Vec<Preset> {
-    ["claude", "agy", "opencode", "codex"]
+    ["claude", "agy", "opencode", "codex", "gemini"]
         .into_iter()
         .map(|n| Preset {
             name: n.into(),
@@ -60,12 +60,44 @@ pub fn install_command(program: &str) -> Option<&'static str> {
         "agy" => "curl -fsSL https://antigravity.google/install.sh | bash",
         "opencode" => "curl -fsSL https://opencode.ai/install | bash",
         "codex" => "npm install -g @openai/codex",
+        "gemini" => "npm install -g @google/gemini-cli",
         _ => return None,
     })
 }
 
+/// The agents added by `custom-agent = name: command` lines (M11ax), each with its command's words (program
+/// first), run as Native agent tabs; warnings for a bad line or a name fuxx's own agents have.
+pub fn custom_agents(entries: &[Entry]) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+    let mut added: Vec<(String, Vec<String>)> = Vec::new();
+    let mut warnings = Vec::new();
+    for entry in entries.iter().filter(|e| e.key == "custom-agent") {
+        let parsed = entry
+            .value
+            .split_once(':')
+            .map(|(n, c)| (n.trim(), c.split_whitespace().map(String::from).collect()))
+            .filter(|(n, c): &(&str, Vec<String>)| !n.is_empty() && !c.is_empty());
+        let Some((name, command)) = parsed else {
+            warnings.push(format!(
+                "custom-agent \"{}\": expected \"name: command\"",
+                entry.value
+            ));
+            continue;
+        };
+        if builtins().iter().any(|p| p.name == name) {
+            warnings.push(format!(
+                "custom-agent \"{name}\": fuxx already has an agent by that name"
+            ));
+            continue;
+        }
+        added.retain(|(n, _)| n != name);
+        added.push((name.to_string(), command));
+    }
+    (added, warnings)
+}
+
 /// Built-ins, then each `agent-preset` entry in order: `name: command` adds or replaces,
-/// `name:` removes, an empty value resets. Returns the presets and warnings for bad lines.
+/// `name:` removes, an empty value resets; then each added agent (`custom-agent`). Returns the
+/// presets and warnings for bad lines.
 pub fn from_entries(entries: &[Entry]) -> (Vec<Preset>, Vec<String>) {
     let mut presets = builtins();
     let mut warnings = Vec::new();
@@ -96,6 +128,15 @@ pub fn from_entries(entries: &[Entry]) -> (Vec<Preset>, Vec<String>) {
                 command: command.into(),
             });
         }
+    }
+    let (added, added_warnings) = custom_agents(entries);
+    warnings.extend(added_warnings);
+    for (name, command) in added {
+        presets.retain(|p| p.name != name);
+        presets.push(Preset {
+            name,
+            command: command.join(" "),
+        });
     }
     if presets.len() > MAX_PRESETS {
         let skipped: Vec<String> = presets
@@ -140,11 +181,15 @@ mod tests {
     }
 
     #[test]
-    fn provider_for_knows_claude_not_codex() {
-        let presets = builtins();
-        let find = |n: &str| presets.iter().find(|p| p.name == n).unwrap();
-        assert!(provider_for(find("claude")).is_some());
-        assert!(provider_for(find("codex")).is_none());
+    fn provider_for_knows_the_builtins_not_an_unknown_agent() {
+        for preset in builtins() {
+            assert!(provider_for(&preset).is_some(), "{}", preset.name);
+        }
+        let aider = Preset {
+            name: "aider".into(),
+            command: "aider".into(),
+        };
+        assert!(provider_for(&aider).is_none());
     }
 
     /// A running program is a preset's agent when it is the preset's name or its command's
@@ -176,9 +221,9 @@ mod tests {
     }
 
     #[test]
-    fn builtins_are_claude_agy_opencode_codex() {
+    fn builtins_are_claude_agy_opencode_codex_gemini() {
         let b = builtins();
-        assert_eq!(names(&b), ["claude", "agy", "opencode", "codex"]);
+        assert_eq!(names(&b), ["claude", "agy", "opencode", "codex", "gemini"]);
         assert!(b.iter().all(|p| p.command == p.name));
     }
 
@@ -205,9 +250,9 @@ mod tests {
             e("claude: claude --continue \"fix: it\""),
             e("codex:"),
         ]);
-        assert_eq!(names(&p), ["claude", "agy", "opencode", "aider"]);
+        assert_eq!(names(&p), ["claude", "agy", "opencode", "gemini", "aider"]);
         assert_eq!(p[0].command, "claude --continue \"fix: it\"");
-        assert_eq!(p[3].command, "aider --model sonnet");
+        assert_eq!(p[4].command, "aider --model sonnet");
         assert!(warnings.is_empty());
     }
 
@@ -224,7 +269,7 @@ mod tests {
         }
         let (p, warnings) = from_entries(&entries);
         assert_eq!(p.len(), 9);
-        assert_eq!(p[8].name, "p4");
+        assert_eq!(p[8].name, "p3");
         assert_eq!(warnings.len(), 3);
     }
 

@@ -1,18 +1,24 @@
 //! The ACP subfeature (M11av): Claude and agy over the Agent Client Protocol, side by side with their stream-json
-//! providers. `provider` is the one `Provider` both share, `agents` the two of them, `adapter` the `Translator` over
-//! `fuxx_acp`'s client, `tools` how a tool call shows. This file is the door. Must not: name an agent outside `agents.rs`.
+//! providers; Codex, opencode, Gemini and added agents only this way (M11ax). `provider` is the one `Provider` they
+//! share, `agents` the agents, `client` what speaks to each, `adapter` the `Translator` over the clients, `tools`
+//! how a tool call shows. This file is the door. Must not: name an agent outside `agents.rs`, `native_agents.rs`
+//! and `client.rs`.
 
 mod actions;
 mod adapter;
+mod added;
 mod agents;
 mod asks;
 mod calls;
 mod catalog;
+mod client;
 mod drafts;
+mod native_agents;
 mod provider;
 mod tools;
 
-pub(crate) use agents::by_name;
+pub(crate) use added::add;
+pub(crate) use agents::{by_name, native_only};
 
 #[cfg(test)]
 mod tests;
