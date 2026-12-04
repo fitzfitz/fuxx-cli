@@ -230,6 +230,44 @@ fn its_message_is_sent_once_the_status_reads_logged_in() {
     assert_eq!(accounts::retry_tab(&page, &logged_in), None);
 }
 
+/// A sign-out that failed keeps the folder (its login may still be there) and says so; Remove again deletes it anyway.
+/// With nothing to sign out, the folder goes at once.
+#[test]
+fn a_failed_sign_out_keeps_the_folder_until_you_remove_again() {
+    assert!(accounts::delete_after(None, false));
+    assert!(accounts::delete_after(Some(true), false));
+    assert!(!accounts::delete_after(Some(false), false));
+    assert!(accounts::delete_after(Some(false), true));
+}
+
+/// Remove never runs a sign-out without the account's environment (it would sign out your own login).
+#[test]
+fn remove_never_signs_out_your_own_login() {
+    let mut list = Accounts::default();
+    let odd = list.add("agy", "Hand-written");
+    let root = crate::test_temp::dir("accounts-remove-own");
+    assert!(accounts::plan_removal(&list, &root, "agy", &odd.id).is_none());
+}
+
+/// A link anywhere on the way (the accounts folder, an agent's) is never followed into.
+#[test]
+fn delete_follows_no_link_on_the_way() {
+    let base = crate::test_temp::dir("accounts-links");
+    let _ = std::fs::remove_dir_all(&base);
+    let outside = base.join("outside");
+    std::fs::create_dir_all(outside.join("a1")).unwrap();
+    let root = base.join("accounts");
+    std::fs::create_dir_all(&root).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("claude")).unwrap();
+    assert!(accounts::delete_folder(&root, &root.join("claude/a1")).is_err());
+    assert!(outside.join("a1").exists());
+    let linked_root = base.join("linked");
+    std::os::unix::fs::symlink(&outside, &linked_root).unwrap();
+    assert!(accounts::delete_folder(&linked_root, &linked_root.join("a1")).is_err());
+    assert!(outside.join("a1").exists());
+    let _ = std::fs::remove_dir_all(&base);
+}
+
 /// A sign-in only into an account on the list (System always): a tab still on a removed account can't make a login
 /// fuxx no longer shows or removes.
 #[test]

@@ -2,6 +2,7 @@
 //! where it keeps it, a Keychain item included), then the folder is deleted, then the account leaves the list. Deletes
 //! nothing but a real folder inside the accounts folder. Must not: touch System (your own login).
 
+use super::delete_folder;
 use crate::accounts::{AccountId, Accounts, Store};
 use gpui::App;
 use std::path::{Path, PathBuf};
@@ -27,42 +28,27 @@ pub(crate) fn plan_removal(
 ) -> Option<Removal> {
     accounts.get(agent, id)?;
     let folder = Accounts::folder(root, agent, id)?;
+    // No environment would sign out your own login: nothing to remove that way (an agent with only its own login).
+    let env = super::env_for(agent, &folder);
+    if env.is_empty() {
+        return None;
+    }
     let sign_out = crate::providers::acp::account_ways(agent)
         .sign_out
         .map(|words| words.iter().map(|w| w.to_string()).collect());
     Some(Removal {
         agent: agent.to_string(),
         id: id.clone(),
-        env: super::env_for(agent, &folder),
+        env,
         sign_out,
         folder,
     })
 }
 
-/// Deletes `folder` and all in it: only a real folder (never a link) strictly inside `root`, with no `..` on the way.
-/// One that isn't there is already gone.
-pub(crate) fn delete_folder(root: &Path, folder: &Path) -> std::io::Result<()> {
-    use std::path::Component;
-    let refuse = |why: &str| {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            format!("not deleting {}: {why}", folder.display()),
-        ))
-    };
-    let inside = folder
-        .strip_prefix(root)
-        .ok()
-        .filter(|rest| rest.components().count() > 0)
-        .is_some_and(|rest| rest.components().all(|c| matches!(c, Component::Normal(_))));
-    if !inside {
-        return refuse("not inside the accounts folder");
-    }
-    match std::fs::symlink_metadata(folder) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e),
-        Ok(meta) if !meta.file_type().is_dir() => refuse("not a folder"),
-        Ok(_) => std::fs::remove_dir_all(folder),
-    }
+/// Whether the folder is deleted after the sign-out: when it worked or there was none (`signed_out` None), or when it
+/// failed before for this account (you said Remove again).
+pub(crate) fn delete_after(signed_out: Option<bool>, failed_before: bool) -> bool {
+    signed_out != Some(false) || failed_before
 }
 
 /// Removes `agent`'s account `id` (after you said yes): its logout and the delete run off the UI thread, then it
@@ -75,26 +61,62 @@ pub(crate) fn remove(agent: &str, id: &AccountId, cx: &mut App) {
         return;
     };
     let root = store.root().to_path_buf();
+    let failed_before = store.sign_out_failed(agent, id);
+    let label = store
+        .accounts()
+        .get(agent, id)
+        .map_or_else(String::new, |a| a.label.clone());
+    let was_active = store.accounts().active_for(agent) == *id;
     cx.spawn(async move |cx| {
         let job = removal.clone();
-        let deleted = cx
+        let done = cx
             .background_executor()
             .spawn(async move {
-                if let Some(argv) = &job.sign_out {
-                    super::run_command(argv, &job.env);
+                let signed_out = job
+                    .sign_out
+                    .as_ref()
+                    .map(|argv| super::run_for_why(argv, &job.env));
+                if let Some(Err(why)) = &signed_out
+                    && !delete_after(Some(false), failed_before)
+                {
+                    return Done::SignOutFailed(why.clone());
                 }
-                delete_folder(&root, &job.folder)
+                match delete_folder(&root, &job.folder) {
+                    Ok(()) => Done::Removed,
+                    Err(e) => Done::DeleteFailed(e.to_string()),
+                }
             })
             .await;
-        if let Err(e) = deleted {
-            eprintln!("fuxx: accounts: {e}");
-            return;
-        }
-        cx.update_global::<Store, _>(|store, _| {
-            if let Err(e) = store.change(|a| a.remove(&removal.agent, &removal.id)) {
-                eprintln!("fuxx: accounts: {e}");
+        cx.update(|cx| {
+            let (agent, id) = (&removal.agent, &removal.id);
+            let store = cx.global_mut::<Store>();
+            let forget = match done {
+                Done::SignOutFailed(why) => {
+                    store.note_sign_out_failed(agent, id);
+                    store.report(format!(
+                        "Couldn't sign {label} out ({why}). Its folder is kept: Remove again to delete it anyway."
+                    ));
+                    false
+                }
+                Done::DeleteFailed(why) => {
+                    store.report(format!("Couldn't remove {label}: {why}"));
+                    false
+                }
+                Done::Removed => store.change(|a| a.remove(agent, id)).is_ok() && was_active,
+            };
+            // System is active again: its usage, not the removed account's.
+            if forget {
+                crate::agent_catalog::forget_usage(agent, cx);
             }
         });
     })
     .detach();
+}
+
+/// How a Remove ended.
+enum Done {
+    Removed,
+    /// The agent's sign-out failed (why): the folder is kept.
+    SignOutFailed(String),
+    DeleteFailed(String),
 }

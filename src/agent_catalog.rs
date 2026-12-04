@@ -66,6 +66,9 @@ pub struct Catalogs {
     /// numbers never blank out (M11ap).
     usage_ready: HashMap<String, (Vec<UsageGroup>, Instant)>,
     known_folders: HashMap<String, Lookup<Vec<PathBuf>>>,
+    /// Each agent's reading round: a switch of its active account starts a new one, and a reading of an older round is
+    /// dropped (M11aw review).
+    usage_rounds: HashMap<String, u64>,
 }
 
 impl Global for Catalogs {}
@@ -164,8 +167,27 @@ impl Catalogs {
         self.usage.insert(agent.to_string(), (found, now));
     }
 
-    /// Drop all `agent`'s usage (its active account changed: M11aw).
+    /// `agent`'s reading round now (`set_usage_of`).
+    pub fn usage_round(&self, agent: &str) -> u64 {
+        self.usage_rounds.get(agent).copied().unwrap_or_default()
+    }
+
+    /// A reading begun in round `round`: kept only if no switch came since.
+    pub fn set_usage_of(
+        &mut self,
+        agent: &str,
+        round: u64,
+        found: Lookup<Vec<UsageGroup>>,
+        now: Instant,
+    ) {
+        if round == self.usage_round(agent) {
+            self.set_usage(agent, found, now);
+        }
+    }
+
+    /// Drop all `agent`'s usage (its active account changed: M11aw); a reading on its way is dropped when it lands.
     pub fn forget_usage(&mut self, agent: &str) {
+        *self.usage_rounds.entry(agent.to_string()).or_default() += 1;
         self.usage.remove(agent);
         self.usage_ready.remove(agent);
         self.limits.remove(agent);
@@ -430,6 +452,7 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
     if !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
         return;
     }
+    let round = with_catalogs(cx, |c| c.usage_round(agent));
     cx.spawn(async move |cx| {
         let found = cx
             .background_executor()
@@ -442,7 +465,7 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
             Ok(groups) => Lookup::Ready(groups),
             Err(why) => Lookup::Failed(why),
         };
-        cx.update(|cx| with_catalogs(cx, |c| c.set_usage(agent, found, Instant::now())));
+        cx.update(|cx| with_catalogs(cx, |c| c.set_usage_of(agent, round, found, Instant::now())));
     })
     .detach();
 }
@@ -490,6 +513,25 @@ pub fn load_known_folders(provider: &'static dyn Provider, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A reading begun before the active account changed lands after it: dropped (the new account's is read).
+    #[test]
+    fn a_reading_from_before_a_switch_is_dropped() {
+        let mut c = Catalogs::default();
+        let now = Instant::now();
+        assert!(c.begin_usage("claude", now));
+        let old = c.usage_round("claude");
+        c.forget_usage("claude");
+        assert!(c.begin_usage("claude", now));
+        let new = c.usage_round("claude");
+        c.set_usage_of("claude", old, Lookup::Ready(Vec::new()), now);
+        assert!(
+            matches!(c.usage_last("claude"), Some(Lookup::Loading)),
+            "the old account's is dropped"
+        );
+        c.set_usage_of("claude", new, Lookup::Failed("x".into()), now);
+        assert!(matches!(c.usage_last("claude"), Some(Lookup::Failed(_))));
+    }
     use crate::providers::{AgentCommand, LimitState};
 
     fn sh(script: &str) -> Probe {

@@ -47,6 +47,9 @@ impl AcpProfile for Claude {
             status: Some(&["claude", "auth", "status"]),
             // Its login is a Keychain item keyed to the folder: deleting the folder would leave it behind.
             sign_out: Some(&["claude", "auth", "logout"]),
+            note: Some(
+                "An added account starts empty: your settings, MCP servers, skills and CLAUDE.md stay with your own login.",
+            ),
         }
     }
 

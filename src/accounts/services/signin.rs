@@ -10,6 +10,11 @@ pub(crate) fn sign_ins(agent: &str) -> &'static [fuxx_acp::SignIn] {
     crate::providers::acp::account_ways(agent).sign_ins
 }
 
+/// What an added account of `agent` doesn't share with your own login (its profile's words), for the Agents page.
+pub(crate) fn account_note(agent: &str) -> Option<&'static str> {
+    crate::providers::acp::account_ways(agent).note
+}
+
 /// The shell line that runs `command` (program first) for `agent`, pointed at the account in `folder` (None: its own
 /// login), then closes the shell when it succeeds. Every word is quoted.
 pub(crate) fn sign_in_line(
@@ -47,8 +52,10 @@ pub(crate) fn prepare_folder(root: &Path, agent: &str, id: &AccountId) -> std::i
         .recursive(true)
         .mode(0o700)
         .create(&folder)?;
-    // The root is fuxx's own: private even if something made it before.
-    std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o700))?;
+    // The root, the agent's folder and the account's are fuxx's own: private even if something made them before.
+    for at in [root, root.join(agent).as_path(), folder.as_path()] {
+        std::fs::set_permissions(at, std::fs::Permissions::from_mode(0o700))?;
+    }
     Ok(folder)
 }
 

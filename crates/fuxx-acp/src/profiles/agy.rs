@@ -34,6 +34,7 @@ impl AcpProfile for Agy {
             }],
             status: None,
             sign_out: None,
+            note: None,
         }
     }
 

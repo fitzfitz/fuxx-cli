@@ -37,6 +37,9 @@ impl AcpProfile for Gemini {
             }],
             status: None,
             sign_out: None,
+            note: Some(
+                "An added account starts empty: your settings and MCP servers stay with your own login.",
+            ),
         }
     }
 

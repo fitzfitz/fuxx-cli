@@ -6,15 +6,22 @@ use gpui::{App, Global, Task};
 use std::path::{Path, PathBuf};
 
 pub(crate) struct Store {
-    accounts: Accounts,
+    pub(super) accounts: Accounts,
     /// `~/.config/fuxx/accounts`: each account's folder is `<root>/<agent>/<id>`.
-    root: PathBuf,
+    pub(super) root: PathBuf,
     /// `~/.config/fuxx/accounts.json`.
     file: PathBuf,
     /// Why the file couldn't be read: then nothing is saved over it.
-    broken: Option<String>,
+    pub(super) broken: Option<String>,
     /// Each account's login status, as its rows show it (Task 3).
     statuses: Statuses,
+    /// What last went wrong, for the Agents page to say (the review's minors): cleared by the next change that works.
+    problem: Option<String>,
+    /// Accounts whose sign-out failed on a Remove: the next Remove deletes the folder anyway.
+    sign_outs_failed: Vec<(String, AccountId)>,
+    /// A scene's: its statuses are the scene's, and no probe runs (one would read your real login).
+    #[cfg(feature = "ui-shots")]
+    shots: bool,
 }
 
 impl Global for Store {}
@@ -30,13 +37,44 @@ impl Store {
                 (Accounts::default(), Some(e.to_string()))
             }
         };
+        let problem = broken
+            .as_ref()
+            .map(|e| format!("{e}. fuxx won't change your accounts until the file is fixed."));
         Store {
             accounts,
             root: config.join("accounts"),
             file,
             broken,
             statuses: Statuses::default(),
+            problem,
+            sign_outs_failed: Vec::new(),
+            #[cfg(feature = "ui-shots")]
+            shots: false,
         }
+    }
+
+    /// Whether a Remove of `agent`'s account `id` failed to sign it out before.
+    pub(crate) fn sign_out_failed(&self, agent: &str, id: &AccountId) -> bool {
+        self.sign_outs_failed
+            .iter()
+            .any(|(a, i)| a == agent && i == id)
+    }
+
+    pub(crate) fn note_sign_out_failed(&mut self, agent: &str, id: &AccountId) {
+        if !self.sign_out_failed(agent, id) {
+            self.sign_outs_failed.push((agent.to_string(), id.clone()));
+        }
+    }
+
+    /// What last went wrong (the Agents page says it).
+    pub(crate) fn problem(&self) -> Option<&str> {
+        self.problem.as_deref()
+    }
+
+    /// Something about the accounts went wrong: the Agents page says `what` (and the log has it).
+    pub(crate) fn report(&mut self, what: String) {
+        eprintln!("fuxx: accounts: {what}");
+        self.problem = Some(what);
     }
 
     pub(crate) fn accounts(&self) -> &Accounts {
@@ -55,6 +93,7 @@ impl Store {
     /// For the UI screenshots: account `id` of `agent` reads `status` (no probe runs).
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_status(&mut self, agent: &str, id: &AccountId, status: Status) {
+        self.shots = true;
         self.statuses.finish(agent, id, status);
     }
 
@@ -71,8 +110,12 @@ impl Store {
         }
         let mut next = self.accounts.clone();
         let out = change(&mut next);
-        next.save(&self.file)?;
+        if let Err(e) = next.save(&self.file) {
+            self.problem = Some(e.to_string());
+            return Err(e);
+        }
         self.accounts = next;
+        self.problem = None;
         Ok(out)
     }
 }
@@ -86,21 +129,6 @@ pub(crate) fn init(cx: &mut App) {
     let settings = crate::settings::settings_path(&home, xdg.as_deref());
     let config = settings.parent().map(Path::to_path_buf).unwrap_or_default();
     cx.set_global(Store::at(&config));
-}
-
-/// The account a tab of `agent` starts on (the one it `saved`, else the active one) and the environment that points
-/// the agent there. No accounts global (a scene): System, nothing set.
-pub(crate) fn tab_start(
-    saved: Option<AccountId>,
-    agent: &str,
-    cx: &App,
-) -> (AccountId, Vec<(String, String)>) {
-    let Some(store) = cx.try_global::<Store>() else {
-        return (saved.unwrap_or_else(AccountId::system), Vec::new());
-    };
-    let id = super::account_for_tab(saved, agent, &store.accounts);
-    let env = super::start_env(&store.accounts, &store.root, agent, &id);
-    (id, env)
 }
 
 /// Reads account `id` of `agent`'s status again, off the UI thread (at most one probe per account at a time); views
@@ -121,6 +149,13 @@ pub(crate) fn probe(agent: &str, id: &AccountId, cx: &mut App) -> Task<Status> {
     let Some(store) = cx.try_global::<Store>() else {
         return Task::ready(Status::Unknown);
     };
+    #[cfg(feature = "ui-shots")]
+    if store.shots {
+        return Task::ready(match store.shown(agent, id) {
+            Shown::Known(status) => status,
+            _ => Status::Unknown,
+        });
+    }
     let folder = Accounts::folder(&store.root, agent, id);
     let (agent, id) = (agent.to_string(), id.clone());
     cx.global_mut::<Store>().statuses.begin(&agent, &id);

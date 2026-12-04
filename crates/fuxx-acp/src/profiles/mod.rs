@@ -32,6 +32,8 @@ pub struct AccountWays {
     /// The command that logs it out, run in an account's folder before the folder is deleted; None: deleting the
     /// folder is enough (its login is only there).
     pub sign_out: Option<&'static [&'static str]>,
+    /// What an added account doesn't share with your own login, in a line the Agents page shows; None: nothing to say.
+    pub note: Option<&'static str>,
 }
 
 impl AccountWays {
@@ -40,6 +42,7 @@ impl AccountWays {
         sign_ins: &[],
         status: None,
         sign_out: None,
+        note: None,
     };
 }
 

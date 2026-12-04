@@ -87,7 +87,9 @@ impl Accounts {
             id.is_system() || list.iter().any(|a| &a.agent == agent && &a.id == id)
         });
         let highest = accounts.list.iter().filter_map(|a| number(&a.id)).max();
-        accounts.next = accounts.next.max(highest.map_or(0, |n| n + 1));
+        accounts.next = accounts
+            .next
+            .max(highest.map_or(0, |n| n.saturating_add(1)));
         Ok(accounts)
     }
 
@@ -122,13 +124,18 @@ impl Accounts {
     }
 
     /// A new account for `agent` named `label`, with an id no account ever had.
+    /// (A counter at its top, only from a hand-edited file, takes the lowest number no listed account has.)
     pub(crate) fn add(&mut self, agent: &str, label: &str) -> Account {
+        let taken = |n: u32| self.list.iter().any(|a| number(&a.id) == Some(n));
+        let n = match self.next.checked_add(1) {
+            Some(after) if !taken(self.next) => std::mem::replace(&mut self.next, after),
+            _ => (0..=u32::MAX).find(|&n| !taken(n)).unwrap_or(u32::MAX),
+        };
         let account = Account {
             agent: agent.into(),
-            id: AccountId(format!("a{}", self.next)),
+            id: AccountId(format!("a{n}")),
             label: label.into(),
         };
-        self.next += 1;
         self.list.push(account.clone());
         account
     }

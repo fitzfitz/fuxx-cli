@@ -47,11 +47,12 @@ impl AgentsPage {
     ) -> Self {
         let store = cx.try_global::<Store>().is_some().then(|| {
             cx.observe_global::<Store>(|_, cx| {
-                check_unread(cx);
+                check(false, cx);
                 cx.notify();
             })
         });
-        check_unread(cx);
+        // Opened: every status read again (a login may have changed in a terminal since).
+        check(true, cx);
         AgentsPage {
             on_ask: Rc::new(on_ask),
             asking: RemoveAsk::default(),
@@ -260,13 +261,11 @@ impl AgentsPage {
                 );
             }
         } else {
-            add = add.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(hsla(ui.text_dim))
-                    .child(ONE_LOGIN),
-            );
+            add = add.child(quiet(ONE_LOGIN, ui));
         }
+        let note = accounts::account_note(agent)
+            .filter(|_| accounts::can_add(agent))
+            .map(|note| div().px(px(16.0)).pb(px(10.0)).child(quiet(note, ui)));
         div()
             .flex()
             .flex_col()
@@ -280,13 +279,23 @@ impl AgentsPage {
             )
             .children(list.into_iter().map(|row| self.row(agent, row, ui, cx)))
             .child(add)
+            .children(note)
     }
 }
 
 impl Render for AgentsPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.global::<Appearance>().theme.ui();
-        div().flex().flex_col().children(
+        // What last went wrong (a failed Remove, Rename, sign-in folder; a file fuxx can't read).
+        let problem = cx.try_global::<Store>().and_then(Store::problem).map(|p| {
+            div()
+                .px(px(16.0))
+                .py(px(10.0))
+                .text_size(px(12.0))
+                .text_color(hsla(ui.ring_waiting))
+                .child(p.to_string())
+        });
+        div().flex().flex_col().children(problem).children(
             crate::providers::acp::account_agents()
                 .into_iter()
                 .enumerate()
@@ -311,8 +320,16 @@ fn row_box(words: Div, buttons: Div) -> Div {
         .child(buttons)
 }
 
-/// Reads the status of each account whose row hasn't been checked yet (a new account, the page's first look).
-fn check_unread(cx: &mut App) {
+/// A quiet line under an agent's accounts.
+fn quiet(text: &'static str, ui: UiColors) -> Div {
+    div()
+        .text_size(px(12.0))
+        .text_color(hsla(ui.text_dim))
+        .child(text)
+}
+
+/// Reads the status of each account again (`all`: the page opened), else of each not checked yet (a new account).
+fn check(all: bool, cx: &mut App) {
     let Some(store) = cx.try_global::<Store>() else {
         return;
     };
@@ -321,7 +338,7 @@ fn check_unread(cx: &mut App) {
         .flat_map(|(agent, _)| {
             std::iter::once(AccountId::system())
                 .chain(store.accounts().of(agent).map(|a| a.id.clone()))
-                .filter(|id| store.shown(agent, id) == Shown::NotChecked)
+                .filter(|id| all || store.shown(agent, id) == Shown::NotChecked)
                 .map(move |id| (agent, id))
                 .collect::<Vec<_>>()
         })

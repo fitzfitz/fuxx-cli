@@ -470,10 +470,9 @@ impl Workspace {
         // It starts on its account (M11aw: the one it kept, else the active one; noted with it): its history, every
         // (re)start and its rewinds use it.
         let agent = provider.map_or(name.as_str(), |p| p.info().name);
-        let (account, account_env) =
-            crate::accounts::tab_start(self.model.agent_account(tab), agent, cx);
-        start.env = account_env;
-        if self.model.set_agent_account(tab, Some(account)) {
+        let account = crate::accounts::tab_start(self.model.agent_account(tab), agent, cx);
+        start.env = account.env;
+        if account.save && self.model.set_agent_account(tab, Some(account.id)) {
             self.save();
         }
         let name = name.clone();

@@ -31,6 +31,18 @@ fn each_agent_signs_in_its_own_way() {
     );
 }
 
+/// The Agents page says what an added account doesn't share with your own login, in each agent's words.
+#[test]
+fn each_agent_says_what_an_added_account_leaves_behind() {
+    let note = |agent| accounts::account_note(agent).unwrap_or_default();
+    assert!(note("claude").contains("MCP servers"));
+    assert!(note("codex").contains("config.toml"));
+    assert!(note("gemini").contains("settings"));
+    assert!(note("opencode").contains("commands it runs"));
+    assert_eq!(accounts::account_note("agy"), None);
+    assert_eq!(accounts::account_note("my-agent"), None);
+}
+
 #[test]
 fn signin_runs_the_agents_own_command_in_the_accounts_folder() {
     let folder = Path::new("/h/.config/fuxx/accounts/claude/a0");
@@ -64,6 +76,27 @@ fn a_command_runs_on_the_accounts_env() {
         accounts::with_env(&[], "claude --resume x"),
         "claude --resume x"
     );
+}
+
+/// An agent's folder or an account's made before (by the agent itself, say) is made private too.
+#[test]
+fn folders_made_before_are_made_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = crate::test_temp::dir("accounts-loose");
+    let _ = std::fs::remove_dir_all(&root);
+    let open = std::fs::Permissions::from_mode(0o755);
+    std::fs::create_dir_all(root.join("claude/a4")).unwrap();
+    std::fs::set_permissions(root.join("claude"), open.clone()).unwrap();
+    std::fs::set_permissions(root.join("claude/a4"), open).unwrap();
+    accounts::prepare_folder(&root, "claude", &AccountId::from_file("a4")).unwrap();
+    for at in ["claude", "claude/a4"] {
+        let mode = std::fs::metadata(root.join(at))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o700, "{at}");
+    }
 }
 
 #[test]

@@ -193,3 +193,22 @@ fn the_store_never_writes_over_a_file_it_could_not_read() {
     let left = std::fs::read_to_string(config.join("accounts.json")).unwrap();
     assert_eq!(left, "{ yours, broken");
 }
+
+/// A hand-edited counter at its top (or an id there) neither overflows nor gives an id twice.
+#[test]
+fn a_counter_at_its_top_still_gives_new_ids() {
+    let file = path("accounts-counter-top");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(
+        &file,
+        r#"{"next":4294967295,"list":[{"agent":"claude","id":"a4294967295","label":"Top"}]}"#,
+    )
+    .unwrap();
+    let mut accounts = Accounts::load(&file).unwrap();
+    let one = accounts.add("claude", "One").id;
+    let two = accounts.add("claude", "Two").id;
+    let ids: Vec<_> = accounts.of("claude").map(|a| a.id.clone()).collect();
+    assert_eq!(ids.len(), 3);
+    assert!(one != two && ids.iter().filter(|i| **i == one || **i == two).count() == 2);
+    assert!(!ids[1..].contains(&AccountId::from_file("a4294967295")));
+}

@@ -35,6 +35,9 @@ pub const ACCOUNT_WAYS: fuxx_acp::AccountWays = fuxx_acp::AccountWays {
     ],
     status: Some(&["sh", "-c", "exec codex login status 2>&1"]),
     sign_out: Some(&["codex", "logout"]),
+    note: Some(
+        "An added account starts empty: your config.toml and MCP servers stay with your own login.",
+    ),
 };
 
 /// The command line that starts Codex's app-server, program first.

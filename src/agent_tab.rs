@@ -3422,7 +3422,10 @@ impl AgentTab {
                     }
                 }
                 Event::RateLimit(limit) => {
-                    if let Some(provider) = self.provider {
+                    // Only a tab on the agent's active account tells its usage (M11aw review).
+                    if let Some(provider) = self.provider
+                        && crate::accounts::on_active(provider.info().name, &self.start.env, cx)
+                    {
                         let agent = provider.info().name;
                         cx.update_default_global(|c: &mut crate::agent_catalog::Catalogs, _| {
                             c.note_limit(agent, limit.clone())

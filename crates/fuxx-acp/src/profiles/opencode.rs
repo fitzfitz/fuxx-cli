@@ -44,6 +44,9 @@ impl AcpProfile for Opencode {
             }],
             status: Some(&["opencode", "auth", "list"]),
             sign_out: None,
+            note: Some(
+                "An added account moves opencode's data and state folders, and the commands it runs see them too.",
+            ),
         }
     }
 

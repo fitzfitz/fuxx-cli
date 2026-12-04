@@ -47,7 +47,8 @@ impl Workspace {
             match accounts::prepare_folder(store.root(), agent, &account) {
                 Ok(folder) => Some(folder),
                 Err(e) => {
-                    eprintln!("fuxx: accounts: {e}");
+                    let what = format!("Couldn't make the account's folder: {e}");
+                    cx.global_mut::<Store>().report(what);
                     return;
                 }
             }
@@ -174,6 +175,14 @@ impl Workspace {
             .unwrap_or_else(AccountId::system);
         if let Some(command) = accounts::login_command(agent, offered) {
             self.open_sign_in(agent, account, command, Some(tab), window, cx);
+        }
+    }
+
+    /// Session `session` goes without having ended by itself (closed by hand): a sign-in it ran is no longer waited on,
+    /// and its account's status is read again; nothing is sent again (the sign-in may not have finished).
+    pub(crate) fn sign_in_closed(&mut self, session: u64, cx: &mut Context<Self>) {
+        if let Some(wait) = self.sign_in_waits.ended(session) {
+            accounts::refresh(&wait.agent, &wait.account, cx);
         }
     }
 

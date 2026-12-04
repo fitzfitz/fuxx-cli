@@ -2900,6 +2900,8 @@ impl Workspace {
         else {
             return;
         };
+        // A sign-in tab closed by hand isn't waited on any more (M11aw review).
+        self.sign_in_closed(session_id, cx);
         // Its workspace learns its folder before its terminal goes (an older save's).
         if let Some((ws, _)) = self
             .model

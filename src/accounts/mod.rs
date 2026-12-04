@@ -13,8 +13,9 @@ pub(crate) use model::{
     next_label, retry_tab, rows,
 };
 pub(crate) use services::{
-    Store, active_env, agent_of_command, can_add, init, login_command, needs_login, prepare_folder,
-    probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start, with_env,
+    Store, account_note, active_env, agent_of_command, can_add, init, login_command, needs_login,
+    on_active, prepare_folder, probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start,
+    with_env,
 };
 pub(crate) use views::{AgentsPage, active_status, check_found, login_beside, popover_row};
 
@@ -23,8 +24,8 @@ pub(crate) use views::{AgentsPage, active_status, check_found, login_beside, pop
 pub(crate) use model::status_words;
 #[cfg(test)]
 pub(crate) use services::{
-    account_for_tab, delete_folder, env_for, plan_removal, read_status, run_command, sign_in_line,
-    start_env,
+    account_for_tab, delete_after, delete_folder, env_for, plan_removal, read_status, run_command,
+    sign_in_line, start_env,
 };
 
 #[cfg(test)]

@@ -48,6 +48,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-04 — M11aw chores: Native tabs' usage, and the review's ten minors
+
+- **What:** your words "fix the all findings and why on native agent tab, the usage is not working anymore?". Native
+  Claude and agy tabs read usage as their terminal twins do; Codex's live windows show. The ten minor review findings
+  are fixed (note 97, "Chores after M11aw"). App 3209 tests pass; the touched scenes pass.
+- **Learned:** the Native provider answered only what it was asked to; usage was never delegated to its twin since
+  M11av. The Agents toggle made it visible. Re-reading statuses on open made a scene run a real probe: scenes'
+  accounts are frozen now.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 97, items 1–10); a push on your word (master holds M11aw and these chores).
+
 ### 2026-12-04 — M11aw built: the milestone end, the review and its fixes
 
 - **What:** your word "yes, go ahead with the milestone end". Five scenes (Settings → Agents, the popover's Account

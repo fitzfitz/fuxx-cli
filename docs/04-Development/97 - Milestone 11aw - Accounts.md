@@ -107,5 +107,37 @@ account) is the first real sign-in.
 7. A Claude tab on an added account: quit and reopen fuxx — its chat comes back; Open in Classic View resumes it there.
 8. Remove an account a tab still uses, then press that tab's Log in: it says the account was removed.
 
+## Chores after M11aw (2026-12-04)
+Your words: "fix the all findings and why on native agent tab, the usage is not working anymore?" Built on master.
+
+- **Usage on Native tabs (the bug):** a Native tab's agent had no usage command of its own, so its View Usage said
+  "Usage isn't available for Claude". It came with M11av, not M11aw, and you met it once the Agents toggle made new tabs
+  Native. Now a Native Claude or Antigravity tab reads `/usage` the way its terminal twin does (the same CLI and login),
+  and an agent with no usage command that reports its windows while it works (Codex) shows them in place of "isn't
+  available".
+- **The review's ten minor findings, fixed:**
+  - Remove: a failed sign-out keeps the folder and says why; **Remove again** deletes it anyway. Nothing is signed out
+    without the account's own folder set.
+  - The Agents page shows what went wrong (an unreadable accounts file, a failed Remove, Rename or sign-in folder) at
+    its top, not only in the log.
+  - With the accounts file unreadable, a restored tab keeps its account and isn't saved again on System.
+  - Folders: a delete follows no link anywhere on the way; an existing agent or account folder is made private too; a
+    tab's start makes its account's folder (`0700`).
+  - Usage after a switch: a reading begun for the old account is dropped; only tabs on the active account report
+    their limits; removing the active account reads System's usage again.
+  - A hand-edited id counter at its top no longer overflows.
+  - Statuses are read again each time the Agents page opens.
+  - A sign-in tab closed by hand isn't waited on any more (its status is read again; nothing is re-sent).
+  - The page says what an added account doesn't share: Claude, Codex and Gemini start empty (no settings or MCP
+    servers from your own login); opencode's data and state folders move, for the commands it runs too.
+  - A misplaced doc comment.
+- **Found on the way:** opening the Agents page re-read statuses in the screenshot scene too, which ran your real
+  `claude auth status`. A scene's accounts never run a probe now.
+
+### Your on-screen check (chores)
+9. A Native Claude tab → View Usage shows your limits (not "isn't available"); a Codex tab shows its windows after a turn.
+10. Settings → Agents: the note under Claude, Codex, Gemini and opencode; reopen the page after `claude auth logout` in a
+    terminal and System reads Not logged in.
+
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

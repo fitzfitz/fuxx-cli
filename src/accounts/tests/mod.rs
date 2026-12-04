@@ -5,3 +5,4 @@ mod screens;
 mod signin;
 mod start;
 mod status;
+mod store;

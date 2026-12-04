@@ -41,6 +41,11 @@ const DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 /// The real `Run`: the command in your home folder with the login `PATH` (as a tab's agent gets it), killed past
 /// `DEADLINE`. Blocks: background only.
 pub(crate) fn run_command(argv: &[String], env: &[(String, String)]) -> Option<String> {
+    run_for_why(argv, env).ok()
+}
+
+/// `run_command`, with why it failed.
+pub(crate) fn run_for_why(argv: &[String], env: &[(String, String)]) -> Result<String, String> {
     let probe = crate::providers::Probe {
         argv: argv.to_vec(),
         stdin: Vec::new(),
@@ -51,5 +56,5 @@ pub(crate) fn run_command(argv: &[String], env: &[(String, String)]) -> Option<S
         .map(std::path::PathBuf::from)
         .unwrap_or_default();
     let path = crate::agent_catalog::login_path();
-    crate::agent_catalog::run_probe(&probe, &home, path.as_deref(), DEADLINE).ok()
+    crate::agent_catalog::run_probe(&probe, &home, path.as_deref(), DEADLINE)
 }

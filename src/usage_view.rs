@@ -153,6 +153,8 @@ pub fn agent_rows(
     let live = catalogs
         .and_then(|c| c.live_usage(agent))
         .map(Lookup::Ready);
+    // An agent with no usage command that said its windows while it worked (Codex): those are its usage.
+    let available = available.filter(|_| live.is_none());
     let found = live
         .as_ref()
         .or_else(|| catalogs.and_then(|c| c.usage_last(agent)));
@@ -248,6 +250,42 @@ pub fn quiet(text: impl Into<SharedString>, ui: &UiColors) -> AnyElement {
 mod tests {
     use super::*;
     use crate::ui_tokens::contrast;
+
+    /// An agent with no usage command (Codex) that says its windows while it works shows them, not "isn't available".
+    #[test]
+    fn live_windows_show_for_an_agent_without_a_usage_command() {
+        let mut catalogs = crate::agent_catalog::Catalogs::default();
+        catalogs.note_limit(
+            "codex",
+            crate::providers::RateLimit {
+                limit: "5h".into(),
+                state: crate::providers::LimitState::Fine,
+                resets_at: None,
+                used_pct: Some(30),
+            },
+        );
+        let now = crate::agent_box::now_unix();
+        let rows = agent_rows("codex", Some("Codex"), Some(&catalogs), now, 0);
+        let unavailable =
+            crate::agent_box::UsageRow::Quiet(crate::agent_box::usage_unavailable("Codex"));
+        assert!(!rows.contains(&unavailable), "{rows:?}");
+        assert!(
+            rows.iter().any(|r| matches!(
+                r,
+                crate::agent_box::UsageRow::Limit {
+                    used_pct: Some(30),
+                    ..
+                }
+            )),
+            "{rows:?}"
+        );
+        // Nothing said yet: it isn't available.
+        let none = crate::agent_catalog::Catalogs::default();
+        assert_eq!(
+            agent_rows("codex", Some("Codex"), Some(&none), now, 0),
+            vec![unavailable]
+        );
+    }
 
     #[test]
     fn a_limit_says_how_much_is_used() {

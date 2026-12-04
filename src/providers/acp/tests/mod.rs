@@ -858,3 +858,18 @@ mod agents;
 mod agents_toggle;
 mod minors;
 mod native_name;
+
+/// A Native Claude or agy tab reads usage as its terminal twin does (`/usage`, outside any conversation: the same CLI
+/// and login); an agent fuxx runs only the Native way has no usage command.
+#[test]
+fn native_claude_and_agy_read_usage_as_their_twins_do() {
+    for agent in ["claude", "agy"] {
+        let native = by_name(&format!("{agent}+acp")).unwrap();
+        let twin = by_name(agent).unwrap();
+        assert!(native.usage_probe().is_some(), "{agent}");
+        let argv = |p: &dyn crate::providers::Provider| p.usage_probe().map(|probe| probe.argv);
+        assert_eq!(argv(native), argv(twin), "{agent}");
+        assert_eq!(native.read_usage("{}"), twin.read_usage("{}"), "{agent}");
+    }
+    assert!(by_name("opencode").unwrap().usage_probe().is_none());
+}

@@ -5,7 +5,7 @@
 use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
 use crate::providers::{
-    Applies, ChangeKind, ModeChoice, Provider, ProviderInfo, Start, Translator,
+    Applies, ChangeKind, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator, UsageGroup,
 };
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -55,11 +55,12 @@ impl AcpProvider {
         }
     }
 
-    /// Whether fuxx runs this agent only this way (it has no stream twin).
+    /// How fuxx talks to it (ACP, or Codex's own app-server).
     pub(super) fn client(&self) -> Client {
         self.client
     }
 
+    /// Whether fuxx runs this agent only this way (it has no stream twin).
     pub(super) fn native_only(&self) -> bool {
         matches!(self.look, Look::Own { .. })
     }
@@ -103,6 +104,21 @@ impl Provider for AcpProvider {
 
     fn program(&self) -> &'static str {
         self.client.program()
+    }
+
+    /// Its twin's (`claude -p /usage`, agy's): read outside any conversation, the same CLI and login.
+    fn usage_probe(&self) -> Option<Probe> {
+        match &self.look {
+            Look::Twin(twin) => twin.usage_probe(),
+            Look::Own { .. } => None,
+        }
+    }
+
+    fn read_usage(&self, output: &str) -> Result<Vec<UsageGroup>, String> {
+        match &self.look {
+            Look::Twin(twin) => twin.read_usage(output),
+            Look::Own { .. } => Err("Usage isn't available".into()),
+        }
     }
 
     fn is_conversation_id(&self, id: &str) -> bool {
