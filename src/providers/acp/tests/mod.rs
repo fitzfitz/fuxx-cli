@@ -368,7 +368,8 @@ fn history_and_tool_changes_reach_the_conversation() {
 }
 
 /// A real turn with the real agent, through this adapter (by hand: `cargo test --bin fuxx real_turn -- --ignored`;
-/// needs the agent installed and logged in, and spends a little of its quota).
+/// needs the agent installed and logged in, and spends a little of its quota; `FUXX_REAL_TURN=<agent>` runs one,
+/// `FUXX_REAL_MODEL=<id>` picks its model).
 fn real_turn(id: &str) -> Vec<Event> {
     use std::io::{BufRead, BufReader, Write};
     use std::sync::mpsc;
@@ -378,6 +379,7 @@ fn real_turn(id: &str) -> Vec<Event> {
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = start(None);
     s.cwd = dir.clone();
+    s.model = std::env::var("FUXX_REAL_MODEL").ok(); // e.g. a model with quota left
     let argv = provider.argv(&s);
     let mut child = std::process::Command::new(&argv[0])
         .args(&argv[1..])
