@@ -40,7 +40,7 @@ pub(super) const ASK: &str =
     "Ask me one multiple-choice question about which greeting main.rs should print";
 
 /// `lines` (a recording, or the part of one a scene needs) through provider `id`'s ACP translator, after one message.
-fn acp_events(id: &str, lines: &str) -> Vec<Event> {
+pub(super) fn acp_events(id: &str, lines: &str) -> Vec<Event> {
     let start = Start {
         cwd: "/tmp/fx".into(),
         resume: None,
@@ -64,7 +64,7 @@ fn acp_events(id: &str, lines: &str) -> Vec<Event> {
 }
 
 /// You ask, the ACP events come, and the tab holds what `want` looks for.
-fn plays(
+pub(super) fn plays(
     n: &str,
     cx: &mut VisualTestAppContext,
     tab: &Entity<AgentTab>,

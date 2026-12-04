@@ -2879,7 +2879,16 @@ fn new_tab_menu_scene() {
         let ui = theme.ui();
         let slot: Slot = std::rc::Rc::default();
         let build = new_tab_menu_build(theme, slot.clone(), |ws, _, cx| {
-            ws.shot_agents_found(vec![Found::Yes, Found::Yes, Found::No, Found::Unknown], cx);
+            ws.shot_agents_found(
+                vec![
+                    Found::Yes,
+                    Found::Yes,
+                    Found::No,
+                    Found::Unknown,
+                    Found::Yes,
+                ],
+                cx,
+            );
         });
         let n = format!("{name}-{slug}");
         let path = shoot_with(name, slug, &theme, dims, build, move |cx, window| {
@@ -2949,6 +2958,7 @@ fn new_tab_menu_scene() {
                 ("agy", true, true),
                 ("opencode", false, false),
                 ("codex", false, true),
+                ("gemini", false, true),
             ];
             assert_eq!(
                 rows,
@@ -3029,11 +3039,11 @@ fn new_tab_menu_scene() {
             assert_eq!(model.icon_meta(), Some(("File", None)), "{n}");
             cx.simulate_mouse_move(window, agy.center(), None, gpui::Modifiers::none());
             settle(cx, window);
-            // The keys: ↓ codex (opencode skipped), ↓ wraps to the icon row (back on File), ←
-            // Browser, ← Terminal.
+            // The keys: ↓ codex (opencode skipped), ↓ gemini, ↓ wraps to the icon row (back on
+            // File), ← Browser, ← Terminal.
             press_keys(cx, window, "down");
             assert_eq!(menu_model(cx, &ws).unwrap().lit, Some(Lit::Agent(3)), "{n}");
-            press_keys(cx, window, "down");
+            press_keys(cx, window, "down down");
             assert_eq!(
                 menu_model(cx, &ws).unwrap().lit,
                 Some(Lit::Icon(NewKind::File)),
@@ -3066,7 +3076,7 @@ fn new_tab_menu_scene() {
                 active_terminal_focused(cx, window, &ws),
                 "{n}: the terminal has the keyboard again"
             );
-            // codex (no provider): a terminal tab at the end of the bar running its preset.
+            // codex (Native only, M11ax): its agent tab at the end of the bar, whatever the toggle.
             let tabs = |cx: &mut VisualTestAppContext| {
                 cx.read(|cx| ws.read(cx).model.pane(pane).map_or(0, |p| p.tabs.len()))
             };
@@ -3084,12 +3094,10 @@ fn new_tab_menu_scene() {
                 let p = ws.model.pane(pane).expect("the pane");
                 let last = p.tabs.last().expect("a tab");
                 assert_eq!(p.active, last.id, "{n}: at the end, shown");
-                let id = ws.terminal_of(last.id).expect("a terminal");
-                let s = ws.sessions.items().iter().find(|s| s.id == id).unwrap();
-                assert_eq!(
-                    s.preset.as_ref().map(|p| p.name.as_str()),
-                    Some("codex"),
-                    "{n}: running codex's preset"
+                assert!(
+                    matches!(&last.kind, crate::layout_model::TabKind::Agent { provider, .. }
+                        if provider == "codex+native"),
+                    "{n}: codex's Native agent tab"
                 );
             });
             // Opened again for the picture (the + moved on with the new tab).

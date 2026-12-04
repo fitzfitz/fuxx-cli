@@ -3054,7 +3054,7 @@ fn file_live_glow_scenes() {
 /// `file-live-marks` (both themes): four lines changed a while ago (nothing glows), each with
 /// its mark in the column between the numbers and the bar: Claude's exact change a filled
 /// circle in its colour with its letter; Claude's guessed one hollow (its ring in that colour);
-/// codex's (a program fuxx has no colour for) hollow and grey; yours filled teal. Unmarked lines
+/// aider's (a program fuxx has no colour for) hollow and grey; yours filled teal. Unmarked lines
 /// leave the column empty.
 fn file_live_marks_scenes() {
     use crate::edit_ledger::agent_mark_for;
@@ -3068,8 +3068,8 @@ fn file_live_marks_scenes() {
     let path = live_file("marks.rs", LIVE_FIXTURE);
     let dims = size(px(760.0), px(360.0));
     let claude = agent_mark_for("claude");
-    let codex = agent_mark_for("codex");
-    assert_eq!(codex.rgb, None, "codex has no colour of its own");
+    let codex = agent_mark_for("aider");
+    assert_eq!(codex.rgb, None, "aider has no colour of its own");
     for &(slug, name) in shot_themes() {
         let n = format!("file-live-marks-{slug}");
         let theme = shot_theme(name);
@@ -3155,7 +3155,7 @@ fn file_live_marks_scenes() {
             );
             assert!(lettered(line, fill), "{n}: {what}: its letter");
         }
-        for (line, what, ring) in [(3, "Claude, guessed", claude_ink), (5, "codex", grey)] {
+        for (line, what, ring) in [(3, "Claude, guessed", claude_ink), (5, "aider", grey)] {
             let p = inside(line);
             assert!(live_near(p, bg, 6), "{n}: {what}: hollow {p:?}");
             assert!(ringed(line, ring), "{n}: {what}: its ring in {ring:?}");

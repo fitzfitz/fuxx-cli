@@ -76,6 +76,7 @@ mod file_tab_md_reader;
 mod harness;
 mod menus;
 mod naming;
+mod native_agents;
 mod notes;
 mod overlays;
 mod palette;

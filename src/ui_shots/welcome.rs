@@ -122,7 +122,7 @@ pub(super) const SCENES: &[Scene] = &[
 
 /// The Welcome scenes' workspace: `presets`, the app's key bindings, and one terminal in
 /// `/Users/me` (the made-up home) with nothing on its screen; its id goes to `over`.
-fn welcome_build(
+pub(super) fn welcome_build(
     theme: Theme,
     presets: Vec<crate::presets::Preset>,
     still: bool,
@@ -157,7 +157,7 @@ fn welcome_of(
 }
 
 /// Open the card as the first run or Help does, then let it take the keyboard.
-fn open_welcome_on(
+pub(super) fn open_welcome_on(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &gpui::Entity<Workspace>,
@@ -171,7 +171,7 @@ fn open_welcome_on(
 }
 
 /// Give the open card detection's answer, as the background check would.
-fn welcome_found(
+pub(super) fn welcome_found(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &gpui::Entity<Workspace>,
@@ -183,7 +183,7 @@ fn welcome_found(
 }
 
 /// The open card's chosen row and the text it drew.
-fn welcome_state(
+pub(super) fn welcome_state(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> (crate::welcome_items::Row, Vec<String>) {
@@ -254,7 +254,7 @@ fn welcome_scene() {
                 cx,
                 window,
                 &ws,
-                vec![Found::Yes, Found::Yes, Found::No, Found::Yes],
+                vec![Found::Yes, Found::Yes, Found::No, Found::Yes, Found::Yes],
             );
             let (chosen, texts) = welcome_state(cx, &ws);
             assert_eq!(chosen, Row::Preset(0), "{m}: the first found is chosen");
@@ -433,11 +433,11 @@ fn welcome_checking_scene() {
                 open_welcome_on(cx, window, &ws, first);
                 let card = welcome_of(cx, &ws).expect("open");
                 let found = cx.read(|cx| card.read(cx).found().to_vec());
-                assert_eq!(found, [Found::Checking; 4], "{n}: nothing answered yet");
+                assert_eq!(found, [Found::Checking; 5], "{n}: nothing answered yet");
                 let (chosen, texts) = welcome_state(cx, &ws);
                 assert_eq!(chosen, Row::Preset(0), "{n}: claude chosen meanwhile");
                 let checking = texts.iter().filter(|t| *t == "Checking\u{2026}").count();
-                assert_eq!(checking, 4, "{n}: each row checking: {texts:?}");
+                assert_eq!(checking, 5, "{n}: each row checking: {texts:?}");
 
                 // Enter starts the chosen row while it's still checking.
                 let heard: Rc<RefCell<Vec<WelcomeEvent>>> = Rc::default();
@@ -461,10 +461,10 @@ fn welcome_checking_scene() {
                 // An answer after a move leaves the move; on a fresh card it chooses.
                 open_welcome_on(cx, window, &ws, first);
                 press_keys(cx, window, "down");
-                welcome_found(cx, window, &ws, vec![Found::No; 4]);
+                welcome_found(cx, window, &ws, vec![Found::No; 5]);
                 assert_eq!(welcome_state(cx, &ws).0, Row::Preset(1), "{n}: kept moved");
                 open_welcome_on(cx, window, &ws, first);
-                welcome_found(cx, window, &ws, vec![Found::No; 4]);
+                welcome_found(cx, window, &ws, vec![Found::No; 5]);
                 assert_eq!(welcome_state(cx, &ws).0, Row::Plain, "{n}: all missing");
 
                 // Nothing in the card moves.
@@ -538,7 +538,7 @@ fn welcome_keys_scene() {
             let first = Origin::FirstRun { over: over.get() };
             open_welcome_on(cx, window, &ws, first);
             assert_eq!(welcome_state(cx, &ws).0, Row::Preset(0), "{n}: claude");
-            press_keys(cx, window, "down down down down down");
+            press_keys(cx, window, "down down down down down down");
             assert_eq!(
                 welcome_state(cx, &ws).0,
                 Row::Folder,
@@ -837,13 +837,18 @@ fn welcome_narrow_scene() {
 }
 
 /// The built-in presets' names with a harmless command each: the pick scenes start real
-/// shells, which then run it.
+/// shells, which then run it. codex's place holds aider, a preset fuxx has no agent tab for
+/// (M11ax: codex has one), so a pick still opens a terminal that runs it.
 fn welcome_quiet_presets() -> Vec<crate::presets::Preset> {
     crate::presets::builtins()
         .into_iter()
         .map(|p| crate::presets::Preset {
+            name: if p.name == "codex" {
+                "aider".into()
+            } else {
+                p.name
+            },
             command: "true".into(),
-            ..p
         })
         .collect()
 }
@@ -884,10 +889,10 @@ type WelcomeStage = Box<
 /// not shot: the picks start real shells): `welcome-start`, over `s1`, a terminal in the made-up
 /// home.
 ///
-/// Panics unless: (a) on a first run with `s1` alone, codex in `/w/app` by Enter closes the
-/// card and replaces `s1` (one session, not `s1`, in `/w/app` with the codex preset, one
+/// Panics unless: (a) on a first run with `s1` alone, aider in `/w/app` by Enter closes the
+/// card and replaces `s1` (one session, not `s1`, in `/w/app` with the aider preset, one
 /// workspace) and the new terminal has the keyboard; (b) the same with a file tab beside `s1`
-/// opens codex and keeps `s1` (two sessions, two workspaces); (c) Plain terminal in home
+/// opens aider and keeps `s1` (two sessions, two workspaces); (c) Plain terminal in home
 /// opens nothing and keeps `s1`; (d) from Help with two workspaces, claude makes a third and
 /// closes none, and the new terminal (no project: home) has the keyboard; (e) when the new
 /// terminal can't open (refused while the background service starts) `s1` stays and fuxx
@@ -926,7 +931,7 @@ fn welcome_start_scene() {
                 open_welcome_on(cx, window, ws, Origin::FirstRun { over: s1 });
                 welcome_folder_to(cx, window, ws, "/w/app");
                 press_keys(cx, window, "down down down");
-                assert_eq!(welcome_state(cx, ws).0, Row::Preset(3), "{n}: codex");
+                assert_eq!(welcome_state(cx, ws).0, Row::Preset(3), "{n}: aider");
                 press_keys(cx, window, "enter");
                 assert!(
                     welcome_of(cx, ws).is_none(),
@@ -941,7 +946,7 @@ fn welcome_start_scene() {
                     (s.project.clone(), s.preset.as_ref().map(|p| p.name.clone()))
                 });
                 assert_eq!(project, Some(PathBuf::from("/w/app")), "{n}: in /w/app");
-                assert_eq!(preset.as_deref(), Some("codex"), "{n}: the codex preset");
+                assert_eq!(preset.as_deref(), Some("aider"), "{n}: the aider preset");
                 assert!(
                     active_terminal_focused(cx, window, ws),
                     "{n}: the new terminal types"
@@ -981,7 +986,7 @@ fn welcome_start_scene() {
             "c",
             Box::new(|cx, window, ws, s1, n| {
                 open_welcome_on(cx, window, ws, Origin::FirstRun { over: s1 });
-                press_keys(cx, window, "down down down down");
+                press_keys(cx, window, "down down down down down");
                 assert_eq!(welcome_state(cx, ws).0, Row::Plain, "{n}: Plain terminal");
                 press_keys(cx, window, "enter");
                 assert!(
@@ -1181,7 +1186,7 @@ fn welcome_folder_scene() {
                 settle(cx, window);
             };
 
-            press_keys(cx, window, "down down down down");
+            press_keys(cx, window, "down down down down down");
             for (answer, want) in [(Some("/w/other"), "/w/other"), (None, "/w/other")] {
                 let (tx, rx) = oneshot::channel();
                 cx.update(|cx| card.update(cx, |c, _| c.answer_panel_with(rx)));
@@ -1433,7 +1438,7 @@ fn welcome_nudges_scene() {
                 cx,
                 window,
                 &ws,
-                vec![Found::Yes, Found::Yes, Found::Yes, Found::No],
+                vec![Found::Yes, Found::Yes, Found::Yes, Found::No, Found::Yes],
             );
             let codex = crate::presets::install_command("codex").expect("codex's command");
             let (chosen, texts) = welcome_state(cx, &ws);
