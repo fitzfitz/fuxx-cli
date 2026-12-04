@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-04):** **M11ax — More agents** 🟨 built on branch `m11ax-more-agents` (Codex, opencode, Gemini and
-  added agents as Native agent tabs; note 96), waiting for your on-screen check and your word on merge / push.
+- **Latest (2026-12-04):** **M11ax — More agents** 🟨 built and merged to master (Codex, opencode, Gemini and added agents
+  as Native agent tabs; note 96), waiting for your on-screen check; push on your word.
 - **Before (2026-11-25):** **v0.13.7 released** (run 45598556984): the 2026-11-25 chore batch (14 chores, reviewed;
   note 93). Waiting for your on-screen check (note 93's 14 items). Before it the same day: v0.13.6 (scroll lag).
 - **Before (2026-11-25):** **v0.13.5 released** (run 45538971154): the chore batch (twelve chores and their review
@@ -55,7 +55,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   Scenes `codex-turn`, `opencode-turn`, `gemini-turn`, `welcome-agents`. A whole-branch review on Opus (no Critical, no
   "ACP" on screen) and its fix wave (5 fixes, each test-first). App 3137 tests, fuxx-acp 79, fuxx-codex 21; ui-shots
   415/415; a real turn passed with each real agent. Note 96 "As built" and its 13-item on-screen check.
-- **Next task:** your on-screen check (note 96) and your word on merge / push; then **M11aw — Accounts and API keys**.
+- **Next task:** your on-screen check (note 96) and your word on push (merged to master); then **M11aw — Accounts and
+  API keys**.
 
 ### 2026-12-04 — M11ax Task 0: Codex, opencode and Gemini recorded — all GO
 

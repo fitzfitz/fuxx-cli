@@ -5,7 +5,7 @@ tags: [milestone, agents]
 # 96 - Milestone 11ax - More Agents
 
 **Status:** 🟨 **built 2026-12-04** on branch `m11ax-more-agents` (Tasks 0–5, scenes, a whole-branch review on Opus and
-its fix wave) — **waiting for your on-screen check** (below) and your word on merge / push.
+its fix wave), **merged to master** 2026-12-04 — **waiting for your on-screen check** (below); push on your word.
 
 Your words: "can you setup also for codex and opencode and any others …" → "yes, go in that order" → approving the
 design: "make sure "ACP" stays in code only, never introduce it in client side. This is our secret sauce" → the name
