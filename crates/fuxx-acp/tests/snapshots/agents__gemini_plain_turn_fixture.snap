@@ -1,0 +1,38 @@
+---
+source: crates/fuxx-acp/tests/agents.rs
+assertion_line: 62
+expression: story(events)
+---
+[
+    Started {
+        session: SessionId(
+            "fcfbcfe6-4c9e-469e-a737-094bd7f6189a",
+        ),
+        model: None,
+    },
+    Thought {
+        message: "t1",
+        text: "[Retry 1/10] exception TypeError: fetch failed sending request. Retrying in 5s...",
+    },
+    Thought {
+        message: "t1",
+        text: "[Retry 2/10] exception TypeError: fetch failed sending request. Retrying in 11s...",
+    },
+    Thought {
+        message: "t1",
+        text: "[Retry 3/10] exception TypeError: fetch failed sending request. Retrying in 23s...",
+    },
+    TextDelta {
+        message: "m2",
+        text: "hello from fuxx",
+        lane: None,
+    },
+    MessageDone {
+        message: "m2",
+        text: "hello from fuxx",
+        lane: None,
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+]

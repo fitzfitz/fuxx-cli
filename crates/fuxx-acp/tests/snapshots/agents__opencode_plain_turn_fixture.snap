@@ -1,0 +1,33 @@
+---
+source: crates/fuxx-acp/tests/agents.rs
+assertion_line: 53
+expression: story(events)
+---
+[
+    Started {
+        session: SessionId(
+            "ses_dc09148b3ffelFD4DR52omzs0T",
+        ),
+        model: Some(
+            "opencode/big-pickle",
+        ),
+    },
+    TextDelta {
+        message: "msg_23f6eb75e001QCgHBj1lEOizeA",
+        text: "hello",
+        lane: None,
+    },
+    TextDelta {
+        message: "msg_23f6eb75e001QCgHBj1lEOizeA",
+        text: " from fuxx",
+        lane: None,
+    },
+    MessageDone {
+        message: "msg_23f6eb75e001QCgHBj1lEOizeA",
+        text: "hello from fuxx",
+        lane: None,
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+]

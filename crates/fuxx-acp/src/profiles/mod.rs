@@ -4,6 +4,9 @@
 
 pub mod agy;
 pub mod claude;
+pub mod gemini;
+pub mod generic;
+pub mod opencode;
 
 use crate::event::RateWindow;
 use crate::ids::SessionId;
