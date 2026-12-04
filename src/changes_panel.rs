@@ -1001,6 +1001,14 @@ fn change_row(
                 .text_color(hsla(ink))
                 .child(mark_letter(change.mark)),
         )
+        // Its kind's logo (the icons chore, 2026-12-04), as in the Files tree.
+        .child(crate::right_sidebar::file_icon(
+            &name,
+            change.folder,
+            false,
+            &ui,
+            cx,
+        ))
         // The name keeps its room; the folder gets what's left (and is cut first).
         .child(
             div()

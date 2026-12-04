@@ -5437,6 +5437,8 @@ struct Look {
     /// The provider's logo (spec B-A), ready to draw: the avatar draws it bare, in its own
     /// colours.
     logo_image: Option<Arc<gpui::RenderImage>>,
+    /// Draws a file chip's logo (the icons chore, 2026-12-04).
+    files: crate::file_icons::Painter,
     draw: md_preview::Draw,
     diff: DiffRowColours,
     view: WeakEntity<AgentTab>,
@@ -6703,6 +6705,7 @@ impl Render for AgentTab {
             logo_image: info
                 .and_then(|i| i.logo)
                 .and_then(|logo| crate::logos::image(logo, LOGO, cx)),
+            files: crate::file_icons::Painter::of(cx),
             draw: md_preview::Draw {
                 colours: md_preview::Colours::of(&theme),
                 code_font: mono.clone(),

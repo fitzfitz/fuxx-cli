@@ -313,11 +313,13 @@ impl AgentTab {
                                                     // file icon; its file opens, its path is its
                                                     // tooltip.
                                                     let pill = self.sent_pill(a).cloned();
-                                                    let glyph = if pill.is_some() {
-                                                        Icon::File
-                                                    } else {
-                                                        Icon::Paperclip
-                                                    };
+                                                    // Its file's logo (the icons chore, 2026-12-04).
+                                                    let mark = super::pills::chip_icon(
+                                                        pill.as_ref(),
+                                                        12.,
+                                                        hsla(c.you_dim),
+                                                        &look.files,
+                                                    );
                                                     div()
                                                         .id(SharedString::from(format!(
                                                             "you-chip-{ix}-{j}"
@@ -371,11 +373,7 @@ impl AgentTab {
                                                         .gap(px(4.))
                                                         .text_size(px(text::META))
                                                         .text_color(hsla(c.you_dim))
-                                                        .child(icon(
-                                                            glyph,
-                                                            px(12.),
-                                                            hsla(c.you_dim),
-                                                        ))
+                                                        .child(mark)
                                                         .child(SharedString::from(
                                                             a.lines()
                                                                 .next()

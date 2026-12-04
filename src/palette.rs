@@ -17,7 +17,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Div, Entity, EventEmitter, FocusHandle,
     Focusable, FontWeight, HighlightStyle, MouseDownEvent, Pixels, ScrollHandle, StyledText,
@@ -40,14 +39,13 @@ use crate::palette_items::{
 };
 use crate::palette_match::byte_ranges;
 use crate::preferences::PaletteSetting;
-use crate::right_sidebar::{FileKind, file_kind, kind_ink};
 use crate::sidebar::{MARK_SLOT, tabular};
 use crate::status::Status;
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::tab_bar::{Glyph, glyph};
 use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, readable};
-use crate::ui_tokens::{MARK_MIN, text};
+use crate::theme::UiColors;
+use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
@@ -68,17 +66,6 @@ const SLOT_GAP: f32 = 8.0;
 /// How tall the list may grow in a window `window_h` tall.
 pub(crate) fn list_max_height(window_h: f32) -> f32 {
     (window_h - LIST_BOTTOM).clamp(LIST_MIN, LIST_MAX)
-}
-
-/// A file row's icon tint: the Files panel's (`right_sidebar::kind_ink`), pushed (hue kept) to
-/// `MARK_MIN` on the palette's surfaces too.
-pub(crate) fn palette_file_ink(kind: FileKind, theme: &Theme) -> Rgb {
-    let ui = theme.ui();
-    readable(
-        kind_ink(kind, theme, &ui),
-        &[ui.panel, ui.panel_hover, ui.row_active],
-        MARK_MIN,
-    )
 }
 
 /// What the palette knows of the files (`palette_files`): a note in their place, a first
@@ -668,7 +655,6 @@ impl Palette {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = cx.global::<Appearance>().theme;
         let row = match line {
             Line::Header(title) => return render_group(title.clone(), at == 0, ui),
             Line::Note(note) => {
@@ -721,8 +707,17 @@ impl Palette {
                     .to_string_lossy()
                     .into_owned();
                 let (name, name_at, folder, folder_at) = file_parts(&rel, positions);
-                let ink = palette_file_ink(file_kind(&name), &theme);
-                item_row(chosen, ui, Some(glyph(Glyph::File, ink)))
+                // Its kind's logo (the icons chore, 2026-12-04).
+                let logo = crate::file_icons::logo_for(&name, crate::file_icons::Entry::File);
+                let ink = hsla(ui.text_dim);
+                let icon = crate::file_icons::file_logo(
+                    logo,
+                    crate::tab_bar::ICON,
+                    crate::icons::Icon::File,
+                    ink,
+                    cx,
+                );
+                item_row(chosen, ui, Some(div().flex_none().child(icon)))
                     .child(name_cell(&name, &name_at, chosen).flex_initial())
                     .when(!folder.is_empty(), |row| {
                         row.child(
@@ -1283,12 +1278,6 @@ mod tests {
                     let c = contrast(fg, bg);
                     if c < TEXT_MIN {
                         failures.push(format!("{name}: {fg_name} on {bg_name} {c:.2}"));
-                    }
-                }
-                for kind in FileKind::ALL {
-                    let c = contrast(palette_file_ink(kind, &theme), bg);
-                    if c < MARK_MIN {
-                        failures.push(format!("{name}: {kind:?} ink on {bg_name} {c:.2}"));
                     }
                 }
             }

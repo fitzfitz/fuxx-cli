@@ -29,7 +29,6 @@ actions!(tab_menu, [Dismiss]);
 /// The menu's width, an item's height, and the colour swatches (and the cell each sits in,
 /// which rings the current one).
 const MENU_WIDTH: f32 = 224.0;
-const ITEM: f32 = 26.0;
 const SWATCH: f32 = 16.0;
 const SWATCH_CELL: f32 = 24.0;
 const SWATCH_GAP: f32 = 6.0;

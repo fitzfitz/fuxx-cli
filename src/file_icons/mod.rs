@@ -46,15 +46,37 @@ pub fn svg_name(logo: FileLogo, dark: bool) -> &'static str {
     }
 }
 
-/// `logo` drawn `size` square in its own colours; `fallback` in `ink` (today's outline icon) if
-/// it can't be drawn.
-pub fn file_logo(logo: FileLogo, size: f32, fallback: Icon, ink: Hsla, cx: &App) -> AnyElement {
-    let dark = cx.global::<crate::appearance::Appearance>().theme.is_dark();
-    let name = svg_name(logo, dark);
-    let image = assets::svg(name)
-        .and_then(|svg| crate::logos::svg_image(name, 0, size, || svg.to_string(), cx));
-    match image {
-        Some(image) => img(image).flex_none().size(px(size)).into_any_element(),
-        None => icon(fallback, px(size), ink).into_any_element(),
+/// What drawing a logo needs, for parts drawn without the app at hand (an agent tab's rows):
+/// the SVG renderer and whether the theme is dark.
+#[derive(Clone)]
+pub struct Painter {
+    renderer: gpui::SvgRenderer,
+    dark: bool,
+}
+
+impl Painter {
+    pub fn of(cx: &App) -> Painter {
+        Painter {
+            renderer: cx.svg_renderer(),
+            dark: cx.global::<crate::appearance::Appearance>().theme.is_dark(),
+        }
     }
+
+    /// `logo` drawn `size` square in its own colours; `fallback` in `ink` (today's outline
+    /// icon) if it can't be drawn.
+    pub fn draw(&self, logo: FileLogo, size: f32, fallback: Icon, ink: Hsla) -> AnyElement {
+        let name = svg_name(logo, self.dark);
+        let image = assets::svg(name).and_then(|svg| {
+            crate::logos::svg_image(name, 0, size, || svg.to_string(), &self.renderer)
+        });
+        match image {
+            Some(image) => img(image).flex_none().size(px(size)).into_any_element(),
+            None => icon(fallback, px(size), ink).into_any_element(),
+        }
+    }
+}
+
+/// `Painter::draw` with the app at hand.
+pub fn file_logo(logo: FileLogo, size: f32, fallback: Icon, ink: Hsla, cx: &App) -> AnyElement {
+    Painter::of(cx).draw(logo, size, fallback, ink)
 }

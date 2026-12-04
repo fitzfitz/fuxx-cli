@@ -31,7 +31,8 @@ pub(crate) enum DropPaths {
 /// family) 28 tall with round ends, at most 240 wide, the file's or folder's icon and its name.
 pub(crate) struct PathsChip {
     pub name: gpui::SharedString,
-    pub is_dir: bool,
+    /// Its first path (its logo's: the icons chore, 2026-12-04).
+    pub first: Option<PillPath>,
 }
 
 impl PathsChip {
@@ -47,7 +48,7 @@ impl PathsChip {
         }
         Self {
             name: name.into(),
-            is_dir: first.is_some_and(|p| p.is_dir),
+            first: first.cloned(),
         }
     }
 }
@@ -84,17 +85,34 @@ impl Render for PathsChip {
             .border_color(hsla(ui.panel_border))
             .text_size(px(crate::ui_tokens::text::UI))
             .text_color(hsla(ui.text))
-            .child(icon(
-                if self.is_dir {
-                    Icon::Folder
-                } else {
-                    Icon::File
-                },
-                px(CHIP_ICON),
+            .child(chip_icon(
+                self.first.as_ref(),
+                CHIP_ICON,
                 hsla(ui.text_dim),
+                &crate::file_icons::Painter::of(cx),
             ))
             .child(div().min_w(px(0.0)).truncate().child(self.name.clone()))
     }
+}
+
+/// A file chip's icon (the icons chore, 2026-12-04): `pill`'s file's logo (a folder's closed),
+/// today's outline icon in `ink` if it can't be drawn; a paperclip for an attachment (no pill).
+pub(crate) fn chip_icon(
+    pill: Option<&PillPath>,
+    size: f32,
+    ink: gpui::Hsla,
+    painter: &crate::file_icons::Painter,
+) -> gpui::AnyElement {
+    use crate::file_icons::{Entry, logo_for};
+    let Some(pill) = pill else {
+        return icon(Icon::Paperclip, px(size), ink).into_any_element();
+    };
+    let name = pill.path.file_name().unwrap_or_default().to_string_lossy();
+    let (entry, fallback) = match pill.is_dir {
+        true => (Entry::Folder { open: false }, Icon::Folder),
+        false => (Entry::File, Icon::File),
+    };
+    painter.draw(logo_for(&name, entry), size, fallback, ink)
 }
 
 /// A path pill's file: where it is and whether it is a folder.

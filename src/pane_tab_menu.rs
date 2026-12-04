@@ -24,7 +24,6 @@ use crate::workspace::{Overlay, Workspace};
 
 /// The menu's width and an item's height (as the row menu's).
 const MENU_WIDTH: f32 = 224.0;
-const ITEM: f32 = 26.0;
 /// How far from the window's edges the menu keeps.
 const EDGE_MARGIN: f32 = 8.0;
 

@@ -63,8 +63,8 @@ pub const BROWSER_TITLE: &str = "New tab";
 pub enum TabIcon {
     Terminal,
     Globe,
-    /// A file tab's (M11g): a page with a folded corner.
-    File,
+    /// A file tab's (M11g): its kind's logo (the icons chore, 2026-12-04).
+    File(crate::file_icons::FileLogo),
     /// An agent tab's (M11aa): its provider's badge, two letters in its colour.
     Agent {
         badge: &'static str,
@@ -120,7 +120,10 @@ pub struct BarTab {
 pub fn icon(kind: &TabKind) -> TabIcon {
     match kind {
         TabKind::Browser { .. } => TabIcon::Globe,
-        TabKind::File { .. } => TabIcon::File,
+        TabKind::File { path, .. } => TabIcon::File(crate::file_icons::logo_for(
+            &path.file_name().unwrap_or_default().to_string_lossy(),
+            crate::file_icons::Entry::File,
+        )),
         TabKind::Agent { provider, .. } => {
             let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
             let logo = crate::providers::by_name(provider).and_then(|p| p.info().logo);
@@ -351,7 +354,7 @@ pub fn icon_opacity(lit: bool, dark: bool) -> f32 {
 pub fn tile_ink(ui: &UiColors, icon: TabIcon) -> Rgb {
     match icon {
         TabIcon::Terminal | TabIcon::Globe => ui.accent,
-        TabIcon::File => ui.text_dim,
+        TabIcon::File(_) => ui.text_dim,
         TabIcon::Agent { rgb, .. } => {
             let provider = Rgb {
                 r: (rgb >> 16) as u8,
@@ -372,7 +375,9 @@ pub(crate) fn tile(icon: TabIcon, ui: &UiColors, cx: &App) -> Div {
     let inside = match icon {
         TabIcon::Terminal => line(crate::icons::Icon::Terminal),
         TabIcon::Globe => line(crate::icons::Icon::Globe),
-        TabIcon::File => line(crate::icons::Icon::File),
+        TabIcon::File(logo) => {
+            crate::file_icons::file_logo(logo, TILE, crate::icons::Icon::File, hsla(ink), cx)
+        }
         TabIcon::Agent {
             logo: Some(logo), ..
         } if let Some(image) = crate::logos::image(logo, TILE, cx) => {
@@ -1747,7 +1752,8 @@ mod tests {
             let ui = theme.ui();
             assert_eq!(tile_ink(&ui, TabIcon::Terminal), ui.accent, "{name}");
             assert_eq!(tile_ink(&ui, TabIcon::Globe), ui.accent, "{name}");
-            assert_eq!(tile_ink(&ui, TabIcon::File), ui.text_dim, "{name}");
+            let file = TabIcon::File(crate::file_icons::FileLogo("file"));
+            assert_eq!(tile_ink(&ui, file), ui.text_dim, "{name}");
             let agent = TabIcon::Agent {
                 badge: "CC",
                 rgb: 0x7a4a2a,
@@ -2067,7 +2073,8 @@ mod tests {
             path: "/w/api/src/main.rs".into(),
             mode: crate::layout_model::FileMode::Plain,
         };
-        assert_eq!(icon(&file), TabIcon::File);
+        let rust = TabIcon::File(crate::file_icons::FileLogo("rust"));
+        assert_eq!(icon(&file), rust, "the icons chore: its kind's logo");
         let pane = Pane {
             id: crate::layout_model::PaneId(1),
             tabs: vec![
@@ -2089,7 +2096,7 @@ mod tests {
             |_| None,
         );
         assert_eq!(tabs[1].title.as_ref(), "main.rs");
-        assert_eq!(tabs[1].icon, TabIcon::File);
+        assert_eq!(tabs[1].icon, rust);
         assert_eq!(tabs[1].tip, "/w/api/src/main.rs");
         assert_eq!(tabs[1].terminal, None);
         assert_eq!(tabs[1].status, Status::Idle);

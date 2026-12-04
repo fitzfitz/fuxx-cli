@@ -44,7 +44,7 @@
 //! `TEXT`, `HEADER`, …).
 //!
 //! `Panel`, `clamp`, `drawn_width`, `width_for_edge`, `resolve_folder`, `lookup_due`, `back_off`,
-//! `file_kind` (the palette's tints), `kind_color`, `guides`, `mark_look` and `root_path_line`
+//! `guides`, `mark_look` and `root_path_line`
 //! (the status bar's) are pure and tested, as is the tree.
 
 #[cfg(feature = "ui-shots")]
@@ -296,77 +296,6 @@ fn on_rows(colour: Rgb, ui: &UiColors) -> Rgb {
     )
 }
 
-/// What a file's icon is tinted by (M11i): one of the theme's ANSI colours 1–6, or `Plain`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FileKind {
-    Red,
-    Green,
-    Yellow,
-    Blue,
-    Magenta,
-    Cyan,
-    Plain,
-}
-
-impl FileKind {
-    /// Every kind, in order (the tests go through them).
-    #[cfg(test)]
-    pub const ALL: [FileKind; 7] = [
-        FileKind::Red,
-        FileKind::Green,
-        FileKind::Yellow,
-        FileKind::Blue,
-        FileKind::Magenta,
-        FileKind::Cyan,
-        FileKind::Plain,
-    ];
-}
-
-/// A file's kind from its extension, in any case (note 60 §4's table). Dotfiles, names
-/// without an extension and anything not in the table are `Plain`; only the last extension
-/// counts (`archive.tar.gz` is a `gz`).
-pub fn file_kind(name: &str) -> FileKind {
-    use FileKind::*;
-    if name.starts_with('.') {
-        return Plain;
-    }
-    let Some((_, ext)) = name.rsplit_once('.') else {
-        return Plain;
-    };
-    match ext.to_ascii_lowercase().as_str() {
-        "rs" | "rb" | "swift" | "scala" | "html" | "htm" => Red,
-        "sh" | "bash" | "zsh" | "fish" | "vue" | "lua" => Green,
-        "js" | "jsx" | "mjs" | "cjs" | "py" => Yellow,
-        "ts" | "tsx" | "mts" | "cts" | "c" | "h" | "cpp" | "hpp" | "cc" | "css" | "scss"
-        | "java" | "kt" => Blue,
-        "png" | "jpg" | "jpeg" | "gif" | "svg" | "webp" | "ico" | "pdf" => Magenta,
-        "go" | "json" | "jsonc" | "yaml" | "yml" | "toml" | "xml" | "sql" => Cyan,
-        _ => Plain,
-    }
-}
-
-/// A file icon's tint: the theme's ANSI colour for its kind, pushed (hue kept) to `MARK_MIN`
-/// on the card and the row fills (`on_rows`); `Plain` is the dim text colour.
-// (Part 4: the tree's icons are one quiet grey; the tests still read the kinds' inks.)
-#[cfg(test)]
-pub fn kind_color(kind: FileKind, theme: &Theme) -> Rgb {
-    kind_ink(kind, theme, &theme.ui())
-}
-
-/// `kind_color` with the theme's chrome colours (`ui`) already worked out.
-pub(crate) fn kind_ink(kind: FileKind, theme: &Theme, ui: &UiColors) -> Rgb {
-    let ansi = match kind {
-        FileKind::Red => 1,
-        FileKind::Green => 2,
-        FileKind::Yellow => 3,
-        FileKind::Blue => 4,
-        FileKind::Magenta => 5,
-        FileKind::Cyan => 6,
-        FileKind::Plain => return ui.text_dim,
-    };
-    on_rows(theme.palette[ansi], ui)
-}
-
 /// Where a row `depth` levels down draws its indent guides (part 4): the x (from its pill's
 /// left) of each level above it, down the middle of that level's icon.
 pub fn guides(depth: usize) -> Vec<f32> {
@@ -494,9 +423,32 @@ fn box_problem(problem: Option<&str>, ui: &UiColors) -> Option<AnyElement> {
 }
 
 /// The New File / New Folder box's row (batch 3, chore 7): at `depth`, its icon, the box.
-fn new_entry_row(depth: usize, is_dir: bool, edit: RowBox, ui: &UiColors) -> AnyElement {
+/// A tree row's icon: the logo of `name` (a folder's open when `open`), else today's outline.
+pub(crate) fn file_icon(
+    name: &str,
+    is_dir: bool,
+    open: bool,
+    ui: &UiColors,
+    cx: &App,
+) -> AnyElement {
+    use crate::file_icons::{Entry, file_logo, logo_for};
+    use crate::icons::Icon;
+    let (entry, fallback) = match (is_dir, open) {
+        (true, true) => (Entry::Folder { open }, Icon::FolderOpen),
+        (true, false) => (Entry::Folder { open }, Icon::Folder),
+        (false, _) => (Entry::File, Icon::File),
+    };
+    file_logo(
+        logo_for(name, entry),
+        ICON,
+        fallback,
+        hsla(ui.text_faint),
+        cx,
+    )
+}
+
+fn new_entry_row(depth: usize, is_dir: bool, edit: RowBox, ui: &UiColors, cx: &App) -> AnyElement {
     let left = PILL_PAD + depth as f32 * INDENT;
-    let glyph = if is_dir { Glyph::Folder } else { Glyph::File };
     div()
         .h(px(ROW))
         .w_full()
@@ -516,7 +468,7 @@ fn new_entry_row(depth: usize, is_dir: bool, edit: RowBox, ui: &UiColors) -> Any
                         .flex_none()
                         .size(px(ICON))
                         .mr(px(ICON_GAP))
-                        .child(tab_bar::footer_glyph(glyph, ui.text_faint, ICON)),
+                        .child(file_icon("", is_dir, false, ui, cx)),
                 )
                 .child(div().flex_1().min_w(px(0.0)).child(edit.0.clone()))
                 .children(box_problem(edit.1, ui)),
@@ -588,11 +540,8 @@ fn file_row(
         Some(ink) if look.name_marked => ink,
         _ => ui.text,
     };
-    let kind = match (row.is_dir, row.expanded) {
-        (true, true) => Glyph::FolderOpen,
-        (true, false) => Glyph::Folder,
-        (false, _) => Glyph::File,
-    };
+    // Its kind's logo (the icons chore, 2026-12-04); a changed file's colour stays on its name.
+    let kind = file_icon(&name, row.is_dir, row.expanded, &ui, cx);
     let (rel, is_dir) = (row.rel.clone(), row.is_dir);
     let hover = ui.side_hover;
     let (menu_rel, ctrl_rel) = (rel.clone(), rel.clone());
@@ -633,7 +582,7 @@ fn file_row(
                     .flex_none()
                     .size(px(ICON))
                     .mr(px(ICON_GAP))
-                    .child(tab_bar::footer_glyph(kind, ui.text_faint, ICON)),
+                    .child(kind),
             )
             .child(name)
             .children(look.tail.zip(mark_ink).map(|(tail, ink)| {
@@ -2486,6 +2435,7 @@ impl Workspace {
                         is_dir,
                         (&e.input, e.problem.as_deref()),
                         &inks.ui,
+                        cx,
                     ));
                     continue;
                 }
@@ -3099,53 +3049,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_file_s_kind_is_its_extension_s_in_any_case() {
-        use FileKind::*;
-        let table: [(FileKind, &[&str]); 6] = [
-            (Red, &["rs", "rb", "swift", "scala", "html", "htm"]),
-            (Green, &["sh", "bash", "zsh", "fish", "vue", "lua"]),
-            (Yellow, &["js", "jsx", "mjs", "cjs", "py"]),
-            (
-                Blue,
-                &[
-                    "ts", "tsx", "mts", "cts", "c", "h", "cpp", "hpp", "cc", "css", "scss", "java",
-                    "kt",
-                ],
-            ),
-            (
-                Magenta,
-                &["png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "pdf"],
-            ),
-            (
-                Cyan,
-                &["go", "json", "jsonc", "yaml", "yml", "toml", "xml", "sql"],
-            ),
-        ];
-        for (kind, extensions) in table {
-            for ext in extensions {
-                assert_eq!(file_kind(&format!("a.{ext}")), kind, "a.{ext}");
-                let upper = format!("A.{}", ext.to_uppercase());
-                assert_eq!(file_kind(&upper), kind, "{upper}");
-            }
-        }
-        for plain in [
-            "README.md",
-            "notes.txt",
-            "Cargo.lock",
-            "Cargo.LOCK",
-            ".gitignore",
-            ".env",
-            "Makefile",
-            "archive.tar.gz",
-            "a.unknown",
-            "trailing.",
-        ] {
-            assert_eq!(file_kind(plain), Plain, "{plain}");
-        }
-        assert_eq!(file_kind("main.RS"), Red);
-    }
-
     /// Every colour a Files row draws over its fills (`side`, hovered, selected) reaches
     /// `MARK_MIN` on each, in every built-in theme (Task 1 review: the tints and git marks on
     /// the hovered and selected fills; M11al Task 10: those are now `side_hover` and
@@ -3161,10 +3064,10 @@ mod tests {
                 ("side_hover", ui.side_hover),
                 ("side_selected", ui.side_selected),
             ];
-            let tints = FileKind::ALL.map(|k| (format!("{k:?}"), kind_color(k, &theme)));
+            // (The icons chore, 2026-12-04: the type tints are gone; files show their logos.)
             let marks = [Mark::Modified, Mark::Added, Mark::Deleted]
                 .map(|m| (format!("{m:?}"), mark_color(m, &theme)));
-            for (what, ink) in tints.iter().chain(&marks) {
+            for (what, ink) in &marks {
                 for (fill_name, fill) in fills {
                     let ratio = contrast(*ink, fill);
                     if ratio < MARK_MIN {
@@ -3172,8 +3075,6 @@ mod tests {
                     }
                 }
             }
-            // Plain files are drawn in the dim text colour; the tints keep their ANSI hue.
-            assert_eq!(kind_color(FileKind::Plain, &theme), ui.text_dim, "{name}");
         }
         assert!(failures.is_empty(), "\n{}", failures.join("\n"));
     }
@@ -3191,17 +3092,6 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn a_tint_is_its_ansi_colour_when_it_already_reads() {
-        // Mocha's red on its own background is far past 3:1: drawn as the theme has it.
-        let (_, theme) = crate::theme::every_theme()
-            .into_iter()
-            .find(|(name, _)| *name == "Catppuccin Mocha")
-            .expect("a built-in theme");
-        assert_eq!(kind_color(FileKind::Red, &theme), theme.palette[1]);
-        assert_eq!(kind_color(FileKind::Cyan, &theme), theme.palette[6]);
     }
 
     /// Part 4: no chevron column; each level is 16 pt, and a guide runs down the middle of

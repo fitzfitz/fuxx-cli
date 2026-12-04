@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use gpui::{App, Image, ImageFormat, RenderImage};
+use gpui::{App, Image, ImageFormat, RenderImage, SvgRenderer};
 
 pub const CLAUDE_SVG: &str = include_str!("../assets/logos/claude.svg");
 pub const ANTIGRAVITY_SVG: &str = include_str!("../assets/logos/antigravity.svg");
@@ -113,7 +113,7 @@ pub fn sized_svg(svg: &str, size: f32) -> String {
 /// can't be read.
 pub fn image(logo: Logo, size: f32, cx: &App) -> Option<Arc<RenderImage>> {
     let tone = logo.tone(&cx.global::<crate::appearance::Appearance>().theme);
-    svg_image(logo.id(), tone, size, || logo.svg(tone), cx)
+    svg_image(logo.id(), tone, size, || logo.svg(tone), &cx.svg_renderer())
 }
 
 /// The SVG `id` (in `tone`) sized `size` points, ready to draw (`img`): rasterised now, once per
@@ -125,11 +125,11 @@ pub fn svg_image(
     tone: u32,
     size: f32,
     svg: impl FnOnce() -> String,
-    cx: &App,
+    renderer: &SvgRenderer,
 ) -> Option<Arc<RenderImage>> {
     cached((id, (size * 100.0).round() as u32, tone), || {
         Image::from_bytes(ImageFormat::Svg, sized_svg(&svg(), size).into_bytes())
-            .to_image_data(cx.svg_renderer())
+            .to_image_data(renderer.clone())
             .ok()
     })
 }

@@ -1112,16 +1112,14 @@ fn count_in(
 /// - `palette-files-empty`: the Files scope, nothing typed: `Type to search files in fuxx-cli`.
 ///
 /// Panics unless so (Enter typed straight after a letter waits for that letter's ranking),
-/// src/view.rs's icon has a pixel in `palette_file_ink(Red)` in its slot and
+/// src/view.rs's icon has a pixel of Rust's logo (`#ff7043`) in its slot and
 /// its folder (`src`) is drawn in `text_faint` right of its name; and (not shot) Enter opens
 /// src/view.rs in a Plain file tab in the focused pane, the palette closed; with logs (an SSH
 /// terminal) followed, Files says `SSH_NOTE`; with a first listing running, `LISTING` (and on All
 /// no Files section, no note).
 fn palette_files_scene() {
     use crate::layout_model::{FileMode, TabKind};
-    use crate::palette::palette_file_ink;
     use crate::palette_items::{Key, LISTING, Line, SSH_NOTE, Scope};
-    use crate::right_sidebar::FileKind;
     use crate::sidebar::MARK_SLOT;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1389,9 +1387,12 @@ fn palette_files_scene() {
                     let n = format!("palette-files-{slug}");
                     let left = f32::from(row.left()) + 8.0;
                     let (top, bottom) = (f32::from(row.top()), f32::from(row.bottom()));
-                    let ink = palette_file_ink(FileKind::Red, &theme);
-                    // (The icon set's thin outline, 2026-11-20: its anti-aliased stroke comes near
-                    // the ink, not always onto it.)
+                    // Its logo (the icons chore, 2026-12-04): Rust's, in its own orange.
+                    let ink = alacritty_terminal::vte::ansi::Rgb {
+                        r: 0xff,
+                        g: 0x70,
+                        b: 0x43,
+                    };
                     let icon = count_in(
                         &shot,
                         dims,
@@ -1400,7 +1401,7 @@ fn palette_files_scene() {
                         (left, left + MARK_SLOT),
                         (top, bottom),
                     );
-                    assert!(icon > 0, "{n}: the icon in its kind's ink ({icon})");
+                    assert!(icon > 0, "{n}: the file's logo ({icon})");
                     // The name (`text`) then, right of it, its folder in `text_faint`.
                     let names = left + MARK_SLOT;
                     let right = f32::from(row.right()) - 8.0;

@@ -411,12 +411,15 @@ fn file_tab_scenes() {
         let (build, act) = scene(false);
         let path = shoot_with("file-tab", slug, &theme, dims, build.clone(), act.clone());
         println!("ui-shots: {}", path.display());
-        // Its bar tab draws the glyph in its tile's ink (`tile_ink`: a file's `text_dim`; it
-        // passed as the tab's text colour only while the two were close, before the palette
-        // chore set dim text apart).
+        // Its bar tab draws its file's logo (the icons chore, 2026-12-04): `main.rs`, Rust's, in
+        // its own orange (`#ff7043`), on every theme.
         let shot = render_with(&theme, dims, build, act);
         let tab = tab_at.get().expect("the file tab was laid out");
-        let text = crate::tab_bar::tile_ink(&ui, crate::tab_bar::TabIcon::File);
+        let text = alacritty_terminal::vte::ansi::Rgb {
+            r: 0xff,
+            g: 0x70,
+            b: 0x43,
+        };
         let near = |p: [u8; 3]| {
             p.iter()
                 .zip([text.r, text.g, text.b])
@@ -426,7 +429,7 @@ fn file_tab_scenes() {
         let glyph = (0..12).any(|dx| {
             (-6..=6).any(|dy| near(pixel_at(&shot, dims, x0 + dx as f32, y + dy as f32)))
         });
-        assert!(glyph, "file-tab-{slug}: the file glyph is drawn");
+        assert!(glyph, "file-tab-{slug}: the file's logo is drawn");
         // Its outer bar (M11al §9) sits in the card: the card's fill, the card's hairline under
         // it, nothing drawn in the first 16 pt (the title starts there). `FILE_TOOLBAR` is 42.
         {
