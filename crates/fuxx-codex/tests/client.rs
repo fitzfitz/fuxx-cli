@@ -437,3 +437,59 @@ fn images_go_as_data_urls() {
     assert_eq!(input[1]["type"], "image");
     assert_eq!(input[1]["url"], "data:image/png;base64,AAAA");
 }
+
+/// The review: Stop pressed before Codex answered `turn/start` (no turn id yet) is kept and sent once the id comes.
+#[test]
+fn an_interrupt_before_the_turn_id_is_sent_when_it_comes() {
+    let fixture = renumber(CANCEL, &[(1, 1), (3, 4), (4, 5), (9000, 6)]);
+    let mut c = client(None);
+    c.hello();
+    c.act(send("count"));
+    let mut lines = fixture.lines();
+    // Up to the thread's answer: the turn was asked for, Codex hasn't answered it.
+    for line in lines.by_ref() {
+        let thread_open = line.contains("\"id\":4") && line.contains("result");
+        c.on_line(line);
+        if thread_open {
+            break;
+        }
+    }
+    let early = c.act(AcpAction::Interrupt).lines;
+    assert!(sent(&early, "turn/interrupt").is_empty(), "no turn id yet");
+    let (_, out) = feed(&mut c, &lines.collect::<Vec<_>>().join("\n"));
+    let stop = sent(&out, "turn/interrupt");
+    assert_eq!(stop.len(), 1, "sent once the id came: {out:?}");
+    assert!(stop[0]["params"]["turnId"].is_string());
+}
+
+/// The review: an exec-policy option's label names the command's first line only, cut to a button's length.
+#[test]
+fn a_long_command_makes_a_short_always_allow_label() {
+    let ask = r#"{"id":0,"method":"item/commandExecution/requestApproval","params":{"threadId":"t","turnId":"u","itemId":"i","command":"x","availableDecisions":["accept",{"acceptWithExecpolicyAmendment":{"execpolicy_amendment":["bash","-lc","cat > notes.txt <<'EOF'\nline one\nline two\nEOF and a great deal more text after it"]}},"cancel"]}}"#;
+    let mut c = client(None);
+    c.hello();
+    feed(&mut c, &renumber(PLAIN, &[(1, 1), (3, 4)]));
+    c.act(send("go"));
+    let (events, _) = feed(&mut c, ask);
+    let p = events
+        .iter()
+        .find_map(|e| match e {
+            AcpEvent::Permission(p) => Some(p.clone()),
+            _ => None,
+        })
+        .expect("asked");
+    let always = p
+        .options
+        .iter()
+        .find(|o| o.kind == PermKind::AllowAlways)
+        .unwrap();
+    assert!(!always.name.contains('\n'), "{:?}", always.name);
+    assert!(always.name.chars().count() <= 64, "{:?}", always.name);
+    assert!(
+        always
+            .name
+            .starts_with("Always allow `bash -lc cat > notes.txt"),
+        "{:?}",
+        always.name
+    );
+}

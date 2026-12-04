@@ -55,7 +55,7 @@ fn option(decision: &Value) -> Option<PermOption> {
                 .collect();
             let name = match words.is_empty() {
                 true => "Always allow".to_string(),
-                false => format!("Always allow `{}`", words.join(" ")),
+                false => format!("Always allow `{}`", short_command(&words.join(" "))),
             };
             (key.clone(), name, PermKind::AllowAlways)
         }
@@ -207,6 +207,19 @@ fn decide(asks: &HashMap<RpcId, Ask>, ask: RpcId, kinds: &[PermKind]) -> (RpcId,
         _ => pick(k, None),
     });
     (ask, decision.map(|d| json!({"decision": d})))
+}
+
+/// A command as a button names it: its first line, at most `SHORT` characters (an ellipsis when cut).
+fn short_command(command: &str) -> String {
+    const SHORT: usize = 48;
+    let first = command.lines().next().unwrap_or_default();
+    let cut = command.lines().count() > 1 || first.chars().count() > SHORT;
+    let kept: String = first.chars().take(SHORT).collect();
+    if cut {
+        format!("{}\u{2026}", kept.trim_end())
+    } else {
+        kept
+    }
 }
 
 /// Every open ask, cancelled (an interrupt, or the turn's end): approvals `cancel`, questions unanswered.

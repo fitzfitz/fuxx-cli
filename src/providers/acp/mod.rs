@@ -17,8 +17,8 @@ mod native_agents;
 mod provider;
 mod tools;
 
-pub(crate) use added::add;
-pub(crate) use agents::{by_name, native_only};
+pub(crate) use added::set as set_added;
+pub(crate) use agents::{by_name, native_only, runs_in_terminal};
 
 #[cfg(test)]
 mod tests;

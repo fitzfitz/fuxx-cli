@@ -104,8 +104,14 @@ impl Provider for AcpProvider {
     fn is_conversation_id(&self, id: &str) -> bool {
         match &self.look {
             Look::Twin(twin) => twin.is_conversation_id(id),
+            // Typed into a shell after the CLI's resume words: letters, digits, `-` and `_` only (Codex's ids are
+            // UUIDs, opencode's `ses_…`).
             Look::Own { classic, .. } => {
-                !classic.is_empty() && !id.is_empty() && !id.contains(char::is_whitespace)
+                !classic.is_empty()
+                    && !id.is_empty()
+                    && id
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
             }
         }
     }

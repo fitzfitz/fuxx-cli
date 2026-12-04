@@ -46,8 +46,11 @@ fn the_classic_view_resumes_where_the_cli_can() {
     );
 }
 
+/// Added agents follow the settings (one test: the registry is the program's own). A line makes a preset and a Native
+/// provider; a new command replaces it; a removed line forgets it (the review). An added agent offers no "in a
+/// terminal" row: its command is a server, not a CLI (the review).
 #[test]
-fn an_added_agent_line_makes_a_preset_and_provider() {
+fn added_agents_follow_the_settings() {
     let entries = [entry("custom-agent", "kimi: kimi acp")];
     let (list, warnings) = presets::from_entries(&entries);
     assert!(warnings.is_empty(), "{warnings:?}");
@@ -60,12 +63,46 @@ fn an_added_agent_line_makes_a_preset_and_provider() {
             vec!["kimi".to_string(), "acp".to_string()]
         )]
     );
-    crate::providers::acp::add("kimi", vec!["kimi".into(), "acp".into()]);
+    crate::providers::acp::set_added(&added);
     let kimi = by_name("kimi+native").expect("the added agent");
     assert_eq!(kimi.argv(&start(None)), ["kimi", "acp"]);
     assert_eq!(kimi.info().label, "kimi");
     assert_eq!(kimi.info().badge, "KI");
     assert!(by_name("kimi").is_some(), "its preset finds it");
+    assert!(!crate::providers::acp::runs_in_terminal("kimi"));
+    assert!(crate::providers::acp::runs_in_terminal("codex"));
+    // A new command replaces it.
+    crate::providers::acp::set_added(&[("kimi".into(), vec!["kimi".into(), "serve".into()])]);
+    assert_eq!(
+        by_name("kimi+native").unwrap().argv(&start(None)),
+        ["kimi", "serve"]
+    );
+    // The line removed: forgotten — its preset (now perhaps an `agent-preset`) runs in a terminal again.
+    crate::providers::acp::set_added(&[]);
+    assert!(by_name("kimi+native").is_none());
+    assert!(by_name("kimi").is_none());
+    assert!(!crate::providers::acp::native_only("kimi"));
+}
+
+/// The review: the classic view types `<cli> resume <id>` into a shell, so an id from the agent or the restore file
+/// must be only letters, digits, `-` and `_`.
+#[test]
+fn codex_and_opencode_ids_refuse_shell_words() {
+    for agent in ["codex", "opencode"] {
+        let p = by_name(agent).unwrap();
+        assert!(p.is_conversation_id("01a23f6c-1684-7841-9f20-548fb471a273"));
+        assert!(p.is_conversation_id("ses_dc09148b3ffelFD4DR52omzs0T"));
+        for bad in [
+            "x;open$IFS-a$IFS'Calculator'",
+            "a`b`",
+            "$(id)",
+            "a|b",
+            "../x",
+            "",
+        ] {
+            assert!(!p.is_conversation_id(bad), "{agent}: {bad:?}");
+        }
+    }
 }
 
 #[test]

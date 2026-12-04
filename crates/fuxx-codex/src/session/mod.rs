@@ -46,6 +46,8 @@ pub struct CodexClient {
     /// A turn runs (asked for, not yet completed); its id once Codex said it.
     running: bool,
     turn: Option<String>,
+    /// Stop was asked before Codex gave the turn's id: sent once it does.
+    stop_asked: bool,
     /// Why the running turn failed, from an `error` Codex won't retry.
     turn_error: Option<String>,
     mode: &'static Preset,
@@ -66,6 +68,7 @@ impl CodexClient {
             held: VecDeque::new(),
             running: false,
             turn: None,
+            stop_asked: false,
             turn_error: None,
             mode: menus::preset(menus::START_MODE).expect("the start mode is a preset"),
             models: Vec::new(),
@@ -118,6 +121,9 @@ impl CodexClient {
             }
             (Pending::Turn, Ok(r)) => {
                 self.turn = r["turn"]["id"].as_str().map(String::from);
+                if std::mem::take(&mut self.stop_asked) {
+                    self.interrupt(o);
+                }
             }
             (Pending::Turn, Err(e)) => {
                 self.end_turn();
@@ -256,7 +262,22 @@ impl CodexClient {
     fn end_turn(&mut self) {
         self.running = false;
         self.turn = None;
+        self.stop_asked = false;
         self.asks.clear();
+    }
+
+    /// Stops the running turn; before Codex has given its id, once it does.
+    fn interrupt(&mut self, o: &mut Output) {
+        if !self.running {
+            return;
+        }
+        let (Phase::Ready(thread), Some(turn)) = (&self.phase, self.turn.clone()) else {
+            self.stop_asked = true;
+            return;
+        };
+        let params = json!({"threadId": thread, "turnId": turn});
+        self.request(Pending::Interrupt, "turn/interrupt", params, o);
+        asks::cancel_all(&mut self.asks, o);
     }
 
     fn set_mode(&mut self, id: String, o: &mut Output) {
@@ -341,15 +362,7 @@ impl AgentClient for CodexClient {
                     self.flush(&mut o);
                 }
             },
-            AcpAction::Interrupt => {
-                if let (true, Phase::Ready(thread), Some(turn)) =
-                    (self.running, &self.phase, self.turn.clone())
-                {
-                    let params = json!({"threadId": thread, "turnId": turn});
-                    self.request(Pending::Interrupt, "turn/interrupt", params, &mut o);
-                    asks::cancel_all(&mut self.asks, &mut o);
-                }
-            }
+            AcpAction::Interrupt => self.interrupt(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),
             AcpAction::SetConfig { option, value } => self.set_config(option, value, &mut o),
             other => asks::answer(&mut self.asks, other, &mut o),

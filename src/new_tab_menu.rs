@@ -231,7 +231,7 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
                 meta: (!a.enabled()).then(|| NOT_INSTALLED.to_string()),
                 enabled: a.enabled(),
             };
-            let terminal = crate::providers::acp::native_only(&a.name).then(|| {
+            let terminal = crate::providers::acp::runs_in_terminal(&a.name).then(|| {
                 row(
                     Item::AgentInTerminal(a.preset),
                     format!("{} in a terminal", a.name),

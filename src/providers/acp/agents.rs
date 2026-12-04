@@ -84,6 +84,12 @@ pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
     find(agent).map(|p| p as &'static dyn Provider)
 }
 
+/// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
+/// command is a server, not a CLI).
+pub(crate) fn runs_in_terminal(agent: &str) -> bool {
+    native_only(agent) && added::find(agent).is_none()
+}
+
 /// Whether fuxx runs `agent` only this way (Codex, opencode, Gemini, an added agent): its tabs are Native whatever
 /// the toggle says.
 pub(crate) fn native_only(agent: &str) -> bool {
