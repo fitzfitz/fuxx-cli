@@ -88,6 +88,13 @@ over the existing line-based agent process). Its wire types are its own tolerant
 **`thiserror` 2.0.21**; its tests **`insta` 1.49.0** snapshots and **`proptest` 1.12.0**. Fixtures are recorded with
 `scripts/acp-probe.py` and scrubbed by `record-agent-fixture.py --scrub-file`.
 
+**More agents (M11ax, 2026-12-04):** opencode (`opencode acp`, 1.19.6) and Gemini CLI (`gemini --acp`, 0.72.0) run
+through `fuxx-acp` with a profile each. **Codex** runs through its own **`codex app-server`** (built into the Codex CLI,
+0.174.0; no add-on) via a second workspace crate, **`crates/fuxx-codex`** — GPUI-free, sans-IO, its own small
+JSON-RPC framing, giving `fuxx-acp`'s events behind the shared `fuxx_acp::AgentClient` trait. No new dependency: the
+same `serde`, `serde_json`, `thiserror` and `insta` versions as `fuxx-acp`. Its shapes come from the installed binary
+(`codex app-server generate-json-schema --experimental`) and the recordings (note 96).
+
 ## Settings, themes, fonts (M6)
 
 - **fuxx's own settings file** `~/.config/fuxx/config` (Ghostty-style `key = value`, `src/settings.rs`); themes from
