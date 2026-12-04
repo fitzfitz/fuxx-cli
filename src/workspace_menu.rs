@@ -18,7 +18,6 @@ use crate::layout_model::TabId;
 use crate::split_tree::Rect;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 
 actions!(
@@ -410,37 +409,15 @@ impl Workspace {
                     .into_any_element();
             };
             let lit = menu.lit == Some(i) && item.enabled;
-            let ink = if !item.enabled {
-                ui.text_faint
-            } else if item.danger {
-                ui.menu_danger
-            } else {
-                ui.text
+            let look = crate::menu_row::RowLook {
+                icon: item.action.icon(),
+                label: item.label.clone().into(),
+                keys: item.keys.map(Into::into),
+                on: item.enabled,
+                danger: item.danger,
+                lit,
             };
-            div()
-                .id(("context-menu", i))
-                .flex()
-                .items_center()
-                .justify_between()
-                .h(px(context_menu::ITEM))
-                .px(px(8.0))
-                .rounded(px(5.0))
-                .text_size(px(text::NAME))
-                .text_color(hsla(ink))
-                .when(lit, |row| row.bg(hsla(ui.panel_hover)))
-                .child(div().truncate().child(item.label.clone()))
-                .children(item.keys.map(|keys| {
-                    div()
-                        .flex_none()
-                        .ml(px(12.0))
-                        .text_size(px(text::KEYS))
-                        .text_color(hsla(if item.enabled {
-                            ui.text_dim
-                        } else {
-                            ui.text_faint
-                        }))
-                        .child(keys)
-                }))
+            crate::menu_row::menu_row(("context-menu", i), look, &ui)
                 .when(item.enabled, |row| {
                     row.on_hover(cx.listener(move |this, over: &bool, _, cx| {
                         let lit = this.context_menu.as_ref().and_then(|m| m.lit);

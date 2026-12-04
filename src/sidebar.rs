@@ -2917,42 +2917,43 @@ impl Workspace {
             return None;
         }
         let hover = ui.panel_hover;
-        let item = |id: (&'static str, usize), label: String, keys: String| {
-            div()
-                .id(id)
-                .flex()
-                .items_center()
-                .h(px(26.0))
-                .px(px(8.0))
-                .rounded(px(5.0))
-                .text_size(px(text::NAME))
-                .text_color(hsla(ui.text))
+        let item = |id: (&'static str, usize), icon, label: String, keys: String| {
+            let look = crate::menu_row::RowLook {
+                icon: Some(icon),
+                label: label.into(),
+                keys: Some(keys.into()),
+                on: true,
+                danger: false,
+                lit: false,
+            };
+            crate::menu_row::menu_row(id, look, &ui)
                 .cursor_pointer()
                 .hover(move |style| style.bg(hsla(hover)))
-                .child(div().flex_1().min_w(px(0.0)).truncate().child(label))
-                .child(
-                    div()
-                        .flex_none()
-                        .ml(px(12.0))
-                        .text_size(px(text::META))
-                        .text_color(hsla(ui.text_faint))
-                        .child(keys),
-                )
         };
         let [(new, new_keys), (in_folder, in_folder_keys)] = NEW_MENU;
         let items = [
-            item(("new-menu", 0), new.into(), new_keys.into())
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.close_new_menu(cx);
-                    this.new_session(window, cx)
-                }))
-                .into_any_element(),
-            item(("new-menu", 1), in_folder.into(), in_folder_keys.into())
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.close_new_menu(cx);
-                    this.new_session_in_folder(window, cx)
-                }))
-                .into_any_element(),
+            item(
+                ("new-menu", 0),
+                crate::icons::Icon::Plus,
+                new.into(),
+                new_keys.into(),
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.close_new_menu(cx);
+                this.new_session(window, cx)
+            }))
+            .into_any_element(),
+            item(
+                ("new-menu", 1),
+                crate::icons::Icon::FolderPlus,
+                in_folder.into(),
+                in_folder_keys.into(),
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.close_new_menu(cx);
+                this.new_session_in_folder(window, cx)
+            }))
+            .into_any_element(),
         ];
         let menu = div()
             .absolute()

@@ -111,6 +111,7 @@ mod mark_view;
 mod mcp;
 mod md_preview;
 mod md_reader;
+mod menu_row;
 mod mermaid;
 mod mermaid_render;
 mod mode_memory;

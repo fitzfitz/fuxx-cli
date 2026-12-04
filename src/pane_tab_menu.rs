@@ -20,7 +20,6 @@ use crate::status::Status;
 use crate::tab_menu::{self, Dismiss};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 
 /// The menu's width and an item's height (as the row menu's).
@@ -45,6 +44,25 @@ pub enum PaneTabAction {
     PopOut,
     /// An agent tab's conversation in the agent's own UI, in a terminal tab (R13).
     OpenClassic,
+}
+
+impl PaneTabAction {
+    /// Its row's icon (the icons chore, 2026-12-04); Close Others has none.
+    pub fn icon(self) -> Option<crate::icons::Icon> {
+        use crate::icons::Icon;
+        match self {
+            PaneTabAction::Close => Some(Icon::Close),
+            PaneTabAction::CloseOthers => None,
+            PaneTabAction::Rename => Some(Icon::Pencil),
+            PaneTabAction::PopOut => Some(Icon::OpenExternal),
+            PaneTabAction::OpenClassic => Some(Icon::Terminal),
+        }
+    }
+
+    /// Whether its row is drawn in the danger colour: the rows that close tabs.
+    pub fn danger(self) -> bool {
+        matches!(self, PaneTabAction::Close | PaneTabAction::CloseOthers)
+    }
 }
 
 /// The tabs `action` from `tab`'s menu closes, in bar order: itself, or every other tab of its
@@ -243,16 +261,15 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: PaneTabAction| {
             let on = enabled(action, pane, menu.tab);
-            div()
-                .id(("pane-tab-menu", n))
-                .flex()
-                .items_center()
-                .h(px(ITEM))
-                .px(px(8.0))
-                .rounded(px(5.0))
-                .text_size(px(text::NAME))
-                .text_color(hsla(if on { ui.text } else { ui.text_faint }))
-                .child(label)
+            let look = crate::menu_row::RowLook {
+                icon: action.icon(),
+                label: label.into(),
+                keys: None,
+                on,
+                danger: action.danger(),
+                lit: false,
+            };
+            crate::menu_row::menu_row(("pane-tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))
@@ -338,6 +355,26 @@ mod tests {
     use super::*;
     use crate::layout_model::{PaneId, Tab};
     use PaneTabAction::*;
+
+    /// The icons chore (2026-12-04): the tab menu's icons; its close rows in red.
+    #[test]
+    fn tab_menu_icons_and_danger() {
+        use crate::icons::Icon;
+        let cases = [
+            (Close, Some(Icon::Close), true),
+            (CloseOthers, None, true),
+            (Rename, Some(Icon::Pencil), false),
+            (PopOut, Some(Icon::OpenExternal), false),
+            (OpenClassic, Some(Icon::Terminal), false),
+        ];
+        for (action, icon, danger) in cases {
+            assert_eq!(
+                (action.icon(), action.danger()),
+                (icon, danger),
+                "{action:?}"
+            );
+        }
+    }
 
     /// A pane of `kinds`, tab ids 1, 2, …, the first one active.
     fn pane(kinds: &[TabKind]) -> Pane {

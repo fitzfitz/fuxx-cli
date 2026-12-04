@@ -56,6 +56,29 @@ pub enum TabAction {
     Color(Option<TabColor>),
 }
 
+impl TabAction {
+    /// Its row's icon (the icons chore, 2026-12-04); the close-many rows have none.
+    pub fn icon(self) -> Option<crate::icons::Icon> {
+        use crate::icons::Icon;
+        match self {
+            TabAction::Close => Some(Icon::Close),
+            TabAction::ShowAll => Some(Icon::Eye),
+            TabAction::Rename => Some(Icon::Pencil),
+            TabAction::Pin(true) => Some(Icon::Pin),
+            TabAction::Pin(false) => Some(Icon::PinOff),
+            TabAction::CloseOthers | TabAction::CloseToRight | TabAction::Color(_) => None,
+        }
+    }
+
+    /// Whether its row is drawn in the danger colour: the rows that close workspaces.
+    pub fn danger(self) -> bool {
+        matches!(
+            self,
+            TabAction::Close | TabAction::CloseOthers | TabAction::CloseToRight
+        )
+    }
+}
+
 /// The menu's pin item for a workspace that is (or isn't) `pinned`: what it says and does.
 pub fn pin_item(pinned: bool) -> (&'static str, TabAction) {
     if pinned {
@@ -363,16 +386,15 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: TabAction| {
             let on = enabled(action, &shown, len, at);
-            div()
-                .id(("tab-menu", n))
-                .flex()
-                .items_center()
-                .h(px(ITEM))
-                .px(px(8.0))
-                .rounded(px(5.0))
-                .text_size(px(text::NAME))
-                .text_color(hsla(if on { ui.text } else { ui.text_faint }))
-                .child(label)
+            let look = crate::menu_row::RowLook {
+                icon: action.icon(),
+                label: label.into(),
+                keys: None,
+                on,
+                danger: action.danger(),
+                lit: false,
+            };
+            crate::menu_row::menu_row(("tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))
@@ -510,6 +532,29 @@ fn no_color(ui: UiColors) -> impl IntoElement {
 mod tests {
     use super::*;
     use TabAction::*;
+
+    /// The icons chore (2026-12-04): the workspace menu's icons; its close rows in red.
+    #[test]
+    fn workspace_menu_icons_and_danger() {
+        use crate::icons::Icon;
+        let cases = [
+            (Close, Some(Icon::Close), true),
+            (CloseOthers, None, true),
+            (CloseToRight, None, true),
+            (ShowAll, Some(Icon::Eye), false),
+            (Rename, Some(Icon::Pencil), false),
+            (Pin(true), Some(Icon::Pin), false),
+            (Pin(false), Some(Icon::PinOff), false),
+            (Color(None), None, false),
+        ];
+        for (action, icon, danger) in cases {
+            assert_eq!(
+                (action.icon(), action.danger()),
+                (icon, danger),
+                "{action:?}"
+            );
+        }
+    }
 
     #[test]
     fn the_no_colour_slash_fits_inside_the_swatch_ring() {
