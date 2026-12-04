@@ -5,6 +5,7 @@
 //! The app owns the process and every other I/O. This file is the crate's only public door.
 //! Must not: spawn processes, touch the disk, know GPUI, or name an agent outside `profiles/`.
 
+mod agent_client;
 mod error;
 mod event;
 mod ids;
@@ -12,6 +13,7 @@ pub mod profiles;
 mod session;
 mod wire;
 
+pub use agent_client::AgentClient;
 pub use error::AcpError;
 pub use event::{
     AcpAction, AcpEvent, Applied, Catalog, Choice, CommandInfo, ConfigOption, Cost, FormAnswer,

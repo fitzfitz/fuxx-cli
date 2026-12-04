@@ -1,0 +1,48 @@
+---
+source: crates/fuxx-codex/tests/client.rs
+assertion_line: 65
+expression: story(events)
+---
+[
+    Started {
+        session: SessionId(
+            "01a23f6c-1684-7841-9f20-548fb471a273",
+        ),
+        model: Some(
+            "gpt-6-luna",
+        ),
+    },
+    TextDelta {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: "hello",
+        lane: None,
+    },
+    TextDelta {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: " from",
+        lane: None,
+    },
+    TextDelta {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: " f",
+        lane: None,
+    },
+    TextDelta {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: "ux",
+        lane: None,
+    },
+    TextDelta {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: "x",
+        lane: None,
+    },
+    MessageDone {
+        message: "msg_011d70c4a450ade3016b1248be80ac87d0a702bcbb0817af14",
+        text: "hello from fuxx",
+        lane: None,
+    },
+    TurnDone {
+        stop: EndTurn,
+    },
+]
