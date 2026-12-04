@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-04):** **M11aw — Accounts** 🟨 built on branch `m11aw-accounts` (note 97): Tasks 0–4, the scenes,
+- **Latest (2026-12-04):** **Icons** chore after M11aw built on master (note 97, items 11–13 to check); push on
+  your word.
+- **Before (2026-12-04):** **M11aw — Accounts** 🟨 built on branch `m11aw-accounts` (note 97): Tasks 0–4, the scenes,
   the whole-branch review and its fix wave; waiting for your on-screen check (note 97, 8 items); merge to master next.
 - **Before (2026-12-04):** **M11ax — More agents** 🟨 built and merged to master (Codex, opencode, Gemini and added agents
   as Native agent tabs; note 96), waiting for your on-screen check; push on your word.
@@ -47,6 +49,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-04 — Chore after M11aw: icons
+
+- **What:** your words "now let's enrich our icons" ("make it easier to scan"). Files and folders show full-colour
+  Material logos everywhere a file is named; Codex, opencode and Gemini have their own marks, and sidebar rows show
+  the agent's mark; Settings sections and every menu row have icons (one shared menu row). Note 97, "Chore after
+  M11aw: icons". App tests pass; the changed scenes pass.
+- **Learned:** an agent tab's rows draw without the app at hand, so the logo painter travels in its look; the
+  clippy gate had to check untracked files and unused warnings anywhere, not only blamed lines.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 97, items 11–13); a push on your word.
 
 ### 2026-12-04 — M11aw chores: Native tabs' usage, and the review's ten minors
 

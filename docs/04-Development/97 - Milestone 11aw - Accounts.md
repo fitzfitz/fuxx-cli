@@ -139,5 +139,35 @@ Your words: "fix the all findings and why on native agent tab, the usage is not 
 10. Settings → Agents: the note under Claude, Codex, Gemini and opencode; reopen the page after `claude auth logout` in a
     terminal and System reads Not logged in.
 
+## Chore after M11aw: icons (2026-12-04)
+Your words: "now let's enrich our icons" → "it looks plain, make it easier to scan"; "go with B"; "all good, use them
+everywhere". Built on master from the spec and plan (`docs/superpowers/specs|plans/2026-12-04-icons*.md`).
+
+- **File logos:** each file and folder shows its kind's full-colour logo from the Material icon set (72 icons, MIT;
+  `assets/icons/material/NOTICE.md`), with open folders and the light-theme variant where the set has one. In the
+  Files tree, file tabs, Changes, the ⌘K list and file chips (the composer's and the agent's). A name the table
+  doesn't know gets the plain page or folder; a logo that can't be drawn falls back to the outline icon.
+- **Agent marks:** Codex (the OpenAI mark, in the theme's ink), opencode (its dark and light marks) and Gemini get
+  their own marks in place of letter tiles, everywhere Claude's and Antigravity's show. Sidebar rows: line two's agent
+  glyph is the agent's small mark ("Claude · api"); the workspace's avatar is unchanged. Added agents keep their tile.
+- **Icons in Settings and menus:** each Settings section has its icon; every row of the shared right-click menu, the
+  tab and pane-tab menus, the workspace menu and the sidebar's New menu is one shared row with an icon slot (empty
+  where a row has none, so words line up), its keys at the right, and the close and trash rows in the danger colour.
+- **Rulings:** the working-folder icons (the sidebar group header, the composer's and the agent box's folder pills)
+  stay outline: they say "where", not a file. The New menu's shortcut is 1 pt smaller (one look for every menu). The
+  Changes panel and the browser pane have no menus of their own; the agent box's menus are unchanged.
+- **The review:** two fixes (a sidebar test checked a copy of the function, not the real one; opencode's MIT licence
+  now ships beside its marks). Four small tidy-ups left for later: a misplaced doc comment, one shared helper for the
+  logo fallback, a few missing names (`.env.production`, `compose.yml`, `.d.mts`), a nested match.
+
+### Your on-screen check (icons)
+11. Files tree, file tabs, Changes, ⌘K: Rust, TOML, Markdown files and `src`/`docs` folders show their logos; an open
+    folder shows the open logo; nothing vanishes or turns muddy on a light theme (try Cargo.toml). On a light
+    theme the yellow logos (Cargo.lock, .js, .json) are pale: say if they're too faint to read.
+12. Tabs, the + menu, the usage popover and sidebar line two: Claude, Antigravity, Codex, opencode and Gemini each
+    show their mark, on dark and light themes.
+13. Settings: an icon before each section; right-click a terminal, a Files row and a tab: each row has an icon, Close
+    and Move to Trash read in red.
+
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

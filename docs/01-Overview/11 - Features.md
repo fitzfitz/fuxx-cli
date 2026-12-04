@@ -86,6 +86,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   **Rename** and **Remove** (asks first) manage them. New tabs start on the active account and keep theirs. The usage
   popover switches accounts; the Welcome card says whether each found agent is logged in; an agent tab that meets a
   login error offers **Log in** and sends your message again after. fuxx keeps no keys. *(Note 97.)*
+- **Icons** (chore after M11aw, 2026-12-04): full-colour file and folder logos (Material icon set) in the Files
+  tree, file tabs, Changes, ⌘K and file chips; Codex, opencode and Gemini marks in place of letter tiles, and the
+  agent's mark on sidebar rows; an icon on each Settings section and every menu row. *(Note 97.)*
 
 ## H. The repo, read-only
 
