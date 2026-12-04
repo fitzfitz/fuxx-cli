@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-04):** **M11aw — Accounts** 🟨 Tasks 0–4 built on branch `m11aw-accounts` (note 97); the
-  milestone end (scenes, review, fix wave) is next.
+- **Latest (2026-12-04):** **M11aw — Accounts** 🟨 built on branch `m11aw-accounts` (note 97): Tasks 0–4, the scenes,
+  the whole-branch review and its fix wave; waiting for your on-screen check (note 97, 8 items); merge to master next.
 - **Before (2026-12-04):** **M11ax — More agents** 🟨 built and merged to master (Codex, opencode, Gemini and added agents
   as Native agent tabs; note 96), waiting for your on-screen check; push on your word.
 - **Before (2026-11-25):** **v0.13.7 released** (run 45598556984): the 2026-11-25 chore batch (14 chores, reviewed;
@@ -47,6 +47,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-04 — M11aw built: the milestone end, the review and its fixes
+
+- **What:** your word "yes, go ahead with the milestone end". Five scenes (Settings → Agents, the popover's Account
+  switcher, the Welcome login lines, the tab's Log in and its retry); the full UI screenshots (420 passed, 0 failed). One
+  whole-branch review on the most capable model with a security focus: no Critical; no secrets stored, folders `0700`,
+  deletes confined and System never touched all confirmed. Its three Important findings fixed test-first: a tab's
+  account now reaches its Claude history, Rewind/Fork and Classic View (`Start::env`); no sign-in into a removed
+  account; the retry after a sign-in only while the login error stands, once per tab. Ten minor findings are left for
+  later (note 97). App 3197 tests pass.
+- **Learned:** the tab's history is read by a task cloned at the tab's creation, so the account env must be in its
+  `Start` before the tab is made, not set on it after.
+- **Blocked:** nothing; a real sign-in still needs your browser (note 97's on-screen check).
+- **Next task:** your on-screen check (note 97, 8 items); M11aw merges to master; a push on your word.
 
 ### 2026-12-04 — M11aw Tasks 1–4: accounts, sign-in and the screens
 

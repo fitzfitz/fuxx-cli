@@ -223,8 +223,11 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   protocol, added with `custom-agent = name: command`. Not in it: subagent lanes for the three (none recorded), a
   Terminal Agentic side for them (their CLIs run in a terminal instead). See [[96 - Milestone 11ax - More Agents]].
 
-- **Accounts and API keys** (M11aw, added 2026-12-03 by you: "yes, add it to the plan and design it"): log in to each
-  agent, or give it an API key, from inside fuxx. Design first: what is stored, where, and what each agent sees.
+- **Accounts and API keys** (M11aw, added 2026-12-03 by you: "yes, add it to the plan and design it"; built
+  2026-12-04): several logins per agent (Claude, Codex, opencode, Gemini; agy keeps your own), each in its own folder
+  under `~/.config/fuxx/accounts/`, one active per agent; each agent's own sign-in runs in a terminal tab. fuxx stores
+  no keys or passwords and never touches your own login. Not in it: copying your settings into an added account,
+  fuxx keeping API keys. See [[97 - Milestone 11aw - Accounts]].
 
 ## Out of scope (for now — resist scope creep)
 

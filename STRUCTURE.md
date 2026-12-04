@@ -269,6 +269,11 @@ src/
 ├── agent_markdown.rs     M11aa · the markdown subset agent messages use (also the Markdown Preview's parser; pure)
 ├── composer.rs           M11aa · the message box: multi-line input with IME, Enter sends, ⇧Enter newline, Esc stops; pills
 ├── workspace_agent.rs    M11aa · agent tabs in the workspace: launching a preset as shell + agent tab, closing, Open in Classic View
+├── accounts/             M11aw · several logins per agent: model/ (the file, folders, statuses, rows, sign-in waits), services/
+│                         (the Store, env, sign-in, probes, Remove), views/ (Settings → Agents, the popover switcher, Welcome
+│                         lines), tests/; mod.rs is the door. Stores no secrets
+├── workspace_accounts.rs M11aw · the Workspace's sign-ins: a terminal tab per sign-in, the wait, the retry of the tab that asked
+├── agent_tab_login.rs    M11aw · an agent tab's Log in and its retry after the sign-in (tests: agent_tab_login_tests.rs)
 ├── agent_chat.rs         chores after M11ab · the chat's layout rules: rows, gaps, tool groups, the avatar, "Thinking…"
 ├── agent_top.rs          chores after M11ab · the top bar's words: status pill, cost, the live context meter
 ├── agent_tool_modal.rs   chores after M11ab · a tool row's detail modal, a stack walked with ↑/↓

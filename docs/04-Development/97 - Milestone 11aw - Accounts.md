@@ -4,13 +4,12 @@ tags: [milestone, agents, accounts]
 
 # 97 - Milestone 11aw - Accounts
 
-**Status:** 🟨 **Tasks 0–4 built 2026-12-04** on branch `m11aw-accounts` (your word: "yes, approve all four, build
-tasks 1–4"). Left: the milestone end (scenes, the full UI screenshots, one whole-branch review with a security focus,
-its fix wave, "as built") and your on-screen check below.
+**Status:** 🟨 **built 2026-12-04** on branch `m11aw-accounts` (Tasks 0–4 and the milestone end: scenes, the full UI
+screenshots, one whole-branch review with a security focus and its fix wave). Waiting for your on-screen check below.
 
 Your words: "how do I make a connection to my subscription or api key?" → "yes, add it to the plan and design it" →
 "follow how orca does it" → "what about first time setting?" → "yes, go in that order. Plan it good and detailed" →
-"start M11aw" → "yes, approve all four, build tasks 1–4".
+"start M11aw" → "yes, approve all four, build tasks 1–4" → "yes, go ahead with the milestone end".
 
 - Plan: [[M11aw Plan - Accounts]]
 - Builds on: [[95 - Milestone 11av - ACP Client]], [[96 - Milestone 11ax - More Agents]], the usage popover of
@@ -81,13 +80,32 @@ account) is the first real sign-in.
     agent offered (else its usual sign-in) on the tab's account; when the terminal ends, the status is read again,
     and unless it reads logged out the agent starts again and your message is sent again.
 
-### Your on-screen check (after the milestone end)
+## The milestone end: as built (2026-12-04)
+- **Scenes** (`src/ui_shots/accounts.rs`): `prefs-agents-accounts` (Settings → Agents, Remove's question open),
+  `usage-popover-accounts` (the Account switcher), `welcome-logins` (Not logged in / Logged in as …), `agent-tab-log-in`
+  (the error's Log in) and `agent-tab-log-in-retry` (after the sign-in, the message goes through). The `preferences`
+  scene now expects Agents as the nav's second row.
+- **The whole-branch review** (a fresh reviewer, security focus): no Critical. Confirmed: fuxx stores no secrets, the
+  folders are `0700`, Remove deletes only inside the accounts folder and never System, the sign-in line is quoted.
+  Three Important, fixed test-first:
+  1. **A tab's account now reaches everything the tab runs or reads:** its Claude history on restore, Rewind and
+     Fork, the one-off file rewind, and Open in Classic View (the account's folder typed in front).
+  2. **No sign-in into a removed account:** a tab still on one says so instead of making a login fuxx can't show.
+  3. **The retry after a sign-in only while the login error is still the last word** (not after you went on working),
+     and a tab's second Log in replaces its first (one retry).
+- **Left for later** (small; in the plan's ledger): failures show only in the log, not on the page; a failed logout
+  still deletes the folder; statuses are read once per app run; an added Claude or Codex account starts with an
+  empty config (no settings, MCP servers or skills); a few hand-edited-file and symlink edge cases.
+
+### Your on-screen check
 1. Settings → Agents lists Claude, Antigravity, Codex, opencode and Gemini, each System row with its real status.
 2. Add account: Claude subscription → a terminal tab signs in; after it closes, the new row reads logged in.
 3. Rename it; Remove it (the question, then the row goes and its folder is gone).
 4. Status bar usage popover → hover Claude → Account switcher; switch, and a new Claude tab answers from that account.
 5. Welcome to fuxx (Help menu): each found agent's login line and its button.
 6. A Native tab of a logged-out account shows Log in; after signing in, your message goes through.
+7. A Claude tab on an added account: quit and reopen fuxx — its chat comes back; Open in Classic View resumes it there.
+8. Remove an account a tab still uses, then press that tab's Log in: it says the account was removed.
 
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

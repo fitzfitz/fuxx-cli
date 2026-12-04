@@ -75,6 +75,10 @@ The module-by-module map is `STRUCTURE.md` at the repo root.
   (built 2026-12-03): a GPUI-free `crates/fuxx-acp` plus a thin adapter in `src/providers/acp/`; a tab's protocol is
   in its provider id (`claude+acp`)
   ([[95 - Milestone 11av - ACP Client]]).
+- **Accounts point an agent at a folder; fuxx holds no secrets** (M11aw): `src/accounts/` (model, services, views)
+  keeps a list of logins per agent and derives each one's folder from its checked id; each agent's profile says which
+  env var points it there. A tab's account env rides in its `Start`, so every process, probe and transcript of the tab
+  uses it ([[97 - Milestone 11aw - Accounts]]).
 - **Architecture rules for new code** (your call, 2026-12-03): feature-first folders, one door per module, crates for
   GPUI-free parts (a Cargo workspace in the same repo, one binary), sans-IO protocols, typed ids and errors, a file
   size budget. See [[50 - Agentic Workflow]] "Architecture rules for new code".

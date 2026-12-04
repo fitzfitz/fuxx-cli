@@ -81,6 +81,11 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   open as agent tabs (the Agents choice is shown as **Native**), each with its models, modes, approvals and usage;
   "<agent> in a terminal" in the + menu runs its own CLI instead. Add any agent that speaks the protocol with
   `custom-agent = name: command`. *(Note 96.)*
+- **Accounts** (M11aw, built 2026-12-04): **Settings → Agents** lists each agent's logins (your own, "System", first)
+  with their status; **Add account** runs the agent's own sign-in in a terminal tab, and **Use**, **Log in**,
+  **Rename** and **Remove** (asks first) manage them. New tabs start on the active account and keep theirs. The usage
+  popover switches accounts; the Welcome card says whether each found agent is logged in; an agent tab that meets a
+  login error offers **Log in** and sends your message again after. fuxx keeps no keys. *(Note 97.)*
 
 ## H. The repo, read-only
 
