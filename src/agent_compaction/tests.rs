@@ -87,6 +87,37 @@ fn the_turns_end_stops_a_running_compaction() {
     assert_eq!(notices(&c), [STOPPED]);
 }
 
+/// The agent exits, is stopped from here, or is paused mid-compaction: no turn ends, yet the
+/// line settles (it must not breathe on in a dead tab).
+#[test]
+fn a_gone_process_stops_a_running_compaction() {
+    let ends: [fn(&mut Conversation); 3] = [
+        |c| c.process_ended(Some(1), ""),
+        |c| c.process_gone(),
+        |c| c.paused_with("Paused"),
+    ];
+    for end in ends {
+        let mut c = Conversation::new();
+        c.apply(compaction("c1", Compaction::Running));
+        end(&mut c);
+        assert_eq!(notices(&c).first().map(String::as_str), Some(STOPPED));
+    }
+}
+
+/// A history whose compaction never ended (the last run died mid-way) shows it stopped, and the
+/// next live compaction still gets its line.
+#[test]
+fn a_replayed_compaction_with_no_end_reads_stopped() {
+    let mut c = Conversation::new();
+    c.past(vec![crate::providers::Past::Event(compaction(
+        "c1",
+        Compaction::Running,
+    ))]);
+    assert_eq!(notices(&c), [STOPPED]);
+    c.apply(compaction("c2", Compaction::Running));
+    assert_eq!(notices(&c), [STOPPED, COMPACTING]);
+}
+
 #[test]
 fn a_second_compaction_gets_its_own_line() {
     let mut c = Conversation::new();

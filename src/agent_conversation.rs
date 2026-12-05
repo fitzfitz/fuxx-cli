@@ -1348,13 +1348,15 @@ impl Conversation {
     }
 
     /// The process is gone: every lane still going ends `so` (Stopped by fuxx, else Ended:
-    /// no report came).
+    /// no report came). A compaction still running stopped with it.
     fn stop_lanes(&mut self, so: LaneStatus) {
         for lane in &mut self.lanes {
             if lane.status.live() {
                 lane.status = so.clone();
             }
         }
+        let stopped = self.compactions.turn_ended();
+        self.compaction_line(stopped);
     }
 
     pub fn process_ended(&mut self, code: Option<i32>, stderr_tail: &str) {
