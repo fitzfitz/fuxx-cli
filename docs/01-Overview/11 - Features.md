@@ -73,7 +73,7 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   menus, prompt history, Claude's prompt suggestions, files as pills. *(M11ak and the chores after M11ar.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
-- **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → General → **Agents: Terminal Agentic |
+- **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
   ACP** (one choice since 2026-12-04; v0.13.17 had a switch per agent) makes new Claude and agy tabs speak the Agent
   Client Protocol, side by side with Terminal Agentic (stream-json). Background
   agents (M11ad) are planned, not built.
@@ -92,6 +92,8 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - **Compaction and usage** (chore after M11aw, 2026-12-05): Claude and Codex Native tabs show one line while the agent
   compacts its conversation, then how it went; Codex's View Usage shows its windows before the first message;
   opencode's shows its last 7 days (cost, tokens, sessions); agents with nothing to show have no usage icon. *(Note 97.)*
+- **Agent settings in one place** (chore after M11aw, 2026-12-05): Settings → Agents holds the Agents choice, Prompt
+  suggestions and Agent box sweep (an Agent tabs group) above the accounts. *(Note 97.)*
 
 ## H. The repo, read-only
 

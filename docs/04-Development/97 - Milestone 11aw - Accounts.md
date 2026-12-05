@@ -201,5 +201,22 @@ plan (`docs/superpowers/specs|plans/2026-12-05-compaction-and-usage*.md`).
 16. An opencode Native tab: View Usage shows Last 7 days with cost, tokens and sessions.
 17. A Gemini Native tab has no usage icon in its box.
 
+## Chore after M11aw: agent settings (2026-12-05)
+Your words: "on settings, I want you better categorize things we have agents tab now, move settings related to agents
+to tab agents" → "approved". Built on master from the spec and plan
+(`docs/superpowers/specs|plans/2026-12-05-settings-agents-section*.md`).
+
+- **Settings → Agents** now opens with an **Agent tabs** group — Agents (Terminal Agentic or Native), Prompt
+  suggestions, Agent box sweep — above Accounts; **General → Interface** keeps Animations, Ask before closing a tab,
+  Status Bar and Tips card. The Agents page reads "How agent tabs work, and your logins for each agent. fuxx keeps no
+  passwords or keys." Saved values carry over (the settings file is unchanged); ⌘K finds the three under Agents.
+- **Rulings:** the accounts screenshot scrolls past the new group so it shows the accounts as before; the old line
+  "New tabs use the active one" went with the new subtitle (the account list marks the active login).
+- **The review:** nothing to fix.
+
+### Your on-screen check (agent settings)
+18. Settings → Agents shows Agent tabs above Accounts, and General no longer lists those three; ⌘K "Prompt
+    suggestions" opens Settings on Agents; a switch you'd turned off before is still off.
+
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

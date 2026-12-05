@@ -14,8 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-05):** **Compaction and usage** chore after M11aw built on master (note 97, items 14–17 to
-  check); push on your word.
+- **Latest (2026-12-05):** **Agent settings** chore after M11aw built on master (note 97, item 18 to check); push on
+  your word.
+- **Before (2026-12-05):** **Compaction and usage** chore after M11aw built and pushed (note 97, items 14–17 to
+  check).
 - **Before (2026-12-04):** **Icons** chore after M11aw built on master (note 97, items 11–13 to check); push on
   your word.
 - **Before (2026-12-04):** **M11aw — Accounts** 🟨 built on branch `m11aw-accounts` (note 97): Tasks 0–4, the scenes,
@@ -51,6 +53,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-05 — Chore after M11aw: agent settings
+
+- **What:** your words "move settings related to agents to tab agents". Settings → Agents opens with an Agent tabs
+  group (the Agents choice, Prompt suggestions, Agent box sweep) above Accounts; General keeps the rest. Note 97,
+  "Chore after M11aw: agent settings". App 3237 tests pass; the Settings, ⌘K and accounts scenes pass.
+- **Learned:** Settings' pages, keyboard order and ⌘K list all read one table, so the move was one data change; the
+  accounts screenshot needed a scroll to keep showing what it was for.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 97, item 18); a push on your word.
 
 ### 2026-12-05 — Chore after M11aw: compaction and usage
 
