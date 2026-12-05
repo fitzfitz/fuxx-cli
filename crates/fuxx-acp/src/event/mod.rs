@@ -98,12 +98,24 @@ pub enum AcpEvent {
     SubagentResumed { lane: SessionId },
     /// One of the account's usage windows, as the agent reports it while it works (an agent's extra).
     RateLimit(RateWindow),
+    /// The agent compacts its conversation (`id` names one compaction): it began, or how it ended.
+    Compaction { id: String, state: CompactionState },
     /// A setting you asked for (`SetMode`, `SetConfig`) took (`refused` None), or the agent refused it, in its words.
     Applied {
         setting: Applied,
         value: String,
         refused: Option<String>,
     },
+}
+
+/// Where a compaction is (`AcpEvent::Compaction`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum CompactionState {
+    Running,
+    Done,
+    /// The agent's reason (empty when it gave none).
+    Failed(String),
+    Stopped,
 }
 
 /// Which setting an `AcpEvent::Applied` is about.

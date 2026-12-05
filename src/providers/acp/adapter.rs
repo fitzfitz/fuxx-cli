@@ -130,6 +130,7 @@ impl AcpTranslator {
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
+            AcpEvent::Compaction { .. } => vec![],
             AcpEvent::Error(text) => vec![Event::Error(text)],
             AcpEvent::TextDelta {
                 message,

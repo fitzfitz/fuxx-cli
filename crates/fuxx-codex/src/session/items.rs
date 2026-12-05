@@ -4,7 +4,8 @@
 use super::CodexClient;
 use crate::menus;
 use fuxx_acp::{
-    AcpEvent, Output, PlanEntry, PlanState, StopReason, ToolCall, ToolCallId, ToolContent, ToolKind,
+    AcpEvent, CompactionState, Output, PlanEntry, PlanState, StopReason, ToolCall, ToolCallId,
+    ToolContent, ToolKind,
 };
 use serde_json::Value;
 use std::path::PathBuf;
@@ -127,8 +128,17 @@ pub(super) fn replay(thread: &Value, events: &mut Vec<AcpEvent>) {
                     lane: None,
                 });
             }
+            Some("contextCompaction") => events.push(compaction(item, CompactionState::Done)),
             _ => {}
         }
+    }
+}
+
+/// Codex's compaction step (the compaction chore, 2026-12-05) as the event.
+fn compaction(item: &Value, state: CompactionState) -> AcpEvent {
+    AcpEvent::Compaction {
+        id: text(item, "id"),
+        state,
     }
 }
 
@@ -200,6 +210,9 @@ impl CodexClient {
 
     fn started(&mut self, item: &Value, o: &mut Output) {
         let call = match item["type"].as_str() {
+            Some("contextCompaction") => {
+                return o.events.push(compaction(item, CompactionState::Running));
+            }
             Some("commandExecution") => command_call(&text(item, "id"), item),
             Some("fileChange") => file_change(item),
             _ => return,
@@ -211,6 +224,7 @@ impl CodexClient {
     fn completed(&mut self, item: &Value, o: &mut Output) {
         let id = text(item, "id");
         match item["type"].as_str() {
+            Some("contextCompaction") => o.events.push(compaction(item, CompactionState::Done)),
             Some("agentMessage") => o.events.push(AcpEvent::MessageDone {
                 message: id,
                 text: text(item, "text"),

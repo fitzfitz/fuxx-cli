@@ -2,7 +2,9 @@
 //! become `Other`). Each wire shape turns itself into fuxx's event types here, so JSON never leaves `wire/`.
 //! Owns: the update shapes. Must not: keep state across updates (the session does).
 
-use crate::event::{Cost, PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
+use crate::event::{
+    AcpEvent, CompactionState, Cost, PlanEntry, PlanState, ToolCall, ToolContent, ToolKind,
+};
 use crate::ids::SessionId;
 use crate::wire::drafts::{WireSessionMessage, WireSubagent};
 use crate::wire::types::WireConfigOption;
@@ -60,8 +62,37 @@ pub(crate) enum SessionUpdate {
     SubagentUpdate(WireSubagent),
     /// A message between sessions: main ↔ subagent (draft).
     SessionMessage(WireSessionMessage),
+    /// A compaction began or ended (draft; its summary's chunks are `Other`).
+    CompactionUpdate(WireCompaction),
     #[serde(other)]
     Other,
+}
+
+/// A `compaction_update`: which compaction, its status, and why it failed.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireCompaction {
+    compaction_id: String,
+    status: String,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+impl WireCompaction {
+    /// fuxx's event; none for a status fuxx doesn't know.
+    pub(crate) fn into_event(self) -> Option<AcpEvent> {
+        let state = match self.status.as_str() {
+            "in_progress" => CompactionState::Running,
+            "completed" => CompactionState::Done,
+            "failed" => CompactionState::Failed(self.error.unwrap_or_default()),
+            "cancelled" => CompactionState::Stopped,
+            _ => return None,
+        };
+        Some(AcpEvent::Compaction {
+            id: self.compaction_id,
+            state,
+        })
+    }
 }
 
 /// A piece of a message: its content and, when the agent names messages, the message's id.

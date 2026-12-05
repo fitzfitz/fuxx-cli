@@ -87,6 +87,7 @@ impl AcpClient {
             }
             SessionUpdate::SubagentUpdate(wire) => self.on_subagent(wire, events),
             SessionUpdate::SessionMessage(wire) => self.on_session_message(wire, events),
+            SessionUpdate::CompactionUpdate(wire) => events.extend(wire.into_event()),
             SessionUpdate::Other => {}
         }
     }

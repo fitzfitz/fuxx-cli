@@ -4,8 +4,8 @@ mod common;
 
 use common::*;
 use fuxx_acp::{
-    AcpAction, AcpEvent, AgentClient, FormAnswer, LimitStatus, PermKind, PlanState, StopReason,
-    ToolContent, ToolKind,
+    AcpAction, AcpEvent, AgentClient, CompactionState, FormAnswer, LimitStatus, PermKind,
+    PlanState, StopReason, ToolContent, ToolKind,
 };
 use serde_json::json;
 
@@ -491,5 +491,53 @@ fn a_long_command_makes_a_short_always_allow_label() {
             .starts_with("Always allow `bash -lc cat > notes.txt"),
         "{:?}",
         always.name
+    );
+}
+
+/// Codex's compaction step (the compaction chore, 2026-12-05): started, then done.
+#[test]
+fn context_compaction_items_report_compaction() {
+    let (mut c, _, _) = turn("hi", &plain());
+    let item = |method: &str| {
+        json!({"jsonrpc": "2.0", "method": method,
+               "params": {"item": {"type": "contextCompaction", "id": "k1"}}})
+        .to_string()
+    };
+    let (started, _) = feed(&mut c, &item("item/started"));
+    assert_eq!(
+        started,
+        vec![AcpEvent::Compaction {
+            id: "k1".into(),
+            state: CompactionState::Running
+        }]
+    );
+    let (done, _) = feed(&mut c, &item("item/completed"));
+    assert_eq!(
+        done,
+        vec![AcpEvent::Compaction {
+            id: "k1".into(),
+            state: CompactionState::Done
+        }]
+    );
+}
+
+/// A resumed thread's compaction replays as done, where it was.
+#[test]
+fn a_resumed_threads_compaction_is_replayed_done() {
+    let mut c = client(Some("t1"));
+    c.hello();
+    let init = json!({"id": 1, "result": {}}).to_string();
+    let resume = json!({"id": 4, "result": {"thread": {"id": "t1", "turns": [{"items": [
+        {"type": "userMessage", "id": "u1", "content": [{"type": "text", "text": "hi"}]},
+        {"type": "contextCompaction", "id": "k1"}
+    ]}]}}})
+    .to_string();
+    let (events, _) = feed(&mut c, &format!("{init}\n{resume}"));
+    assert!(
+        events.contains(&AcpEvent::Compaction {
+            id: "k1".into(),
+            state: CompactionState::Done
+        }),
+        "{events:?}"
     );
 }
