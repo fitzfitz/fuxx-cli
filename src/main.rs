@@ -12,6 +12,7 @@ mod agent_ask;
 mod agent_box;
 mod agent_catalog;
 mod agent_chat;
+mod agent_compaction;
 mod agent_conversation;
 mod agent_detect;
 mod agent_items;

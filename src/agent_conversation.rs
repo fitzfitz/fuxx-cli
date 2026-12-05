@@ -235,6 +235,8 @@ pub struct Conversation {
     shape: u64,
     /// The background shells (chore 16): the shells tab and its popover.
     shells: crate::agent_shells::Shells,
+    /// The agent's compactions (the compaction chore): the one running, those that ended.
+    compactions: crate::agent_compaction::Compactions,
 }
 
 /// What `Conversation::cut_before` cut (batch 3, chore 2): kept for Undo Rewind until the next
@@ -695,6 +697,8 @@ impl Conversation {
                 self.settle_relays(|_, taken| taken || !ok, RelayState::NotPassed);
                 self.busy = false;
                 self.finished = true;
+                let stopped = self.compactions.turn_ended();
+                self.compaction_line(stopped);
                 self.settle();
                 if !ok && let Some(text) = message {
                     // The translator reports one failure as `Error` then `TurnDone`.
@@ -705,6 +709,10 @@ impl Conversation {
                 }
             }
             Event::Notice(text) => self.items.push(Item::Notice(text)),
+            Event::Compaction { id, state } => {
+                let change = self.compactions.on(&id, &state);
+                self.compaction_line(change);
+            }
             // The catalog, the skills, the limits and the mode are the tab's, not the
             // conversation's.
             Event::Catalog(_)
@@ -1073,6 +1081,16 @@ impl Conversation {
             .iter()
             .rposition(|i| matches!(i, Item::You { .. }));
         self.rebuild_asks();
+    }
+
+    /// A compaction's report on the chat: a new line, or the "Compacting…" one settled.
+    fn compaction_line(&mut self, change: crate::agent_compaction::Change) {
+        use crate::agent_compaction::{COMPACTING, Change};
+        match change {
+            Change::Nothing => {}
+            Change::Add(line) => self.items.push(Item::Notice(line)),
+            Change::Settle(line) => self.replace_notice(COMPACTING, &line),
+        }
     }
 
     /// Notice `old` (its last one) says `new` instead, in its place; without one, `new` is added.

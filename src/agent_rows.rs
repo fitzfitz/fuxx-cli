@@ -683,7 +683,20 @@ impl AgentTab {
                         .min_w(px(0.))
                         .child(SharedString::from(t.clone())),
                 })
-                .into_any_element(),
+                // The compaction line breathes while it runs (the compaction chore); no other notice animates.
+                .map(|row| match t == crate::agent_compaction::COMPACTING {
+                    true => row
+                        .with_animation(
+                            ("agent-compacting", ix),
+                            Animation::new(Duration::from_millis(
+                                crate::agent_compaction::PULSE_MS,
+                            ))
+                            .repeat(),
+                            |d, p| d.opacity(crate::agent_compaction::pulse_opacity(p)),
+                        )
+                        .into_any_element(),
+                    false => row.into_any_element(),
+                }),
             Item::Error(t) => {
                 let classic = self.provider.is_some() && self.conversation_id().is_some();
                 let closable = self.provider.is_none();

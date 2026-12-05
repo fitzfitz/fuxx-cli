@@ -8,11 +8,11 @@ use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{activity, kind_name, plain_output};
 use crate::providers::{
-    Action, Catalog, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
+    Action, Catalog, Compaction, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
 };
 use fuxx_acp::{
-    AcpAction, AcpEvent, AgentClient, OpenOptions, PermKind, PlanState, RESUME_NOTICE, SessionId,
-    StopReason, ToolCall,
+    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, PlanState,
+    RESUME_NOTICE, SessionId, StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -130,7 +130,15 @@ impl AcpTranslator {
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
-            AcpEvent::Compaction { .. } => vec![],
+            AcpEvent::Compaction { id, state } => vec![Event::Compaction {
+                id,
+                state: match state {
+                    CompactionState::Running => Compaction::Running,
+                    CompactionState::Done => Compaction::Done,
+                    CompactionState::Failed(why) => Compaction::Failed(why),
+                    CompactionState::Stopped => Compaction::Stopped,
+                },
+            }],
             AcpEvent::Error(text) => vec![Event::Error(text)],
             AcpEvent::TextDelta {
                 message,

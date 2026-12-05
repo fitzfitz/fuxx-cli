@@ -555,6 +555,16 @@ pub enum EditText {
     NoNote,
 }
 
+/// Where a compaction is (`Event::Compaction`; the compaction chore, 2026-12-05).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Compaction {
+    Running,
+    Done,
+    /// The agent's reason (empty when it gave none).
+    Failed(String),
+    Stopped,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// The agent cleared its conversation (Claude's `/clear`): what was said goes; a `Started`
@@ -729,6 +739,11 @@ pub enum Event {
         message: Option<String>,
     },
     Notice(String),
+    /// The agent compacts its conversation (`id`: which compaction): it began, or how it ended.
+    Compaction {
+        id: String,
+        state: Compaction,
+    },
     Error(String),
     /// A resumed conversation's history, sent by the agent itself (M11av: ACP's `session/load` replays it), shown
     /// as `Provider::history`'s is.
