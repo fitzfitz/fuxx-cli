@@ -541,3 +541,43 @@ fn a_resumed_threads_compaction_is_replayed_done() {
         "{events:?}"
     );
 }
+
+/// Codex's limits (the compaction chore, 2026-12-05): asked once the thread opens, after the held message.
+#[test]
+fn the_limits_are_asked_once_the_thread_opens() {
+    let (mut c, _, out) = turn("hi", &plain());
+    let asked = sent(&out, "account/rateLimits/read");
+    assert_eq!(asked.len(), 1, "{out:?}");
+    // The held message goes first: turn/start keeps its id.
+    assert_eq!(sent(&out, "turn/start")[0]["id"], 5);
+    let answer = json!({"id": asked[0]["id"], "result": {"rateLimits": {
+        "primary": {"usedPercent": 0, "windowDurationMins": 1440, "resetsAt": 1796515181},
+        "secondary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": 1797033581}}}});
+    let (events, _) = feed(&mut c, &answer.to_string());
+    let windows: Vec<_> = events
+        .iter()
+        .filter(|e| matches!(e, AcpEvent::RateLimit(_)))
+        .collect();
+    assert_eq!(windows.len(), 2, "{events:?}");
+}
+
+#[test]
+fn read_limits_asks_again() {
+    let (mut c, _, _) = turn("hi", &plain());
+    let o = c.act(AcpAction::ReadLimits);
+    assert_eq!(sent(&o.lines, "account/rateLimits/read").len(), 1);
+    // Not before the thread opens.
+    let mut fresh = client(None);
+    fresh.hello();
+    assert!(fresh.act(AcpAction::ReadLimits).lines.is_empty());
+}
+
+/// Focus 4: a failed read (not logged in) says nothing.
+#[test]
+fn a_failed_limits_read_says_nothing() {
+    let (mut c, _, out) = turn("hi", &plain());
+    let id = sent(&out, "account/rateLimits/read")[0]["id"].clone();
+    let error = json!({"id": id, "error": {"code": -32600, "message": "not logged in"}});
+    let (events, lines) = feed(&mut c, &error.to_string());
+    assert!(events.is_empty() && lines.is_empty(), "{events:?}");
+}

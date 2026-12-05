@@ -3063,7 +3063,7 @@ impl AgentTab {
         }
     }
 
-    fn write(&mut self, action: &Action) {
+    pub(crate) fn write(&mut self, action: &Action) {
         if let (Some(translator), Some(process)) = (self.translator.as_mut(), &self.process) {
             for line in translator.encode(action) {
                 process.send(line);

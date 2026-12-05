@@ -165,6 +165,8 @@ impl AcpClient {
                     types::cancel(&lane),
                 ));
             }
+            // Its windows come with its usage updates (`AcpProfile::rate_limits`), not on request.
+            AcpAction::ReadLimits => {}
         }
         o
     }

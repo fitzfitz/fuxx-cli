@@ -978,6 +978,8 @@ pub enum Action {
         reason: Option<String>,
     },
     Interrupt,
+    /// Read the account's usage windows now (View Usage opened; Codex answers, the others write nothing).
+    ReadLimits,
     /// Stop subagent `lane` alone (a lane whose `controls.stop` is on).
     StopSubagent {
         lane: String,

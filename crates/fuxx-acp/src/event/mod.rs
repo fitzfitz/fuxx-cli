@@ -167,6 +167,8 @@ pub enum AcpAction {
     },
     /// Stop the running turn (`session/cancel`), and cancel any permission still asked; nothing when none runs.
     Interrupt,
+    /// Read the account's usage windows now (Codex's `account/rateLimits/read`); nothing for an agent that has none.
+    ReadLimits,
     /// Answer permission `ask` with its allow-once option.
     Allow { ask: RpcId },
     /// Answer permission `ask` with its allow-always option.

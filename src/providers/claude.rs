@@ -2241,6 +2241,8 @@ impl Translator for ClaudeTranslator {
                     .to_string(),
                 ]
             }
+            // Its usage is its probe's (`usage_probe`).
+            Action::ReadLimits => Vec::new(),
             Action::Interrupt => vec![
                 json!({"type": "control_request", "request_id": "fuxx-stop",
                 "request": {"subtype": "interrupt"}})

@@ -1169,6 +1169,8 @@ impl Translator for AgyTranslator {
             // yours: its cards are answered by an ordinary message (`questions_by_message`).
             | Action::Answer { .. }
             | Action::Interrupt
+            // Its usage is its probe's (`usage_probe`).
+            | Action::ReadLimits
             | Action::SetModel { .. }
             | Action::SetEffort { .. }
             | Action::SetMode { .. }

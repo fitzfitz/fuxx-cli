@@ -34,6 +34,7 @@ enum Pending {
     Resume,
     Turn,
     Interrupt,
+    Limits,
 }
 
 /// A Codex conversation over `codex app-server`.
@@ -130,7 +131,11 @@ impl CodexClient {
                 o.events.push(AcpEvent::TurnFailed(e.to_string()));
                 self.flush(o);
             }
-            (Pending::Account | Pending::Models | Pending::Interrupt, _) => {}
+            (Pending::Limits, Ok(r)) => o
+                .events
+                .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
+            // Not logged in, or the read failed: the windows stay as they were.
+            (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
         }
     }
 
@@ -187,6 +192,15 @@ impl CodexClient {
         });
         o.events.push(AcpEvent::Catalog(self.catalog()));
         self.flush(o);
+        // After the held message, so its turn keeps its id (the compaction chore: View Usage shows them at once).
+        self.read_limits(o);
+    }
+
+    /// Ask for the account's usage windows; only once the thread is open.
+    fn read_limits(&mut self, o: &mut Output) {
+        if matches!(self.phase, Phase::Ready(_)) {
+            self.request(Pending::Limits, "account/rateLimits/read", json!({}), o);
+        }
     }
 
     /// Said once; every message held (and sent later) fails with the same words.
@@ -363,6 +377,7 @@ impl AgentClient for CodexClient {
                 }
             },
             AcpAction::Interrupt => self.interrupt(&mut o),
+            AcpAction::ReadLimits => self.read_limits(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),
             AcpAction::SetConfig { option, value } => self.set_config(option, value, &mut o),
             other => asks::answer(&mut self.asks, other, &mut o),

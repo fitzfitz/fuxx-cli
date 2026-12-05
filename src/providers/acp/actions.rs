@@ -42,6 +42,7 @@ impl AcpTranslator {
                 Ask::Permission(_) => return None,
             },
             Action::Interrupt => AcpAction::Interrupt,
+            Action::ReadLimits => AcpAction::ReadLimits,
             Action::StopSubagent { lane } => AcpAction::StopSubagent {
                 lane: SessionId(lane.clone()),
             },
