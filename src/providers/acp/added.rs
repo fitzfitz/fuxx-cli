@@ -2,7 +2,7 @@
 //! the shared provider, with a look made from its name. Owns: the registry, filled when settings load.
 
 use super::native_agents::look;
-use super::provider::{AcpProvider, Client, Look};
+use super::provider::{AcpProvider, Client, Look, OwnUsage};
 use crate::providers::ProviderInfo;
 use fuxx_acp::profiles::generic::Generic;
 use std::sync::Mutex;
@@ -47,7 +47,11 @@ fn make(name: &str, command: Vec<String>) -> &'static AcpProvider {
     )));
     let profile: &'static Generic = Box::leak(Box::new(Generic::new(command)));
     Box::leak(Box::new(AcpProvider::new(
-        Look::Own { info, classic: &[] },
+        Look::Own {
+            info,
+            classic: &[],
+            usage: OwnUsage::None,
+        },
         Client::Acp(profile),
         &[],
         || None,

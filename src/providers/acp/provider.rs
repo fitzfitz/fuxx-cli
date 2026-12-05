@@ -19,6 +19,20 @@ pub(super) enum Look {
     Own {
         info: &'static ProviderInfo,
         classic: &'static [&'static str],
+        usage: OwnUsage,
+    },
+}
+
+/// What such an agent's View Usage shows (the compaction chore, 2026-12-05).
+pub(super) enum OwnUsage {
+    /// Nothing (Gemini, an added agent): no usage icon.
+    None,
+    /// The windows it says when asked (Codex: `Action::ReadLimits`).
+    Asked,
+    /// A short process and its reader (opencode's stats).
+    Probe {
+        probe: fn() -> Probe,
+        read: fn(&str) -> Result<Vec<UsageGroup>, String>,
     },
 }
 
@@ -110,13 +124,28 @@ impl Provider for AcpProvider {
     fn usage_probe(&self) -> Option<Probe> {
         match &self.look {
             Look::Twin(twin) => twin.usage_probe(),
+            Look::Own {
+                usage: OwnUsage::Probe { probe, .. },
+                ..
+            } => Some(probe()),
             Look::Own { .. } => None,
+        }
+    }
+
+    fn has_usage(&self) -> bool {
+        match &self.look {
+            Look::Twin(twin) => twin.has_usage(),
+            Look::Own { usage, .. } => !matches!(usage, OwnUsage::None),
         }
     }
 
     fn read_usage(&self, output: &str) -> Result<Vec<UsageGroup>, String> {
         match &self.look {
             Look::Twin(twin) => twin.read_usage(output),
+            Look::Own {
+                usage: OwnUsage::Probe { read, .. },
+                ..
+            } => read(output),
             Look::Own { .. } => Err("Usage isn't available".into()),
         }
     }

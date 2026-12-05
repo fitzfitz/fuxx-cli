@@ -873,5 +873,16 @@ fn native_claude_and_agy_read_usage_as_their_twins_do() {
         assert_eq!(argv(native), argv(twin), "{agent}");
         assert_eq!(native.read_usage("{}"), twin.read_usage("{}"), "{agent}");
     }
-    assert!(by_name("opencode").unwrap().usage_probe().is_none());
+    let opencode = by_name("opencode").unwrap().usage_probe().map(|p| p.argv);
+    assert_eq!(opencode.unwrap(), ["opencode", "stats", "--days", "7"]);
+    assert!(by_name("codex").unwrap().usage_probe().is_none());
+}
+
+/// The usage icon shows only for an agent with something to show (the compaction chore, 2026-12-05).
+#[test]
+fn which_agents_have_usage() {
+    for id in ["claude+acp", "agy+acp", "codex", "opencode"] {
+        assert!(by_name(id).unwrap().has_usage(), "{id}");
+    }
+    assert!(!by_name("gemini").unwrap().has_usage());
 }

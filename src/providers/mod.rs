@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub mod acp;
 pub mod agy;
 pub mod claude;
+pub mod opencode;
 pub mod protocol;
 
 pub use protocol::Protocol;
@@ -351,6 +352,11 @@ pub trait Provider: Sync {
     /// The usage limits from the probe's stdout; Err is the line to show.
     fn read_usage(&self, _output: &str) -> Result<Vec<UsageGroup>, String> {
         Err("Usage isn't available".into())
+    }
+    /// Whether View Usage has anything to show (a probe, or windows the agent says when asked): without, the box has
+    /// no usage icon (the compaction chore, 2026-12-05).
+    fn has_usage(&self) -> bool {
+        self.usage_probe().is_some()
     }
     /// Whether what a resumed run said on its way out (its stderr tail, or an error row) means
     /// the conversation to resume doesn't exist: only then does the tab start a new one.

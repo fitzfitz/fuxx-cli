@@ -1,7 +1,7 @@
 //! The agents fuxx runs only the Native way, with their own looks (M11ax): Codex through its app-server, opencode and
 //! Gemini CLI over ACP — each with its modes, its client and how to install it (note 96). Owns: their data.
 
-use super::provider::{AcpProvider, Client, Look};
+use super::provider::{AcpProvider, Client, Look, OwnUsage};
 use crate::logos::Logo;
 use crate::providers::{ModeChoice, ProviderInfo};
 use fuxx_acp::profiles;
@@ -33,6 +33,7 @@ static CODEX: AcpProvider = AcpProvider::new(
     Look::Own {
         info: &look("codex", "Codex", "CX", 0x2f3a46, Some(Logo::Codex)),
         classic: &["codex", "resume"],
+        usage: OwnUsage::Asked,
     },
     Client::Codex,
     &[
@@ -65,6 +66,10 @@ static OPENCODE: AcpProvider = AcpProvider::new(
     Look::Own {
         info: &look("opencode", "opencode", "OC", 0x3a3a3a, Some(Logo::OpenCode)),
         classic: &["opencode", "--session"],
+        usage: OwnUsage::Probe {
+            probe: crate::providers::opencode::usage_probe,
+            read: crate::providers::opencode::read_usage,
+        },
     },
     Client::Acp(&profiles::opencode::PROFILE),
     &[
@@ -88,6 +93,7 @@ static GEMINI: AcpProvider = AcpProvider::new(
     Look::Own {
         info: &look("gemini", "Gemini", "GM", 0x2b4c8c, Some(Logo::Gemini)),
         classic: &[],
+        usage: OwnUsage::None,
     },
     Client::Acp(&profiles::gemini::PROFILE),
     &[

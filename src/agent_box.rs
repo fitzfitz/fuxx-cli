@@ -1524,7 +1524,10 @@ impl AgentTab {
                             .child(attach)
                             .child(model)
                             .children(clock)
-                            .child(usage)
+                            // No usage icon when there's nothing to show (Gemini, an added agent).
+                            .when(self.provider.is_some_and(|p| p.has_usage()), |d| {
+                                d.child(usage)
+                            })
                             .child(div().flex_1())
                             .children(mode)
                             // The mode pill ends 8 before the notch's edge.
