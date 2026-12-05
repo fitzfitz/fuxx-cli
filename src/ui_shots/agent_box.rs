@@ -3998,7 +3998,7 @@ fn claude_usage() -> Lookup<Vec<UsageGroup>> {
 
 /// Rest the pointer on the usage button beside the model pill: its panel opens over it after
 /// `hover_delay::OPEN_AFTER` (the 2026-11-24 chores: hover, not click), not before.
-fn open_usage(
+pub(super) fn open_usage(
     n: &str,
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
@@ -4020,7 +4020,7 @@ fn open_usage(
     assert_eq!(menu(cx, tab), Some(BoxMenu::Usage), "{n}");
 }
 
-fn usage_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<UsageRow> {
+pub(super) fn usage_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<UsageRow> {
     cx.read(|cx| tab.read(cx).shot_usage_rows(cx))
 }
 

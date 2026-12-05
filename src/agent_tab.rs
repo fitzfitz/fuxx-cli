@@ -2232,6 +2232,15 @@ impl AgentTab {
         self.stop_label()
     }
 
+    /// Its translator's handshake, kept as written (a scene tab's is made without one): the agent's answers to it
+    /// then open the session as a process's would.
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_hello(&mut self) {
+        if let Some(translator) = self.translator.as_mut() {
+            self.written.extend(translator.hello());
+        }
+    }
+
     /// The tab as it is while its history and the login `PATH` are read (`new`'s boot task).
     #[cfg(feature = "ui-shots")]
     pub fn shot_boot(&mut self) {
