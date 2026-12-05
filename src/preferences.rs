@@ -158,7 +158,7 @@ impl Section {
         match self {
             Section::General => "How fuxx looks around your terminals and keeps itself up to date.",
             Section::Agents => {
-                "Your logins for each agent. New tabs use the active one; fuxx keeps no passwords or keys."
+                "How agent tabs work, and your logins for each agent. fuxx keeps no passwords or keys."
             }
             Section::Appearance => "Colours, type and the cursor in every terminal.",
             Section::Sessions => "What fuxx keeps when you quit and opens when you come back.",
@@ -182,9 +182,6 @@ impl Section {
                     title: "Interface",
                     rows: &[
                         Switch(OnOff::Animations),
-                        Switch(OnOff::AgentSweep),
-                        Switch(OnOff::AgentSuggestions),
-                        Agents,
                         Switch(OnOff::ConfirmClose),
                         Switch(OnOff::StatusBar),
                         TipsCard,
@@ -195,10 +192,21 @@ impl Section {
                     rows: &[Switch(OnOff::CheckUpdates)],
                 },
             ],
-            Section::Agents => &[Group {
-                title: "Accounts",
-                rows: &[AgentAccounts],
-            }],
+            // The agent rows left General for here (the agent settings chore, 2026-12-05).
+            Section::Agents => &[
+                Group {
+                    title: "Agent tabs",
+                    rows: &[
+                        Agents,
+                        Switch(OnOff::AgentSuggestions),
+                        Switch(OnOff::AgentSweep),
+                    ],
+                },
+                Group {
+                    title: "Accounts",
+                    rows: &[AgentAccounts],
+                },
+            ],
             Section::Appearance => &[
                 Group {
                     title: "Theme",
@@ -2299,14 +2307,28 @@ mod tests {
         assert!(glow.keywords.contains(&"cursor-glow"));
         assert!(all.iter().all(|s| s.name != "Cursor"));
         assert_eq!(all[0].name, "Animations");
-        assert_eq!(all[1].name, "Agent box sweep");
-        assert_eq!(all[2].name, "Prompt suggestions");
-        assert_eq!(all[3].name, "Agents");
-        assert_eq!(all[4].name, "Ask before closing a tab");
-        assert_eq!(all[5].name, "Status Bar");
+        assert_eq!(all[1].name, "Ask before closing a tab");
+        assert_eq!(all[2].name, "Status Bar");
+        assert_eq!(all[3].name, "Tips card");
+        assert_eq!(all[4].name, "Check for updates");
+        // The agent rows are the Agents section's since 2026-12-05 (the agent settings chore).
+        let agents = [
+            "Agents",
+            "Prompt suggestions",
+            "Agent box sweep",
+            "Agent accounts",
+        ];
+        for (i, name) in agents.iter().enumerate() {
+            assert_eq!(
+                (all[5 + i].name, all[5 + i].section),
+                (*name, Section::Agents)
+            );
+        }
+        // Their settings-file keys stay, so saved values carry over.
+        assert_eq!(OnOff::AgentSweep.key(), "agent-sweep");
+        assert_eq!(OnOff::AgentSuggestions.key(), "agent-suggestions");
         // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
         // links in", "Ask before closing a tab" and the Agents choice come before it.)
-        assert_eq!(all[8].name, "Agent accounts");
         assert_eq!(all[24].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
@@ -2483,15 +2505,6 @@ mod tests {
                         vec![
                             ("Animations", "Also off when macOS Reduce motion is on."),
                             (
-                                "Agent box sweep",
-                                "A light runs once round the agent box when you open its tab."
-                            ),
-                            (
-                                "Prompt suggestions",
-                                "Claude guesses your next message; Tab takes it."
-                            ),
-                            ("Agents", "How new agent tabs talk to their agent."),
-                            (
                                 "Ask before closing a tab",
                                 "An agent or terminal tab asks before it closes."
                             ),
@@ -2506,6 +2519,29 @@ mod tests {
                             "Asks GitHub once a day whether a newer fuxx is out."
                         )]
                     ),
+                ]
+            )
+        );
+        assert_eq!(
+            page(Section::Agents),
+            (
+                "How agent tabs work, and your logins for each agent. fuxx keeps no passwords or keys.",
+                vec![
+                    (
+                        "Agent tabs",
+                        vec![
+                            ("Agents", "How new agent tabs talk to their agent."),
+                            (
+                                "Prompt suggestions",
+                                "Claude guesses your next message; Tab takes it."
+                            ),
+                            (
+                                "Agent box sweep",
+                                "A light runs once round the agent box when you open its tab."
+                            ),
+                        ]
+                    ),
+                    ("Accounts", vec![("Agent accounts", "")]),
                 ]
             )
         );
@@ -2679,9 +2715,6 @@ mod tests {
             Section::General.controls(),
             [
                 Switch(OnOff::Animations),
-                Switch(OnOff::AgentSweep),
-                Switch(OnOff::AgentSuggestions),
-                Agents,
                 Switch(OnOff::ConfirmClose),
                 Switch(OnOff::StatusBar),
                 TipsCard,
@@ -2729,7 +2762,15 @@ mod tests {
             ]
         );
         assert_eq!(Section::Plugins.controls(), [PluginInstall, PluginList]);
-        assert_eq!(Section::Agents.controls(), [AgentAccounts]);
+        assert_eq!(
+            Section::Agents.controls(),
+            [
+                Agents,
+                Switch(OnOff::AgentSuggestions),
+                Switch(OnOff::AgentSweep),
+                AgentAccounts
+            ]
+        );
         // Every control, in exactly one section, under its own label.
         let every = [
             Theme,
