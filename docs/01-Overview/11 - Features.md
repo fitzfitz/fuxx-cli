@@ -74,8 +74,8 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
-  ACP** (one choice since 2026-12-04; v0.13.17 had a switch per agent) makes new Claude and agy tabs speak the Agent
-  Client Protocol, side by side with Terminal Agentic (stream-json). Background
+  Native** (one choice since 2026-12-04, shown as Native since M11ax; v0.13.17 had a switch per agent) makes new
+  Claude and agy tabs speak the Agent Client Protocol, side by side with Terminal Agentic (stream-json). Background
   agents (M11ad) are planned, not built.
 - **More agents** (M11ax, built 2026-12-04): **Codex** (through `codex app-server`), **opencode** and **Gemini CLI**
   open as agent tabs (the Agents choice is shown as **Native**), each with its models, modes, approvals and usage;
