@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-04):** **Icons** chore after M11aw built on master (note 97, items 11–13 to check); push on
+- **Latest (2026-12-05):** **Compaction and usage** chore after M11aw built on master (note 97, items 14–17 to
+  check); push on your word.
+- **Before (2026-12-04):** **Icons** chore after M11aw built on master (note 97, items 11–13 to check); push on
   your word.
 - **Before (2026-12-04):** **M11aw — Accounts** 🟨 built on branch `m11aw-accounts` (note 97): Tasks 0–4, the scenes,
   the whole-branch review and its fix wave; waiting for your on-screen check (note 97, 8 items); merge to master next.
@@ -49,6 +51,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-05 — Chore after M11aw: compaction and usage
+
+- **What:** your words "show a notice when a native tab compacts", then "A, plus codex fix, and opencode show limit.
+  when there's nothing to show, hide the icon". Claude and Codex Native tabs show one line while compacting, then how
+  it went; Codex's usage is asked for, not waited for; opencode's View Usage shows its last 7 days; Gemini and added
+  agents have no usage icon. Note 97, "Chore after M11aw: compaction and usage". App 3237 tests pass; the changed
+  scenes (425) pass.
+- **Learned:** fuxx already told both agents it takes compaction reports and then dropped them; Codex answers a limits
+  read at once, it was simply never asked. The review caught a pulse that outlived a dead agent: every "nothing runs
+  now" path settles it now.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 97, items 14–17); a push on your word.
 
 ### 2026-12-04 — Chore after M11aw: icons
 

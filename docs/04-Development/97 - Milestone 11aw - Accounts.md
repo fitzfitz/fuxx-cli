@@ -169,5 +169,37 @@ everywhere". Built on master from the spec and plan (`docs/superpowers/specs|pla
 13. Settings: an icon before each section; right-click a terminal, a Files row and a tab: each row has an icon, Close
     and Move to Trash read in red.
 
+## Chore after M11aw: compaction and usage (2026-12-05)
+Your words: "show a notice when a native tab compacts" (for "the tab going quiet and knowing it forgot") → "A, plus
+codex fix, and opencode show limit. when there's nothing to show, hide the icon". Built on master from the spec and
+plan (`docs/superpowers/specs|plans/2026-12-05-compaction-and-usage*.md`).
+
+- **The compaction line (Claude and Codex Native tabs):** when the agent compacts its conversation, one notice row
+  reads "Compacting conversation…" (it breathes), then settles in place to "Conversation compacted · earlier details
+  are kept only as a summary", "Couldn't compact: ‹reason›" or "Compaction stopped". A second report for the same
+  compaction changes nothing; a reopened conversation shows the done line where it happened. opencode, Gemini and
+  Antigravity send no such report.
+- **Codex usage:** a Codex tab asks for its limits when its conversation opens and each time View Usage opens, so the
+  windows show before the first message.
+- **opencode usage:** View Usage shows **Last 7 days** — cost, tokens in and out, sessions — from `opencode stats
+  --days 7`; if it can't be read, the panel says "Couldn't read usage".
+- **The usage icon hides when there's nothing to show:** Gemini and added agents have no gauge; Claude, Antigravity,
+  Codex and opencode keep it.
+- **Rulings:** the "Compacting…" line has its own slow breathing pulse (the working line only fades in once); a
+  compaction still running when its turn ends, or when the agent exits, is stopped or paused, or a reopened history
+  never ended it, reads "Compaction stopped"; Codex asks for its limits after sending a held first message, so no
+  request numbers moved; a tab with no agent has no usage icon either.
+- **The review:** two fixes (a compaction cut off by the agent exiting, a Force stop, a pause or an unfinished
+  history kept breathing). Four small items left for later: `/clear` mid-compaction doesn't reset its state; View
+  Usage asks Codex again on every open (no "asked a minute ago" check); opencode's reader accepts a single readable
+  row; one test file grew by 13 lines.
+
+### Your on-screen check (compaction and usage)
+14. A long Claude Native conversation compacts: "Compacting conversation…" breathes, then reads
+    "Conversation compacted · …". The same in a Codex Native tab.
+15. A fresh Codex Native tab: View Usage shows its windows before you send anything.
+16. An opencode Native tab: View Usage shows Last 7 days with cost, tokens and sessions.
+17. A Gemini Native tab has no usage icon in its box.
+
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

@@ -89,6 +89,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - **Icons** (chore after M11aw, 2026-12-04): full-colour file and folder logos (Material icon set) in the Files
   tree, file tabs, Changes, ⌘K and file chips; Codex, opencode and Gemini marks in place of letter tiles, and the
   agent's mark on sidebar rows; an icon on each Settings section and every menu row. *(Note 97.)*
+- **Compaction and usage** (chore after M11aw, 2026-12-05): Claude and Codex Native tabs show one line while the agent
+  compacts its conversation, then how it went; Codex's View Usage shows its windows before the first message;
+  opencode's shows its last 7 days (cost, tokens, sessions); agents with nothing to show have no usage icon. *(Note 97.)*
 
 ## H. The repo, read-only
 
