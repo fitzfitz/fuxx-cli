@@ -26,6 +26,12 @@ impl AcpProfile for Claude {
         Some("Claude isn't logged in: run `claude` in a terminal and type /login")
     }
 
+    /// Appended to Claude Code's own system prompt (the adapter's `_meta.systemPrompt`; on a load it applies from the
+    /// next compaction, as the adapter says).
+    fn instructions_meta(&self, text: &str) -> Option<Value> {
+        Some(serde_json::json!({"systemPrompt": {"append": text}}))
+    }
+
     /// Claude keeps its login per config folder: a Keychain item named from a hash of the folder (note 97).
     fn account_env(&self, folder: &Path) -> Vec<(String, String)> {
         vec![("CLAUDE_CONFIG_DIR".into(), folder.display().to_string())]

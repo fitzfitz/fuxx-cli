@@ -58,7 +58,8 @@ impl AcpClient {
         self.phase = Phase::Opening;
         match self.opts.resume.clone() {
             Some(session) if self.caps.load_session => {
-                let params = types::load_session(&session, &self.opts.cwd);
+                let params =
+                    types::load_session(&session, &self.opts.cwd, self.instructions_meta());
                 self.request(Pending::Load, "session/load", params, o);
             }
             Some(_) => {
@@ -109,8 +110,14 @@ impl AcpClient {
         }
     }
 
+    /// The `_meta` that carries fuxx's extra instructions, for an agent that takes them.
+    fn instructions_meta(&self) -> Option<serde_json::Value> {
+        let text = self.opts.instructions.as_deref()?;
+        self.profile().instructions_meta(text)
+    }
+
     fn open_new(&mut self, o: &mut Output) {
-        let params = types::new_session(&self.opts.cwd);
+        let params = types::new_session(&self.opts.cwd, self.instructions_meta());
         self.request(Pending::New, "session/new", params, o);
     }
 

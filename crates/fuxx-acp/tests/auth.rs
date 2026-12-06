@@ -22,6 +22,7 @@ fn init_line(profile: &'static dyn AcpProfile, line: &str) -> Vec<AcpEvent> {
             resume: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: false,
+            instructions: None,
         },
     );
     c.hello();

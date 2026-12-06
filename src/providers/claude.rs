@@ -219,6 +219,13 @@ impl Provider for Claude {
                 a.extend([flag.to_string(), value.clone()]);
             }
         }
+        // The temp-files chore: the `$TMPDIR` line, after your own appended prompt if you gave one.
+        owned.push(("--append-system-prompt", true));
+        let appended = match flag_value(&start.extra_args, "--append-system-prompt") {
+            Some(yours) => format!("{yours}\n\n{}", crate::temp_files::INSTRUCTION),
+            None => crate::temp_files::INSTRUCTION.to_string(),
+        };
+        a.extend(["--append-system-prompt".to_string(), appended]);
         a.extend(pass_through(&start.extra_args, &owned));
         a
     }
@@ -4684,6 +4691,40 @@ mod tests {
             a.windows(2)
                 .any(|w| w == ["--permission-prompt-tool", "stdio"])
         );
+    }
+
+    /// The temp-files chore: Claude is asked to use `$TMPDIR` for scratch files.
+    #[test]
+    fn argv_appends_the_tmpdir_line() {
+        let a = CLAUDE.argv(&Start::default());
+        let at: Vec<_> = (0..a.len())
+            .filter(|&i| a[i] == "--append-system-prompt")
+            .collect();
+        assert_eq!(at.len(), 1);
+        assert_eq!(a[at[0] + 1], crate::temp_files::INSTRUCTION);
+    }
+
+    /// Your own appended prompt stays; fuxx's line joins it in the one flag.
+    #[test]
+    fn your_appended_prompt_keeps_and_ours_joins() {
+        for extra in [
+            vec!["--append-system-prompt", "Be brief."],
+            vec!["--append-system-prompt=Be brief."],
+        ] {
+            let extra_args = extra.iter().map(|w| w.to_string()).collect();
+            let a = CLAUDE.argv(&Start {
+                extra_args,
+                ..Start::default()
+            });
+            let at: Vec<_> = (0..a.len())
+                .filter(|&i| a[i].starts_with("--append-system-prompt"))
+                .collect();
+            assert_eq!(at.len(), 1, "{a:?}");
+            assert_eq!(
+                a[at[0] + 1],
+                "Be brief.\n\nFor scratch files, use $TMPDIR, not /tmp."
+            );
+        }
     }
 
     #[test]

@@ -33,6 +33,8 @@ pub struct OpenOptions {
     pub client_version: String,
     /// fuxx's "Prompt suggestions" setting: off, the agent isn't asked for them and none are passed on.
     pub prompt_suggestions: bool,
+    /// Extra instructions for an agent whose profile takes them (`AcpProfile::instructions_meta`).
+    pub instructions: Option<String>,
 }
 
 /// A setting held until the session is open.

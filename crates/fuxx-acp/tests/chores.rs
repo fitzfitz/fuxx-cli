@@ -77,6 +77,7 @@ fn client_with(suggestions: bool) -> AcpClient {
             resume: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: suggestions,
+            instructions: None,
         },
     )
 }
@@ -134,6 +135,7 @@ fn an_agent_that_needs_a_login_says_how() {
             resume: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
+            instructions: None,
         },
     );
     c.hello();

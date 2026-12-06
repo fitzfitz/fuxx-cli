@@ -221,7 +221,7 @@ pub enum Applies {
 }
 
 /// How to start (or resume) a conversation.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Start {
     pub cwd: PathBuf,
     pub resume: Option<String>,
@@ -1060,6 +1060,19 @@ fn pass_through(extra: &[String], owned: &[(&str, bool)]) -> Vec<String> {
         }
     }
     out
+}
+
+/// The value `args` give `flag` (`--flag value` or `--flag=value`), the last if several.
+pub(crate) fn flag_value(args: &[String], flag: &str) -> Option<String> {
+    let mut found = None;
+    for (i, arg) in args.iter().enumerate() {
+        if arg == flag {
+            found = args.get(i + 1).cloned();
+        } else if let Some(value) = arg.strip_prefix(flag).and_then(|r| r.strip_prefix('=')) {
+            found = Some(value.to_string());
+        }
+    }
+    found
 }
 
 /// Whether `word` has a UUID's shape (8-4-4-4-12 hex digits), as conversation ids have.

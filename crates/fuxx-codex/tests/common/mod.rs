@@ -12,6 +12,7 @@ pub fn client(resume: Option<&str>) -> CodexClient {
         resume: resume.map(|s| SessionId(s.into())),
         client_version: "0.13.17".into(),
         prompt_suggestions: true,
+        instructions: None,
     })
 }
 

@@ -151,22 +151,28 @@ impl CodexClient {
         );
         self.request(Pending::Models, "model/list", json!({}), o);
         match self.opts.resume.clone() {
-            Some(SessionId(thread)) => self.request(
-                Pending::Resume,
-                "thread/resume",
-                json!({"threadId": thread}),
-                o,
-            ),
+            Some(SessionId(thread)) => {
+                let params = self.with_instructions(json!({"threadId": thread}));
+                self.request(Pending::Resume, "thread/resume", params, o)
+            }
             None => self.open_new(o),
         }
     }
 
+    /// `params` with fuxx's extra instructions as the thread's developer instructions, if any.
+    fn with_instructions(&self, mut params: Value) -> Value {
+        if let Some(text) = &self.opts.instructions {
+            params["developerInstructions"] = json!(text);
+        }
+        params
+    }
+
     fn open_new(&mut self, o: &mut Output) {
-        let params = json!({
+        let params = self.with_instructions(json!({
             "cwd": self.opts.cwd,
             "approvalPolicy": self.mode.approval,
             "sandbox": self.mode.sandbox,
-        });
+        }));
         self.request(Pending::Start, "thread/start", params, o);
     }
 

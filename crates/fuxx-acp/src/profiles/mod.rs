@@ -84,4 +84,9 @@ pub trait AcpProfile: Sync {
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
         Vec::new()
     }
+    /// The `_meta` that gives the agent fuxx's extra instructions `text` when a session opens or loads. Default: none
+    /// (the agent takes none).
+    fn instructions_meta(&self, _text: &str) -> Option<Value> {
+        None
+    }
 }

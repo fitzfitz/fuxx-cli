@@ -231,14 +231,24 @@ pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
     }))
 }
 
-/// `session/new`'s params.
-pub(crate) fn new_session(cwd: &Path) -> Payload {
-    Payload(json!({"cwd": cwd, "mcpServers": []}))
+/// `session/new`'s params, with `meta` as its `_meta` if any.
+pub(crate) fn new_session(cwd: &Path, meta: Option<Value>) -> Payload {
+    with_meta(json!({"cwd": cwd, "mcpServers": []}), meta)
 }
 
-/// `session/load`'s params.
-pub(crate) fn load_session(session: &SessionId, cwd: &Path) -> Payload {
-    Payload(json!({"sessionId": session, "cwd": cwd, "mcpServers": []}))
+/// `session/load`'s params, with `meta` as its `_meta` if any.
+pub(crate) fn load_session(session: &SessionId, cwd: &Path, meta: Option<Value>) -> Payload {
+    with_meta(
+        json!({"sessionId": session, "cwd": cwd, "mcpServers": []}),
+        meta,
+    )
+}
+
+fn with_meta(mut params: Value, meta: Option<Value>) -> Payload {
+    if let Some(meta) = meta {
+        params["_meta"] = meta;
+    }
+    Payload(params)
 }
 
 /// `session/prompt`'s params.

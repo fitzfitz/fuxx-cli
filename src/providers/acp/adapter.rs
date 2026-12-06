@@ -55,6 +55,7 @@ impl AcpTranslator {
             resume: start.resume.clone().map(SessionId),
             client_version: env!("CARGO_PKG_VERSION").to_string(),
             prompt_suggestions: suggestions,
+            instructions: Some(crate::temp_files::INSTRUCTION.to_string()),
         }
     }
 
