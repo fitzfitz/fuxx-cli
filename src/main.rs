@@ -177,6 +177,7 @@ mod switcher;
 mod tab_bar;
 mod tab_color;
 mod tab_menu;
+mod temp_files;
 mod terminal;
 mod terminal_view;
 #[cfg(any(test, feature = "ui-shots"))]
