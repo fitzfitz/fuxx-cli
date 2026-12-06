@@ -81,9 +81,8 @@ enabled, …}]}`; `UserInput` has `{type:"skill", name, path}` and `{type:"menti
 
 **Files:**
 - Create: `src/shared_commands/mod.rs`, `src/shared_commands/tests.rs`, `src/agent_tab/shared.rs`
-- Modify: `src/main.rs` (`mod shared_commands;`), `src/providers/mod.rs` (drop `own_command`, `BoxCommand`; add
-  `plan_mode`), `src/providers/claude.rs`, `src/providers/agy.rs` (drop `own_command`, add `plan_mode`),
-  `src/providers/acp/provider.rs` + `agents.rs` (`plan_mode` per agent from Task 0), `src/agent_box.rs` (`SlashRow`,
+- Modify: `src/main.rs` (`mod shared_commands;`), `src/providers/mod.rs` (drop `own_command`, `BoxCommand`),
+  `src/providers/claude.rs`, `src/providers/agy.rs` (drop `own_command`), `src/agent_box.rs` (`SlashRow`,
   `slash_rows`, `SLASH_HEADINGS`, the row drawing), `src/agent_tab.rs` (`mod shared;`, `submit`, `send`'s history
   check, `pick_slash`)
 
@@ -102,21 +101,21 @@ impl Shared {
 pub struct Abilities {
     pub has_models: Option<bool>,
     pub has_efforts: Option<bool>,
-    pub plan_available: Option<bool>, // a Plan mode exists and the tab isn't in it
+    pub plan_available: Option<bool>, // the mode list has `PLAN_MODE` and the tab isn't in it
     pub many_modes: Option<bool>,     // two or more modes
     pub has_usage: bool,
     pub fresh: bool,                  // New/Clear offered (Task 2 sets it true)
     pub compacts: bool,               // Compact offered (Task 2)
     pub in_lane: bool,
 }
+/// The id every agent gives its Plan mode (Task 0).
+pub const PLAN_MODE: &str = "plan";
 pub fn offered(ab: &Abilities) -> Vec<Shared>;
 /// The shared command the whole trimmed line names, among `offered`.
 pub fn bare(typed: &str, offered: &[Shared]) -> Option<Shared>;
 /// Whether `cmd` is hidden by one of `offered` (name or alias; `CommandKind::Command` only).
 pub fn hidden(cmd: &AgentCommand, offered: &[Shared]) -> bool;
 
-// src/providers/mod.rs — Provider: the mode id that is Plan. Default none.
-fn plan_mode(&self) -> Option<&'static str> { None }
 
 // src/agent_box.rs
 pub enum SlashSection { Fuxx, Kind(CommandKind) }
@@ -146,16 +145,15 @@ pub(crate) fn run_shared(&mut self, which: Shared, cx: &mut Context<Self>);
 - [ ] **Step 3:** Implement `src/shared_commands/mod.rs` and the new `slash_rows`: the shared rows filtered with the
   same `fuzzy` as items, their section first and not counted against `SLASH_LIMIT`; agent commands `hidden` dropped.
 - [ ] **Step 4:** `src/agent_tab/shared.rs`: `abilities` from `catalog_lookup` (Ready → `Some(..)`, else `None`), the
-  running model's efforts, the mode list the mode chip's menu draws with `provider.plan_mode()` against `self.mode()`,
+  running model's efforts, the mode list the mode chip's menu draws (has `PLAN_MODE`, and `self.mode()` isn't it),
   `provider.has_usage()`, and `self.view != View::Main` for `in_lane`; `fresh: false, compacts: false` until Task 2.
   `run_shared`: Model/Effort/Usage = today's `open_box_command` bodies (moved here; the old fn deleted); Plan =
-  `choose_mode(plan_mode)`; Mode = `open_menu(BoxMenu::Mode)`.
+  `choose_mode(PLAN_MODE)`; Mode = `open_menu(BoxMenu::Mode)`.
 - [ ] **Step 5:** `submit`: replace the `own_command` branch with `shared_commands::bare(&text, &offered)` →
   `run_shared` (before `lane_submit`; in a lane `offered` holds only the three). `send`'s history check uses `bare`.
   `pick_slash` on a `SlashRow::Shared` runs it at once and empties the box.
 - [ ] **Step 6:** Delete `Provider::own_command`, `BoxCommand`, Claude's and agy's `own_command` and their
-  `own_commands` tests (now `bare_line_only`); add `plan_mode` (Claude `Some("plan")`, Codex `Some("plan")`, agy and
-  the other Native agents per Task 0, via `agents.rs` for Native ones).
+  `own_commands` tests (now `bare_line_only`).
 - [ ] **Step 7:** Gate. Commit `M11ay: the shared commands layer and the fuxx section of the / menu`.
 
 ### Task 2: `/new`, `/clear`, `/compact` in every agent, and Claude's compaction line
@@ -195,12 +193,17 @@ AcpAction::NewSession, AcpAction::Compact   // held like Send; Compact writes no
   - fuxx-codex: the same order with `thread/start`; `compact_starts_thread_compaction` — `Compact` writes
     `thread/compact/start {threadId}` for the open thread.
   - claude: `new_conversation_sends_clear` (a user message `/clear`); `compact_sends_compact`;
-    `compact_marker_is_the_compaction_line` (the Task 0 fixture → `Event::Compaction { Running }` then `{ Done }`).
+    `compact_marker_is_the_compaction_line` (`claude-compact.jsonl`: `system`/`status` `"status":"compacting"` →
+    `Event::Compaction { Running }`; `system`/`status` with `compact_result` `"success"` → `{ Done }`, any other
+    `compact_result` → `{ Failed(it) }`; `compact_boundary` → nothing more). The compaction id: one per `compacting`.
+  - fuxx-codex `compact_fixture_is_the_compaction_line` — `codex-compact.jsonl` through the client gives `Compaction`
+    Running then Done (the existing `items.rs` path) after a `Compact` action.
   - `src/shared_commands/tests.rs` `compact_route`: (true, _) → `Action`; (false, true) → `Text`; (false, false) → None.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement. Claude: `fresh() = InPlace` (its `/clear` gives `conversation_reset` → `Event::Cleared`,
   `claude.rs:2171`), `compacts() = true`. Native ACP agents: `InPlace`, `compacts() = false` (they get `/compact` as
-  text when their list has it). Codex: `InPlace`, `compacts() = true`. agy: `Restart`; `compacts` per Task 0.
+  text when their list has it: Claude Native and agy Native do). Codex: `InPlace`, `compacts() = true`. agy terminal
+  agentic: `Restart`, `compacts() = false` (its `/help` has no compact — Task 0).
   `run_shared`: New/Clear with `InPlace` go through the same path as `send` (so they queue); `Restart` uses the tab's
   restart without resume after the turn. Compact follows `compact_route`. `abilities`: `fresh = true`, `compacts =
   compact_route(..).is_some()`.
@@ -212,7 +215,7 @@ AcpAction::NewSession, AcpAction::Compact   // held like Send; Compact writes no
 - Modify: `src/providers/mod.rs` (`Provider::skill_text`), `src/agent_tab.rs` (`at_insertion` and the `/` pick use it),
   `crates/fuxx-codex/src/menus.rs` (skills and own commands in the catalog), `crates/fuxx-codex/src/session/`
   (`skills/list` once the thread opens; `skill` input; `/review` and `/goal` as requests), the Codex provider entry
-  (`skill_text`), and `src/providers/acp/*` / `src/providers/agy.rs` only where Task 0 found skills
+  (`skill_text`). Native agents and agy mark no skills (Task 0): their rows stay as today.
 - Test: sibling tests
 
 **Interfaces — produces:**
@@ -220,15 +223,19 @@ AcpAction::NewSession, AcpAction::Compact   // held like Send; Compact writes no
 // src/providers/mod.rs — how a picked skill is written in the box. Default `/name`; Codex `$name`.
 fn skill_text(&self, name: &str) -> String { format!("/{name}") }
 ```
-Codex's own commands, only if Task 0 showed them working: `review` "Review the uncommitted changes", `goal` "Set the
-goal" (`/goal <objective>`).
+Codex's own commands (Task 0: both work): `review` "Review the uncommitted changes" → `review/start
+{threadId, target:{type:"uncommittedChanges"}}`; `goal` "Set or show the goal" → `/goal <objective>` is
+`thread/goal/set {threadId, objective}`, bare `/goal` is `thread/goal/get`; either answer shows as a notice
+`Goal: <objective>` (`Event::Notice`), none set → `No goal set`.
 
 - [ ] **Step 1: Failing tests:**
   - fuxx-codex `skills_list_fills_the_catalog` (the recorded `skills/list` answer → catalog commands marked skill, with
     descriptions); `skill_input_for_a_named_skill` (`Send "$tidy fix the lints"`, known skill `tidy` → `turn/start`
     input `[{type:"text",…},{type:"skill",name:"tidy",path:…}]`); `skill_input_only_for_names_still_in_the_text`;
     `review_is_a_request` (`Send "/review"` → `review/start` uncommitted, no `turn/start`); `goal_sets_the_goal`
-    (`Send "/goal ship M11ay"` → `thread/goal/set`).
+    (`Send "/goal ship M11ay"` → `thread/goal/set {objective:"ship M11ay"}`; its answer → `Notice("Goal: ship M11ay")`);
+    `bare_goal_shows_the_goal` (`Send "/goal"` → `thread/goal/get`); `review_fixture_shows_the_findings`
+    (`codex-review.jsonl` → the findings as an agent message).
   - app `picked_skill_uses_the_agents_form` (`at_insertion` for a Skill row: Codex → `$tidy `, Claude → `/tidy `).
   - adapter: Codex's skills arrive as `Event::Skills(names)`, so `Catalogs::mark_skills` marks them.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS, gate, commit `M11ay: skills for every agent; Codex's
@@ -239,13 +246,14 @@ goal" (`/goal <objective>`).
 **Files:**
 - Modify: `src/providers/mod.rs` (`Action::Send` gains `files: Vec<PathBuf>`), `src/agent_tab.rs` (`send` fills it from
   the `Attachment::File`s it already collects, paths that still exist), `src/providers/acp/adapter.rs`, `crates/fuxx-acp`
-  (`AcpAction::Send { files }` → `resource_link` blocks after the text), `crates/fuxx-codex` (`mention` items only if
-  Task 0 showed Codex reads them; else ignored), every other `Action::Send` match (ignores `files`)
+  (`AcpAction::Send { files }` → `resource_link` blocks after the text), `crates/fuxx-codex` (ignores `files`: a
+  mention input doesn't give Codex the file — Task 0 — so its paths stay in the text), every other `Action::Send`
+  match (ignores `files`)
 - Test: sibling tests
 
 - [ ] **Step 1: Failing tests:** fuxx-acp `files_go_as_resource_links` (`Send { text, files: ["/repo/src/main.rs"] }` →
   prompt `[{type:"text",…},{type:"resource_link", uri:"file:///repo/src/main.rs", name:"main.rs"}]`; a path with a
-  space is percent-encoded in the uri); fuxx-codex `files_go_as_mentions` (if kept); app
+  space is percent-encoded in the uri); fuxx-codex `files_stay_text` (`Send` with `files` → one text input only); app
   `missing_file_sends_no_reference`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement; the text keeps the paths as today (`wire_text`). **Step 4:** PASS, gate,
   commit `M11ay: @ files sent as file references`.
