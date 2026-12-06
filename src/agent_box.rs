@@ -29,6 +29,7 @@ use crate::providers::{
     AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
     Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
 };
+pub use crate::shared_commands::{SlashRow, slash_rows};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
@@ -107,7 +108,6 @@ const MODEL_HEADING: &str = "Model";
 const MODE_HEADING: &str = "Mode";
 pub const LOADING: &str = "Loading\u{2026}";
 /// The `/` list's group headings, and its notes.
-pub const SLASH_HEADINGS: [&str; 3] = ["Commands", "Skills", "Agents"];
 pub const SLASH_LIST_FAILED: &str = "Couldn't read the list";
 /// The `@` list's group headings, and the most agents or skills it shows of each.
 pub const AT_HEADINGS: [&str; 3] = ["Files", "Agents", "Skills"];
@@ -854,52 +854,6 @@ pub fn slash_query(text: &str, cursor: usize) -> Option<&str> {
         return None;
     }
     text.get(1..cursor)
-}
-
-/// A row of the `/` list: a group's heading, or a command (its place in the catalog's list, and
-/// the chars of its name the query matched).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SlashRow {
-    Heading(CommandKind),
-    Item { ix: usize, positions: Vec<usize> },
-}
-
-/// The `/` list for `query`: the commands, skills and sub-agents that match it (fuzzy, on the
-/// name and the aliases), best first, at most `limit` of each, each group under its heading.
-pub fn slash_rows(commands: &[AgentCommand], query: &str, limit: usize) -> Vec<SlashRow> {
-    let mut rows = Vec::new();
-    for kind in [CommandKind::Command, CommandKind::Skill, CommandKind::Agent] {
-        // (score, place, the name's matched chars) of each command of this kind that matches.
-        let mut found: Vec<(i32, usize, Vec<usize>)> = commands
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.kind == kind)
-            .filter_map(|(ix, c)| {
-                if let Some(m) = fuzzy(query, &c.name) {
-                    return Some((m.score, ix, m.positions));
-                }
-                let by_alias = c
-                    .aliases
-                    .iter()
-                    .filter_map(|a| fuzzy(query, a))
-                    .max_by_key(|m| m.score);
-                by_alias.map(|m| (m.score, ix, Vec::new()))
-            })
-            .collect();
-        // Best first; equal scores keep the agent's order.
-        found.sort_by_key(|(score, ..)| std::cmp::Reverse(*score));
-        found.truncate(limit);
-        if found.is_empty() {
-            continue;
-        }
-        rows.push(SlashRow::Heading(kind));
-        rows.extend(
-            found
-                .into_iter()
-                .map(|(_, ix, positions)| SlashRow::Item { ix, positions }),
-        );
-    }
-    rows
 }
 
 /// A row of the `@` list: a section's heading, a file (its place among the hits), or a sub-agent
@@ -1956,14 +1910,14 @@ impl AgentTab {
     fn slash_list(&self, c: &Colors, mono: SharedString, cx: &mut Context<Self>) -> Option<Div> {
         let list = self.slash.as_ref()?;
         let lookup = self.catalog_lookup(cx);
-        let (rows, note) = match &lookup {
-            Lookup::Ready(catalog) => {
-                let rows = slash_rows(&catalog.commands, &list.query, SLASH_LIMIT);
-                let els = self.slash_row_els(&catalog.commands, &rows, list.selected, c, cx);
-                (els, slash_note(&lookup, &rows))
-            }
-            _ => (Vec::new(), slash_note(&lookup, &[])),
+        // fuxx's own commands show whatever the agent's list is doing (M11ay).
+        let commands = match &lookup {
+            Lookup::Ready(catalog) => catalog.commands.clone(),
+            _ => Vec::new(),
         };
+        let rows = self.slash_rows_now(cx);
+        let note = slash_note(&lookup, &rows);
+        let rows = self.slash_row_els(&commands, &rows, list.selected, c, cx);
         let panel = div()
             .w_full()
             .mb(px(8.))
@@ -2138,12 +2092,7 @@ impl AgentTab {
         let mut els = Vec::new();
         for row in rows {
             match row {
-                SlashRow::Heading(kind) => {
-                    let at = match kind {
-                        CommandKind::Command => 0,
-                        CommandKind::Skill => 1,
-                        CommandKind::Agent => 2,
-                    };
+                SlashRow::Heading(section) => {
                     els.push(
                         div()
                             .px(px(8.))
@@ -2151,19 +2100,29 @@ impl AgentTab {
                             .pb(px(1.))
                             .text_size(px(text::META))
                             .text_color(hsla(c.panel_dim))
-                            .child(SLASH_HEADINGS[at])
+                            .child(section.heading())
                             .into_any_element(),
                     );
                 }
-                SlashRow::Item { ix, positions } => {
-                    let Some(command) = commands.get(*ix) else {
-                        continue;
+                SlashRow::Shared { .. } | SlashRow::Item { .. } => {
+                    let (name, about, positions) = match row {
+                        SlashRow::Shared { which, positions } => {
+                            (which.name(), which.about(), positions)
+                        }
+                        SlashRow::Item { ix, positions } => {
+                            let Some(command) = commands.get(*ix) else {
+                                continue;
+                            };
+                            let about = command.about.lines().next().unwrap_or("");
+                            (command.name.as_str(), about, positions)
+                        }
+                        SlashRow::Heading(_) => continue,
                     };
                     let this = pick;
                     pick += 1;
                     // The matched letters are the name's; the `/` shifts them by one.
                     let shifted: Vec<usize> = positions.iter().map(|p| p + 1).collect();
-                    let about = command.about.lines().next().unwrap_or("").to_string();
+                    let about = about.to_string();
                     els.push(
                         div()
                             .id(("agent-slash-row", this))
@@ -2184,7 +2143,7 @@ impl AgentTab {
                                     .flex_none()
                                     .w(px(SLASH_NAME_W))
                                     .child(name_cell(
-                                        &format!("/{}", command.name),
+                                        &format!("/{name}"),
                                         &shifted,
                                         this == selected,
                                     )),
@@ -2863,72 +2822,6 @@ mod tests {
             .map(|i| command(&format!("skill-{i}"), Skill, &[]))
             .collect();
         assert_eq!(at_rows(&[], &many, "").len(), 1 + AT_NAMED_LIMIT);
-    }
-
-    #[test]
-    fn slash_rows_group_and_filter() {
-        use CommandKind::{Agent, Command, Skill};
-        let list = vec![
-            command("model", Command, &[]),
-            command("example-skill", Skill, &[]),
-            command("compact", Command, &["squeeze"]),
-            command("example-agent", Agent, &[]),
-            command("clear", Command, &["reset"]),
-            command("example-review", Skill, &[]),
-        ];
-        let item = |ix: usize| SlashRow::Item {
-            ix,
-            positions: Vec::new(),
-        };
-        let ix_of = |rows: &[SlashRow]| -> Vec<usize> {
-            rows.iter()
-                .filter_map(|r| match r {
-                    SlashRow::Item { ix, .. } => Some(*ix),
-                    SlashRow::Heading(_) => None,
-                })
-                .collect()
-        };
-        // No query: every group in the order Commands, Skills, Agents, each in the list's order.
-        let all = slash_rows(&list, "", 8);
-        assert_eq!(
-            all,
-            vec![
-                SlashRow::Heading(Command),
-                item(0),
-                item(2),
-                item(4),
-                SlashRow::Heading(Skill),
-                item(1),
-                item(5),
-                SlashRow::Heading(Agent),
-                item(3),
-            ]
-        );
-        // A query keeps what matches (the name's letters are marked); a group with none has
-        // no heading.
-        let c = slash_rows(&list, "cl", 8);
-        assert_eq!(
-            c,
-            vec![
-                SlashRow::Heading(Command),
-                SlashRow::Item {
-                    ix: 4,
-                    positions: vec![0, 1]
-                },
-            ]
-        );
-        // An alias matches too (nothing of the name is marked).
-        let by_alias = slash_rows(&list, "reset", 8);
-        assert_eq!(ix_of(&by_alias), [4]);
-        assert_eq!(by_alias[1], item(4));
-        // Best first: the exact name leads.
-        let best = slash_rows(&list, "exa", 8);
-        assert_eq!(ix_of(&best), [1, 5, 3]);
-        // At most `limit` of a group.
-        assert_eq!(ix_of(&slash_rows(&list, "", 2)), [0, 2, 1, 5, 3]);
-        // Nothing matches: no rows at all.
-        assert!(slash_rows(&list, "zzz", 8).is_empty());
-        assert!(slash_rows(&[], "", 8).is_empty());
     }
 
     fn start(model: Option<&str>, effort: Option<&str>) -> Start {

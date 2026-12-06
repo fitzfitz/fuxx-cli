@@ -4645,7 +4645,8 @@ fn slash_names(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String>
     slash_rows_of(cx, tab)
         .iter()
         .map(|row| match row {
-            SlashRow::Heading(kind) => format!("{kind:?}s"),
+            SlashRow::Heading(section) => section.heading().to_string(),
+            SlashRow::Shared { which, .. } => format!("/{}", which.name()),
             SlashRow::Item { ix, .. } => format!("/{}", commands[*ix].name),
         })
         .collect()

@@ -64,6 +64,9 @@ mod login;
 #[path = "agent_pills.rs"]
 pub(crate) mod pills;
 
+#[path = "agent_shared.rs"]
+mod shared;
+
 #[path = "agent_paste.rs"]
 pub(crate) mod paste;
 
@@ -125,8 +128,8 @@ use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
 use crate::providers::{
-    Action, Applies, BoxCommand, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture,
-    Provider, Start, TodoState, ToolDetail, Translator,
+    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
+    TodoState, ToolDetail, Translator,
 };
 use crate::status::Status;
 use crate::status_mark;
@@ -557,6 +560,29 @@ pub fn inserted_path(root: &Path, cwd: &Path, rel: &str) -> String {
     match full.strip_prefix(cwd) {
         Ok(inside) if !inside.as_os_str().is_empty() => inside.to_string_lossy().into_owned(),
         _ => full.to_string_lossy().into_owned(),
+    }
+}
+
+/// A command of the `/` list in the order it is drawn: fuxx's own, or the agent's (its place in
+/// the catalog's list).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SlashPick {
+    Shared(crate::shared_commands::Shared),
+    Command(usize),
+}
+
+/// The command a pick names: fuxx's own, or the agent's (its name).
+enum Picked {
+    Shared(crate::shared_commands::Shared),
+    Agent(String),
+}
+
+impl Picked {
+    fn name(&self) -> &str {
+        match self {
+            Picked::Shared(which) => which.name(),
+            Picked::Agent(name) => name,
+        }
     }
 }
 
@@ -3862,7 +3888,7 @@ impl AgentTab {
         self.sync_box_atoms(cx);
         // Kept for ↑ in this folder's boxes: what goes to the agent (a message, a note, a
         // command it runs), never a command fuxx answers itself.
-        if self.provider.and_then(|p| p.own_command(&text)).is_none() {
+        if crate::shared_commands::bare(&text, &self.offered_now(cx)).is_none() {
             let folder = self.history_folder();
             let write = !self.no_process;
             crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
@@ -4264,9 +4290,9 @@ impl AgentTab {
                 Answer::Denied(Some(text.trim().to_string()))
             };
             self.answer(answer, cx).ok();
-        } else if let Some(command) = self.provider.and_then(|p| p.own_command(&text)) {
-            // What fuxx answers itself opens its menu: nothing is sent.
-            self.open_box_command(command, cx);
+        } else if let Some(which) = crate::shared_commands::bare(&text, &self.offered_now(cx)) {
+            // What fuxx runs itself (M11ay): its menu or action; nothing is sent.
+            self.run_shared(which, cx);
         } else if let Some(sent) = self.lane_submit(&text, cx) {
             // A lane's box (the lanes chore): a relay, a message about it, Back to Main, or
             // nothing; the box keeps its text unless it went.
@@ -4555,27 +4581,31 @@ impl AgentTab {
         }
     }
 
-    /// The `/` list's commands, in the order they are drawn: the places in the catalog's list.
-    pub(crate) fn slash_picks(&self, cx: &App) -> Vec<usize> {
+    /// The `/` list's commands, in the order they are drawn: fuxx's own, then the agent's (their
+    /// places in the catalog's list).
+    pub(crate) fn slash_picks(&self, cx: &App) -> Vec<SlashPick> {
         self.slash_rows_now(cx)
             .into_iter()
             .filter_map(|row| match row {
-                SlashRow::Item { ix, .. } => Some(ix),
+                SlashRow::Shared { which, .. } => Some(SlashPick::Shared(which)),
+                SlashRow::Item { ix, .. } => Some(SlashPick::Command(ix)),
                 SlashRow::Heading(_) => None,
             })
             .collect()
     }
 
-    /// The rows of the open `/` list: none while the catalog isn't read.
+    /// The rows of the open `/` list: fuxx's own commands always (M11ay), the agent's once its
+    /// catalog is read.
     pub(crate) fn slash_rows_now(&self, cx: &App) -> Vec<SlashRow> {
         let Some(list) = &self.slash else {
             return Vec::new();
         };
+        let shared = self.offered_now(cx);
         match self.catalog_lookup(cx) {
             crate::agent_catalog::Lookup::Ready(catalog) => {
-                slash_rows(&catalog.commands, &list.query, SLASH_LIMIT)
+                slash_rows(&shared, &catalog.commands, &list.query, SLASH_LIMIT)
             }
-            _ => Vec::new(),
+            _ => slash_rows(&shared, &[], &list.query, SLASH_LIMIT),
         }
     }
 
@@ -4585,19 +4615,21 @@ impl AgentTab {
         self.slash.is_some() && !self.slash_picks(cx).is_empty()
     }
 
-    /// The command of the `/` list at pick `index` (else the selected one).
-    fn slash_command(
-        &self,
-        index: Option<usize>,
-        cx: &App,
-    ) -> Option<crate::providers::AgentCommand> {
+    /// The pick of the `/` list at `index` (else the selected one): a shared command, or the
+    /// agent's command's name.
+    fn slash_pick(&self, index: Option<usize>, cx: &App) -> Option<Picked> {
         let list = self.slash.as_ref()?;
         let picks = self.slash_picks(cx);
         let want = index.unwrap_or(list.selected.min(picks.len().saturating_sub(1)));
-        let at = *picks.get(want)?;
-        match self.catalog_lookup(cx) {
-            crate::agent_catalog::Lookup::Ready(catalog) => catalog.commands.get(at).cloned(),
-            _ => None,
+        match *picks.get(want)? {
+            SlashPick::Shared(which) => Some(Picked::Shared(which)),
+            SlashPick::Command(at) => match self.catalog_lookup(cx) {
+                crate::agent_catalog::Lookup::Ready(catalog) => catalog
+                    .commands
+                    .get(at)
+                    .map(|c| Picked::Agent(c.name.clone())),
+                _ => None,
+            },
         }
     }
 
@@ -4611,30 +4643,30 @@ impl AgentTab {
     /// (nothing is sent). A command fuxx answers with its own menu opens that menu instead,
     /// and the box is cleared. False: there was nothing to pick.
     pub(crate) fn pick_slash(&mut self, index: Option<usize>, cx: &mut Context<Self>) -> bool {
-        let Some(command) = self.slash_command(index, cx) else {
+        let Some(picked) = self.slash_pick(index, cx) else {
             return false;
         };
-        let typed = format!("/{}", command.name);
-        // Its own menu opens only when the command is all the box holds: with more after it
-        // (the caret was inside the first word), the name goes in as text and the rest stays.
+        let typed = format!("/{}", picked.name());
+        // A shared command runs only when it is all the box holds: with more after it (the caret
+        // was inside the first word), the name goes in as text and the rest stays.
         let end = self.first_word_end(cx);
         let alone = self.composer.read(cx).text()[end..].trim().is_empty();
-        let own = self.provider.and_then(|p| p.own_command(&typed));
-        if let Some(own) = own.filter(|_| alone) {
-            self.slash = None;
-            self.composer
-                .update(cx, |c, cx| c.set_text(String::new(), cx));
-            self.open_box_command(own, cx);
-        } else {
-            self.insert_command(&typed, cx);
+        match picked {
+            Picked::Shared(which) if alone => {
+                self.slash = None;
+                self.composer
+                    .update(cx, |c, cx| c.set_text(String::new(), cx));
+                self.run_shared(which, cx);
+            }
+            _ => self.insert_command(&typed, cx),
         }
         true
     }
 
     /// Tab: the selected command's `/name ` goes in the box, as typed (nothing opens).
     fn complete_slash(&mut self, cx: &mut Context<Self>) {
-        if let Some(command) = self.slash_command(None, cx) {
-            self.insert_command(&format!("/{}", command.name), cx);
+        if let Some(picked) = self.slash_pick(None, cx) {
+            self.insert_command(&format!("/{}", picked.name()), cx);
         }
     }
 
@@ -4662,19 +4694,6 @@ impl AgentTab {
         self.composer
             .update(cx, |c, cx| c.replace(0..end, &put, cx));
         cx.notify();
-    }
-
-    /// What `command` opens: View Usage, the model menu, or the model menu with the running
-    /// model's efforts beside it.
-    fn open_box_command(&mut self, command: BoxCommand, cx: &mut Context<Self>) {
-        match command {
-            BoxCommand::Usage => self.open_usage(cx),
-            BoxCommand::Model => self.open_model_menu(None, cx),
-            BoxCommand::Effort => {
-                let efforts_of = self.running_model_place(cx);
-                self.open_model_menu(efforts_of, cx);
-            }
-        }
     }
 
     fn at_up(&mut self, _: &AtUp, _: &mut Window, cx: &mut Context<Self>) {
@@ -4832,7 +4851,7 @@ impl AgentTab {
             .slash_rows_now(cx)
             .iter()
             .enumerate()
-            .filter(|(_, r)| matches!(r, SlashRow::Item { .. }))
+            .filter(|(_, r)| !matches!(r, SlashRow::Heading(_)))
             .nth(selected)
             .map(|(i, _)| i);
         if let Some(row) = row {

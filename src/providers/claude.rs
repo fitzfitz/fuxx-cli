@@ -346,16 +346,6 @@ impl Provider for Claude {
         })
     }
 
-    /// The commands the box answers with its own menus (a whole line, no arguments).
-    fn own_command(&self, typed: &str) -> Option<BoxCommand> {
-        match typed.trim() {
-            "/usage" => Some(BoxCommand::Usage),
-            "/model" => Some(BoxCommand::Model),
-            "/effort" => Some(BoxCommand::Effort),
-            _ => None,
-        }
-    }
-
     /// ✦ (M11aq): once, as text, on the quick model, not kept as a session.
     fn message_probe(&self, prompt: &str) -> Option<Probe> {
         Some(Probe {
@@ -3033,18 +3023,6 @@ mod tests {
             let info = crate::providers::by_name(agent).map(|p| p.info().logo);
             assert_eq!(info, Some(Some(logo)), "{agent}");
         }
-    }
-
-    #[test]
-    fn own_commands() {
-        assert_eq!(CLAUDE.own_command("/usage"), Some(BoxCommand::Usage));
-        assert_eq!(CLAUDE.own_command("/model"), Some(BoxCommand::Model));
-        assert_eq!(CLAUDE.own_command("/effort"), Some(BoxCommand::Effort));
-        assert_eq!(CLAUDE.own_command(" /usage \n"), Some(BoxCommand::Usage));
-        // Anything else (or a command with arguments) is sent as text.
-        assert_eq!(CLAUDE.own_command("/clear"), None);
-        assert_eq!(CLAUDE.own_command("/model sonnet"), None);
-        assert_eq!(CLAUDE.own_command("usage"), None);
     }
 
     fn lines_of(text: &str) -> Vec<Value> {

@@ -1,0 +1,119 @@
+//! The `/` commands fuxx runs itself, the same way in every agent tab (M11ay): which of them an agent is offered,
+//! what a typed line names, and which of the agent's own commands they hide. Pure: the tab says what it knows
+//! (`Abilities`) and runs the command. Owns: the shared list, its names and its about-lines.
+
+use crate::providers::{AgentCommand, CommandKind};
+
+mod menu;
+pub use menu::{SlashRow, slash_rows};
+
+/// One command fuxx runs itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Shared {
+    Model,
+    Effort,
+    Usage,
+    Plan,
+    Mode,
+    New,
+    Clear,
+    Compact,
+}
+
+impl Shared {
+    /// Every shared command, in the menu's order.
+    pub const ALL: [Shared; 8] = [
+        Shared::Model,
+        Shared::Effort,
+        Shared::Usage,
+        Shared::Plan,
+        Shared::Mode,
+        Shared::New,
+        Shared::Clear,
+        Shared::Compact,
+    ];
+
+    /// Its name, without the slash.
+    pub fn name(self) -> &'static str {
+        match self {
+            Shared::Model => "model",
+            Shared::Effort => "effort",
+            Shared::Usage => "usage",
+            Shared::Plan => "plan",
+            Shared::Mode => "mode",
+            Shared::New => "new",
+            Shared::Clear => "clear",
+            Shared::Compact => "compact",
+        }
+    }
+
+    /// Its line in the menu.
+    pub fn about(self) -> &'static str {
+        match self {
+            Shared::Model => "Choose the model",
+            Shared::Effort => "Choose reasoning effort",
+            Shared::Usage => "View usage",
+            Shared::Plan => "Switch to Plan mode",
+            Shared::Mode => "Choose the mode",
+            Shared::New => "Start a new conversation",
+            Shared::Clear => "Clear the conversation and start fresh",
+            Shared::Compact => "Compact the conversation",
+        }
+    }
+}
+
+/// The id every agent gives its Plan mode (M11ay Task 0).
+pub const PLAN_MODE: &str = "plan";
+
+/// What the tab knows about its agent. `None`: the agent's list is loading or failed — the command stays offered
+/// (a `/model` typed in the first second opens the menu, as before M11ay).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Abilities {
+    pub has_models: Option<bool>,
+    pub has_efforts: Option<bool>,
+    /// The mode list has `PLAN_MODE` and the tab isn't in it.
+    pub plan_available: Option<bool>,
+    /// Two or more modes.
+    pub many_modes: Option<bool>,
+    pub has_usage: bool,
+    /// The tab can start a fresh conversation (`/new`, `/clear`).
+    pub fresh: bool,
+    pub compacts: bool,
+    /// A sub-agent lane's box: only what acts on the tab, never on the conversation.
+    pub in_lane: bool,
+}
+
+/// The shared commands this agent is offered, in the menu's order.
+pub fn offered(ab: &Abilities) -> Vec<Shared> {
+    let unless_known_no = |known: Option<bool>| known != Some(false);
+    Shared::ALL
+        .into_iter()
+        .filter(|s| match s {
+            Shared::Model => unless_known_no(ab.has_models),
+            Shared::Effort => unless_known_no(ab.has_efforts),
+            Shared::Usage => ab.has_usage,
+            Shared::Plan => !ab.in_lane && unless_known_no(ab.plan_available),
+            Shared::Mode => !ab.in_lane && unless_known_no(ab.many_modes),
+            Shared::New | Shared::Clear => !ab.in_lane && ab.fresh,
+            Shared::Compact => !ab.in_lane && ab.compacts,
+        })
+        .collect()
+}
+
+/// The shared command the whole typed line names (trimmed, no arguments), among `offered`.
+pub fn bare(typed: &str, offered: &[Shared]) -> Option<Shared> {
+    let name = typed.trim().strip_prefix('/')?;
+    offered.iter().copied().find(|s| s.name() == name)
+}
+
+/// Whether the agent's own `cmd` is hidden by one of `offered`: a command (never a skill or a sub-agent) whose name
+/// or an alias is a shared command's name.
+pub fn hidden(cmd: &AgentCommand, offered: &[Shared]) -> bool {
+    cmd.kind == CommandKind::Command
+        && offered
+            .iter()
+            .any(|s| cmd.name == s.name() || cmd.aliases.iter().any(|a| a == s.name()))
+}
+
+#[cfg(test)]
+mod tests;

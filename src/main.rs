@@ -159,6 +159,7 @@ mod scroll_trace;
 mod scrollbar;
 mod session_list;
 mod settings;
+mod shared_commands;
 mod shell_integration;
 mod shell_marks;
 mod sidebar;
