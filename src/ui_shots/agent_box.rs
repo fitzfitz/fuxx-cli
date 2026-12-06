@@ -644,7 +644,7 @@ fn start(mode: Option<&str>, model: Option<&str>) -> Start {
     }
 }
 
-fn feed(
+pub(super) fn feed(
     cx: &mut VisualTestAppContext,
     tab: &Entity<AgentTab>,
     f: impl FnOnce(&mut AgentTab, &mut Context<AgentTab>),
@@ -1437,7 +1437,7 @@ const DIMS: (f32, f32) = (720.0, 640.0);
 
 /// A made-up catalog: one model, `Claude Example 5`, with three efforts; the agent says it runs
 /// in its `default` mode.
-fn example_catalog() -> Catalog {
+pub(super) fn example_catalog() -> Catalog {
     Catalog {
         models: vec![ModelChoice {
             id: "example-5".into(),
@@ -1456,7 +1456,7 @@ fn example_catalog() -> Catalog {
 }
 
 /// Claude, `example-5` at `high` chosen, in `~/code/my-app`.
-fn example_start() -> Start {
+pub(super) fn example_start() -> Start {
     Start {
         effort: Some("high".into()),
         ..start(None, Some("example-5"))
@@ -1479,7 +1479,7 @@ fn layout_scene(
 }
 
 /// `layout_scene` for any agent, its `start` and what its catalog lookup says.
-fn box_scene(
+pub(super) fn box_scene(
     name: &str,
     provider: &'static dyn Provider,
     start: Start,
@@ -1548,7 +1548,12 @@ fn box_scene_on(
 }
 
 /// Where `part` of the box was drawn (it must have been).
-fn part(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, n: &str, part: &str) -> Bounds<Pixels> {
+pub(super) fn part(
+    cx: &VisualTestAppContext,
+    tab: &Entity<AgentTab>,
+    n: &str,
+    part: &str,
+) -> Bounds<Pixels> {
     cx.read(|cx| tab.read(cx).shot_part(part))
         .unwrap_or_else(|| panic!("{n}: the {part} was never drawn"))
 }
@@ -4560,7 +4565,7 @@ const SLASH: &[&str] = &[
 ];
 
 /// A made-up list of commands, skills and sub-agents, with the model that has efforts.
-fn slash_catalog() -> Catalog {
+pub(super) fn slash_catalog() -> Catalog {
     use crate::providers::{AgentCommand, CommandKind};
     let item = |name: &str, about: &str, kind: CommandKind| AgentCommand {
         name: name.into(),
@@ -4599,6 +4604,11 @@ fn slash_catalog() -> Catalog {
     }
 }
 
+/// The fuxx section Claude's `/` list opens with (M11ay), loading or not.
+const FUXX_ROWS: [&str; 9] = [
+    "fuxx", "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+];
+
 /// A scene of the `/` list: Claude on `example-5`, the made-up list read.
 fn slash_scene(
     name: &str,
@@ -4614,24 +4624,24 @@ fn slash_scene(
 }
 
 /// Type `text` into the box (real input), and draw what it opened.
-fn type_in_box(cx: &mut VisualTestAppContext, window: AnyWindowHandle, text: &str) {
+pub(super) fn type_in_box(cx: &mut VisualTestAppContext, window: AnyWindowHandle, text: &str) {
     cx.simulate_input(window, text);
     cx.run_until_parked();
     let _ = frame_fresh(cx, window);
 }
 
 /// Press `keys` (real keystrokes), and draw what changed.
-fn press(cx: &mut VisualTestAppContext, window: AnyWindowHandle, keys: &str) {
+pub(super) fn press(cx: &mut VisualTestAppContext, window: AnyWindowHandle, keys: &str) {
     cx.simulate_keystrokes(window, keys);
     cx.run_until_parked();
     let _ = frame_fresh(cx, window);
 }
 
-fn box_text(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
+pub(super) fn box_text(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
     cx.read(|cx| tab.read(cx).shot_composer().read(cx).text().to_string())
 }
 
-fn slash_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<SlashRow> {
+pub(super) fn slash_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<SlashRow> {
     cx.read(|cx| tab.read(cx).shot_slash_rows(cx))
 }
 
@@ -4674,15 +4684,17 @@ pub(super) fn agent_box_slash() {
         |n, cx, window, tab| {
             type_in_box(cx, window, "/");
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
-            assert_eq!(slash_rows_of(cx, tab), [], "{n}: no rows while it loads");
+            // M11ay: fuxx's own commands while the agent's load.
+            assert_eq!(
+                slash_names(cx, tab),
+                FUXX_ROWS,
+                "{n}: fuxx's own while it loads"
+            );
             assert_eq!(
                 cx.read(|cx| tab.read(cx).shot_slash_note(cx)),
                 Some("Loading\u{2026}"),
                 "{n}"
             );
-            // Return does not send the half-typed `/` while the list loads.
-            press(cx, window, "enter");
-            assert_eq!(box_text(cx, tab), "/", "{n}: kept");
             nothing_sent(n, cx, tab);
             feed(cx, tab, |t, cx| {
                 t.shot_catalog(Lookup::Failed("it ended".into()), cx)
@@ -4693,31 +4705,25 @@ pub(super) fn agent_box_slash() {
                 Some("Couldn't read the list"),
                 "{n}"
             );
-            assert_eq!(slash_rows_of(cx, tab), [], "{n}: no made-up list");
+            assert_eq!(slash_names(cx, tab), FUXX_ROWS, "{n}: no made-up list");
             // (Return on a list that couldn't be read sends: agent-box-slash-failed-return-sends.)
             feed(cx, tab, |t, cx| {
                 t.shot_catalog(Lookup::Ready(slash_catalog()), cx)
             });
             let _ = frame_fresh(cx, window);
-            assert_eq!(
-                slash_names(cx, tab),
-                [
-                    "Commands",
-                    "/help",
-                    "/clear",
-                    "/compact",
-                    "/export",
-                    "/model",
-                    "/effort",
-                    "/usage",
-                    "Skills",
-                    "/example-skill",
-                    "/example-review",
-                    "Agents",
-                    "/example-agent"
-                ],
-                "{n}"
-            );
+            // The agent's commands that are fuxx's own are hidden (M11ay).
+            let mut all = FUXX_ROWS.to_vec();
+            all.extend([
+                "Commands",
+                "/help",
+                "/export",
+                "Skills",
+                "/example-skill",
+                "/example-review",
+                "Agents",
+                "/example-agent",
+            ]);
+            assert_eq!(slash_names(cx, tab), all, "{n}");
             assert_eq!(cx.read(|cx| tab.read(cx).shot_slash_note(cx)), None, "{n}");
             // Drawn over the box, inside the window, rows top to bottom, in the list's panel.
             let list = part(cx, tab, n, "slash");
@@ -4740,17 +4746,13 @@ pub(super) fn agent_box_slash() {
             assert_eq!(slash_state(cx, tab), Some((String::new(), 1)), "{n}");
             press(cx, window, "up up up");
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
-            press(
-                cx,
-                window,
-                "down down down down down down down down down down down down",
-            );
+            press(cx, window, &["down"; 14].join(" "));
             assert_eq!(
                 slash_state(cx, tab),
-                Some((String::new(), 9)),
+                Some((String::new(), 12)),
                 "{n}: the last"
             );
-            press(cx, window, "up up up up up up up up up");
+            press(cx, window, &["up"; 12].join(" "));
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
             press(cx, window, "down down");
             assert_eq!(box_text(cx, tab), "/", "{n}: the keys moved no caret");
@@ -4760,7 +4762,7 @@ pub(super) fn agent_box_slash() {
 }
 
 /// R10: Return blocks only while the `/` list loads; one that couldn't be read is no list to
-/// pick from, so Return sends the line as typed (a `/command` Claude may know).
+/// pick from, so Return sends the line as typed (a `/command` Claude may know; not one of fuxx's own).
 pub(super) fn agent_box_slash_failed_return_sends() {
     box_scene(
         "agent-box-slash-failed-return-sends",
@@ -4768,9 +4770,9 @@ pub(super) fn agent_box_slash_failed_return_sends() {
         example_start(),
         Lookup::Loading,
         |n, cx, window, tab| {
-            type_in_box(cx, window, "/compact");
+            type_in_box(cx, window, "/help");
             press(cx, window, "enter");
-            assert_eq!(box_text(cx, tab), "/compact", "{n}: kept while it loads");
+            assert_eq!(box_text(cx, tab), "/help", "{n}: kept while it loads");
             nothing_sent(n, cx, tab);
             feed(cx, tab, |t, cx| {
                 t.shot_catalog(Lookup::Failed("it ended".into()), cx)
@@ -4782,9 +4784,9 @@ pub(super) fn agent_box_slash_failed_return_sends() {
                 "{n}"
             );
             press(cx, window, "enter");
-            assert_eq!(said(cx, tab), ["/compact"], "{n}: sent");
+            assert_eq!(said(cx, tab), ["/help"], "{n}: sent");
             assert_eq!(box_text(cx, tab), "", "{n}: the box is empty");
-            assert_eq!(last_user(cx, tab)["message"]["content"], "/compact", "{n}");
+            assert_eq!(last_user(cx, tab)["message"]["content"], "/help", "{n}");
         },
     );
 }
@@ -4873,17 +4875,17 @@ pub(super) fn agent_box_slash_filtered() {
 pub(super) fn agent_box_slash_tab_completes() {
     slash_scene("agent-box-slash-tab-completes", |n, cx, window, tab| {
         // Return picks; the next Return sends the line as text, as it always did.
-        type_in_box(cx, window, "/clear");
-        assert_eq!(slash_names(cx, tab), ["Commands", "/clear"], "{n}");
+        type_in_box(cx, window, "/help");
+        assert_eq!(slash_names(cx, tab), ["Commands", "/help"], "{n}");
         press(cx, window, "enter");
-        assert_eq!(box_text(cx, tab), "/clear ", "{n}: picked");
+        assert_eq!(box_text(cx, tab), "/help ", "{n}: picked");
         assert_eq!(slash_state(cx, tab), None, "{n}: closed");
         nothing_sent(n, cx, tab);
         press(cx, window, "enter");
         let sent = last_user(cx, tab);
         assert_eq!(
             sent["message"]["content"].as_str().map(str::trim),
-            Some("/clear"),
+            Some("/help"),
             "{n}: sent as text {sent}"
         );
         assert_eq!(box_text(cx, tab), "", "{n}: the box is clear");
@@ -4905,11 +4907,7 @@ pub(super) fn agent_box_slash_tab_completes() {
         });
         // Tab completes the selected row, not the first.
         type_in_box(cx, window, "/c");
-        assert_eq!(
-            slash_names(cx, tab),
-            ["Commands", "/clear", "/compact"],
-            "{n}"
-        );
+        assert_eq!(slash_names(cx, tab), ["fuxx", "/clear", "/compact"], "{n}");
         press(cx, window, "down");
         press(cx, window, "tab");
         assert_eq!(box_text(cx, tab), "/compact ", "{n}: completed");
@@ -5041,7 +5039,7 @@ fn at_catalog() -> Catalog {
     }
 }
 
-fn at_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<AtRow> {
+pub(super) fn at_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<AtRow> {
     cx.read(|cx| tab.read(cx).shot_at_rows(cx))
 }
 
@@ -5060,7 +5058,7 @@ fn at_names(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
 }
 
 /// Open the `@` list over `paths` for `query`, and wait for the files to be ranked.
-fn open_at_list(
+pub(super) fn open_at_list(
     n: &str,
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
@@ -5174,11 +5172,15 @@ pub(super) fn agent_box_at_sections() {
             );
             assert_eq!(cx.read(|cx| tab.read(cx).at_hits()), 0, "{n}: closed");
             nothing_sent(n, cx, tab);
-            // A skill: ↓ stops at the last row, which is a skill.
+            // A skill: ↓ stops at the last row, which is a skill, written as Claude's `/name` (M11ay).
             open_at_list(n, cx, window, tab, &FILES, "re");
             press(cx, window, &vec!["down"; names.len()].join(" "));
             press(cx, window, "enter");
-            let last = names.last().cloned().unwrap_or_default();
+            let last = names
+                .last()
+                .cloned()
+                .unwrap_or_default()
+                .replacen('@', "/", 1);
             assert_eq!(box_text(cx, tab), format!("{last} "), "{n}: the last skill");
             nothing_sent(n, cx, tab);
             // A long list scrolls with ↓; a new query, or a list opened again, starts at the top
@@ -5380,8 +5382,8 @@ pub(super) fn agent_box_suggestion_tab_takes() {
             press(cx, window, "tab");
             assert_eq!(
                 box_text(cx, tab),
-                "/help ",
-                "{n}: Tab completed the command"
+                "/model ",
+                "{n}: Tab completed the command (fuxx's own come first)"
             );
         },
     );

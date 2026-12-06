@@ -18,7 +18,7 @@ use super::{
     agent_long, agent_notice, agent_permission, agent_rewind, agent_shells, agent_subagents, ask,
     branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
     file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
-    right_sidebar, sidebar, status_bar, temp_files, terminal, welcome, window,
+    right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -55,6 +55,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent::FILE, agent::SCENES),
     (agent_box::FILE, agent_box::SCENES),
     (agent_lanes::FILE, agent_lanes::SCENES),
+    (shared_commands::FILE, shared_commands::SCENES),
     (agent_activity::FILE, agent_activity::SCENES),
     (agent_permission::FILE, agent_permission::SCENES),
     (agent_shells::FILE, agent_shells::SCENES),
@@ -522,6 +523,15 @@ pub(super) const ORDER: &[&str] = &[
     "agent-box-slash-tab-completes",
     "agent-box-slash-usage-opens-menu",
     "agent-box-at-sections",
+    "agent-slash-shared-claude",
+    "agent-slash-shared-agy",
+    "agent-slash-shared-claude-native",
+    "agent-slash-shared-codex",
+    "agent-slash-shared-opencode",
+    "agent-slash-shared-gemini",
+    "agent-slash-shared-filter",
+    "agent-slash-lane",
+    "agent-at-skills-codex",
     "agent-box-card",
 ];
 
