@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, SystemTime};
 
 use crate::temp_files::model::{Keep, Why};
-use crate::temp_files::store::{OWNER, claim_under, new_dir, scan, size_of, tidy};
+use crate::temp_files::store::{OWNER, claim_under, new_dir, root_for, scan, size_of, tidy};
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -97,4 +97,18 @@ fn a_link_in_the_root_is_left_alone() {
     assert!(link.exists());
     assert!(root.join("notes.txt").exists());
     assert!(scan(&root).is_empty());
+}
+
+#[test]
+fn each_build_has_its_own_root() {
+    let home = std::path::Path::new("/Users/me");
+    let support = "/Users/me/Library/Application Support/fuxx";
+    assert_eq!(
+        root_for(home, false),
+        std::path::PathBuf::from(format!("{support}/tmp"))
+    );
+    assert_eq!(
+        root_for(home, true),
+        std::path::PathBuf::from(format!("{support}/tmp-dev"))
+    );
 }

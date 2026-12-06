@@ -191,6 +191,10 @@ impl Section {
                     title: "Updates",
                     rows: &[Switch(OnOff::CheckUpdates)],
                 },
+                Group {
+                    title: "Temp files",
+                    rows: &[TempFiles, TempKeep],
+                },
             ],
             // The agent rows left General for here (the agent settings chore, 2026-12-05).
             Section::Agents => &[
@@ -347,6 +351,10 @@ pub(crate) enum Control {
     PluginList,
     /// Each agent's accounts, each with its buttons (M11aw).
     AgentAccounts,
+    /// The temp folders' size, Open folder and Clean (the temp-files chore).
+    TempFiles,
+    /// How long closed tabs' temp folders stay (`temp-files-keep`).
+    TempKeep,
 }
 
 impl Control {
@@ -362,6 +370,8 @@ impl Control {
             Control::CursorFun => "Fun",
             Control::OpenLinks => "Open links in",
             Control::Agents => "Agents",
+            Control::TempFiles => "Temp files",
+            Control::TempKeep => "Delete closed tabs' files after",
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
@@ -393,6 +403,10 @@ impl Control {
             Control::Ligatures => "Joins pairs like != and => into one sign.",
             Control::Restore => "Reopen your workspaces, and the agents in them, next time.",
             Control::TipsCard => "The welcome tips in the sidebar.",
+            Control::TempFiles => {
+                "Scratch files from your terminals and agents, a folder per tab. Clean removes the folders of tabs you've closed."
+            }
+            Control::TempKeep => "Off keeps them until you press Clean.",
             Control::CursorStyle => CURSOR_NOTE,
             Control::CursorFun => "A little extra as you type.",
             Control::OpenLinks => "Links you click in terminals, files and the agent chat.",
@@ -467,6 +481,8 @@ impl Control {
             Control::Ligatures => (None, &["font-feature"]),
             Control::Restore => (None, &["session-restore"]),
             Control::TipsCard => (None, &["tips", "welcome"]),
+            Control::TempFiles => (None, &["temp", "tmp", "tmpdir", "scratch", "clean"]),
+            Control::TempKeep => (None, &["temp-files-keep", "temp", "tmp", "delete"]),
             Control::CursorStyle => (None, &["cursor-style", "bar", "block", "underline"]),
             Control::CursorFun => (None, &["cursor-fun", "trail", "sparks"]),
             Control::OpenLinks => (None, &["open-links-in", "link", "url", "split"]),
@@ -715,6 +731,8 @@ pub struct PreferencesView {
     plugin_fields: Vec<PluginField>,
     /// Settings → Agents (M11aw); its sign-ins open in the workspace.
     agents_page: gpui::Entity<crate::accounts::AgentsPage>,
+    /// The temp files' size and buttons (the temp-files chore), measured as Settings opens.
+    temp_files: gpui::Entity<crate::temp_files::TempFilesRow>,
 }
 
 /// One plugin number setting's field and what saves it.
@@ -876,6 +894,7 @@ impl PreferencesView {
             _plugins: plugin_subs,
             plugin_fields: Vec::new(),
             agents_page,
+            temp_files: cx.new(crate::temp_files::TempFilesRow::new),
         }
     }
 
@@ -1279,6 +1298,8 @@ impl PreferencesView {
             Control::CursorFun => cursor_fun_switch(ui, cx).into_any_element(),
             Control::OpenLinks => open_links_switch(ui, cx).into_any_element(),
             Control::Agents => agents_switch(ui, cx).into_any_element(),
+            Control::TempFiles => self.temp_files.clone().into_any_element(),
+            Control::TempKeep => crate::temp_files::keep_switch(ui, cx).into_any_element(),
             Control::Switch(s) => on_off_switch(s, ui, cx).into_any_element(),
             Control::Sound(key) => self.sound_control(key, ui, cx).into_any_element(),
             Control::PluginInstall => {
@@ -1803,7 +1824,7 @@ fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// A segmented choice for `key` (the shared shape of the choices below): one option per `all`, the one `read` from
 /// the settings marked; a click on another writes its `values`.
-fn choice_switch<T: Copy + PartialEq + 'static>(
+pub(crate) fn choice_switch<T: Copy + PartialEq + 'static>(
     key: &'static str,
     all: &[T],
     label: fn(T) -> &'static str,
@@ -2289,11 +2310,12 @@ mod tests {
         // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
         // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
         // agent box sweep, 24 since M11ab's "Commands as cards").
-        assert_eq!(all.len(), 30);
+        // 32 since the temp-files chore's two rows.
+        assert_eq!(all.len(), 32);
         let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 30, "names unique");
+        assert_eq!(names.len(), 32, "names unique");
         let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
         assert!(
             all.windows(2)
@@ -2318,9 +2340,11 @@ mod tests {
             "Agent box sweep",
             "Agent accounts",
         ];
+        assert_eq!(all[5].name, "Temp files");
+        assert_eq!(all[6].name, "Delete closed tabs' files after");
         for (i, name) in agents.iter().enumerate() {
             assert_eq!(
-                (all[5 + i].name, all[5 + i].section),
+                (all[7 + i].name, all[7 + i].section),
                 (*name, Section::Agents)
             );
         }
@@ -2328,8 +2352,9 @@ mod tests {
         assert_eq!(OnOff::AgentSweep.key(), "agent-sweep");
         assert_eq!(OnOff::AgentSuggestions.key(), "agent-suggestions");
         // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
-        // links in", "Ask before closing a tab" and the Agents choice come before it.)
-        assert_eq!(all[24].name, "Keep history and data");
+        // links in", "Ask before closing a tab" and the Agents choice come before it; two more
+        // since the temp-files chore.)
+        assert_eq!(all[26].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
                 if let Control::Switch(switch) = control {
@@ -2518,6 +2543,19 @@ mod tests {
                             "Check for updates",
                             "Asks GitHub once a day whether a newer fuxx is out."
                         )]
+                    ),
+                    (
+                        "Temp files",
+                        vec![
+                            (
+                                "Temp files",
+                                "Scratch files from your terminals and agents, a folder per tab. Clean removes the folders of tabs you've closed."
+                            ),
+                            (
+                                "Delete closed tabs' files after",
+                                "Off keeps them until you press Clean."
+                            ),
+                        ]
                     ),
                 ]
             )
@@ -2718,7 +2756,9 @@ mod tests {
                 Switch(OnOff::ConfirmClose),
                 Switch(OnOff::StatusBar),
                 TipsCard,
-                Switch(OnOff::CheckUpdates)
+                Switch(OnOff::CheckUpdates),
+                TempFiles,
+                TempKeep
             ]
         );
         assert_eq!(
@@ -2803,6 +2843,8 @@ mod tests {
             PluginList,
             OpenLinks,
             AgentAccounts,
+            TempFiles,
+            TempKeep,
         ];
         let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
         for control in every {

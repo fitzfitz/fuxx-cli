@@ -218,6 +218,15 @@ pub fn open_links_values(choice: OpenLinksIn) -> Vec<String> {
     }
 }
 
+/// `temp-files-keep` values to write: nothing for 7 days (the default), else its value.
+pub fn temp_files_keep_values(choice: crate::temp_files::Keep) -> Vec<String> {
+    if choice == crate::temp_files::Keep::default() {
+        vec![]
+    } else {
+        vec![choice.value().to_string()]
+    }
+}
+
 /// The theme a list choice stands for, on its own (without the user's other colour lines):
 /// the defaults for `Default`, otherwise the named theme read with `read_theme`.
 pub fn choice_theme(name: &str, read_theme: &dyn Fn(&str) -> Option<String>) -> Theme {

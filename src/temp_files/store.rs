@@ -30,6 +30,7 @@ pub(crate) struct Tidied {
 }
 
 /// The root under `home`: `-dev` for a debug build (as `prompt_history::history_path_for`).
+#[cfg_attr(feature = "ui-shots", allow(dead_code))] // the scenes use a folder of their own
 pub(crate) fn root_for(home: &Path, dev: bool) -> PathBuf {
     let name = if dev { "tmp-dev" } else { "tmp" };
     home.join("Library/Application Support/fuxx").join(name)

@@ -77,6 +77,9 @@ pub struct Appearance {
     pub cursor_fun: CursorFun,
     /// `open-links-in = split|tab|browser`: where a clicked link opens (batch 3, chore 6).
     pub open_links_in: OpenLinksIn,
+    /// `temp-files-keep = off|1d|7d|30d`: how long closed tabs' temp folders stay (the
+    /// temp-files chore; default 7d).
+    pub temp_files_keep: crate::temp_files::Keep,
     /// `command-blocks = on|off`: new terminals' zsh gets fuxx's integration, and the window
     /// draws command blocks (default on, M11l).
     pub command_blocks: bool,
@@ -213,6 +216,18 @@ fn open_links_from_entries(entries: &[Entry]) -> (OpenLinksIn, Vec<String>) {
         OpenLinksIn::default(),
         &OpenLinksIn::ALL,
         OpenLinksIn::value,
+    )
+}
+
+/// `temp-files-keep`, 7 days by default (see `choice_from_entries`).
+fn temp_keep_from_entries(entries: &[Entry]) -> (crate::temp_files::Keep, Vec<String>) {
+    use crate::temp_files::Keep;
+    choice_from_entries(
+        entries,
+        "temp-files-keep",
+        Keep::default(),
+        &Keep::ALL,
+        Keep::value,
     )
 }
 
@@ -501,6 +516,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (cursor_follows_status, cursor_color_warnings) = cursor_color_from_entries(&entries);
     let (cursor_fun, cursor_fun_warnings) = cursor_fun_from_entries(&entries);
     let (open_links_in, open_links_warnings) = open_links_from_entries(&entries);
+    let (temp_files_keep, temp_keep_warnings) = temp_keep_from_entries(&entries);
     let (command_blocks, command_blocks_warnings) = command_blocks_from_entries(&entries);
     let (shell_cards, shell_cards_warnings) = shell_cards_from_entries(&entries);
     let (file_wrap, file_wrap_warnings) = file_wrap_from_entries(&entries);
@@ -525,6 +541,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&cursor_color_warnings)
         .chain(&cursor_fun_warnings)
         .chain(&open_links_warnings)
+        .chain(&temp_keep_warnings)
         .chain(&command_blocks_warnings)
         .chain(&shell_cards_warnings)
         .chain(&file_wrap_warnings)
@@ -563,6 +580,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         cursor_follows_status,
         cursor_fun,
         open_links_in,
+        temp_files_keep,
         command_blocks,
         shell_cards,
         file_wrap,
@@ -801,6 +819,24 @@ mod tests {
     }
 
     /// Prompt suggestions (a chore after M11ar): on unless turned off.
+    /// The temp-files chore: closed tabs' temp files go after 7 days unless set otherwise.
+    #[test]
+    fn temp_files_keep_reads_and_defaults() {
+        use crate::temp_files::Keep;
+        let keep = |v: &str| temp_keep_from_entries(&[entry("temp-files-keep", v)]);
+        assert_eq!(temp_keep_from_entries(&[]), (Keep::Day7, vec![]));
+        assert_eq!(keep("off").0, Keep::Off);
+        assert_eq!(keep("1d").0, Keep::Day1);
+        assert_eq!(keep("30d").0, Keep::Day30);
+        assert_eq!(
+            keep("2d"),
+            (
+                Keep::Day7,
+                vec!["temp-files-keep \"2d\": expected off, 1d, 7d or 30d".to_string()]
+            )
+        );
+    }
+
     #[test]
     fn open_links_in_defaults_to_a_split_and_reads_its_three_values() {
         let links = |v: &str| open_links_from_entries(&[entry("open-links-in", v)]);

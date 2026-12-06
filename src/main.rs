@@ -1402,6 +1402,9 @@ fn main() {
             }
             // Pasted images written for agy (a day old or more) go, off the UI thread.
             std::thread::spawn(agent_tab::clean_old_pasted);
+            // Closed tabs' temp folders past the setting go, now and every hour (off the UI
+            // thread; the temp-files chore).
+            temp_files::start_sweeping(cx);
             // The agent boxes' prompt history, read (and compacted) off the UI thread.
             prompt_history::PromptHistory::load(cx);
             cx.activate(true);

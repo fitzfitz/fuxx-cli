@@ -4,10 +4,8 @@
 //! folders whose process has ended, the sweep those closed longer than the setting. This file is the door. Must not:
 //! delete anything but a folder of ours, or one whose process still runs.
 
-// Wired into tabs and Settings by the chore's later tasks.
-#![allow(dead_code)]
-
 mod model;
+mod row;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -15,10 +13,10 @@ mod tests;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::PathBuf;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-#[allow(unused_imports)] // Settings uses `size_label` (the chore's Task 4).
 pub(crate) use model::{Keep, size_label};
+pub(crate) use row::{TempFilesRow, keep_switch};
 pub(crate) use store::Tidied;
 
 use model::Why;
@@ -91,4 +89,33 @@ pub(crate) fn sweep(keep: Keep) -> Tidied {
 /// The bytes in every folder. Blocking.
 pub(crate) fn size() -> u64 {
     root().map(|root| store::size_of(&root)).unwrap_or(0)
+}
+
+/// How often the sweep runs while fuxx is open.
+const SWEEP_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// Sweeps now and every hour, with the setting as it is each time, off the UI thread.
+pub(crate) fn start_sweeping(cx: &mut gpui::App) {
+    cx.spawn(async move |cx| {
+        loop {
+            let keep = cx.update(|cx| {
+                cx.try_global::<crate::appearance::Appearance>()
+                    .map(|a| a.temp_files_keep)
+                    .unwrap_or_default()
+            });
+            let tidied = cx
+                .background_executor()
+                .spawn(async move { sweep(keep) })
+                .await;
+            if tidied.removed > 0 {
+                let freed = size_label(tidied.freed);
+                eprintln!(
+                    "[fuxx] temp files: {} closed tabs' folders deleted ({freed})",
+                    tidied.removed
+                );
+            }
+            cx.background_executor().timer(SWEEP_EVERY).await;
+        }
+    })
+    .detach();
 }
