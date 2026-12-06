@@ -56,6 +56,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-07 — M11ay planned: shared commands
+
+- **Did:** compared Orca's slash commands with fuxx's (yours were per agent only; Codex Native's `/` menu was empty).
+  Your call: "same behavior across all agents, like orca's shared layer", one milestone with skills and `@` files.
+  Design (`docs/superpowers/specs/2026-12-07-shared-commands-design.md`, reviewed by a fresh builder check), plan
+  [[M11ay Plan - Shared Commands]], note [[98 - Milestone 11ay - Shared Commands]], roadmap and Scope entries; branch
+  `m11ay-shared-commands`.
+- **Learned:** Orca's "same commands everywhere" is a thin host layer (`/model`, `/effort`, `/clear`, `/compact`,
+  `/plan`, `/new`) over each agent's own list plus hand-written fallbacks; most of its 45 Codex rows are TUI commands
+  that do nothing through `codex app-server`, which has real requests instead (`thread/compact/start`, `skills/list`,
+  `review/start`, skill and mention inputs).
+- **Blocked:** nothing.
+- **Next task:** your review of the plan, then Task 0 (facts from the real agents).
+
 ### 2026-12-06 — Chore after M11aw: temp files
 
 - **What:** your words "keep everything traceable in fuxx folder". Each local terminal and agent tab gets its own
