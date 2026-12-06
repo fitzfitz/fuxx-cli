@@ -40,7 +40,8 @@ idea (the agents' own folders) is parked for a later talk, possibly as a hybrid.
 
 ## The design
 
-- **Where:** `~/Library/Application Support/fuxx/tmp/<tab>`, created when the tab starts, `TMPDIR` set to it — for
+- **Where:** `~/Library/Caches/fuxx/tmp/<tab>` (changed from Application Support after the review: no space in the
+  path, and short enough for sockets under it), created when the tab starts, `TMPDIR` set to it — for
   terminal panes (including those the background daemon runs) and agent tabs, every agent and both agent modes.
 - **Settings → General, one line:** `Temp files: <size> · Open folder · Clean`, plus
   `Delete closed tabs' temp files after: Off / 1 day / 7 days / 30 days`.

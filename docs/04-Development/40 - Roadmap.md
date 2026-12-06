@@ -145,7 +145,9 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   the milestone end is done (scenes, the full UI screenshots, a whole-branch review with a security focus and its fix
   wave: 3 Important fixed). Waiting for your on-screen check (note 97, 8 items). Added 2026-12-03 by you ("yes, add it to the plan and design it"). Log in to
   each agent, or switch accounts, from inside fuxx; fuxx stores no secrets. [[97 - Milestone 11aw - Accounts]], plan
-  [[M11aw Plan - Accounts]].
+  [[M11aw Plan - Accounts]]. Chores after it, on master: icons, compaction and usage, agent settings, and **temp
+  files** (2026-12-05: a temp folder per tab under `~/Library/Caches/fuxx/tmp`, Clean and a keep-for setting in
+  Settings → General; note 97, items 19–22 to check).
 
 ---
 

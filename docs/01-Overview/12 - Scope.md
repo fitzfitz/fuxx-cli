@@ -229,6 +229,13 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   no keys or passwords and never touches your own login. Not in it: copying your settings into an added account,
   fuxx keeping API keys. See [[97 - Milestone 11aw - Accounts]].
 
+- **Temp files** (chore after M11aw, 2026-12-05, your words: "keep everything traceable in fuxx folder so all user
+  doesnt have to go tmp or root claude or root agent folder"): each local terminal tab and agent tab gets its own
+  temp folder under `~/Library/Caches/fuxx/tmp` through `TMPDIR`; Settings → General shows their size, opens the
+  folder and cleans closed tabs' folders, and deletes them on its own after a set time (7 days unless you change it).
+  Not in it: SSH tabs, agents' own folders (`~/.claude` and the like), files in your project, and paths a tool
+  writes to `/tmp` by name or through `mktemp -t` (macOS's ignores `TMPDIR`). See [[97 - Milestone 11aw - Accounts]].
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope

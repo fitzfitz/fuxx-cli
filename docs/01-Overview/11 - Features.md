@@ -94,6 +94,10 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   opencode's shows its last 7 days (cost, tokens, sessions); agents with nothing to show have no usage icon. *(Note 97.)*
 - **Agent settings in one place** (chore after M11aw, 2026-12-05): Settings → Agents holds the Agents choice, Prompt
   suggestions and Agent box sweep (an Agent tabs group) above the accounts. *(Note 97.)*
+- **Temp files in one place** (chore after M11aw, 2026-12-05): each local terminal and agent tab gets its own temp
+  folder under `~/Library/Caches/fuxx/tmp` (`TMPDIR`); Settings → General shows the size, opens the folder, cleans
+  closed tabs' folders and deletes them on its own after 7 days (or 1, 30, or never). Claude and Codex are asked to
+  use it for scratch files. *(Note 97.)*
 
 ## H. The repo, read-only
 

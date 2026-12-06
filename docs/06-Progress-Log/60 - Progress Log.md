@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-05):** **Agent settings** chore after M11aw built on master (note 97, item 18 to check); push on
+- **Latest (2026-12-06):** **Temp files** chore after M11aw built on master (note 97, items 19–22 to check); push on
+  your word.
+- **Before (2026-12-05):** **Agent settings** chore after M11aw built on master (note 97, item 18 to check); push on
   your word.
 - **Before (2026-12-05):** **Compaction and usage** chore after M11aw built and pushed (note 97, items 14–17 to
   check).
@@ -53,6 +55,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-06 — Chore after M11aw: temp files
+
+- **What:** your words "keep everything traceable in fuxx folder". Each local terminal and agent tab gets its own
+  `TMPDIR` folder under `~/Library/Caches/fuxx/tmp`, owned by its process; Settings → General shows the size, Open
+  folder, Clean (closed tabs only) and "Delete closed tabs' files after" (7 days by default); Claude and Codex are
+  asked to use `$TMPDIR` for scratch files. Note 97, "Chore after M11aw: temp files". App 3260 tests pass, the crates
+  115; the changed scenes pass but `agent-tab-wide` (a centring check on this display, failing before the chore too).
+- **Learned:** "Application Support" was the wrong home for a `TMPDIR` — the space splits an unquoted `$TMPDIR` and the
+  length breaks socket paths — the review caught it. Agent tabs restart their process often, so a folder has to
+  belong to the tab, not the process. macOS's `mktemp -t` ignores `TMPDIR`.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 97, items 19–22); a push on your word. Later: the "what happens in fuxx,
+  stays in fuxx" talk (parked, maybe a hybrid).
 
 ### 2026-12-05 — Chore after M11aw: agent settings
 

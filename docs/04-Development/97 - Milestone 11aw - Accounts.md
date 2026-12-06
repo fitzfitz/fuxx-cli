@@ -218,5 +218,45 @@ to tab agents" → "approved". Built on master from the spec and plan
 18. Settings → Agents shows Agent tabs above Accounts, and General no longer lists those three; ⌘K "Prompt
     suggestions" opens Settings on Agents; a switch you'd turned off before is still off.
 
+## Chore after M11aw: temp files (2026-12-05)
+Your words: "I want to keep everything traceable in fuxx folder so all user doesnt have to go tmp or root claude or
+root agent folder to trace the agent outputs to delete" → "A, keep it safe", "go with B", "#2 strip out; #3 do middle
+ground; #4 I want a setting like 'delete closed tabs' temp files after 7 days'; #5 stay out" → "approved, build it".
+Built on master from the spec and plan (`docs/superpowers/specs|plans/2026-12-05-agent-temp-files*.md`).
+
+- **A folder per tab:** each local terminal tab (also those the background service runs) and each agent tab starts
+  with `TMPDIR` set to its own folder, `~/Library/Caches/fuxx/tmp/<kind>-<seconds>-<n>/` (`tmp-dev` for a debug
+  build), private (`0700`). Whoever starts the process writes its pid into `.fuxx-owner`; a folder whose process no
+  longer runs is closed. An agent tab keeps its folder when its agent restarts.
+- **Settings → General → Temp files:** the size, **Open folder**, **Clean** (closed tabs' folders only), and
+  **Delete closed tabs' files after: Off / 1 day / 7 days / 30 days** (`temp-files-keep`, 7 days by default). The
+  sweep runs at launch and every hour. Nothing is deleted when the process list can't be read; a folder fuxx didn't
+  name, or a link, is never touched.
+- **Claude and Codex are told** "For scratch files, use $TMPDIR, not /tmp." — Claude through `--append-system-prompt`
+  (joined to your own, if you pass one) or, Native, the session's appended system prompt; Codex through its developer
+  instructions on starting and resuming a thread. The other agents get `TMPDIR` only.
+- **Not covered:** SSH tabs; agents' own folders; files in your project; a tool that writes to `/tmp` by name; macOS's
+  `mktemp -t`, which ignores `TMPDIR` (files stay in `/var/folders`).
+- **Rulings:** per-tab folders owned by pid; 7 days by default (your ask); the dev and release builds have separate
+  roots; the instruction line goes only to the two agents that take one. After the review: the root moved from
+  Application Support to Caches (a space in the path broke an unquoted `$TMPDIR` in scripts, and the long path pushed
+  sockets past macOS's 104 bytes), and names use seconds, not milliseconds.
+- **The review (whole branch):** 3 Important and one raised Minor, all fixed with tests — the Caches root; an agent
+  tab's folder kept across restarts (before, each restart made a new one, and the older ones could be cleaned while
+  the tab was open); a background-service session's folder owned by the service until its shell claims it (an older
+  service never claims); and folders read before the process list, with a stale closed mark cleared when a folder is
+  in use again. Nine minors left for later (an inherited `TMPDIR` claimed by a nested fuxx, empty folders kept until
+  their days pass, a dev server an agent started not counted once the agent exits, Clean showing no result, and
+  others in the ledger summary).
+
+### Your on-screen check (temp files)
+19. A new terminal tab: `echo $TMPDIR` prints a folder under `~/Library/Caches/fuxx/tmp/`; `cat "$TMPDIR/.fuxx-owner"`
+    prints the same number as `echo $$`.
+20. Ask a Claude or Codex tab to write a scratch file: it lands in that tab's folder, not `/tmp`. (Codex: say if its
+    developer message seems ignored.)
+21. Settings → General → Temp files shows a size; Open folder opens it in Finder; close a tab, press Clean: its folder
+    goes, an open tab's stays.
+22. Restart an agent in a tab (stop and send again): its `TMPDIR` is the same folder as before.
+
 ## Related
 - [[40 - Roadmap]] · [[12 - Scope]] · [[60 - Progress Log]]

@@ -18,10 +18,10 @@ the daemon and two builds need no extra rules.
 
 ## Global Constraints
 
-- Root: `~/Library/Application Support/fuxx/tmp` (release), `…/fuxx/tmp-dev` (debug build, `cfg!(debug_assertions)`,
+- Root: `~/Library/Caches/fuxx/tmp` (release; Application Support until the review moved it), `…/fuxx/tmp-dev` (debug build, `cfg!(debug_assertions)`,
   as `prompt_history::history_path_for`). Unit tests: no root (`cfg!(test)` → `None`, nothing written). ui-shots
   scenes: a `test_temp::dir` root.
-- One folder per tab: `<root>/<kind>-<unix millis>-<n>`, mode `0700`; `TMPDIR` = that path **with a trailing `/`**
+- One folder per tab: `<root>/<kind>-<unix seconds>-<n>` (millis until the review), mode `0700`; `TMPDIR` = that path **with a trailing `/`**
   (as macOS's own). `kind`: `terminal`, or the agent tab's program name (`claude`, `codex`, `gemini`, `opencode`,
   `agy`, a custom agent's name with anything but `[a-z0-9-]` dropped).
 - Marker files inside a folder: `.fuxx-owner` (the pid, decimal), `.fuxx-closed` (empty; its mtime is when a sweep
