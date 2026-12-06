@@ -1786,6 +1786,7 @@ impl Workspace {
             zsh_integration(cx),
             crate::auto_open::shims(),
         );
+        let env = with_temp(env, terminal_temp(&saved).as_deref());
         let spawned = TerminalView::spawn(cx, program, cwd.as_deref(), startup.as_deref(), &env);
         let view = match spawned {
             Ok(view) => view,
@@ -1871,7 +1872,7 @@ impl Workspace {
         login_shell: bool,
         cx: &App,
     ) -> BTreeMap<String, String> {
-        daemon_client::create_env(&session_env(
+        let env = session_env(
             self.socket.as_deref(),
             None,
             exe_dir().as_deref(),
@@ -1879,7 +1880,8 @@ impl Workspace {
             login_shell,
             zsh_integration(cx),
             crate::auto_open::shims(),
-        ))
+        );
+        daemon_client::create_env(&with_temp(env, terminal_temp(saved).as_deref()))
     }
 
     /// Show background-service session `id` (as `open_session` places one); its id. If it
@@ -4809,6 +4811,26 @@ fn zsh_integration(cx: &App) -> Option<ZshIntegration> {
     })
 }
 
+/// `env` with `dir`, a tab's own temp folder (the temp-files chore), as its `TMPDIR`, with the
+/// trailing slash; without one (an SSH tab), `TMPDIR` is left as it is.
+fn with_temp(mut env: ShellEnv, dir: Option<&Path>) -> ShellEnv {
+    if let Some(dir) = dir {
+        let tmpdir = crate::temp_files::tmpdir_value(dir);
+        env.set.push(("TMPDIR".to_string(), tmpdir));
+    }
+    env
+}
+
+/// A new temp folder for a terminal tab (the temp-files chore); none for an SSH tab, whose
+/// shell runs on the other machine.
+fn terminal_temp(saved: &SavedSession) -> Option<std::path::PathBuf> {
+    saved
+        .ssh
+        .is_none()
+        .then(|| crate::temp_files::dir_for("terminal"))
+        .flatten()
+}
+
 /// An SSH session's base environment: the login shell's, once read (`ssh_program` reads it
 /// before any SSH session opens). `None` for a local session, or if it couldn't be read.
 fn ssh_login_env(saved: &SavedSession) -> Option<&'static [(String, String)]> {
@@ -5104,7 +5126,7 @@ mod tests {
     use super::{
         PROGRAMS_REFRESH, PROGRAMS_RETRY, Programs, ZshIntegration, agents_ended, agents_settled,
         daemon_create, folder_to_follow, helper_plugins_on, programs_wait, scripting_env,
-        session_env, starts_window_move, window_title,
+        session_env, starts_window_move, window_title, with_temp,
     };
     use crate::presets::Preset;
     use crate::procs::{ProgramState, parse_ps};
@@ -5353,6 +5375,22 @@ mod tests {
         let init = main.find("plugins::init(cx)").expect("plugins::init call");
         let open = main.find(".open_window(").expect("open_window call");
         assert!(init < open, "plugins::init must run before open_window");
+    }
+
+    /// The temp-files chore: a tab's own temp folder is its `TMPDIR`, with the trailing slash;
+    /// without one (an SSH tab), `TMPDIR` is left as it is.
+    #[test]
+    fn with_temp_sets_tmpdir_when_given() {
+        let ours = Path::new("/me/fuxx.sock");
+        let env = || session_env(Some(ours), Some(4), None, None, true, None, None);
+        let dir = Path::new("/r/terminal-1796400000000-1");
+        let given = with_temp(env(), Some(dir));
+        let tmpdir: Vec<_> = given.set.iter().filter(|(k, _)| k == "TMPDIR").collect();
+        assert_eq!(tmpdir.len(), 1);
+        assert_eq!(tmpdir[0].1, "/r/terminal-1796400000000-1/");
+        let none = with_temp(env(), None);
+        assert_eq!(none.set, env().set);
+        assert!(!none.remove.contains(&"TMPDIR"));
     }
 
     #[test]

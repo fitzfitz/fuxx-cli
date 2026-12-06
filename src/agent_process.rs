@@ -340,6 +340,11 @@ fn run(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // Its temp folder (the temp-files chore), claimed once the child runs.
+    let tmpdir = env
+        .iter()
+        .find(|(k, _)| k == "TMPDIR")
+        .map(|(_, v)| v.clone());
     command.envs(env);
     // SAFETY: setsid is async-signal-safe; it makes the child its own process group's leader.
     unsafe {
@@ -357,6 +362,7 @@ fn run(
         }
     };
     pid.store(child.id() as i32, Ordering::SeqCst);
+    crate::temp_files::claim(tmpdir.as_deref().map(std::ffi::OsStr::new), child.id());
     if killed.load(Ordering::SeqCst) {
         terminate_group(child.id() as i32, done.clone());
     }

@@ -131,7 +131,12 @@ impl Pty {
         let pair = native_pty_system()
             .openpty(pty_size(dims, CellPx::default()))
             .map_err(|e| e.to_string())?;
+        // Its temp folder (the temp-files chore) is now the child's: read before `cmd` goes.
+        let tmpdir = cmd.get_env("TMPDIR").map(std::ffi::OsStr::to_os_string);
         let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
+        if let Some(pid) = child.process_id() {
+            crate::temp_files::claim(tmpdir.as_deref(), pid);
+        }
         // Drop our copy of the slave: the reader only reaches EOF once every slave handle closes.
         drop(pair.slave);
         let reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;

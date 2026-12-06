@@ -2976,6 +2976,10 @@ impl AgentTab {
                 path,
             ));
         }
+        // Its own temp folder (the temp-files chore), claimed by the process once it starts.
+        if let Some(dir) = crate::temp_files::dir_for(provider.info().name) {
+            env.push(("TMPDIR".into(), crate::temp_files::tmpdir_value(&dir)));
+        }
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
         let mut translator = provider.translator_for(&start, suggest);
