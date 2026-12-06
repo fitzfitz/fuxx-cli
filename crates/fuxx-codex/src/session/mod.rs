@@ -150,14 +150,9 @@ impl CodexClient {
                 .events
                 .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
             // Not logged in, or the read failed: the windows stay as they were.
-            (
-                Pending::Account
-                | Pending::Models
-                | Pending::Interrupt
-                | Pending::Limits
-                | Pending::Skills,
-                _,
-            ) => {}
+            (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
+            // No skills listed: the `/` list keeps its own commands.
+            (Pending::Skills, Err(_)) => {}
         }
     }
 
@@ -280,7 +275,7 @@ impl CodexClient {
             return;
         }
         let (text, images) = match self.held.pop_front() {
-            Some(Queued::Prompt { text, images }) => (text, images),
+            Some(Queued::Prompt { text, images, .. }) => (text, images),
             Some(Queued::NewSession) => return self.start_fresh(o),
             Some(Queued::Compact) => {
                 let params = json!({"threadId": thread});
@@ -414,10 +409,15 @@ impl AgentClient for CodexClient {
     fn act(&mut self, action: AcpAction) -> Output {
         let mut o = Output::default();
         match action {
-            AcpAction::Send { text, images } => match &self.phase {
+            // Its paths stay in the text: a mention input doesn't give Codex the file (M11ay Task 0).
+            AcpAction::Send { text, images, .. } => match &self.phase {
                 Phase::Failed(why) => o.events.push(AcpEvent::TurnFailed(why.clone())),
                 _ => {
-                    self.held.push_back(Queued::Prompt { text, images });
+                    self.held.push_back(Queued::Prompt {
+                        text,
+                        images,
+                        files: Vec::new(),
+                    });
                     self.flush(&mut o);
                 }
             },

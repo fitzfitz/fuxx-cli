@@ -1238,6 +1238,7 @@ mod tests {
                 text: "hi".into(),
                 images: Vec::new(),
                 id: id.map(String::from),
+                files: Vec::new(),
             })
         };
         assert_eq!(
@@ -1823,6 +1824,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         assert_eq!(sent.len(), 1);
         let v: Value = serde_json::from_str(&sent[0]).unwrap();
@@ -2387,6 +2389,7 @@ mod tests {
             text: text.clone(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         assert_eq!(
             serde_json::from_str::<Value>(&sent[0]).unwrap(),

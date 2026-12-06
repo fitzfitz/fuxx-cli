@@ -136,8 +136,16 @@ impl AcpClient {
     pub fn act(&mut self, action: AcpAction) -> Output {
         let mut o = Output::default();
         match action {
-            AcpAction::Send { text, images } => {
-                self.held.push_back(Queued::Prompt { text, images });
+            AcpAction::Send {
+                text,
+                images,
+                files,
+            } => {
+                self.held.push_back(Queued::Prompt {
+                    text,
+                    images,
+                    files,
+                });
                 self.flush(&mut o);
             }
             AcpAction::NewSession => {
@@ -236,13 +244,18 @@ impl AcpClient {
         if self.turn.is_some() {
             return;
         }
-        let (text, images) = match self.held.pop_front() {
-            Some(Queued::Prompt { text, images }) => (text, images),
+        let (text, images, files) = match self.held.pop_front() {
+            Some(Queued::Prompt {
+                text,
+                images,
+                files,
+            }) => (text, images, files),
             Some(Queued::NewSession) => return self.start_fresh(o),
             Some(Queued::Compact) => return self.flush(o),
             None => return,
         };
-        let params = types::prompt(session, &text, &images, self.caps.prompt_capabilities.image);
+        let image_ok = self.caps.prompt_capabilities.image;
+        let params = types::prompt(session, &text, &images, image_ok, &files);
         let (id, line) = self.out.request("session/prompt", params);
         self.pending.insert(id.clone(), Pending::Prompt);
         self.turn = Some(id);

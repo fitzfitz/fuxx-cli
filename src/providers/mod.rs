@@ -974,6 +974,9 @@ pub enum Action {
         text: String,
         images: Vec<Picture>,
         id: Option<String>,
+        /// The `@`-picked files still in `text` (M11ay): sent as file references by an agent that takes them (Native
+        /// agents); the others keep the paths in the text only.
+        files: Vec<PathBuf>,
     },
     Allow {
         id: String,

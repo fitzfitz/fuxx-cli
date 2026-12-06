@@ -257,8 +257,34 @@ pub(crate) fn prompt(
     text: &str,
     images: &[crate::event::ImageBlock],
     images_ok: bool,
+    files: &[std::path::PathBuf],
 ) -> Payload {
-    Payload(json!({"sessionId": session, "prompt": prompt_blocks(text, images, images_ok)}))
+    let mut blocks = prompt_blocks(text, images, images_ok);
+    // After the text (M11ay `@` files): `resource_link` is a baseline prompt block.
+    blocks.splice(1..1, files.iter().map(|f| resource_link(f)));
+    Payload(json!({"sessionId": session, "prompt": blocks}))
+}
+
+/// A file reference: its `file://` uri (percent-encoded) and its name.
+fn resource_link(path: &Path) -> Value {
+    let name = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    json!({"type": "resource_link", "uri": file_uri(path), "name": name})
+}
+
+/// `path` as a `file://` uri: every byte but the unreserved ones and `/` percent-encoded.
+fn file_uri(path: &Path) -> String {
+    let mut uri = String::from("file://");
+    for b in path.to_string_lossy().bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
+                uri.push(b as char)
+            }
+            _ => uri.push_str(&format!("%{b:02X}")),
+        }
+    }
+    uri
 }
 
 fn text_block(text: &str) -> Value {

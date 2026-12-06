@@ -12,8 +12,14 @@ use fuxx_acp::{AcpAction, ImageBlock, SessionId};
 impl AcpTranslator {
     pub(super) fn action(&mut self, action: &Action) -> Option<AcpAction> {
         Some(match action {
-            Action::Send { text, images, .. } => AcpAction::Send {
+            Action::Send {
+                text,
+                images,
+                files,
+                ..
+            } => AcpAction::Send {
                 text: text.clone(),
+                files: files.clone(),
                 images: images
                     .iter()
                     .map(|p| ImageBlock {
@@ -71,6 +77,7 @@ impl AcpTranslator {
                 AcpAction::Send {
                     text: format!("About your subagent \"{label}\", {state}:\n\n{text}"),
                     images: Vec::new(),
+                    files: Vec::new(),
                 }
             }
             // Not offered over ACP (gaps in note 95): `Provider` says so, so the tab never sends them.

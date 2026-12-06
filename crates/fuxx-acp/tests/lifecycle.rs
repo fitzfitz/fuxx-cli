@@ -233,6 +233,7 @@ fn with_images(image_capable: bool) -> Value {
             data: "aGk=".into(),
             path: "/tmp/fx/shot.png".into(),
         }],
+        files: Vec::new(),
     });
     parse(&o.lines[0])["params"]["prompt"].clone()
 }

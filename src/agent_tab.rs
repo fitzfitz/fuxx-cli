@@ -1566,6 +1566,8 @@ pub struct AgentTab {
     queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
     /// `/new` or `/clear` on an agent that restarts for it, waiting for the turn to end (M11ay).
     fresh_waits: bool,
+    /// Files picked from the `@` list: as inserted, and their path (`file_refs`; M11ay).
+    at_files: Vec<(String, PathBuf)>,
     run: Run,
     /// The logins the agent offered (M11aw), for the login error's Log in.
     login_methods: Vec<Vec<String>>,
@@ -2489,6 +2491,7 @@ impl AgentTab {
             paused: false,
             queued: Vec::new(),
             fresh_waits: false,
+            at_files: Vec::new(),
             run: Run::default(),
             login_methods: Vec::new(),
             suggestion: None,
@@ -2915,6 +2918,7 @@ impl AgentTab {
             self.write(&to.action(wire, id));
             return;
         }
+        let files = shared::file_refs(&text, &self.at_files);
         self.conversation
             .you_as(text.clone(), labels(&attachments), id.clone());
         self.run.sends.push((text, attachments));
@@ -2922,6 +2926,7 @@ impl AgentTab {
             text: wire,
             images,
             id,
+            files,
         });
     }
 
@@ -4512,6 +4517,11 @@ impl AgentTab {
             return;
         };
         let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd, provider);
+        if let (AtRow::File(i), Some(typed)) = (&row, &inserted) {
+            let picked = at.hits.get(*i).map(|f| root.join(&f.rel));
+            self.at_files
+                .extend(picked.map(|p| (typed.trim_end().to_string(), p)));
+        }
         let (from, end) = (at.at, at.at + 1 + at.query.len());
         self.at = None;
         if let Some(text) = inserted {

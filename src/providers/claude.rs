@@ -2236,7 +2236,10 @@ impl Translator for ClaudeTranslator {
                 "request": {"subtype": "stop_task", "task_id": id}})
                 .to_string(),
             ],
-            Action::Send { text, images, id } => vec![user_line(text, images, id.as_deref())],
+            // Its `@path`s are read from the text (M11ay): `files` add nothing.
+            Action::Send {
+                text, images, id, ..
+            } => vec![user_line(text, images, id.as_deref())],
             // M11ay: its own commands, as typed (`/clear` answers `conversation_reset` → `Event::Cleared`).
             Action::NewConversation => vec![user_line("/clear", &[], None)],
             Action::Compact => vec![user_line("/compact", &[], None)],
@@ -4284,6 +4287,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(
@@ -4331,6 +4335,7 @@ mod tests {
             text: "what colour".into(),
             images: vec![picture.clone(), picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         let image = json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":"Zm9v"}});
@@ -4344,6 +4349,7 @@ mod tests {
             text: String::new(),
             images: vec![Picture::new("image/png", b"foo".to_vec())],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"].as_array().map(Vec::len), Some(1));
@@ -4359,6 +4365,7 @@ mod tests {
             text: "what is in [Image #1]?".into(),
             images: vec![picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         let blocks = v["message"]["content"].as_array().unwrap();
@@ -4384,6 +4391,7 @@ mod tests {
             text: String::new(),
             images: vec![picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"][0]["source"]["data"], "VERBATIM");
@@ -4400,6 +4408,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"], "hi", "a plain string, not blocks");
@@ -5774,6 +5783,7 @@ mod branch_tests {
             text: "hi".into(),
             images: Vec::new(),
             id: Some(U.into()),
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(
@@ -5785,6 +5795,7 @@ mod branch_tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert!(v.get("uuid").is_none(), "{v}");

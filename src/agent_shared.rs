@@ -10,6 +10,7 @@ use crate::shared_commands::{
     Abilities, CompactRoute, PLAN_MODE, Shared, bare, compact_route, offered,
 };
 use gpui::{App, Context};
+use std::path::PathBuf;
 
 /// The command a pick names: fuxx's own, or the agent's (as it is written in the box: `command_text`).
 pub(super) enum Picked {
@@ -32,6 +33,17 @@ pub fn command_text(cmd: &AgentCommand, provider: &dyn Provider) -> String {
         CommandKind::Skill => provider.skill_text(&cmd.name),
         _ => format!("/{}", cmd.name),
     }
+}
+
+/// The `@`-picked files (as inserted, and their path) still in `text` whose file is there: sent as file references.
+pub(super) fn file_refs(text: &str, picked: &[(String, PathBuf)]) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    for (typed, path) in picked {
+        if text.contains(typed.as_str()) && path.is_file() && !out.contains(path) {
+            out.push(path.clone());
+        }
+    }
+    out
 }
 
 impl AgentTab {

@@ -15,6 +15,7 @@ pub use permission::{PermKind, PermOption, PermissionAsk};
 pub use tools::{PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
 
 use crate::ids::{RpcId, SessionId, ToolCallId};
+use std::path::PathBuf;
 
 /// Something the agent did, in fuxx's terms.
 #[derive(Clone, Debug, PartialEq)]
@@ -165,10 +166,12 @@ pub struct ImageBlock {
 /// Something you do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AcpAction {
-    /// A message. Held until the session is open and no turn runs; then sent as one `session/prompt`.
+    /// A message. Held until the session is open and no turn runs; then sent as one `session/prompt`. `files` go as
+    /// file references after the text (`@` files, M11ay); a client that takes none ignores them.
     Send {
         text: String,
         images: Vec<ImageBlock>,
+        files: Vec<PathBuf>,
     },
     /// Stop the running turn (`session/cancel`), and cancel any permission still asked; nothing when none runs.
     Interrupt,
@@ -207,6 +210,7 @@ pub enum Queued {
     Prompt {
         text: String,
         images: Vec<ImageBlock>,
+        files: Vec<PathBuf>,
     },
     NewSession,
     Compact,

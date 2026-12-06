@@ -60,6 +60,7 @@ pub(super) fn acp_events(id: &str, lines: &str) -> Vec<Event> {
         text: ASK.into(),
         images: Vec::new(),
         id: None,
+        files: Vec::new(),
     });
     lines.lines().flat_map(|l| t.decode(l)).collect()
 }

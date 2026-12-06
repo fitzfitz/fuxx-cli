@@ -65,6 +65,7 @@ fn a_cut_off_reply_says_so() {
         text: "go".into(),
         images: Vec::new(),
         id: None,
+        files: Vec::new(),
     });
     decode(&mut t, INIT_NEW);
     let (events, _) = decode(
@@ -97,6 +98,7 @@ fn an_image_goes_by_its_label_to_an_agent_without_images() {
         text: "look".into(),
         images: vec![picture],
         id: None,
+        files: Vec::new(),
     });
     let v: Value = serde_json::from_str(&out[0]).unwrap();
     assert_eq!(

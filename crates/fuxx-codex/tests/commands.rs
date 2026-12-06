@@ -171,3 +171,19 @@ fn bare_goal_shows_the_goal() {
     );
     assert_eq!(events, vec![AcpEvent::Notice("No goal set".into())]);
 }
+
+#[test]
+fn files_stay_text() {
+    let (mut c, _) = opened();
+    let out = c
+        .act(fuxx_acp::AcpAction::Send {
+            text: "read src/main.rs".into(),
+            images: Vec::new(),
+            files: vec!["/tmp/fx/src/main.rs".into()],
+        })
+        .lines;
+    assert_eq!(
+        turn_input(&out),
+        json!([{"type": "text", "text": "read src/main.rs"}])
+    );
+}
