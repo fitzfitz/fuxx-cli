@@ -1559,6 +1559,8 @@ pub struct AgentTab {
     unconfirmed: Option<String>,
     /// Scenes: no process is ever started (nor a probe, nor a file read for the picker).
     pub(crate) no_process: bool,
+    /// Its temp folder (the temp-files chore), kept when its agent restarts.
+    temp_dir: Option<std::path::PathBuf>,
     /// This tab's own process is to answer the catalog (`Event::Catalog`): the cache says
     /// "loading" until it does, and failed if the process ends first.
     catalog_pending: bool,
@@ -2469,6 +2471,7 @@ impl AgentTab {
             recall: None,
             unconfirmed: None,
             no_process: false,
+            temp_dir: None,
             catalog_pending: false,
             panes,
             view: crate::agent_lanes::View::Main,
@@ -2976,9 +2979,12 @@ impl AgentTab {
                 path,
             ));
         }
-        // Its own temp folder (the temp-files chore), claimed by the process once it starts.
-        if let Some(dir) = crate::temp_files::dir_for(provider.info().name) {
-            env.push(("TMPDIR".into(), crate::temp_files::tmpdir_value(&dir)));
+        // Its own temp folder (the temp-files chore), claimed by the process once it starts; the same one again
+        // when the agent restarts.
+        self.temp_dir =
+            crate::temp_files::dir_for_tab(self.temp_dir.as_deref(), provider.info().name);
+        if let Some(dir) = &self.temp_dir {
+            env.push(("TMPDIR".into(), crate::temp_files::tmpdir_value(dir)));
         }
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);

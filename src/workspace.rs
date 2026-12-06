@@ -5383,11 +5383,11 @@ mod tests {
     fn with_temp_sets_tmpdir_when_given() {
         let ours = Path::new("/me/fuxx.sock");
         let env = || session_env(Some(ours), Some(4), None, None, true, None, None);
-        let dir = Path::new("/r/terminal-1796400000000-1");
+        let dir = Path::new("/r/terminal-1796400000-1");
         let given = with_temp(env(), Some(dir));
         let tmpdir: Vec<_> = given.set.iter().filter(|(k, _)| k == "TMPDIR").collect();
         assert_eq!(tmpdir.len(), 1);
-        assert_eq!(tmpdir[0].1, "/r/terminal-1796400000000-1/");
+        assert_eq!(tmpdir[0].1, "/r/terminal-1796400000-1/");
         let none = with_temp(env(), None);
         assert_eq!(none.set, env().set);
         assert!(!none.remove.contains(&"TMPDIR"));

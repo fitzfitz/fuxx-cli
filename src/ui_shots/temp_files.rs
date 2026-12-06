@@ -27,7 +27,7 @@ pub(super) const SCENES: &[Scene] = &[Scene {
 fn fill_root(bytes: usize) {
     let root = crate::temp_files::root().expect("a scene root");
     let _ = std::fs::remove_dir_all(&root);
-    let folder = root.join("codex-1796400000000-0");
+    let folder = root.join("codex-1796400000-0");
     std::fs::create_dir_all(&folder).expect("the scene's folder");
     std::fs::write(folder.join("report.html"), vec![b'x'; bytes]).expect("a file");
 }

@@ -310,6 +310,10 @@ impl DaemonClient {
         if create.program.is_some() && self.proto() < PROTO_PROGRAMS {
             return Err(io::Error::new(ErrorKind::Unsupported, NEEDS_PROTO_2));
         }
+        // The session's temp folder is the daemon's until its shell claims it (an older daemon never does), so a
+        // sweep never takes a live background shell's folder.
+        let tmpdir = create.env.get("TMPDIR").map(std::ffi::OsStr::new);
+        crate::temp_files::claim(tmpdir, self.pid());
         match self.request(&Frame::Create(create), Expect::Created)? {
             Frame::Created { id } => Ok(id),
             other => Err(unexpected(&other)),

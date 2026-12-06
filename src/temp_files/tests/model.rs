@@ -4,7 +4,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use crate::temp_files::model::{Folder, Keep, Why, is_ours, newly_closed, size_label, to_delete};
+use crate::temp_files::model::{
+    Folder, Keep, Why, dir_name, is_ours, newly_closed, size_label, to_delete,
+};
 
 const MIN: Duration = Duration::from_secs(60);
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -110,15 +112,19 @@ fn sweep_waits_the_chosen_days() {
 
 #[test]
 fn only_fuxx_named_folders_go() {
-    assert!(is_ours("claude-1796400000000-3"));
-    assert!(is_ours("terminal-1796400000000-0"));
-    assert!(is_ours("my-agent-1796400000000-12"));
+    assert!(is_ours("claude-1796400000-3"));
+    assert!(is_ours("terminal-1796400000-0"));
+    assert!(is_ours("my-agent-1796400000-12"));
+    // Unix seconds: short enough for a `TMPDIR` a socket fits under.
+    let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_796_400_000);
+    assert_eq!(dir_name("claude", at, 3), "claude-1796400000-3");
+    assert!(is_ours(&dir_name("claude", at, 3)));
     for name in [
         "notes",
         "claude-x-1",
         "claude-1-2-3",
-        "-1796400000000-3",
-        "Claude-1796400000000-3",
+        "-1796400000-3",
+        "Claude-1796400000-3",
     ] {
         assert!(!is_ours(name), "{name}");
     }

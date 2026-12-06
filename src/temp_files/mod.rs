@@ -37,8 +37,13 @@ pub(crate) fn root() -> Option<PathBuf> {
 
 /// A new folder for a tab of `kind` (`terminal`, or the agent's program); none (logged) if it can't be made.
 pub(crate) fn dir_for(kind: &str) -> Option<PathBuf> {
+    dir_for_tab(None, kind)
+}
+
+/// A tab's folder: `prev` (the one its agent had before restarting) while it is still there, else a new one.
+pub(crate) fn dir_for_tab(prev: Option<&std::path::Path>, kind: &str) -> Option<PathBuf> {
     let root = root()?;
-    store::new_dir(&root, &model::kind_of(kind), SystemTime::now())
+    store::reuse_or_new(&root, prev, &model::kind_of(kind), SystemTime::now())
         .inspect_err(|e| eprintln!("[fuxx] temp files: {}: {e}", root.display()))
         .ok()
 }
@@ -73,7 +78,7 @@ fn tidy(why: Why) -> Tidied {
     let Some(root) = root() else {
         return Tidied::default();
     };
-    store::tidy(&root, alive().as_ref(), SystemTime::now(), why)
+    store::tidy(&root, alive, SystemTime::now(), why)
 }
 
 /// Deletes every closed tab's folder. Blocking.

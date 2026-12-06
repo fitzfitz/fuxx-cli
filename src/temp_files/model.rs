@@ -10,8 +10,8 @@ pub(super) const GRACE: Duration = Duration::from_secs(10 * 60);
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Digits in a folder name's time (Unix milliseconds: 13 until the year 2286).
-const MILLIS_DIGITS: usize = 13;
+/// Digits in a folder name's time (Unix seconds: 10 until the year 2286).
+const SECS_DIGITS: usize = 10;
 
 /// How long closed tabs' folders stay before they go on their own (`temp-files-keep`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -76,7 +76,7 @@ pub(crate) enum Why {
 }
 
 /// Whether `folder` is still its tab's: its owner runs, or it has none yet and is young.
-fn in_use(folder: &Folder, alive: &HashSet<u32>, now: SystemTime) -> bool {
+pub(crate) fn in_use(folder: &Folder, alive: &HashSet<u32>, now: SystemTime) -> bool {
     match folder.owner {
         Some(pid) => alive.contains(&pid),
         None => now.duration_since(folder.made).unwrap_or_default() < GRACE,
@@ -125,13 +125,13 @@ pub(crate) fn to_delete<'a>(
         .collect()
 }
 
-/// A tab's folder name: `<kind>-<Unix millis>-<n>`.
+/// A tab's folder name: `<kind>-<Unix seconds>-<n>`.
 pub(crate) fn dir_name(kind: &str, now: SystemTime, n: u64) -> String {
-    let millis = now
+    let secs = now
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default()
-        .as_millis();
-    format!("{kind}-{millis:0width$}-{n}", width = MILLIS_DIGITS)
+        .as_secs();
+    format!("{kind}-{secs:0width$}-{n}", width = SECS_DIGITS)
 }
 
 /// `name` as a folder kind: lowercase letters, digits and `-` only; `agent` when nothing is left.
@@ -152,13 +152,13 @@ pub(crate) fn kind_of(name: &str) -> String {
 /// Whether `name` is a folder fuxx made (`dir_name`'s shape): only these are ever deleted.
 pub(crate) fn is_ours(name: &str) -> bool {
     let mut parts = name.rsplitn(3, '-');
-    let (Some(n), Some(millis), Some(kind)) = (parts.next(), parts.next(), parts.next()) else {
+    let (Some(n), Some(secs), Some(kind)) = (parts.next(), parts.next(), parts.next()) else {
         return false;
     };
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     digits(n)
-        && digits(millis)
-        && millis.len() == MILLIS_DIGITS
+        && digits(secs)
+        && secs.len() == SECS_DIGITS
         && !kind.is_empty()
         && kind_of(kind) == kind
 }

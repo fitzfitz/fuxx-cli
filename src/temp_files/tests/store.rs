@@ -10,7 +10,7 @@ use crate::temp_files::store::{OWNER, claim_under, new_dir, root_for, scan, size
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
-fn root(name: &str) -> std::path::PathBuf {
+pub(super) fn root(name: &str) -> std::path::PathBuf {
     let root = crate::test_temp::dir(name);
     std::fs::create_dir_all(&root).unwrap();
     root
@@ -57,7 +57,7 @@ fn tidy_stamps_then_deletes() {
     // The first sweep sees the owner gone: it stamps the folder, deletes nothing yet.
     let first = tidy(
         &root,
-        Some(&nobody),
+        || Some(nobody.clone()),
         SystemTime::now(),
         Why::Sweep(Keep::Day1),
     );
@@ -70,7 +70,12 @@ fn tidy_stamps_then_deletes() {
     let later = closed + DAY * 2;
     let size = size_of(&dir);
     assert!(size >= 5);
-    let second = tidy(&root, Some(&nobody), later, Why::Sweep(Keep::Day1));
+    let second = tidy(
+        &root,
+        || Some(nobody.clone()),
+        later,
+        Why::Sweep(Keep::Day1),
+    );
     assert_eq!(second.removed, 1);
     assert_eq!(second.freed, size);
     assert!(!dir.exists());
@@ -82,13 +87,13 @@ fn a_link_in_the_root_is_left_alone() {
     let outside = crate::test_temp::dir("temp-files-link-outside");
     std::fs::create_dir_all(&outside).unwrap();
     std::fs::write(outside.join("keep.txt"), "mine").unwrap();
-    let link = root.join("claude-1796400000000-1");
+    let link = root.join("claude-1796400000-1");
     std::os::unix::fs::symlink(&outside, &link).unwrap();
     std::fs::write(root.join("notes.txt"), "yours").unwrap();
 
     let gone = tidy(
         &root,
-        Some(&HashSet::new()),
+        || Some(HashSet::new()),
         SystemTime::now() + DAY * 90,
         Why::Clean,
     );
@@ -102,7 +107,8 @@ fn a_link_in_the_root_is_left_alone() {
 #[test]
 fn each_build_has_its_own_root() {
     let home = std::path::Path::new("/Users/me");
-    let support = "/Users/me/Library/Application Support/fuxx";
+    // Caches: no space in the path (an unquoted `$TMPDIR` works), and short.
+    let support = "/Users/me/Library/Caches/fuxx";
     assert_eq!(
         root_for(home, false),
         std::path::PathBuf::from(format!("{support}/tmp"))
