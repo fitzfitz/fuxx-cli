@@ -135,6 +135,7 @@ impl AcpTranslator {
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
+            AcpEvent::Skills(names) => vec![Event::Skills(names)],
             // A fresh session (M11ay `/new`, `/clear`): what was open belongs to the old conversation.
             AcpEvent::Cleared => {
                 self.asks.clear();

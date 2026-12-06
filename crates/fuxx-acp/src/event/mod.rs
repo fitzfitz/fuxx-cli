@@ -25,6 +25,8 @@ pub enum AcpEvent {
     /// The conversation so far is gone: a fresh session is being opened in its place (M11ay `/new`); a `Started`
     /// with its id follows.
     Cleared,
+    /// The catalog's commands that are skills, by name (Codex's `skills/list`; M11ay).
+    Skills(Vec<String>),
     /// The session is open (new, or loaded for a resume).
     Started {
         session: SessionId,

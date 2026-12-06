@@ -66,6 +66,7 @@ pub(crate) mod pills;
 
 #[path = "agent_shared.rs"]
 mod shared;
+use shared::{Picked, command_text};
 
 #[path = "agent_paste.rs"]
 pub(crate) mod paste;
@@ -542,6 +543,7 @@ pub fn at_insertion(
     commands: &[crate::providers::AgentCommand],
     root: &Path,
     cwd: &Path,
+    provider: &dyn Provider,
 ) -> Option<String> {
     match row {
         AtRow::Heading(_) => None,
@@ -549,7 +551,15 @@ pub fn at_insertion(
             "{} ",
             inserted_path(root, cwd, &files.get(*i)?.rel)
         )),
-        AtRow::Named { ix, .. } => Some(format!("@{} ", commands.get(*ix)?.name)),
+        AtRow::Named { ix, .. } => {
+            let cmd = commands.get(*ix)?;
+            Some(match cmd.kind {
+                crate::providers::CommandKind::Skill => {
+                    format!("{} ", provider.skill_text(&cmd.name))
+                }
+                _ => format!("@{} ", cmd.name),
+            })
+        }
     }
 }
 
@@ -569,21 +579,6 @@ pub fn inserted_path(root: &Path, cwd: &Path, rel: &str) -> String {
 pub(crate) enum SlashPick {
     Shared(crate::shared_commands::Shared),
     Command(usize),
-}
-
-/// The command a pick names: fuxx's own, or the agent's (its name).
-enum Picked {
-    Shared(crate::shared_commands::Shared),
-    Agent(String),
-}
-
-impl Picked {
-    fn name(&self) -> &str {
-        match self {
-            Picked::Shared(which) => which.name(),
-            Picked::Agent(name) => name,
-        }
-    }
 }
 
 /// What goes with your next message, shown as a chip in the box until it is sent: a command
@@ -4513,7 +4508,10 @@ impl AgentTab {
             .files
             .as_ref()
             .map_or_else(|| self.start.cwd.clone(), |f| f.root.clone());
-        let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd);
+        let Some(provider) = self.provider else {
+            return;
+        };
+        let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd, provider);
         let (from, end) = (at.at, at.at + 1 + at.query.len());
         self.at = None;
         if let Some(text) = inserted {
@@ -4630,11 +4628,11 @@ impl AgentTab {
         let want = index.unwrap_or(list.selected.min(picks.len().saturating_sub(1)));
         match *picks.get(want)? {
             SlashPick::Shared(which) => Some(Picked::Shared(which)),
-            SlashPick::Command(at) => match self.catalog_lookup(cx) {
-                crate::agent_catalog::Lookup::Ready(catalog) => catalog
+            SlashPick::Command(at) => match (self.catalog_lookup(cx), self.provider) {
+                (crate::agent_catalog::Lookup::Ready(catalog), Some(provider)) => catalog
                     .commands
                     .get(at)
-                    .map(|c| Picked::Agent(c.name.clone())),
+                    .map(|c| Picked::Agent(command_text(c, provider))),
                 _ => None,
             },
         }
@@ -4653,7 +4651,7 @@ impl AgentTab {
         let Some(picked) = self.slash_pick(index, cx) else {
             return false;
         };
-        let typed = format!("/{}", picked.name());
+        let typed = picked.typed();
         // A shared command runs only when it is all the box holds: with more after it (the caret
         // was inside the first word), the name goes in as text and the rest stays.
         let end = self.first_word_end(cx);
@@ -4673,7 +4671,7 @@ impl AgentTab {
     /// Tab: the selected command's `/name ` goes in the box, as typed (nothing opens).
     fn complete_slash(&mut self, cx: &mut Context<Self>) {
         if let Some(picked) = self.slash_pick(None, cx) {
-            self.insert_command(&format!("/{}", picked.name()), cx);
+            self.insert_command(&picked.typed(), cx);
         }
     }
 
@@ -7242,15 +7240,24 @@ mod tests {
             named("example-agent", CommandKind::Agent),
         ];
         let root = Path::new("/tmp/fx");
-        let insert =
-            |row: AtRow| at_insertion(&row, std::slice::from_ref(&file), &commands, root, root);
+        let claude = crate::providers::by_name("claude").unwrap();
+        let insert = |row: AtRow| {
+            at_insertion(
+                &row,
+                std::slice::from_ref(&file),
+                &commands,
+                root,
+                root,
+                claude,
+            )
+        };
         assert_eq!(insert(AtRow::File(0)).as_deref(), Some("src/a.rs "));
         let named_row = |ix| AtRow::Named {
             ix,
             positions: Vec::new(),
         };
         assert_eq!(insert(named_row(1)).as_deref(), Some("@example-agent "));
-        assert_eq!(insert(named_row(0)).as_deref(), Some("@example-skill "));
+        assert_eq!(insert(named_row(0)).as_deref(), Some("/example-skill "));
         assert_eq!(insert(named_row(9)), None, "no such command");
         assert_eq!(insert(AtRow::Heading("Files")), None);
     }

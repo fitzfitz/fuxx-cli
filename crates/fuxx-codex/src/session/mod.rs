@@ -3,9 +3,10 @@
 //! reports are read in `items`, its asks in `asks`. Must not: do I/O.
 
 mod asks;
+mod commands;
 mod items;
 
-use crate::menus::{self, Model, Preset};
+use crate::menus::{self, Model, Preset, Skill};
 use crate::rpc::{self, Incoming, Outgoing};
 use asks::Ask;
 use fuxx_acp::{
@@ -37,6 +38,12 @@ enum Pending {
     Limits,
     /// `thread/compact/start` (M11ay `/compact`): its turn runs like a message's.
     Compact,
+    /// `skills/list` (M11ay Task 3).
+    Skills,
+    /// `review/start` (its own `/review`): a turn, like a message's.
+    Review,
+    /// `thread/goal/set` or `thread/goal/get` (its own `/goal`): answered with a notice.
+    Goal,
 }
 
 /// A Codex conversation over `codex app-server`.
@@ -59,6 +66,8 @@ pub struct CodexClient {
     effort: Option<String>,
     asks: HashMap<RpcId, Ask>,
     tools: HashMap<String, ToolCall>,
+    /// Its skills in this folder (`skills/list`).
+    skills: Vec<Skill>,
 }
 
 impl CodexClient {
@@ -79,6 +88,7 @@ impl CodexClient {
             effort: None,
             asks: HashMap::new(),
             tools: HashMap::new(),
+            skills: Vec::new(),
         }
     }
 
@@ -122,14 +132,16 @@ impl CodexClient {
                 o.events.push(AcpEvent::Notice(RESUME_NOTICE.into()));
                 self.open_new(o);
             }
-            (Pending::Turn, Ok(r)) => {
+            (Pending::Skills, Ok(r)) => self.skills_listed(&r, o),
+            (Pending::Goal, r) => commands::goal_answered(r, o),
+            (Pending::Turn | Pending::Review, Ok(r)) => {
                 self.turn = r["turn"]["id"].as_str().map(String::from);
                 if std::mem::take(&mut self.stop_asked) {
                     self.interrupt(o);
                 }
             }
             (Pending::Compact, Ok(_)) => {}
-            (Pending::Turn | Pending::Compact, Err(e)) => {
+            (Pending::Turn | Pending::Compact | Pending::Review, Err(e)) => {
                 self.end_turn();
                 o.events.push(AcpEvent::TurnFailed(e.to_string()));
                 self.flush(o);
@@ -138,7 +150,14 @@ impl CodexClient {
                 .events
                 .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
             // Not logged in, or the read failed: the windows stay as they were.
-            (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
+            (
+                Pending::Account
+                | Pending::Models
+                | Pending::Interrupt
+                | Pending::Limits
+                | Pending::Skills,
+                _,
+            ) => {}
         }
     }
 
@@ -203,6 +222,8 @@ impl CodexClient {
         self.flush(o);
         // After the held message, so its turn keeps its id (the compaction chore: View Usage shows them at once).
         self.read_limits(o);
+        let cwds = json!({"cwds": [self.opts.cwd]});
+        self.request(Pending::Skills, "skills/list", cwds, o);
     }
 
     /// Ask for the account's usage windows; only once the thread is open.
@@ -245,6 +266,7 @@ impl CodexClient {
             &self.models,
             self.model.as_deref(),
             self.effort.as_deref(),
+            &self.skills,
         )
     }
 
@@ -253,6 +275,7 @@ impl CodexClient {
         let Phase::Ready(thread) = &self.phase else {
             return;
         };
+        let thread = thread.clone();
         if self.running {
             return;
         }
@@ -268,7 +291,11 @@ impl CodexClient {
             }
             None => return,
         };
+        if let Some(own) = commands::own_command(&text) {
+            return self.own(own, thread, o);
+        }
         let mut input = vec![json!({"type": "text", "text": text})];
+        input.extend(self.skill_inputs(&text));
         input.extend(images.iter().map(
             |i| json!({"type": "image", "url": format!("data:{};base64,{}", i.mime_type, i.data)}),
         ));
@@ -288,15 +315,6 @@ impl CodexClient {
         self.turn = None;
         self.turn_error = None;
         self.request(Pending::Turn, "turn/start", params, o);
-    }
-
-    /// A fresh thread in place of this one (M11ay `/new`): the old conversation is cleared, `thread/start` asked for
-    /// in the same folder; the mode, model and effort ride on its turns as before. Held work waits for it.
-    fn start_fresh(&mut self, o: &mut Output) {
-        self.tools.clear();
-        o.events.push(AcpEvent::Cleared);
-        self.phase = Phase::Starting;
-        self.open_new(o);
     }
 
     /// The turn is over: asks still open were resolved by Codex with it.

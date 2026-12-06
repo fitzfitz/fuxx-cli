@@ -5,11 +5,34 @@ use super::{AgentTab, Attachment};
 use crate::agent_box::BoxMenu;
 use crate::agent_catalog::Lookup;
 use crate::agent_lanes::View;
-use crate::providers::{Action, CommandKind, Event, Fresh};
+use crate::providers::{Action, AgentCommand, CommandKind, Event, Fresh, Provider};
 use crate::shared_commands::{
     Abilities, CompactRoute, PLAN_MODE, Shared, bare, compact_route, offered,
 };
 use gpui::{App, Context};
+
+/// The command a pick names: fuxx's own, or the agent's (as it is written in the box: `command_text`).
+pub(super) enum Picked {
+    Shared(crate::shared_commands::Shared),
+    Agent(String),
+}
+
+impl Picked {
+    pub(super) fn typed(&self) -> String {
+        match self {
+            Picked::Shared(which) => format!("/{}", which.name()),
+            Picked::Agent(typed) => typed.clone(),
+        }
+    }
+}
+
+/// How the agent's command `cmd` is written in the box: a skill in the agent's own form (M11ay), else `/name`.
+pub fn command_text(cmd: &AgentCommand, provider: &dyn Provider) -> String {
+    match cmd.kind {
+        CommandKind::Skill => provider.skill_text(&cmd.name),
+        _ => format!("/{}", cmd.name),
+    }
+}
 
 impl AgentTab {
     /// What this tab knows of its agent now: a list still loading (or failed) leaves its answers open.
@@ -134,3 +157,7 @@ impl AgentTab {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "agent_shared_tests.rs"]
+mod tests;

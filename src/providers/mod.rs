@@ -345,6 +345,10 @@ pub trait Provider: Sync {
     fn has_usage(&self) -> bool {
         self.usage_probe().is_some()
     }
+    /// How a picked skill is written in the box (M11ay). Default `/name`.
+    fn skill_text(&self, name: &str) -> String {
+        format!("/{name}")
+    }
     /// How the tab starts a fresh conversation (`/new`, `/clear`). Default: by a restart without resume.
     fn fresh(&self) -> Fresh {
         Fresh::Restart

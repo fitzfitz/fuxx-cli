@@ -2,7 +2,7 @@
 //! mode), the model and effort options from `model/list`, and its usage windows. Owns: `Preset`, `PRESETS`, the
 //! catalog and rate-window readers. Must not: hold session state.
 
-use fuxx_acp::{Catalog, Choice, ConfigOption, LimitStatus, ModeInfo, RateWindow};
+use fuxx_acp::{Catalog, Choice, CommandInfo, ConfigOption, LimitStatus, ModeInfo, RateWindow};
 use serde_json::{Value, json};
 
 /// The option ids fuxx sets (`AcpAction::SetConfig`), and their categories in the catalog.
@@ -118,12 +118,47 @@ pub(crate) fn models(result: &Value) -> Vec<Model> {
         .collect()
 }
 
-/// The session's menus: the modes, the models, and the chosen model's efforts.
+/// Codex's own commands fuxx runs as its requests (M11ay Task 0): name and what the `/` list says.
+pub(crate) const OWN_COMMANDS: [(&str, &str); 2] = [
+    ("review", "Review the uncommitted changes"),
+    ("goal", "Set or show the goal"),
+];
+
+/// One skill of `skills/list`: picked as `$name`, sent as a `skill` input with its path.
+#[derive(Clone, Debug)]
+pub(crate) struct Skill {
+    pub(crate) name: String,
+    description: String,
+    pub(crate) path: String,
+}
+
+/// The enabled skills in a `skills/list` answer (`data[].skills[]`); entries without a name or path are skipped.
+pub(crate) fn skills(result: &Value) -> Vec<Skill> {
+    let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(String::from);
+    result["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|folder| folder["skills"].as_array().into_iter().flatten())
+        .filter(|s| s["enabled"] != false)
+        .filter_map(|s| {
+            Some(Skill {
+                name: text(s, "name")?,
+                description: text(s, "description").unwrap_or_default(),
+                path: text(s, "path")?,
+            })
+        })
+        .collect()
+}
+
+/// The session's menus: the modes, the models, the chosen model's efforts, and the `/` list (its own commands, then
+/// its skills).
 pub(crate) fn catalog(
     mode: &str,
     models: &[Model],
     model: Option<&str>,
     effort: Option<&str>,
+    skills: &[Skill],
 ) -> Catalog {
     let mut options = Vec::new();
     if let Some(current) = model {
@@ -171,7 +206,17 @@ pub(crate) fn catalog(
             .collect(),
         current_mode: Some(mode.into()),
         options,
-        commands: Vec::new(),
+        commands: OWN_COMMANDS
+            .iter()
+            .map(|(name, about)| CommandInfo {
+                name: (*name).into(),
+                description: (*about).into(),
+            })
+            .chain(skills.iter().map(|s| CommandInfo {
+                name: s.name.clone(),
+                description: s.description.clone(),
+            }))
+            .collect(),
     }
 }
 

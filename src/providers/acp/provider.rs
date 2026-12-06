@@ -133,6 +133,14 @@ impl Provider for AcpProvider {
         }
     }
 
+    /// Codex names a skill `$name` (M11ay Task 0); the others as a command.
+    fn skill_text(&self, name: &str) -> String {
+        match self.client {
+            Client::Codex => format!("${name}"),
+            Client::Acp(_) => format!("/{name}"),
+        }
+    }
+
     /// A new session on the same connection (M11ay).
     fn fresh(&self) -> Fresh {
         Fresh::InPlace
