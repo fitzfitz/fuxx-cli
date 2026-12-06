@@ -43,6 +43,8 @@ impl AcpTranslator {
             },
             Action::Interrupt => AcpAction::Interrupt,
             Action::ReadLimits => AcpAction::ReadLimits,
+            Action::NewConversation => AcpAction::NewSession,
+            Action::Compact => AcpAction::Compact,
             Action::StopSubagent { lane } => AcpAction::StopSubagent {
                 lane: SessionId(lane.clone()),
             },

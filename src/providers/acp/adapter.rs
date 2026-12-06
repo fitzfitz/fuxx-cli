@@ -45,6 +45,9 @@ pub(super) struct AcpTranslator {
     pub(super) run: u64,
     /// The session's mode has been said (I3).
     mode_said: bool,
+    /// What an action answered at once (a fresh session's `Cleared` when no turn runs; M11ay), given with the
+    /// next decode.
+    early: Vec<Event>,
 }
 
 impl AcpTranslator {
@@ -79,6 +82,7 @@ impl AcpTranslator {
             run: RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             mode_said: false,
             named: HashMap::new(),
+            early: Vec::new(),
         }
     }
 
@@ -131,6 +135,14 @@ impl AcpTranslator {
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
+            // A fresh session (M11ay `/new`, `/clear`): what was open belongs to the old conversation.
+            AcpEvent::Cleared => {
+                self.asks.clear();
+                self.lanes.clear();
+                self.calls.clear();
+                self.named.clear();
+                vec![Event::Cleared]
+            }
             AcpEvent::Compaction { id, state } => vec![Event::Compaction {
                 id,
                 state: match state {
@@ -377,7 +389,7 @@ impl Translator for AcpTranslator {
         }
         let output = self.client.on_line(line);
         self.lines.extend(output.lines);
-        let mut events = Vec::new();
+        let mut events = std::mem::take(&mut self.early);
         for event in output.events {
             self.map(event, &mut events);
         }
@@ -385,10 +397,16 @@ impl Translator for AcpTranslator {
     }
 
     fn encode(&mut self, action: &Action) -> Vec<String> {
-        match self.action(action) {
-            Some(action) => self.client.act(action).lines,
-            None => Vec::new(),
+        let Some(action) = self.action(action) else {
+            return Vec::new();
+        };
+        let output = self.client.act(action);
+        let mut early = Vec::new();
+        for event in output.events {
+            self.map(event, &mut early);
         }
+        self.early.extend(early);
+        output.lines
     }
 
     fn take_lines(&mut self) -> Vec<String> {

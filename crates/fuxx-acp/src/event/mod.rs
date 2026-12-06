@@ -22,6 +22,9 @@ pub enum AcpEvent {
     /// The logins the agent can run in a terminal (ACP's terminal auth), as it offered them at `initialize`; only
     /// when it offered one.
     LoginMethods(Vec<LoginMethod>),
+    /// The conversation so far is gone: a fresh session is being opened in its place (M11ay `/new`); a `Started`
+    /// with its id follows.
+    Cleared,
     /// The session is open (new, or loaded for a resume).
     Started {
         session: SessionId,
@@ -188,6 +191,23 @@ pub enum AcpAction {
     Skip { ask: RpcId },
     /// Stop subagent `lane` alone (`session/cancel` of its own session).
     StopSubagent { lane: SessionId },
+    /// A fresh conversation in the same folder (M11ay `/new`): held behind the messages before it, then
+    /// `session/new`; the mode and options in force are asked for again on it.
+    NewSession,
+    /// Compact the conversation now (Codex's `thread/compact/start`, held like a message); an ACP agent has no
+    /// such request (it is sent `/compact` as text instead) and writes nothing.
+    Compact,
+}
+
+/// Work held until the session is open and no turn runs, in the order it was asked for (M11ay).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Queued {
+    Prompt {
+        text: String,
+        images: Vec<ImageBlock>,
+    },
+    NewSession,
+    Compact,
 }
 
 /// What one call gave: events for the app, lines for the agent's stdin.

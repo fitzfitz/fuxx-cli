@@ -7,6 +7,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod activity;
+#[cfg(test)]
+mod fresh_tests;
 mod shells;
 
 pub struct Claude;
@@ -370,6 +372,13 @@ impl Provider for Claude {
         })
     }
 
+    /// Its own `/clear` (M11ay).
+    fn fresh(&self) -> Fresh {
+        Fresh::InPlace
+    }
+    fn compacts(&self) -> bool {
+        true
+    }
     /// `/usage` in print mode ($0, no turn); `--no-session-persistence` keeps it from leaving a
     /// transcript behind (Task 0).
     fn usage_probe(&self) -> Option<Probe> {
@@ -980,6 +989,9 @@ struct ClaudeTranslator {
     names: HashMap<String, String>,
     /// Background shells (chore 16).
     shells: shells::Shells,
+    /// The last compaction line's number (`compact-<n>`; M11ay), and the one running now.
+    compactions: u32,
+    compacting: Option<String>,
 }
 
 /// Claude's own subagent types: a description names one of these better than its type does.
@@ -1805,6 +1817,34 @@ impl ClaudeTranslator {
         out
     }
 
+    /// The compaction line from a status (M11ay Task 0, Claude Code 2.1.337): `compacting` starts it, a
+    /// `compact_result` ends it (`success`: done; else failed with the result).
+    fn compaction(&mut self, v: &Value) -> Option<Event> {
+        if v["status"] == "compacting" {
+            if self.compacting.is_some() {
+                return None;
+            }
+            self.compactions += 1;
+            let id = format!("compact-{}", self.compactions);
+            self.compacting = Some(id.clone());
+            return Some(Event::Compaction {
+                id,
+                state: Compaction::Running,
+            });
+        }
+        let result = s(&v["compact_result"])?;
+        let id = self.compacting.take().unwrap_or_else(|| {
+            self.compactions += 1;
+            format!("compact-{}", self.compactions)
+        });
+        let state = if result == "success" {
+            Compaction::Done
+        } else {
+            Compaction::Failed(result)
+        };
+        Some(Event::Compaction { id, state })
+    }
+
     fn system(&mut self, v: &Value) -> Vec<Event> {
         match v["subtype"].as_str() {
             Some("init") => {
@@ -1821,10 +1861,14 @@ impl ClaudeTranslator {
             }
             // The mode it runs in, also one it changed to itself (R9); a status without one
             // (`requesting`, …) says nothing.
-            Some("status") => s(&v["permissionMode"])
-                .map(Event::Mode)
-                .into_iter()
-                .collect(),
+            Some("status") => {
+                let mut out: Vec<Event> = s(&v["permissionMode"])
+                    .map(Event::Mode)
+                    .into_iter()
+                    .collect();
+                out.extend(self.compaction(v));
+                out
+            }
             // Subagents (M11ar): a `local_agent` task is one (a subagent's own Bash is a
             // `local_bash` task: not a lane).
             Some("task_started") if v["task_type"] == "local_agent" => {
@@ -2193,6 +2237,9 @@ impl Translator for ClaudeTranslator {
                 .to_string(),
             ],
             Action::Send { text, images, id } => vec![user_line(text, images, id.as_deref())],
+            // M11ay: its own commands, as typed (`/clear` answers `conversation_reset` → `Event::Cleared`).
+            Action::NewConversation => vec![user_line("/clear", &[], None)],
+            Action::Compact => vec![user_line("/compact", &[], None)],
             // The lanes chore: a message to Main, framed; the lane's agent id is its task's.
             Action::Relay {
                 lane,

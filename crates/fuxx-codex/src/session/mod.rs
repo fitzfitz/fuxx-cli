@@ -9,7 +9,7 @@ use crate::menus::{self, Model, Preset};
 use crate::rpc::{self, Incoming, Outgoing};
 use asks::Ask;
 use fuxx_acp::{
-    AcpAction, AcpError, AcpEvent, AgentClient, Applied, ImageBlock, OpenOptions, Output,
+    AcpAction, AcpError, AcpEvent, AgentClient, Applied, OpenOptions, Output, Queued,
     RESUME_NOTICE, RpcId, SessionId, ToolCall,
 };
 use serde_json::{Value, json};
@@ -35,6 +35,8 @@ enum Pending {
     Turn,
     Interrupt,
     Limits,
+    /// `thread/compact/start` (M11ay `/compact`): its turn runs like a message's.
+    Compact,
 }
 
 /// A Codex conversation over `codex app-server`.
@@ -43,7 +45,7 @@ pub struct CodexClient {
     out: Outgoing,
     phase: Phase,
     pending: HashMap<RpcId, Pending>,
-    held: VecDeque<(String, Vec<ImageBlock>)>,
+    held: VecDeque<Queued>,
     /// A turn runs (asked for, not yet completed); its id once Codex said it.
     running: bool,
     turn: Option<String>,
@@ -126,7 +128,8 @@ impl CodexClient {
                     self.interrupt(o);
                 }
             }
-            (Pending::Turn, Err(e)) => {
+            (Pending::Compact, Ok(_)) => {}
+            (Pending::Turn | Pending::Compact, Err(e)) => {
                 self.end_turn();
                 o.events.push(AcpEvent::TurnFailed(e.to_string()));
                 self.flush(o);
@@ -253,8 +256,17 @@ impl CodexClient {
         if self.running {
             return;
         }
-        let Some((text, images)) = self.held.pop_front() else {
-            return;
+        let (text, images) = match self.held.pop_front() {
+            Some(Queued::Prompt { text, images }) => (text, images),
+            Some(Queued::NewSession) => return self.start_fresh(o),
+            Some(Queued::Compact) => {
+                let params = json!({"threadId": thread});
+                self.running = true;
+                self.turn = None;
+                self.turn_error = None;
+                return self.request(Pending::Compact, "thread/compact/start", params, o);
+            }
+            None => return,
         };
         let mut input = vec![json!({"type": "text", "text": text})];
         input.extend(images.iter().map(
@@ -276,6 +288,15 @@ impl CodexClient {
         self.turn = None;
         self.turn_error = None;
         self.request(Pending::Turn, "turn/start", params, o);
+    }
+
+    /// A fresh thread in place of this one (M11ay `/new`): the old conversation is cleared, `thread/start` asked for
+    /// in the same folder; the mode, model and effort ride on its turns as before. Held work waits for it.
+    fn start_fresh(&mut self, o: &mut Output) {
+        self.tools.clear();
+        o.events.push(AcpEvent::Cleared);
+        self.phase = Phase::Starting;
+        self.open_new(o);
     }
 
     /// The turn is over: asks still open were resolved by Codex with it.
@@ -378,10 +399,18 @@ impl AgentClient for CodexClient {
             AcpAction::Send { text, images } => match &self.phase {
                 Phase::Failed(why) => o.events.push(AcpEvent::TurnFailed(why.clone())),
                 _ => {
-                    self.held.push_back((text, images));
+                    self.held.push_back(Queued::Prompt { text, images });
                     self.flush(&mut o);
                 }
             },
+            AcpAction::NewSession => {
+                self.held.push_back(Queued::NewSession);
+                self.flush(&mut o);
+            }
+            AcpAction::Compact => {
+                self.held.push_back(Queued::Compact);
+                self.flush(&mut o);
+            }
             AcpAction::Interrupt => self.interrupt(&mut o),
             AcpAction::ReadLimits => self.read_limits(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),

@@ -1161,6 +1161,9 @@ impl Translator for AgyTranslator {
             | Action::Interrupt
             // Its usage is its probe's (`usage_probe`).
             | Action::ReadLimits
+            // A restart starts it fresh (`Fresh::Restart`); it has no compaction of its own.
+            | Action::NewConversation
+            | Action::Compact
             | Action::SetModel { .. }
             | Action::SetEffort { .. }
             | Action::SetMode { .. }

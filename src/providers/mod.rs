@@ -345,6 +345,14 @@ pub trait Provider: Sync {
     fn has_usage(&self) -> bool {
         self.usage_probe().is_some()
     }
+    /// How the tab starts a fresh conversation (`/new`, `/clear`). Default: by a restart without resume.
+    fn fresh(&self) -> Fresh {
+        Fresh::Restart
+    }
+    /// Whether the agent compacts on `Action::Compact` (its own request, not a typed `/compact`).
+    fn compacts(&self) -> bool {
+        false
+    }
     /// Whether what a resumed run said on its way out (its stderr tail, or an error row) means
     /// the conversation to resume doesn't exist: only then does the tab start a new one.
     fn unknown_conversation(&self, _said: &str) -> bool {
@@ -944,6 +952,15 @@ pub fn plan_title(markdown: &str) -> String {
         .unwrap_or_else(|| "Plan".into())
 }
 
+/// How a tab starts a fresh conversation (M11ay `/new`, `/clear`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fresh {
+    /// `Action::NewConversation` on the running agent, queued like a message.
+    InPlace,
+    /// A restart of the agent without resume, once the turn ends.
+    Restart,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     /// A message; `images` go with it only for a provider that `sends_images` (the others get
@@ -973,6 +990,12 @@ pub enum Action {
     Interrupt,
     /// Read the account's usage windows now (View Usage opened; Codex answers, the others write nothing).
     ReadLimits,
+    /// Start a fresh conversation in place (`/new`, `/clear`; M11ay), after whatever is queued before it: a provider
+    /// whose `fresh` is `Fresh::InPlace` answers with `Event::Cleared`, the others write nothing.
+    NewConversation,
+    /// Compact the conversation (`/compact`) by the agent's own request: a provider whose `compacts` is true; the
+    /// others write nothing.
+    Compact,
     /// Stop subagent `lane` alone (a lane whose `controls.stop` is on).
     StopSubagent {
         lane: String,

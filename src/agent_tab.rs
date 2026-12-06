@@ -1569,6 +1569,8 @@ pub struct AgentTab {
     paused: bool,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
+    /// `/new` or `/clear` on an agent that restarts for it, waiting for the turn to end (M11ay).
+    fresh_waits: bool,
     run: Run,
     /// The logins the agent offered (M11aw), for the login error's Log in.
     login_methods: Vec<Vec<String>>,
@@ -2491,6 +2493,7 @@ impl AgentTab {
             ending: false,
             paused: false,
             queued: Vec::new(),
+            fresh_waits: false,
             run: Run::default(),
             login_methods: Vec::new(),
             suggestion: None,
@@ -2866,7 +2869,11 @@ impl AgentTab {
     /// Send what waited for the process (booting, or the last one ending).
     fn flush_queued(&mut self) {
         for (text, attachments, to) in std::mem::take(&mut self.queued) {
-            self.say_to(text, attachments, to);
+            // A held `/new`, `/clear` or `/compact` (M11ay) goes as the agent's own request, in its place.
+            match self.held_action(&text, &attachments) {
+                Some(action) => self.write(&action),
+                None => self.say_to(text, attachments, to),
+            }
         }
     }
 
@@ -5182,6 +5189,9 @@ impl AgentTab {
         if !self.waiting.is_empty() {
             let changes = std::mem::take(&mut self.waiting);
             self.apply_changes(changes, cx);
+        }
+        if self.fresh_waits {
+            self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.
         if !self.booting && !self.ending && self.running() && !self.queued.is_empty() {

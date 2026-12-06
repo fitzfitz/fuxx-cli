@@ -133,3 +133,11 @@ fn names_and_abouts_are_the_specs() {
         ]
     );
 }
+
+#[test]
+fn compact_route_prefers_the_agents_own_request() {
+    assert_eq!(compact_route(true, false), Some(CompactRoute::Action));
+    assert_eq!(compact_route(true, true), Some(CompactRoute::Action));
+    assert_eq!(compact_route(false, true), Some(CompactRoute::Text));
+    assert_eq!(compact_route(false, false), None);
+}

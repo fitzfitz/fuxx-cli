@@ -857,6 +857,7 @@ fn each_protocol_keeps_its_own_menus() {
 mod agents;
 mod agents_toggle;
 mod compaction;
+mod fresh;
 mod limits;
 mod minors;
 mod native_name;

@@ -115,5 +115,26 @@ pub fn hidden(cmd: &AgentCommand, offered: &[Shared]) -> bool {
             .any(|s| cmd.name == s.name() || cmd.aliases.iter().any(|a| a == s.name()))
 }
 
+/// How `/compact` reaches the agent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CompactRoute {
+    /// Its own request (`Action::Compact`).
+    Action,
+    /// `/compact` sent as a message (an agent whose own list has it).
+    Text,
+}
+
+/// How `/compact` reaches an agent that compacts by request (`provider_compacts`) or lists its own `compact`
+/// (`agent_lists_compact`); `None`: it can't, and `/compact` isn't offered.
+pub fn compact_route(provider_compacts: bool, agent_lists_compact: bool) -> Option<CompactRoute> {
+    if provider_compacts {
+        Some(CompactRoute::Action)
+    } else if agent_lists_compact {
+        Some(CompactRoute::Text)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests;
