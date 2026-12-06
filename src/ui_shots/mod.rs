@@ -88,6 +88,7 @@ mod registry;
 mod right_sidebar;
 mod sidebar;
 mod status_bar;
+mod temp_files;
 mod terminal;
 mod welcome;
 mod window;

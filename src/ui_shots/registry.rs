@@ -18,7 +18,7 @@ use super::{
     agent_long, agent_notice, agent_permission, agent_rewind, agent_shells, agent_subagents, ask,
     branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
     file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
-    right_sidebar, sidebar, status_bar, terminal, welcome, window,
+    right_sidebar, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -66,6 +66,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (native_agents::FILE, native_agents::SCENES),
     (compaction_usage::FILE, compaction_usage::SCENES),
     (accounts::FILE, accounts::SCENES),
+    (temp_files::FILE, temp_files::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
     (agent_ask::FILE, agent_ask::SCENES),
     (ask::FILE, ask::SCENES),
@@ -423,6 +424,7 @@ pub(super) const ORDER: &[&str] = &[
     "gemini-turn",
     "welcome-agents",
     "prefs-agents-accounts",
+    "prefs-temp-files",
     "usage-popover-accounts",
     "welcome-logins",
     "agent-tab-log-in",
