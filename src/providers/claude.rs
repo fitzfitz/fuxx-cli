@@ -541,6 +541,10 @@ impl Provider for Claude {
         }
     }
 
+    fn session_home(&self, env: &[(String, String)], home: &Path) -> Option<PathBuf> {
+        Some(config_dir_in(home, env))
+    }
+
     /// The `projects` keys of `~/.claude.json` (only read; missing or unreadable: none).
     fn known_folders(&self, home: &Path) -> Vec<PathBuf> {
         std::fs::read_to_string(home.join(".claude.json"))
@@ -618,9 +622,12 @@ pub fn transcript_path(home: &Path, cwd: &Path, id: &str) -> PathBuf {
 
 /// Claude's folder for `start`'s tab: its account's (`CLAUDE_CONFIG_DIR`, M11aw), else `~/.claude`.
 fn config_dir(home: &Path, start: &Start) -> PathBuf {
-    start
-        .env
-        .iter()
+    config_dir_in(home, &start.env)
+}
+
+/// Claude's folder for a tab started with `env`: its account's (`CLAUDE_CONFIG_DIR`), else `~/.claude`.
+fn config_dir_in(home: &Path, env: &[(String, String)]) -> PathBuf {
+    env.iter()
         .find(|(k, _)| k == "CLAUDE_CONFIG_DIR")
         .map_or_else(|| home.join(".claude"), |(_, v)| PathBuf::from(v))
 }

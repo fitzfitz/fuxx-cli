@@ -223,6 +223,14 @@ impl Provider for AcpProvider {
         }
     }
 
+    /// A stream twin's sessions are its twin's (the same folder); an agent of its own asks its client.
+    fn session_home(&self, env: &[(String, String)], home: &std::path::Path) -> Option<PathBuf> {
+        match &self.look {
+            Look::Twin(twin) => twin.session_home(env, home),
+            Look::Own { .. } => self.client.session_home(env, home),
+        }
+    }
+
     fn catalog_key(&self) -> String {
         crate::providers::protocol::tab_provider(self.agent(), crate::providers::Protocol::Acp)
     }

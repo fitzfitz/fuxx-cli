@@ -909,6 +909,9 @@ impl Workspace {
             // Its open edits end as not ok, and it stops working.
             let id = slot.id;
             edit_ledger::update(cx, |l, now| l.end_agent(id, now));
+            if let Some(session) = slot.view.read(cx).resume_id() {
+                crate::agent_sessions::on_closed(&session, cx);
+            }
             let slot = &self.agents[&tab];
             slot.view.update(cx, |view, _| view.end());
         }

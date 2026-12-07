@@ -9,10 +9,13 @@ mod store;
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use gpui::App;
 
+use crate::providers::Provider;
+use model::Entry;
 use store::Record;
 
 /// The record, loaded at start.
@@ -20,6 +23,8 @@ pub(crate) struct Sessions {
     record: Record,
     /// Where it is saved; none in unit tests.
     path: Option<PathBuf>,
+    /// Bumped by each change, so an older save finishing late never overwrites a newer one.
+    generation: u64,
 }
 
 impl gpui::Global for Sessions {}
@@ -40,10 +45,133 @@ pub(crate) fn init(cx: &mut App) {
     let path = path();
     let mut record = path.as_deref().map(Record::load).unwrap_or_default();
     prune(&mut record);
-    cx.set_global(Sessions { record, path });
+    cx.set_global(Sessions {
+        record,
+        path,
+        generation: 0,
+    });
 }
 
 /// Drops the sessions whose agent folder is gone (an account removed since): nothing of theirs is left to delete.
 pub(crate) fn prune(record: &mut Record) {
     record.retain(|e| e.home.exists());
+}
+
+/// Unix seconds now.
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// A tab began (or resumed) a session.
+pub(crate) struct Began<'a> {
+    /// The provider's name.
+    pub agent: &'a str,
+    /// The agent's own folder for the tab's account (`Provider::session_home`).
+    pub home: PathBuf,
+    /// The tab's account env.
+    pub env: &'a [(String, String)],
+    pub id: &'a str,
+    /// The tab's folder.
+    pub project: &'a Path,
+    /// The id the tab asked to resume in this run, if any.
+    pub resumed: Option<&'a str>,
+    pub title: Option<&'a str>,
+}
+
+/// Records `began` in `record`: a session the tab resumed that fuxx didn't start is from your setup; any other new
+/// id (a new tab, `/new`, a fork, a rewind) is fuxx's.
+pub(crate) fn record_started(record: &mut Record, began: Began, now: u64) {
+    let known = record.entries().iter().any(|e| e.id == began.id);
+    let from_setup = began.resumed == Some(began.id) && !known;
+    record.started(Entry {
+        agent: began.agent.to_string(),
+        home: began.home,
+        env: began.env.to_vec(),
+        id: began.id.to_string(),
+        project: began.project.to_path_buf(),
+        title: began.title.map(str::to_string),
+        started: now,
+        seen: now,
+        from_setup,
+    });
+}
+
+/// An agent tab of `provider` (with its account `env`, in `project`) reported session `id`; `resumed`: the id it asked
+/// to resume in this run. Agents whose sessions fuxx doesn't keep (agy, added ones) aren't recorded.
+pub(crate) fn tab_started(
+    provider: Option<&'static dyn Provider>,
+    env: &[(String, String)],
+    project: &Path,
+    id: &str,
+    resumed: Option<&str>,
+    title: Option<&str>,
+    cx: &mut App,
+) {
+    let (Some(provider), Some(home)) = (provider, crate::workspace::home_dir()) else {
+        return;
+    };
+    let Some(home) = provider.session_home(env, &home) else {
+        return;
+    };
+    let began = Began {
+        agent: provider.info().name,
+        home,
+        env,
+        id,
+        project,
+        resumed,
+        title,
+    };
+    change(cx, |record| record_started(record, began, now()));
+}
+
+/// The tab showing session `id` closed: it was last used now.
+pub(crate) fn on_closed(id: &str, cx: &mut App) {
+    change(cx, |record| record.seen(id, now()));
+}
+
+/// Session `id`'s tab got its title.
+pub(crate) fn on_titled(id: &str, title: &str, cx: &mut App) {
+    change(cx, |record| record.retitle(id, title));
+}
+
+/// Changes the record (when loaded) and saves it off the UI thread.
+fn change(cx: &mut App, edit: impl FnOnce(&mut Record)) {
+    let Some(sessions) = cx.try_global::<Sessions>() else {
+        return;
+    };
+    let before = sessions.record.clone();
+    let sessions = cx.global_mut::<Sessions>();
+    edit(&mut sessions.record);
+    if sessions.record == before {
+        return;
+    }
+    sessions.generation += 1;
+    let (Some(path), record, generation) = (
+        sessions.path.clone(),
+        sessions.record.clone(),
+        sessions.generation,
+    ) else {
+        return;
+    };
+    cx.background_executor()
+        .spawn(async move { save(&record, &path, generation) })
+        .detach();
+}
+
+/// The newest generation written.
+static WRITTEN: Mutex<u64> = Mutex::new(0);
+
+/// Writes `record` unless a newer change was written already.
+fn save(record: &Record, path: &Path, generation: u64) {
+    let mut written = WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
+    if generation <= *written {
+        return;
+    }
+    if let Err(e) = record.save(path) {
+        eprintln!("[fuxx] agent sessions: {}: {e}", path.display());
+    }
+    *written = generation;
 }

@@ -382,6 +382,11 @@ pub trait Provider: Sync {
     fn known_folders(&self, _home: &Path) -> Vec<PathBuf> {
         Vec::new()
     }
+    /// The agent's own folder for a tab started with `env` (its account's, else yours under `home`), where its
+    /// sessions are kept (M11az). Default: none — its sessions aren't recorded (agy, added agents).
+    fn session_home(&self, _env: &[(String, String)], _home: &Path) -> Option<PathBuf> {
+        None
+    }
     /// The flags that ask the agent to guess your next message after each turn
     /// (`Event::Suggestion`), added while fuxx's "Prompt suggestions" is on. Default: none (the
     /// agent can't).

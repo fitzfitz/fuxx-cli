@@ -34,6 +34,15 @@ impl AcpProfile for Opencode {
         ]
     }
 
+    /// Its data folder (`XDG_DATA_HOME`'s `opencode`, else `~/.local/share/opencode`): its database and logins.
+    fn session_home(&self, env: &[(String, String)], home: &Path) -> Option<std::path::PathBuf> {
+        let data = env.iter().find(|(k, _)| k == "XDG_DATA_HOME");
+        Some(
+            data.map_or_else(|| home.join(".local/share"), |(_, v)| v.into())
+                .join("opencode"),
+        )
+    }
+
     /// Its CLI's `auth` commands (1.19.6; what `opencode acp` offers at `initialize`). Its logins are only in the
     /// folder, so deleting it logs out.
     fn account_ways(&self) -> AccountWays {
