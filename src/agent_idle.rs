@@ -31,10 +31,64 @@ pub(crate) fn shown(status: Status, asleep: bool) -> Status {
 #[derive(Default)]
 pub(crate) struct IdleState {
     asleep: bool,
+    /// Its message's check runs (`ResumeAsked`): Enter again waits.
+    waking: bool,
     timer: Option<Task<()>>,
     /// The agent's own descendants, read `SETTLE` after it started: (its pid, theirs).
     baseline: Option<(u32, HashSet<u32>)>,
     reading: Option<(u32, Task<()>)>,
+}
+
+/// The conversation `id` is open in a fuxx tab other than `tab` (`open`: a window's agent tabs
+/// with their conversations): no two fuxx tabs on one session.
+pub(crate) fn other_tab_holds(
+    open: &[(crate::layout_model::TabId, String)],
+    tab: crate::layout_model::TabId,
+    id: &str,
+) -> bool {
+    open.iter().any(|(t, i)| *t != tab && i == id)
+}
+
+/// Conversation `id` is open in a fuxx tab other than `tab`: in this window (`here`, its agent
+/// tabs, read by the Workspace being updated) or in another one.
+pub(crate) fn fuxx_tab_holds(
+    here: &[(crate::layout_model::TabId, String)],
+    tab: crate::layout_model::TabId,
+    id: &str,
+    this_window: gpui::WindowId,
+    cx: &App,
+) -> bool {
+    other_tab_holds(here, tab, id)
+        || cx
+            .windows()
+            .into_iter()
+            .filter(|w| w.window_id() != this_window)
+            .filter_map(|w| w.downcast::<crate::workspace::Workspace>())
+            .filter_map(|w| w.read(cx).ok())
+            .any(|ws| ws.agent_conversations(cx).iter().any(|i| i == id))
+}
+
+/// What an asleep tab says when another fuxx tab has its conversation open.
+pub(crate) fn fuxx_tab_notice(label: &str) -> String {
+    format!("{label} is open on this conversation in another fuxx tab — close it there first")
+}
+
+/// What your message does: on an asleep tab, the Workspace first checks that nothing else holds
+/// the conversation (`Check`); while that check runs, Enter again waits (your text stays in the
+/// box until the first goes); an awake tab sends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Wake {
+    Check,
+    Wait,
+    Send,
+}
+
+pub(crate) fn wake_step(asleep: bool, waking: bool) -> Wake {
+    match (asleep, waking) {
+        (true, false) => Wake::Check,
+        (true, true) => Wake::Wait,
+        (false, _) => Wake::Send,
+    }
 }
 
 /// What keeps a tab awake: a turn running, something waiting for you (a permission or the
@@ -211,6 +265,40 @@ impl AgentTab {
         self.after_change(false, cx);
     }
 
+    /// Your message on an asleep tab (`send`): true when it went to the Workspace's check (or
+    /// waits for the one running); the text stays in the box until it is sent.
+    pub(crate) fn wake_for(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
+        match wake_step(self.idle.asleep, self.idle.waking) {
+            Wake::Send => false,
+            Wake::Wait => true,
+            Wake::Check => {
+                self.idle.waking = true;
+                cx.emit(AgentTabEvent::ResumeAsked(text.to_string()));
+                true
+            }
+        }
+    }
+
+    /// The Workspace answered the message's check (sent, or why not).
+    pub(crate) fn checked(&mut self) {
+        self.idle.waking = false;
+    }
+
+    /// The agent starts again (your message, a shared command, "Open in classic view"): the
+    /// tab is awake. `starting`: its held changes become what it starts with, each leaving its
+    /// "Switched to …" line.
+    pub(crate) fn wake(&mut self, starting: bool, cx: &mut Context<Self>) {
+        self.idle.waking = false;
+        if !self.idle.asleep {
+            return;
+        }
+        self.idle.asleep = false;
+        if starting {
+            self.start_with_waiting(true, cx);
+        }
+        cx.emit(AgentTabEvent::Asleep(false));
+    }
+
     /// The status its pill words: Idle while asleep.
     pub(crate) fn worded_status(&self) -> Status {
         shown(self.shown_status(), self.idle.asleep)
@@ -220,7 +308,8 @@ impl AgentTab {
     /// where the agent takes it, else a restart on the same conversation, which then holds the
     /// message until the agent is back).
     pub(crate) fn apply_held(&mut self, cx: &mut Context<Self>) {
-        if self.waiting.is_empty() {
+        // Asleep: waking makes them its start settings (`wake`).
+        if self.waiting.is_empty() || self.idle.asleep {
             return;
         }
         let changes = std::mem::take(&mut self.waiting);

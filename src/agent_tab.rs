@@ -2699,6 +2699,7 @@ impl AgentTab {
     /// was booting or waiting goes on), one notice, Done (`live: false`: no banner). It comes
     /// back only through `resume_after_classic`.
     pub fn pause_for_classic(&mut self, cx: &mut Context<Self>) {
+        self.wake(false, cx);
         self._boot = None;
         self.booting = false;
         self.ending = false;
@@ -2797,7 +2798,8 @@ impl AgentTab {
     ) {
         use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
         let sent = text.clone();
-        match after_classic(self.paused, holder != Holder::Free) {
+        self.checked();
+        match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
             AfterClassic::Warn => {
                 let notice = held_notice(self.label(), &holder, terminal.as_deref());
                 self.conversation.apply(Event::Notice(notice));
@@ -2935,6 +2937,7 @@ impl AgentTab {
     /// Start (or start again) the agent, resuming `resume`; with none, a new conversation (under
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
+        self.wake(true, cx);
         self.end_process();
         self.fresh_respawned();
         // Live changes the old process never answered: the new one starts with them.
@@ -3925,6 +3928,11 @@ impl AgentTab {
             cx.emit(AgentTabEvent::ResumeAsked(text));
             return;
         }
+        // Asleep (M11ba): the Workspace checks nothing else holds it first.
+        if self.wake_for(&text, cx) {
+            self.attachments = attachments;
+            return;
+        }
         // Its path pills, as chips under it (batch 3, chore 5).
         let mut attachments = attachments;
         attachments.extend(self.take_sent_pills(&text));
@@ -4345,7 +4353,7 @@ impl AgentTab {
             }
         } else if text.trim().is_empty() && self.attachments.is_empty() {
             return;
-        } else if self.paused {
+        } else if self.paused || self.asleep() {
             // The box keeps the text until it is sent (`resume_after_classic`).
             self.send(text, cx);
             return;
@@ -5100,9 +5108,10 @@ impl AgentTab {
             }
             let applies = Self::applies(provider, &kinds);
             let mid_turn = matches!(change, Change::Mode(_)) && provider.mode_mid_turn();
+            // Asleep (M11ba): held like a pick on a running agent; waking starts with it.
             let step = step_for(
                 applies,
-                self.running(),
+                self.running() || self.asleep(),
                 self.spoken(),
                 self.working(),
                 mid_turn,

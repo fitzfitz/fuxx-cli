@@ -106,3 +106,31 @@ fn the_pill_says_idle_asleep() {
     assert_eq!(pill(true), "Idle");
     assert_eq!(pill(false), "Done");
 }
+
+/// Review focus 4: the same conversation open in another fuxx tab while this one sleeps —
+/// sending says so and keeps the text; nothing starts.
+#[test]
+fn another_fuxx_tab_holds_it() {
+    use crate::layout_model::TabId;
+    let (t1, t2) = (TabId(1), TabId(2));
+    let open = |pairs: &[(TabId, &str)]| -> Vec<(TabId, String)> {
+        pairs.iter().map(|(t, id)| (*t, id.to_string())).collect()
+    };
+    assert!(other_tab_holds(&open(&[(t1, "s"), (t2, "s")]), t1, "s"));
+    assert!(!other_tab_holds(&open(&[(t1, "s")]), t1, "s"));
+    assert!(!other_tab_holds(&open(&[(t1, "s"), (t2, "x")]), t1, "s"));
+    assert_eq!(
+        fuxx_tab_notice("Claude"),
+        "Claude is open on this conversation in another fuxx tab — close it there first"
+    );
+}
+
+/// Review focus 5: Enter twice on an asleep tab — one start; the second Enter waits (your text
+/// stays in the box until the first is sent), so nothing goes twice.
+#[test]
+fn a_second_send_while_waking_waits() {
+    assert_eq!(wake_step(true, false), Wake::Check);
+    assert_eq!(wake_step(true, true), Wake::Wait);
+    assert_eq!(wake_step(false, false), Wake::Send);
+    assert_eq!(wake_step(false, true), Wake::Send);
+}
