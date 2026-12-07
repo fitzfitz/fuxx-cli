@@ -88,6 +88,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: the turn box's and the Done card's small issues
+
+- **What:** your words "about the small issues?". Four of the last review's minors fixed, each with a scene that
+  failed first: each Done card's rows have their own ids (the second card's files opened nothing), the folder tab's
+  Done mark hides while the card says Done, a press under the turn box no longer selects the text it cuts off, and
+  the plan, ask and permission rows resize through `Pane::relayout`. App 3354, ui-shots tests 50, affected scenes
+  pass.
+- **Learned:** GPUI keeps a click's press per element id: two elements with one id share it, and the first one
+  painted takes the press.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–14).
+
 ### 2026-12-08 — Chore after M11ba: PR #2's launch plan, the parts that fit
 
 - **What:** your words "review PR #2, directly do what it told based on the explanation and add if I have somethings

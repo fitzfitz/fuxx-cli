@@ -465,19 +465,7 @@ impl AgentTab {
     /// The waiting plan's row laid out again (its footer changed).
     pub(super) fn relayout_plan(&self) {
         if let Some(ix) = self.waiting_plan() {
-            self.relayout_row(ix);
-        }
-    }
-
-    /// Item `ix`'s row laid out again in every view showing it (its height changed).
-    pub(super) fn relayout_row(&self, ix: usize) {
-        for pane in self.panes.values() {
-            if let Ok(k) = pane.cache.order().binary_search(&ix) {
-                let k = k + pane.head as usize;
-                if k < pane.list.item_count() {
-                    pane.list.splice(k..k + 1, 1);
-                }
-            }
+            self.relayout_item(ix);
         }
     }
 
@@ -487,7 +475,7 @@ impl AgentTab {
         if !self.command_open.remove(id) {
             self.command_open.insert(id.to_string());
         }
-        self.relayout_row(ix);
+        self.relayout_item(ix);
         cx.notify();
     }
 

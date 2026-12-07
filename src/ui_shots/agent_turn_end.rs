@@ -57,7 +57,7 @@ fn agent_done_card() {
             message: None,
         });
         give(cx, tab, events);
-        let parts = ["status-line", "done-card", "done-review"];
+        let parts = ["status-line", "done-card", "done-review", "status"];
         let drawn = |cx: &mut gpui::VisualTestAppContext, name: &str| {
             cx.read(|cx| tab.read(cx).shot_forget(&parts));
             let _ = frame_fresh(cx, window);
@@ -65,6 +65,10 @@ fn agent_done_card() {
         };
         assert!(!drawn(cx, "status-line"), "{n}: no Done line over the box");
         assert!(drawn(cx, "done-card"), "{n}: the card at the chat's end");
+        assert!(
+            !drawn(cx, "status"),
+            "{n}: no Done mark in the folder tab while the card says it"
+        );
         let words = cx
             .read(|cx| tab.read(cx).shot_done_card())
             .unwrap_or_else(|| panic!("{n}: a card"));
@@ -142,7 +146,7 @@ pub(super) fn steps_turn(tag: &str, steps: usize) -> Vec<Event> {
 }
 
 /// The wheel over `at`, `dy` points (negative: down the page).
-fn wheel(
+pub(super) fn wheel(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     at: gpui::Point<gpui::Pixels>,

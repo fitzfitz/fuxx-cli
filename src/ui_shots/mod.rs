@@ -67,6 +67,7 @@ mod agent_rewind;
 mod agent_sessions;
 mod agent_shells;
 mod agent_subagents;
+mod agent_turn_clicks;
 mod agent_turn_edges;
 mod agent_turn_end;
 mod args;

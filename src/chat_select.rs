@@ -217,6 +217,9 @@ struct Painted {
     key: Key,
     layout: TextLayout,
     bounds: Bounds<Pixels>,
+    /// The part of `bounds` on screen (cut by what it was painted in, like the turn box): a press
+    /// lands only there.
+    shown: Bounds<Pixels>,
     links: Option<Links>,
 }
 
@@ -288,14 +291,23 @@ impl ChatSelect {
         self.texts.borrow_mut().retain(|k, _| k.row < row);
     }
 
-    fn register(&self, key: Key, layout: TextLayout, text: SharedString, links: Option<Links>) {
+    fn register(
+        &self,
+        key: Key,
+        layout: TextLayout,
+        text: SharedString,
+        links: Option<Links>,
+        mask: Bounds<Pixels>,
+    ) {
         let bounds = layout.bounds();
+        let shown = bounds.intersect(&mask);
         let mut painted = self.painted.borrow_mut();
         painted.retain(|p| p.key != key);
         painted.push(Painted {
             key,
             layout,
             bounds,
+            shown,
             links,
         });
         self.texts.borrow_mut().insert(key, text);
@@ -304,10 +316,13 @@ impl ChatSelect {
     /// The place under `p`: on text (`exact`, a press), or the nearest text (a drag).
     pub fn pos_at(&self, p: Point<Pixels>, exact: bool) -> Option<Pos> {
         let painted = self.painted.borrow();
-        let boxes: Vec<(Key, Bounds<Pixels>)> = painted.iter().map(|q| (q.key, q.bounds)).collect();
         let i = if exact {
-            hit(&boxes, p)
+            let shown: Vec<(Key, Bounds<Pixels>)> =
+                painted.iter().map(|q| (q.key, q.shown)).collect();
+            hit(&shown, p)
         } else {
+            let boxes: Vec<(Key, Bounds<Pixels>)> =
+                painted.iter().map(|q| (q.key, q.bounds)).collect();
             nearest(&boxes, p)
         }?;
         let piece = &painted[i];
@@ -491,6 +506,7 @@ impl Element for SelectableText {
             self.layout.clone(),
             self.text.clone(),
             self.links.clone(),
+            window.content_mask().bounds,
         );
     }
 }

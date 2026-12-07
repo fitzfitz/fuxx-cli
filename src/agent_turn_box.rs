@@ -59,6 +59,19 @@ impl Pane {
 }
 
 impl AgentTab {
+    /// Item `ix`'s row laid out again in every view showing it (its height changed), in its turn's
+    /// box too (`Pane::relayout`).
+    pub(super) fn relayout_item(&self, ix: usize) {
+        for pane in self.panes.values() {
+            if let Ok(k) = pane.cache.order().binary_search(&ix) {
+                let k = k + pane.head as usize;
+                if k < pane.list.item_count() {
+                    pane.relayout(k);
+                }
+            }
+        }
+    }
+
     /// Turn `fold`'s box: its folding rows (`head..tail`) as `chat_row` draws them inside a box.
     pub(super) fn turn_box(&self, fold: &TurnFold, look: &Rc<Look>) -> AnyElement {
         let Some(state) = self.pane().boxes.get(&fold.you).cloned() else {

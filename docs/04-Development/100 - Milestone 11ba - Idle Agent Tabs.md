@@ -5,7 +5,7 @@ tags: [milestone, agents]
 # 100 - Milestone 11ba - Idle Agent Tabs
 
 **Status:** 🟨 **built 2026-12-07**, merged to master; **released in v0.14.0** (2026-12-07, with the chore below).
-Waiting for your on-screen check (items 1–13).
+Waiting for your on-screen check (items 1–14).
 
 Your words: "worried a quiet tab spends my AI usage" → "when the agent done work on stuff, I want it to be idle. if I
 change model, effort, etc it will do nothing, only when I start the chat again, it continues to not idling and all of
@@ -355,3 +355,29 @@ against fuxx first:
 - PR #2 itself stays open as it is (you didn't pick rewriting it).
 
 No on-screen check: nothing the app shows changed.
+
+## Chore after M11ba: the turn box's and the Done card's small issues (2026-12-08)
+
+Your words: "about the small issues?" Four of the review's minors from "the turn box and the Done card", each
+with a scene that failed first:
+
+- **Two cards, one click state:** every card's file rows and Review had the same ids, so GPUI kept one press for
+  all of them and the second card's files never opened. The card's id now holds the message it answers
+  (`agent-done-card-pair`).
+- **The folder tab's Done mark:** it showed again after a turn (the Done line that hid it went into the card). It
+  hides while Main's view shows the latest turn's card (`agent-done-card`).
+- **A press under the box:** a press just below the box landed on a row the box cuts off and selected its text.
+  Each piece of chat text now keeps its part on screen; a press lands only there, a drag still reaches the nearest
+  (`agent-turn-box-clip`).
+- **Two splice sites:** a plan card's, an ask's and a permission's row laid out again now go through
+  `Pane::relayout`, so a card inside an opened box resizes the box too. One shared `relayout_item` replaced the
+  two copies. No scene for this one (a pure routing change; the plan, ask, question and permission scenes pass).
+
+Left as minors: a jump back from a lane lands beside the box; git facts that come after your next message miss
+the earlier card. App 3354, ui-shots tests 50, the scenes of the changed sources (done, turn, ledger, chat, plan,
+question, permission, select) all pass. The scenes are in the new `ui_shots/agent_turn_clicks.rs`.
+
+On-screen check:
+
+14. Two finished turns that changed files: a file on the first card and one on the second each open their diff;
+    after a turn the folder tab shows no Done mark while its card does.

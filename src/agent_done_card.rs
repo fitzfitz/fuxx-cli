@@ -149,6 +149,17 @@ impl AgentTab {
         self.done_cards.retain(|&you, _| you < from);
     }
 
+    /// Whether the chat shows Done in the latest turn's card (Main's view, the turn done): the
+    /// folder tab's mark then hides, as it did for the Done line the card took over from.
+    pub(super) fn done_card_shown(&self) -> bool {
+        self.shown_status() == Status::Done
+            && self.view == crate::agent_lanes::View::Main
+            && self
+                .conversation
+                .latest_you()
+                .is_some_and(|you| self.done_cards.contains_key(&you))
+    }
+
     /// Row `k` drawn as nothing but its card (a row folded away that ends a turn: the review's
     /// finding 2), or nothing.
     pub(super) fn card_alone(&self, k: usize, look: &Look) -> AnyElement {
@@ -168,7 +179,7 @@ impl AgentTab {
     pub(super) fn card_at(&self, k: usize, look: &Look) -> Option<AnyElement> {
         let &(_, you, _) = self.pane().card_rows.iter().find(|r| r.0 == k)?;
         let card = self.done_cards.get(&you)?;
-        Some(self.done_card(card, look))
+        Some(self.done_card(you, card, look))
     }
 
     /// A card's header and its changed files (those in the project).
@@ -199,8 +210,9 @@ impl AgentTab {
     }
 
     /// The card: its header, then (when files changed, in a bordered card) Review and a row per
-    /// file.
-    fn done_card(&self, card: &DoneCard, look: &Look) -> AnyElement {
+    /// file. Its id holds `you` (the message it answers), so each card's Review and rows are its
+    /// own: two cards with the same ids share one click state, and the second never clicks.
+    fn done_card(&self, you: usize, card: &DoneCard, look: &Look) -> AnyElement {
         use crate::agent_chat::chat;
         let c = &look.c;
         let (head, rows) = self.card_parts(card);
@@ -280,6 +292,7 @@ impl AgentTab {
                 )
         };
         div()
+            .id(("agent-done-card", you))
             .w_full()
             .max_w(px(chat::COLUMN_MAX))
             .pt(px(chat::GAP_ITEM))
