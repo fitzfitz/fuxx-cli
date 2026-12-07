@@ -2,6 +2,7 @@
 name = "fuxx"
 version = "0.14.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 # fuxx's ACP client (M11av): a workspace crate, GPUI-free and sans-IO.

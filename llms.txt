@@ -1,0 +1,38 @@
+# fuxx
+
+> fuxx is a native, GPU-rendered macOS terminal (Rust, GPUI, alacritty_terminal) for running AI coding agents
+> such as Claude Code, Antigravity (agy), Codex, opencode and Gemini side by side. Each workspace shows whether its
+> agent is working, waiting for you or done, and pings you when it needs a human. Agent tabs draw the agent's chat
+> natively: tool calls, diffs, questions, subagents, permissions. It is a macOS app (fuxx.app, Apple Silicon and
+> Intel, macOS 11+), installed from the GitHub release zip and updating itself; it is not a TUI and not on
+> crates.io.
+
+Key facts:
+
+- The Rust crate is `fuxx` (binary `fuxx`); GPUI is a git dependency pinned to one Zed commit.
+- GPUI-free parts live as workspace crates in `crates/` (`fuxx-acp`, `fuxx-codex`); one binary.
+- `docs/` is an Obsidian vault and the source of truth: vision, scope, roadmap, a note per milestone, a progress log.
+- `AGENTS.md` holds the operating rules for AI agents working in this repo (read it before changing anything).
+- Off-screen screenshot checks of every screen: `scripts/ui-shots.sh`.
+
+## Start here
+
+- [README](https://github.com/fitzfitz/fuxx-cli/blob/master/README.md): what fuxx does, install, keys, plugins, scripting
+- [AGENTS.md](https://github.com/fitzfitz/fuxx-cli/blob/master/AGENTS.md): rules for agents working in this repo
+- [STRUCTURE.md](https://github.com/fitzfitz/fuxx-cli/blob/master/STRUCTURE.md): where everything lives
+
+## The vault
+
+- [What Is fuxx](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/01-Overview/10%20-%20What%20Is%20fuxx.md)
+- [Features](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/01-Overview/11%20-%20Features.md)
+- [Scope](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/01-Overview/12%20-%20Scope.md): what is in and out
+- [Tech Stack](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/03-Tech-Stack/30%20-%20Tech%20Stack.md)
+- [Roadmap](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/04-Development/40%20-%20Roadmap.md)
+- [Agentic Workflow](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/05-Agentic-Workflow/50%20-%20Agentic%20Workflow.md): how work is planned, built and reviewed
+- [Progress Log](https://github.com/fitzfitz/fuxx-cli/blob/master/docs/06-Progress-Log/60%20-%20Progress%20Log.md)
+
+## Optional
+
+- [Releases](https://github.com/fitzfitz/fuxx-cli/releases): `fuxx-<version>.zip`, the universal fuxx.app
+- [fuxx-completes](https://github.com/fuxx-dev/fuxx-completes): history suggestions for zsh, bash and fish; a fuxx plugin
+- [Landing page](https://fuxx.fitzfitz.site)

@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba:** an opened turn's steps in a 320 pt box; a finished turn's Done
+- **Latest (2026-12-08):** **Chore after M11ba:** PR #2's launch plan, the parts that fit: license files, the
+  README at 0.14.0 with the fuxx family, `llms.txt`, launch post drafts (notes 100, 56).
+- **Before (2026-12-08):** **Chore after M11ba:** an opened turn's steps in a 320 pt box; a finished turn's Done
   card at the chat's end instead of the row over the box (note 100, items 12–13 to check).
 - **Before (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
   still too (note 100).
@@ -85,6 +87,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: PR #2's launch plan, the parts that fit
+
+- **What:** your words "review PR #2, directly do what it told based on the explanation and add if I have somethings
+  missing". Added the MIT / Apache 2.0 license (files and Cargo fields), the README's version (0.14.0), a fuxx
+  family section and a License section, an accurate `llms.txt`, launch post drafts (note 56). Not done, with the
+  reasons in note 100: crates.io, Linux, Homebrew (M13), the repo move, and the three awesome lists (archived, a
+  50-star bar, TUIs only).
+- **Learned:** check a plan from elsewhere against the repo before acting on it: half of PR #2 described another
+  project.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–13); which of note 56's lists to try, and when to post.
 
 ### 2026-12-08 — Chore after M11ba: the turn box and the Done card
 

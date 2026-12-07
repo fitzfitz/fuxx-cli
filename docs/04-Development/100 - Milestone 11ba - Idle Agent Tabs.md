@@ -335,3 +335,23 @@ On-screen check:
 13. Let a turn that changed files finish: no Done row over the box; the card under the last reply lists the files
     with +/−; a file opens its diff, Review opens the right sidebar on Changes; send the next message and the card
     stays.
+
+## Chore after M11ba: PR #2's launch plan, the parts that fit (2026-12-08)
+
+Your words: "review PR #2, directly do what it told based on the explanation and add if I have somethings missing";
+your picks: the license files, the README fixes, an accurate `llms.txt`, and "do them except moving to fuxx-dev".
+The PR's plan was written for another kind of project (a TUI, on crates.io, with Linux builds), so it was checked
+against fuxx first:
+
+- **Done:** `LICENSE-MIT` and `LICENSE-APACHE` (as fuxx-completes has them), `license = "MIT OR Apache-2.0"` in the
+  three crates; the README at 0.14.0 (it said 0.13.1), a "fuxx family" section linking fuxx-completes and the landing
+  page, a License section; a root `llms.txt` that says what fuxx really is; `STRUCTURE.md` lists the new files;
+  launch post drafts for Show HN, r/rust and r/commandline in [[56 - Launch Posts]].
+- **Not done, why:** crates.io (GPUI is a git dependency, which crates.io refuses; and fuxx is a .app, not a
+  `cargo install` tool); Linux builds (out of scope: macOS only, [[12 - Scope]]); Homebrew (M13 in the roadmap, not
+  now); the repo's description and topics (already there, 12 topics); moving to fuxx-dev (your call: not now). The
+  three awesome lists: awesome-cli-apps is archived, awesome-rust asks for 50+ stars, awesome-tuis lists only apps
+  that run inside a terminal; no PR opened. Three lists that do fit are named in note 56.
+- PR #2 itself stays open as it is (you didn't pick rewriting it).
+
+No on-screen check: nothing the app shows changed.
