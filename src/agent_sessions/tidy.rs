@@ -172,3 +172,91 @@ pub(crate) fn measure(
     }
     (sizes, gone)
 }
+
+/// One session in Show sessions.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct ListRow {
+    pub id: String,
+    /// Its title, else "Untitled".
+    pub title: String,
+    /// "Today", "Dec 5"…: when it was last used.
+    pub when: String,
+    pub size: Option<u64>,
+    pub open: bool,
+    pub from_setup: bool,
+    pub project: std::path::PathBuf,
+}
+
+impl ListRow {
+    /// Only a session not open in a tab can be ticked.
+    pub(crate) fn tickable(&self) -> bool {
+        !self.open
+    }
+}
+
+/// `agent`'s sessions by project (the folder's name in capitals), newest first, the projects by their newest.
+pub(crate) fn list_rows(
+    entries: &[Entry],
+    agent: &str,
+    open: &HashSet<String>,
+    sizes: &HashMap<String, Option<u64>>,
+    now: u64,
+    utc_offset: i64,
+) -> Vec<(String, Vec<ListRow>)> {
+    let mut mine: Vec<&Entry> = entries.iter().filter(|e| e.agent == agent).collect();
+    mine.sort_by_key(|e| std::cmp::Reverse(e.seen));
+    let mut groups: Vec<(String, Vec<ListRow>)> = Vec::new();
+    for e in mine {
+        let heading = e
+            .project
+            .file_name()
+            .map_or_else(
+                || e.project.display().to_string(),
+                |n| n.to_string_lossy().into(),
+            )
+            .to_uppercase();
+        let row = ListRow {
+            id: e.id.clone(),
+            title: e.title.clone().unwrap_or_else(|| "Untitled".into()),
+            when: date_label(e.seen, now, utc_offset),
+            size: sizes.get(&e.id).copied().flatten(),
+            open: open.contains(&e.id),
+            from_setup: e.from_setup,
+            project: e.project.clone(),
+        };
+        match groups.iter_mut().find(|(h, _)| *h == heading) {
+            Some((_, rows)) => rows.push(row),
+            None => groups.push((heading, vec![row])),
+        }
+    }
+    groups
+}
+
+/// "Today", "Yesterday", "Dec 5", or "Dec 5, 2025" in another year — in your time zone (`utc_offset` seconds east).
+pub(crate) fn date_label(secs: u64, now: u64, utc_offset: i64) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let day = crate::activity::local_day(secs as i64, utc_offset);
+    let today = crate::activity::local_day(now as i64, utc_offset);
+    match today - day {
+        0 => return "Today".into(),
+        1 => return "Yesterday".into(),
+        _ => {}
+    }
+    let (y, m, d) = crate::activity::civil_date(day);
+    let month = MONTHS[(m - 1) as usize];
+    if y == crate::activity::civil_date(today).0 {
+        format!("{month} {d}")
+    } else {
+        format!("{month} {d}, {y}")
+    }
+}
+
+/// The list's foot: "2 selected · 47.0 MB" (the size left out when unknown).
+pub(crate) fn foot_text(n: usize, size: Option<u64>) -> String {
+    match size {
+        Some(size) => format!("{n} selected · {}", crate::temp_files::size_label(size)),
+        None => format!("{n} selected"),
+    }
+}

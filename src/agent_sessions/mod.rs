@@ -23,6 +23,8 @@ use crate::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
 use store::Record;
+#[cfg(test)]
+use views::EMPTY;
 pub(crate) use views::{SessionsGroup, keep_switch};
 
 /// The record, loaded at start.
@@ -65,7 +67,7 @@ pub(crate) fn prune(record: &mut Record) {
 }
 
 /// Unix seconds now.
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
@@ -245,4 +247,31 @@ pub(crate) fn start_sweeping(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// A fresh agent tab's `kind` made to resume session `id` (Show sessions' Resume).
+pub(crate) fn resume_kind(
+    kind: crate::layout_model::TabKind,
+    id: String,
+) -> crate::layout_model::TabKind {
+    match kind {
+        crate::layout_model::TabKind::Agent {
+            provider,
+            cwd,
+            mode,
+            title,
+            model,
+            effort,
+            ..
+        } => crate::layout_model::TabKind::Agent {
+            provider,
+            cwd,
+            conversation: Some(id),
+            mode,
+            title,
+            model,
+            effort,
+        },
+        other => other,
+    }
 }

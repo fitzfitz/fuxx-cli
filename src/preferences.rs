@@ -863,6 +863,9 @@ impl PreferencesView {
         sound_subs.push(cx.on_release(|this, cx| this.save_fields(cx)));
 
         let plugin_link = cx.new(|cx| NameInput::new(String::new(), window, cx));
+        let at = workspace.clone();
+        let agent_sessions = cx.new(|cx| crate::agent_sessions::SessionsGroup::new(at, cx));
+        sound_subs.push(cx.observe(&agent_sessions, |_, _, cx| cx.notify()));
         let asked = workspace.clone();
         let agents_page = cx.new(|cx| {
             crate::accounts::AgentsPage::new(
@@ -912,7 +915,7 @@ impl PreferencesView {
             plugin_fields: Vec::new(),
             agents_page,
             temp_files: cx.new(crate::temp_files::TempFilesRow::new),
-            agent_sessions: cx.new(crate::agent_sessions::SessionsGroup::new),
+            agent_sessions,
         }
     }
 
@@ -1204,7 +1207,7 @@ impl PreferencesView {
     /// The page: its title, the line under it, (Appearance) the preview, then its groups.
     fn page(&self, theme: Theme, ui: UiColors, cx: &Context<Self>) -> impl IntoElement {
         let section = self.section;
-        div()
+        let page = div()
             .id("preferences-page")
             .size_full()
             .overflow_y_scroll()
@@ -1213,42 +1216,46 @@ impl PreferencesView {
             .pt(px(PAGE_PAD_TOP))
             .pb(px(PAGE_PAD_X))
             .flex()
-            .flex_col()
-            .child(
-                div()
-                    .text_size(px(TITLE_SIZE))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(section.title()),
-            )
-            .child(
-                div()
-                    .mt(px(6.0))
-                    .mb(px(24.0))
-                    .text_size(px(LEDE_SIZE))
-                    .text_color(hsla(ui.text_dim))
-                    .child(section.lede()),
-            )
-            .when(section == Section::Appearance, |page| {
-                page.child(self.preview(theme, ui))
-            })
-            .children(section.groups().iter().map(|group| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .mb(px(24.0))
-                    .child(
-                        div()
-                            .mb(px(10.0))
-                            .text_size(px(GROUP_TITLE_SIZE))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(group.title),
-                    )
-                    .child(if group.rows == [Control::Theme] {
-                        self.theme_tiles(ui, cx).into_any_element()
-                    } else {
-                        self.card(group, ui, cx).into_any_element()
-                    })
-            }))
+            .flex_col();
+        // Show sessions (M11az): an agent's list in place of the page.
+        if section == Section::Agents && self.agent_sessions.read(cx).listing() {
+            return page.child(self.agent_sessions.clone());
+        }
+        page.child(
+            div()
+                .text_size(px(TITLE_SIZE))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(section.title()),
+        )
+        .child(
+            div()
+                .mt(px(6.0))
+                .mb(px(24.0))
+                .text_size(px(LEDE_SIZE))
+                .text_color(hsla(ui.text_dim))
+                .child(section.lede()),
+        )
+        .when(section == Section::Appearance, |page| {
+            page.child(self.preview(theme, ui))
+        })
+        .children(section.groups().iter().map(|group| {
+            div()
+                .flex()
+                .flex_col()
+                .mb(px(24.0))
+                .child(
+                    div()
+                        .mb(px(10.0))
+                        .text_size(px(GROUP_TITLE_SIZE))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(group.title),
+                )
+                .child(if group.rows == [Control::Theme] {
+                    self.theme_tiles(ui, cx).into_any_element()
+                } else {
+                    self.card(group, ui, cx).into_any_element()
+                })
+        }))
     }
 
     /// A group's card: its rows, split by hairlines.

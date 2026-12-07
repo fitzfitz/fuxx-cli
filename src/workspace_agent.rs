@@ -833,6 +833,25 @@ impl Workspace {
         }
     }
 
+    /// Show sessions' Resume (M11az): a new agent tab of `agent` in `cwd`, on session `id`, in the focused pane; Settings
+    /// closes.
+    pub(crate) fn resume_session(
+        &mut self,
+        agent: &str,
+        cwd: PathBuf,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (Some(provider), Some(pane)) = (providers::by_name(agent), self.model.focused_pane())
+        else {
+            return;
+        };
+        let kind = self.new_agent_kind(provider.info().name, Some(cwd), None, None, cx);
+        self.add_agent_tab(pane, crate::agent_sessions::resume_kind(kind, id), None, cx);
+        self.close_preferences(window, cx);
+    }
+
     /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
     pub(crate) fn agent_conversations(&self, cx: &App) -> Vec<String> {
         let model = &self.model;
