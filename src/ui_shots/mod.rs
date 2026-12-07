@@ -58,6 +58,7 @@ mod agent_ask;
 mod agent_box;
 mod agent_box_tall;
 mod agent_idle;
+mod agent_idle_wake;
 mod agent_lanes;
 mod agent_long;
 mod agent_notice;

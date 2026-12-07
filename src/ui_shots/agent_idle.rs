@@ -22,7 +22,7 @@ use crate::status::Status;
 
 pub(super) const FILE: &str = file!();
 
-const SOURCES: &[&str] = &[
+pub(super) const SOURCES: &[&str] = &[
     "src/agent_idle.rs",
     "src/agent_box.rs",
     "src/agent_tab.rs",

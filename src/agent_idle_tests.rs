@@ -1,4 +1,5 @@
 use super::*;
+use crate::procs::Proc;
 
 /// Review focus 3: a model picked and a message typed mid-turn — when the turn ends the change
 /// is applied first, then the held message goes to the agent as it now is.
@@ -162,4 +163,53 @@ fn a_second_send_while_waking_waits() {
     assert_eq!(wake_step(true, true), Wake::Wait);
     assert_eq!(wake_step(false, false), Wake::Send);
     assert_eq!(wake_step(false, true), Wake::Send);
+}
+
+/// Chore after M11ba (deferred minor 1): more typed while the wake's check runs — once the first
+/// message goes, the box keeps only what was added; an edit elsewhere stays whole.
+#[test]
+fn a_second_enter_keeps_only_what_was_added() {
+    let sent = "Fix the parser";
+    assert_eq!(after_wake_box("Fix the parser", sent), "");
+    assert_eq!(
+        after_wake_box("Fix the parser and the lexer", sent),
+        "and the lexer"
+    );
+    assert_eq!(after_wake_box("Fix the lexer", sent), "Fix the lexer");
+}
+
+/// Chore after M11ba (deferred minor 5): an MCP server the agent starts on first use (directly under
+/// it, in its group, not a shell) is its own, with its children; what a tool's shell runs (its
+/// own group, or a shell in the agent's) keeps it awake.
+#[test]
+fn a_helper_the_agent_starts_later_lets_it_sleep() {
+    let run = |pid, ppid, pgid, args: &str| Proc {
+        pgid,
+        args: args.into(),
+        ..proc(pid, ppid, "S")
+    };
+    let table = [
+        proc(10, 1, "S"),
+        run(40, 10, 10, "npm exec @playwright/mcp@latest"),
+        run(41, 40, 10, "node playwright-mcp"),
+        run(50, 10, 50, "/bin/zsh -c npm run dev"),
+        run(51, 50, 50, "node vite"),
+        run(60, 10, 10, "/bin/bash -lc npm run dev"),
+        run(61, 60, 10, "node vite"),
+    ];
+    assert_eq!(
+        new_descendants(&table, 10, &HashSet::new()),
+        vec![50, 51, 60, 61]
+    );
+}
+
+/// Chore after M11ba (deferred minor 6): a tab never sent a message starts as a restart does — on
+/// the conversation it was resumed from, never the empty session its first start opened (a
+/// folder picked meanwhile gets a new one there).
+#[test]
+fn a_never_messaged_tab_wakes_on_a_new_conversation() {
+    let s = |x: &str| Some(x.to_string());
+    assert_eq!(resume_on_start(false, s("empty"), None), None);
+    assert_eq!(resume_on_start(false, s("empty"), s("old")), s("old"));
+    assert_eq!(resume_on_start(true, s("s-1"), s("old")), s("s-1"));
 }

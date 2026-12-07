@@ -1646,18 +1646,23 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(TabKind::Agent {
-            provider,
-            conversation,
-            ..
-        }) = self.model.tab(tab).map(|t| t.kind.clone())
-        else {
+        let Some(view) = self.agents.get(&tab).map(|slot| slot.view.clone()) else {
             return;
         };
-        let (Some(view), Some(provider)) = (
-            self.agents.get(&tab).map(|slot| slot.view.clone()),
-            providers::by_name(&provider),
-        ) else {
+        let found = match self.model.tab(tab).map(|t| t.kind.clone()) {
+            Some(TabKind::Agent {
+                provider,
+                conversation,
+                ..
+            }) => providers::by_name(&provider).map(|p| (p, conversation)),
+            _ => None,
+        };
+        // Its agent gone (an added one removed in Settings): it says so and keeps your text —
+        // never a silent nothing (the chore after M11ba).
+        let Some((provider, conversation)) = found else {
+            view.update(cx, |view, cx| {
+                view.resume_after_classic(text, Holder::Unchecked, None, cx)
+            });
             return;
         };
         if self.classic_opening.contains(&tab) {

@@ -1,0 +1,63 @@
+//! Which processes keep an agent tab awake (M11ba): what a turn left running under the agent, not the
+//! agent's own helpers.
+
+use std::collections::HashSet;
+
+use crate::procs::Proc;
+
+/// The processes under `root` (by parent, all the way down, or still in its process group —
+/// the sleep ends the whole group) still running that weren't there once the agent had started
+/// (`baseline`) — a dev server or a watcher a turn left behind. The agent's own helpers aren't:
+/// a process directly under it, in its group, that isn't a shell (an MCP server, started with it
+/// or on first use), with everything under it; a tool's command runs in a shell. Zombies have
+/// ended. In the table's order.
+pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>) -> Vec<u32> {
+    let mut under: HashSet<u32> = [root].into();
+    under.extend(table.iter().filter(|p| p.pgid == root).map(|p| p.pid));
+    let under = closure(table, under);
+    let own = table
+        .iter()
+        .filter(|p| p.ppid == root && p.pgid == root && !is_shell(&p.args))
+        .map(|p| p.pid)
+        .collect();
+    let own = closure(table, own);
+    table
+        .iter()
+        .filter(|p| p.pid != root && under.contains(&p.pid) && !own.contains(&p.pid))
+        .filter(|p| !p.is_zombie() && !baseline.contains(&p.pid))
+        .map(|p| p.pid)
+        .collect()
+}
+
+/// `from` and every process under one of them (by parent, all the way down).
+fn closure(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
+    // Parents can come after their children in the table: go round until nothing is added.
+    loop {
+        let before = from.len();
+        for p in table {
+            if from.contains(&p.ppid) {
+                from.insert(p.pid);
+            }
+        }
+        if from.len() == before {
+            return from;
+        }
+    }
+}
+
+/// The agent may be ended: the process list was read and shows nothing new running under it.
+/// Unread: it stays awake.
+pub(crate) fn may_sleep(table: Option<&[Proc]>, root: u32, baseline: &HashSet<u32>) -> bool {
+    table.is_some_and(|t| new_descendants(t, root, baseline).is_empty())
+}
+
+/// A shell (what a tool's command runs in), by its command line's program.
+fn is_shell(args: &str) -> bool {
+    let program = args.split_whitespace().next().unwrap_or_default();
+    let name = program.rsplit('/').next().unwrap_or(program);
+    let name = name.trim_start_matches('-');
+    matches!(
+        name,
+        "sh" | "bash" | "zsh" | "fish" | "dash" | "ksh" | "csh" | "tcsh"
+    )
+}

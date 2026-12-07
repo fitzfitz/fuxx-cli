@@ -27,6 +27,11 @@ impl AgentTab {
         if !awaits_login(self.conversation.items(), |e| self.login_needed(e)) {
             return;
         }
+        // Asleep (M11ba): the same check as a message first.
+        if self.wake_first(cx) {
+            self.idle.login = true;
+            return;
+        }
         let resend = self.run.sends.pop();
         let items = self.conversation.items();
         let cut = match resend {

@@ -182,3 +182,52 @@ with a check that failed first:
    server runs.
 7. A Claude tab that used an MCP tool, then left 5 minutes: does it go Idle? If it stays awake, an MCP server
    started on first use is why (deferred minor 5).
+
+## Chore after M11ba: the review's six minors (2026-12-07)
+
+Your words: "fix the deferred minors as a chore". All six are fixed, each with a check that failed first:
+
+1. **Enter twice while waking.** When the check says yes, the first message goes, then only what you added after
+   it. Without the second Enter, the box works as before: cleared if unchanged, an edit kept whole (R13). Scene
+   `agent-idle-wake`; test `a_second_enter_keeps_only_what_was_added`.
+2. **A wake whose agent is gone** (an added agent removed in Settings). Your message now gets the "Couldn't check …"
+   notice and your text stays; before, nothing happened and later Enters did nothing either. Scene
+   `agent-idle-gone`.
+3. **Every start goes through the check.** A lane's box, `/compact` and a login retry on an Idle tab wait for the
+   same check as your message, then go. Scene `agent-idle-wake` (`/compact`).
+4. **`/new` with a held pick** starts the new conversation with it, and nothing is left to restart it again. Scene
+   `agent-idle-new`.
+5. **Helpers the agent starts later** (an MCP server started on first use) no longer keep a tab awake forever. Test
+   `a_helper_the_agent_starts_later_lets_it_sleep`.
+6. **A never-messaged tab wakes like a restart:** on the conversation it was opened on, never the empty session
+   its first start made. A folder picked meanwhile gets a new session there. Test
+   `a_never_messaged_tab_wakes_on_a_new_conversation`.
+
+The process rule moved into `src/agent_idle_procs.rs`, and the scenes are in `src/ui_shots/agent_idle_wake.rs`. App
+3351 tests; clippy at master's counts. The scenes using the changed files: 441 of 443 pass. `agent-tab-wide` fails on
+screen width, as on master. `agent-tab-runs` failed on item 1's first version and passes since (ruling 1 below).
+
+**Rulings I made** (cost if wrong):
+
+1. The box is trimmed, and what you added sent, only when Enter was pressed again. An edit with no second Enter
+   stays whole, as R13 says for classic view. Cost: an edited box still holds the first text, and Enter later sends
+   it again.
+2. An agent's own helper is a process directly under it, in its process group, that isn't a shell, with everything
+   under it. On this machine Claude's MCP servers sit in its group, and its tool commands run under `zsh -c` in a
+   group of their own. Cost: an agent that runs a tool's command directly (no shell) would have that command treated
+   as its own helper, so the tab could sleep and end it.
+3. A never-messaged tab wakes on the conversation it was opened on. This reverses M11ba's ruling that Native agents
+   resume their empty session: they now open a new one, the same as a restart. Cost: one more empty session in
+   Gemini's chat folder per such wake.
+4. The removed-agent case uses the existing "Couldn't check whether … still runs this conversation elsewhere — send
+   again to retry" notice. Cost: sending again won't help there, so the words mislead a little.
+5. `/new` with a held pick leaves no "Switched to" row: the chat is new.
+6. Built on branch `chore-after-m11ba` in the M11ba worktree, then fast-forwarded onto master. The main checkout had
+   another session's uncommitted `src/ui_shots/harness.rs` change that broke every scene, and I left it untouched.
+
+**On-screen check (yours), added:**
+
+8. On an Idle tab: send, type more and press Enter again before it answers. Both go once, and nothing is repeated.
+9. On an Idle tab: `/compact`. The agent starts, then compacts.
+10. Item 7 again: a Claude tab that used an MCP tool goes Idle after 5 minutes.
+

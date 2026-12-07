@@ -15,10 +15,10 @@
 
 use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
-    agent_idle, agent_lanes, agent_long, agent_notice, agent_permission, agent_rewind,
-    agent_sessions, agent_shells, agent_subagents, ask, branch, changes, chrome, chrome_parts,
-    command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader, menus, naming,
-    native_agents, notes, overlays, palette, panes, payoff, right_sidebar, shared_commands,
+    agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice, agent_permission,
+    agent_rewind, agent_sessions, agent_shells, agent_subagents, ask, branch, changes, chrome,
+    chrome_parts, command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader, menus,
+    naming, native_agents, notes, overlays, palette, panes, payoff, right_sidebar, shared_commands,
     sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
@@ -72,6 +72,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (temp_files::FILE, temp_files::SCENES),
     (agent_sessions::FILE, agent_sessions::SCENES),
     (agent_idle::FILE, agent_idle::SCENES),
+    (agent_idle_wake::FILE, agent_idle_wake::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
     (agent_ask::FILE, agent_ask::SCENES),
     (ask::FILE, ask::SCENES),
@@ -475,6 +476,9 @@ pub(super) const ORDER: &[&str] = &[
     "agent-box-change-waits",
     "agent-idle",
     "agent-idle-held",
+    "agent-idle-wake",
+    "agent-idle-new",
+    "agent-idle-gone",
     "agent-box-mode-waits",
     "agent-box-shell-keys",
     "agent-box-terminal-text",

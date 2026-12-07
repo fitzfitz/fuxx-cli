@@ -156,6 +156,8 @@ impl AgentTab {
         self.fresh = FreshWait::None;
         self.start.resume = None;
         self.on_events(vec![Event::Cleared], cx);
+        // What was picked and held starts with it (the chore after M11ba).
+        self.start_with_waiting(false, cx);
         if !self.no_process {
             self.spawn_process(None, cx);
         }
@@ -164,7 +166,7 @@ impl AgentTab {
     /// `action` for `which` to the running agent, or held in its place behind the messages waiting for the process.
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
         self.apply_held(cx);
-        let held = !self.queued.is_empty() || self.holds(cx);
+        let held = !self.queued.is_empty() || self.holds(cx) || self.wake_first(cx);
         if held {
             self.queued.push((
                 format!("/{}", which.name()),

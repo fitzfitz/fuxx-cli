@@ -6,7 +6,10 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use super::*;
-use crate::procs::Proc;
+
+#[path = "agent_idle_procs.rs"]
+mod own;
+pub(crate) use own::{may_sleep, new_descendants};
 
 /// How long a tab stays quiet before its agent's process is ended (your call: "go with 5
 /// minutes"; Claude's prompt cache lives 5 minutes, OpenAI's at least as long).
@@ -40,6 +43,10 @@ pub(crate) struct IdleState {
     /// A message went mid-turn (the agent takes it at once) while changes were held: that turn's
     /// end applies them.
     pub(super) sent: bool,
+    /// Enter again while the check ran: once the first message goes, what was added goes too.
+    again: bool,
+    /// A login retry waits for the check (`wake_first`): it runs once the agent may start.
+    pub(super) login: bool,
 }
 
 /// The conversation `id` is open in a fuxx tab other than `tab` (`open`: a window's agent tabs
@@ -121,39 +128,6 @@ pub(crate) fn quiet(b: &Busy) -> bool {
         || b.starting)
 }
 
-/// The processes under `root` (by parent, all the way down, or still in its process group —
-/// the sleep ends the whole group) still running that weren't there once the agent had started
-/// (`baseline`: its MCP servers and helpers) — a dev server or a watcher a turn left behind.
-/// Zombies have ended. In the table's order.
-pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>) -> Vec<u32> {
-    let mut under: HashSet<u32> = [root].into();
-    under.extend(table.iter().filter(|p| p.pgid == root).map(|p| p.pid));
-    // Parents can come after their children in the table: go round until nothing is added.
-    loop {
-        let before = under.len();
-        for p in table {
-            if under.contains(&p.ppid) {
-                under.insert(p.pid);
-            }
-        }
-        if under.len() == before {
-            break;
-        }
-    }
-    table
-        .iter()
-        .filter(|p| p.pid != root && under.contains(&p.pid))
-        .filter(|p| !p.is_zombie() && !baseline.contains(&p.pid))
-        .map(|p| p.pid)
-        .collect()
-}
-
-/// The agent may be ended: the process list was read and shows nothing new running under it.
-/// Unread: it stays awake.
-pub(crate) fn may_sleep(table: Option<&[Proc]>, root: u32, baseline: &HashSet<u32>) -> bool {
-    table.is_some_and(|t| new_descendants(t, root, baseline).is_empty())
-}
-
 /// At a turn's end, with `waiting` changes held and `queued` messages typed meanwhile (or one
 /// `sent` mid-turn): what runs, in order — the held changes first ("apply"), then the messages
 /// ("flush"). With nothing typed, the changes stay held for your next message.
@@ -164,6 +138,29 @@ pub(crate) fn send_order(waiting: usize, queued: usize, sent: bool) -> Vec<&'sta
         (_, 0, false) => Vec::new(),
         (_, 0, true) => vec!["apply"],
         _ => vec!["apply", "flush"],
+    }
+}
+
+/// The box once the message that woke the tab (`sent`) went: what was typed after it while the
+/// check ran; an edit elsewhere stays whole.
+pub(crate) fn after_wake_box(text: &str, sent: &str) -> String {
+    match text.strip_prefix(sent) {
+        Some(rest) => rest.trim_start().to_string(),
+        None => text.to_string(),
+    }
+}
+
+/// What a start resumes, as a restart's: the conversation once a message was `spoken`, else the
+/// one the tab was opened on (never the empty session its first start opened).
+pub(crate) fn resume_on_start(
+    spoken: bool,
+    conversation: Option<String>,
+    resumed: Option<String>,
+) -> Option<String> {
+    if spoken {
+        conversation.or(resumed)
+    } else {
+        resumed
     }
 }
 
@@ -278,7 +275,10 @@ impl AgentTab {
     pub(crate) fn wake_for(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
         match wake_step(self.idle.asleep, self.idle.waking) {
             Wake::Send => false,
-            Wake::Wait => true,
+            Wake::Wait => {
+                self.idle.again = true;
+                true
+            }
             Wake::Check => {
                 self.idle.waking = true;
                 cx.emit(AgentTabEvent::ResumeAsked(text.to_string()));
@@ -290,6 +290,39 @@ impl AgentTab {
     /// The Workspace answered the message's check (sent, or why not).
     pub(crate) fn checked(&mut self) {
         self.idle.waking = false;
+    }
+
+    /// Asleep: a start that isn't the box's message (a lane's box, `/compact`, a login retry)
+    /// waits for the same check as your message first. True: it waits (its caller holds it).
+    pub(crate) fn wake_first(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.idle.asleep {
+            return false;
+        }
+        if !self.idle.waking {
+            self.idle.waking = true;
+            cx.emit(AgentTabEvent::ResumeAsked(String::new()));
+        }
+        true
+    }
+
+    /// The check said yes, with `sent` gone (or none: a held start). Enter pressed again
+    /// meanwhile: only what was added after it goes. Else the box is cleared if it still holds
+    /// `sent`, and an edit stays whole (R13).
+    pub(crate) fn after_wake(&mut self, sent: &str, again: bool, cx: &mut Context<Self>) {
+        let now = self.composer.read(cx).text().to_string();
+        let added = after_wake_box(&now, sent);
+        if now == sent || (again && now.starts_with(sent) && !added.trim().is_empty()) {
+            self.composer
+                .update(cx, |c, cx| c.set_text(String::new(), cx));
+        }
+        if again && now != sent && now.starts_with(sent) && !added.trim().is_empty() {
+            self.send(added, cx);
+        }
+    }
+
+    /// Enter again while the check ran (taken: it counts once).
+    pub(crate) fn take_again(&mut self) -> bool {
+        std::mem::take(&mut self.idle.again)
     }
 
     /// The agent starts again (your message, a shared command, "Open in classic view"): the
@@ -311,6 +344,12 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_sleep(&mut self, cx: &mut Context<Self>) {
         self.fall_asleep(cx);
+    }
+
+    /// Its message's check runs.
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_waking(&self) -> bool {
+        self.idle.waking
     }
 
     /// The status its pill words: Idle while asleep.

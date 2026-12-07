@@ -2798,27 +2798,34 @@ impl AgentTab {
     ) {
         use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
         let sent = text.clone();
+        let again = self.take_again();
         self.checked();
         match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
             AfterClassic::Warn => {
+                self.idle.login = false;
                 let notice = held_notice(self.label(), &holder, terminal.as_deref());
                 self.conversation.apply(Event::Notice(notice));
                 self.after_change(true, cx);
                 return;
             }
+            AfterClassic::Respawn if std::mem::take(&mut self.idle.login) => {
+                self.retry_after_login(cx)
+            }
             AfterClassic::Respawn => {
                 self.paused = false;
-                let resume = self.conversation_id();
+                let resume = idle::resume_on_start(
+                    self.spoken(),
+                    self.conversation_id(),
+                    self.start.resume.clone(),
+                );
                 self.spawn_process(resume, cx);
+                self.flush_queued();
                 self.send(text, cx);
             }
             AfterClassic::Send => self.send(text, cx),
         }
-        // What was typed while the check ran stays.
-        if self.composer.read(cx).text() == sent {
-            self.composer
-                .update(cx, |c, cx| c.set_text(String::new(), cx));
-        }
+        // What was typed while the check ran stays (Enter pressed again: it goes).
+        self.after_wake(&sent, again, cx);
     }
 
     /// Whether the tab is paused for "Open in classic view".
