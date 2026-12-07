@@ -12,3 +12,78 @@ fn held_change_goes_before_a_queued_message() {
     assert!(send_order(1, 0).is_empty());
     assert!(send_order(0, 0).is_empty());
 }
+
+const CLEAR: Busy = Busy {
+    turn: false,
+    waiting: false,
+    lanes: false,
+    tools: false,
+    shells: false,
+    queued: false,
+    held_shared: false,
+    starting: false,
+};
+
+/// Review focus 1: a permission or question waiting for you (or anything else running) keeps
+/// the tab awake; only all clear is quiet.
+#[test]
+fn waiting_for_you_is_never_quiet() {
+    assert!(quiet(&CLEAR));
+    let each: [fn(&mut Busy); 8] = [
+        |b| b.turn = true,
+        |b| b.waiting = true,
+        |b| b.lanes = true,
+        |b| b.tools = true,
+        |b| b.shells = true,
+        |b| b.queued = true,
+        |b| b.held_shared = true,
+        |b| b.starting = true,
+    ];
+    for (i, set) in each.iter().enumerate() {
+        let mut busy = CLEAR;
+        set(&mut busy);
+        assert!(!quiet(&busy), "field {i} alone keeps it awake");
+    }
+    assert_eq!(IDLE_AFTER, std::time::Duration::from_secs(300));
+}
+
+fn proc(pid: u32, ppid: u32, stat: &str) -> Proc {
+    Proc {
+        pid,
+        ppid,
+        pgid: pid,
+        tpgid: 0,
+        stat: stat.into(),
+        args: format!("p{pid}"),
+    }
+}
+
+/// A process the agent started after its own start (a dev server and its child) keeps it
+/// awake; its MCP servers from the start don't, and a zombie has ended.
+#[test]
+fn a_process_the_agent_started_keeps_it_awake() {
+    let baseline: HashSet<u32> = [11].into();
+    let table = [
+        proc(1, 0, "S"),
+        proc(10, 1, "S"),
+        proc(11, 10, "S"),
+        proc(12, 10, "S"),
+        proc(13, 12, "R"),
+        proc(20, 1, "S"),
+    ];
+    assert_eq!(new_descendants(&table, 10, &baseline), vec![12, 13]);
+    let mut gone = table.clone();
+    gone[3] = proc(12, 10, "Z");
+    assert_eq!(new_descendants(&gone, 10, &baseline), vec![13]);
+}
+
+/// Review focus 2: the process list can't be read: the tab stays awake.
+#[test]
+fn no_process_list_stays_awake() {
+    let baseline: HashSet<u32> = [11].into();
+    assert!(!may_sleep(None, 10, &baseline));
+    let table = [proc(10, 1, "S"), proc(11, 10, "S")];
+    assert!(may_sleep(Some(&table), 10, &baseline));
+    let busy = [proc(10, 1, "S"), proc(11, 10, "S"), proc(12, 11, "S")];
+    assert!(!may_sleep(Some(&busy), 10, &baseline));
+}
