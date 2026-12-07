@@ -80,6 +80,7 @@ mod drag_gap;
 mod drag_out;
 mod edit_ledger;
 mod edit_notes;
+mod festive;
 mod file_icons;
 mod file_tab;
 mod file_tree;

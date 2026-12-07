@@ -1,0 +1,160 @@
+//! The snow, pure: the season, where each flake is at a time, the drift's outline and height, the colours. Every
+//! flake's path is a function of its index and the time, so a frame is computed, never stored.
+
+use std::f32::consts::TAU;
+
+use alacritty_terminal::vte::ansi::Rgb;
+
+/// The season, (month, day) to (month, day), both days in: Dec 1 to Jan 6.
+pub const SEASON: ((u32, u32), (u32, u32)) = ((12, 1), (1, 6));
+/// The UI screenshots' date unless a scene sets one: out of season, so no scene shows snow by surprise.
+#[cfg(any(test, feature = "ui-shots"))]
+pub const SHOTS_DATE: (u32, u32) = (7, 1);
+
+/// About this many flakes in a 1000 × 800 pane; the count follows the pane's area, within `FEWEST..=MOST`.
+const PER_800K_PX: f32 = 60.0;
+const FEWEST: usize = 8;
+const MOST: usize = 160;
+/// A flake's radius (px) and fall speed (px a second).
+const RADIUS: (f32, f32) = (1.5, 3.5);
+const SPEED: (f32, f32) = (20.0, 50.0);
+/// Its sideways sway: how far (px) and how fast (radians a second).
+const SWAY: (f32, f32) = (6.0, 20.0);
+const SWAY_RATE: (f32, f32) = (0.3, 0.8);
+/// Its opacity.
+const ALPHA: (f32, f32) = (0.45, 0.9);
+
+/// The drift's full height (px) and how long it takes to get there (seconds the snow is drawn).
+pub const DRIFT_FULL: f32 = 28.0;
+pub const DRIFT_GROW_SECS: f32 = 60.0;
+/// The drift's outline: a point every this many px.
+const DRIFT_STEP: f32 = 8.0;
+
+/// One flake in a frame: its centre (px from the pane's top-left), radius and opacity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flake {
+    pub x: f32,
+    pub y: f32,
+    pub r: f32,
+    pub alpha: f32,
+}
+
+/// Whether (month, day) is in `SEASON`.
+pub fn in_season(month: u32, day: u32) -> bool {
+    let ((from_m, from_d), (to_m, to_d)) = SEASON;
+    (month, day) >= (from_m, from_d) || (month, day) <= (to_m, to_d)
+}
+
+/// Today's (month, day) by the machine's local date.
+pub fn today() -> (u32, u32) {
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64);
+    let offset = crate::cli::local_utc_offset(ms);
+    let day = crate::activity::local_day((ms / 1000) as i64, offset);
+    let (_, month, day) = crate::activity::civil_date(day);
+    (month, day)
+}
+
+/// The screenshots' date: the one a scene set, else `SHOTS_DATE`.
+#[cfg(any(test, feature = "ui-shots"))]
+pub fn date_for_shots(set: Option<(u32, u32)>) -> (u32, u32) {
+    set.unwrap_or(SHOTS_DATE)
+}
+
+/// How many flakes a `w` × `h` pane holds.
+pub fn flake_count(w: f32, h: f32) -> usize {
+    ((w * h / 800_000.0 * PER_800K_PX).round() as usize).clamp(FEWEST, MOST)
+}
+
+/// A number in 0..1 from a flake's index and what it's for (`salt`): the same every frame.
+fn unit(index: usize, salt: u64) -> f32 {
+    let mut z = (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ salt.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 40) as f32 / (1u64 << 24) as f32
+}
+
+fn between((lo, hi): (f32, f32), at: f32) -> f32 {
+    lo + (hi - lo) * at
+}
+
+fn radius(index: usize) -> f32 {
+    between(RADIUS, unit(index, 3))
+}
+
+fn speed(index: usize) -> f32 {
+    between(SPEED, unit(index, 2))
+}
+
+/// How long flake `index` takes to fall through an `h`-tall pane, top edge to bottom edge, before it comes round.
+pub fn fall_period(index: usize, h: f32) -> f32 {
+    (h + 2.0 * radius(index)) / speed(index)
+}
+
+/// The flakes of a `w` × `h` pane `t` seconds in.
+pub fn flakes(w: f32, h: f32, t: f32) -> Vec<Flake> {
+    (0..flake_count(w, h))
+        .map(|i| {
+            let r = radius(i);
+            let fall = h + 2.0 * r;
+            let y = (unit(i, 8) * fall + speed(i) * t).rem_euclid(fall) - r;
+            let sway = between(SWAY, unit(i, 4))
+                * (between(SWAY_RATE, unit(i, 5)) * t + unit(i, 6) * TAU).sin();
+            let across = w + 2.0 * r;
+            let x = (unit(i, 1) * across + sway).rem_euclid(across) - r;
+            Flake {
+                x,
+                y,
+                r,
+                alpha: between(ALPHA, unit(i, 7)),
+            }
+        })
+        .collect()
+}
+
+/// The drift's height `t` seconds after the snow was first drawn: an ease out to `DRIFT_FULL`, then held.
+pub fn drift_height(t: f32) -> f32 {
+    if t >= DRIFT_GROW_SECS {
+        return DRIFT_FULL;
+    }
+    let left = 1.0 - (t / DRIFT_GROW_SECS).max(0.0);
+    DRIFT_FULL * (1.0 - left * left * left)
+}
+
+/// The drift's top edge across a `w`-wide pane: (x, height above the bottom), a point every `DRIFT_STEP` px and one
+/// at `w`, bumpy between `0.6 * height` and `height`.
+pub fn drift_outline(w: f32, height: f32) -> Vec<(f32, f32)> {
+    let steps = (w / DRIFT_STEP).ceil().max(1.0) as usize;
+    (0..=steps)
+        .map(|n| {
+            let x = (n as f32 * DRIFT_STEP).min(w);
+            let bump = 0.6 * (x * 0.013).sin() + 0.4 * (x * 0.041 + 1.3).sin();
+            (x, height * (0.8 + 0.2 * bump))
+        })
+        .collect()
+}
+
+/// The flakes' and the drift's colour: near-white on a dark page, a pale grey-blue on a light one (white wouldn't
+/// show).
+pub fn flake_rgb(dark_page: bool) -> Rgb {
+    if dark_page {
+        Rgb {
+            r: 0xF4,
+            g: 0xF7,
+            b: 0xFB,
+        }
+    } else {
+        Rgb {
+            r: 0xB9,
+            g: 0xC8,
+            b: 0xDA,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "snow_tests.rs"]
+mod tests;
