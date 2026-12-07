@@ -5,6 +5,6 @@ mod agents_page;
 mod popover_row;
 mod welcome_rows;
 
-pub(crate) use agents_page::AgentsPage;
+pub(crate) use agents_page::{AgentsPage, quiet, row_box};
 pub(crate) use popover_row::popover_row;
 pub(crate) use welcome_rows::{active_status, check_found, login_beside};

@@ -59,10 +59,6 @@ impl Keep {
         }
     }
 
-    pub(crate) fn from_value(value: &str) -> Option<Keep> {
-        Keep::ALL.into_iter().find(|k| k.value() == value)
-    }
-
     pub(crate) fn label(self) -> &'static str {
         match self {
             Keep::Off => "Off",

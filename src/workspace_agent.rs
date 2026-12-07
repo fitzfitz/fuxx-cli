@@ -833,6 +833,27 @@ impl Workspace {
         }
     }
 
+    /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
+    pub(crate) fn agent_conversations(&self, cx: &App) -> Vec<String> {
+        let model = &self.model;
+        let tabs = model
+            .workspaces()
+            .iter()
+            .flat_map(|w| model.agent_tabs(w.id));
+        tabs.filter_map(|tab| {
+            let live = self
+                .agents
+                .get(&tab)
+                .and_then(|s| s.view.read(cx).resume_id());
+            let saved = match model.tab(tab).map(|t| &t.kind) {
+                Some(TabKind::Agent { conversation, .. }) => conversation.as_ref(),
+                _ => None,
+            };
+            crate::agent_sessions::session_of(live, saved)
+        })
+        .collect()
+    }
+
     /// Agent tab `tab`'s title: yours or its first message's, else its provider's label.
     pub(crate) fn agent_title(&self, tab: TabId) -> SharedString {
         match self.model.tab(tab).map(|t| &t.kind) {

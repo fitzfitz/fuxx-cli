@@ -9,15 +9,21 @@ mod model;
 mod store;
 #[cfg(test)]
 mod tests;
+mod tidy;
+mod views;
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use gpui::App;
 
 use crate::providers::Provider;
 use model::Entry;
+pub(crate) use model::{Keep, Why};
 use store::Record;
+pub(crate) use views::{SessionsGroup, keep_switch};
 
 /// The record, loaded at start.
 pub(crate) struct Sessions {
@@ -175,4 +181,68 @@ fn save(record: &Record, path: &Path, generation: u64) {
         eprintln!("[fuxx] agent sessions: {}: {e}", path.display());
     }
     *written = generation;
+}
+
+/// Agent tab session `live` (its view's) else `saved` (its tab's, not started yet): the one it shows.
+pub(crate) fn session_of(live: Option<String>, saved: Option<&String>) -> Option<String> {
+    live.or_else(|| saved.cloned())
+}
+
+/// The sessions open in a tab of any fuxx window.
+pub(crate) fn open_ids(cx: &App) -> HashSet<String> {
+    cx.windows()
+        .into_iter()
+        .filter_map(|w| w.downcast::<crate::workspace::Workspace>())
+        .filter_map(|w| w.read(cx).ok().map(|ws| ws.agent_conversations(cx)))
+        .flatten()
+        .collect()
+}
+
+/// The recorded sessions now (none before the record is loaded).
+pub(crate) fn entries(cx: &App) -> Vec<Entry> {
+    cx.try_global::<Sessions>()
+        .map(|s| s.record.entries().to_vec())
+        .unwrap_or_default()
+}
+
+/// Sessions `ids` are gone (deleted, or their files were): out of the record.
+pub(crate) fn forget(ids: &[String], cx: &mut App) {
+    if !ids.is_empty() {
+        change(cx, |record| record.remove(ids));
+    }
+}
+
+/// How often the timer runs while fuxx is open.
+const SWEEP_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// Deletes the sessions unused longer than the setting, now and every hour (off the UI thread; the setting as it is
+/// each time).
+pub(crate) fn start_sweeping(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        loop {
+            let snapshot = cx.update(|cx| {
+                let keep = cx
+                    .try_global::<crate::appearance::Appearance>()
+                    .map(|a| a.agent_sessions_keep)
+                    .unwrap_or_default();
+                (keep, entries(cx), open_ids(cx))
+            });
+            if let (keep @ (Keep::Day30 | Keep::Day90), entries, open) = snapshot {
+                let tidied = cx
+                    .background_executor()
+                    .spawn(async move { tidy::take(&entries, Why::Sweep(keep), None, None, &open) })
+                    .await;
+                if !tidied.removed.is_empty() {
+                    eprintln!(
+                        "[fuxx] agent sessions: {} unused sessions deleted ({})",
+                        tidied.removed.len(),
+                        crate::temp_files::size_label(tidied.freed)
+                    );
+                    cx.update(|cx| forget(&tidied.removed, cx));
+                }
+            }
+            cx.background_executor().timer(SWEEP_EVERY).await;
+        }
+    })
+    .detach();
 }

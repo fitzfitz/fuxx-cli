@@ -157,8 +157,4 @@ fn keep_round_trips() {
     assert_eq!(values, ["off", "30d", "90d"]);
     let labels: Vec<&str> = Keep::ALL.iter().map(|k| k.label()).collect();
     assert_eq!(labels, ["Off", "30 days", "90 days"]);
-    for keep in Keep::ALL {
-        assert_eq!(Keep::from_value(keep.value()), Some(keep));
-    }
-    assert_eq!(Keep::from_value("7d"), None);
 }

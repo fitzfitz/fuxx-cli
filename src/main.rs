@@ -1409,6 +1409,7 @@ fn main() {
             temp_files::start_sweeping(cx);
             // The sessions fuxx's agent tabs started (M11az).
             agent_sessions::init(cx);
+            agent_sessions::start_sweeping(cx);
             // The agent boxes' prompt history, read (and compacted) off the UI thread.
             prompt_history::PromptHistory::load(cx);
             cx.activate(true);

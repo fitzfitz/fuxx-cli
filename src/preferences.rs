@@ -210,6 +210,10 @@ impl Section {
                     title: "Accounts",
                     rows: &[AgentAccounts],
                 },
+                Group {
+                    title: "Sessions fuxx started",
+                    rows: &[AgentSessions, AgentSessionsKeep],
+                },
             ],
             Section::Appearance => &[
                 Group {
@@ -355,10 +359,14 @@ pub(crate) enum Control {
     TempFiles,
     /// How long closed tabs' temp folders stay (`temp-files-keep`).
     TempKeep,
+    /// The sessions fuxx's agent tabs started, a row per agent (M11az).
+    AgentSessions,
+    /// How long fuxx's sessions stay unused (`agent-sessions-keep`, M11az).
+    AgentSessionsKeep,
 }
 
 impl Control {
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Control::Theme => "Theme",
             Control::Font => "Font",
@@ -372,6 +380,8 @@ impl Control {
             Control::Agents => "Agents",
             Control::TempFiles => "Temp files",
             Control::TempKeep => "Delete closed tabs' files after",
+            Control::AgentSessions => "Sessions fuxx started",
+            Control::AgentSessionsKeep => "Delete fuxx's sessions after",
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
@@ -395,7 +405,7 @@ impl Control {
 
     /// The short explanation under its name on the page (M11x, note 75); none for the theme
     /// tiles.
-    fn explanation(self) -> &'static str {
+    pub(crate) fn explanation(self) -> &'static str {
         match self {
             Control::Theme => "",
             Control::Font => "Monospaced fonts installed on this Mac.",
@@ -417,7 +427,10 @@ impl Control {
                 "Plays when fuxx shows a banner; never for what only goes to the 🔔 list."
             }
             Control::PluginInstall => "Paste a repo link and press Enter.",
-            Control::PluginList | Control::AgentAccounts => "",
+            Control::PluginList | Control::AgentAccounts | Control::AgentSessions => "",
+            Control::AgentSessionsKeep => {
+                "Off keeps them until you press Clean. A deleted session can't be resumed."
+            }
             Control::Switch(OnOff::Animations) => ANIMATIONS_NOTE,
             Control::Switch(OnOff::AgentSweep) => {
                 "A light runs once round the agent box when you open its tab."
@@ -483,6 +496,8 @@ impl Control {
             Control::TipsCard => (None, &["tips", "welcome"]),
             Control::TempFiles => (None, &["temp", "tmp", "tmpdir", "scratch", "clean"]),
             Control::TempKeep => (None, &["temp-files-keep", "temp", "tmp", "delete"]),
+            Control::AgentSessions => (None, &["sessions", "history", "transcript", "clean"]),
+            Control::AgentSessionsKeep => (None, &["agent-sessions-keep", "sessions", "delete"]),
             Control::CursorStyle => (None, &["cursor-style", "bar", "block", "underline"]),
             Control::CursorFun => (None, &["cursor-fun", "trail", "sparks"]),
             Control::OpenLinks => (None, &["open-links-in", "link", "url", "split"]),
@@ -733,6 +748,8 @@ pub struct PreferencesView {
     agents_page: gpui::Entity<crate::accounts::AgentsPage>,
     /// The temp files' size and buttons (the temp-files chore), measured as Settings opens.
     temp_files: gpui::Entity<crate::temp_files::TempFilesRow>,
+    /// Settings → Agents' sessions (M11az).
+    agent_sessions: gpui::Entity<crate::agent_sessions::SessionsGroup>,
 }
 
 /// One plugin number setting's field and what saves it.
@@ -895,6 +912,7 @@ impl PreferencesView {
             plugin_fields: Vec::new(),
             agents_page,
             temp_files: cx.new(crate::temp_files::TempFilesRow::new),
+            agent_sessions: cx.new(crate::agent_sessions::SessionsGroup::new),
         }
     }
 
@@ -1258,6 +1276,9 @@ impl PreferencesView {
         if control == Control::AgentAccounts {
             return div().child(self.agents_page.clone());
         }
+        if control == Control::AgentSessions {
+            return div().child(self.agent_sessions.clone());
+        }
         let problem = match control {
             Control::Sound(key) => sounds::problem(key, cx),
             _ => None,
@@ -1300,12 +1321,17 @@ impl PreferencesView {
             Control::Agents => agents_switch(ui, cx).into_any_element(),
             Control::TempFiles => self.temp_files.clone().into_any_element(),
             Control::TempKeep => crate::temp_files::keep_switch(ui, cx).into_any_element(),
+            Control::AgentSessionsKeep => {
+                crate::agent_sessions::keep_switch(ui, cx).into_any_element()
+            }
             Control::Switch(s) => on_off_switch(s, ui, cx).into_any_element(),
             Control::Sound(key) => self.sound_control(key, ui, cx).into_any_element(),
             Control::PluginInstall => {
                 preferences_plugins::install_card(self, ui, cx).into_any_element()
             }
-            Control::PluginList | Control::AgentAccounts => div().into_any_element(),
+            Control::PluginList | Control::AgentAccounts | Control::AgentSessions => {
+                div().into_any_element()
+            }
         };
         div()
             .flex()
@@ -2310,12 +2336,12 @@ mod tests {
         // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
         // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
         // agent box sweep, 24 since M11ab's "Commands as cards").
-        // 32 since the temp-files chore's two rows.
-        assert_eq!(all.len(), 32);
+        // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days.
+        assert_eq!(all.len(), 34);
         let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 32, "names unique");
+        assert_eq!(names.len(), 34, "names unique");
         let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
         assert!(
             all.windows(2)
@@ -2339,6 +2365,8 @@ mod tests {
             "Prompt suggestions",
             "Agent box sweep",
             "Agent accounts",
+            "Sessions fuxx started",
+            "Delete fuxx's sessions after",
         ];
         assert_eq!(all[5].name, "Temp files");
         assert_eq!(all[6].name, "Delete closed tabs' files after");
@@ -2354,7 +2382,7 @@ mod tests {
         // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
         // links in", "Ask before closing a tab" and the Agents choice come before it; two more
         // since the temp-files chore.)
-        assert_eq!(all[26].name, "Keep history and data");
+        assert_eq!(all[28].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
                 if let Control::Switch(switch) = control {
@@ -2580,6 +2608,16 @@ mod tests {
                         ]
                     ),
                     ("Accounts", vec![("Agent accounts", "")]),
+                    (
+                        "Sessions fuxx started",
+                        vec![
+                            ("Sessions fuxx started", ""),
+                            (
+                                "Delete fuxx's sessions after",
+                                "Off keeps them until you press Clean. A deleted session can't be resumed."
+                            ),
+                        ]
+                    ),
                 ]
             )
         );
@@ -2808,7 +2846,9 @@ mod tests {
                 Agents,
                 Switch(OnOff::AgentSuggestions),
                 Switch(OnOff::AgentSweep),
-                AgentAccounts
+                AgentAccounts,
+                AgentSessions,
+                AgentSessionsKeep
             ]
         );
         // Every control, in exactly one section, under its own label.
@@ -2845,6 +2885,8 @@ mod tests {
             AgentAccounts,
             TempFiles,
             TempKeep,
+            AgentSessions,
+            AgentSessionsKeep,
         ];
         let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
         for control in every {

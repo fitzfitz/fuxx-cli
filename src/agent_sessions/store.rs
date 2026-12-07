@@ -98,6 +98,7 @@ impl Record {
 
 /// The record for a build: `-dev` for a debug one (as `prompt_history::history_path_for`). Data, not a setting: beside
 /// the prompt history.
+#[cfg_attr(feature = "ui-shots", allow(dead_code))] // the scenes use a record of their own
 pub(crate) fn record_path(home: &Path, dev: bool) -> PathBuf {
     let name = if dev {
         "agent-sessions-dev.json"

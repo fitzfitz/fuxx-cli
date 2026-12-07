@@ -4,3 +4,4 @@ mod delete;
 mod model;
 mod recording;
 mod store;
+mod views;
