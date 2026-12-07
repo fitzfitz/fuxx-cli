@@ -4,6 +4,7 @@
 //! "from your setup": listed, but only a tick deletes it. This file is the door. Must not: delete a session open in a
 //! tab or held by another process, anything outside the agent's own folder, or another program's database.
 
+pub(crate) mod delete;
 mod model;
 mod store;
 #[cfg(test)]

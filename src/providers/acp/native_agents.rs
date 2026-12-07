@@ -34,6 +34,7 @@ static CODEX: AcpProvider = AcpProvider::new(
         info: &look("codex", "Codex", "CX", 0x2f3a46, Some(Logo::Codex)),
         classic: &["codex", "resume"],
         usage: OwnUsage::Asked,
+        sessions: Some(&crate::providers::codex::SESSIONS),
     },
     Client::Codex,
     &[
@@ -70,6 +71,7 @@ static OPENCODE: AcpProvider = AcpProvider::new(
             probe: crate::providers::opencode::usage_probe,
             read: crate::providers::opencode::read_usage,
         },
+        sessions: Some(&crate::providers::opencode::SESSIONS),
     },
     Client::Acp(&profiles::opencode::PROFILE),
     &[
@@ -94,6 +96,7 @@ static GEMINI: AcpProvider = AcpProvider::new(
         info: &look("gemini", "Gemini", "GM", 0x2b4c8c, Some(Logo::Gemini)),
         classic: &[],
         usage: OwnUsage::None,
+        sessions: Some(&crate::providers::gemini::SESSIONS),
     },
     Client::Acp(&profiles::gemini::PROFILE),
     &[

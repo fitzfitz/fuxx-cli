@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 mod activity;
 #[cfg(test)]
 mod fresh_tests;
+mod sessions;
 mod shells;
 
 pub struct Claude;
@@ -543,6 +544,14 @@ impl Provider for Claude {
 
     fn session_home(&self, env: &[(String, String)], home: &Path) -> Option<PathBuf> {
         Some(config_dir_in(home, env))
+    }
+
+    fn session_files(&self, home: &Path, project: &Path, id: &str) -> Vec<PathBuf> {
+        sessions::files(home, project, id)
+    }
+
+    fn delete_way(&self, _id: &str) -> DeleteWay {
+        DeleteWay::Files
     }
 
     /// The `projects` keys of `~/.claude.json` (only read; missing or unreadable: none).

@@ -21,6 +21,8 @@ pub(super) enum Look {
         info: &'static ProviderInfo,
         classic: &'static [&'static str],
         usage: OwnUsage,
+        /// Where it keeps a session and how one goes (M11az); none: not recorded.
+        sessions: Option<&'static crate::providers::SessionWays>,
     },
 }
 
@@ -228,6 +230,29 @@ impl Provider for AcpProvider {
         match &self.look {
             Look::Twin(twin) => twin.session_home(env, home),
             Look::Own { .. } => self.client.session_home(env, home),
+        }
+    }
+
+    fn session_files(
+        &self,
+        home: &std::path::Path,
+        project: &std::path::Path,
+        id: &str,
+    ) -> Vec<PathBuf> {
+        match &self.look {
+            Look::Twin(twin) => twin.session_files(home, project, id),
+            Look::Own { sessions, .. } => {
+                sessions.map_or_else(Vec::new, |s| (s.files)(home, project, id))
+            }
+        }
+    }
+
+    fn delete_way(&self, id: &str) -> crate::providers::DeleteWay {
+        match &self.look {
+            Look::Twin(twin) => twin.delete_way(id),
+            Look::Own { sessions, .. } => {
+                sessions.map_or(crate::providers::DeleteWay::None, |s| (s.delete)(id))
+            }
         }
     }
 

@@ -8,6 +8,8 @@ use std::sync::Arc;
 pub mod acp;
 pub mod agy;
 pub mod claude;
+pub mod codex;
+pub mod gemini;
 pub mod opencode;
 pub mod protocol;
 
@@ -83,6 +85,26 @@ pub struct AgentCommand {
     pub about: String,
     pub kind: CommandKind,
     pub aliases: Vec<String>,
+}
+
+/// How a session an agent tab started is deleted (M11az).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DeleteWay {
+    /// It can't be: not recorded.
+    None,
+    /// Its `session_files`, removed (inside the agent's folder only).
+    Files,
+    /// The agent's own command (opencode: its database).
+    Run(Vec<String>),
+    /// Codex's own `thread/delete`, on a one-shot app-server.
+    CodexThread,
+}
+
+/// Where an agent run only the Native way keeps a session, and how one is deleted (M11az).
+pub struct SessionWays {
+    /// The files and folders named by session `id` under the agent's folder `home`. Reads the disk.
+    pub files: fn(home: &Path, project: &Path, id: &str) -> Vec<PathBuf>,
+    pub delete: fn(id: &str) -> DeleteWay,
 }
 
 /// A short-lived process that answers part of the catalog: its command line, the lines to write
@@ -386,6 +408,15 @@ pub trait Provider: Sync {
     /// sessions are kept (M11az). Default: none — its sessions aren't recorded (agy, added agents).
     fn session_home(&self, _env: &[(String, String)], _home: &Path) -> Option<PathBuf> {
         None
+    }
+    /// The files and folders named by session `id` under the agent's folder `home` (M11az). Reads the disk: off the
+    /// UI thread. Default: none.
+    fn session_files(&self, _home: &Path, _project: &Path, _id: &str) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    /// How session `id` is deleted (M11az). Default: it can't be.
+    fn delete_way(&self, _id: &str) -> DeleteWay {
+        DeleteWay::None
     }
     /// The flags that ask the agent to guess your next message after each turn
     /// (`Event::Suggestion`), added while fuxx's "Prompt suggestions" is on. Default: none (the

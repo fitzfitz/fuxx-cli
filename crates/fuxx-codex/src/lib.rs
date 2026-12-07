@@ -5,10 +5,12 @@
 //! stdin come out. The app owns the process and every other I/O. This file is the crate's only public door.
 //! Must not: spawn processes, touch the disk, or know GPUI.
 
+mod delete;
 mod menus;
 mod rpc;
 mod session;
 
+pub use delete::{delete_thread_lines, delete_thread_reply};
 pub use session::{CodexClient, LOGIN_HINT};
 
 /// The program, as looked up on `PATH`.
