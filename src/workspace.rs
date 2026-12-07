@@ -3669,6 +3669,13 @@ impl Workspace {
         // do), not each time the workspace redraws (the marks' ticker, the sidebar). A terminal
         // whose padding just changed is drawn afresh this frame: it can't notify itself
         // mid-frame.
+        // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
+        let snowing = crate::festive::showing(cx);
+        let snows: HashMap<PaneId, Entity<crate::festive::SnowView>> = tree
+            .leaves()
+            .into_iter()
+            .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
+            .collect();
         let view = |id: PaneId| {
             if let Some(browser) = self.pane_browser_tab(id) {
                 return Some(browser.into_any_element());
@@ -3680,11 +3687,14 @@ impl Workspace {
                 );
             }
             if let Some(agent) = self.pane_agent_tab(id) {
-                return Some(
-                    agent
-                        .cached(StyleRefinement::default().size_full())
-                        .into_any_element(),
-                );
+                let view = agent
+                    .clone()
+                    .cached(StyleRefinement::default().size_full())
+                    .into_any_element();
+                // Festive snow: to take it out, set `festive::ON = false` (removing this call alone would leave the
+                // tab's page colour off while in season).
+                let view = crate::festive::behind_snow(snows.get(&id).cloned(), view, snowing);
+                return Some(view);
             }
             find(id).map(|view| {
                 if resplit.contains(&id) {

@@ -15,11 +15,11 @@
 
 use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
-    agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice, agent_permission,
-    agent_rewind, agent_sessions, agent_shells, agent_subagents, ask, branch, changes, chrome,
-    chrome_parts, command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader, menus,
-    naming, native_agents, notes, overlays, palette, panes, payoff, right_sidebar, shared_commands,
-    sidebar, status_bar, temp_files, terminal, welcome, window,
+    agent_festive, agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice,
+    agent_permission, agent_rewind, agent_sessions, agent_shells, agent_subagents, ask, branch,
+    changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
+    file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
+    right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -73,6 +73,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_sessions::FILE, agent_sessions::SCENES),
     (agent_idle::FILE, agent_idle::SCENES),
     (agent_idle_wake::FILE, agent_idle_wake::SCENES),
+    (agent_festive::FILE, agent_festive::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
     (agent_ask::FILE, agent_ask::SCENES),
     (ask::FILE, ask::SCENES),
@@ -479,6 +480,8 @@ pub(super) const ORDER: &[&str] = &[
     "agent-idle-wake",
     "agent-idle-new",
     "agent-idle-gone",
+    "agent-festive-snow",
+    "agent-festive-off",
     "agent-box-mode-waits",
     "agent-box-shell-keys",
     "agent-box-terminal-text",

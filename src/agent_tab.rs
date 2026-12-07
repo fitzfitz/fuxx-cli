@@ -1652,6 +1652,8 @@ pub struct AgentTab {
     /// The box's sweep (`agent_sweep`): when the last one was asked for (none once you type),
     /// and how many have been (each its own animation).
     pub(crate) sweep_at: Option<Instant>,
+    /// The festive snow under this tab's pane (drawn by the Workspace beside the tab, `festive::behind_snow`).
+    snow: Entity<crate::festive::SnowView>,
     pub(crate) sweeps: u64,
     /// The box's text when the sweep started: it ends only when that changes (the composer
     /// is observed on every redraw: its caret's breath, the keyboard coming back).
@@ -1846,6 +1848,11 @@ impl Focusable for AgentTab {
 }
 
 impl AgentTab {
+    /// The festive snow under this tab's pane.
+    pub fn snow(&self) -> Entity<crate::festive::SnowView> {
+        self.snow.clone()
+    }
+
     /// A press in the chat (chore after M11ar): on text, a selection starts there (a double-click
     /// takes the word, a triple-click the paragraph, ⇧ extends the one there is); anywhere else,
     /// the selection goes. The box's own selection goes too, so ⌘C copies what you just picked.
@@ -2538,6 +2545,7 @@ impl AgentTab {
             models_older_open: None,
             effort_switch: None,
             sweep_at: None,
+            snow: cx.new(|_| crate::festive::SnowView::new()),
             sweeps: 0,
             sweep_text: String::new(),
             effort_panel_at: Default::default(),
@@ -7052,7 +7060,8 @@ impl Render for AgentTab {
             .size_full()
             .flex()
             .flex_col()
-            .bg(hsla(c.page))
+            // Festive snow paints the page under the tab while it shows (`festive::behind_snow`).
+            .when(!crate::festive::showing(cx), |d| d.bg(hsla(c.page)))
             // Its page reaches the card's bottom: rounded there as the terminal is, so nothing
             // square shows past the card's corner (GPUI's clip is a rectangle; M11al §3.4).
             .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))

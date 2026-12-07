@@ -122,3 +122,43 @@ fn ticks_only_while_drawn() {
     assert!(!keeps_ticking(true, false, true, true));
     assert!(!keeps_ticking(true, true, false, true));
 }
+
+#[test]
+fn corners_stay_clear() {
+    let (w, h, r) = (1000.0, 800.0, 11.0);
+    assert!(in_corner(5.0, h - 3.0, w, h, r));
+    assert!(in_corner(w - 5.0, h - 3.0, w, h, r));
+    assert!(!in_corner(500.0, h - 3.0, w, h, r));
+    assert!(!in_corner(5.0, 10.0, w, h, r));
+}
+
+#[test]
+fn drift_mounds_stay_clear_of_the_corners() {
+    let (w, r) = (1000.0, 11.0);
+    let mounds = drift_mounds(w, DRIFT_FULL, r);
+    assert!(mounds.len() > 50);
+    for m in &mounds {
+        assert!(
+            m.x - m.r >= r - 0.01 && m.x + m.r <= w - r + 0.01,
+            "mound at {} r {}",
+            m.x,
+            m.r
+        );
+        assert!(m.top > 0.0 && m.top <= DRIFT_FULL + 0.01, "top {}", m.top);
+        assert!(
+            m.r >= m.top - 0.01,
+            "a mound reaches the bottom: r {} top {}",
+            m.r,
+            m.top
+        );
+    }
+    assert!(
+        drift_mounds(w, 0.0, r).is_empty(),
+        "no drift before it grows"
+    );
+    let middle = mounds.iter().map(|m| m.top).fold(0.0, f32::max);
+    assert!(
+        middle > 0.6 * DRIFT_FULL,
+        "full height away from the ends: {middle}"
+    );
+}

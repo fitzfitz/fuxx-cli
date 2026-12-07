@@ -8,12 +8,13 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Bounds, ContentMask, Context, IntoElement, Pixels, Render, Rgba, Styled, Window, canvas, div,
-    point, px, size,
+    Bounds, ContentMask, Context, IntoElement, Pixels, Render, Styled, Window, canvas, div, point,
+    px, size,
 };
 
 use super::snow::{
-    Clock, DRIFT_GROW_SECS, TICK_MS, drift_height, drift_outline, flake_rgb, flakes, keeps_ticking,
+    Clock, DRIFT_GROW_SECS, TICK_MS, drift_height, drift_mounds, flake_rgb, flakes, in_corner,
+    keeps_ticking,
 };
 use crate::appearance::Appearance;
 use crate::terminal_view::hsla;
@@ -48,10 +49,10 @@ impl SnowView {
         self.frozen = Some(secs);
     }
 
-    /// Whether the snow was drawn since the last tick took it (the screenshots read it without taking it).
+    /// Whether the snow was drawn since the last time this (or a tick) asked; asking clears it.
     #[cfg(feature = "ui-shots")]
-    pub fn shot_drawn(&self) -> bool {
-        self.drawn.get()
+    pub fn shot_take_drawn(&self) -> bool {
+        self.drawn.replace(false)
     }
 
     /// Start the ticker unless it runs: each wake moves the snow on, or stops it and the clock.
@@ -143,14 +144,24 @@ impl Render for SnowView {
     }
 }
 
-/// One frame over `bounds`, `t` seconds in: the page, the flakes, the drift; nothing outside `bounds`.
+/// One frame over `bounds`, `t` seconds in: the page (rounded at the bottom like the agent tab's, `CARD_RADIUS`), the
+/// flakes, the drift; nothing outside `bounds` or in the rounded corners.
 fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rgb) {
+    let round = crate::ui_tokens::size::CARD_RADIUS;
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
     let (left, top) = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     window.with_content_mask(Some(ContentMask { bounds }), |window| {
-        window.paint_quad(gpui::fill(bounds, hsla(page)));
+        window.paint_quad(gpui::fill(bounds, hsla(page)).corner_radii(gpui::Corners {
+            top_left: px(0.),
+            top_right: px(0.),
+            bottom_left: px(round),
+            bottom_right: px(round),
+        }));
         let snow = hsla(ink);
-        for f in flakes(w, h, t) {
+        for f in flakes(w, h, t)
+            .into_iter()
+            .filter(|f| !in_corner(f.x, f.y, w, h, round))
+        {
             window.paint_quad(
                 gpui::fill(
                     Bounds::new(
@@ -162,28 +173,18 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rg
                 .corner_radii(px(f.r)),
             );
         }
-        let outline = drift_outline(w, drift_height(t));
-        let drift: Rgba = snow.opacity(0.92).into();
-        for pair in outline.windows(2) {
-            let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
-            let high = y0.max(y1);
-            if high <= 0. {
-                continue;
-            }
+        let drift = snow.opacity(0.85);
+        for m in drift_mounds(w, drift_height(t), round) {
+            let centre_y = top + h - m.top + m.r;
             window.paint_quad(
                 gpui::fill(
                     Bounds::new(
-                        point(px(left + x0), px(top + h - high)),
-                        size(px(x1 - x0 + 0.5), px(high)),
+                        point(px(left + m.x - m.r), px(centre_y - m.r)),
+                        size(px(m.r * 2.), px(m.r * 2.)),
                     ),
                     drift,
                 )
-                .corner_radii(gpui::Corners {
-                    top_left: px(high.min(4.)),
-                    top_right: px(high.min(4.)),
-                    bottom_left: px(0.),
-                    bottom_right: px(0.),
-                }),
+                .corner_radii(px(m.r)),
             );
         }
     });

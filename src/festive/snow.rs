@@ -46,7 +46,8 @@ pub fn in_season(month: u32, day: u32) -> bool {
     (month, day) >= (from_m, from_d) || (month, day) <= (to_m, to_d)
 }
 
-/// Today's (month, day) by the machine's local date.
+/// Today's (month, day) by the machine's local date. (The screenshots read `date_for_shots` instead.)
+#[cfg(not(feature = "ui-shots"))]
 pub fn today() -> (u32, u32) {
     let ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -91,6 +92,7 @@ fn speed(index: usize) -> f32 {
 }
 
 /// How long flake `index` takes to fall through an `h`-tall pane, top edge to bottom edge, before it comes round.
+#[cfg(test)]
 pub fn fall_period(index: usize, h: f32) -> f32 {
     (h + 2.0 * radius(index)) / speed(index)
 }
@@ -134,6 +136,46 @@ pub fn drift_outline(w: f32, height: f32) -> Vec<(f32, f32)> {
             let x = (n as f32 * DRIFT_STEP).min(w);
             let bump = 0.6 * (x * 0.013).sin() + 0.4 * (x * 0.041 + 1.3).sin();
             (x, height * (0.8 + 0.2 * bump))
+        })
+        .collect()
+}
+
+/// Whether (x, y) in a `w` × `h` pane lies in one of its bottom corners' `radius` squares, where the pane's card is
+/// rounded and the snow would show past it (GPUI clips to rectangles).
+pub fn in_corner(x: f32, y: f32, w: f32, h: f32, radius: f32) -> bool {
+    y > h - radius && (x < radius || x > w - radius)
+}
+
+/// One round mound of the drift: its centre's x, how high its top is above the pane's bottom, and its radius (its
+/// centre sits `r - top` below the bottom, so it reaches down past the edge).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mound {
+    pub x: f32,
+    pub top: f32,
+    pub r: f32,
+}
+
+/// How far the drift tapers to nothing at each end (px), so it stays clear of the card's rounded corners.
+const DRIFT_TAPER: f32 = 48.0;
+/// A mound's radius against its height: wider than tall, so neighbours blend into one bank.
+const MOUND_WIDTH: f32 = 1.2;
+
+/// The drift as overlapping round mounds (quads, no paths) along the outline, `inset` clear of each side and
+/// tapering to nothing over `DRIFT_TAPER` at the ends; none while it has no height.
+pub fn drift_mounds(w: f32, height: f32, inset: f32) -> Vec<Mound> {
+    if height <= 0.0 {
+        return Vec::new();
+    }
+    drift_outline(w, height)
+        .into_iter()
+        .filter_map(|(x, high)| {
+            let edge = (x - inset).min(w - inset - x);
+            if edge <= 0.0 {
+                return None;
+            }
+            let top = high * (edge / DRIFT_TAPER).min(1.0);
+            let r = (top * MOUND_WIDTH).min(edge).max(top);
+            (top > 0.5 && r <= edge + 0.001).then_some(Mound { x, top, r })
         })
         .collect()
 }
