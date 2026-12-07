@@ -4,7 +4,7 @@ tags: [milestone, agents]
 
 # 100 - Milestone 11ba - Idle Agent Tabs
 
-**Status:** 🟨 **built 2026-12-07** and merged to master; waiting for your on-screen check (below, 7 items).
+**Status:** 🟨 **built 2026-12-07**, merged to master and pushed; waiting for your on-screen check (below, 7 items).
 
 Your words: "worried a quiet tab spends my AI usage" → "when the agent done work on stuff, I want it to be idle. if I
 change model, effort, etc it will do nothing, only when I start the chat again, it continues to not idling and all of

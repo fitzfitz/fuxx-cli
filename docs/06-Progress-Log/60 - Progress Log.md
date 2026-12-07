@@ -16,7 +16,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **Latest (2026-12-07):** **M11ba — Idle agent tabs** 🟨 built and merged to master (note 100): picks wait for your
   next message; after 5 quiet minutes the agent's process ends and the tab reads Idle until you send; waiting for
-  your on-screen check (7 items); push on your word.
+  your on-screen check (7 items); pushed.
 - **Before (2026-12-07):** **Chore after M11az:** every copy of a Claude transcript goes; no Resume while its delete
   runs (note 99, item 7 to check); pushed with M11az.
 - **Before (2026-12-07):** **M11az — Agent sessions fuxx started** 🟨 built and merged to master (note 99): Settings
@@ -96,7 +96,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Learned:** the process tree isn't the whole story — a group kill reaches what the parent chain lost. Check
   what the kill reaches, not just what you can see under the process.
 - **Blocked:** nothing.
-- **Next task:** your on-screen check (note 100, 7 items); a push on your word.
+- **Next task:** your on-screen check (note 100, 7 items). Pushed.
 
 ### 2026-12-07 — Chore after M11az: two of the review's minors
 
