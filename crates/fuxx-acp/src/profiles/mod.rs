@@ -76,6 +76,11 @@ pub trait AcpProfile: Sync {
     fn account_env(&self, _folder: &Path) -> Vec<(String, String)> {
         Vec::new()
     }
+    /// The agent's own folder for a session started with `env` (an account's, else yours under `home`), where its
+    /// sessions are kept (fuxx's M11az). Default: none — not recorded.
+    fn session_home(&self, _env: &[(String, String)], _home: &Path) -> Option<std::path::PathBuf> {
+        None
+    }
     /// Its own commands to log in, read its status and log out (M11aw). Default: none known.
     fn account_ways(&self) -> AccountWays {
         AccountWays::NONE

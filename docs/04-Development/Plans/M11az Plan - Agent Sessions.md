@@ -91,7 +91,7 @@ modify `src/main.rs` (`mod agent_sessions;`, load the record at start as a globa
 **Interfaces — produces:**
 ```rust
 // model.rs
-pub(crate) struct Entry { pub agent: String, pub home: PathBuf, pub id: String, pub project: PathBuf,
+pub(crate) struct Entry { pub agent: String, pub home: PathBuf, pub env: Vec<(String, String)>, pub id: String, pub project: PathBuf,
     pub title: Option<String>, pub started: u64, pub seen: u64, pub from_setup: bool }
 #[derive(Default)] pub(crate) enum Keep { #[default] Off, Day30, Day90 }   // ALL, value(), label(), age()
 pub(crate) enum Why { Clean, Sweep(Keep), Ticked }
@@ -173,11 +173,12 @@ pub enum DeleteWay { None, Files, Run(Vec<String>), CodexThread }
 pub fn delete_thread_request(id: &str, request_id: u64) -> serde_json::Value;
 pub fn delete_thread_reply(line: &str, request_id: u64) -> Option<Result<(), String>>;
 // agent_sessions
-pub(crate) fn delete(entry: &Entry, env: &[(String, String)]) -> Result<u64, String>;   // freed bytes
+pub(crate) fn delete(entry: &Entry) -> Result<u64, String>;   // freed bytes; runs with entry.env (Task 0)
 pub(crate) fn size(entry: &Entry) -> Option<u64>;   // None: unknown (opencode)
 ```
 Claude: the transcript (its project's mangled folder, else any `projects/*` holding `<id>.jsonl`), `<id>/` beside it,
-and Task 0's per-id entries. Gemini: chat files under `tmp/*/chats/` whose name holds the id's first 8 characters
+and Task 0's per-id entries (`file-history/<id>`, `session-env/<id>`, `tasks/<id>`, `debug/<id>.txt`). Gemini also
+`chats/<id>/` and `tool-outputs/session-<id>/` in the chat's project folder. Gemini: chat files under `tmp/*/chats/` whose name holds the id's first 8 characters
 **and** whose start holds the full id. Codex (its own `thread/delete`, found in Task 0's reading, replaces the spec's archive-then-delete: it frees the
 space and keeps Codex's list right in one step): rollout files `*-<id>.jsonl` under `sessions/` and `archived_sessions/`
 (for size and recency); deleted by `thread/delete` on a one-shot `codex app-server` with the entry's account env.

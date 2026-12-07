@@ -833,6 +833,46 @@ impl Workspace {
         }
     }
 
+    /// Show sessions' Resume (M11az): a new agent tab of `agent` in `cwd`, on session `id`, in the focused pane; Settings
+    /// closes.
+    pub(crate) fn resume_session(
+        &mut self,
+        agent: &str,
+        cwd: PathBuf,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (Some(provider), Some(pane)) = (providers::by_name(agent), self.model.focused_pane())
+        else {
+            return;
+        };
+        let kind = self.new_agent_kind(provider.info().name, Some(cwd), None, None, cx);
+        self.add_agent_tab(pane, crate::agent_sessions::resume_kind(kind, id), None, cx);
+        self.close_preferences(window, cx);
+    }
+
+    /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
+    pub(crate) fn agent_conversations(&self, cx: &App) -> Vec<String> {
+        let model = &self.model;
+        let tabs = model
+            .workspaces()
+            .iter()
+            .flat_map(|w| model.agent_tabs(w.id));
+        tabs.filter_map(|tab| {
+            let live = self
+                .agents
+                .get(&tab)
+                .and_then(|s| s.view.read(cx).resume_id());
+            let saved = match model.tab(tab).map(|t| &t.kind) {
+                Some(TabKind::Agent { conversation, .. }) => conversation.as_ref(),
+                _ => None,
+            };
+            crate::agent_sessions::session_of(live, saved)
+        })
+        .collect()
+    }
+
     /// Agent tab `tab`'s title: yours or its first message's, else its provider's label.
     pub(crate) fn agent_title(&self, tab: TabId) -> SharedString {
         match self.model.tab(tab).map(|t| &t.kind) {
@@ -909,6 +949,9 @@ impl Workspace {
             // Its open edits end as not ok, and it stops working.
             let id = slot.id;
             edit_ledger::update(cx, |l, now| l.end_agent(id, now));
+            if let Some(session) = slot.view.read(cx).resume_id() {
+                crate::agent_sessions::on_closed(&session, cx);
+            }
             let slot = &self.agents[&tab];
             slot.view.update(cx, |view, _| view.end());
         }

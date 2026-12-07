@@ -17,7 +17,9 @@ pub(crate) use services::{
     on_active, prepare_folder, probe, refresh, remove, sign_in_launch, sign_ins, switch, tab_start,
     with_env,
 };
-pub(crate) use views::{AgentsPage, active_status, check_found, login_beside, popover_row};
+pub(crate) use views::{
+    AgentsPage, active_status, check_found, login_beside, popover_row, quiet, row_box,
+};
 
 // What only the tests reach from outside the feature.
 #[cfg(test)]

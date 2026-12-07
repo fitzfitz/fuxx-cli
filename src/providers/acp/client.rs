@@ -35,6 +35,18 @@ impl Client {
         }
     }
 
+    /// The agent's own folder for a session started with `env`, where its sessions are kept (M11az).
+    pub(super) fn session_home(
+        self,
+        env: &[(String, String)],
+        home: &std::path::Path,
+    ) -> Option<std::path::PathBuf> {
+        match self {
+            Client::Acp(profile) => profile.session_home(env, home),
+            Client::Codex => Some(fuxx_codex::session_home(env, home)),
+        }
+    }
+
     /// The agent's own commands to log in, read its status and log out (M11aw).
     pub(super) fn account_ways(self) -> fuxx_acp::AccountWays {
         match self {

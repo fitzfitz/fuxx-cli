@@ -1,8 +1,35 @@
 //! opencode's usage (the compaction chore, 2026-12-05): it has no limits of its own (it runs on the provider you
 //! pick), so View Usage shows what `opencode stats --days 7` prints — the last 7 days' cost, tokens and sessions.
-//! Owns: the probe and the reader of its boxed table (recorded: `fixtures/opencode-stats.txt`).
+//! Owns: the probe and the reader of its boxed table (recorded: `fixtures/opencode-stats.txt`); and how a session goes
+//! (M11az): its sessions live in its database, so only `opencode session delete <id>` removes one (1.19.6).
 
-use super::{Probe, UsageGroup, UsageLimit};
+use super::{DeleteWay, Probe, SessionWays, UsageGroup, UsageLimit};
+use std::path::{Path, PathBuf};
+
+/// No files of its own to show or remove: all in `opencode.db`.
+pub(crate) static SESSIONS: SessionWays = SessionWays {
+    files: no_files,
+    delete: own_delete,
+};
+
+fn no_files(_home: &Path, _project: &Path, _id: &str) -> Vec<PathBuf> {
+    Vec::new()
+}
+
+/// `opencode session delete <id>`, for an id of its own shape (`ses_` and letters and digits) only.
+fn own_delete(id: &str) -> DeleteWay {
+    let own = id
+        .strip_prefix("ses_")
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric()));
+    if !own {
+        return DeleteWay::None;
+    }
+    DeleteWay::Run(
+        ["opencode", "session", "delete", id]
+            .map(String::from)
+            .to_vec(),
+    )
+}
 
 /// `opencode stats --days 7`: a short process outside any conversation.
 pub fn usage_probe() -> Probe {

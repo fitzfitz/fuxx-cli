@@ -3394,6 +3394,21 @@ impl AgentTab {
             }
             match &event {
                 Event::Started { conversation, .. } => {
+                    // Recorded for Settings → Agents (M11az), before the resume asked for is settled.
+                    let title = self.conversation.title();
+                    let (env, cwd) = (&self.start.env, &self.start.cwd);
+                    let resumed = self.run.resume.as_deref();
+                    let previous = self.resume_id();
+                    crate::agent_sessions::tab_started(
+                        self.provider,
+                        env,
+                        cwd,
+                        conversation,
+                        resumed,
+                        previous.as_deref(),
+                        title.as_deref(),
+                        cx,
+                    );
                     self.run.started = true;
                     self.unconfirmed = None;
                     // Asked to resume one conversation, the agent began another: the one asked
@@ -3587,6 +3602,9 @@ impl AgentTab {
             && let Some(title) = self.conversation.title()
         {
             self.said.title = true;
+            if let Some(id) = self.conversation.conversation() {
+                crate::agent_sessions::on_titled(id, &title, cx);
+            }
             cx.emit(AgentTabEvent::Title(title));
         }
         if let Some(id) = self.conversation.conversation()

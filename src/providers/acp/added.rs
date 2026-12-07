@@ -51,6 +51,7 @@ fn make(name: &str, command: Vec<String>) -> &'static AcpProvider {
             info,
             classic: &[],
             usage: OwnUsage::None,
+            sessions: None,
         },
         Client::Acp(profile),
         &[],

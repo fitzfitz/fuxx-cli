@@ -5,10 +5,12 @@
 //! stdin come out. The app owns the process and every other I/O. This file is the crate's only public door.
 //! Must not: spawn processes, touch the disk, or know GPUI.
 
+mod delete;
 mod menus;
 mod rpc;
 mod session;
 
+pub use delete::{delete_thread_lines, delete_thread_reply};
 pub use session::{CodexClient, LOGIN_HINT};
 
 /// The program, as looked up on `PATH`.
@@ -18,6 +20,13 @@ pub const PROGRAM: &str = "codex";
 /// live there.
 pub fn account_env(folder: &std::path::Path) -> Vec<(String, String)> {
     vec![("CODEX_HOME".into(), folder.display().to_string())]
+}
+
+/// Codex's folder for a session started with `env`: `CODEX_HOME` (an account's folder), else `~/.codex` under `home`.
+pub fn session_home(env: &[(String, String)], home: &std::path::Path) -> std::path::PathBuf {
+    env.iter()
+        .find(|(k, _)| k == "CODEX_HOME")
+        .map_or_else(|| home.join(".codex"), |(_, v)| v.into())
 }
 
 /// Codex's own login commands (0.174.0). Its status is words on stderr, so it runs through `sh` with stderr joined to

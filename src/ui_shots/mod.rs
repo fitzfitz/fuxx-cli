@@ -62,6 +62,7 @@ mod agent_long;
 mod agent_notice;
 mod agent_permission;
 mod agent_rewind;
+mod agent_sessions;
 mod agent_shells;
 mod agent_subagents;
 mod args;

@@ -1925,8 +1925,8 @@ mod tests {
         );
         assert_eq!(
             keys(&settings).len(),
-            32,
-            "M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice; M11aw: Agent accounts; the temp-files chore: Temp files and its days"
+            34,
+            "M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice; M11aw: Agent accounts; the temp-files chore: Temp files and its days; M11az: Sessions fuxx started and its days"
         );
 
         let root = Path::new("/w/fuxx-cli");

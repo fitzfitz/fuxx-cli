@@ -850,6 +850,7 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         agent_protocol: Default::default(),
         open_links_in: Default::default(),
         temp_files_keep: Default::default(),
+        agent_sessions_keep: Default::default(),
         browser_keep_data: false,
         check_updates: true,
         cursor_style: Default::default(),

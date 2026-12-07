@@ -28,6 +28,15 @@ impl AcpProfile for Gemini {
         ]
     }
 
+    /// Its `.gemini` folder: under `GEMINI_CLI_HOME` (an account's folder), else under your home.
+    fn session_home(&self, env: &[(String, String)], home: &Path) -> Option<std::path::PathBuf> {
+        let base = env.iter().find(|(k, _)| k == "GEMINI_CLI_HOME");
+        Some(
+            base.map_or_else(|| home.to_path_buf(), |(_, v)| v.into())
+                .join(".gemini"),
+        )
+    }
+
     /// Gemini signs in from its own screen (no terminal login over ACP, no status command: fuxx reads its files).
     fn account_ways(&self) -> AccountWays {
         AccountWays {

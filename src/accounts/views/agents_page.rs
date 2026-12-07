@@ -307,8 +307,9 @@ impl Render for AgentsPage {
     }
 }
 
-/// A row: the words at the left, the buttons at the right (under them when narrow).
-fn row_box(words: Div, buttons: Div) -> Div {
+/// A row: the words at the left, the buttons at the right (under them when narrow). Settings → Agents' sessions rows
+/// too (M11az).
+pub(crate) fn row_box(words: Div, buttons: Div) -> Div {
     div()
         .flex()
         .flex_wrap()
@@ -320,12 +321,12 @@ fn row_box(words: Div, buttons: Div) -> Div {
         .child(buttons)
 }
 
-/// A quiet line under an agent's accounts.
-fn quiet(text: &'static str, ui: UiColors) -> Div {
+/// A quiet line under an agent's accounts (and in its sessions' rows).
+pub(crate) fn quiet(text: impl Into<gpui::SharedString>, ui: UiColors) -> Div {
     div()
         .text_size(px(12.0))
         .text_color(hsla(ui.text_dim))
-        .child(text)
+        .child(text.into())
 }
 
 /// Reads the status of each account again (`all`: the page opened), else of each not checked yet (a new account).

@@ -80,6 +80,8 @@ pub struct Appearance {
     /// `temp-files-keep = off|1d|7d|30d`: how long closed tabs' temp folders stay (the
     /// temp-files chore; default 7d).
     pub temp_files_keep: crate::temp_files::Keep,
+    /// `agent-sessions-keep = off|30d|90d`: how long fuxx's agent sessions stay unused (M11az; default off).
+    pub agent_sessions_keep: crate::agent_sessions::Keep,
     /// `command-blocks = on|off`: new terminals' zsh gets fuxx's integration, and the window
     /// draws command blocks (default on, M11l).
     pub command_blocks: bool,
@@ -225,6 +227,18 @@ fn temp_keep_from_entries(entries: &[Entry]) -> (crate::temp_files::Keep, Vec<St
     choice_from_entries(
         entries,
         "temp-files-keep",
+        Keep::default(),
+        &Keep::ALL,
+        Keep::value,
+    )
+}
+
+/// `agent-sessions-keep`, off by default (see `choice_from_entries`).
+fn sessions_keep_from_entries(entries: &[Entry]) -> (crate::agent_sessions::Keep, Vec<String>) {
+    use crate::agent_sessions::Keep;
+    choice_from_entries(
+        entries,
+        "agent-sessions-keep",
         Keep::default(),
         &Keep::ALL,
         Keep::value,
@@ -517,6 +531,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (cursor_fun, cursor_fun_warnings) = cursor_fun_from_entries(&entries);
     let (open_links_in, open_links_warnings) = open_links_from_entries(&entries);
     let (temp_files_keep, temp_keep_warnings) = temp_keep_from_entries(&entries);
+    let (agent_sessions_keep, sessions_keep_warnings) = sessions_keep_from_entries(&entries);
     let (command_blocks, command_blocks_warnings) = command_blocks_from_entries(&entries);
     let (shell_cards, shell_cards_warnings) = shell_cards_from_entries(&entries);
     let (file_wrap, file_wrap_warnings) = file_wrap_from_entries(&entries);
@@ -542,6 +557,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&cursor_fun_warnings)
         .chain(&open_links_warnings)
         .chain(&temp_keep_warnings)
+        .chain(&sessions_keep_warnings)
         .chain(&command_blocks_warnings)
         .chain(&shell_cards_warnings)
         .chain(&file_wrap_warnings)
@@ -581,6 +597,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         cursor_fun,
         open_links_in,
         temp_files_keep,
+        agent_sessions_keep,
         command_blocks,
         shell_cards,
         file_wrap,
@@ -820,6 +837,22 @@ mod tests {
 
     /// Prompt suggestions (a chore after M11ar): on unless turned off.
     /// The temp-files chore: closed tabs' temp files go after 7 days unless set otherwise.
+    #[test]
+    fn agent_sessions_keep_reads_and_defaults() {
+        use crate::agent_sessions::Keep;
+        let keep = |v: &str| sessions_keep_from_entries(&[entry("agent-sessions-keep", v)]);
+        assert_eq!(sessions_keep_from_entries(&[]), (Keep::Off, vec![]));
+        assert_eq!(keep("30d").0, Keep::Day30);
+        assert_eq!(keep("90d").0, Keep::Day90);
+        assert_eq!(
+            keep("7d"),
+            (
+                Keep::Off,
+                vec!["agent-sessions-keep \"7d\": expected off, 30d or 90d".to_string()]
+            )
+        );
+    }
+
     #[test]
     fn temp_files_keep_reads_and_defaults() {
         use crate::temp_files::Keep;
