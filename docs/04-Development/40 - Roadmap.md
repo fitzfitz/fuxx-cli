@@ -148,22 +148,22 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   [[M11aw Plan - Accounts]]. Chores after it, on master: icons, compaction and usage, agent settings, and **temp
   files** (2026-12-05: a temp folder per tab under `~/Library/Caches/fuxx/tmp`, Clean and a keep-for setting in
   Settings → General; note 97, items 19–22 to check).
-- **M11ay — Shared commands** — **current** (started 2026-12-07, "approve, start M11ay"): 🟨 **built 2026-12-07**,
-  merged to master (Tasks 0–5, the scenes, the full UI screenshots, a whole-branch review and its fix wave: 1 Critical
-  and 6 Important fixed). Waiting for your on-screen check (note 98, 7 items); push on your word. Chore after it
-  (2026-12-07): the review's 11 minors fixed (note 98, items 8–10 to check). Added 2026-12-07 by you after comparing Orca ("same behavior across all agents, like orca's
-  shared layer", "one milestone on all of them", "yes, go with B"): `/model`, `/effort`, `/usage`, `/plan`, `/mode`,
+- **M11ay — Shared commands** — (current until M11ba, 2026-12-07; started 2026-12-07, "approve, start M11ay"): 🟨
+  **built 2026-12-07**, **released in v0.14.0** (Tasks 0–5, the scenes, the full UI screenshots, a whole-branch review
+  and its fix wave: 1 Critical and 6 Important fixed). Waiting for your on-screen check (note 98, 7 items). Chore after
+  it (2026-12-07): the review's 11 minors fixed (note 98, items 8–10 to check). Added 2026-12-07 by you after comparing
+  Orca ("same behavior across all agents, like orca's shared layer", "one milestone on all of them", "yes, go with B"): `/model`, `/effort`, `/usage`, `/plan`, `/mode`,
   `/new`, `/clear`, `/compact` run by fuxx the same way in every agent tab, each agent's own commands under them,
   skills for every agent, `@` files as real file references. [[98 - Milestone 11ay - Shared Commands]], plan
   [[M11ay Plan - Shared Commands]], design `docs/superpowers/specs/2026-12-07-shared-commands-design.md`.
-- **M11az — Agent sessions fuxx started** — 🟨 **built 2026-12-07** and merged to master ("build M11az"); waiting
+- **M11az — Agent sessions fuxx started** — 🟨 **built 2026-12-07**, **released in v0.14.0** ("build M11az"); waiting
   for your on-screen check ([[99 - Milestone 11az - Agent Sessions]], 6 items).
   Added 2026-12-07 by you (the "what happens in fuxx, stays in fuxx" idea, hybrid: "so user can trace and delete
   everything fuxx did in one place"): a record of the sessions fuxx's agent tabs start, listed in Settings →
   Agents with Resume, Delete, Clean and a keep-for setting (Off by default). Design
   `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`; plan [[M11az Plan - Agent Sessions]] (7 tasks, 0–6).
-- **M11ba — Idle agent tabs** — 🟨 **built 2026-12-07** and merged to master ("build M11ba"); waiting for your
-  on-screen check ([[100 - Milestone 11ba - Idle Agent Tabs]], 7 items).
+- **M11ba — Idle agent tabs** — **current**: 🟨 **built 2026-12-07**, **released in v0.14.0** with its chore ("build
+  M11ba"); waiting for your on-screen check ([[100 - Milestone 11ba - Idle Agent Tabs]], items 1–10).
   Added 2026-12-07 by you ("worried a quiet tab spends my AI usage"; "when the agent done work on stuff, I want it to
   be idle … all of the changes applied after idle"; "go with 5 minutes"): after a turn, model, effort and mode picks
   wait for your next message; after 5 quiet minutes the agent's process is ended and the tab reads Idle until you

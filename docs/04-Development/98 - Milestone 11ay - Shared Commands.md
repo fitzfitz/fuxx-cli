@@ -5,8 +5,8 @@ tags: [milestone, agents]
 # 98 - Milestone 11ay - Shared Commands
 
 **Status:** 🟨 **built 2026-12-07**, merged to master — Tasks 0–5, the scenes, the full UI screenshots, a whole-branch
-review and its fix wave (1 Critical, 6 Important fixed; 2 checked live). Waiting for your on-screen check (below);
-push on your word.
+review and its fix wave (1 Critical, 6 Important fixed; 2 checked live). **Released in v0.14.0** (2026-12-07).
+Waiting for your on-screen check (below).
 
 Your words: "seems like [Orca] has the same slash command on each agent providers like oc, claude, agy, gemini, codex"
 → "same behavior across all agents, like orca's shared layer" → "yes, add /clear same as /new … what about skills or

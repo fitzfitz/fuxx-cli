@@ -4,8 +4,8 @@ tags: [milestone, agents]
 
 # 99 - Milestone 11az - Agent Sessions
 
-**Status:** 🟨 **built 2026-12-07** and merged to master — waiting for your on-screen check (6 items below); push on
-your word.
+**Status:** 🟨 **built 2026-12-07** and merged to master; **released in v0.14.0** (2026-12-07). Waiting for your
+on-screen check (6 items below).
 
 Your words: "so user can trace and delete everything fuxx did in one place" → it must not put pressure on "user's pc
 or maybe user's AI usage" → "C is cool" → "not fuxx's, go with your pick" → "approved" → "build M11az".

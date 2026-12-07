@@ -73,6 +73,9 @@ fixes or tiny changes raises `y` (0.4.0 → 0.4.1). Past releases: `git log --on
 
 - **"tag … doesn't match Cargo.toml version":** the bump wasn't committed, or the tag has a typo. Nothing was
   published. Remove the tag (`git push origin --delete v<version>`, `git tag -d v<version>`), fix, tag again.
+- **A job cancelled with "not acquired by Runner … even after multiple attempts"** (GitHub short of Mac runners; it
+  gives up after 15 minutes in the queue): nothing is wrong with the code. `gh run rerun <id> --failed` on the same
+  run retries only those jobs, tag unmoved (v0.14.0 needed 4 attempts, 2026-12-07).
 - **A failed test or build** on a tag: nothing was published. Fix on master, push, then move the tag only on your
   word (delete and re-push it as above).
 - **A bad published release:** `gh release delete v<version>` plus deleting the tag removes it, but installed fuxx

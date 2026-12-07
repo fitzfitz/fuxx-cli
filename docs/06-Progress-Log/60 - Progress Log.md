@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **Chore after M11ba:** the review's six minors fixed (note 100, items 8–10 to check);
+- **Latest (2026-12-07):** **v0.14.0 released** (run 47846165333, tag `v0.14.0` on `683616e`, `fuxx-0.14.0.zip`):
+  M11ay shared commands, M11az agent sessions, M11ba idle agent tabs and their chores; waiting for your on-screen
+  checks (notes 98–100).
+- **Before (2026-12-07):** **Chore after M11ba:** the review's six minors fixed (note 100, items 8–10 to check);
   pushed.
 - **Before (2026-12-07):** **M11ba — Idle agent tabs** 🟨 built and merged to master (note 100): picks wait for your
   next message; after 5 quiet minutes the agent's process ends and the tab reads Idle until you send; waiting for
@@ -72,6 +75,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — v0.14.0 released
+
+- **What:** your word "release". `chore(release): 0.14.0` (`683616e`), tag `v0.14.0`, run 47846165333, the release
+  at https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.0 with `fuxx-0.14.0.zip` (33.9 MB). It carries M11ay
+  (shared commands), M11az (agent sessions fuxx started), M11ba (idle agent tabs) and their chores. Built from the
+  M11ba worktree, which matched origin/master; the main checkout holds another session's uncommitted work.
+- **Learned:** GitHub was short of arm64 Mac runners. The tag's jobs twice waited 15 minutes for a machine and were
+  cancelled ("not acquired by Runner … even after multiple attempts"); the code was fine (the master run of the
+  same commit passed). Rerunning only the failed jobs (`gh run rerun <id> --failed`) on the same tag published it on
+  the 4th attempt, without moving the tag. Note 55 should say so.
+- **Blocked:** nothing.
+- **Next task:** your on-screen checks (notes 98, 99, 100).
 
 ### 2026-12-07 — Chore after M11ba: the review's six minors
 
