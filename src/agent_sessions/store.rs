@@ -109,30 +109,44 @@ pub(crate) fn record_path(home: &Path, dev: bool) -> PathBuf {
 }
 
 /// Deletes `files` (each a file or a folder) that really sit inside `home`: a link is never followed nor removed, and
-/// a path leading outside `home` (through `..` or a linked folder) is left alone. The bytes freed.
-pub(crate) fn remove_files(home: &Path, files: &[PathBuf]) -> u64 {
+/// a path leading outside `home` (through `..` or a linked folder) is left alone. The bytes freed — or, when any that is
+/// there stays (left alone, or its delete failed), what stayed: the session isn't gone.
+pub(crate) fn remove_files(home: &Path, files: &[PathBuf]) -> Result<u64, String> {
     let Ok(home) = home.canonicalize() else {
-        return 0;
+        return Ok(0);
     };
-    files.iter().map(|path| remove_one(&home, path)).sum()
+    let (mut freed, mut left) = (0, Vec::new());
+    for path in files {
+        match remove_one(&home, path) {
+            Ok(bytes) => freed += bytes,
+            Err(why) => left.push(format!("{} ({why})", path.display())),
+        }
+    }
+    if left.is_empty() {
+        Ok(freed)
+    } else {
+        Err(left.join(", "))
+    }
 }
 
-fn remove_one(home: &Path, path: &Path) -> u64 {
+/// Deletes `path` if it is inside `home`: its size, 0 if it isn't there; Err why it stays.
+fn remove_one(home: &Path, path: &Path) -> Result<u64, String> {
     let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return 0;
+        return Ok(0);
     };
     if meta.file_type().is_symlink() {
-        return 0;
+        return Err("a link".into());
     }
+    let outside = || Err("outside the agent's folder".to_string());
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
-        return 0;
+        return outside();
     };
     let Ok(parent) = parent.canonicalize() else {
-        return 0;
+        return outside();
     };
     let real = parent.join(name);
     if !real.starts_with(home) || real == home {
-        return 0;
+        return outside();
     }
     let size = crate::temp_files::size_of(&real);
     let removed = if meta.is_dir() {
@@ -140,11 +154,5 @@ fn remove_one(home: &Path, path: &Path) -> u64 {
     } else {
         std::fs::remove_file(&real)
     };
-    match removed {
-        Ok(()) => size,
-        Err(e) => {
-            eprintln!("[fuxx] agent sessions: {}: {e}", real.display());
-            0
-        }
-    }
+    removed.map(|()| size).map_err(|e| e.to_string())
 }

@@ -66,6 +66,16 @@ fn agy_and_custom_have_no_home() {
 }
 
 fn start(record: &mut Record, id: &str, resumed: Option<&str>) {
+    start_at(record, id, resumed, None, 1_800_000_000);
+}
+
+fn start_at(
+    record: &mut Record,
+    id: &str,
+    resumed: Option<&str>,
+    previous: Option<&str>,
+    now: u64,
+) {
     let began = Began {
         agent: "claude",
         home: PathBuf::from("/Users/me/.claude"),
@@ -74,8 +84,9 @@ fn start(record: &mut Record, id: &str, resumed: Option<&str>) {
         project: Path::new("/w/my-app"),
         resumed,
         title: Some("A tab"),
+        previous,
     };
-    record_started(record, began, 1_800_000_000);
+    record_started(record, began, now);
 }
 
 fn from_setup(record: &Record, id: &str) -> bool {
@@ -150,4 +161,15 @@ fn a_rewind_to_a_new_id_is_recorded() {
     let ids: Vec<&str> = record.entries().iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["a", "r"]);
     assert!(!from_setup(&record, "r"));
+}
+
+#[test]
+fn moving_on_marks_the_old_session_used() {
+    let mut record = Record::default();
+    start_at(&mut record, "ses_a", None, None, 1_800_000_000);
+    // `/new` an hour and a half later: the tab used "ses_a" until then.
+    start_at(&mut record, "ses_b", None, Some("ses_a"), 1_800_005_400);
+    let seen = |id: &str| record.entries().iter().find(|e| e.id == id).unwrap().seen;
+    assert_eq!(seen("ses_a"), 1_800_005_400);
+    assert_eq!(seen("ses_b"), 1_800_005_400);
 }

@@ -87,6 +87,8 @@ pub(crate) struct Began<'a> {
     /// The id the tab asked to resume in this run, if any.
     pub resumed: Option<&'a str>,
     pub title: Option<&'a str>,
+    /// The session the tab showed until this one (a `/new`, a fork…).
+    pub previous: Option<&'a str>,
 }
 
 /// Records `began` in `record`: a session the tab resumed that fuxx didn't start is from your setup; any other new
@@ -94,6 +96,10 @@ pub(crate) struct Began<'a> {
 pub(crate) fn record_started(record: &mut Record, began: Began, now: u64) {
     let known = record.entries().iter().any(|e| e.id == began.id);
     let from_setup = began.resumed == Some(began.id) && !known;
+    // The tab moved on (`/new`, a fork…): it used the old one until now.
+    if let Some(previous) = began.previous.filter(|p| *p != began.id) {
+        record.seen(previous, now);
+    }
     record.started(Entry {
         agent: began.agent.to_string(),
         home: began.home,
@@ -108,13 +114,16 @@ pub(crate) fn record_started(record: &mut Record, began: Began, now: u64) {
 }
 
 /// An agent tab of `provider` (with its account `env`, in `project`) reported session `id`; `resumed`: the id it asked
-/// to resume in this run. Agents whose sessions fuxx doesn't keep (agy, added ones) aren't recorded.
+/// to resume in this run; `previous`: the one it showed until now. Agents whose sessions fuxx doesn't keep (agy, added
+/// ones) aren't recorded.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn tab_started(
     provider: Option<&'static dyn Provider>,
     env: &[(String, String)],
     project: &Path,
     id: &str,
     resumed: Option<&str>,
+    previous: Option<&str>,
     title: Option<&str>,
     cx: &mut App,
 ) {
@@ -132,6 +141,7 @@ pub(crate) fn tab_started(
         project,
         resumed,
         title,
+        previous,
     };
     change(cx, |record| record_started(record, began, now()));
 }
@@ -232,11 +242,18 @@ pub(crate) fn forget(ids: &[String], cx: &mut App) {
 /// How often the timer runs while fuxx is open.
 const SWEEP_EVERY: Duration = Duration::from_secs(60 * 60);
 
-/// Deletes the sessions unused longer than the setting, now and every hour (off the UI thread; the setting as it is
-/// each time).
+/// How long each sweep waits before it runs: the first too, an hour after launch — by then the tabs the window
+/// restores are in it, so a session one of them shows counts as open (at launch none is yet).
+pub(crate) fn sweep_wait() -> Duration {
+    SWEEP_EVERY
+}
+
+/// Deletes the sessions unused longer than the setting, every hour from an hour after launch (`sweep_wait`; off the
+/// UI thread; the setting as it is each time).
 pub(crate) fn start_sweeping(cx: &mut App) {
     cx.spawn(async move |cx| {
         loop {
+            cx.background_executor().timer(sweep_wait()).await;
             let snapshot = cx.update(|cx| {
                 let keep = cx
                     .try_global::<crate::appearance::Appearance>()
@@ -258,7 +275,6 @@ pub(crate) fn start_sweeping(cx: &mut App) {
                     cx.update(|cx| forget(&tidied.removed, cx));
                 }
             }
-            cx.background_executor().timer(SWEEP_EVERY).await;
         }
     })
     .detach();

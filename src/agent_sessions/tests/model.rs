@@ -158,3 +158,9 @@ fn keep_round_trips() {
     let labels: Vec<&str> = Keep::ALL.iter().map(|k| k.label()).collect();
     assert_eq!(labels, ["Off", "30 days", "90 days"]);
 }
+
+#[test]
+fn the_first_sweep_waits_for_restored_tabs() {
+    // At launch the restored tabs aren't in the window yet: a sweep then would see none open.
+    assert!(crate::agent_sessions::sweep_wait() >= std::time::Duration::from_secs(30 * 60));
+}

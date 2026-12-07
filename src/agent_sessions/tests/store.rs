@@ -106,8 +106,9 @@ fn remove_files_stays_in_home() {
         home.join("session-env"),
         home.join("projects/p/../../../outside/s1.jsonl"),
     ];
-    let freed = remove_files(&home, &files);
-    assert_eq!(freed, 8);
+    // What it may not touch stays, and says so: the session isn't wholly gone.
+    let left = remove_files(&home, &files).expect_err("a link and paths outside the home stay");
+    assert!(left.contains("session-env"), "{left}");
     assert!(!home.join("projects/p/s1.jsonl").exists());
     assert!(!home.join("projects/p/s1").exists());
     assert!(outside.join("s1.jsonl").exists());
@@ -138,4 +139,49 @@ fn each_build_has_its_own_record() {
         record_path(home, true),
         Path::new("/Users/me/Library/Application Support/fuxx/agent-sessions-dev.json")
     );
+}
+
+#[test]
+fn a_file_that_stays_is_an_error() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = dir("sessions-stays").join("home");
+    let folder = home.join("projects/p");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("s1.jsonl");
+    std::fs::write(&file, "12345").unwrap();
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let removed = remove_files(&home, std::slice::from_ref(&file));
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(
+        removed.is_err(),
+        "a file that couldn't go isn't counted as deleted"
+    );
+    assert!(file.exists());
+    assert_eq!(remove_files(&home, std::slice::from_ref(&file)), Ok(5));
+}
+
+#[test]
+fn an_account_removed_while_running_drops_out() {
+    use crate::agent_sessions::tidy::{measure, plan};
+    let root = dir("sessions-removed-now");
+    let mut opencode = entry(&root.join("opencode-gone"), "ses_abc", false);
+    opencode.agent = "opencode".into();
+    let entries = vec![opencode];
+    let (_, gone) = measure(&entries, &Default::default());
+    assert_eq!(
+        gone,
+        ["ses_abc"],
+        "its account's folder is gone: out of the list"
+    );
+    for why in [
+        crate::agent_sessions::Why::Clean,
+        crate::agent_sessions::Why::Ticked,
+    ] {
+        let ids = ["ses_abc".to_string()];
+        let (taken, _) = plan(&entries, why, None, Some(&ids), &Default::default());
+        assert!(
+            taken.is_empty(),
+            "{why:?}: nothing runs against a gone folder"
+        );
+    }
 }

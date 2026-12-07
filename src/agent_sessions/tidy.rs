@@ -87,6 +87,10 @@ pub(crate) fn chosen<'a>(
 /// What fuxx knows about `entry` now, with the process list `table` (none: nothing is known, nothing goes).
 fn facts_of(table: Option<&[Proc]>, open: &HashSet<String>, entry: &Entry) -> Option<Facts> {
     let table = table?;
+    // An account removed since: nothing of its is left to delete, and its agent's own delete would make it again.
+    if !entry.home.exists() {
+        return None;
+    }
     let held = by_name(&entry.agent).is_some_and(|p| {
         conversation_holder(Some(table), p, &entry.id, &[], &Classic::Closed) == Holder::Held
     });
@@ -164,7 +168,8 @@ pub(crate) fn measure(
     for entry in entries {
         let by_files = by_name(&entry.agent)
             .is_some_and(|p| !matches!(p.delete_way(&entry.id), DeleteWay::Run(_)));
-        if by_files && !open.contains(&entry.id) && files(entry).is_empty() {
+        let emptied = by_files && !open.contains(&entry.id) && files(entry).is_empty();
+        if !entry.home.exists() || emptied {
             gone.push(entry.id.clone());
             continue;
         }

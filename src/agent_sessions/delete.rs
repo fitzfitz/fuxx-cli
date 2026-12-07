@@ -57,7 +57,7 @@ pub(crate) fn run_way(
     };
     match way {
         DeleteWay::None => Err("its agent can't delete it".into()),
-        DeleteWay::Files => Ok(remove_files(home, files)),
+        DeleteWay::Files => remove_files(home, files),
         DeleteWay::Run(argv) => run(&probe(argv, Vec::new(), None), home).map(|_| 0),
         DeleteWay::CodexThread => {
             let size: u64 = files.iter().map(|f| crate::temp_files::size_of(f)).sum();
@@ -68,7 +68,7 @@ pub(crate) fn run_way(
                 .find_map(fuxx_codex::delete_thread_reply)
                 .unwrap_or_else(|| Err("Codex didn't answer".into()))?;
             // What Codex left (a copy it doesn't track) goes too: named by the id, inside its folder.
-            remove_files(home, files);
+            remove_files(home, files)?;
             Ok(size)
         }
     }

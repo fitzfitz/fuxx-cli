@@ -3398,12 +3398,14 @@ impl AgentTab {
                     let title = self.conversation.title();
                     let (env, cwd) = (&self.start.env, &self.start.cwd);
                     let resumed = self.run.resume.as_deref();
+                    let previous = self.resume_id();
                     crate::agent_sessions::tab_started(
                         self.provider,
                         env,
                         cwd,
                         conversation,
                         resumed,
+                        previous.as_deref(),
                         title.as_deref(),
                         cx,
                     );
