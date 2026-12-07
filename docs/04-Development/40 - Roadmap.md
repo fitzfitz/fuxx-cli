@@ -160,7 +160,7 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   Added 2026-12-07 by you (the "what happens in fuxx, stays in fuxx" idea, hybrid: "so user can trace and delete
   everything fuxx did in one place"): a record of the sessions fuxx's Native agent tabs start, listed in Settings →
   Agents with Resume, Delete, Clean and a keep-for setting (Off by default). Design
-  `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`; plan next.
+  `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`; plan [[M11az Plan - Agent Sessions]] (7 tasks, 0–6).
 
 ---
 
