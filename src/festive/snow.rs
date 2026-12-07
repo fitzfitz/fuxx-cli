@@ -2,6 +2,7 @@
 //! flake's path is a function of its index and the time, so a frame is computed, never stored.
 
 use std::f32::consts::TAU;
+use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
 
@@ -153,6 +154,57 @@ pub fn flake_rgb(dark_page: bool) -> Rgb {
             b: 0xDA,
         }
     }
+}
+
+/// How often the snow moves while it runs (about 30 frames a second).
+pub const TICK_MS: u64 = 33;
+
+/// The snow's own time: it counts only while running, so after a pause the flakes go on from where they stopped.
+#[derive(Clone, Copy, Debug)]
+pub struct Clock {
+    elapsed: Duration,
+    since: Option<Instant>,
+}
+
+impl Clock {
+    /// A stopped clock at 0.
+    pub fn new() -> Self {
+        Self {
+            elapsed: Duration::ZERO,
+            since: None,
+        }
+    }
+
+    /// Start counting from `now` (already running: nothing changes).
+    pub fn run(&mut self, now: Instant) {
+        self.since.get_or_insert(now);
+    }
+
+    /// Stop counting at `now`, keeping what was counted.
+    pub fn stop(&mut self, now: Instant) {
+        if let Some(since) = self.since.take() {
+            self.elapsed += now.saturating_duration_since(since);
+        }
+    }
+
+    /// The seconds counted up to `now`.
+    pub fn secs(&self, now: Instant) -> f32 {
+        let running = self
+            .since
+            .map_or(Duration::ZERO, |since| now.saturating_duration_since(since));
+        (self.elapsed + running).as_secs_f32()
+    }
+}
+
+/// Whether the snow moves on at a tick: it shows, motion is allowed, the window is in front, and it was drawn since
+/// the last tick (a hidden or closed tab's snow isn't).
+pub fn keeps_ticking(
+    showing: bool,
+    motion: bool,
+    window_active: bool,
+    drawn_since_last_tick: bool,
+) -> bool {
+    showing && motion && window_active && drawn_since_last_tick
 }
 
 #[cfg(test)]

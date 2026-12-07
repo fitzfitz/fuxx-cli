@@ -6,6 +6,9 @@
 pub const ON: bool = true;
 
 pub mod snow;
+pub mod snow_view;
+
+pub use snow_view::SnowView;
 
 use gpui::App;
 

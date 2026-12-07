@@ -91,3 +91,34 @@ fn shots_are_out_of_season() {
     assert!(!in_season(m, d));
     assert_eq!(date_for_shots(Some((12, 24))), (12, 24));
 }
+
+#[test]
+fn clock_starts_stopped() {
+    let t0 = std::time::Instant::now();
+    assert_eq!(
+        Clock::new().secs(t0 + std::time::Duration::from_secs(5)),
+        0.0
+    );
+}
+
+#[test]
+fn clock_pauses() {
+    use std::time::Duration;
+    let t0 = std::time::Instant::now();
+    let mut clock = Clock::new();
+    clock.run(t0);
+    clock.stop(t0 + Duration::from_secs(2));
+    assert!((clock.secs(t0 + Duration::from_secs(9)) - 2.0).abs() < 0.001);
+    clock.run(t0 + Duration::from_secs(10));
+    clock.run(t0 + Duration::from_secs(10)); // running again changes nothing
+    assert!((clock.secs(t0 + Duration::from_secs(11)) - 3.0).abs() < 0.001);
+}
+
+#[test]
+fn ticks_only_while_drawn() {
+    assert!(keeps_ticking(true, true, true, true));
+    assert!(!keeps_ticking(true, true, true, false));
+    assert!(!keeps_ticking(false, true, true, true));
+    assert!(!keeps_ticking(true, false, true, true));
+    assert!(!keeps_ticking(true, true, false, true));
+}
