@@ -299,16 +299,6 @@ impl Provider for Agy {
         a
     }
 
-    /// The commands the box answers with its own menus (a whole line, no arguments).
-    fn own_command(&self, typed: &str) -> Option<BoxCommand> {
-        match typed.trim() {
-            "/usage" => Some(BoxCommand::Usage),
-            "/model" => Some(BoxCommand::Model),
-            "/effort" => Some(BoxCommand::Effort),
-            _ => None,
-        }
-    }
-
     /// ✦ (M11aq): once, as text.
     fn message_probe(&self, prompt: &str) -> Option<Probe> {
         Some(Probe {
@@ -1171,6 +1161,9 @@ impl Translator for AgyTranslator {
             | Action::Interrupt
             // Its usage is its probe's (`usage_probe`).
             | Action::ReadLimits
+            // A restart starts it fresh (`Fresh::Restart`); it has no compaction of its own.
+            | Action::NewConversation
+            | Action::Compact
             | Action::SetModel { .. }
             | Action::SetEffort { .. }
             | Action::SetMode { .. }
@@ -1245,6 +1238,7 @@ mod tests {
                 text: "hi".into(),
                 images: Vec::new(),
                 id: id.map(String::from),
+                files: Vec::new(),
             })
         };
         assert_eq!(
@@ -1830,6 +1824,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         assert_eq!(sent.len(), 1);
         let v: Value = serde_json::from_str(&sent[0]).unwrap();
@@ -1943,15 +1938,6 @@ mod tests {
             read_models("\nno tab here\nid-only\t\n\t\nm-2\tTwo\n").len(),
             1
         );
-    }
-
-    #[test]
-    fn own_commands() {
-        assert_eq!(AGY.own_command("/usage"), Some(BoxCommand::Usage));
-        assert_eq!(AGY.own_command("/model"), Some(BoxCommand::Model));
-        assert_eq!(AGY.own_command("/effort"), Some(BoxCommand::Effort));
-        assert_eq!(AGY.own_command("/help"), None);
-        assert_eq!(AGY.own_command("/usage now"), None);
     }
 
     #[test]
@@ -2403,6 +2389,7 @@ mod tests {
             text: text.clone(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         assert_eq!(
             serde_json::from_str::<Value>(&sent[0]).unwrap(),

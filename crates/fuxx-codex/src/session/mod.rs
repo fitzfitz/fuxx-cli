@@ -3,13 +3,14 @@
 //! reports are read in `items`, its asks in `asks`. Must not: do I/O.
 
 mod asks;
+mod commands;
 mod items;
 
-use crate::menus::{self, Model, Preset};
+use crate::menus::{self, Model, Preset, Skill};
 use crate::rpc::{self, Incoming, Outgoing};
 use asks::Ask;
 use fuxx_acp::{
-    AcpAction, AcpError, AcpEvent, AgentClient, Applied, ImageBlock, OpenOptions, Output,
+    AcpAction, AcpError, AcpEvent, AgentClient, Applied, OpenOptions, Output, Queued,
     RESUME_NOTICE, RpcId, SessionId, ToolCall,
 };
 use serde_json::{Value, json};
@@ -35,6 +36,14 @@ enum Pending {
     Turn,
     Interrupt,
     Limits,
+    /// `thread/compact/start` (M11ay `/compact`): its turn runs like a message's.
+    Compact,
+    /// `skills/list` (M11ay Task 3).
+    Skills,
+    /// `review/start` (its own `/review`): a turn, like a message's.
+    Review,
+    /// `thread/goal/set` or `thread/goal/get` (its own `/goal`): answered with a notice.
+    Goal,
 }
 
 /// A Codex conversation over `codex app-server`.
@@ -43,7 +52,7 @@ pub struct CodexClient {
     out: Outgoing,
     phase: Phase,
     pending: HashMap<RpcId, Pending>,
-    held: VecDeque<(String, Vec<ImageBlock>)>,
+    held: VecDeque<Queued>,
     /// A turn runs (asked for, not yet completed); its id once Codex said it.
     running: bool,
     turn: Option<String>,
@@ -57,6 +66,10 @@ pub struct CodexClient {
     effort: Option<String>,
     asks: HashMap<RpcId, Ask>,
     tools: HashMap<String, ToolCall>,
+    /// Its skills in this folder (`skills/list`).
+    skills: Vec<Skill>,
+    /// The model and effort in force when a fresh thread was asked for (`/new`): its turns keep them.
+    keep: Option<(Option<String>, Option<String>)>,
 }
 
 impl CodexClient {
@@ -77,6 +90,8 @@ impl CodexClient {
             effort: None,
             asks: HashMap::new(),
             tools: HashMap::new(),
+            skills: Vec::new(),
+            keep: None,
         }
     }
 
@@ -120,13 +135,16 @@ impl CodexClient {
                 o.events.push(AcpEvent::Notice(RESUME_NOTICE.into()));
                 self.open_new(o);
             }
-            (Pending::Turn, Ok(r)) => {
+            (Pending::Skills, Ok(r)) => self.skills_listed(&r, o),
+            (Pending::Goal, r) => commands::goal_answered(r, o),
+            (Pending::Turn | Pending::Review, Ok(r)) => {
                 self.turn = r["turn"]["id"].as_str().map(String::from);
                 if std::mem::take(&mut self.stop_asked) {
                     self.interrupt(o);
                 }
             }
-            (Pending::Turn, Err(e)) => {
+            (Pending::Compact, Ok(_)) => {}
+            (Pending::Turn | Pending::Compact | Pending::Review, Err(e)) => {
                 self.end_turn();
                 o.events.push(AcpEvent::TurnFailed(e.to_string()));
                 self.flush(o);
@@ -136,6 +154,8 @@ impl CodexClient {
                 .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
             // Not logged in, or the read failed: the windows stay as they were.
             (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
+            // No skills listed: the `/` list keeps its own commands.
+            (Pending::Skills, Err(_)) => {}
         }
     }
 
@@ -190,6 +210,7 @@ impl CodexClient {
         if let Some(e) = r["reasoningEffort"].as_str() {
             self.effort = Some(e.to_string());
         }
+        self.restore_kept();
         self.fit_effort();
         self.phase = Phase::Ready(thread.clone());
         o.events.push(AcpEvent::Started {
@@ -200,6 +221,8 @@ impl CodexClient {
         self.flush(o);
         // After the held message, so its turn keeps its id (the compaction chore: View Usage shows them at once).
         self.read_limits(o);
+        let cwds = json!({"cwds": [self.opts.cwd]});
+        self.request(Pending::Skills, "skills/list", cwds, o);
     }
 
     /// Ask for the account's usage windows; only once the thread is open.
@@ -242,6 +265,7 @@ impl CodexClient {
             &self.models,
             self.model.as_deref(),
             self.effort.as_deref(),
+            &self.skills,
         )
     }
 
@@ -250,13 +274,21 @@ impl CodexClient {
         let Phase::Ready(thread) = &self.phase else {
             return;
         };
+        let thread = thread.clone();
         if self.running {
             return;
         }
-        let Some((text, images)) = self.held.pop_front() else {
-            return;
+        let (text, images) = match self.held.pop_front() {
+            Some(Queued::Prompt { text, images, .. }) => (text, images),
+            Some(Queued::NewSession) => return self.start_fresh(o),
+            Some(Queued::Compact) => return self.compact(thread, o),
+            None => return,
         };
+        if let Some(own) = commands::own_command(&text) {
+            return self.own(own, thread, o);
+        }
         let mut input = vec![json!({"type": "text", "text": text})];
+        input.extend(self.skill_inputs(&text));
         input.extend(images.iter().map(
             |i| json!({"type": "image", "url": format!("data:{};base64,{}", i.mime_type, i.data)}),
         ));
@@ -375,13 +407,26 @@ impl AgentClient for CodexClient {
     fn act(&mut self, action: AcpAction) -> Output {
         let mut o = Output::default();
         match action {
-            AcpAction::Send { text, images } => match &self.phase {
+            // Its paths stay in the text: a mention input doesn't give Codex the file (M11ay Task 0).
+            AcpAction::Send { text, images, .. } => match &self.phase {
                 Phase::Failed(why) => o.events.push(AcpEvent::TurnFailed(why.clone())),
                 _ => {
-                    self.held.push_back((text, images));
+                    self.held.push_back(Queued::Prompt {
+                        text,
+                        images,
+                        files: Vec::new(),
+                    });
                     self.flush(&mut o);
                 }
             },
+            AcpAction::NewSession => {
+                self.held.push_back(Queued::NewSession);
+                self.flush(&mut o);
+            }
+            AcpAction::Compact => {
+                self.held.push_back(Queued::Compact);
+                self.flush(&mut o);
+            }
             AcpAction::Interrupt => self.interrupt(&mut o),
             AcpAction::ReadLimits => self.read_limits(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),

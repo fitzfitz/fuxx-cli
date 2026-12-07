@@ -62,6 +62,7 @@ fn an_image_without_a_path_adds_no_blank_line() {
             data: "aGk=".into(),
             path: String::new(),
         }],
+        files: Vec::new(),
     });
     assert_eq!(
         parse(&o.lines[0])["params"]["prompt"],

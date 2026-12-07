@@ -9,8 +9,8 @@ use super::subagents::Lane;
 use super::turn::Messages;
 use crate::error::AcpError;
 use crate::event::{
-    AcpAction, AcpEvent, Applied, Catalog, ConfigOption, FormQuestion, ImageBlock, Output,
-    PermKind, PermOption, StopReason, ToolCall,
+    AcpAction, AcpEvent, Applied, Catalog, ConfigOption, FormQuestion, Output, PermKind,
+    PermOption, Queued, StopReason, ToolCall,
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
@@ -44,6 +44,9 @@ pub(super) enum Setting {
     Config { option: String, value: String },
 }
 
+/// The mode in force and each option's value (option id, value id), kept across a fresh session.
+pub(super) type Kept = (Option<String>, Vec<(String, String)>);
+
 /// One ACP conversation, sans-IO.
 pub struct AcpClient {
     profile: &'static dyn AcpProfile,
@@ -65,7 +68,9 @@ pub struct AcpClient {
     pub(super) models: Option<ConfigOption>,
     out: Outgoing,
     pending: HashMap<RpcId, Pending>,
-    held: VecDeque<(String, Vec<ImageBlock>)>,
+    held: VecDeque<Queued>,
+    /// The mode and option values to ask for again once a fresh session opens (`/new`).
+    pub(super) keep: Option<Kept>,
     /// The running turn's prompt request.
     turn: Option<RpcId>,
 }
@@ -90,6 +95,7 @@ impl AcpClient {
             out: Outgoing::default(),
             pending: HashMap::new(),
             held: VecDeque::new(),
+            keep: None,
             turn: None,
         }
     }
@@ -130,10 +136,24 @@ impl AcpClient {
     pub fn act(&mut self, action: AcpAction) -> Output {
         let mut o = Output::default();
         match action {
-            AcpAction::Send { text, images } => {
-                self.held.push_back((text, images));
+            AcpAction::Send {
+                text,
+                images,
+                files,
+            } => {
+                self.held.push_back(Queued::Prompt {
+                    text,
+                    images,
+                    files,
+                });
                 self.flush(&mut o);
             }
+            AcpAction::NewSession => {
+                self.held.push_back(Queued::NewSession);
+                self.flush(&mut o);
+            }
+            // ACP has no compaction request: the app sends `/compact` as text to an agent that lists it.
+            AcpAction::Compact => {}
             AcpAction::Interrupt => {
                 self.cancel_asks(&mut o);
                 self.cancel_questions(&mut o);
@@ -224,10 +244,18 @@ impl AcpClient {
         if self.turn.is_some() {
             return;
         }
-        let Some((text, images)) = self.held.pop_front() else {
-            return;
+        let (text, images, files) = match self.held.pop_front() {
+            Some(Queued::Prompt {
+                text,
+                images,
+                files,
+            }) => (text, images, files),
+            Some(Queued::NewSession) => return self.start_fresh(o),
+            Some(Queued::Compact) => return self.flush(o),
+            None => return,
         };
-        let params = types::prompt(session, &text, &images, self.caps.prompt_capabilities.image);
+        let image_ok = self.caps.prompt_capabilities.image;
+        let params = types::prompt(session, &text, &images, image_ok, &files);
         let (id, line) = self.out.request("session/prompt", params);
         self.pending.insert(id.clone(), Pending::Prompt);
         self.turn = Some(id);

@@ -93,7 +93,8 @@ fn the_adapter_plays_a_plain_turn() {
         t.encode(&Action::Send {
             text: "Reply with exactly: hello from fuxx".into(),
             images: Vec::new(),
-            id: None
+            id: None,
+            files: Vec::new(),
         })
         .is_empty()
     );
@@ -404,6 +405,7 @@ fn real_turn(id: &str) -> Vec<Event> {
         text: "Reply with exactly: hello from fuxx".into(),
         images: Vec::new(),
         id: None,
+        files: Vec::new(),
     };
     for line in t.hello().into_iter().chain(t.encode(&send)) {
         writeln!(stdin, "{line}").unwrap();
@@ -468,6 +470,7 @@ fn question_in(
         text: "Ask me".into(),
         images: Vec::new(),
         id: None,
+        files: Vec::new(),
     });
     let (events, _) = decode(&mut t, fixture);
     let Some((ask, questions)) = events.into_iter().find_map(|e| match e {
@@ -857,9 +860,11 @@ fn each_protocol_keeps_its_own_menus() {
 mod agents;
 mod agents_toggle;
 mod compaction;
+mod fresh;
 mod limits;
 mod minors;
 mod native_name;
+mod skills;
 
 /// A Native Claude or agy tab reads usage as its terminal twin does (`/usage`, outside any conversation: the same CLI
 /// and login); an agent fuxx runs only the Native way has no usage command.

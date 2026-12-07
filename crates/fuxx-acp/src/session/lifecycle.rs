@@ -2,7 +2,7 @@
 //! that can't happen starts a new conversation and says so. The open answer brings the session's menus; held
 //! settings go first, then held messages. Owns: the phases. Must not: run turns.
 
-use super::client::AcpClient;
+use super::client::{AcpClient, Setting};
 use crate::error::AcpError;
 use crate::event::{AcpEvent, Output};
 use crate::ids::SessionId;
@@ -116,7 +116,7 @@ impl AcpClient {
         self.profile().instructions_meta(text)
     }
 
-    fn open_new(&mut self, o: &mut Output) {
+    pub(super) fn open_new(&mut self, o: &mut Output) {
         let params = types::new_session(&self.opts.cwd, self.instructions_meta());
         self.request(Pending::New, "session/new", params, o);
     }
@@ -141,6 +141,7 @@ impl AcpClient {
             .filter(|_| self.catalog.current("model").is_none())
             .map(|m| m.into_option());
         self.keep_models();
+        self.ask_again_for_kept();
         let model = self.catalog.current("model").map(String::from);
         o.events.push(AcpEvent::Started {
             session: session.clone(),
@@ -154,6 +155,46 @@ impl AcpClient {
             self.setting(setting, o);
         }
         self.flush(o);
+    }
+
+    /// A fresh conversation in place of this one (M11ay `/new`): the old one is cleared, its mode and options kept to
+    /// ask for again, and `session/new` asked for in the same folder; held work waits for it.
+    pub(super) fn start_fresh(&mut self, o: &mut Output) {
+        let options = self
+            .catalog
+            .options
+            .iter()
+            .map(|opt| (opt.id.clone(), opt.current.clone()))
+            .collect();
+        self.keep = Some((self.catalog.current_mode.clone(), options));
+        // The new session's open answer says its own menus; an agent whose model comes from `models` (Gemini) would
+        // otherwise keep the old option and never be asked again.
+        self.catalog.options.clear();
+        self.models = None;
+        self.messages.close(&mut o.events);
+        self.tools.clear();
+        self.lanes.clear();
+        self.lane_messages.clear();
+        self.lane_by_call.clear();
+        o.events.push(AcpEvent::Cleared);
+        self.phase = Phase::Opening;
+        self.open_new(o);
+    }
+
+    /// What a fresh session must be told again: the kept mode and options its open answer doesn't already have.
+    fn ask_again_for_kept(&mut self) {
+        let Some((mode, options)) = self.keep.take() else {
+            return;
+        };
+        if let Some(mode) = mode.filter(|m| self.catalog.current_mode.as_ref() != Some(m)) {
+            self.settings.push_back(Setting::Mode(mode));
+        }
+        for (option, value) in options {
+            let now = self.catalog.options.iter().find(|o| o.id == option);
+            if now.is_none_or(|o| o.current != value) {
+                self.settings.push_back(Setting::Config { option, value });
+            }
+        }
     }
 
     /// The session can't open: said once, and every message held (and any sent later) fails with the same words,

@@ -5,7 +5,8 @@
 use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
 use crate::providers::{
-    Applies, ChangeKind, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator, UsageGroup,
+    Applies, ChangeKind, Fresh, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator,
+    UsageGroup,
 };
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -130,6 +131,24 @@ impl Provider for AcpProvider {
             } => Some(probe()),
             Look::Own { .. } => None,
         }
+    }
+
+    /// Codex names a skill `$name` (M11ay Task 0); the others as a command.
+    fn skill_text(&self, name: &str) -> String {
+        match self.client {
+            Client::Codex => format!("${name}"),
+            Client::Acp(_) => format!("/{name}"),
+        }
+    }
+
+    /// A new session on the same connection (M11ay).
+    fn fresh(&self) -> Fresh {
+        Fresh::InPlace
+    }
+
+    /// Codex compacts by its own request; the others get a listed `/compact` as text.
+    fn compacts(&self) -> bool {
+        matches!(self.client, Client::Codex)
     }
 
     fn has_usage(&self) -> bool {

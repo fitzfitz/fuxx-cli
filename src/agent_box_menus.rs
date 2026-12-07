@@ -1174,7 +1174,7 @@ impl AgentTab {
 
     /// The mode in force: the chosen one, else the one the catalog says the agent runs, else
     /// the provider's default (as the chip says it).
-    pub(super) fn mode_now<'a>(&'a self, cx: &'a App) -> Option<&'a str> {
+    pub(crate) fn mode_now<'a>(&'a self, cx: &'a App) -> Option<&'a str> {
         let provider = self.provider?;
         current_mode(
             self.mode_chosen(),

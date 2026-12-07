@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-06):** **Temp files** chore after M11aw built on master (note 97, items 19–22 to check); push on
+- **Latest (2026-12-07):** **M11ay — Shared commands** 🟨 built and merged to master (note 98): the same `/`
+  commands in every agent tab, Codex skills, `@` files as file references; waiting for your on-screen check (7 items);
+  push on your word.
+- **Before (2026-12-06):** **Temp files** chore after M11aw built on master (note 97, items 19–22 to check); push on
   your word.
 - **Before (2026-12-05):** **Agent settings** chore after M11aw built on master (note 97, item 18 to check); push on
   your word.
@@ -55,6 +58,33 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — M11ay built: shared commands
+
+- **Did:** Tasks 0–5 of [[M11ay Plan - Shared Commands]]: the shared layer and the fuxx section of the `/` menu;
+  `/new`, `/clear`, `/compact` for every agent; Codex skills, `/review`, `/goal`; `@` files as file references; 9
+  scenes. The whole-branch review found 1 Critical (Codex `/goal` left the tab Working) and 8 Important; 6 fixed with
+  tests, 2 checked live and right as built; 12 minors noted. App 3281 tests, crates 133; screenshots 434/435
+  (`agent-tab-wide` fails on master too). Merged to master. Note [[98 - Milestone 11ay - Shared Commands]].
+- **Learned:** a fresh conversation has to keep what the old one had chosen — Codex's `thread/start` and Gemini's
+  `session/new` both answer with the default model. Claude holds a mid-turn `/clear` until the turn ends; Codex
+  compacts an empty thread as a normal turn.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 98, 7 items); a push on your word.
+
+### 2026-12-07 — M11ay planned: shared commands
+
+- **Did:** compared Orca's slash commands with fuxx's (yours were per agent only; Codex Native's `/` menu was empty).
+  Your call: "same behavior across all agents, like orca's shared layer", one milestone with skills and `@` files.
+  Design (`docs/superpowers/specs/2026-12-07-shared-commands-design.md`, reviewed by a fresh builder check), plan
+  [[M11ay Plan - Shared Commands]], note [[98 - Milestone 11ay - Shared Commands]], roadmap and Scope entries; branch
+  `m11ay-shared-commands`.
+- **Learned:** Orca's "same commands everywhere" is a thin host layer (`/model`, `/effort`, `/clear`, `/compact`,
+  `/plan`, `/new`) over each agent's own list plus hand-written fallbacks; most of its 45 Codex rows are TUI commands
+  that do nothing through `codex app-server`, which has real requests instead (`thread/compact/start`, `skills/list`,
+  `review/start`, skill and mention inputs).
+- **Blocked:** nothing.
+- **Next task:** your review of the plan, then Task 0 (facts from the real agents).
 
 ### 2026-12-06 — Chore after M11aw: temp files
 

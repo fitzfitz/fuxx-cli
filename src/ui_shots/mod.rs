@@ -86,6 +86,7 @@ mod panes;
 mod payoff;
 mod registry;
 mod right_sidebar;
+mod shared_commands;
 mod sidebar;
 mod status_bar;
 mod temp_files;

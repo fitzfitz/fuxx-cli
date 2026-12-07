@@ -64,6 +64,10 @@ mod login;
 #[path = "agent_pills.rs"]
 pub(crate) mod pills;
 
+#[path = "agent_shared.rs"]
+mod shared;
+use shared::{Picked, command_text};
+
 #[path = "agent_paste.rs"]
 pub(crate) mod paste;
 
@@ -125,8 +129,8 @@ use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
 use crate::providers::{
-    Action, Applies, BoxCommand, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture,
-    Provider, Start, TodoState, ToolDetail, Translator,
+    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
+    TodoState, ToolDetail, Translator,
 };
 use crate::status::Status;
 use crate::status_mark;
@@ -539,6 +543,7 @@ pub fn at_insertion(
     commands: &[crate::providers::AgentCommand],
     root: &Path,
     cwd: &Path,
+    provider: &dyn Provider,
 ) -> Option<String> {
     match row {
         AtRow::Heading(_) => None,
@@ -546,7 +551,15 @@ pub fn at_insertion(
             "{} ",
             inserted_path(root, cwd, &files.get(*i)?.rel)
         )),
-        AtRow::Named { ix, .. } => Some(format!("@{} ", commands.get(*ix)?.name)),
+        AtRow::Named { ix, .. } => {
+            let cmd = commands.get(*ix)?;
+            Some(match cmd.kind {
+                crate::providers::CommandKind::Skill => {
+                    format!("{} ", provider.skill_text(&cmd.name))
+                }
+                _ => format!("@{} ", cmd.name),
+            })
+        }
     }
 }
 
@@ -558,6 +571,14 @@ pub fn inserted_path(root: &Path, cwd: &Path, rel: &str) -> String {
         Ok(inside) if !inside.as_os_str().is_empty() => inside.to_string_lossy().into_owned(),
         _ => full.to_string_lossy().into_owned(),
     }
+}
+
+/// A command of the `/` list in the order it is drawn: fuxx's own, or the agent's (its place in
+/// the catalog's list).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SlashPick {
+    Shared(crate::shared_commands::Shared),
+    Command(usize),
 }
 
 /// What goes with your next message, shown as a chip in the box until it is sent: a command
@@ -1543,6 +1564,10 @@ pub struct AgentTab {
     paused: bool,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
+    /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
+    fresh: shared::FreshWait,
+    /// Files picked from the `@` list: as inserted, and their path (`file_refs`; M11ay).
+    at_files: Vec<(String, PathBuf)>,
     run: Run,
     /// The logins the agent offered (M11aw), for the login error's Log in.
     login_methods: Vec<Vec<String>>,
@@ -2465,6 +2490,8 @@ impl AgentTab {
             ending: false,
             paused: false,
             queued: Vec::new(),
+            fresh: shared::FreshWait::None,
+            at_files: Vec::new(),
             run: Run::default(),
             login_methods: Vec::new(),
             suggestion: None,
@@ -2831,17 +2858,7 @@ impl AgentTab {
         self.after_change(false, cx);
         let resume = self.start.resume.clone();
         self.spawn_process(resume, cx);
-        if !self.queued.is_empty() {
-            self.flush_queued();
-            self.after_change(true, cx);
-        }
-    }
-
-    /// Send what waited for the process (booting, or the last one ending).
-    fn flush_queued(&mut self) {
-        for (text, attachments, to) in std::mem::take(&mut self.queued) {
-            self.say_to(text, attachments, to);
-        }
+        self.after_boot(cx);
     }
 
     /// Show what you said and send it to the running process. The first message of a new
@@ -2887,6 +2904,7 @@ impl AgentTab {
             self.write(&to.action(wire, id));
             return;
         }
+        let files = shared::file_refs(&text, &self.at_files);
         self.conversation
             .you_as(text.clone(), labels(&attachments), id.clone());
         self.run.sends.push((text, attachments));
@@ -2894,6 +2912,7 @@ impl AgentTab {
             text: wire,
             images,
             id,
+            files,
         });
     }
 
@@ -2901,6 +2920,7 @@ impl AgentTab {
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
         self.end_process();
+        self.fresh_respawned();
         // Live changes the old process never answered: the new one starts with them.
         let asked = std::mem::take(&mut self.asked);
         let before = self.settings();
@@ -3404,6 +3424,8 @@ impl AgentTab {
                 // `/clear`: the chat empties (the conversation drops its items) and fades back in
                 // empty, keyed by how many times it was cleared.
                 Event::Cleared => {
+                    // A fresh start asked for is here: what waited for it goes (`settle_waiting`).
+                    turn_ended |= self.fresh_arrived();
                     self.suggestion = None;
                     // The reset settles a resume: the new id after it is the cleared conversation
                     // going on, not a failed resume (your report, 2026-11-22: the first `/clear`
@@ -3862,13 +3884,13 @@ impl AgentTab {
         self.sync_box_atoms(cx);
         // Kept for ↑ in this folder's boxes: what goes to the agent (a message, a note, a
         // command it runs), never a command fuxx answers itself.
-        if self.provider.and_then(|p| p.own_command(&text)).is_none() {
+        if crate::shared_commands::bare(&text, &self.offered_now(cx)).is_none() {
             let folder = self.history_folder();
             let write = !self.no_process;
             crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
         }
         self.recall = None;
-        if self.booting || self.ending || self.restart_waits(cx) {
+        if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
             // written to the process before it). A live change holds nothing back (R5).
@@ -4264,9 +4286,9 @@ impl AgentTab {
                 Answer::Denied(Some(text.trim().to_string()))
             };
             self.answer(answer, cx).ok();
-        } else if let Some(command) = self.provider.and_then(|p| p.own_command(&text)) {
-            // What fuxx answers itself opens its menu: nothing is sent.
-            self.open_box_command(command, cx);
+        } else if let Some(which) = crate::shared_commands::bare(&text, &self.offered_now(cx)) {
+            // What fuxx runs itself (M11ay): its menu or action; nothing is sent.
+            self.run_shared(which, cx);
         } else if let Some(sent) = self.lane_submit(&text, cx) {
             // A lane's box (the lanes chore): a relay, a message about it, Back to Main, or
             // nothing; the box keeps its text unless it went.
@@ -4480,7 +4502,15 @@ impl AgentTab {
             .files
             .as_ref()
             .map_or_else(|| self.start.cwd.clone(), |f| f.root.clone());
-        let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd);
+        let Some(provider) = self.provider else {
+            return;
+        };
+        let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd, provider);
+        if let (AtRow::File(i), Some(typed)) = (&row, &inserted) {
+            let picked = at.hits.get(*i).map(|f| root.join(&f.rel));
+            self.at_files
+                .extend(picked.map(|p| (typed.trim_end().to_string(), p)));
+        }
         let (from, end) = (at.at, at.at + 1 + at.query.len());
         self.at = None;
         if let Some(text) = inserted {
@@ -4555,27 +4585,31 @@ impl AgentTab {
         }
     }
 
-    /// The `/` list's commands, in the order they are drawn: the places in the catalog's list.
-    pub(crate) fn slash_picks(&self, cx: &App) -> Vec<usize> {
+    /// The `/` list's commands, in the order they are drawn: fuxx's own, then the agent's (their
+    /// places in the catalog's list).
+    pub(crate) fn slash_picks(&self, cx: &App) -> Vec<SlashPick> {
         self.slash_rows_now(cx)
             .into_iter()
             .filter_map(|row| match row {
-                SlashRow::Item { ix, .. } => Some(ix),
+                SlashRow::Shared { which, .. } => Some(SlashPick::Shared(which)),
+                SlashRow::Item { ix, .. } => Some(SlashPick::Command(ix)),
                 SlashRow::Heading(_) => None,
             })
             .collect()
     }
 
-    /// The rows of the open `/` list: none while the catalog isn't read.
+    /// The rows of the open `/` list: fuxx's own commands always (M11ay), the agent's once its
+    /// catalog is read.
     pub(crate) fn slash_rows_now(&self, cx: &App) -> Vec<SlashRow> {
         let Some(list) = &self.slash else {
             return Vec::new();
         };
+        let shared = self.offered_now(cx);
         match self.catalog_lookup(cx) {
             crate::agent_catalog::Lookup::Ready(catalog) => {
-                slash_rows(&catalog.commands, &list.query, SLASH_LIMIT)
+                slash_rows(&shared, &catalog.commands, &list.query, SLASH_LIMIT)
             }
-            _ => Vec::new(),
+            _ => slash_rows(&shared, &[], &list.query, SLASH_LIMIT),
         }
     }
 
@@ -4585,19 +4619,21 @@ impl AgentTab {
         self.slash.is_some() && !self.slash_picks(cx).is_empty()
     }
 
-    /// The command of the `/` list at pick `index` (else the selected one).
-    fn slash_command(
-        &self,
-        index: Option<usize>,
-        cx: &App,
-    ) -> Option<crate::providers::AgentCommand> {
+    /// The pick of the `/` list at `index` (else the selected one): a shared command, or the
+    /// agent's command's name.
+    fn slash_pick(&self, index: Option<usize>, cx: &App) -> Option<Picked> {
         let list = self.slash.as_ref()?;
         let picks = self.slash_picks(cx);
         let want = index.unwrap_or(list.selected.min(picks.len().saturating_sub(1)));
-        let at = *picks.get(want)?;
-        match self.catalog_lookup(cx) {
-            crate::agent_catalog::Lookup::Ready(catalog) => catalog.commands.get(at).cloned(),
-            _ => None,
+        match *picks.get(want)? {
+            SlashPick::Shared(which) => Some(Picked::Shared(which)),
+            SlashPick::Command(at) => match (self.catalog_lookup(cx), self.provider) {
+                (crate::agent_catalog::Lookup::Ready(catalog), Some(provider)) => catalog
+                    .commands
+                    .get(at)
+                    .map(|c| Picked::Agent(command_text(c, provider))),
+                _ => None,
+            },
         }
     }
 
@@ -4611,30 +4647,30 @@ impl AgentTab {
     /// (nothing is sent). A command fuxx answers with its own menu opens that menu instead,
     /// and the box is cleared. False: there was nothing to pick.
     pub(crate) fn pick_slash(&mut self, index: Option<usize>, cx: &mut Context<Self>) -> bool {
-        let Some(command) = self.slash_command(index, cx) else {
+        let Some(picked) = self.slash_pick(index, cx) else {
             return false;
         };
-        let typed = format!("/{}", command.name);
-        // Its own menu opens only when the command is all the box holds: with more after it
-        // (the caret was inside the first word), the name goes in as text and the rest stays.
+        let typed = picked.typed();
+        // A shared command runs only when it is all the box holds: with more after it (the caret
+        // was inside the first word), the name goes in as text and the rest stays.
         let end = self.first_word_end(cx);
         let alone = self.composer.read(cx).text()[end..].trim().is_empty();
-        let own = self.provider.and_then(|p| p.own_command(&typed));
-        if let Some(own) = own.filter(|_| alone) {
-            self.slash = None;
-            self.composer
-                .update(cx, |c, cx| c.set_text(String::new(), cx));
-            self.open_box_command(own, cx);
-        } else {
-            self.insert_command(&typed, cx);
+        match picked {
+            Picked::Shared(which) if alone => {
+                self.slash = None;
+                self.composer
+                    .update(cx, |c, cx| c.set_text(String::new(), cx));
+                self.run_shared(which, cx);
+            }
+            _ => self.insert_command(&typed, cx),
         }
         true
     }
 
     /// Tab: the selected command's `/name ` goes in the box, as typed (nothing opens).
     fn complete_slash(&mut self, cx: &mut Context<Self>) {
-        if let Some(command) = self.slash_command(None, cx) {
-            self.insert_command(&format!("/{}", command.name), cx);
+        if let Some(picked) = self.slash_pick(None, cx) {
+            self.insert_command(&picked.typed(), cx);
         }
     }
 
@@ -4662,19 +4698,6 @@ impl AgentTab {
         self.composer
             .update(cx, |c, cx| c.replace(0..end, &put, cx));
         cx.notify();
-    }
-
-    /// What `command` opens: View Usage, the model menu, or the model menu with the running
-    /// model's efforts beside it.
-    fn open_box_command(&mut self, command: BoxCommand, cx: &mut Context<Self>) {
-        match command {
-            BoxCommand::Usage => self.open_usage(cx),
-            BoxCommand::Model => self.open_model_menu(None, cx),
-            BoxCommand::Effort => {
-                let efforts_of = self.running_model_place(cx);
-                self.open_model_menu(efforts_of, cx);
-            }
-        }
     }
 
     fn at_up(&mut self, _: &AtUp, _: &mut Window, cx: &mut Context<Self>) {
@@ -4832,7 +4855,7 @@ impl AgentTab {
             .slash_rows_now(cx)
             .iter()
             .enumerate()
-            .filter(|(_, r)| matches!(r, SlashRow::Item { .. }))
+            .filter(|(_, r)| !matches!(r, SlashRow::Heading(_)))
             .nth(selected)
             .map(|(i, _)| i);
         if let Some(row) = row {
@@ -5163,6 +5186,9 @@ impl AgentTab {
         if !self.waiting.is_empty() {
             let changes = std::mem::take(&mut self.waiting);
             self.apply_changes(changes, cx);
+        }
+        if self.fresh == shared::FreshWait::Turn {
+            self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.
         if !self.booting && !self.ending && self.running() && !self.queued.is_empty() {
@@ -7213,15 +7239,24 @@ mod tests {
             named("example-agent", CommandKind::Agent),
         ];
         let root = Path::new("/tmp/fx");
-        let insert =
-            |row: AtRow| at_insertion(&row, std::slice::from_ref(&file), &commands, root, root);
+        let claude = crate::providers::by_name("claude").unwrap();
+        let insert = |row: AtRow| {
+            at_insertion(
+                &row,
+                std::slice::from_ref(&file),
+                &commands,
+                root,
+                root,
+                claude,
+            )
+        };
         assert_eq!(insert(AtRow::File(0)).as_deref(), Some("src/a.rs "));
         let named_row = |ix| AtRow::Named {
             ix,
             positions: Vec::new(),
         };
         assert_eq!(insert(named_row(1)).as_deref(), Some("@example-agent "));
-        assert_eq!(insert(named_row(0)).as_deref(), Some("@example-skill "));
+        assert_eq!(insert(named_row(0)).as_deref(), Some("/example-skill "));
         assert_eq!(insert(named_row(9)), None, "no such command");
         assert_eq!(insert(AtRow::Heading("Files")), None);
     }

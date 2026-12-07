@@ -204,6 +204,13 @@ impl CodexClient {
                 self.turn_error = Some(text(&params["error"], "message"));
             }
             "turn/completed" => self.turn_completed(&params["turn"], o),
+            // A turn fuxx didn't start with `turn/start` (a compaction's): its id, so Stop can reach it.
+            "turn/started" if self.running && self.turn.is_none() => {
+                self.turn = params["turn"]["id"].as_str().map(String::from);
+                if std::mem::take(&mut self.stop_asked) {
+                    self.interrupt(o);
+                }
+            }
             _ => {}
         }
     }

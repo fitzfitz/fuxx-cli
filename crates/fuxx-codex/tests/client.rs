@@ -431,6 +431,7 @@ fn images_go_as_data_urls() {
                 data: "AAAA".into(),
                 path: "/tmp/fx/a.png".into(),
             }],
+            files: Vec::new(),
         })
         .lines;
     let input = &sent(&out, "turn/start")[0]["params"]["input"];

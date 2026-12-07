@@ -15,6 +15,7 @@ pub use permission::{PermKind, PermOption, PermissionAsk};
 pub use tools::{PlanEntry, PlanState, ToolCall, ToolContent, ToolKind};
 
 use crate::ids::{RpcId, SessionId, ToolCallId};
+use std::path::PathBuf;
 
 /// Something the agent did, in fuxx's terms.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,6 +23,11 @@ pub enum AcpEvent {
     /// The logins the agent can run in a terminal (ACP's terminal auth), as it offered them at `initialize`; only
     /// when it offered one.
     LoginMethods(Vec<LoginMethod>),
+    /// The conversation so far is gone: a fresh session is being opened in its place (M11ay `/new`); a `Started`
+    /// with its id follows.
+    Cleared,
+    /// The catalog's commands that are skills, by name (Codex's `skills/list`; M11ay).
+    Skills(Vec<String>),
     /// The session is open (new, or loaded for a resume).
     Started {
         session: SessionId,
@@ -160,10 +166,12 @@ pub struct ImageBlock {
 /// Something you do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AcpAction {
-    /// A message. Held until the session is open and no turn runs; then sent as one `session/prompt`.
+    /// A message. Held until the session is open and no turn runs; then sent as one `session/prompt`. `files` go as
+    /// file references after the text (`@` files, M11ay); a client that takes none ignores them.
     Send {
         text: String,
         images: Vec<ImageBlock>,
+        files: Vec<PathBuf>,
     },
     /// Stop the running turn (`session/cancel`), and cancel any permission still asked; nothing when none runs.
     Interrupt,
@@ -188,6 +196,24 @@ pub enum AcpAction {
     Skip { ask: RpcId },
     /// Stop subagent `lane` alone (`session/cancel` of its own session).
     StopSubagent { lane: SessionId },
+    /// A fresh conversation in the same folder (M11ay `/new`): held behind the messages before it, then
+    /// `session/new`; the mode and options in force are asked for again on it.
+    NewSession,
+    /// Compact the conversation now (Codex's `thread/compact/start`, held like a message); an ACP agent has no
+    /// such request (it is sent `/compact` as text instead) and writes nothing.
+    Compact,
+}
+
+/// Work held until the session is open and no turn runs, in the order it was asked for (M11ay).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Queued {
+    Prompt {
+        text: String,
+        images: Vec<ImageBlock>,
+        files: Vec<PathBuf>,
+    },
+    NewSession,
+    Compact,
 }
 
 /// What one call gave: events for the app, lines for the agent's stdin.

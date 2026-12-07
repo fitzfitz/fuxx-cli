@@ -236,6 +236,13 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Not in it: SSH tabs, agents' own folders (`~/.claude` and the like), files in your project, and paths a tool
   writes to `/tmp` by name or through `mktemp -t` (macOS's ignores `TMPDIR`). See [[97 - Milestone 11aw - Accounts]].
 
+- **Shared commands** (M11ay, your words 2026-12-07: "same behavior across all agents, like orca's shared layer", "one
+  milestone on all of them"): `/model`, `/effort`, `/usage`, `/plan`, `/mode`, `/new`, `/clear` and `/compact` run by
+  fuxx the same way in every agent tab (each shown only where the agent can do it), above each agent's own commands;
+  skills for every agent that has them; `@` files sent as real file references where the agent takes one. Not in it:
+  an MCP panel (`/mcp`), switching to the agent's own terminal screen for its full-screen commands, a key to force
+  the agent's own version of a clashing command. See [[98 - Milestone 11ay - Shared Commands]].
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope

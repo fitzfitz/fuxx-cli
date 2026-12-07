@@ -1,0 +1,6 @@
+{"id": 6, "result": {}}
+{"method": "thread/status/changed", "params": {"threadId": "example-id", "status": {"type": "active", "activeFlags": []}}, "emittedAtMs": 1796597739580}
+{"method": "turn/started", "params": {"threadId": "example-id", "turn": {"id": "example-id", "rootTurnId": "example-id", "items": [], "itemsView": "notLoaded", "status": "inProgress", "error": null, "startedAt": 1796597739, "completedAt": null, "durationMs": null}}, "emittedAtMs": 1796597739580}
+{"method": "item/started", "params": {"item": {"type": "contextCompaction", "id": "example-id", "startedAtMs": 1796597739583, "completedAtMs": null}, "threadId": "example-id", "turnId": "example-id", "startedAtMs": 1796597739583}, "emittedAtMs": 1796597739583}
+{"method": "item/completed", "params": {"item": {"type": "contextCompaction", "id": "example-id", "startedAtMs": 1796597739583, "completedAtMs": 1796597741978}, "threadId": "example-id", "turnId": "example-id", "contentTokenCount": null, "completedAtMs": 1796597741978}, "emittedAtMs": 1796597741979}
+{"method": "turn/completed", "params": {"threadId": "example-id", "turn": {"id": "example-id", "rootTurnId": "example-id", "items": [], "itemsView": "notLoaded", "status": "completed", "error": null, "startedAt": 1796597739, "completedAt": 1796597741, "durationMs": 2402}}, "emittedAtMs": 1796597741981}

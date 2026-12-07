@@ -85,14 +85,6 @@ pub struct AgentCommand {
     pub aliases: Vec<String>,
 }
 
-/// A command the box answers with its own menu instead of sending it (`Provider::own_command`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BoxCommand {
-    Usage,
-    Model,
-    Effort,
-}
-
 /// A short-lived process that answers part of the catalog: its command line, the lines to write
 /// to its stdin, (when it keeps running) the stdout line that is the answer, and the environment
 /// it runs with besides the login one (none for most).
@@ -334,11 +326,6 @@ pub trait Provider: Sync {
     fn model_flags(&self, model: &ModelChoice, effort: Option<&str>) -> (String, Option<String>) {
         (model.id.clone(), effort.map(String::from))
     }
-    /// The command `typed` (the box's whole text) names, when fuxx answers it with its own menu
-    /// rather than sending it. None: it is sent to the agent as text.
-    fn own_command(&self, _typed: &str) -> Option<BoxCommand> {
-        None
-    }
     /// The command that asks the agent, once, for a commit message from `prompt` (M11aq's ✦),
     /// its answer on stdout as text; none for an agent that can't.
     fn message_probe(&self, _prompt: &str) -> Option<Probe> {
@@ -357,6 +344,18 @@ pub trait Provider: Sync {
     /// no usage icon (the compaction chore, 2026-12-05).
     fn has_usage(&self) -> bool {
         self.usage_probe().is_some()
+    }
+    /// How a picked skill is written in the box (M11ay). Default `/name`.
+    fn skill_text(&self, name: &str) -> String {
+        format!("/{name}")
+    }
+    /// How the tab starts a fresh conversation (`/new`, `/clear`). Default: by a restart without resume.
+    fn fresh(&self) -> Fresh {
+        Fresh::Restart
+    }
+    /// Whether the agent compacts on `Action::Compact` (its own request, not a typed `/compact`).
+    fn compacts(&self) -> bool {
+        false
     }
     /// Whether what a resumed run said on its way out (its stderr tail, or an error row) means
     /// the conversation to resume doesn't exist: only then does the tab start a new one.
@@ -957,6 +956,15 @@ pub fn plan_title(markdown: &str) -> String {
         .unwrap_or_else(|| "Plan".into())
 }
 
+/// How a tab starts a fresh conversation (M11ay `/new`, `/clear`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fresh {
+    /// `Action::NewConversation` on the running agent, queued like a message.
+    InPlace,
+    /// A restart of the agent without resume, once the turn ends.
+    Restart,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     /// A message; `images` go with it only for a provider that `sends_images` (the others get
@@ -966,6 +974,9 @@ pub enum Action {
         text: String,
         images: Vec<Picture>,
         id: Option<String>,
+        /// The `@`-picked files still in `text` (M11ay): sent as file references by an agent that takes them (Native
+        /// agents); the others keep the paths in the text only.
+        files: Vec<PathBuf>,
     },
     Allow {
         id: String,
@@ -986,6 +997,12 @@ pub enum Action {
     Interrupt,
     /// Read the account's usage windows now (View Usage opened; Codex answers, the others write nothing).
     ReadLimits,
+    /// Start a fresh conversation in place (`/new`, `/clear`; M11ay), after whatever is queued before it: a provider
+    /// whose `fresh` is `Fresh::InPlace` answers with `Event::Cleared`, the others write nothing.
+    NewConversation,
+    /// Compact the conversation (`/compact`) by the agent's own request: a provider whose `compacts` is true; the
+    /// others write nothing.
+    Compact,
     /// Stop subagent `lane` alone (a lane whose `controls.stop` is on).
     StopSubagent {
         lane: String,

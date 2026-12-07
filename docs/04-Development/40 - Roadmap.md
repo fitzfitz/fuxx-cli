@@ -138,7 +138,7 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   ui-shots 415/415), merged to master, waiting for your on-screen check (13 items in note 96); push on your word — [[96 - Milestone 11ax - More Agents]], plan [[M11ax Plan - More Agents over ACP]];
   (3) **M11aw — Accounts and API keys** with first-time setup, for every agent — [[M11aw Plan - Accounts]]. Planned
   2026-12-04; built in the next sessions.
-- **M11aw — Accounts and API keys** — **current** (started 2026-12-04, "start M11aw"): 🟨 **built 2026-12-04** on
+- **M11aw — Accounts and API keys** — (current until M11ay, 2026-12-07; started 2026-12-04, "start M11aw"): 🟨 **built 2026-12-04** on
   branch `m11aw-accounts` (your word "yes, approve all four, build tasks 1–4": Gemini also sets
   `GEMINI_FORCE_FILE_STORAGE`; opencode signs in with `opencode auth login` and has no JSON status; agy System only).
   Settings → Agents, the usage popover's account switcher, the Welcome card's login lines and the tab's Log in are in;
@@ -148,6 +148,13 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   [[M11aw Plan - Accounts]]. Chores after it, on master: icons, compaction and usage, agent settings, and **temp
   files** (2026-12-05: a temp folder per tab under `~/Library/Caches/fuxx/tmp`, Clean and a keep-for setting in
   Settings → General; note 97, items 19–22 to check).
+- **M11ay — Shared commands** — **current** (started 2026-12-07, "approve, start M11ay"): 🟨 **built 2026-12-07**,
+  merged to master (Tasks 0–5, the scenes, the full UI screenshots, a whole-branch review and its fix wave: 1 Critical
+  and 6 Important fixed). Waiting for your on-screen check (note 98, 7 items); push on your word. Added 2026-12-07 by you after comparing Orca ("same behavior across all agents, like orca's
+  shared layer", "one milestone on all of them", "yes, go with B"): `/model`, `/effort`, `/usage`, `/plan`, `/mode`,
+  `/new`, `/clear`, `/compact` run by fuxx the same way in every agent tab, each agent's own commands under them,
+  skills for every agent, `@` files as real file references. [[98 - Milestone 11ay - Shared Commands]], plan
+  [[M11ay Plan - Shared Commands]], design `docs/superpowers/specs/2026-12-07-shared-commands-design.md`.
 
 ---
 

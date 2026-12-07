@@ -7,6 +7,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod activity;
+#[cfg(test)]
+mod fresh_tests;
 mod shells;
 
 pub struct Claude;
@@ -346,16 +348,6 @@ impl Provider for Claude {
         })
     }
 
-    /// The commands the box answers with its own menus (a whole line, no arguments).
-    fn own_command(&self, typed: &str) -> Option<BoxCommand> {
-        match typed.trim() {
-            "/usage" => Some(BoxCommand::Usage),
-            "/model" => Some(BoxCommand::Model),
-            "/effort" => Some(BoxCommand::Effort),
-            _ => None,
-        }
-    }
-
     /// ✦ (M11aq): once, as text, on the quick model, not kept as a session.
     fn message_probe(&self, prompt: &str) -> Option<Probe> {
         Some(Probe {
@@ -380,6 +372,13 @@ impl Provider for Claude {
         })
     }
 
+    /// Its own `/clear` (M11ay).
+    fn fresh(&self) -> Fresh {
+        Fresh::InPlace
+    }
+    fn compacts(&self) -> bool {
+        true
+    }
     /// `/usage` in print mode ($0, no turn); `--no-session-persistence` keeps it from leaving a
     /// transcript behind (Task 0).
     fn usage_probe(&self) -> Option<Probe> {
@@ -990,6 +989,9 @@ struct ClaudeTranslator {
     names: HashMap<String, String>,
     /// Background shells (chore 16).
     shells: shells::Shells,
+    /// The last compaction line's number (`compact-<n>`; M11ay), and the one running now.
+    compactions: u32,
+    compacting: Option<String>,
 }
 
 /// Claude's own subagent types: a description names one of these better than its type does.
@@ -1815,6 +1817,34 @@ impl ClaudeTranslator {
         out
     }
 
+    /// The compaction line from a status (M11ay Task 0, Claude Code 2.1.337): `compacting` starts it, a
+    /// `compact_result` ends it (`success`: done; else failed with the result).
+    fn compaction(&mut self, v: &Value) -> Option<Event> {
+        if v["status"] == "compacting" {
+            if self.compacting.is_some() {
+                return None;
+            }
+            self.compactions += 1;
+            let id = format!("compact-{}", self.compactions);
+            self.compacting = Some(id.clone());
+            return Some(Event::Compaction {
+                id,
+                state: Compaction::Running,
+            });
+        }
+        let result = s(&v["compact_result"])?;
+        let id = self.compacting.take().unwrap_or_else(|| {
+            self.compactions += 1;
+            format!("compact-{}", self.compactions)
+        });
+        let state = if result == "success" {
+            Compaction::Done
+        } else {
+            Compaction::Failed(result)
+        };
+        Some(Event::Compaction { id, state })
+    }
+
     fn system(&mut self, v: &Value) -> Vec<Event> {
         match v["subtype"].as_str() {
             Some("init") => {
@@ -1831,10 +1861,14 @@ impl ClaudeTranslator {
             }
             // The mode it runs in, also one it changed to itself (R9); a status without one
             // (`requesting`, …) says nothing.
-            Some("status") => s(&v["permissionMode"])
-                .map(Event::Mode)
-                .into_iter()
-                .collect(),
+            Some("status") => {
+                let mut out: Vec<Event> = s(&v["permissionMode"])
+                    .map(Event::Mode)
+                    .into_iter()
+                    .collect();
+                out.extend(self.compaction(v));
+                out
+            }
             // Subagents (M11ar): a `local_agent` task is one (a subagent's own Bash is a
             // `local_bash` task: not a lane).
             Some("task_started") if v["task_type"] == "local_agent" => {
@@ -2202,7 +2236,13 @@ impl Translator for ClaudeTranslator {
                 "request": {"subtype": "stop_task", "task_id": id}})
                 .to_string(),
             ],
-            Action::Send { text, images, id } => vec![user_line(text, images, id.as_deref())],
+            // Its `@path`s are read from the text (M11ay): `files` add nothing.
+            Action::Send {
+                text, images, id, ..
+            } => vec![user_line(text, images, id.as_deref())],
+            // M11ay: its own commands, as typed (`/clear` answers `conversation_reset` → `Event::Cleared`).
+            Action::NewConversation => vec![user_line("/clear", &[], None)],
+            Action::Compact => vec![user_line("/compact", &[], None)],
             // The lanes chore: a message to Main, framed; the lane's agent id is its task's.
             Action::Relay {
                 lane,
@@ -3033,18 +3073,6 @@ mod tests {
             let info = crate::providers::by_name(agent).map(|p| p.info().logo);
             assert_eq!(info, Some(Some(logo)), "{agent}");
         }
-    }
-
-    #[test]
-    fn own_commands() {
-        assert_eq!(CLAUDE.own_command("/usage"), Some(BoxCommand::Usage));
-        assert_eq!(CLAUDE.own_command("/model"), Some(BoxCommand::Model));
-        assert_eq!(CLAUDE.own_command("/effort"), Some(BoxCommand::Effort));
-        assert_eq!(CLAUDE.own_command(" /usage \n"), Some(BoxCommand::Usage));
-        // Anything else (or a command with arguments) is sent as text.
-        assert_eq!(CLAUDE.own_command("/clear"), None);
-        assert_eq!(CLAUDE.own_command("/model sonnet"), None);
-        assert_eq!(CLAUDE.own_command("usage"), None);
     }
 
     fn lines_of(text: &str) -> Vec<Value> {
@@ -4259,6 +4287,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(
@@ -4306,6 +4335,7 @@ mod tests {
             text: "what colour".into(),
             images: vec![picture.clone(), picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         let image = json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":"Zm9v"}});
@@ -4319,6 +4349,7 @@ mod tests {
             text: String::new(),
             images: vec![Picture::new("image/png", b"foo".to_vec())],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"].as_array().map(Vec::len), Some(1));
@@ -4334,6 +4365,7 @@ mod tests {
             text: "what is in [Image #1]?".into(),
             images: vec![picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         let blocks = v["message"]["content"].as_array().unwrap();
@@ -4359,6 +4391,7 @@ mod tests {
             text: String::new(),
             images: vec![picture],
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"][0]["source"]["data"], "VERBATIM");
@@ -4375,6 +4408,7 @@ mod tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(v["message"]["content"], "hi", "a plain string, not blocks");
@@ -5749,6 +5783,7 @@ mod branch_tests {
             text: "hi".into(),
             images: Vec::new(),
             id: Some(U.into()),
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert_eq!(
@@ -5760,6 +5795,7 @@ mod branch_tests {
             text: "hi".into(),
             images: Vec::new(),
             id: None,
+            files: Vec::new(),
         });
         let v: Value = serde_json::from_str(&out[0]).unwrap();
         assert!(v.get("uuid").is_none(), "{v}");

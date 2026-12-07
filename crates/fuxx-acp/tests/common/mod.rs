@@ -49,6 +49,7 @@ pub fn send(text: &str) -> AcpAction {
     AcpAction::Send {
         text: text.into(),
         images: Vec::new(),
+        files: Vec::new(),
     }
 }
 
