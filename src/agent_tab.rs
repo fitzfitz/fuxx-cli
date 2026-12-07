@@ -75,6 +75,9 @@ pub(crate) mod paste;
 #[path = "agent_cancel.rs"]
 mod cancel;
 
+#[path = "agent_idle.rs"]
+pub(crate) mod idle;
+
 #[path = "agent_ask_view.rs"]
 mod ask_view;
 
@@ -268,6 +271,8 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
+    /// The tab fell asleep (`true`: its process ended after 5 quiet minutes) or woke (M11ba).
+    Asleep(bool),
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
     /// with `resume_after_classic` (it knows whether the classic terminal still runs it).
     ResumeAsked(String),
@@ -1565,6 +1570,8 @@ pub struct AgentTab {
     /// Its process was stopped for "Open in classic view" (R13): a send asks the Workspace first
     /// (`ResumeAsked`).
     paused: bool,
+    /// Asleep after 5 quiet minutes (M11ba), and its timer.
+    idle: idle::IdleState,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
@@ -2493,6 +2500,7 @@ impl AgentTab {
             booting: false,
             ending: false,
             paused: false,
+            idle: idle::IdleState::default(),
             queued: Vec::new(),
             fresh: shared::FreshWait::None,
             at_files: Vec::new(),
@@ -2691,6 +2699,7 @@ impl AgentTab {
     /// was booting or waiting goes on), one notice, Done (`live: false`: no banner). It comes
     /// back only through `resume_after_classic`.
     pub fn pause_for_classic(&mut self, cx: &mut Context<Self>) {
+        self.wake(false, cx);
         self._boot = None;
         self.booting = false;
         self.ending = false;
@@ -2789,7 +2798,8 @@ impl AgentTab {
     ) {
         use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
         let sent = text.clone();
-        match after_classic(self.paused, holder != Holder::Free) {
+        self.checked();
+        match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
             AfterClassic::Warn => {
                 let notice = held_notice(self.label(), &holder, terminal.as_deref());
                 self.conversation.apply(Event::Notice(notice));
@@ -2927,6 +2937,7 @@ impl AgentTab {
     /// Start (or start again) the agent, resuming `resume`; with none, a new conversation (under
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
+        self.wake(true, cx);
         self.end_process();
         self.fresh_respawned();
         // Live changes the old process never answered: the new one starts with them.
@@ -3145,7 +3156,7 @@ impl AgentTab {
             cx.notify();
             return;
         }
-        self.apply_changes(vec![change], cx);
+        self.apply_changes(vec![change], false, cx);
     }
 
     /// The model change waiting for the turn to end, if there is one (`choose` keeps one).
@@ -3615,6 +3626,7 @@ impl AgentTab {
         }
         self.update_placeholder(cx);
         self.keep_ticking(cx);
+        self.watch_idle(cx);
         cx.notify();
     }
 
@@ -3916,6 +3928,11 @@ impl AgentTab {
             cx.emit(AgentTabEvent::ResumeAsked(text));
             return;
         }
+        // Asleep (M11ba): the Workspace checks nothing else holds it first.
+        if self.wake_for(&text, cx) {
+            self.attachments = attachments;
+            return;
+        }
         // Its path pills, as chips under it (batch 3, chore 5).
         let mut attachments = attachments;
         attachments.extend(self.take_sent_pills(&text));
@@ -3928,6 +3945,8 @@ impl AgentTab {
             crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
         }
         self.recall = None;
+        self.apply_held(cx);
+        self.idle.sent |= self.working() && !self.waiting.is_empty();
         if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
@@ -4335,7 +4354,7 @@ impl AgentTab {
             }
         } else if text.trim().is_empty() && self.attachments.is_empty() {
             return;
-        } else if self.paused {
+        } else if self.paused || self.asleep() {
             // The box keeps the text until it is sent (`resume_after_classic`).
             self.send(text, cx);
             return;
@@ -5077,7 +5096,7 @@ impl AgentTab {
 
     /// Carry out `changes` now, each by its step: asked live, into the start flags (with a
     /// restart on the same conversation for those that need one), or left waiting for the turn.
-    fn apply_changes(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) {
+    fn apply_changes(&mut self, changes: Vec<Change>, sending: bool, cx: &mut Context<Self>) {
         let Some(provider) = self.provider else {
             return;
         };
@@ -5090,16 +5109,20 @@ impl AgentTab {
             }
             let applies = Self::applies(provider, &kinds);
             let mid_turn = matches!(change, Change::Mode(_)) && provider.mode_mid_turn();
+            // A folder is a fresh conversation by your own choice: today's steps (M11ba).
+            let sending = sending || matches!(change, Change::Folder(_));
+            // Asleep (M11ba): held like a pick on a running agent; waking starts with it.
             let step = step_for(
                 applies,
-                self.running(),
+                self.running() || self.asleep(),
                 self.spoken(),
                 self.working(),
                 mid_turn,
+                sending,
             );
             match step {
                 Step::Live => self.ask_live(provider, &change, &kinds, cx),
-                Step::AfterTurn => self.waiting.push(change),
+                Step::Held => self.waiting.push(change),
                 Step::NextStart => self.set_start(provider, &change, cx),
                 Step::RestartNow => {
                     self.set_start(provider, &change, cx);
@@ -5210,9 +5233,10 @@ impl AgentTab {
         switched_notice(change, model.as_deref(), mode, home.as_deref())
     }
 
-    /// A change waiting for the turn will restart the agent (not a live change).
+    /// A change waiting for the running turn will restart the agent (not a live change).
+    /// Between turns a held change waits for your message instead (M11ba).
     fn restart_waits(&self, cx: &App) -> bool {
-        let Some(provider) = self.provider else {
+        let Some(provider) = self.provider.filter(|_| self.working()) else {
             return false;
         };
         self.waiting.iter().any(|change| {
@@ -5221,15 +5245,16 @@ impl AgentTab {
         })
     }
 
-    /// The turn is over: what waited for it is carried out, then what you sent meanwhile goes
-    /// to the agent as it now is.
+    /// The turn is over: what you sent meanwhile goes to the agent with the changes held for it
+    /// carried out first.
     fn settle_waiting(&mut self, cx: &mut Context<Self>) {
         if self.working() {
             return;
         }
-        if !self.waiting.is_empty() {
-            let changes = std::mem::take(&mut self.waiting);
-            self.apply_changes(changes, cx);
+        // What you typed meanwhile takes the held changes with it; else they stay held (M11ba).
+        let sent = std::mem::take(&mut self.idle.sent);
+        if idle::send_order(self.waiting.len(), self.queued.len(), sent).first() == Some(&"apply") {
+            self.apply_held(cx);
         }
         if self.fresh == shared::FreshWait::Turn {
             self.restart_fresh(cx);
@@ -6122,7 +6147,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         use crate::agent_top::{PillMark, animating, ease_out_cubic, pill};
-        let (status, stopping) = (self.shown_status(), self.stopping.is_some());
+        let (status, stopping) = (self.worded_status(), self.stopping.is_some());
         // One working mark (chore 17, your pick B; chore 31: also a live subagent's view): while
         // the chat's mark shows, its spinner is the mark; the tab gets its own back when it goes.
         let hidden = crate::agent_subagents::folder_mark_hidden(
@@ -6223,7 +6248,7 @@ impl AgentTab {
     /// they haven't.
     fn status_word(&self, theme: &Theme) -> String {
         let stopping = self.stopping.is_some();
-        let now = crate::agent_top::pill(self.shown_status(), stopping, theme);
+        let now = crate::agent_top::pill(self.worded_status(), stopping, theme);
         match (
             self.status(),
             crate::agent_lanes::running_word(self.conversation.lanes()),
@@ -6250,7 +6275,7 @@ impl AgentTab {
         let question = self.question();
         let main = line_parts(&LineState {
             word: &word,
-            status: self.shown_status(),
+            status: self.worded_status(),
             question: question.as_deref(),
             task: crate::plan_progress::building(&self.plan),
             running: self.ledger.as_ref().and_then(|l| l.running.as_ref()),
@@ -6436,7 +6461,7 @@ impl AgentTab {
 
     fn top_line(&mut self) -> AnyElement {
         use crate::agent_top::trim;
-        let status = self.shown_status();
+        let status = self.worded_status();
         let stopping = self.stopping.is_some();
         let cost = self.conversation.cost_usd();
         let context = self.conversation.context_pct();

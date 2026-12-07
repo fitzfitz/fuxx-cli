@@ -630,7 +630,7 @@ fn cwd() -> PathBuf {
         .join("code/my-app")
 }
 
-fn start(mode: Option<&str>, model: Option<&str>) -> Start {
+pub(super) fn start(mode: Option<&str>, model: Option<&str>) -> Start {
     Start {
         env: Vec::new(),
         cwd: cwd(),
@@ -655,7 +655,7 @@ pub(super) fn feed(
 
 /// Checks only: a `provider` tab with no process, `start` given, its history in (its process
 /// "started": `shot_last_argv` is what it would run); the settings it tells are kept.
-fn run_scene(
+pub(super) fn run_scene(
     name: &str,
     provider: &'static dyn Provider,
     start: Start,
@@ -698,23 +698,23 @@ fn run_scene(
     );
 }
 
-fn written(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<serde_json::Value> {
+pub(super) fn written(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<serde_json::Value> {
     cx.read(|cx| tab.read(cx).shot_written())
         .iter()
         .map(|l| serde_json::from_str(l).expect("a JSON line"))
         .collect()
 }
 
-fn argv(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
+pub(super) fn argv(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     cx.read(|cx| tab.read(cx).shot_last_argv())
 }
 
 /// The word after `flag` in the last command line.
-fn flag(argv: &[String], flag: &str) -> Option<String> {
+pub(super) fn flag(argv: &[String], flag: &str) -> Option<String> {
     argv.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
 }
 
-fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
+pub(super) fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     cx.read(|cx| {
         tab.read(cx)
             .shot_items()
@@ -727,7 +727,7 @@ fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     })
 }
 
-fn said(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
+pub(super) fn said(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     cx.read(|cx| {
         tab.read(cx)
             .shot_items()
@@ -740,14 +740,14 @@ fn said(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     })
 }
 
-fn turn_done() -> Event {
+pub(super) fn turn_done() -> Event {
     Event::TurnDone {
         ok: true,
         message: None,
     }
 }
 
-fn agy_text() -> Vec<Event> {
+pub(super) fn agy_text() -> Vec<Event> {
     let mut t = AGY.translator();
     include_str!("../providers/fixtures/agy-text.jsonl")
         .lines()
@@ -756,7 +756,7 @@ fn agy_text() -> Vec<Event> {
 }
 
 /// The conversation agy's text recording started.
-fn agy_conversation() -> String {
+pub(super) fn agy_conversation() -> String {
     agy_text()
         .iter()
         .find_map(|e| match e {
@@ -1111,10 +1111,11 @@ pub(super) fn agent_box_mode_waits() {
     );
 }
 
-/// Review Focus #1: a change chosen while Claude works waits for the turn — nothing is written
-/// until `TurnDone`, then the set request once (never a message); the chip's start flags change
-/// only when Claude confirms; a refusal is a notice and changes nothing. Idle, an effort alone
-/// is asked as an effort, a model with an effort as both.
+/// Review Focus #1: a change chosen while Claude works waits — nothing is written mid-turn; a note
+/// typed meanwhile goes at once and takes it with it: the set request at the turn's end (M11ba;
+/// choosing never sends a message); the chip's start flags change only when Claude confirms; a
+/// refusal is a notice and changes nothing. An effort alone is asked as an effort, a model with an
+/// effort as both.
 pub(super) fn agent_box_change_waits() {
     run_scene(
         "agent-box-change-waits",
@@ -1161,16 +1162,34 @@ pub(super) fn agent_box_change_waits() {
                 "{n}: the note's turn is still to run"
             );
             feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
+            // M11ba review: the note typed meanwhile takes the change with it — asked at the
+            // turn's end, with no message more.
             let lines = written(cx, tab);
-            assert_eq!(lines.len(), before + 1, "{n}: one line after the turn");
-            let line = &lines[before];
-            assert_eq!(line["type"], "control_request", "{n}: {line}");
-            assert_eq!(line["request"]["subtype"], "set_model", "{n}");
+            let subtype =
+                |l: &serde_json::Value| l["request"]["subtype"].as_str().map(String::from);
+            let asked: Vec<_> = lines[before..].iter().filter_map(subtype).collect();
+            assert_eq!(asked, ["set_model"], "{n}: asked at the turn's end");
+            // Your message (then its turn's end): the set request first, then the message.
+            let asks = |cx: &mut VisualTestAppContext, text: &str| {
+                let before = written(cx, tab).len();
+                feed(cx, tab, |t, cx| t.send(text.into(), cx));
+                feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
+                let lines = written(cx, tab);
+                let (last, asked) = lines[before..].split_last().expect("lines");
+                assert_eq!(last["type"], "user", "{text}: the message last");
+                let subtype =
+                    |l: &serde_json::Value| l["request"]["subtype"].as_str().map(String::from);
+                asked
+                    .iter()
+                    .map(|l| subtype(l).unwrap_or_default())
+                    .collect::<Vec<_>>()
+            };
+            let line = lines
+                .iter()
+                .rev()
+                .find(|l| l["type"] == "control_request")
+                .expect("asked");
             assert_eq!(line["request"]["model"], "sonnet", "{n}");
-            assert!(
-                lines.iter().filter(|l| l["type"] == "user").count() == 2,
-                "{n}: choosing never sends a message (yours: two)"
-            );
             assert_eq!(argv(cx, tab), argv_before, "{n}: live, not a restart");
             assert_eq!(cx.read(|cx| tab.read(cx).waiting_change().cloned()), None);
             assert!(told.borrow().is_empty(), "{n}: not until Claude confirms");
@@ -1195,15 +1214,12 @@ pub(super) fn agent_box_change_waits() {
             );
 
             // A refusal: one notice, nothing changes.
-            feed(cx, tab, |t, cx| {
-                t.choose(
-                    Change::Model {
-                        id: "haiku".into(),
-                        effort: None,
-                    },
-                    cx,
-                )
-            });
+            let haiku = Change::Model {
+                id: "haiku".into(),
+                effort: None,
+            };
+            feed(cx, tab, |t, cx| t.choose(haiku, cx));
+            asks(cx, "Try haiku");
             let told_before = told.borrow().len();
             feed(cx, tab, |t, cx| {
                 t.shot_feed(
@@ -1218,49 +1234,26 @@ pub(super) fn agent_box_change_waits() {
             assert_eq!(notices(cx, tab), ["Couldn't switch: Unknown model"], "{n}");
             assert_eq!(told.borrow().len(), told_before, "{n}: nothing saved");
 
-            // Idle: an effort alone is asked as an effort; a new model with an effort as both.
-            let before = written(cx, tab).len();
-            feed(cx, tab, |t, cx| {
-                t.choose(
-                    Change::Model {
-                        id: "sonnet".into(),
-                        effort: Some("low".into()),
-                    },
-                    cx,
-                )
-            });
-            let lines = written(cx, tab);
-            let subtypes: Vec<&str> = lines[before..]
-                .iter()
-                .map(|l| l["request"]["subtype"].as_str().unwrap_or(""))
-                .collect();
-            assert_eq!(subtypes, ["apply_flag_settings", "get_settings"], "{n}");
-            let before = lines.len();
-            feed(cx, tab, |t, cx| {
-                t.choose(
-                    Change::Model {
-                        id: "opus".into(),
-                        effort: Some("max".into()),
-                    },
-                    cx,
-                )
-            });
-            let lines = written(cx, tab);
-            let subtypes: Vec<&str> = lines[before..]
-                .iter()
-                .map(|l| l["request"]["subtype"].as_str().unwrap_or(""))
-                .collect();
-            assert_eq!(
-                subtypes,
-                ["set_model", "apply_flag_settings", "get_settings"],
-                "{n}"
-            );
+            // Between turns: an effort alone is asked as an effort; a new model with an effort as
+            // both — each with your next message.
+            let model = |id: &str, effort: &str| Change::Model {
+                id: id.into(),
+                effort: Some(effort.into()),
+            };
+            feed(cx, tab, |t, cx| t.choose(model("sonnet", "low"), cx));
+            let asked = asks(cx, "Lower effort");
+            assert_eq!(asked, ["apply_flag_settings", "get_settings"], "{n}");
+            feed(cx, tab, |t, cx| t.choose(model("opus", "max"), cx));
+            let asked = asks(cx, "Bigger");
+            let want = ["set_model", "apply_flag_settings", "get_settings"];
+            assert_eq!(asked, want, "{n}");
         },
     );
 }
 
-/// agy after a message, idle: choosing a mode restarts it on the same conversation with the new
-/// `--mode` and leaves one quiet row; chosen mid-turn, a model waits for the turn's end.
+/// agy after a message, between turns (M11ba): a mode picked is held — no restart until your next
+/// message, which restarts it on the same conversation with the new `--mode` (one quiet row) and
+/// then goes; chosen mid-turn, a model waits past the turn's end for the next message too.
 pub(super) fn agent_box_change_restart() {
     run_scene(
         "agent-box-change-restart",
@@ -1271,32 +1264,34 @@ pub(super) fn agent_box_change_restart() {
             feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
             feed(cx, tab, |t, cx| t.shot_feed(agy_text(), cx));
             assert_eq!(cx.read(|cx| tab.read(cx).status()), Status::Done, "{n}");
+            let a = argv(cx, tab);
             feed(cx, tab, |t, cx| t.choose(Change::Mode("plan".into()), cx));
+            assert_eq!(argv(cx, tab), a, "{n}: held, no restart");
+            assert!(notices(cx, tab).is_empty(), "{n}");
+            assert_eq!(
+                cx.read(|cx| tab.read(cx).mode_chosen().map(str::to_string)),
+                Some("plan".into()),
+                "{n}: the chip shows the pick"
+            );
+            feed(cx, tab, |t, cx| t.send("Now fix notes.txt".into(), cx));
             let a = argv(cx, tab);
             assert_eq!(flag(&a, "--conversation"), Some(id.clone()), "{n}: {a:?}");
             assert_eq!(flag(&a, "--mode").as_deref(), Some("plan"), "{n}: {a:?}");
             assert_eq!(notices(cx, tab), ["Switched to Plan"], "{n}");
             assert_eq!(
-                cx.read(|cx| tab.read(cx).mode().map(str::to_string)),
-                Some("plan".into()),
-                "{n}"
-            );
-            assert_eq!(
                 told.borrow().last().cloned(),
                 Some((None, None, Some("plan".into()))),
                 "{n}: saved"
             );
-            assert!(
-                written(cx, tab)
-                    .iter()
-                    .filter(|l| l["event"] == "user")
-                    .count()
-                    == 1,
-                "{n}: nothing sent"
+            let lines = written(cx, tab);
+            let users = lines.iter().filter(|l| l["event"] == "user").count();
+            assert_eq!(users, 2, "{n}: your two messages, nothing more");
+            assert_eq!(
+                lines.last().expect("a line")["message"]["content"],
+                "Now fix notes.txt"
             );
 
-            // Mid-turn: the model waits for the turn's end, then restarts with it.
-            feed(cx, tab, |t, cx| t.send("Now fix notes.txt".into(), cx));
+            // Mid-turn: the model waits for the turn's end, and then for your next message.
             let a = argv(cx, tab);
             feed(cx, tab, |t, cx| {
                 t.choose(
@@ -1309,6 +1304,8 @@ pub(super) fn agent_box_change_restart() {
             });
             assert_eq!(argv(cx, tab), a, "{n}: no restart mid-turn");
             feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
+            assert_eq!(argv(cx, tab), a, "{n}: none at the turn's end either");
+            feed(cx, tab, |t, cx| t.send("And todo.txt".into(), cx));
             let a = argv(cx, tab);
             assert_eq!(flag(&a, "--conversation"), Some(id), "{n}: {a:?}");
             assert_eq!(
@@ -3095,7 +3092,7 @@ pub(super) fn agent_box_folder_before_first() {
 
 /// A made-up Claude list: `Claude Example 5` (five efforts, `high` running in the scenes),
 /// `Claude Example 4` (three) and `Claude Tiny` (none).
-fn model_catalog() -> Catalog {
+pub(super) fn model_catalog() -> Catalog {
     let levels = |ls: &[&str]| {
         ls.iter()
             .map(|l| EffortChoice {
@@ -3345,8 +3342,8 @@ fn mode_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<ModeRo
 
 /// §6's menu from the chip (a click): the `Mode` heading and Claude's four modes, each with its
 /// one-line description under it, the one in force ticked. Opening chooses nothing; the chip
-/// again closes it, and a press on another chip closes it (and opens nothing). Choosing asks
-/// Claude live (`set_permission_mode`), sends no message, and closes the menu.
+/// again closes it, and a press on another chip closes it (and opens nothing). Choosing closes
+/// the menu and is held for your message (M11ba), which asks Claude live (`set_permission_mode`).
 pub(super) fn agent_box_mode_menu() {
     box_scene(
         "agent-box-mode-menu",
@@ -3401,10 +3398,24 @@ pub(super) fn agent_box_mode_menu() {
             click_mode_chip(n, cx, window, tab);
             click_folder_chip(n, cx, window, tab);
             assert_eq!(menu(cx, tab), None, "{n}: and the folder chip's, this one");
-            // Choosing: live, nothing sent.
+            // Choosing: held for your first message (M11ba), nothing written.
+            let chosen = |cx: &VisualTestAppContext| {
+                cx.read(|cx| tab.read(cx).mode_chosen().map(str::to_string))
+            };
             click_mode_chip(n, cx, window, tab);
             click_row(n, cx, window, tab, "Plan");
             assert_eq!(menu(cx, tab), None, "{n}: chosen, it closes");
+            assert!(written(cx, tab).is_empty(), "{n}: held, nothing written");
+            assert_eq!(chosen(cx).as_deref(), Some("plan"), "{n}");
+            // ⇧Tab (a chore after M11ar): the next mode after the one chosen, then wrapping to
+            // the first; each held, nothing written.
+            cx.simulate_keystrokes(window, "shift-tab");
+            assert_eq!(chosen(cx).as_deref(), Some("auto"), "{n}");
+            cx.simulate_keystrokes(window, "shift-tab");
+            assert_eq!(chosen(cx).as_deref(), Some("default"), "{n}");
+            assert!(written(cx, tab).is_empty(), "{n}: nothing written");
+            // Your message: the last one chosen is asked live, then the message.
+            feed(cx, tab, |t, cx| t.send("Go".into(), cx));
             let sent = written(cx, tab);
             let asks: Vec<&serde_json::Value> = sent
                 .iter()
@@ -3412,23 +3423,11 @@ pub(super) fn agent_box_mode_menu() {
                 .collect();
             assert_eq!(asks.len(), 1, "{n}: {sent:?}");
             assert_eq!(asks[0]["request"]["subtype"], "set_permission_mode", "{n}");
-            assert_eq!(asks[0]["request"]["mode"], "plan", "{n}");
-            assert!(sent.iter().all(|l| l["type"] != "user"), "{n}: no message");
-            // ⇧Tab (a chore after M11ar): the next mode after the one asked (Plan, not yet
-            // answered), then wrapping to the first; each asked live, nothing sent.
-            let modes_asked = |cx: &VisualTestAppContext| -> Vec<String> {
-                written(cx, tab)
-                    .iter()
-                    .filter(|l| l["request"]["subtype"] == "set_permission_mode")
-                    .map(|l| l["request"]["mode"].as_str().unwrap_or("").to_string())
-                    .collect()
-            };
-            cx.simulate_keystrokes(window, "shift-tab");
-            cx.simulate_keystrokes(window, "shift-tab");
-            assert_eq!(modes_asked(cx), ["plan", "auto", "default"], "{n}");
-            assert!(
-                written(cx, tab).iter().all(|l| l["type"] != "user"),
-                "{n}: no message"
+            assert_eq!(asks[0]["request"]["mode"], "default", "{n}");
+            assert_eq!(
+                sent.last().expect("a line")["type"],
+                "user",
+                "{n}: then the message"
             );
             // Left open for the shot.
             click_mode_chip(n, cx, window, tab);
@@ -3438,9 +3437,9 @@ pub(super) fn agent_box_mode_menu() {
 }
 
 /// agy after a message is no longer locked (M11aa's lock goes): the chip opens the menu, and
-/// choosing `plan` restarts agy on the same conversation with `--mode plan`, with one quiet row
-/// and no message. agy's own `init` says `request-review` whatever it runs, so the chip shows
-/// what was chosen.
+/// choosing `plan` is held for your next message (M11ba: no restart, no row, no message), the
+/// chip and the menu showing it. agy's own `init` says `request-review` whatever it runs, so the
+/// chip shows what was chosen.
 pub(super) fn agent_box_mode_agy_after_message() {
     box_scene(
         "agent-box-mode-agy-after-message",
@@ -3448,7 +3447,6 @@ pub(super) fn agent_box_mode_agy_after_message() {
         start(Some("accept-edits"), None),
         Lookup::Ready(agy_example_catalog()),
         |n, cx, window, tab| {
-            let id = agy_conversation();
             feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
             feed(cx, tab, |t, cx| t.shot_feed(agy_text(), cx));
             assert_eq!(cx.read(|cx| tab.read(cx).status()), Status::Done, "{n}");
@@ -3460,12 +3458,11 @@ pub(super) fn agent_box_mode_agy_after_message() {
                 ["Accept edits", "Auto", "Plan"],
                 "{n}: agy's three"
             );
+            let before = argv(cx, tab);
             click_row(n, cx, window, tab, "Plan");
             assert_eq!(menu(cx, tab), None, "{n}: chosen, it closes");
-            let a = argv(cx, tab);
-            assert_eq!(flag(&a, "--conversation"), Some(id), "{n}: {a:?}");
-            assert_eq!(flag(&a, "--mode").as_deref(), Some("plan"), "{n}: {a:?}");
-            assert_eq!(notices(cx, tab), ["Switched to Plan"], "{n}");
+            assert_eq!(argv(cx, tab), before, "{n}: held, no restart");
+            assert!(notices(cx, tab).is_empty(), "{n}: no row yet");
             assert_eq!(written(cx, tab).len(), sent, "{n}: nothing sent");
             let texts = cx.read(|cx| tab.read(cx).shot_box(cx));
             assert_eq!(texts.mode.as_deref(), Some("Plan"), "{n}");
@@ -3558,10 +3555,15 @@ pub(super) fn agent_box_mode_follows_claude() {
             feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
             assert_eq!(cx.read(|cx| tab.read(cx).status()), Status::Done, "{n}");
 
-            // Plan chosen again is asked for (it isn't "already plan").
+            // Plan chosen again is held (M11ba), then asked with your message (it isn't "already
+            // plan").
             let before = written(cx, tab).len();
             feed(cx, tab, |t, cx| t.choose(Change::Mode("plan".into()), cx));
-            let asks = written(cx, tab).split_off(before);
+            assert_eq!(written(cx, tab).len(), before, "{n}: held");
+            feed(cx, tab, |t, cx| t.send("Now plan the rest".into(), cx));
+            let mut asks = written(cx, tab).split_off(before);
+            let message = asks.pop().expect("your message");
+            assert_eq!(message["type"], "user", "{n}: last");
             assert_eq!(asks.len(), 1, "{n}: {asks:?}");
             assert_eq!(asks[0]["request"]["subtype"], "set_permission_mode", "{n}");
             assert_eq!(asks[0]["request"]["mode"], "plan", "{n}");
@@ -3716,7 +3718,8 @@ pub(super) fn agent_box_effort_list() {
 }
 
 /// agy's models grouped by name, the effort in each id: `▸` lists that model's levels. Choosing
-/// before the first message restarts agy with `--model <id with the effort>` and no `--effort`.
+/// before the first message is held (M11ba); your message starts agy with `--model <id with the
+/// effort>` and no `--effort`.
 pub(super) fn agent_box_model_agy() {
     box_scene(
         "agent-box-model-agy",
@@ -3738,19 +3741,17 @@ pub(super) fn agent_box_model_agy() {
                 "{n}: Example Flash has no medium"
             );
             click_more(n, cx, window, tab, "Example Pro");
+            let before = argv(cx, tab);
             click_row(n, cx, window, tab, "Effort \u{25b8} Low");
             assert_eq!(menu(cx, tab), None, "{n}: chosen, it closes");
-            let a = argv(cx, tab);
-            assert_eq!(
-                flag(&a, "--model").as_deref(),
-                Some("example-pro-low"),
-                "{n}: {a:?}"
-            );
-            assert_eq!(flag(&a, "--effort"), None, "{n}: never --effort {a:?}");
+            assert_eq!(argv(cx, tab), before, "{n}: held, no restart");
             // Another model: its id with the effort it keeps (low: Flash has it).
             click_model_chip(n, cx, window, tab);
             click_row(n, cx, window, tab, "Example Flash");
+            assert_eq!(argv(cx, tab), before, "{n}: held");
+            feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
             let a = argv(cx, tab);
+            assert_eq!(flag(&a, "--effort"), None, "{n}: never --effort {a:?}");
             assert_eq!(
                 flag(&a, "--model").as_deref(),
                 Some("example-flash-low"),
@@ -3842,31 +3843,41 @@ pub(super) fn agent_box_model_fallback() {
     );
 }
 
-/// Choosing never sends a message: idle Claude writes the set request (a model, then an effort
-/// of the running model: an effort alone), and no `user` line; the menu closes and the keyboard
-/// is back in the box.
+/// Choosing never sends a message (M11ba: nor asks anything): the pick is held, the menu closes
+/// and the keyboard is back in the box; your message then writes the set request (a model, then
+/// an effort of the running model: an effort alone) before it.
 pub(super) fn agent_box_model_choose_sends_nothing() {
     model_scene(
         "agent-box-model-choose-sends-nothing",
         Lookup::Ready(model_catalog()),
         |n, cx, window, tab| {
-            let subtypes = |cx: &VisualTestAppContext, from: usize| -> Vec<String> {
-                written(cx, tab)[from..]
-                    .iter()
-                    .map(|l| l["request"]["subtype"].as_str().unwrap_or("").to_string())
+            let lines = |cx: &VisualTestAppContext| written(cx, tab).len();
+            // Your message: the requests asked before it (it comes last), then its turn's end.
+            let asked = |cx: &mut VisualTestAppContext, text: &str| -> Vec<String> {
+                let from = written(cx, tab).len();
+                feed(cx, tab, |t, cx| t.send(text.into(), cx));
+                feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
+                let sent = written(cx, tab);
+                let (last, asks) = sent[from..].split_last().expect("lines");
+                assert_eq!(last["type"], "user", "{text}: the message last");
+                let subtype =
+                    |l: &serde_json::Value| l["request"]["subtype"].as_str().map(String::from);
+                asks.iter()
+                    .map(|l| subtype(l).unwrap_or_default())
                     .collect()
             };
-            let lines = |cx: &VisualTestAppContext| written(cx, tab).len();
-            // A model: asked as a model change (its effort is kept where it has it).
+            // A model: held, then asked as a model change (its effort is kept where it has it).
             let before = lines(cx);
             click_model_chip(n, cx, window, tab);
             click_row(n, cx, window, tab, "Claude Example 4");
             assert_eq!(menu(cx, tab), None, "{n}: chosen, it closes");
-            let sent = written(cx, tab);
-            assert_eq!(subtypes(cx, before), ["set_model"], "{n}: {sent:?}");
-            assert_eq!(sent[before]["request"]["model"], "example-4", "{n}");
-            assert!(sent.iter().all(|l| l["type"] != "user"), "{n}: no message");
-            assert_eq!(said(cx, tab), Vec::<String>::new(), "{n}: nothing said");
+            assert_eq!(lines(cx), before, "{n}: held, nothing written");
+            assert_eq!(asked(cx, "Hi"), ["set_model"], "{n}");
+            assert_eq!(
+                written(cx, tab)[before]["request"]["model"],
+                "example-4",
+                "{n}"
+            );
             // Claude confirms: the chip follows.
             feed(cx, tab, |t, cx| {
                 t.shot_feed(
@@ -3881,26 +3892,22 @@ pub(super) fn agent_box_model_choose_sends_nothing() {
             let texts = cx.read(|cx| tab.read(cx).shot_box(cx));
             assert_eq!(texts.model, "Claude Example 4  High", "{n}: {texts:?}");
             // An effort of the running model alone: an effort request.
-            let before = lines(cx);
             click_model_chip(n, cx, window, tab);
             click_more(n, cx, window, tab, "Claude Example 4");
-            click_row(n, cx, window, tab, "Effort \u{25b8} Low");
-            assert_eq!(
-                subtypes(cx, before),
-                ["apply_flag_settings", "get_settings"],
-                "{n}"
-            );
-            assert!(written(cx, tab).iter().all(|l| l["type"] != "user"), "{n}");
-            // A model with no efforts: the model alone.
             let before = lines(cx);
+            click_row(n, cx, window, tab, "Effort \u{25b8} Low");
+            assert_eq!(lines(cx), before, "{n}: held");
+            let want = ["apply_flag_settings", "get_settings"];
+            assert_eq!(asked(cx, "Again"), want, "{n}");
+            // A model with no efforts: the model alone.
             click_model_chip(n, cx, window, tab);
             click_row(n, cx, window, tab, "Claude Tiny");
-            assert_eq!(subtypes(cx, before), ["set_model"], "{n}");
             let composer = cx.read(|cx| tab.read(cx).shot_composer());
             assert!(
                 has_keys(cx, window, move |cx| composer.read(cx).focus_handle(cx)),
                 "{n}: the keyboard is back in the box"
             );
+            assert_eq!(asked(cx, "Small now"), ["set_model"], "{n}");
         },
     );
 }
@@ -3956,9 +3963,17 @@ pub(super) fn agent_box_model_effort_composes() {
                 before,
                 "{n}: nothing written mid-turn"
             );
-            // After the turn: the model, then the effort, once.
+            // After the turn: held (M11ba); with your next message, the model, then the effort,
+            // once.
             feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
-            let lines = written(cx, tab);
+            assert_eq!(written(cx, tab).len(), before, "{n}: held after the turn");
+            feed(cx, tab, |t, cx| t.send("Go on".into(), cx));
+            let mut lines = written(cx, tab);
+            assert_eq!(
+                lines.pop().expect("a line")["type"],
+                "user",
+                "{n}: then yours"
+            );
             let subtypes: Vec<&str> = lines[before..]
                 .iter()
                 .map(|l| l["request"]["subtype"].as_str().unwrap_or(""))
@@ -3971,7 +3986,7 @@ pub(super) fn agent_box_model_effort_composes() {
             assert_eq!(lines[before]["request"]["model"], "example-4", "{n}");
             assert!(
                 lines.iter().filter(|l| l["type"] == "user").count() == 1,
-                "{n}: only yours"
+                "{n}: only yours (the first; the second popped above)"
             );
         },
     );

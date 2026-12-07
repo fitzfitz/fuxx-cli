@@ -29,7 +29,14 @@ impl AgentTab {
         use crate::ui_tokens::chat;
         let theme = cx.global::<Appearance>().theme;
         let (main, chips) = self.status_line_now(&theme)?;
-        let mark: AnyElement = match self.shown_status() {
+        let mark: AnyElement = match self.worded_status() {
+            // Asleep (M11ba): the hollow dot the status bar's Idle has, never a spinner.
+            Status::Idle if self.asleep() => div()
+                .size(px(6.))
+                .rounded_full()
+                .border_1()
+                .border_color(hsla(c.dim))
+                .into_any_element(),
             Status::Waiting => div()
                 .size(px(6.))
                 .rounded_full()

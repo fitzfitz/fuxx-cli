@@ -92,6 +92,8 @@ pub struct AgentFacts {
     pub logo: Option<crate::logos::Logo>,
     pub status: Status,
     pub age: Duration,
+    /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
+    pub asleep: bool,
     /// A fork's line under its title in the tooltip (batch 3, chore 2): "Forked from …".
     pub forked: Option<String>,
 }
@@ -187,7 +189,9 @@ pub fn bar_tabs(
             let tip = match &t.kind {
                 TabKind::File { path, .. } => path.display().to_string(),
                 TabKind::Agent { .. } => {
-                    let line = tip(&title, osc.as_deref(), status, age);
+                    let asleep = agent(t.id).is_some_and(|f| f.asleep);
+                    let worded = crate::agent_tab::idle::shown(status, asleep);
+                    let line = tip(&title, osc.as_deref(), worded, age);
                     match agent(t.id).and_then(|f| f.forked) {
                         Some(forked) => format!("{line}\n{forked}"),
                         None => line,
@@ -603,6 +607,7 @@ impl Workspace {
                     logo: slot.logo,
                     status: slot.status,
                     age: now.saturating_duration_since(slot.since),
+                    asleep: slot.asleep,
                     forked: self.fork_origins.get(&tab).map(|(_, tip)| tip.clone()),
                 })
             },
@@ -2171,6 +2176,7 @@ mod tests {
             logo: Some(crate::logos::Logo::Claude),
             status,
             age: Duration::from_secs(4 * 60),
+            asleep: false,
             forked: None,
         };
         let tabs = bar_tabs(

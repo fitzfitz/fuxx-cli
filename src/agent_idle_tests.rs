@@ -1,0 +1,165 @@
+use super::*;
+
+/// Review focus 3: a model picked and a message typed mid-turn — when the turn ends the change
+/// is applied first, then the held message goes to the agent as it now is.
+#[test]
+fn held_change_goes_before_a_queued_message() {
+    assert_eq!(send_order(1, 1, false), vec!["apply", "flush"]);
+    assert_eq!(send_order(2, 3, false), vec!["apply", "flush"]);
+    // Nothing held: the message just goes.
+    assert_eq!(send_order(0, 1, false), vec!["flush"]);
+    // Nothing typed: what was picked stays held for your next message.
+    assert!(send_order(1, 0, false).is_empty());
+    assert!(send_order(0, 0, false).is_empty());
+}
+
+/// The whole-branch review: a model picked mid-turn (Claude takes it only between turns), then a
+/// message that goes mid-turn at once — that turn's end applies the pick, not the message after.
+#[test]
+fn a_message_sent_mid_turn_takes_the_held_change() {
+    assert_eq!(send_order(1, 0, true), vec!["apply"]);
+    assert_eq!(send_order(1, 1, true), vec!["apply", "flush"]);
+    assert!(send_order(0, 0, true).is_empty());
+}
+
+const CLEAR: Busy = Busy {
+    turn: false,
+    waiting: false,
+    lanes: false,
+    tools: false,
+    shells: false,
+    queued: false,
+    held_shared: false,
+    starting: false,
+};
+
+/// Review focus 1: a permission or question waiting for you (or anything else running) keeps
+/// the tab awake; only all clear is quiet.
+#[test]
+fn waiting_for_you_is_never_quiet() {
+    assert!(quiet(&CLEAR));
+    let each: [fn(&mut Busy); 8] = [
+        |b| b.turn = true,
+        |b| b.waiting = true,
+        |b| b.lanes = true,
+        |b| b.tools = true,
+        |b| b.shells = true,
+        |b| b.queued = true,
+        |b| b.held_shared = true,
+        |b| b.starting = true,
+    ];
+    for (i, set) in each.iter().enumerate() {
+        let mut busy = CLEAR;
+        set(&mut busy);
+        assert!(!quiet(&busy), "field {i} alone keeps it awake");
+    }
+    assert_eq!(IDLE_AFTER, std::time::Duration::from_secs(300));
+}
+
+fn proc(pid: u32, ppid: u32, stat: &str) -> Proc {
+    Proc {
+        pid,
+        ppid,
+        pgid: pid,
+        tpgid: 0,
+        stat: stat.into(),
+        args: format!("p{pid}"),
+    }
+}
+
+/// A process the agent started after its own start (a dev server and its child) keeps it
+/// awake; its MCP servers from the start don't, and a zombie has ended.
+#[test]
+fn a_process_the_agent_started_keeps_it_awake() {
+    let baseline: HashSet<u32> = [11].into();
+    let table = [
+        proc(1, 0, "S"),
+        proc(10, 1, "S"),
+        proc(11, 10, "S"),
+        proc(12, 10, "S"),
+        proc(13, 12, "R"),
+        proc(20, 1, "S"),
+    ];
+    assert_eq!(new_descendants(&table, 10, &baseline), vec![12, 13]);
+    let mut gone = table.clone();
+    gone[3] = proc(12, 10, "Z");
+    assert_eq!(new_descendants(&gone, 10, &baseline), vec![13]);
+}
+
+/// The whole-branch review: a dev server a turn put in the background (`npm run dev &`) whose
+/// parent ended is reparented to launchd but stays in the agent's process group — which the sleep
+/// would end. It keeps the tab awake; one in the group from the start doesn't.
+#[test]
+fn a_process_left_in_its_group_keeps_it_awake() {
+    let in_group = |pid, ppid| Proc {
+        pgid: 10,
+        ..proc(pid, ppid, "S")
+    };
+    let table = [
+        proc(1, 0, "S"),
+        proc(10, 1, "S"),
+        in_group(30, 1),
+        in_group(31, 30),
+    ];
+    assert_eq!(new_descendants(&table, 10, &HashSet::new()), vec![30, 31]);
+    let baseline: HashSet<u32> = [30, 31].into();
+    assert!(new_descendants(&table, 10, &baseline).is_empty());
+}
+
+/// Review focus 2: the process list can't be read: the tab stays awake.
+#[test]
+fn no_process_list_stays_awake() {
+    let baseline: HashSet<u32> = [11].into();
+    assert!(!may_sleep(None, 10, &baseline));
+    let table = [proc(10, 1, "S"), proc(11, 10, "S")];
+    assert!(may_sleep(Some(&table), 10, &baseline));
+    let busy = [proc(10, 1, "S"), proc(11, 10, "S"), proc(12, 11, "S")];
+    assert!(!may_sleep(Some(&busy), 10, &baseline));
+}
+
+/// An asleep tab reads Idle where its status is worded; never while something runs (a guard:
+/// a busy tab is never asleep).
+#[test]
+fn asleep_reads_idle() {
+    assert_eq!(shown(Status::Done, true), Status::Idle);
+    assert_eq!(shown(Status::Done, false), Status::Done);
+    assert_eq!(shown(Status::Idle, true), Status::Idle);
+    assert_eq!(shown(Status::Working, true), Status::Working);
+    assert_eq!(shown(Status::Waiting, true), Status::Waiting);
+}
+
+#[test]
+fn the_pill_says_idle_asleep() {
+    let theme = crate::theme::Theme::default();
+    let pill = |asleep| crate::agent_top::pill(shown(Status::Done, asleep), false, &theme).word;
+    assert_eq!(pill(true), "Idle");
+    assert_eq!(pill(false), "Done");
+}
+
+/// Review focus 4: the same conversation open in another fuxx tab while this one sleeps —
+/// sending says so and keeps the text; nothing starts.
+#[test]
+fn another_fuxx_tab_holds_it() {
+    use crate::layout_model::TabId;
+    let (t1, t2) = (TabId(1), TabId(2));
+    let open = |pairs: &[(TabId, &str)]| -> Vec<(TabId, String)> {
+        pairs.iter().map(|(t, id)| (*t, id.to_string())).collect()
+    };
+    assert!(other_tab_holds(&open(&[(t1, "s"), (t2, "s")]), t1, "s"));
+    assert!(!other_tab_holds(&open(&[(t1, "s")]), t1, "s"));
+    assert!(!other_tab_holds(&open(&[(t1, "s"), (t2, "x")]), t1, "s"));
+    assert_eq!(
+        fuxx_tab_notice("Claude"),
+        "Claude is open on this conversation in another fuxx tab — close it there first"
+    );
+}
+
+/// Review focus 5: Enter twice on an asleep tab — one start; the second Enter waits (your text
+/// stays in the box until the first is sent), so nothing goes twice.
+#[test]
+fn a_second_send_while_waking_waits() {
+    assert_eq!(wake_step(true, false), Wake::Check);
+    assert_eq!(wake_step(true, true), Wake::Wait);
+    assert_eq!(wake_step(false, false), Wake::Send);
+    assert_eq!(wake_step(false, true), Wake::Send);
+}

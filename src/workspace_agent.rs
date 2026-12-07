@@ -84,6 +84,16 @@ pub(crate) struct AgentSlot {
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
     pub activity: ActivityLog,
+    /// Its agent's process ended after 5 quiet minutes (M11ba): its words read Idle.
+    pub asleep: bool,
+}
+
+impl AgentSlot {
+    /// The status its words say (sidebar row, tab tooltip, status bar): Idle while asleep; its
+    /// marks, notifications and scripts keep `status`.
+    pub(crate) fn shown_status(&self) -> Status {
+        crate::agent_tab::idle::shown(self.status, self.asleep)
+    }
 }
 
 /// What a workspace's sidebar row is about (R3): its terminal rollup's session (its place in the
@@ -141,12 +151,11 @@ pub enum AfterClassic {
     Warn,
 }
 
-/// What sending from an agent tab does: not paused → Send; paused and the classic terminal still
-/// runs the agent → Warn (a Notice "⟨Label⟩ is still running this conversation in ⟨terminal⟩ —
-/// quit it there first", the text stays in the composer); paused and it doesn't → Respawn with
-/// `--resume`, then send.
-pub fn after_classic(paused: bool, classic_running: bool) -> AfterClassic {
-    match (paused, classic_running) {
+/// What sending from an agent tab does: running → Send; `stopped` (paused for the classic view,
+/// or asleep, M11ba) and something else `held` it → Warn (a Notice saying where, the text stays
+/// in the composer); stopped and nothing holds it → Respawn on the conversation, then send.
+pub fn after_classic(stopped: bool, held: bool) -> AfterClassic {
+    match (stopped, held) {
         (false, _) => AfterClassic::Send,
         (true, true) => AfterClassic::Warn,
         (true, false) => AfterClassic::Respawn,
@@ -162,6 +171,8 @@ pub enum Holder {
     Held,
     /// `ps` failed: unknown, so the tab never starts a second writer on it.
     Unchecked,
+    /// Another fuxx tab has it open (M11ba: no two fuxx tabs on one session).
+    FuxxTab,
 }
 
 /// How long after "Open in classic view" its terminal counts as running the agent whatever
@@ -334,6 +345,7 @@ pub fn starts_paused(resuming: bool, holder: &Holder) -> bool {
 /// The notice a paused tab shows when it won't start (`terminal`: the classic view's name).
 pub fn held_notice(label: &str, holder: &Holder, terminal: Option<&str>) -> String {
     match (holder, terminal) {
+        (Holder::FuxxTab, _) => crate::agent_tab::idle::fuxx_tab_notice(label),
         (Holder::Unchecked, _) => format!(
             "Couldn't check whether {label} still runs this conversation elsewhere — send again to retry"
         ),
@@ -553,6 +565,7 @@ impl Workspace {
                 pop: None,
                 question: None,
                 activity: ActivityLog::default(),
+                asleep: false,
             },
         );
     }
@@ -854,6 +867,12 @@ impl Workspace {
 
     /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
     pub(crate) fn agent_conversations(&self, cx: &App) -> Vec<String> {
+        let tabs = self.agent_conversation_tabs(cx).into_iter();
+        tabs.map(|(_, id)| id).collect()
+    }
+
+    /// `agent_conversations`, each with its tab.
+    pub(crate) fn agent_conversation_tabs(&self, cx: &App) -> Vec<(TabId, String)> {
         let model = &self.model;
         let tabs = model
             .workspaces()
@@ -868,7 +887,7 @@ impl Workspace {
                 Some(TabKind::Agent { conversation, .. }) => conversation.as_ref(),
                 _ => None,
             };
-            crate::agent_sessions::session_of(live, saved)
+            crate::agent_sessions::session_of(live, saved).map(|id| (tab, id))
         })
         .collect()
     }
@@ -1113,6 +1132,12 @@ impl Workspace {
             AgentTabEvent::Close => self.close_agent_tab(tab, false, window, cx),
             AgentTabEvent::LogIn(offered) => self.log_in_tab(tab, offered, window, cx),
             AgentTabEvent::OpenClassic(_) => self.open_classic(tab, window, cx),
+            AgentTabEvent::Asleep(asleep) => {
+                if let Some(slot) = self.agents.get_mut(&tab) {
+                    slot.asleep = *asleep;
+                }
+                cx.notify();
+            }
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }
@@ -1645,6 +1670,18 @@ impl Workspace {
             return; // its first send's check still runs
         }
         let id = conversation.or_else(|| view.read(cx).resume_id());
+        // Another fuxx tab on it, in this window or another (M11ba): no two on one session.
+        let this_window = window.window_handle().window_id();
+        let here = self.agent_conversation_tabs(cx);
+        let held =
+            |id: &str| crate::agent_tab::idle::fuxx_tab_holds(&here, tab, id, this_window, cx);
+        if id.as_deref().is_some_and(held) {
+            self.resume_checks.remove(&tab);
+            view.update(cx, |view, cx| {
+                view.resume_after_classic(text, Holder::FuxxTab, None, cx)
+            });
+            return;
+        }
         // The classic view as the check counts on it, and its terminal's name.
         let (classic, terminal) = self.classic_seen(tab, cx);
         let terminal = terminal.map(|sid| self.terminal_label(sid));
@@ -2475,6 +2512,9 @@ mod tests {
         assert_eq!(after_classic(false, true), AfterClassic::Send);
         assert_eq!(after_classic(true, true), AfterClassic::Warn);
         assert_eq!(after_classic(true, false), AfterClassic::Respawn);
+        // Another fuxx tab on it (M11ba): said as such, wherever a classic view is.
+        let notice = held_notice("Claude", &Holder::FuxxTab, Some("Terminal 2"));
+        assert_eq!(notice, crate::agent_tab::idle::fuxx_tab_notice("Claude"));
     }
 
     fn ps(text: &str) -> Vec<Proc> {

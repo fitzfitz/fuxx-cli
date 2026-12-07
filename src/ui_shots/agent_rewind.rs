@@ -573,6 +573,9 @@ fn rewind_checks(
     assert!(argv.iter().any(|a| a == "--fork-session"), "{n}: {argv:?}");
     let branch = value(&argv, "--session-id").expect("the branch's id");
     assert_ne!(branch, s, "{n}: a new session id");
+    // M11ba review: a branch before its first message stays awake (asleep, it would be lost).
+    let busy = cx.read(|cx| tab.read(cx).busy());
+    assert!(!crate::agent_tab::idle::quiet(&busy), "{n}: {busy:?}");
     // Undo: the chat and the old conversation back, the box emptied.
     click(cx, window, tab, &format!("rewound-undo:{second}"));
     cx.read(|cx| {

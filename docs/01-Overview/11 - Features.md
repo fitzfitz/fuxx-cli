@@ -77,6 +77,10 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - Settings → Agents → **Sessions fuxx started**: the sessions fuxx's agent tabs started, per agent and project with
   their size — Resume, tick and Delete, Clean an agent's at once, or delete them after 30 or 90 days unused (Off by
   default). Open sessions, ones used in the last hour and your own setup's are left alone. *(M11az.)*
+- Idle agent tabs: a model, effort, mode or folder picked between turns waits for your next message, which applies it
+  and then goes. After 5 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
+  starts it again on the same conversation. A turn, a question for you, a subagent, a tool, a background shell or a
+  process the agent started keeps it awake. *(M11ba.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
