@@ -299,6 +299,12 @@ impl AgentTab {
         cx.emit(AgentTabEvent::Asleep(false));
     }
 
+    /// A scene's tab falls asleep now (it has no process, so no timer).
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_sleep(&mut self, cx: &mut Context<Self>) {
+        self.fall_asleep(cx);
+    }
+
     /// The status its pill words: Idle while asleep.
     pub(crate) fn worded_status(&self) -> Status {
         shown(self.shown_status(), self.idle.asleep)

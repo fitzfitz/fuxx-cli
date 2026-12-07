@@ -940,9 +940,11 @@ impl AgentTab {
     /// What the box's chips and the top line say.
     pub(crate) fn box_texts(&self, cx: &App) -> BoxTexts {
         let catalog = self.catalog(cx);
+        // A held pick shows as chosen (M11ba), as the menu shows it.
+        let start = self.shown_start(cx);
         let model = self.provider.map(|provider| {
-            let label = chip_model_label(catalog, &self.start, self.conversation.model(), provider);
-            model_chip_text(&label, chip_effort(catalog, &self.start).as_deref())
+            let label = chip_model_label(catalog, &start, self.conversation.model(), provider);
+            model_chip_text(&label, chip_effort(catalog, &start).as_deref())
         });
         let mode = self.provider.and_then(|provider| {
             let info = provider.info();

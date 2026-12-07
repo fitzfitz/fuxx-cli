@@ -1293,12 +1293,13 @@ pub(super) fn agent_tab_agy() {
             build_with(&AGY, theme, slot, start),
             move |cx, _| {
                 let tab = tab_of(&keep);
+                // The mode the chip shows: a pick is held for your next message (M11ba).
                 let mode = |cx: &mut VisualTestAppContext| {
-                    cx.read(|cx| tab.read(cx).mode().map(str::to_string))
+                    cx.read(|cx| tab.read(cx).mode_chosen().map(str::to_string))
                 };
                 assert_eq!(mode(cx).as_deref(), Some("auto"), "{n}: the default");
-                // Before the first message the menu's choices apply, one after another (each a
-                // real change from the one before).
+                // Before the first message the menu's choices are taken, one after another (each
+                // a real change from the one before).
                 for want in ["plan", "accept-edits", "auto"] {
                     feed(cx, &tab, |t, cx| t.shot_choose_mode(want, cx));
                     assert_eq!(mode(cx).as_deref(), Some(want), "{n}");

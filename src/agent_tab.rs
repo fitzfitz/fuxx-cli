@@ -5108,6 +5108,8 @@ impl AgentTab {
             }
             let applies = Self::applies(provider, &kinds);
             let mid_turn = matches!(change, Change::Mode(_)) && provider.mode_mid_turn();
+            // A folder is a fresh conversation by your own choice: today's steps (M11ba).
+            let sending = sending || matches!(change, Change::Folder(_));
             // Asleep (M11ba): held like a pick on a running agent; waking starts with it.
             let step = step_for(
                 applies,
@@ -6271,7 +6273,7 @@ impl AgentTab {
         let question = self.question();
         let main = line_parts(&LineState {
             word: &word,
-            status: self.shown_status(),
+            status: self.worded_status(),
             question: question.as_deref(),
             task: crate::plan_progress::building(&self.plan),
             running: self.ledger.as_ref().and_then(|l| l.running.as_ref()),
