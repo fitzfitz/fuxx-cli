@@ -162,7 +162,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   everything fuxx did in one place"): a record of the sessions fuxx's agent tabs start, listed in Settings →
   Agents with Resume, Delete, Clean and a keep-for setting (Off by default). Design
   `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`; plan [[M11az Plan - Agent Sessions]] (7 tasks, 0–6).
-- **M11ba — Idle agent tabs** — ⬜ **designed and approved 2026-12-07** ("approved, write the plan"), next after M11az.
+- **M11ba — Idle agent tabs** — 🟨 **built 2026-12-07** and merged to master ("build M11ba"); waiting for your
+  on-screen check ([[100 - Milestone 11ba - Idle Agent Tabs]], 7 items).
   Added 2026-12-07 by you ("worried a quiet tab spends my AI usage"; "when the agent done work on stuff, I want it to
   be idle … all of the changes applied after idle"; "go with 5 minutes"): after a turn, model, effort and mode picks
   wait for your next message; after 5 quiet minutes the agent's process is ended and the tab reads Idle until you

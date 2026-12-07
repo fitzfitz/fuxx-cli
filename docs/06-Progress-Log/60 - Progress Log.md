@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **Chore after M11az:** every copy of a Claude transcript goes; no Resume while its delete
+- **Latest (2026-12-07):** **M11ba — Idle agent tabs** 🟨 built and merged to master (note 100): picks wait for your
+  next message; after 5 quiet minutes the agent's process ends and the tab reads Idle until you send; waiting for
+  your on-screen check (7 items); push on your word.
+- **Before (2026-12-07):** **Chore after M11az:** every copy of a Claude transcript goes; no Resume while its delete
   runs (note 99, item 7 to check); pushed with M11az.
 - **Before (2026-12-07):** **M11az — Agent sessions fuxx started** 🟨 built and merged to master (note 99): Settings
   → Agents lists the sessions fuxx's agent tabs started, with Resume, Delete, Clean and a keep-for timer; waiting for
@@ -67,6 +70,33 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — M11ba built: idle agent tabs
+
+- **Did:** Tasks 0–5 of [[M11ba Plan - Idle Agent Tabs]] on branch `m11ba-idle-tabs`, in answer to your "worried a
+  quiet tab spends my AI usage".
+  - Task 0 checked the real agents: quiet Claude processes open connections every few minutes; every agent can
+    resume.
+  - Picks are held until your next message.
+  - The quiet rule, including processes the agent started.
+  - The sleep after 5 minutes, with the word Idle.
+  - Waking on your message, with the same check as a paused tab plus "another fuxx tab".
+  - Scenes `agent-idle` and `agent-idle-held`.
+  - The whole-branch review found 2 Important, and I re-graded one Minor to Important. All 3 are fixed with checks
+    that failed first. 6 minors are noted (note 100).
+  - App 3348 tests; screenshots 439/440 (`agent-tab-wide`, the screen width). Merged to master. Note [[100 - Milestone 11ba - Idle Agent Tabs]].
+- **Rulings I made:** listed in note 100, each with what it costs if wrong.
+  - The 5 minutes stand: the cache is on the provider's side.
+  - No per-agent opt-out.
+  - The agent's own processes are read 20 s after each start.
+  - Asleep reads Idle where the status is worded; marks keep it.
+  - Enter again while waking waits.
+  - A pick while asleep becomes the start's settings.
+  - The model chip shows a held pick.
+- **Learned:** the process tree isn't the whole story — a group kill reaches what the parent chain lost. Check
+  what the kill reaches, not just what you can see under the process.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, 7 items); a push on your word.
 
 ### 2026-12-07 — Chore after M11az: two of the review's minors
 

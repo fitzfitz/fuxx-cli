@@ -4,7 +4,7 @@ tags: [milestone, agents]
 
 # 100 - Milestone 11ba - Idle Agent Tabs
 
-**Status:** 🟦 **building** (started 2026-12-07).
+**Status:** 🟨 **built 2026-12-07** and merged to master; waiting for your on-screen check (below, 7 items).
 
 Your words: "worried a quiet tab spends my AI usage" → "when the agent done work on stuff, I want it to be idle. if I
 change model, effort, etc it will do nothing, only when I start the chat again, it continues to not idling and all of
@@ -23,11 +23,11 @@ next message, which applies them and then goes. After 5 quiet minutes the agent'
 ## Checklist
 
 - [x] Task 0 — facts from the real agents (2026-12-07)
-- [ ] Task 1 — held changes
-- [ ] Task 2 — the quiet rule and the agent's own processes
-- [ ] Task 3 — falling asleep, and the word Idle
-- [ ] Task 4 — waking on your message
-- [ ] Task 5 — scenes, the full screenshots, the whole-branch review and its fix wave, docs
+- [x] Task 1 — held changes (2026-12-07)
+- [x] Task 2 — the quiet rule and the agent's own processes (2026-12-07)
+- [x] Task 3 — falling asleep, and the word Idle (2026-12-07)
+- [x] Task 4 — waking on your message (2026-12-07)
+- [x] Task 5 — scenes, the full screenshots, the whole-branch review and its fix wave, docs (2026-12-07)
 
 ## Task 0 — what the real agents showed (2026-12-07)
 
@@ -72,3 +72,113 @@ session files); it is the same start and handshake as above, which sent nothing.
 **Claude's prompt suggestions** (`--prompt-suggestions true` while Settings' "Prompt suggestions" is on): fuxx gets the
 suggestion right after a turn's result, so its call happens at the turn's end, long before the 5 minutes. Left to that
 setting, as the design says.
+
+## What was built (2026-12-07)
+
+On branch `m11ba-idle-tabs`, merged to master.
+
+- **Held changes.** A model, effort, mode or folder picked between turns (or mid-turn, where the agent can't take it
+  then) is held: nothing restarts and nothing is written. The box shows the pick at once (the model chip too). Your
+  next message applies each held change first (live where the agent takes it, else a restart on the same
+  conversation with its "Switched to …" row) and then goes. A message typed mid-turn takes them with it at that turn's
+  end. Every send path does this first: the box, a lane's box, `/new`, `/compact` and the other shared commands.
+- **Quiet.** A tab is quiet when no turn runs, nothing waits for you (a permission or a question), no subagent lane
+  is live, no tool or background shell runs, nothing is queued, no `/new` or `/compact` is held, nothing is starting,
+  and no Rewind or Fork waits for its first message.
+- **The agent's own processes.** 20 seconds after each start fuxx reads the agent's processes (its MCP servers and
+  helpers) once. Anything newer under it, or still in its process group (a dev server a turn left behind), keeps the
+  tab awake. If the process list can't be read, it stays awake.
+- **Idle.** After 5 quiet minutes the agent's process is ended, as "Open in classic view" ends it (no exit row). The
+  pill, the chat's status line, the sidebar row, the status bar and the tab's tooltip read **Idle**. The status
+  underneath (Done) is kept for marks and notifications.
+- **Waking.** Your next message runs the same check as a paused tab: another fuxx tab on the conversation ("… is
+  open on this conversation in another fuxx tab — close it there first"), or another app holding it (today's
+  notice). Either way your text stays in the box. If it's free, the agent starts on the same conversation with the
+  held changes as its start settings, then your message goes. Enter again while that check runs does nothing more.
+- **Code.** `src/agent_idle.rs` (the rule, the timer, the sleep, the wake) with `src/agent_idle_tests.rs`;
+  `step_for` in `src/agent_box.rs` (`Step::Held` in place of `AfterTurn`); the word sites in `sidebar.rs`,
+  `status_bar.rs`, `tab_bar.rs` and `agent_status_view.rs`; `Holder::FuxxTab` in `workspace_agent.rs`.
+- **Scenes.** `agent-idle` (both themes: a Claude tab asleep with a held Example 4 · Low, its pill and its row
+  Idle) and `agent-idle-held` (agy: a pick and a message mid-turn go change first, then message; a later pick waits).
+  Ten older scenes now expect held picks.
+- **Checks.** App 3348 tests. Clippy is at master's counts (31 and 35). Screenshots 439 of 440 (`agent-tab-wide` needs a screen at least 1600 pt wide).
+
+## The review and its fix wave
+
+One whole-branch review (Opus). No Critical, 2 Important; I re-graded one Minor to Important. All 3 are fixed, each
+with a check that failed first:
+
+1. **A Rewind or Fork asleep before its first message lost its branch.** The wake would have resumed the old
+   conversation (or, for a fork, an empty one). A branch not yet made now keeps the tab awake. Check: in
+   `agent-rewind`'s flow.
+2. **The sleep ended a process left in the agent's process group.** For example, `npm run dev &` whose shell
+   exited. Its parent is then launchd, so the parent-chain check missed it, but the group kill reached it. Processes
+   in the group now count as the agent's too. Test: `a_process_left_in_its_group_keeps_it_awake`.
+3. **A model picked mid-turn, then a message sent mid-turn (Claude takes it at once), waited one message more.** The
+   message now marks it, and that turn's end applies the pick (a set request, no prompt). Check:
+   `agent-box-change-waits`; test `a_message_sent_mid_turn_takes_the_held_change`.
+
+**Rulings I made** (each with its cost if wrong):
+
+- The cache window is kept at 5 minutes, even though OpenAI's newer models keep the cache longer. The cache lives on
+  the provider's side, so ending the process loses nothing. Cost: one uncached first message after Idle on Codex.
+- Resume wasn't run on one of your conversations; the start and handshake measured stand for it. Cost: an agent
+  whose resume itself calls the model would spend once per wake.
+- No `Provider::sleeps()`: every agent resumes.
+- A pick that starts a new conversation is held too, before the first message. Cost: none seen.
+- A held restart blocks sends only during a turn. Between turns it waits for your message, and every send path
+  applies it first. Cost: a path that writes without doing so sends to the old settings.
+- `/new` with a held restart applies it first (a resume start), then asks for the fresh session. Cost: a few seconds
+  on that `/new`.
+- "Waiting" also counts an open question while Done shows. A held `/new` or `/compact` counts. So does a start or end
+  in flight.
+- The agent's own processes are read 20 seconds after each start, not when it says it started (Claude says so only
+  with the first message). Cost: a dev server a turn starts within 20 seconds of a start counts as the agent's own,
+  and the tab may sleep while it runs.
+- Asleep, the sidebar row looks as Idle does today (a faint dot, no age). The tab bar's dot and unseen mark keep the
+  status; only the tooltip says Idle. The status bar says "Idle" without the Done check. A collapsed group's header
+  loses its Done ✓ once its tabs sleep. Cost: a finished tab you never looked at shows a dot after 5 minutes.
+- Enter again while waking waits; it isn't queued (that would send the same words twice).
+- The wake lives in the process start, so every start path wakes the tab. A lane's box or `/compact` on an asleep
+  tab starts it without the holder check. Cost: those rare paths could start a second writer if another app resumed
+  the session meanwhile.
+- "Another fuxx tab" is its own notice, checked before the process look, in every window.
+- A pick made while asleep is held. Waking turns it into start settings, each with its line.
+- A never-messaged tab wakes on its conversation as is: Native agents resume their empty session; Claude's stream
+  starts a new one.
+- The model chip shows a held pick.
+- The chat's status line says "Idle" with a hollow dot while asleep.
+- Ten scenes were changed from "applies at once" to "held until your message".
+- The review's Minor 4 was re-graded to Important (above).
+- A failed start on wake shows your message as sent, followed by the start's error row, as any failed start does
+  today. Cost: a message looks sent that wasn't.
+- Waking a never-messaged Native tab resumes its empty session, which costs a handshake (no prompt). Cost: a small
+  call on wake.
+- Sleep isn't saved across fuxx restarts: a restored tab starts as today and sleeps again after 5 quiet minutes.
+  Cost: up to 5 minutes of a quiet process after a restart.
+
+**Deferred minors:**
+
+1. Enter again while waking is ignored, not queued. If you edited the box meanwhile, the first text can go again.
+2. If the wake's check can't find the tab's kind or its agent (an added agent removed in Settings while asleep), the
+   tab stays "waking" and later Enters do nothing.
+3. A lane's box, `/compact` and a login retry start an asleep tab without the holder check.
+4. `/new` with a held change, on an agent whose `/new` restarts, starts with the old settings, then restarts again.
+5. The agent's own processes are read once. A helper the agent starts lazily later (an on-demand MCP or language
+   server) keeps the tab awake forever. Needs your check (item 7).
+6. A folder change on a never-messaged Native tab while asleep resumes the empty session opened in the old folder.
+
+## On-screen check (yours)
+
+1. A Claude tab: finish a turn, change the model and effort: nothing restarts, the box shows the picks; send: the
+   reply comes from the new model.
+2. Leave a tab 5 minutes: it reads Idle and its process is gone (`ps`); send: it starts on the same conversation and
+   answers.
+3. A tab with a background shell running: it doesn't go Idle until the shell ends, plus 5 minutes.
+4. Idle, then resume the same session in Terminal, then send from the tab: it says where the session is open and
+   keeps your text.
+5. A Native Codex tab and an opencode tab: same as 1 and 2.
+6. A Codex tab whose turn started a dev server (`npm run dev`) that keeps running: it doesn't go Idle while the
+   server runs.
+7. A Claude tab that used an MCP tool, then left 5 minutes: does it go Idle? If it stays awake, an MCP server
+   started on first use is why (deferred minor 5).
