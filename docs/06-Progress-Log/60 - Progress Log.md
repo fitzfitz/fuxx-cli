@@ -14,8 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **Chore after M11ay:** the agent box no longer cut off by long typing in a wide tab (note
-  98, item 11 to check); push on your word.
+- **Latest (2026-12-07):** **M11az — Agent sessions fuxx started** 🟨 built and merged to master (note 99): Settings
+  → Agents lists the sessions fuxx's agent tabs started, with Resume, Delete, Clean and a keep-for timer; waiting for
+  your on-screen check (6 items); push on your word.
+- **Before (2026-12-07):** **Chore after M11ay:** the agent box no longer cut off by long typing in a wide tab (note
+  98, item 11 to check); pushed.
 - **Before (2026-12-07):** **Chore after M11ay:** the review's 11 minors fixed and pushed (note 98, items 8–10 to
   check).
 - **Before (2026-12-07):** **M11ay — Shared commands** 🟨 built and merged to master (note 98): the same `/`
@@ -62,6 +65,30 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — M11az built: agent sessions fuxx started
+
+- **Did:** Tasks 0–6 of [[M11az Plan - Agent Sessions]] on branch `m11az-agent-sessions`: the record of the sessions
+  agent tabs start (Claude, Codex, Gemini, opencode; Terminal Agentic and Native), where each agent keeps one and how
+  it is deleted, Settings → Agents' "Sessions fuxx started" with Clean and "Delete fuxx's sessions after", Show
+  sessions with Resume and ticked Delete; scenes `prefs-agent-sessions` and `prefs-agent-sessions-list`. The
+  whole-branch review found 1 Critical (the first timer round ran before restored tabs were back) and 3 Important;
+  all 4 fixed with tests; 6 minors noted (note 99). App 3336 tests, crates 138; screenshots 437/438 (`agent-tab-wide`
+  needs a screen at least 1600 pt wide). Merged to master. Note [[99 - Milestone 11az - Agent Sessions]].
+- **Rulings I made:** an entry keeps the tab's account env (opencode's account needs two variables); homes live in
+  the agents' profiles and fuxx-codex; titles come from the tab; Codex's "no rollout found" counts as deleted;
+  Codex rollouts looked up in the id's own day ±1; opencode's delete only for a `ses_…` id; "It can't be resumed."
+  for one; the work runs off the UI thread on a snapshot; "Nothing to clean: …" when Clean finds nothing; sessions
+  whose files are gone drop out; Accounts' row parts shared; Show sessions in place of the page; the tick drawn with
+  the Check icon; Resume through the window's Workspace; one question for Clean and Delete; scenes say what's open
+  through a screenshot-only setting; a link or a path outside the agent's folder makes a delete fail (someone whose
+  `~/.claude/projects` is a link to another disk can't delete there from fuxx); an opencode session used elsewhere
+  keeps fuxx's last-use time.
+- **Learned:** a launch-time job must wait for the window's restore — at launch the model has no tabs yet, so
+  "open" means nothing. And a delete that skips what it may not touch has to say so, or the record forgets files that
+  are still there.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 99, 6 items); a push on your word.
 
 ### 2026-12-07 — Chore after M11ay: the agent box cut off
 

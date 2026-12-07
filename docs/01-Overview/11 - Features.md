@@ -74,6 +74,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - The same `/` commands in every agent tab, run by fuxx: `/model`, `/effort`, `/usage`, `/plan`, `/mode`, `/new`,
   `/clear`, `/compact` (each where the agent can do it) above the agent's own; Codex skills, `/review`, `/goal`; `@`
   files sent as file references. *(M11ay.)*
+- Settings → Agents → **Sessions fuxx started**: the sessions fuxx's agent tabs started, per agent and project with
+  their size — Resume, tick and Delete, Clean an agent's at once, or delete them after 30 or 90 days unused (Off by
+  default). Open sessions, ones used in the last hour and your own setup's are left alone. *(M11az.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
