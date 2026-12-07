@@ -24,7 +24,7 @@ const SOURCES: &[&str] = &[
     "src/changed_files.rs",
 ];
 
-const fn scene(name: &'static str, run: fn()) -> Scene {
+pub(super) const fn scene(name: &'static str, run: fn()) -> Scene {
     Scene {
         name,
         run,
@@ -87,13 +87,28 @@ fn agent_done_card() {
         feed(cx, tab, |t, cx| t.send("And the docs".into(), cx));
         assert!(drawn(cx, "status-line"), "{n}: the live line back");
         assert!(drawn(cx, "done-card"), "{n}: the card stays");
+        // The review's finding 3: /clear, then a new turn at work: no old card under it.
+        give(
+            cx,
+            tab,
+            vec![
+                Event::TurnDone {
+                    ok: true,
+                    message: None,
+                },
+                Event::Cleared,
+            ],
+        );
+        feed(cx, tab, |t, cx| t.send("Start over".into(), cx));
+        give(cx, tab, steps_turn("z", 1));
+        assert!(!drawn(cx, "done-card"), "{n}: no card from before /clear");
         // The picture: the finished turn with its card.
         let _ = frame_fresh(cx, window);
     });
 }
 
 /// `steps` steps (a message, then a call), then a last message; ids start with `tag`.
-fn steps_turn(tag: &str, steps: usize) -> Vec<Event> {
+pub(super) fn steps_turn(tag: &str, steps: usize) -> Vec<Event> {
     let mut out = Vec::new();
     for i in 0..steps {
         out.push(Event::MessageDone {

@@ -144,6 +144,26 @@ impl AgentTab {
         }
     }
 
+    /// The cards of turns from item `from` on forgotten: `/clear` (all), a rewind (the cut).
+    pub(super) fn forget_done_cards(&mut self, from: usize) {
+        self.done_cards.retain(|&you, _| you < from);
+    }
+
+    /// Row `k` drawn as nothing but its card (a row folded away that ends a turn: the review's
+    /// finding 2), or nothing.
+    pub(super) fn card_alone(&self, k: usize, look: &Look) -> AnyElement {
+        match self.card_at(k, look) {
+            Some(card) => div()
+                .w_full()
+                .px(px(AREA_X))
+                .flex()
+                .flex_col()
+                .child(super::rows::centred(card))
+                .into_any_element(),
+            None => div().into_any_element(),
+        }
+    }
+
     /// The card under row `k`, when a turn ends on it.
     pub(super) fn card_at(&self, k: usize, look: &Look) -> Option<AnyElement> {
         let &(_, you, _) = self.pane().card_rows.iter().find(|r| r.0 == k)?;

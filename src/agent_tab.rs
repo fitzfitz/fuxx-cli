@@ -3501,6 +3501,7 @@ impl AgentTab {
                     self.run.resume = None;
                     self.tool_times.clear();
                     self.turn_times.clear();
+                    self.forget_done_cards(0);
                     self.track_cursor = None;
                     self.tracks_all.clear();
                     self.files_all.clear();

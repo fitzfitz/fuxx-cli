@@ -16,8 +16,8 @@
 use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
     agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice, agent_permission,
-    agent_rewind, agent_sessions, agent_shells, agent_subagents, agent_turn_end, ask, branch,
-    changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
+    agent_rewind, agent_sessions, agent_shells, agent_subagents, agent_turn_edges, agent_turn_end,
+    ask, branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
     file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
     right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
@@ -62,6 +62,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_permission::FILE, agent_permission::SCENES),
     (agent_shells::FILE, agent_shells::SCENES),
     (agent_turn_end::FILE, agent_turn_end::SCENES),
+    (agent_turn_edges::FILE, agent_turn_edges::SCENES),
     (agent_subagents::FILE, agent_subagents::SCENES),
     (agent_long::FILE, agent_long::SCENES),
     (agent_notice::FILE, agent_notice::SCENES),
@@ -390,6 +391,8 @@ pub(super) const ORDER: &[&str] = &[
     "agent-ledger-checks",
     "agent-done-card",
     "agent-turn-box",
+    "agent-turn-box-short",
+    "agent-done-card-run",
     "agent-plan-tab",
     "agent-plan-tab-narrow",
     "agent-plan-waiting",

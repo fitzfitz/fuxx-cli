@@ -2,11 +2,13 @@
 //! an opened turn's steps in one box under its "Worked for" line, its own list (only the rows in
 //! sight are built), at most `TURN_BOX_MAX` tall. The wheel over it scrolls the box while it can
 //! move that way, then the chat: GPUI's list never stops a wheel event, and the chat's (painted
-//! later) would hear it first, so the box decides in the capture phase.
+//! later) would hear it first, so the box decides in the capture phase. Its height is its rows'
+//! as last laid out at the box's width (the list's own `Infer` measures them unwrapped: the
+//! review's finding 1), again the next frame when that changed.
 
 use super::turn_fold::TurnFold;
 use super::*;
-use gpui::{DispatchPhase, ListSizingBehavior, ScrollWheelEvent};
+use gpui::{DispatchPhase, Pixels, ScrollWheelEvent};
 
 /// The box's most height; past it the box scrolls.
 pub(super) const TURN_BOX_MAX: f32 = 320.0;
@@ -64,15 +66,22 @@ impl AgentTab {
         };
         let (view, look) = (look.view.clone(), look.clone());
         let first = fold.turn.head + self.pane().head as usize;
+        let height = box_height(&state);
         let rows = list(state.clone(), move |j, _, cx| match view.upgrade() {
             Some(tab) => tab.read(cx).chat_row(first + j, &look, true),
             None => div().into_any_element(),
         })
-        .with_sizing_behavior(ListSizingBehavior::Infer)
         .w_full()
-        .max_h(px(TURN_BOX_MAX));
+        .h(height);
+        let measured = state.clone();
         let wheel = gpui::canvas(
-            |bounds, window, _| window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal),
+            move |bounds, window, _| {
+                // Laid out again this frame: another height next frame if it moved.
+                if (box_height(&measured) - height).abs() > px(0.5) {
+                    window.refresh();
+                }
+                window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal)
+            },
             move |_, hitbox, window, _| {
                 window.on_mouse_event(move |e: &ScrollWheelEvent, phase, window, cx| {
                     if phase != DispatchPhase::Capture || !hitbox.should_handle_scroll(window) {
@@ -99,6 +108,25 @@ impl AgentTab {
         )
         .into_any_element()
     }
+}
+
+/// The box's height: its rows' as last laid out (all of them are while they fit), at most
+/// `TURN_BOX_MAX`; the most until it was laid out once.
+fn box_height(state: &ListState) -> Pixels {
+    let most = px(TURN_BOX_MAX);
+    let view = state.viewport_bounds();
+    let past = state.max_offset_for_scrollbar().y;
+    let rows = if past > px(0.) {
+        Some(past + view.size.height)
+    } else {
+        match state.item_count() {
+            0 => Some(px(0.)),
+            n => state
+                .bounds_for_item(n - 1)
+                .map(|b| b.bottom() - view.top()),
+        }
+    };
+    rows.map_or(most, |h| h.min(most))
 }
 
 #[cfg(feature = "ui-shots")]

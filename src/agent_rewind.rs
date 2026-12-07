@@ -686,6 +686,7 @@ impl AgentTab {
         let Some(cut) = self.conversation.cut_before(ix) else {
             return;
         };
+        self.forget_done_cards(ix);
         let notice = self.conversation.items().len();
         self.conversation
             .apply(Event::Notice(REWOUND_NOTICE.into()));

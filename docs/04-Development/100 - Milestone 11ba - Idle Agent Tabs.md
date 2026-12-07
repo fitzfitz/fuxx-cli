@@ -5,7 +5,7 @@ tags: [milestone, agents]
 # 100 - Milestone 11ba - Idle Agent Tabs
 
 **Status:** 🟨 **built 2026-12-07**, merged to master; **released in v0.14.0** (2026-12-07, with the chore below).
-Waiting for your on-screen check (items 1–11).
+Waiting for your on-screen check (items 1–13).
 
 Your words: "worried a quiet tab spends my AI usage" → "when the agent done work on stuff, I want it to be idle. if I
 change model, effort, etc it will do nothing, only when I start the chat again, it continues to not idling and all of
@@ -296,3 +296,42 @@ Your words: "fix the sidebar-button and title-bar flakes as a chore".
   rewritten (`--update-refs`, this scene); they compare "same".
 
 No on-screen check: nothing the app shows changed.
+
+## Chore after M11ba: the turn box and the Done card (2026-12-08)
+
+Your words: "make this has a max height and make it scroll it if the content is more than the height" (an opened
+"Worked for … · 12 steps" turn) and "this should be at the end of the chat's final output, not floating like this"
+(the "✓ Done · 9:02 | ⧉ 2 changed | ○ checks" row over the box). Your picks: 320 pt, "A with virtualized list
+inside", only the Done state moves, "a card like your example". Plan:
+`docs/superpowers/plans/2026-12-08-turn-box-and-done-card.md`.
+
+- **The turn box** (`agent_turn_box.rs`): an opened turn's steps sit in one box under its line, as tall as they are
+  up to 320 pt, then it scrolls. The box is its own list (only the rows in sight are built). The wheel over it scrolls
+  the box while it can move; at its top or bottom the chat scrolls on. GPUI's lists never stop a wheel event and the
+  chat's hears it first, so the box takes it in the capture phase. Its height is its rows' as laid out at its width
+  (GPUI's own sizing measured them unwrapped, so a short turn with long messages scrolled: the review's finding 1).
+- **The Done card** (`agent_done_card.rs`): when a turn this tab watched ends, the row over the box goes and the
+  turn ends with a card in the chat: "✓ Done · 9:02 · 4 files changed +6 −4 · checks passed", a row per file
+  changed in the project (a click opens its diff, ⌥-click the file) and **Review** (the right sidebar opens on
+  Changes; fuxx has no view of several diffs). No file changed: the header line alone. It stays when you send the
+  next message; the live "Cultivating…" row still shows over the box while the agent works. `/clear` and a rewind
+  forget the cards of what they cut (the review's finding 3); a turn that ends on folded calls keeps its card
+  (finding 2). A restored conversation's turns get none (no ledger).
+- **Scenes:** `agent-done-card`, `agent-done-card-run`, `agent-turn-box`, `agent-turn-box-short` (new);
+  `agent-ledger-done` checks the card; `agent-ledger-popover`, `-files`, `-checks` open the popover from a turn
+  still at work (after Done there is no row to open it from); `agent-chat-latest-prompt` checks the chat's top
+  (the chat now grows at its bottom when the turn's row goes). Every scene of a changed source: 444 passed,
+  `agent-tab-wide` fails as on master (a screen at least 1600 pt wide).
+- **Review** (fresh reviewer, the most capable model): no critical; findings 1–3 fixed test first, 4 (these docs)
+  done. Left as minors: the cards' element ids repeat (a press on one card released on another), two splice sites
+  (a plan card's, an ask's) that don't reach the box, a jump back from a lane lands beside the box, a press just
+  outside the box can select its clipped text, the folder tab's Done mark now shows after a turn, git facts that
+  come after your next message miss the earlier card.
+
+On-screen check:
+
+12. Open a long "Worked for" turn: its steps in a box about 320 pt tall; scroll inside it, then past its end the
+    chat moves on. A short turn's box is as tall as its steps.
+13. Let a turn that changed files finish: no Done row over the box; the card under the last reply lists the files
+    with +/−; a file opens its diff, Review opens the right sidebar on Changes; send the next message and the card
+    stays.

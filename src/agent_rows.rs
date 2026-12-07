@@ -32,7 +32,7 @@ impl AgentTab {
         // Chore 56: inside an opened turn every call is its own plain row (no step card).
         let open_turn = self.in_open_turn(k);
         if role == Some(&crate::agent_steps::Role::Inside) && !open_turn {
-            return div().into_any_element();
+            return self.card_alone(k, look);
         }
         // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing.
         let turn = self.turn_fold(k);
@@ -51,7 +51,7 @@ impl AgentTab {
             self.run_fold(k, order, items)
         };
         if fold.as_ref().is_some_and(|f| !f.opened && f.run.start != k) {
-            return div().into_any_element();
+            return self.card_alone(k, look);
         }
         // A step's tracks that end the list are its last row.
         let last = k + 1 == order.len()

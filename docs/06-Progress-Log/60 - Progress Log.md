@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
+- **Latest (2026-12-08):** **Chore after M11ba:** an opened turn's steps in a 320 pt box; a finished turn's Done
+  card at the chat's end instead of the row over the box (note 100, items 12–13 to check).
+- **Before (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
   still too (note 100).
 - **Before (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
   held still for the shot (note 100).
@@ -83,6 +85,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: the turn box and the Done card
+
+- **What:** your words "make this has a max height and make it scroll it if the content is more than the height"
+  and "this should be at the end of the chat's final output, not floating like this". An opened turn's steps sit in
+  a box up to 320 pt, its own list, the wheel handing over to the chat at its ends; a finished turn ends with a Done
+  card (files changed with +/−, Review → the right sidebar's Changes) and the Done row over the box is gone. Plan
+  `docs/superpowers/plans/2026-12-08-turn-box-and-done-card.md`; one review on the most capable model, its three
+  bugs fixed test first. App 3354, ui-shots tests 50, scenes of every changed source 444 (`agent-tab-wide` as on
+  master). Note 100.
+- **Learned:** GPUI's list never stops a wheel event and bubble runs outer-first, so a list inside a list needs a
+  capture-phase listener to scroll alone. Its `Infer` sizing measures rows with no width (text unwrapped): size a
+  nested list from its last layout instead.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–13); then PR #2, as you asked.
 
 ### 2026-12-08 — Chore after M11ba: the right sidebar's slide held still
 
