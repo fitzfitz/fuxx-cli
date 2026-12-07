@@ -3946,6 +3946,7 @@ impl AgentTab {
         }
         self.recall = None;
         self.apply_held(cx);
+        self.idle.sent |= self.working() && !self.waiting.is_empty();
         if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
@@ -5251,7 +5252,8 @@ impl AgentTab {
             return;
         }
         // What you typed meanwhile takes the held changes with it; else they stay held (M11ba).
-        if idle::send_order(self.waiting.len(), self.queued.len()).first() == Some(&"apply") {
+        let sent = std::mem::take(&mut self.idle.sent);
+        if idle::send_order(self.waiting.len(), self.queued.len(), sent).first() == Some(&"apply") {
             self.apply_held(cx);
         }
         if self.fresh == shared::FreshWait::Turn {

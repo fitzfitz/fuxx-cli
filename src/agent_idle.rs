@@ -37,6 +37,9 @@ pub(crate) struct IdleState {
     /// The agent's own descendants, read `SETTLE` after it started: (its pid, theirs).
     baseline: Option<(u32, HashSet<u32>)>,
     reading: Option<(u32, Task<()>)>,
+    /// A message went mid-turn (the agent takes it at once) while changes were held: that turn's
+    /// end applies them.
+    pub(super) sent: bool,
 }
 
 /// The conversation `id` is open in a fuxx tab other than `tab` (`open`: a window's agent tabs
@@ -93,7 +96,7 @@ pub(crate) fn wake_step(asleep: bool, waking: bool) -> Wake {
 
 /// What keeps a tab awake: a turn running, something waiting for you (a permission or the
 /// agent's question), a live subagent, a running tool or background shell, a message held for
-/// the process, a held `/new` or `/compact`, a start or restart in flight.
+/// the process, a held `/new` or `/compact`, a start or restart in flight (or a branch not yet made).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Busy {
     pub turn: bool,
@@ -118,11 +121,13 @@ pub(crate) fn quiet(b: &Busy) -> bool {
         || b.starting)
 }
 
-/// The processes under `root` (by parent, all the way down) still running that weren't there
-/// once the agent had started (`baseline`: its MCP servers and helpers) — a dev server or a
-/// watcher a turn left behind. Zombies have ended. In the table's order.
+/// The processes under `root` (by parent, all the way down, or still in its process group —
+/// the sleep ends the whole group) still running that weren't there once the agent had started
+/// (`baseline`: its MCP servers and helpers) — a dev server or a watcher a turn left behind.
+/// Zombies have ended. In the table's order.
 pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>) -> Vec<u32> {
     let mut under: HashSet<u32> = [root].into();
+    under.extend(table.iter().filter(|p| p.pgid == root).map(|p| p.pid));
     // Parents can come after their children in the table: go round until nothing is added.
     loop {
         let before = under.len();
@@ -149,13 +154,15 @@ pub(crate) fn may_sleep(table: Option<&[Proc]>, root: u32, baseline: &HashSet<u3
     table.is_some_and(|t| new_descendants(t, root, baseline).is_empty())
 }
 
-/// At a turn's end, with `waiting` changes held and `queued` messages typed meanwhile: what
-/// runs, in order — the held changes first ("apply"), then the messages ("flush"). With nothing
-/// typed, the changes stay held for your next message.
-pub(crate) fn send_order(waiting: usize, queued: usize) -> Vec<&'static str> {
-    match (waiting, queued) {
-        (_, 0) => Vec::new(),
-        (0, _) => vec!["flush"],
+/// At a turn's end, with `waiting` changes held and `queued` messages typed meanwhile (or one
+/// `sent` mid-turn): what runs, in order — the held changes first ("apply"), then the messages
+/// ("flush"). With nothing typed, the changes stay held for your next message.
+pub(crate) fn send_order(waiting: usize, queued: usize, sent: bool) -> Vec<&'static str> {
+    match (waiting, queued, sent) {
+        (0, 0, _) => Vec::new(),
+        (0, _, _) => vec!["flush"],
+        (_, 0, false) => Vec::new(),
+        (_, 0, true) => vec!["apply"],
         _ => vec!["apply", "flush"],
     }
 }
@@ -172,7 +179,8 @@ impl AgentTab {
             shells: self.shells_running(),
             queued: !self.queued.is_empty(),
             held_shared: self.fresh != shared::FreshWait::None,
-            starting: self.booting || self.ending,
+            // A Rewind or Fork's branch is made by its first message: until then it stays awake.
+            starting: self.booting || self.ending || (self.run.branched && !self.run.started),
         }
     }
 

@@ -1111,9 +1111,9 @@ pub(super) fn agent_box_mode_waits() {
     );
 }
 
-/// Review Focus #1: a change chosen while Claude works waits — nothing is written mid-turn, nor
-/// at its end with nothing typed (M11ba: held), then the set request once with your next message
-/// (choosing never sends a message); the chip's start flags change only when Claude confirms; a
+/// Review Focus #1: a change chosen while Claude works waits — nothing is written mid-turn; a note
+/// typed meanwhile goes at once and takes it with it: the set request at the turn's end (M11ba;
+/// choosing never sends a message); the chip's start flags change only when Claude confirms; a
 /// refusal is a notice and changes nothing. An effort alone is asked as an effort, a model with an
 /// effort as both.
 pub(super) fn agent_box_change_waits() {
@@ -1162,8 +1162,13 @@ pub(super) fn agent_box_change_waits() {
                 "{n}: the note's turn is still to run"
             );
             feed(cx, tab, |t, cx| t.shot_feed(vec![turn_done()], cx));
-            // M11ba: nothing typed meanwhile, so it stays held for your next message.
-            assert_eq!(written(cx, tab).len(), before, "{n}: held after the turn");
+            // M11ba review: the note typed meanwhile takes the change with it — asked at the
+            // turn's end, with no message more.
+            let lines = written(cx, tab);
+            let subtype =
+                |l: &serde_json::Value| l["request"]["subtype"].as_str().map(String::from);
+            let asked: Vec<_> = lines[before..].iter().filter_map(subtype).collect();
+            assert_eq!(asked, ["set_model"], "{n}: asked at the turn's end");
             // Your message (then its turn's end): the set request first, then the message.
             let asks = |cx: &mut VisualTestAppContext, text: &str| {
                 let before = written(cx, tab).len();
@@ -1179,8 +1184,6 @@ pub(super) fn agent_box_change_waits() {
                     .map(|l| subtype(l).unwrap_or_default())
                     .collect::<Vec<_>>()
             };
-            assert_eq!(asks(cx, "Go on"), ["set_model"], "{n}");
-            let lines = written(cx, tab);
             let line = lines
                 .iter()
                 .rev()

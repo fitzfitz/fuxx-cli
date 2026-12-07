@@ -4,13 +4,22 @@ use super::*;
 /// is applied first, then the held message goes to the agent as it now is.
 #[test]
 fn held_change_goes_before_a_queued_message() {
-    assert_eq!(send_order(1, 1), vec!["apply", "flush"]);
-    assert_eq!(send_order(2, 3), vec!["apply", "flush"]);
+    assert_eq!(send_order(1, 1, false), vec!["apply", "flush"]);
+    assert_eq!(send_order(2, 3, false), vec!["apply", "flush"]);
     // Nothing held: the message just goes.
-    assert_eq!(send_order(0, 1), vec!["flush"]);
+    assert_eq!(send_order(0, 1, false), vec!["flush"]);
     // Nothing typed: what was picked stays held for your next message.
-    assert!(send_order(1, 0).is_empty());
-    assert!(send_order(0, 0).is_empty());
+    assert!(send_order(1, 0, false).is_empty());
+    assert!(send_order(0, 0, false).is_empty());
+}
+
+/// The whole-branch review: a model picked mid-turn (Claude takes it only between turns), then a
+/// message that goes mid-turn at once — that turn's end applies the pick, not the message after.
+#[test]
+fn a_message_sent_mid_turn_takes_the_held_change() {
+    assert_eq!(send_order(1, 0, true), vec!["apply"]);
+    assert_eq!(send_order(1, 1, true), vec!["apply", "flush"]);
+    assert!(send_order(0, 0, true).is_empty());
 }
 
 const CLEAR: Busy = Busy {
@@ -75,6 +84,26 @@ fn a_process_the_agent_started_keeps_it_awake() {
     let mut gone = table.clone();
     gone[3] = proc(12, 10, "Z");
     assert_eq!(new_descendants(&gone, 10, &baseline), vec![13]);
+}
+
+/// The whole-branch review: a dev server a turn put in the background (`npm run dev &`) whose
+/// parent ended is reparented to launchd but stays in the agent's process group — which the sleep
+/// would end. It keeps the tab awake; one in the group from the start doesn't.
+#[test]
+fn a_process_left_in_its_group_keeps_it_awake() {
+    let in_group = |pid, ppid| Proc {
+        pgid: 10,
+        ..proc(pid, ppid, "S")
+    };
+    let table = [
+        proc(1, 0, "S"),
+        proc(10, 1, "S"),
+        in_group(30, 1),
+        in_group(31, 30),
+    ];
+    assert_eq!(new_descendants(&table, 10, &HashSet::new()), vec![30, 31]);
+    let baseline: HashSet<u32> = [30, 31].into();
+    assert!(new_descendants(&table, 10, &baseline).is_empty());
 }
 
 /// Review focus 2: the process list can't be read: the tab stays awake.
