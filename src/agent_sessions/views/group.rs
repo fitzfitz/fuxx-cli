@@ -66,6 +66,13 @@ impl SessionsGroup {
         self.listing.is_some()
     }
 
+    /// A scene's list: `agent`'s, with `ticked` ticked.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_list(&mut self, agent: &str, ticked: &[&str], cx: &mut Context<Self>) {
+        self.show(Some(agent.to_string()), cx);
+        self.ticked = ticked.iter().map(|id| id.to_string()).collect();
+    }
+
     /// Shows `agent`'s list (none: back to the page).
     pub(super) fn show(&mut self, agent: Option<String>, cx: &mut Context<Self>) {
         self.listing = agent;

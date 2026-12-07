@@ -192,13 +192,28 @@ pub(crate) fn session_of(live: Option<String>, saved: Option<&String>) -> Option
 
 /// The sessions open in a tab of any fuxx window.
 pub(crate) fn open_ids(cx: &App) -> HashSet<String> {
-    cx.windows()
+    let open = cx
+        .windows()
         .into_iter()
         .filter_map(|w| w.downcast::<crate::workspace::Workspace>())
         .filter_map(|w| w.read(cx).ok().map(|ws| ws.agent_conversations(cx)))
-        .flatten()
-        .collect()
+        .flatten();
+    #[cfg(feature = "ui-shots")]
+    let open = open.chain(
+        cx.try_global::<ShotOpen>()
+            .map(|s| s.0.clone())
+            .unwrap_or_default(),
+    );
+    open.collect()
 }
+
+/// A scene's sessions open in a tab: its workspace sits under the screenshots' own root view, which `open_ids` can't
+/// see.
+#[cfg(feature = "ui-shots")]
+pub(crate) struct ShotOpen(pub Vec<String>);
+
+#[cfg(feature = "ui-shots")]
+impl gpui::Global for ShotOpen {}
 
 /// The recorded sessions now (none before the record is loaded).
 pub(crate) fn entries(cx: &App) -> Vec<Entry> {

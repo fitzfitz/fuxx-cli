@@ -749,7 +749,7 @@ pub struct PreferencesView {
     /// The temp files' size and buttons (the temp-files chore), measured as Settings opens.
     temp_files: gpui::Entity<crate::temp_files::TempFilesRow>,
     /// Settings → Agents' sessions (M11az).
-    agent_sessions: gpui::Entity<crate::agent_sessions::SessionsGroup>,
+    pub(crate) agent_sessions: gpui::Entity<crate::agent_sessions::SessionsGroup>,
 }
 
 /// One plugin number setting's field and what saves it.
