@@ -335,10 +335,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.right_sidebar.hidden {
-            self.toggle_right_sidebar(window, cx);
-        }
-        self.show_right_panel(crate::right_sidebar::Panel::Files, window, cx);
+        self.open_right_panel(crate::right_sidebar::Panel::Files, window, cx);
         let files = &mut self.right_sidebar.files;
         let Some(tree) = files.tree.as_mut() else {
             return;

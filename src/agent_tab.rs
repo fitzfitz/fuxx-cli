@@ -105,6 +105,10 @@ pub(crate) mod popover;
 #[path = "agent_ledger_view.rs"]
 mod ledger_view;
 
+#[path = "agent_done_card.rs"]
+mod done_card;
+#[path = "agent_turn_box.rs"]
+mod turn_box;
 #[path = "agent_turn_fold.rs"]
 mod turn_fold;
 #[cfg(feature = "ui-shots")]
@@ -318,6 +322,8 @@ pub enum AgentTabEvent {
     OpenPlan(PathBuf),
     /// A changed file in the turn ledger's popover (the agent activity chore): its diff tab.
     OpenDiff(PathBuf),
+    /// A Done card's Review: the right sidebar's Changes.
+    OpenChanges,
     /// A background shell ended (chore 16): `words` as "Build · done in 6:40" / "Build ·
     /// failed". The Workspace tells it (the 🔔 list, a banner) unless you are looking at the tab.
     ShellEnded { words: String, failed: bool },
@@ -1428,6 +1434,10 @@ struct Pane {
     /// Its turns that fold (chore 52, Main only) and each row's place in them, as laid out.
     turns: Vec<crate::agent_turns::Turn>,
     turn_marks: Vec<turn_fold::Mark>,
+    /// Its Done cards' rows (Main only): (row, your message's item, taken at), as laid out.
+    card_rows: Vec<(usize, usize, usize)>,
+    /// Each opened turn's box (`agent_turn_box`), by your message's item.
+    boxes: HashMap<usize, ListState>,
 }
 
 impl Pane {
@@ -1444,6 +1454,8 @@ impl Pane {
             latest: None,
             turns: Vec::new(),
             turn_marks: Vec::new(),
+            card_rows: Vec::new(),
+            boxes: HashMap::new(),
         }
     }
 }
@@ -1694,6 +1706,8 @@ pub struct AgentTab {
     tracks_open: HashSet<String>,
     /// Each turn seen live: its start and end, by your message's item (chore 52).
     turn_times: HashMap<usize, (Instant, Option<Instant>)>,
+    /// Each finished turn's Done card, by your message's item (`agent_done_card`).
+    done_cards: HashMap<usize, done_card::DoneCard>,
     /// The shown view's turn ledger (the folder tab's words after the status, and its
     /// popover); None: no live turn.
     pub(crate) ledger: Option<crate::agent_ledger::Ledger>,
@@ -2559,6 +2573,7 @@ impl AgentTab {
             tracks_all: HashSet::new(),
             tracks_open: HashSet::new(),
             turn_times: HashMap::new(),
+            done_cards: HashMap::new(),
             files_all: HashSet::new(),
             ledger: None,
             code_copied: Rc::default(),
@@ -3722,7 +3737,7 @@ impl AgentTab {
             ));
         }
         for &k in &dirty_rows {
-            pane.list.splice(k..k + 1, 1);
+            pane.relayout(k);
             let role = role(k);
             pane.rows[k] = Row {
                 print: new(k),
@@ -3856,8 +3871,7 @@ impl AgentTab {
                         rows.sort_unstable();
                         rows.dedup();
                         for k in rows {
-                            let k = k + pane.head as usize;
-                            pane.list.splice(k..k + 1, 1);
+                            pane.relayout(k + pane.head as usize);
                         }
                         if any {
                             cx.notify();
@@ -6312,8 +6326,8 @@ impl AgentTab {
     pub(crate) fn status_line_shown(&self) -> bool {
         let live = match self.shown_status() {
             Status::Working | Status::Waiting => true,
-            // A turn this tab saw (its ledger), not a conversation only restored.
-            Status::Done => self.ledger.is_some(),
+            // Done: the turn's card in the chat says it (`agent_done_card`), not this row.
+            Status::Done => false,
             Status::Idle => self.stopping.is_some(),
         };
         live && self.view == crate::agent_lanes::View::Main
@@ -6357,6 +6371,7 @@ impl AgentTab {
             this.update(cx, |this, cx| {
                 if generation == this.ledger_facts_gen {
                     this.ledger_facts = facts;
+                    this.done_card_facts();
                     this.project_real = real;
                     cx.notify();
                 }

@@ -1690,9 +1690,14 @@ pub(super) fn agent_chat_latest_prompt() {
             Some(FIRST_LINE),
             "{n}: scrolled off by the output: one line of it"
         );
+        // Its top (the chat grew at the bottom: the turn's over, its line over the box went:
+        // the Done card says it, chore after M11ba).
         assert_eq!(
-            list.viewport_bounds(),
-            viewport,
+            (
+                list.viewport_bounds().origin,
+                list.viewport_bounds().size.width
+            ),
+            (viewport.origin, viewport.size.width),
             "{n}: the strip lies over the chat, which doesn't move"
         );
         // The panel's card; a step lighter under the pointer, with its tooltip.
