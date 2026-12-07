@@ -532,14 +532,19 @@ impl Workspace {
             .followed_agent
             .and_then(|tab| self.agents.get(&tab))
         {
-            let word = status_word(slot.status, &ProgramState::Prompt);
+            // Asleep (M11ba): "Idle", not the "Ready" of a tab that never spoke.
+            let program = match slot.asleep {
+                true => ProgramState::Unknown,
+                false => ProgramState::Prompt,
+            };
+            let word = status_word(slot.shown_status(), &program);
             let news = matches!(
                 word,
                 StatusWord::Working | StatusWord::NeedsInput | StatusWord::Done
             );
             let folder = self.right_sidebar.agent_folder.as_deref();
             return Some(BarFacts {
-                status: slot.status,
+                status: slot.shown_status(),
                 word,
                 text: word_text(word, news.then(|| slot.since.elapsed())),
                 running: false,

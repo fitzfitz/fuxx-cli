@@ -87,3 +87,22 @@ fn no_process_list_stays_awake() {
     let busy = [proc(10, 1, "S"), proc(11, 10, "S"), proc(12, 11, "S")];
     assert!(!may_sleep(Some(&busy), 10, &baseline));
 }
+
+/// An asleep tab reads Idle where its status is worded; never while something runs (a guard:
+/// a busy tab is never asleep).
+#[test]
+fn asleep_reads_idle() {
+    assert_eq!(shown(Status::Done, true), Status::Idle);
+    assert_eq!(shown(Status::Done, false), Status::Done);
+    assert_eq!(shown(Status::Idle, true), Status::Idle);
+    assert_eq!(shown(Status::Working, true), Status::Working);
+    assert_eq!(shown(Status::Waiting, true), Status::Waiting);
+}
+
+#[test]
+fn the_pill_says_idle_asleep() {
+    let theme = crate::theme::Theme::default();
+    let pill = |asleep| crate::agent_top::pill(shown(Status::Done, asleep), false, &theme).word;
+    assert_eq!(pill(true), "Idle");
+    assert_eq!(pill(false), "Done");
+}

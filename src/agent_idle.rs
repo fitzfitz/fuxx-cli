@@ -12,6 +12,31 @@ use crate::procs::Proc;
 /// minutes"; Claude's prompt cache lives 5 minutes, OpenAI's at least as long).
 pub(crate) const IDLE_AFTER: Duration = Duration::from_secs(5 * 60);
 
+/// How long after the agent starts its own helpers (your MCP servers…) count as its own: Task 0
+/// found them all there within 20 seconds, and the same 10 minutes later.
+const SETTLE: Duration = Duration::from_secs(20);
+
+/// The status worded for a tab (its pill, sidebar row, tab tooltip, status bar): Idle while
+/// asleep. Marks, notifications and scripts keep the status underneath. A busy tab is never
+/// asleep: Working and Waiting stay (a guard).
+pub(crate) fn shown(status: Status, asleep: bool) -> Status {
+    match status {
+        Status::Done | Status::Idle if asleep => Status::Idle,
+        other => other,
+    }
+}
+
+/// A tab's sleep: asleep (its agent's process ended after 5 quiet minutes), the 5-minute timer
+/// while quiet, and the agent's own helpers read once it had settled.
+#[derive(Default)]
+pub(crate) struct IdleState {
+    asleep: bool,
+    timer: Option<Task<()>>,
+    /// The agent's own descendants, read `SETTLE` after it started: (its pid, theirs).
+    baseline: Option<(u32, HashSet<u32>)>,
+    reading: Option<(u32, Task<()>)>,
+}
+
 /// What keeps a tab awake: a turn running, something waiting for you (a permission or the
 /// agent's question), a live subagent, a running tool or background shell, a message held for
 /// the process, a held `/new` or `/compact`, a start or restart in flight.
@@ -95,6 +120,100 @@ impl AgentTab {
             held_shared: self.fresh != shared::FreshWait::None,
             starting: self.booting || self.ending,
         }
+    }
+
+    /// Its agent's process was ended after 5 quiet minutes; your next message starts it again.
+    pub fn asleep(&self) -> bool {
+        self.idle.asleep
+    }
+
+    fn agent_pid(&self) -> Option<u32> {
+        self.process.as_ref()?.pid().map(|pid| pid as u32)
+    }
+
+    /// After every change: the agent's own helpers are read once it has settled; while quiet
+    /// the 5 minutes run (from when it became quiet), and anything running drops them.
+    pub(crate) fn watch_idle(&mut self, cx: &mut Context<Self>) {
+        let Some(pid) = self.agent_pid() else {
+            self.idle.timer = None;
+            return;
+        };
+        self.read_baseline(pid, cx);
+        if self.idle.asleep || self.paused || !quiet(&self.busy()) {
+            self.idle.timer = None;
+            return;
+        }
+        if self.idle.timer.is_some() {
+            return;
+        }
+        self.idle.timer = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(IDLE_AFTER).await;
+            let table = cx
+                .background_executor()
+                .spawn(async { crate::procs::ps_table() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.idle.timer = None;
+                let still = this.agent_pid() == Some(pid)
+                    && !this.paused
+                    && !this.idle.asleep
+                    && quiet(&this.busy());
+                let sleeps = still
+                    && (this.idle.baseline.as_ref())
+                        .filter(|(p, _)| *p == pid)
+                        .is_some_and(|(_, own)| may_sleep(table.as_deref(), pid, own));
+                if sleeps {
+                    this.fall_asleep(cx);
+                } else {
+                    // Something of its own still runs, or the list couldn't be read: another
+                    // 5 minutes.
+                    this.watch_idle(cx);
+                }
+            });
+        }));
+    }
+
+    /// The agent's own helpers, read once (per process) `SETTLE` after it started, off the UI
+    /// thread. Unread: read again on the next change.
+    fn read_baseline(&mut self, pid: u32, cx: &mut Context<Self>) {
+        let known = |slot: Option<u32>| slot == Some(pid);
+        if known(self.idle.baseline.as_ref().map(|b| b.0))
+            || known(self.idle.reading.as_ref().map(|r| r.0))
+        {
+            return;
+        }
+        let task = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SETTLE).await;
+            let table = cx
+                .background_executor()
+                .spawn(async { crate::procs::ps_table() })
+                .await;
+            let _ = this.update(cx, |this, _| {
+                this.idle.reading = None;
+                if let Some(table) = table {
+                    let own = new_descendants(&table, pid, &HashSet::new());
+                    this.idle.baseline = Some((pid, own.into_iter().collect()));
+                }
+            });
+        });
+        self.idle.reading = Some((pid, task));
+    }
+
+    /// 5 quiet minutes: the agent's process ends as "Open in classic view" ends it (no exit
+    /// row), and the tab is asleep. Held changes stay held; nothing else changes.
+    fn fall_asleep(&mut self, cx: &mut Context<Self>) {
+        self.end_process();
+        self.idle = IdleState {
+            asleep: true,
+            ..IdleState::default()
+        };
+        cx.emit(AgentTabEvent::Asleep(true));
+        self.after_change(false, cx);
+    }
+
+    /// The status its pill words: Idle while asleep.
+    pub(crate) fn worded_status(&self) -> Status {
+        shown(self.shown_status(), self.idle.asleep)
     }
 
     /// Your message is going: every held change is carried out first, by today's steps (live

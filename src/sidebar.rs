@@ -1418,7 +1418,7 @@ impl Workspace {
                 let slot = agent.and_then(|tab| self.agents.get(&tab));
                 let (status, since, question) = match (agent, slot) {
                     (Some(_), slot) => (
-                        slot.map_or(Status::Idle, |a| a.status),
+                        slot.map_or(Status::Idle, |a| a.shown_status()),
                         slot.map_or(now, |a| a.since),
                         slot.and_then(|a| a.question.as_deref()),
                     ),

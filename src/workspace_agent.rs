@@ -84,6 +84,16 @@ pub(crate) struct AgentSlot {
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
     pub activity: ActivityLog,
+    /// Its agent's process ended after 5 quiet minutes (M11ba): its words read Idle.
+    pub asleep: bool,
+}
+
+impl AgentSlot {
+    /// The status its words say (sidebar row, tab tooltip, status bar): Idle while asleep; its
+    /// marks, notifications and scripts keep `status`.
+    pub(crate) fn shown_status(&self) -> Status {
+        crate::agent_tab::idle::shown(self.status, self.asleep)
+    }
 }
 
 /// What a workspace's sidebar row is about (R3): its terminal rollup's session (its place in the
@@ -553,6 +563,7 @@ impl Workspace {
                 pop: None,
                 question: None,
                 activity: ActivityLog::default(),
+                asleep: false,
             },
         );
     }
@@ -1113,6 +1124,12 @@ impl Workspace {
             AgentTabEvent::Close => self.close_agent_tab(tab, false, window, cx),
             AgentTabEvent::LogIn(offered) => self.log_in_tab(tab, offered, window, cx),
             AgentTabEvent::OpenClassic(_) => self.open_classic(tab, window, cx),
+            AgentTabEvent::Asleep(asleep) => {
+                if let Some(slot) = self.agents.get_mut(&tab) {
+                    slot.asleep = *asleep;
+                }
+                cx.notify();
+            }
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }

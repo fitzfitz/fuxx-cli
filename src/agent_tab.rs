@@ -76,7 +76,7 @@ pub(crate) mod paste;
 mod cancel;
 
 #[path = "agent_idle.rs"]
-mod idle;
+pub(crate) mod idle;
 
 #[path = "agent_ask_view.rs"]
 mod ask_view;
@@ -271,6 +271,8 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
+    /// The tab fell asleep (`true`: its process ended after 5 quiet minutes) or woke (M11ba).
+    Asleep(bool),
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
     /// with `resume_after_classic` (it knows whether the classic terminal still runs it).
     ResumeAsked(String),
@@ -1568,6 +1570,8 @@ pub struct AgentTab {
     /// Its process was stopped for "Open in classic view" (R13): a send asks the Workspace first
     /// (`ResumeAsked`).
     paused: bool,
+    /// Asleep after 5 quiet minutes (M11ba), and its timer.
+    idle: idle::IdleState,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
@@ -2496,6 +2500,7 @@ impl AgentTab {
             booting: false,
             ending: false,
             paused: false,
+            idle: idle::IdleState::default(),
             queued: Vec::new(),
             fresh: shared::FreshWait::None,
             at_files: Vec::new(),
@@ -3618,6 +3623,7 @@ impl AgentTab {
         }
         self.update_placeholder(cx);
         self.keep_ticking(cx);
+        self.watch_idle(cx);
         cx.notify();
     }
 
@@ -6128,7 +6134,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         use crate::agent_top::{PillMark, animating, ease_out_cubic, pill};
-        let (status, stopping) = (self.shown_status(), self.stopping.is_some());
+        let (status, stopping) = (self.worded_status(), self.stopping.is_some());
         // One working mark (chore 17, your pick B; chore 31: also a live subagent's view): while
         // the chat's mark shows, its spinner is the mark; the tab gets its own back when it goes.
         let hidden = crate::agent_subagents::folder_mark_hidden(
@@ -6229,7 +6235,7 @@ impl AgentTab {
     /// they haven't.
     fn status_word(&self, theme: &Theme) -> String {
         let stopping = self.stopping.is_some();
-        let now = crate::agent_top::pill(self.shown_status(), stopping, theme);
+        let now = crate::agent_top::pill(self.worded_status(), stopping, theme);
         match (
             self.status(),
             crate::agent_lanes::running_word(self.conversation.lanes()),
@@ -6442,7 +6448,7 @@ impl AgentTab {
 
     fn top_line(&mut self) -> AnyElement {
         use crate::agent_top::trim;
-        let status = self.shown_status();
+        let status = self.worded_status();
         let stopping = self.stopping.is_some();
         let cost = self.conversation.cost_usd();
         let context = self.conversation.context_pct();
