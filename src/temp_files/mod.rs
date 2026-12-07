@@ -17,7 +17,7 @@ use std::time::{Duration, SystemTime};
 
 pub(crate) use model::{Keep, size_label};
 pub(crate) use row::{TempFilesRow, keep_switch};
-pub(crate) use store::Tidied;
+pub(crate) use store::{Tidied, size_of};
 
 use model::Why;
 

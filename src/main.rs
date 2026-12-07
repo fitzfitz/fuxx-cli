@@ -23,6 +23,7 @@ mod agent_long_chat;
 mod agent_markdown;
 mod agent_phases;
 mod agent_process;
+mod agent_sessions;
 mod agent_shells;
 mod agent_status_line;
 mod agent_step_words;
@@ -1406,6 +1407,8 @@ fn main() {
             // Closed tabs' temp folders past the setting go, now and every hour (off the UI
             // thread; the temp-files chore).
             temp_files::start_sweeping(cx);
+            // The sessions fuxx's agent tabs started (M11az).
+            agent_sessions::init(cx);
             // The agent boxes' prompt history, read (and compacted) off the UI thread.
             prompt_history::PromptHistory::load(cx);
             cx.activate(true);
