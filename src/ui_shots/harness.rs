@@ -12,6 +12,7 @@ use gpui::{
 };
 use gpui_platform::current_platform;
 
+use super::teardown::{close_windows, open_windows, turn_run_loop_until, window_views};
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::restore::RestoreMode;
@@ -76,15 +77,20 @@ pub fn render_with(
     build: impl FnOnce(&mut Window, &mut App) -> AnyView,
     act: impl FnOnce(&mut VisualTestAppContext, AnyWindowHandle),
 ) -> Shot {
+    // The pool frees what the shot's app autoreleased: its window among them (`close_windows`).
+    objc2::rc::autoreleasepool(|_| render_in_pool(theme, size, build, act))
+}
+
+fn render_in_pool(
+    theme: &Theme,
+    size: Size<Pixels>,
+    build: impl FnOnce(&mut Window, &mut App) -> AnyView,
+    act: impl FnOnce(&mut VisualTestAppContext, AnyWindowHandle),
+) -> Shot {
     let started = Instant::now();
-    let mut cx = gpui::VisualTestAppContext::with_asset_source(
-        current_platform(false),
-        std::sync::Arc::new(crate::icons::Assets),
-    );
-    let hang_up = HangUp::new();
-    let mut t = prof::lap(prof::NEW_APP, started);
-    register_fonts(&cx);
-    t = prof::lap(prof::FONTS, t);
+    // A `ShotApp`, so its windows close however the shot ends: a failed check unwinds through it.
+    let mut cx = ShotApp::new();
+    let mut t = Instant::now();
     let theme = *theme;
     let window = cx
         .open_offscreen_window(size, move |window, cx| {
@@ -101,16 +107,14 @@ pub fn render_with(
     let image = cx
         .capture_screenshot(window.into())
         .expect("capture the window");
-    t = prof::lap(prof::CAPTURE, t);
+    prof::lap(prof::CAPTURE, t);
     let shot = Shot {
         width: image.width(),
         height: image.height(),
         rgba: image.as_raw().to_vec(),
     };
     prof::add(prof::RENDER_WITH, started.elapsed());
-    drop(hang_up);
     drop(cx);
-    prof::lap(prof::TEARDOWN, t);
     shot
 }
 
@@ -151,25 +155,36 @@ pub(super) fn register_fonts(cx: &VisualTestAppContext) {
 /// started since (its git, `ps` and `lsof` commands too), not only its own.
 pub(super) struct HangUp(Vec<i32>);
 
-/// A fresh app (and its bundled fonts) whose terminals are hung up before it drops (`HangUp`),
-/// for a scene that keeps its app past one shot. Used as the `VisualTestAppContext` it holds.
-/// Its drop counts as teardown (`prof::TEARDOWN`), as `render_with`'s does.
+/// A fresh app (and its bundled fonts) whose windows are closed (`close_windows`) and terminals
+/// hung up (`HangUp`) before it drops, failed check or not; `render_with`'s, and a scene's that
+/// keeps its app past one shot. Used as the `VisualTestAppContext` it holds. Its drop counts as
+/// teardown (`prof::TEARDOWN`).
 pub(super) struct ShotApp {
-    // Both taken in `drop`: the hang-up first, then the app.
+    // Both taken in `drop`: the hang-up first, then the app, its windows closed before it goes.
     hang_up: Option<HangUp>,
     cx: Option<VisualTestAppContext>,
 }
 
 impl ShotApp {
     pub(super) fn new() -> Self {
+        let started = Instant::now();
         let cx = gpui::VisualTestAppContext::with_asset_source(
             current_platform(false),
             std::sync::Arc::new(crate::icons::Assets),
         );
-        let hang_up = HangUp::new();
-        register_fonts(&cx);
+        let app = Self::from(cx);
+        let t = prof::lap(prof::NEW_APP, started);
+        register_fonts(&app);
+        prof::lap(prof::FONTS, t);
+        app
+    }
+}
+
+/// An app a scene made itself (no bundled assets, say), closed and hung up as `new`'s is.
+impl From<VisualTestAppContext> for ShotApp {
+    fn from(cx: VisualTestAppContext) -> Self {
         Self {
-            hang_up: Some(hang_up),
+            hang_up: Some(HangUp::new()),
             cx: Some(cx),
         }
     }
@@ -178,7 +193,11 @@ impl ShotApp {
 impl Drop for ShotApp {
     fn drop(&mut self) {
         let started = Instant::now();
+        // The hang-up first: closing a window drops its terminals, each `Pty` then slow (`HangUp`).
         drop(self.hang_up.take());
+        if let Some(cx) = self.cx.as_mut() {
+            close_windows(cx);
+        }
         drop(self.cx.take());
         prof::lap(prof::TEARDOWN, started);
     }
@@ -797,20 +816,40 @@ pub(super) fn fingerprint_scale_ok() -> bool {
 }
 
 /// Check that GPUI shoots at the forced scale (a small window's shot: its device pixels over
-/// its points), and set the fingerprint cell for it. Panics if the scale didn't take.
+/// its points), and set the fingerprint cell for it; and that the shot's window and its views
+/// are gone once its app is (a view left alive keeps its Metal drawables: 2.8 GB a shard, found
+/// 2026-12-07). Panics if any fails.
 pub(super) fn check_shot_scale() {
     const SIDE: f32 = 16.0;
     let theme = shot_theme(SHOT_THEMES[0].1);
-    let shot = render(
+    let windows = open_windows();
+    let views = RefCell::new(Vec::new());
+    let shot = render_with(
         &theme,
         gpui::size(gpui::px(SIDE), gpui::px(SIDE)),
         |_, cx| cx.new(|_| gpui::EmptyView).into(),
+        |_, _| *views.borrow_mut() = window_views(),
+    );
+    let views = views.into_inner();
+    // Under load AppKit may let one go a turn or two later; a view the cycle keeps never goes.
+    let alive = || views.iter().filter(|v| v.load().is_some()).count();
+    turn_run_loop_until(|| alive() == 0);
+    let alive = alive();
+    assert!(
+        !views.is_empty() && alive == 0,
+        "ui-shots: a shot left {alive} of its {} view(s) alive after its app was dropped",
+        views.len()
     );
     let measured = shot.width as f32 / SIDE;
     let wanted = shot_scale() as f32;
     assert!(
         measured == wanted,
         "ui-shots: shots come out at {measured}x, not the forced {wanted}x"
+    );
+    let left = open_windows().saturating_sub(windows);
+    assert!(
+        left == 0,
+        "ui-shots: a shot left {left} window(s) open after its app was dropped"
     );
     set_fingerprint_scale(measured);
 }

@@ -93,6 +93,7 @@ mod right_sidebar;
 mod shared_commands;
 mod sidebar;
 mod status_bar;
+mod teardown;
 mod temp_files;
 mod terminal;
 mod welcome;
@@ -147,6 +148,7 @@ pub(super) struct Scene {
 /// everything for them.
 pub(super) const SHARED: &[&str] = &[
     "src/ui_shots/harness.rs",
+    "src/ui_shots/teardown.rs",
     "src/ui_shots/mod.rs",
     "src/theme.rs",
     "src/ui_tokens.rs",
@@ -472,7 +474,11 @@ pub fn run(args: &[String]) -> ! {
         crate::test_temp::begin_scene(&key);
         let t = Instant::now();
         // A failed check panics (the default hook prints it); the run goes on to the next scene.
-        let passed = std::panic::catch_unwind(AssertUnwindSafe(scene.run)).is_ok();
+        // The pool (drained even then) frees what the scene's own apps (`ShotApp`) autoreleased,
+        // their closed windows among them (`teardown::close_windows`).
+        let passed = objc2::rc::autoreleasepool(|_| {
+            std::panic::catch_unwind(AssertUnwindSafe(scene.run)).is_ok()
+        });
         let secs = t.elapsed().as_secs_f64();
         if passed {
             println!("ui-shots: {name} ok ({secs:.1} s)");

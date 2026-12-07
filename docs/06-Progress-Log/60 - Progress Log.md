@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **v0.14.0 released** (run 47846165333, tag `v0.14.0` on `683616e`, `fuxx-0.14.0.zip`):
+- **Latest (2026-12-07):** **Chore after M11ba:** the full screenshot run no longer eats memory: every shot's
+  window is closed and freed (shards under ~1 GB, was 27 GB together); note 100, item 11 to check; not in v0.14.0.
+- **Before (2026-12-07):** **v0.14.0 released** (run 47846165333, tag `v0.14.0` on `683616e`, `fuxx-0.14.0.zip`):
   M11ay shared commands, M11az agent sessions, M11ba idle agent tabs and their chores; waiting for your on-screen
   checks (notes 98–100).
 - **Before (2026-12-07):** **Chore after M11ba:** the review's six minors fixed (note 100, items 8–10 to check);
@@ -76,6 +78,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-07 — Chore after M11ba: the screenshot run's memory
+
+- **What:** your words "can you tell me how when I run the full screenshot run, takes my memory very high" → "yes,
+  do it as a chore". Every shot's off-screen window stayed alive with its Metal surfaces (8 shards × 2–4.6 GB in
+  two minutes): GPUI only queues a window's close, nothing turned the run loop or drained a pool, and a GPUI cycle
+  (view → window state → AccessKit adapter → content view → view) kept the view. `src/ui_shots/teardown.rs` closes
+  an app's windows before it drops (cycle broken, animation off, run loop turned) inside a pool per shot and per
+  scene; the startup check fails if a shot leaves a window or view alive. Full run: 438 passed, 2 failed (both fail
+  on master), shards under ~850 MB, free memory 63–70%. App 3348 tests. Note 100, "Chore after M11ba".
+- **Learned:** a test harness that never turns the run loop never runs what AppKit defers. Measure physical footprint
+  (`top` MEM, `vmmap --summary`), not RSS: GPU surfaces don't show in RSS. `leaks --traceTree` names a cycle.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–11).
 ### 2026-12-07 — v0.14.0 released
 
 - **What:** your word "release". `chore(release): 0.14.0` (`683616e`), tag `v0.14.0`, run 47846165333, the release

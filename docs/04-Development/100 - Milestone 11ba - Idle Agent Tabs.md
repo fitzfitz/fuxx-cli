@@ -5,7 +5,7 @@ tags: [milestone, agents]
 # 100 - Milestone 11ba - Idle Agent Tabs
 
 **Status:** 🟨 **built 2026-12-07**, merged to master; **released in v0.14.0** (2026-12-07, with the chore below).
-Waiting for your on-screen check (items 1–10).
+Waiting for your on-screen check (items 1–11).
 
 Your words: "worried a quiet tab spends my AI usage" → "when the agent done work on stuff, I want it to be idle. if I
 change model, effort, etc it will do nothing, only when I start the chat again, it continues to not idling and all of
@@ -232,3 +232,33 @@ screen width, as on master. `agent-tab-runs` failed on item 1's first version an
 9. On an Idle tab: `/compact`. The agent starts, then compacts.
 10. Item 7 again: a Claude tab that used an MCP tool goes Idle after 5 minutes.
 
+## Chore after M11ba: the screenshot run's memory (2026-12-07)
+
+Your words: "can you tell me how when I run the full screenshot run, takes my memory very high" → "yes, do it as a
+chore".
+
+- **What it was.** Every shot opened an off-screen window that never went away. Each of the 8 shards grew to 2.3–4.6
+  GB in two minutes (about 27 GB on a 24 GB Mac), almost all of it Metal surfaces (IOSurface 2.8 GB in one shard,
+  with 215 windows alive after 215 shots). Three things kept them:
+  - GPUI only queues a dropped window's `close` on the main queue, and the runner never turned the run loop.
+  - Nothing drained an autorelease pool, so each window collected ~1,500 retains.
+  - A GPUI cycle: the view holds the window state, whose AccessKit adapter holds the content view, which holds the
+    view (`MacWindow::drop` never drops the adapter). The same cycle is in GPUI for any window the app closes.
+- **The fix** (`src/ui_shots/teardown.rs`, the runner only; the app is unchanged). Before an app drops, its windows
+  are closed: the view taken out of the content view (the cycle broken), the close animation off, the run loop
+  turned until AppKit has closed them (at most 1 s). A pool around each shot and each scene frees them. Every shot's
+  app is a `ShotApp`, so this happens on a failed check too; `agent-tab-cached-current`'s own app is wrapped in one.
+  The terminals are still hung up before anything closes (closing first made a shot's teardown 8× slower).
+- **Checked.** The runner's startup check now fails if a shot leaves its window or views alive (it failed before the
+  fix, and fails again with the cycle break taken out). The full run: 438 passed, 2 failed, every shard finished;
+  each shard stayed under ~850 MB and free memory at 63–70% throughout.
+- **Not from this chore** (both fail on master the same way): `agent-tab-wide` (a screen at least 1600 pt wide) and
+  the slide checks in `sidebar-button` and `title-bar` ("still partly in"; they time a slide by the wall clock and
+  fail 2 runs in 3 on this machine now). The ui-shots unit test `every_scene_source_is_a_real_file` fails on master
+  too (`payoff-1-working` names `src/agent_permission.rs`, which no longer exists). 448 shots "look different" from
+  their references, master included; references not rewritten.
+
+On-screen check:
+
+11. Run `scripts/ui-shots.sh` with Activity Monitor open: no `fuxx` shard past about 1 GB, and the fan stays quiet
+   (Docker Desktop's VM still holds about 20 GB of its own).

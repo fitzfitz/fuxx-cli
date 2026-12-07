@@ -15,8 +15,8 @@ use gpui::{
 
 use super::chrome::settle_frames;
 use super::{
-    Kind, Scene, Themes, bytes_differ, frame_fresh, keep_shot, render_with, save_shot, shoot_with,
-    shot_appearance, shot_theme, shot_themes, shown,
+    Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, keep_shot, render_with, save_shot,
+    shoot_with, shot_appearance, shot_theme, shot_themes, shown,
 };
 use crate::agent_conversation::{Answer, Item};
 use crate::agent_process::ProcessEvent;
@@ -2069,7 +2069,10 @@ pub(super) fn agent_tab_cached_current() {
     let n = "agent-tab-cached-current";
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
-        let mut cx = VisualTestAppContext::new(gpui_platform::current_platform(false));
+        // Its own app (no bundled assets), closed with its windows however the scene ends.
+        let mut cx = ShotApp::from(VisualTestAppContext::new(gpui_platform::current_platform(
+            false,
+        )));
         crate::fonts::register_bundled_fonts(&cx.text_system().all_font_names());
         let slot: Slot = Rc::default();
         let keep = slot.clone();
