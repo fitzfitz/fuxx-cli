@@ -59,7 +59,8 @@ listed, marked "from your setup"; Clean and the timer skip it; only ticking it a
 
 ### What is recorded
 
-Entries are per **session**, not per tab: when a Native agent tab starts a new session (it already learns the id —
+Entries are per **session**, not per tab: when an agent tab — either way, Terminal Agentic or Native — starts a new session (forks and rewinds that
+begin a new id too) (it already learns the id —
 that's how fuxx resumes; also each time a tab starts over, e.g. the `/new` and `/clear` the shared-commands design
 adds), fuxx adds an entry, and the tab's earlier session is no longer open once the tab moved on;
 when a tab resumes a session it has no entry for, it adds one marked **from your setup**. Each entry: the agent, the
@@ -89,7 +90,8 @@ followed — and never a database.
   space is really freed (my call). Without that, the file only; Codex's database is never touched.
 - **Gemini:** its chat file under `tmp/<project>/chats/`, named with the id's first 8 characters; fuxx reads the
   file's start to confirm the full id before deleting it (my call: reading is allowed, never writing).
-- **opencode:** only through opencode's own command, if it has one; otherwise listed without Delete.
+- **opencode:** through its own `opencode session delete <id>`. Its size is unknown, so its Clean question leaves the
+  size out ("Delete 2 sessions? They can't be resumed.").
 - **agy, custom agents:** not recorded.
 
 After a delete the entry goes from the record. An entry whose files are already gone (deleted outside fuxx) drops
@@ -120,8 +122,9 @@ MY-APP
 - **Clean:** deletes the agent's fuxx sessions that aren't open and aren't from your setup. It asks first, saying how
   many and how much ("Delete 39 sessions (371 MB)? They can't be resumed.").
 - **Delete:** deletes the ticked ones, asking first the same way.
-- **Resume:** opens a new Native agent tab on that session in its project folder.
-- **Delete fuxx's sessions after:** Off (default), 30 days, 90 days — counted from when the session was last used. The
+- **Resume:** opens a new agent tab on that session in its project folder.
+- **Delete fuxx's sessions after:** Off (default), 30 days, 90 days — counted from when the session was last used (the newest modified time of its files, so a session
+  resumed in Terminal stays alive; the record's own time only for an agent without files, opencode). The
   same rules as Clean. Runs with the temp files' hourly sweep.
 
 ### Costs
@@ -134,7 +137,6 @@ UI thread when the page opens; the hourly sweep reads only the record (and file 
 - The record's file format and name, and where the list view lives (a modal, or a page inside Settings).
 - The full list of Claude's per-id files, checked against a current Claude install; Gemini's and opencode's exact
   layout and commands, and whether Codex's app-server can delete or archive a thread (Context7 first).
-- How "last used" is read (the record's own time or the transcript's modified time).
 - The question's wording and the list's empty state.
 
 ## On-screen check (when built)

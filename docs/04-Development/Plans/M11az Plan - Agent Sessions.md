@@ -7,7 +7,7 @@
 > again). Branch `m11az-agent-sessions` off master, **in its own worktree** (another session works in the main
 > checkout). Steps use `- [ ]`.
 
-**Goal:** fuxx records the sessions its Native agent tabs start, and Settings → Agents lists them per agent and
+**Goal:** fuxx records the sessions its agent tabs start (Terminal Agentic and Native), and Settings → Agents lists them per agent and
 project, with their size, Resume, Delete for ticked ones, Clean, and "Delete fuxx's sessions after".
 
 **Architecture:** A new feature folder `src/agent_sessions/` (door `mod.rs`): a pure `model.rs` (the entry, the keep
@@ -22,7 +22,8 @@ Agent tabs report a session when the agent says it started one (`Event::Started`
 
 ## Global constraints
 
-- **What counts as fuxx's:** a session a fuxx Native tab started (a new id the agent reported). A session a tab
+- **What counts as fuxx's:** a session a fuxx agent tab started, either way (a new id the agent reported — a
+  new tab, `/new`, `/clear`, a fork, a rewind that begins a new id). A session a tab
   resumed that the record doesn't have is **from your setup**: listed, marked, skipped by Clean and the timer; only a
   tick deletes it. Sessions from before M11az ships are unknown, so a restored old tab's session is "from your setup".
 - **Never deleted:** a session open in any fuxx tab (every window), one `conversation_holder` finds held by another
@@ -31,7 +32,7 @@ Agent tabs report a session when the agent says it started one (`Event::Started`
 - **Deleting:** only files and folders named by the session id inside the agent's own folder for that tab (its
   account's when it has one), links never followed; never another program's database. Codex through its own
   `thread/delete`; opencode through `opencode session delete <id>`; Claude and Gemini by files.
-- **Recorded agents:** Claude (both Native ways), Codex, Gemini, opencode. Not agy, not custom agents.
+- **Recorded agents:** Claude (Terminal Agentic and Native), Codex, Gemini, opencode. Not agy, not custom agents.
 - **The setting:** key `agent-sessions-keep`, values `off` (default), `30d`, `90d`; labels "Off", "30 days", "90
   days"; counted from the session's last use.
 - **The record:** `~/Library/Application Support/fuxx/agent-sessions.json` (`agent-sessions-dev.json` in a debug
@@ -42,7 +43,7 @@ Agent tabs report a session when the agent says it started one (`Event::Started`
 - **Copy, verbatim:** group title "Sessions fuxx started"; a row's line "{n} sessions · {m} open" ("1 session",
   "· {m} open" only when m > 0); buttons "Show sessions", "Clean", "Resume", "Delete"; the setting "Delete fuxx's
   sessions after" with "Off keeps them until you press Clean. A deleted session can't be resumed."; the ask "Delete
-  {n} sessions ({size})? They can't be resumed." ("Delete 1 session (…)?"); markers "open in a tab", "from your
+  {n} sessions ({size})? They can't be resumed." ("Delete 1 session (…)?"; opencode, size unknown: "Delete {n} sessions? They can't be resumed."); markers "open in a tab", "from your
   setup"; the list's foot "{n} selected · {size}"; empty "No sessions yet. Agent tabs you open from now on show up
   here."; sizes with `temp_files::size_label`; dates "Today", "Yesterday", else "Dec 5" (with the year when not this
   year).
@@ -147,7 +148,10 @@ Gemini — `GEMINI_CLI_HOME` (then `.gemini` under it) else `~/.gemini`; opencod
 - [ ] **Step 1: Failing tests:** `session_home_follows_the_account` (each of the four, with and without its env var);
   `agy_and_custom_have_no_home`; `a_new_session_is_fuxxs` (no resume → from_setup false);
   `a_resumed_unknown_session_is_from_your_setup`; `a_resumed_known_session_stays_fuxxs`;
-  `new_after_a_resumed_session_is_fuxxs` (resume X unknown → Started X → `/new` → Started Y: X from_setup, Y not).
+  `new_after_a_resumed_session_is_fuxxs` (resume X unknown → Started X → `/new` → Started Y: X from_setup, Y not);
+  `a_terminal_agentic_claude_tab_records` (the stream-json Claude provider's `Started` is recorded like a Native one);
+  `a_fork_is_recorded` (the fork tab's new id is fuxx's, even when its source was from your setup);
+  `a_rewind_to_a_new_id_is_recorded`.
 - [ ] **Step 2:** Run — FAIL. Implement; the agent tab calls `on_started` on each `Event::Started` whose id differs
   from the last it reported, `on_closed` when the tab closes, the workspace `on_titled` where it stores a title. Run —
   PASS. Gate. Commit `M11az: agent tabs record their sessions`.
@@ -209,7 +213,7 @@ Rows in the order Claude, Codex, Gemini, opencode, only agents with entries; the
 
 - [ ] **Step 1: Failing tests:** `the_agents_page_has_the_sessions_group` (title, row order, the setting's labels);
   `a_rows_line_reads_well` ("42 sessions · 3 open", "1 session", "5 sessions"); `clean_asks_with_what_it_takes`
-  ("Delete 39 sessions (371 MB)? They can't be resumed."; one → "Delete 1 session (…)?");
+  ("Delete 39 sessions (371 MB)? They can't be resumed."; one → "Delete 1 session (…)?"; opencode → no size);
   `agent_sessions_keep_reads_and_defaults` (a bad value warns `agent-sessions-keep "7d": expected off, 30d or 90d`);
   `the_palette_finds_sessions_on_agents`; `open_ids_cover_saved_and_live_ids`.
 - [ ] **Step 2:** Run — FAIL. Implement; run — PASS. Gate. Commit `M11az: the Sessions group, Clean and the timer`.
