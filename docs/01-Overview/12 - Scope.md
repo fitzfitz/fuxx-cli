@@ -252,6 +252,14 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   the agents' shared files (Claude's prompt history, Codex's databases), agy and custom agents. Design
   `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`.
 
+- **Idle agent tabs** (M11ba, your words 2026-12-07: "worried a quiet tab spends my AI usage", "when the agent done
+  work on stuff, I want it to be idle", "go with 5 minutes" → "approved"): once a turn ends, a model, effort or mode
+  pick is held until your next message, and after 5 quiet minutes (nothing running: no turn, nothing waiting for you,
+  no subagent, tool, background shell or process the agent started) fuxx ends the agent's process; the tab reads Idle
+  and your next message starts it again on the same conversation with the held picks. Every agent tab, Terminal
+  Agentic and Native. Not in it: terminals, a setting for the 5 minutes, scripts sending to agent tabs, changes during
+  a turn. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`.
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope
