@@ -1725,7 +1725,7 @@ fn one_card_narrow_scene() {
 }
 
 /// M11al §6.7, in both themes (960 × 600, the sidebar shown): `card-slide`, the right panel
-/// part-way through sliding in (its slide set 20 ms back: about a third shown). Panics unless
+/// part-way through sliding in (its slide held 20 ms in: about a third shown). Panics unless
 /// the panes keep their final width at once (the card's fill from their final right edge to
 /// the sliding hairline); the hairline (1 px `card_border`) lies between there and the card's
 /// right edge; the panel's `side` shows right of it up to the card's right edge, which is
@@ -1733,8 +1733,7 @@ fn one_card_narrow_scene() {
 /// or on the canvas outside the card's rounded right corners (the canvas there, nearer it than
 /// the panel's fill).
 fn one_card_slide_scene() {
-    use crate::sidebar_toggle::Slide;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     use ui_tokens::size::{CARD_INSET, HAIRLINE};
 
     let dims = size(px(960.0), px(600.0));
@@ -1751,13 +1750,9 @@ fn one_card_slide_scene() {
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
-                // Real time (`Instant`): of the 160 ms `SLIDE`, 20 ms in is about a third
-                // shown; the checks hold anywhere from a few points to most of it shown.
-                ws.right_sidebar.slide = Some(Slide {
-                    showing: true,
-                    since: Instant::now() - Duration::from_millis(20),
-                    from: 0.0,
-                });
+                // Held 20 ms into the 160 ms `SLIDE` (`slide_held_at`): about a third shown;
+                // the checks hold anywhere from a few points to most of it shown.
+                ws.right_sidebar.slide = Some(slide_held_at(true, Duration::from_millis(20)));
                 ws
             })
             .into()

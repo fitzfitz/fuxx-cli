@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
+- **Latest (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
+  still too (note 100).
+- **Before (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
   held still for the shot (note 100).
 - **Before (2026-12-08):** **Chore after M11ba:** the ui-shots test `every_scene_source_is_a_real_file` passes again
   (the payoff scenes named a file that never existed; note 100).
@@ -81,6 +83,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: the right sidebar's slide held still
+
+- **What:** your words "fix the right-sidebar slide too". `card-slide` set the right sidebar's slide on the real
+  clock; it now uses `slide_held_at(true, 20 ms)`, so its hairline lands at 852.5 every run (3/3 under full load).
+  Its references rewritten (`--update-refs`, this scene). App 3351, ui-shots tests 50. Note 100.
+- **Learned:** nothing new; the same fix as the two scenes before it.
+- **Blocked:** nothing.
+- **Next task:** the same batch's two agent-tab changes (an opened turn's steps in a 320 pt scroll box; the Done
+  card at the chat's end), then your on-screen check (note 100).
 
 ### 2026-12-08 — Chore after M11ba: the slide scenes no longer flake
 

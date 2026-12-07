@@ -290,5 +290,9 @@ Your words: "fix the sidebar-button and title-bar flakes as a chore".
   Both scenes now compare "same" (8 and 30).
 - **Left as it is:** `right-sidebar` still sets its slide on the real clock (20 ms back), but its checks hold from a
   few points to most of the sidebar shown; it hasn't failed.
+- **Then the right sidebar's too** (your words "fix the right-sidebar slide too"): `card-slide` (`window.rs`), the
+  right sidebar sliding in, now holds its slide 20 ms in (`slide_held_at(true, 20 ms)`, about a third shown) instead
+  of the real clock. Its hairline lands at 852.5 every run, under full load too (3 runs in 3). Its two references
+  rewritten (`--update-refs`, this scene); they compare "same".
 
 No on-screen check: nothing the app shows changed.
