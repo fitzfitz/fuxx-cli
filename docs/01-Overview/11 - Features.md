@@ -71,6 +71,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   permission prompts, the agent's questions as a card. *(M11aa; the question card in the chores after M11ar.)*
 - The agent box: folder and branch chips, model and effort, mode (Auto by default, ⇧Tab), attachments, `/` and `@`
   menus, prompt history, Claude's prompt suggestions, files as pills. *(M11ak and the chores after M11ar.)*
+- The same `/` commands in every agent tab, run by fuxx: `/model`, `/effort`, `/usage`, `/plan`, `/mode`, `/new`,
+  `/clear`, `/compact` (each where the agent can do it) above the agent's own; Codex skills, `/review`, `/goal`; `@`
+  files sent as file references. *(M11ay.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
