@@ -900,6 +900,8 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         status_bar: true,
         // Still in the shots (its own scene turns it on).
         agent_sweep: false,
+        // On, as by default: the shots' date is out of season unless a scene sets one (`festive::snow::SHOTS_DATE`).
+        festive: true,
         agent_suggestions: true,
         agent_protocol: Default::default(),
         open_links_in: Default::default(),

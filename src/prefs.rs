@@ -130,6 +130,11 @@ pub fn agent_sweep_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }
 }
 
+/// `festive` values to write: nothing when on (the default, so no line), `off` otherwise.
+pub fn festive_values(on: bool) -> Vec<String> {
+    if on { vec![] } else { vec!["off".to_string()] }
+}
+
 /// `agent-suggestions` values to write: nothing when on (the default, so no line), `off`
 /// otherwise.
 pub fn agent_suggestions_values(on: bool) -> Vec<String> {

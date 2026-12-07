@@ -50,6 +50,8 @@ pub struct Appearance {
     /// `agent-sweep = on|off`: a light runs once round the agent box when its tab is shown
     /// (2026-11-22; default on).
     pub agent_sweep: bool,
+    /// `festive = on|off`: snow behind agent chats from Dec 1 to Jan 6 (a chore after M11ba; default on).
+    pub festive: bool,
     /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
@@ -338,6 +340,11 @@ fn agent_sweep_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "agent-sweep", true)
 }
 
+/// `festive`, on by default (see `switch_from_entries`).
+fn festive_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
+    switch_from_entries(entries, "festive", true)
+}
+
 /// `agent-suggestions`, on by default (see `switch_from_entries`).
 fn agent_suggestions_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "agent-suggestions", true)
@@ -519,6 +526,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (browser_address_bar, address_bar_warnings) = browser_address_bar_from_entries(&entries);
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
+    let (festive, festive_warnings) = festive_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
     let (agent_protocol, acp_warnings) = crate::providers::protocol::from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
@@ -545,6 +553,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&address_bar_warnings)
         .chain(&status_bar_warnings)
         .chain(&agent_sweep_warnings)
+        .chain(&festive_warnings)
         .chain(&suggestions_warnings)
         .chain(&acp_warnings)
         .chain(&keep_data_warnings)
@@ -585,6 +594,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         browser_address_bar,
         status_bar,
         agent_sweep,
+        festive,
         agent_suggestions,
         agent_protocol,
         browser_keep_data,
@@ -819,6 +829,21 @@ mod tests {
             key: key.into(),
             value: value.into(),
         }
+    }
+
+    /// Festive snow (a chore after M11ba): on unless turned off.
+    #[test]
+    fn festive_reads() {
+        let festive = |v: &str| festive_from_entries(&[entry("festive", v)]);
+        assert_eq!(festive_from_entries(&[]), (true, vec![]));
+        assert_eq!(festive("off"), (false, vec![]));
+        assert_eq!(festive("on"), (true, vec![]));
+        let (on, warnings) = festive("maybe");
+        assert!(on);
+        assert_eq!(
+            warnings,
+            vec!["festive \"maybe\": expected on or off".to_string()]
+        );
     }
 
     /// M11v part 3.

@@ -234,6 +234,10 @@ impl Section {
                         CursorFun,
                     ],
                 },
+                Group {
+                    title: "Festive",
+                    rows: &[Switch(OnOff::Festive)],
+                },
             ],
             Section::Sessions => &[
                 Group {
@@ -388,6 +392,7 @@ impl Control {
             Control::AgentAccounts => "Agent accounts",
             Control::Switch(OnOff::Animations) => "Animations",
             Control::Switch(OnOff::AgentSweep) => "Agent box sweep",
+            Control::Switch(OnOff::Festive) => "Festive",
             Control::Switch(OnOff::AgentSuggestions) => "Prompt suggestions",
             Control::Switch(OnOff::ConfirmClose) => "Ask before closing a tab",
             Control::Switch(OnOff::StatusBar) => "Status Bar",
@@ -435,6 +440,7 @@ impl Control {
             Control::Switch(OnOff::AgentSweep) => {
                 "A light runs once round the agent box when you open its tab."
             }
+            Control::Switch(OnOff::Festive) => "Snow falls behind agent chats from Dec 1 to Jan 6.",
             Control::Switch(OnOff::AgentSuggestions) => {
                 "Claude guesses your next message; Tab takes it."
             }
@@ -485,6 +491,7 @@ impl Control {
                     OnOff::CursorGlow => &["blink"],
                     OnOff::ConfirmClose => &["close", "confirm", "ask"],
                     OnOff::CursorColor => &["color"],
+                    OnOff::Festive => &["snow", "christmas", "holiday", "season"],
                     _ => &[],
                 },
             ),
@@ -526,6 +533,8 @@ pub(crate) enum OnOff {
     AgentSweep,
     /// `agent-suggestions`: Claude guesses your next message (applies to agents started after).
     AgentSuggestions,
+    /// `festive`: snow behind agent chats in season (a chore after M11ba).
+    Festive,
     /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
     ConfirmClose,
     /// `status-bar`: the bar at the window's bottom (M11v part 3).
@@ -550,6 +559,7 @@ impl OnOff {
         match self {
             OnOff::Animations => "animations",
             OnOff::AgentSweep => "agent-sweep",
+            OnOff::Festive => "festive",
             OnOff::AgentSuggestions => "agent-suggestions",
             OnOff::ConfirmClose => "confirm-close",
             OnOff::StatusBar => "status-bar",
@@ -570,6 +580,7 @@ impl OnOff {
         match self {
             OnOff::Animations => prefs::animations_values(on),
             OnOff::AgentSweep => prefs::agent_sweep_values(on),
+            OnOff::Festive => prefs::festive_values(on),
             OnOff::AgentSuggestions => prefs::agent_suggestions_values(on),
             OnOff::ConfirmClose => prefs::confirm_close_values(on),
             OnOff::StatusBar => prefs::status_bar_values(on),
@@ -590,6 +601,7 @@ impl OnOff {
         match self {
             OnOff::Animations => a.animations,
             OnOff::AgentSweep => a.agent_sweep,
+            OnOff::Festive => a.festive,
             OnOff::AgentSuggestions => a.agent_suggestions,
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
@@ -2343,12 +2355,12 @@ mod tests {
         // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
         // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
         // agent box sweep, 24 since M11ab's "Commands as cards").
-        // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days.
-        assert_eq!(all.len(), 34);
+        // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive.
+        assert_eq!(all.len(), 35);
         let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 34, "names unique");
+        assert_eq!(names.len(), 35, "names unique");
         let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
         assert!(
             all.windows(2)
@@ -2386,10 +2398,17 @@ mod tests {
         // Their settings-file keys stay, so saved values carry over.
         assert_eq!(OnOff::AgentSweep.key(), "agent-sweep");
         assert_eq!(OnOff::AgentSuggestions.key(), "agent-suggestions");
+        assert_eq!(OnOff::Festive.key(), "festive");
+        let festive = all
+            .iter()
+            .find(|s| s.name == "Festive")
+            .expect("Festive listed");
+        assert_eq!(festive.section, Section::Appearance);
+        assert!(festive.keywords.contains(&"snow"));
         // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
         // links in", "Ask before closing a tab" and the Agents choice come before it; two more
-        // since the temp-files chore.)
-        assert_eq!(all[28].name, "Keep history and data");
+        // since the temp-files chore; one more since Festive.)
+        assert_eq!(all[29].name, "Keep history and data");
         for section in Section::ALL {
             for control in section.controls() {
                 if let Control::Switch(switch) = control {
@@ -2658,6 +2677,13 @@ mod tests {
                             ("Fun", "A little extra as you type."),
                         ]
                     ),
+                    (
+                        "Festive",
+                        vec![(
+                            "Festive",
+                            "Snow falls behind agent chats from Dec 1 to Jan 6."
+                        )]
+                    ),
                 ]
             )
         );
@@ -2818,6 +2844,7 @@ mod tests {
                 Switch(OnOff::CursorGlow),
                 Switch(OnOff::CursorColor),
                 CursorFun,
+                Switch(OnOff::Festive),
             ]
         );
         assert_eq!(
@@ -2883,6 +2910,7 @@ mod tests {
             Switch(OnOff::CursorGlide),
             Switch(OnOff::CursorGlow),
             Switch(OnOff::CursorColor),
+            Switch(OnOff::Festive),
             Sound(SoundKey::Enter),
             Sound(SoundKey::CtrlC),
             Sound(SoundKey::Banner),
@@ -3023,6 +3051,7 @@ mod tests {
                 "Breathing glow",
                 "Colour follows the agent",
                 "Fun",
+                "Festive",
             ]
         );
         // The choices, in order, under their own names.

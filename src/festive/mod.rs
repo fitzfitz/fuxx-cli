@@ -6,3 +6,23 @@
 pub const ON: bool = true;
 
 pub mod snow;
+
+use gpui::App;
+
+use crate::appearance::Appearance;
+
+/// The screenshots' date while a scene sets one (`snow::date_for_shots`); without it no scene shows snow.
+#[cfg(feature = "ui-shots")]
+pub struct ShotsDate(pub (u32, u32));
+
+#[cfg(feature = "ui-shots")]
+impl gpui::Global for ShotsDate {}
+
+/// Whether snow shows now: built in (`ON`), the Festive switch on, and in season.
+pub fn showing(cx: &App) -> bool {
+    #[cfg(feature = "ui-shots")]
+    let (month, day) = snow::date_for_shots(cx.try_global::<ShotsDate>().map(|d| d.0));
+    #[cfg(not(feature = "ui-shots"))]
+    let (month, day) = snow::today();
+    ON && cx.global::<Appearance>().festive && snow::in_season(month, day)
+}
