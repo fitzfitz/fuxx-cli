@@ -212,6 +212,7 @@ impl AgentTab {
         self.draft = None;
         self.retargeted_at = None;
         self.bar_open = None;
+        self.apply_held(cx);
         if self.booting || self.ending || self.restart_waits(cx) {
             self.queued
                 .push((text, attachments, super::shared::HeldTo::Lane(to)));

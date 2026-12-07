@@ -783,35 +783,40 @@ pub enum Change {
 }
 
 /// When a change reaches the agent: now on its running process (`Live`), now by starting it
-/// again on the same conversation (`RestartNow`), when the current turn ends (`AfterTurn`), or
-/// only when it next starts (`NextStart`: the tab keeps it in its start flags).
+/// again on the same conversation (`RestartNow`), held for the current turn's end or your next
+/// message (`Held`, M11ba), or only when it next starts (`NextStart`: the tab keeps it in its
+/// start flags).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Live,
     RestartNow,
-    AfterTurn,
+    Held,
     NextStart,
 }
 
 /// The step for a change the provider takes as `applies`, the agent's process `running`, a
 /// message `spoken` in the tab, a turn `working`; `mid_turn`: the agent takes it mid-turn
-/// (Claude's mode, chore 27), so a live one goes at once even while a turn runs.
+/// (Claude's mode, chore 27), so a live one goes at once even while a turn runs; `sending`: your
+/// message is going now (M11ba) — without it, nothing reaches a running agent between turns.
 pub fn step_for(
     applies: Applies,
     running: bool,
     spoken: bool,
     working: bool,
     mid_turn: bool,
+    sending: bool,
 ) -> Step {
     match (applies, spoken) {
-        (Applies::Live, true) if running && mid_turn => Step::Live,
+        (Applies::Live, true) if running && mid_turn && working => Step::Live,
+        (Applies::Live, true) if running && mid_turn && sending => Step::Live,
+        // A pick on its own between turns waits for your message.
+        (Applies::NextConversation, true) => Step::NextStart,
+        _ if running && !sending && !working => Step::Held,
         // Nothing said yet: live on a running agent, else it starts again with the change (no
         // process: only its start flags change).
         (Applies::Live, false) if running => Step::Live,
         (_, false) => Step::RestartNow,
-        // This conversation never takes it.
-        (Applies::NextConversation, true) => Step::NextStart,
-        _ if working => Step::AfterTurn,
+        _ if working => Step::Held,
         (Applies::Live, true) if running => Step::Live,
         (Applies::Restart, true) if running => Step::RestartNow,
         _ => Step::NextStart,
@@ -2707,7 +2712,7 @@ mod tests {
         }
     }
     use Applies::{Live, NextConversation, Restart};
-    use Step::{AfterTurn, NextStart, RestartNow};
+    use Step::{Held, NextStart, RestartNow};
 
     fn model(id: &str, label: &str, resolves_to: Option<&str>, efforts: &[&str]) -> ModelChoice {
         ModelChoice {
@@ -3279,7 +3284,8 @@ mod tests {
 
     #[test]
     fn step_for_covers_every_case() {
-        // (applies, running, spoken, working) → step.
+        // Sending (your message is going, M11ba): today's steps. (applies, running, spoken,
+        // working) → step.
         let table = [
             // Before the first message: live on a running process, else a restart (which, with
             // no process, only changes how it starts).
@@ -3289,12 +3295,12 @@ mod tests {
             (Restart, false, false, false, RestartNow),
             (NextConversation, true, false, false, RestartNow),
             (NextConversation, false, false, false, RestartNow),
-            // While a turn runs: after it.
-            (Live, true, true, true, AfterTurn),
-            (Live, false, true, true, AfterTurn),
-            (Restart, true, true, true, AfterTurn),
-            (Restart, false, true, true, AfterTurn),
-            // Idle after the first message.
+            // While a turn runs: held for it.
+            (Live, true, true, true, Held),
+            (Live, false, true, true, Held),
+            (Restart, true, true, true, Held),
+            (Restart, false, true, true, Held),
+            // Between turns.
             (Live, true, true, false, Step::Live),
             (Live, false, true, false, NextStart),
             (Restart, true, true, false, RestartNow),
@@ -3307,9 +3313,31 @@ mod tests {
         ];
         for (applies, running, spoken, working, want) in table {
             assert_eq!(
-                step_for(applies, running, spoken, working, false),
+                step_for(applies, running, spoken, working, false, true),
                 want,
-                "{applies:?} running {running} spoken {spoken} working {working}"
+                "{applies:?} running {running} spoken {spoken} working {working} sending"
+            );
+        }
+        // A pick on its own (M11ba): nothing reaches a running agent and nothing restarts — it
+        // is held for your next message. With no process only the start flags change.
+        let picks = [
+            (Live, true, true, false, Held),
+            (Restart, true, true, false, Held),
+            (Live, true, false, false, Held),
+            (Restart, true, false, false, Held),
+            (NextConversation, true, false, false, Held),
+            (Live, false, false, false, RestartNow),
+            (Live, false, true, false, NextStart),
+            (Live, true, true, true, Held),
+            (Restart, true, true, true, Held),
+            (NextConversation, true, true, false, NextStart),
+            (NextConversation, false, true, true, NextStart),
+        ];
+        for (applies, running, spoken, working, want) in picks {
+            assert_eq!(
+                step_for(applies, running, spoken, working, false, false),
+                want,
+                "{applies:?} running {running} spoken {spoken} working {working} picked"
             );
         }
     }
@@ -3318,12 +3346,16 @@ mod tests {
     /// process, while a turn runs or a card waits; anything else keeps its step.
     #[test]
     fn a_mid_turn_change_goes_while_the_turn_runs() {
-        assert_eq!(step_for(Live, true, true, true, true), Step::Live);
-        assert_eq!(step_for(Live, true, true, true, false), AfterTurn);
-        // No process: the next start takes it, as before.
-        assert_eq!(step_for(Live, false, true, true, true), AfterTurn);
-        assert_eq!(step_for(Restart, true, true, true, true), AfterTurn);
-        assert_eq!(step_for(Live, true, true, false, true), Step::Live);
+        for sending in [false, true] {
+            assert_eq!(step_for(Live, true, true, true, true, sending), Step::Live);
+            assert_eq!(step_for(Live, true, true, true, false, sending), Held);
+            // No process: the next start takes it, as before.
+            assert_eq!(step_for(Live, false, true, true, true, sending), Held);
+            assert_eq!(step_for(Restart, true, true, true, true, sending), Held);
+        }
+        assert_eq!(step_for(Live, true, true, false, true, true), Step::Live);
+        // Between turns a pick waits for your message, mid-turn kind or not.
+        assert_eq!(step_for(Live, true, true, false, true, false), Held);
     }
 
     #[test]

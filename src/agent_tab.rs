@@ -75,6 +75,9 @@ pub(crate) mod paste;
 #[path = "agent_cancel.rs"]
 mod cancel;
 
+#[path = "agent_idle.rs"]
+mod idle;
+
 #[path = "agent_ask_view.rs"]
 mod ask_view;
 
@@ -3145,7 +3148,7 @@ impl AgentTab {
             cx.notify();
             return;
         }
-        self.apply_changes(vec![change], cx);
+        self.apply_changes(vec![change], false, cx);
     }
 
     /// The model change waiting for the turn to end, if there is one (`choose` keeps one).
@@ -3928,6 +3931,7 @@ impl AgentTab {
             crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
         }
         self.recall = None;
+        self.apply_held(cx);
         if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
@@ -5077,7 +5081,7 @@ impl AgentTab {
 
     /// Carry out `changes` now, each by its step: asked live, into the start flags (with a
     /// restart on the same conversation for those that need one), or left waiting for the turn.
-    fn apply_changes(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) {
+    fn apply_changes(&mut self, changes: Vec<Change>, sending: bool, cx: &mut Context<Self>) {
         let Some(provider) = self.provider else {
             return;
         };
@@ -5096,10 +5100,11 @@ impl AgentTab {
                 self.spoken(),
                 self.working(),
                 mid_turn,
+                sending,
             );
             match step {
                 Step::Live => self.ask_live(provider, &change, &kinds, cx),
-                Step::AfterTurn => self.waiting.push(change),
+                Step::Held => self.waiting.push(change),
                 Step::NextStart => self.set_start(provider, &change, cx),
                 Step::RestartNow => {
                     self.set_start(provider, &change, cx);
@@ -5210,9 +5215,10 @@ impl AgentTab {
         switched_notice(change, model.as_deref(), mode, home.as_deref())
     }
 
-    /// A change waiting for the turn will restart the agent (not a live change).
+    /// A change waiting for the running turn will restart the agent (not a live change).
+    /// Between turns a held change waits for your message instead (M11ba).
     fn restart_waits(&self, cx: &App) -> bool {
-        let Some(provider) = self.provider else {
+        let Some(provider) = self.provider.filter(|_| self.working()) else {
             return false;
         };
         self.waiting.iter().any(|change| {
@@ -5221,15 +5227,15 @@ impl AgentTab {
         })
     }
 
-    /// The turn is over: what waited for it is carried out, then what you sent meanwhile goes
-    /// to the agent as it now is.
+    /// The turn is over: what you sent meanwhile goes to the agent with the changes held for it
+    /// carried out first.
     fn settle_waiting(&mut self, cx: &mut Context<Self>) {
         if self.working() {
             return;
         }
-        if !self.waiting.is_empty() {
-            let changes = std::mem::take(&mut self.waiting);
-            self.apply_changes(changes, cx);
+        // What you typed meanwhile takes the held changes with it; else they stay held (M11ba).
+        if idle::send_order(self.waiting.len(), self.queued.len()).first() == Some(&"apply") {
+            self.apply_held(cx);
         }
         if self.fresh == shared::FreshWait::Turn {
             self.restart_fresh(cx);

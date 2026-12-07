@@ -86,6 +86,7 @@ impl AgentTab {
         let Some(provider) = self.provider else {
             return;
         };
+        self.apply_held(cx);
         let state = FreshState {
             paused: self.paused,
             booting: self.booting,
@@ -162,6 +163,7 @@ impl AgentTab {
 
     /// `action` for `which` to the running agent, or held in its place behind the messages waiting for the process.
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
+        self.apply_held(cx);
         let held = !self.queued.is_empty() || self.holds(cx);
         if held {
             self.queued.push((
