@@ -15,7 +15,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ## Current status snapshot
 
 - **Latest (2026-12-07):** **Chore after M11ba:** the review's six minors fixed (note 100, items 8–10 to check);
-  push on your word.
+  pushed.
 - **Before (2026-12-07):** **M11ba — Idle agent tabs** 🟨 built and merged to master (note 100): picks wait for your
   next message; after 5 quiet minutes the agent's process ends and the tab reads Idle until you send; waiting for
   your on-screen check (7 items); pushed.
@@ -84,7 +84,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   - A never-messaged tab wakes like a restart.
 
   Note 100, "Chore after M11ba". App 3351 tests. 441/443 scenes pass; `agent-tab-wide` is the screen width, and
-  `agent-tab-runs` failed on the first version of fix 1 and passes since. Push on your word.
+  `agent-tab-runs` failed on the first version of fix 1 and passes since. Pushed.
 - **Learned:** on this machine, Claude's MCP servers stay in its process group, and its tool shells get a group of
   their own: the group tells a helper from a tool's command. A wake fix also has to keep classic view's older box
   rule (R13).
