@@ -156,6 +156,11 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   `/new`, `/clear`, `/compact` run by fuxx the same way in every agent tab, each agent's own commands under them,
   skills for every agent, `@` files as real file references. [[98 - Milestone 11ay - Shared Commands]], plan
   [[M11ay Plan - Shared Commands]], design `docs/superpowers/specs/2026-12-07-shared-commands-design.md`.
+- **M11az — Agent sessions fuxx started** — ⬜ **designed and approved 2026-12-07** ("approved"), next after M11ay.
+  Added 2026-12-07 by you (the "what happens in fuxx, stays in fuxx" idea, hybrid: "so user can trace and delete
+  everything fuxx did in one place"): a record of the sessions fuxx's Native agent tabs start, listed in Settings →
+  Agents with Resume, Delete, Clean and a keep-for setting (Off by default). Design
+  `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`; plan next.
 
 ---
 
