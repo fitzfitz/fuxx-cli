@@ -137,6 +137,25 @@ conversation back; a held `/new` is dropped when its tab pauses. App 3291 tests,
 **On-screen check:** 8. a paused tab (Open in classic view), `/new` → a fresh chat; `/compact` (Codex) → the notice.
 9. Codex `/` list shows skills as `$name`. 10. A Claude skill named `plan`, picked from `/` → runs as the skill.
 
+## Chore after M11ay: the agent box cut off (2026-12-07)
+
+Your report: "the chat box pushed to bottom". In a wide agent tab, with long typing (lines of your own and a long run
+with no spaces), the box's bottom edge and Send went off the bottom of the window.
+
+**Why:** the box sits in a column as wide as the chat column (at most `COLUMN_MAX`), centred under the conversation.
+To size the box's height, the layout measured the typing at the pane's full width (taffy sizes a flex column's child
+at its `w_full` width, ignoring its `max_w`), then drew it in the narrower column. The text wrapped into one more row
+than was measured, so the box was laid out a row short and pushed out of the tab. Rows hit the same thing on
+2026-11-24 (the notice overlap) and were fixed by centring their column in a flex row (`centred`).
+
+**Fix:** the box's column is centred with the same `centred` helper, so the typing is measured at the width it's
+drawn at. A scene, `agent-box-tall` (one wide pane, status bar off, your kind of typing), checks the box and its
+bottom margin fit in the pane; it failed before the fix (the box ended 16 pt too low). App 3291 tests; the scenes
+reading the changed files pass but `agent-tab-wide` (fails on master too).
+
+**On-screen check:** 11. A wide agent tab, type a few lines and a long run with no spaces → the box grows and its
+bottom edge and Send stay in the window.
+
 ## Related
 
 - [[40 - Roadmap]] · [[12 - Scope]] · [[96 - Milestone 11ax - More Agents]] · [[83 - Milestone 11ak - Agent Box]]

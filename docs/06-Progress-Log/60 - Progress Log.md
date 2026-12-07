@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **Chore after M11ay:** the review's 11 minors fixed and pushed (note 98, items 8–10 to
+- **Latest (2026-12-07):** **Chore after M11ay:** the agent box no longer cut off by long typing in a wide tab (note
+  98, item 11 to check); push on your word.
+- **Before (2026-12-07):** **Chore after M11ay:** the review's 11 minors fixed and pushed (note 98, items 8–10 to
   check).
 - **Before (2026-12-07):** **M11ay — Shared commands** 🟨 built and merged to master (note 98): the same `/`
   commands in every agent tab, Codex skills, `@` files as file references; waiting for your on-screen check (7 items);
@@ -60,6 +62,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — Chore after M11ay: the agent box cut off
+
+- **What:** your report "the chat box pushed to bottom": in a wide agent tab, long typing pushed the box's bottom and
+  Send out of the window. The box was measured at the pane's width and drawn in the narrower chat column, so it was
+  laid out a row short. Its column is now centred in a flex row (`centred`, as rows have been since 2026-11-24). A
+  scene, `agent-box-tall`, failed before the fix. Note 98, "the agent box cut off". App 3291 tests; the scenes pass
+  but `agent-tab-wide` (fails on master too).
+- **Learned:** any `w_full().max_w(..)` column holding wrapping text inside a flex *column* is measured unclamped —
+  centre it in a flex row instead.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 98, item 11); M11az on your word.
 
 ### 2026-12-07 — Chore after M11ay: the review's minors
 

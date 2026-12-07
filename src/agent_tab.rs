@@ -51,6 +51,7 @@ mod lane_row;
 #[path = "agent_tracks.rs"]
 pub(crate) mod tracks;
 pub(crate) use lanes_view::{BAR_FADE, BoxMode};
+pub(crate) use rows::centred;
 
 #[path = "agent_latest.rs"]
 mod latest;

@@ -1197,7 +1197,7 @@ pub(super) struct RunFold {
 /// at its `w_full` width, not clamped by `max_w`, so text that wraps would be measured on wider
 /// lines than it's drawn on and the next row would draw over its last lines (the notice-overlap
 /// bug, 2026-11-24).
-pub(super) fn centred(column: impl IntoElement) -> gpui::Div {
+pub(crate) fn centred(column: impl IntoElement) -> gpui::Div {
     div().w_full().flex().justify_center().child(column)
 }
 

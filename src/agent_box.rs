@@ -39,7 +39,7 @@ use crate::ui_tokens::text;
 /// (`pub(crate)`: the conversation above keeps the same side room.)
 pub(crate) const AREA_X: f32 = 28.0;
 const AREA_TOP: f32 = 8.0;
-const AREA_BOTTOM: f32 = 20.0;
+pub(crate) const AREA_BOTTOM: f32 = 20.0;
 /// The box (the folder tab's inner box since the chores: its corners are 12): its inner room,
 /// the gap between its rows (attachments, text, chips).
 const BOX_X: f32 = 14.0;
@@ -1583,7 +1583,9 @@ impl AgentTab {
         );
         // As wide as the conversation's column and centred under it (your words, 2026-11-22:
         // "make it like this but put it at center" — on a wide screen the box ran the full width
-        // under a narrow column at the left).
+        // under a narrow column at the left). Centred in a flex row, so the composer is measured
+        // at the column's width, not the pane's (your report, 2026-12-07: a box of long typing
+        // was laid out a row short in a wide tab, its bottom and Send cut off).
         div()
             .flex_none()
             .w_full()
@@ -1592,8 +1594,7 @@ impl AgentTab {
             .pb(px(AREA_BOTTOM))
             .flex()
             .flex_col()
-            .items_center()
-            .child(
+            .child(crate::agent_tab::centred(
                 div()
                     .w_full()
                     .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
@@ -1609,7 +1610,7 @@ impl AgentTab {
                         (the_box, send, self.corner_tabs(c, cx)),
                         c,
                     )),
-            )
+            ))
             .into_any_element()
     }
 

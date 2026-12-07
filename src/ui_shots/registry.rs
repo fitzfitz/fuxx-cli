@@ -14,11 +14,12 @@
 //! `--changed` follows.
 
 use super::{
-    Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_lanes,
-    agent_long, agent_notice, agent_permission, agent_rewind, agent_shells, agent_subagents, ask,
-    branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
-    file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
-    right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
+    Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
+    agent_lanes, agent_long, agent_notice, agent_permission, agent_rewind, agent_shells,
+    agent_subagents, ask, branch, changes, chrome, chrome_parts, command, compaction_usage,
+    file_tab, file_tab_md, file_tab_md_reader, menus, naming, native_agents, notes, overlays,
+    palette, panes, payoff, right_sidebar, shared_commands, sidebar, status_bar, temp_files,
+    terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -54,6 +55,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (command::FILE, command::SCENES),
     (agent::FILE, agent::SCENES),
     (agent_box::FILE, agent_box::SCENES),
+    (agent_box_tall::FILE, agent_box_tall::SCENES),
     (agent_lanes::FILE, agent_lanes::SCENES),
     (shared_commands::FILE, shared_commands::SCENES),
     (agent_activity::FILE, agent_activity::SCENES),
@@ -464,6 +466,7 @@ pub(super) const ORDER: &[&str] = &[
     "payoff-3-jump",
     "payoff-4-back",
     "agent-tab-composer-wrap",
+    "agent-box-tall",
     "agent-tab-attachment",
     "agent-box-change-waits",
     "agent-box-mode-waits",
