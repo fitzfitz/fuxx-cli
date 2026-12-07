@@ -244,7 +244,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   the agent's own version of a clashing command. See [[98 - Milestone 11ay - Shared Commands]].
 
 - **Agent sessions fuxx started** (M11az, your words 2026-12-07: "so user can trace and delete everything fuxx did in
-  one place", "C is cool", "not fuxx's, go with your pick" → "approved"): fuxx records each session its Native agent
+  one place", "C is cool", "not fuxx's, go with your pick" → "approved"): fuxx records each session its agent
   tabs start (Claude, Codex, Gemini; opencode only through its own delete command); Settings → Agents lists them per
   agent and project, with their size, Resume, Delete for the ones you tick, Clean, and "Delete fuxx's sessions after:
   Off / 30 / 90 days" (Off by default). A session from your own setup resumed in fuxx stays yours (only a tick deletes
