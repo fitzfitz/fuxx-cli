@@ -262,3 +262,14 @@ On-screen check:
 
 11. Run `scripts/ui-shots.sh` with Activity Monitor open: no `fuxx` shard past about 1 GB, and the fan stays quiet
    (Docker Desktop's VM still holds about 20 GB of its own).
+
+## Chore after M11ba: a scene source that wasn't a file (2026-12-08)
+
+Your words: "fix the every_scene_source_is_a_real_file test as a chore".
+
+- The four `payoff-*` scenes (Chore 40) listed `src/agent_permission.rs` among their sources; no such file has ever
+  existed. Their permission card is `src/agent_permission_card.rs` (the `agent-permission` scenes list the same), so
+  they now name it, and `--changed` runs them when the card changes. The ui-shots unit tests pass again (50); the
+  payoff scenes pass.
+
+No on-screen check: nothing the app shows changed.

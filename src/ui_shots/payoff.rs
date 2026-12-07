@@ -29,7 +29,7 @@ const SOURCES: &[&str] = &[
     "src/workspace_agent.rs",
     "src/agent_tab.rs",
     "src/agent_conversation.rs",
-    "src/agent_permission.rs",
+    "src/agent_permission_card.rs",
 ];
 
 const fn frame(name: &'static str, run: fn()) -> Scene {

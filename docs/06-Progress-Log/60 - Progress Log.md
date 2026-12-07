@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **Chore after M11ba:** the full screenshot run no longer eats memory: every shot's
+- **Latest (2026-12-08):** **Chore after M11ba:** the ui-shots test `every_scene_source_is_a_real_file` passes again
+  (the payoff scenes named a file that never existed; note 100).
+- **Before (2026-12-07):** **Chore after M11ba:** the full screenshot run no longer eats memory: every shot's
   window is closed and freed (shards under ~1 GB, was 27 GB together); note 100, item 11 to check; not in v0.14.0.
 - **Before (2026-12-07):** **v0.14.0 released** (run 47846165333, tag `v0.14.0` on `683616e`, `fuxx-0.14.0.zip`):
   M11ay shared commands, M11az agent sessions, M11ba idle agent tabs and their chores; waiting for your on-screen
@@ -77,6 +79,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: a scene source that wasn't a file
+
+- **What:** your words "fix the every_scene_source_is_a_real_file test as a chore". The `payoff-*` scenes listed
+  `src/agent_permission.rs`, which never existed; they now list `src/agent_permission_card.rs`, their permission card.
+  ui-shots unit tests 50/50, app 3351, payoff scenes 4/4. Note 100.
+- **Learned:** a list of paths needs the check that it names real files to be run; with the `ui-shots` feature off,
+  `cargo test --bin fuxx` never compiles that test.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–11).
 
 ### 2026-12-07 — Chore after M11ba: the screenshot run's memory
 
