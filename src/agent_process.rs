@@ -93,6 +93,9 @@ pub enum ProcessEvent {
     /// cut to `ERR_LINE_MAX` bytes (agy warns there that it refused a mode; the tail still
     /// comes with `Exited`).
     ErrLine(String),
+    /// Not the process's own: the tab's nudge after writing an action, so what its translator answered at once
+    /// (`Translator::take_events`) is handled in turn with the lines (the M11ay chore).
+    Answered,
 }
 
 pub struct AgentProcess {

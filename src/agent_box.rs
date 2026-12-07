@@ -2105,18 +2105,22 @@ impl AgentTab {
                     );
                 }
                 SlashRow::Shared { .. } | SlashRow::Item { .. } => {
-                    let (name, about, positions) = match row {
-                        SlashRow::Shared { which, positions } => {
-                            (which.name(), which.about(), positions)
-                        }
+                    let (about, positions) = match row {
+                        SlashRow::Shared { which, positions } => (which.about(), positions),
                         SlashRow::Item { ix, positions } => {
                             let Some(command) = commands.get(*ix) else {
                                 continue;
                             };
-                            let about = command.about.lines().next().unwrap_or("");
-                            (command.name.as_str(), about, positions)
+                            (command.about.lines().next().unwrap_or(""), positions)
                         }
                         SlashRow::Heading(_) => continue,
+                    };
+                    // What picking it inserts (`/model`, Codex's `$tidy`).
+                    let Some(name) = self
+                        .provider
+                        .and_then(|p| crate::shared_commands::slash_label(row, commands, p))
+                    else {
+                        continue;
                     };
                     let this = pick;
                     pick += 1;
@@ -2142,11 +2146,7 @@ impl AgentTab {
                                     .flex()
                                     .flex_none()
                                     .w(px(SLASH_NAME_W))
-                                    .child(name_cell(
-                                        &format!("/{name}"),
-                                        &shifted,
-                                        this == selected,
-                                    )),
+                                    .child(name_cell(&name, &shifted, this == selected)),
                             )
                             .child(
                                 div()

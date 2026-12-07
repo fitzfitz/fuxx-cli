@@ -425,4 +425,8 @@ impl Translator for AcpTranslator {
     fn take_lines(&mut self) -> Vec<String> {
         std::mem::take(&mut self.lines)
     }
+
+    fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.early)
+    }
 }

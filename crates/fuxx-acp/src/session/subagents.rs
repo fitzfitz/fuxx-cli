@@ -4,10 +4,12 @@
 
 use super::client::AcpClient;
 use super::lifecycle::Phase;
-use crate::event::{AcpEvent, StopReason};
+use crate::event::{AcpEvent, Output, StopReason};
 use crate::ids::SessionId;
 use crate::profiles::LaneRef;
 use crate::wire::drafts::{WireSessionMessage, WireSubagent};
+use crate::wire::rpc::Outgoing;
+use crate::wire::types;
 use crate::wire::updates::WireToolCall;
 
 /// What fuxx has said of one lane so far.
@@ -21,6 +23,28 @@ pub(super) struct Lane {
 }
 
 impl AcpClient {
+    /// The old conversation's subagents still running (their own sessions) are stopped before a fresh one (M11ay
+    /// `/new`): none works on out of sight.
+    pub(super) fn stop_running_lanes(&mut self, o: &mut Output) {
+        let mut running: Vec<SessionId> = self
+            .lanes
+            .iter()
+            .filter(|(_, lane)| lane.started && !lane.ended && !lane.by_calls)
+            .map(|(id, _)| id.clone())
+            .collect();
+        running.sort_by(|a, b| a.0.cmp(&b.0));
+        for lane in running {
+            o.lines.push(Outgoing::notification(
+                "session/cancel",
+                types::cancel(&lane),
+            ));
+            o.events.push(AcpEvent::SubagentEnded {
+                lane,
+                stop: StopReason::Cancelled,
+            });
+        }
+    }
+
     pub(super) fn on_subagent(&mut self, wire: WireSubagent, events: &mut Vec<AcpEvent>) {
         let lane_id = wire.session_id.clone();
         let stop = wire

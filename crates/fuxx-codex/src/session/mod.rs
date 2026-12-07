@@ -419,14 +419,19 @@ impl AgentClient for CodexClient {
                     self.flush(&mut o);
                 }
             },
-            AcpAction::NewSession => {
-                self.held.push_back(Queued::NewSession);
-                self.flush(&mut o);
-            }
-            AcpAction::Compact => {
-                self.held.push_back(Queued::Compact);
-                self.flush(&mut o);
-            }
+            // After a failed start each says why, as a message does.
+            AcpAction::NewSession | AcpAction::Compact => match &self.phase {
+                Phase::Failed(why) => o.events.push(AcpEvent::TurnFailed(why.clone())),
+                _ => {
+                    let fresh = action == AcpAction::NewSession;
+                    self.held.push_back(if fresh {
+                        Queued::NewSession
+                    } else {
+                        Queued::Compact
+                    });
+                    self.flush(&mut o);
+                }
+            },
             AcpAction::Interrupt => self.interrupt(&mut o),
             AcpAction::ReadLimits => self.read_limits(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),

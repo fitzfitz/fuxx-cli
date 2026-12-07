@@ -63,3 +63,37 @@ fn a_failed_compaction_says_its_result() {
         }]
     );
 }
+
+/// The echo `--replay-user-messages` gives of a line fuxx wrote (`uuid` as sent, if any).
+fn echo(text: &str, uuid: Option<&str>) -> String {
+    let mut v = serde_json::json!({"type":"user","isReplay":true,
+        "message":{"role":"user","content":text},"session_id":"s"});
+    if let Some(uuid) = uuid {
+        v["uuid"] = serde_json::json!(uuid);
+    }
+    v.to_string()
+}
+
+#[test]
+fn the_echo_of_fuxxs_own_command_is_no_message_of_yours() {
+    for (action, text) in [
+        (Action::Compact, "/compact"),
+        (Action::NewConversation, "/clear"),
+    ] {
+        let mut t = CLAUDE.translator();
+        let out = t.encode(&action);
+        let v: Value = serde_json::from_str(&out[0]).unwrap();
+        let uuid = v["uuid"].as_str().map(String::from);
+        assert!(uuid.is_some(), "{text}: written with an id of its own");
+        // No message of yours was counted for it: its echo takes none.
+        assert_eq!(t.decode(&echo(text, uuid.as_deref())), [], "{text}");
+        // Echoed without the id: still known by its words, once.
+        t.encode(&action);
+        assert_eq!(t.decode(&echo(text, None)), [], "{text}");
+        assert_eq!(
+            t.decode(&echo(text, None)),
+            [Event::Taken { id: None }],
+            "{text}"
+        );
+    }
+}

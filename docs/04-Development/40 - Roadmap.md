@@ -150,7 +150,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   Settings → General; note 97, items 19–22 to check).
 - **M11ay — Shared commands** — **current** (started 2026-12-07, "approve, start M11ay"): 🟨 **built 2026-12-07**,
   merged to master (Tasks 0–5, the scenes, the full UI screenshots, a whole-branch review and its fix wave: 1 Critical
-  and 6 Important fixed). Waiting for your on-screen check (note 98, 7 items); push on your word. Added 2026-12-07 by you after comparing Orca ("same behavior across all agents, like orca's
+  and 6 Important fixed). Waiting for your on-screen check (note 98, 7 items); push on your word. Chore after it
+  (2026-12-07): the review's 11 minors fixed (note 98, items 8–10 to check). Added 2026-12-07 by you after comparing Orca ("same behavior across all agents, like orca's
   shared layer", "one milestone on all of them", "yes, go with B"): `/model`, `/effort`, `/usage`, `/plan`, `/mode`,
   `/new`, `/clear`, `/compact` run by fuxx the same way in every agent tab, each agent's own commands under them,
   skills for every agent, `@` files as real file references. [[98 - Milestone 11ay - Shared Commands]], plan

@@ -108,6 +108,35 @@ in.
    changes; `/goal fix the tests` sets a goal, bare `/goal` shows it — the tab returns to Done.
 7. `@` a file in Codex and opencode, ask "what's in it?" without tools: opencode sees it; Codex reads it.
 
+## Chore after M11ay: the review's minors (2026-12-07)
+
+Your words: "fix 1, 2 and 6 as a chore" → "fix all as a chore then push". The 11 minors the whole-branch review left:
+
+1. **Paused, ended or failed tabs:** `/new` and `/clear` on a paused tab (classic view open) start a fresh conversation
+   in the tab; the classic view keeps the old one. `/compact` there says the conversation is in the classic view.
+   `/compact` on an ended or failed tab starts the agent again on its conversation first, as a message does.
+2. **`@` files:** a pick counts only as the whole path (`crates/x/src/main.rs` or `src/main.rs.bak` don't send
+   `src/main.rs`); a path picked twice is kept once.
+3. **Answers at once:** what an action is answered with (a Codex mode change taking) shows right after it is written,
+   not with the agent's next line.
+4. **`/new` and a newer choice:** a mode or option chosen while the fresh session opens wins over the kept one.
+5. **A held `/new`:** the tab's queue knows a fuxx command from a message — a lane message, a paused tab's put-back
+   text and a scripted `/clear` line stay messages; a held command is dropped when its tab pauses or fails to start.
+6. **Codex skill rows** read as they're inserted (`$tidy`).
+7. **A skill named like a fuxx command** (a Claude skill `plan`): picking it alone sends it to the agent.
+8. **Subagents on `/new`** (Native agents): the old conversation's subagents still running are stopped.
+9. **Codex after a failed start:** `/new` and `/compact` say why, as a message does; the tab stops waiting.
+10. **Claude's echo of `/compact` and `/clear`:** fuxx writes them under its own id and ignores their echo, so no
+    held message counts as read early (unchecked against a live recording; handled either way).
+11. **File links:** tests for accents, `%`, `#`, `?` and non-Latin names.
+
+Your calls to check: (1) a paused tab's `/new` starts fresh beside the classic view rather than asking for the
+conversation back; a held `/new` is dropped when its tab pauses. App 3291 tests, crates 137; the scenes pass but
+`agent-tab-wide` (fails on master too).
+
+**On-screen check:** 8. a paused tab (Open in classic view), `/new` → a fresh chat; `/compact` (Codex) → the notice.
+9. Codex `/` list shows skills as `$name`. 10. A Claude skill named `plan`, picked from `/` → runs as the skill.
+
 ## Related
 
 - [[40 - Roadmap]] · [[12 - Scope]] · [[96 - Milestone 11ax - More Agents]] · [[83 - Milestone 11ak - Agent Box]]

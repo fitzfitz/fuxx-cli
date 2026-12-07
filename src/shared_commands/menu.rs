@@ -3,7 +3,7 @@
 
 use super::{Shared, hidden};
 use crate::palette_match::fuzzy;
-use crate::providers::{AgentCommand, CommandKind};
+use crate::providers::{AgentCommand, CommandKind, Provider};
 
 /// The `/` list's section headings.
 pub const SLASH_HEADINGS: [&str; 4] = ["fuxx", "Commands", "Skills", "Agents"];
@@ -40,6 +40,27 @@ pub enum SlashRow {
         ix: usize,
         positions: Vec<usize>,
     },
+}
+
+/// How the agent's command `cmd` is written in the box: a skill in the agent's own form (M11ay), else `/name`.
+pub fn command_text(cmd: &AgentCommand, provider: &dyn Provider) -> String {
+    match cmd.kind {
+        CommandKind::Skill => provider.skill_text(&cmd.name),
+        _ => format!("/{}", cmd.name),
+    }
+}
+
+/// A row's name as the `/` list shows it: what picking it inserts (`/model`, Codex's `$tidy`); a heading has none.
+pub fn slash_label(
+    row: &SlashRow,
+    commands: &[AgentCommand],
+    provider: &dyn Provider,
+) -> Option<String> {
+    match row {
+        SlashRow::Heading(_) => None,
+        SlashRow::Shared { which, .. } => Some(format!("/{}", which.name())),
+        SlashRow::Item { ix, .. } => Some(command_text(commands.get(*ix)?, provider)),
+    }
 }
 
 /// The `/` list for `query`: first the `shared` commands that match it (all of them, best first),

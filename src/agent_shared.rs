@@ -1,112 +1,17 @@
 //! The agent tab's side of fuxx's own `/` commands (M11ay): what this tab knows of its agent (`Abilities`) and running
 //! a command with the tab's own menus and actions. Owns: nothing the shared layer decides (`crate::shared_commands`).
 
-use super::{AgentTab, Attachment};
+use super::AgentTab;
 use crate::agent_box::BoxMenu;
 use crate::agent_catalog::Lookup;
 use crate::agent_lanes::View;
-use crate::providers::{Action, AgentCommand, CommandKind, Event, Fresh, Provider};
-use crate::shared_commands::{
-    Abilities, CompactRoute, PLAN_MODE, Shared, bare, compact_route, offered,
-};
+use crate::providers::{Action, CommandKind, Event};
+use crate::shared_commands::{Abilities, CompactRoute, PLAN_MODE, Shared, compact_route, offered};
 use gpui::{App, Context};
-use std::path::PathBuf;
 
-/// The command a pick names: fuxx's own, or the agent's (as it is written in the box: `command_text`).
-pub(super) enum Picked {
-    Shared(crate::shared_commands::Shared),
-    Agent(String),
-}
-
-impl Picked {
-    pub(super) fn typed(&self) -> String {
-        match self {
-            Picked::Shared(which) => format!("/{}", which.name()),
-            Picked::Agent(typed) => typed.clone(),
-        }
-    }
-}
-
-/// How the agent's command `cmd` is written in the box: a skill in the agent's own form (M11ay), else `/name`.
-pub fn command_text(cmd: &AgentCommand, provider: &dyn Provider) -> String {
-    match cmd.kind {
-        CommandKind::Skill => provider.skill_text(&cmd.name),
-        _ => format!("/{}", cmd.name),
-    }
-}
-
-/// The `@`-picked files (as inserted, and their path) still in `text` whose file is there: sent as file references.
-pub(super) fn file_refs(text: &str, picked: &[(String, PathBuf)]) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = Vec::new();
-    for (typed, path) in picked {
-        if text.contains(typed.as_str()) && path.is_file() && !out.contains(path) {
-            out.push(path.clone());
-        }
-    }
-    out
-}
-
-/// A fresh conversation under way (`/new`, `/clear`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum FreshWait {
-    None,
-    /// The agent restarts for it once the turn (or the boot) ends.
-    Turn,
-    /// A fresh session was asked of the running agent; it says `Event::Cleared` when it is there.
-    Session,
-}
-
-/// What the tab knows when `/new` comes.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct FreshState {
-    pub(super) paused: bool,
-    pub(super) booting: bool,
-    pub(super) ending: bool,
-    pub(super) restart_waits: bool,
-    /// Messages wait in the tab already.
-    pub(super) queued: bool,
-    pub(super) has_process: bool,
-    pub(super) working: bool,
-}
-
-/// How `/new` goes now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum FreshStep {
-    /// In the tab's queue, behind what waits there; sent as the agent's request when the queue goes.
-    Hold,
-    /// The agent's own request, at once (the agent holds it behind its running turn).
-    Request,
-    /// A restart without resume once the turn (or boot) ends.
-    WaitTurn,
-    RestartNow,
-    /// The classic view has the conversation.
-    Nothing,
-}
-
-/// How `/new` goes for an agent that starts fresh `fresh`, the tab as `s` says.
-pub(super) fn fresh_step(fresh: Fresh, s: &FreshState) -> FreshStep {
-    if s.paused {
-        return FreshStep::Nothing;
-    }
-    match fresh {
-        Fresh::InPlace if s.booting || s.ending || s.restart_waits || s.queued => FreshStep::Hold,
-        Fresh::InPlace if s.has_process => FreshStep::Request,
-        Fresh::Restart if s.working || s.booting => FreshStep::WaitTurn,
-        _ => FreshStep::RestartNow,
-    }
-}
-
-/// Whether a message waits in the tab: no process yet (`booting`), the last one ending, a restart waiting for the turn,
-/// a restart for `/new` waiting (`fresh_restart`), or a fresh session asked for and not there yet (`fresh_session`).
-pub(super) fn holds_sends(
-    booting: bool,
-    ending: bool,
-    restart_waits: bool,
-    fresh_restart: bool,
-    fresh_session: bool,
-) -> bool {
-    booting || ending || restart_waits || fresh_restart || fresh_session
-}
+#[path = "agent_shared_steps.rs"]
+mod steps;
+pub(crate) use steps::*;
 
 impl AgentTab {
     /// What this tab knows of its agent now: a list still loading (or failed) leaves its answers open.
@@ -153,9 +58,10 @@ impl AgentTab {
             Shared::Plan => self.choose_mode(PLAN_MODE, cx),
             Shared::Mode => self.open_menu(BoxMenu::Mode, cx),
             Shared::New | Shared::Clear => self.start_fresh(which, cx),
-            Shared::Compact => match self.compact_route(cx) {
-                Some(CompactRoute::Action) => self.request(Shared::Compact, Action::Compact, cx),
-                Some(CompactRoute::Text) => self.send(format!("/{}", which.name()), cx),
+            Shared::Compact => match compact_step(self.compact_route(cx), self.paused) {
+                Some(CompactStep::Request) => self.request(Shared::Compact, Action::Compact, cx),
+                Some(CompactStep::Text) => self.send(format!("/{}", which.name()), cx),
+                Some(CompactStep::InClassic) => self.notice(COMPACT_IN_CLASSIC.into(), cx),
                 None => {}
             },
         }
@@ -198,7 +104,10 @@ impl AgentTab {
                 cx.notify();
             }
             FreshStep::RestartNow => self.restart_fresh(cx),
-            FreshStep::Nothing => {}
+            FreshStep::BesideClassic => {
+                self.paused = false;
+                self.restart_fresh(cx);
+            }
         }
     }
 
@@ -213,9 +122,10 @@ impl AgentTab {
         )
     }
 
-    /// `Event::Cleared` came: true when it is the fresh session a `/new` asked for (what waited for it goes).
-    pub(super) fn fresh_arrived(&mut self) -> bool {
-        let asked = self.fresh == FreshWait::Session;
+    /// `event` came: true when it ends the wait for the fresh session a `/new` asked for (`ends_fresh_wait`; what
+    /// waited for it goes).
+    pub(super) fn fresh_arrived(&mut self, event: &Event) -> bool {
+        let asked = self.fresh == FreshWait::Session && ends_fresh_wait(event);
         if asked {
             self.fresh = FreshWait::None;
         }
@@ -254,9 +164,17 @@ impl AgentTab {
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
         let held = !self.queued.is_empty() || self.holds(cx);
         if held {
-            self.queued
-                .push((format!("/{}", which.name()), Vec::new(), None));
+            self.queued.push((
+                format!("/{}", which.name()),
+                Vec::new(),
+                HeldTo::Shared(which),
+            ));
         } else {
+            // An ended or failed agent starts again on its conversation first, as for a message.
+            if self.process.is_none() && !self.no_process {
+                let resume = self.conversation_id();
+                self.spawn_process(resume, cx);
+            }
             if action == Action::NewConversation {
                 self.fresh = FreshWait::Session;
             }
@@ -273,8 +191,13 @@ impl AgentTab {
         }
         let mut queued = std::mem::take(&mut self.queued).into_iter();
         while let Some((text, attachments, to)) = queued.next() {
-            let Some(action) = self.held_action(&text, &attachments) else {
-                self.say_to(text, attachments, to);
+            if !matches!(to, HeldTo::Shared(_)) {
+                self.say_to(text, attachments, to.lane());
+                continue;
+            }
+            let provider = self.provider;
+            let Some(action) = provider.and_then(|p| held_request(&to, p.fresh(), p.compacts()))
+            else {
                 continue;
             };
             self.write(&action);
@@ -283,21 +206,6 @@ impl AgentTab {
                 self.queued.extend(queued);
                 return;
             }
-        }
-    }
-
-    /// The agent's own request a held line stands for (`request`'s).
-    pub(super) fn held_action(&self, text: &str, attachments: &[Attachment]) -> Option<Action> {
-        let provider = self.provider?;
-        if !attachments.is_empty() {
-            return None;
-        }
-        match bare(text, &[Shared::New, Shared::Clear, Shared::Compact])? {
-            Shared::New | Shared::Clear if provider.fresh() == Fresh::InPlace => {
-                Some(Action::NewConversation)
-            }
-            Shared::Compact if provider.compacts() => Some(Action::Compact),
-            _ => None,
         }
     }
 }

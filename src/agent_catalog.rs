@@ -348,7 +348,7 @@ pub fn run_probe_stoppable(
                 }
                 break Ok(());
             }
-            Ok(ProcessEvent::Ended { .. } | ProcessEvent::ErrLine(_)) => {}
+            Ok(ProcessEvent::Ended { .. } | ProcessEvent::ErrLine(_) | ProcessEvent::Answered) => {}
             Err(mpsc::TryRecvError::Empty) => std::thread::sleep(Duration::from_millis(5)),
             Err(_) => break Ok(()),
         }

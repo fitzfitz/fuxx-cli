@@ -5,7 +5,7 @@
 use crate::providers::{AgentCommand, CommandKind};
 
 mod menu;
-pub use menu::{SlashRow, slash_rows};
+pub use menu::{SlashRow, command_text, slash_label, slash_rows};
 
 /// One command fuxx runs itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

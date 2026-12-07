@@ -118,3 +118,30 @@ fn slash_rows_group_and_filter() {
     assert!(slash_rows(&[], &list, "zzz", 8).is_empty());
     assert!(slash_rows(&[], &[], "", 8).is_empty());
 }
+
+#[test]
+fn a_row_reads_as_it_is_inserted() {
+    use crate::providers::by_name;
+    let list = vec![
+        command("tidy", CommandKind::Skill, &[]),
+        command("review", CommandKind::Command, &[]),
+    ];
+    let label = |row: &SlashRow, agent: &str| slash_label(row, &list, by_name(agent).unwrap());
+    let skill = SlashRow::Item {
+        ix: 0,
+        positions: Vec::new(),
+    };
+    let own = SlashRow::Item {
+        ix: 1,
+        positions: Vec::new(),
+    };
+    let shared = SlashRow::Shared {
+        which: Shared::Model,
+        positions: Vec::new(),
+    };
+    assert_eq!(label(&skill, "codex").as_deref(), Some("$tidy"));
+    assert_eq!(label(&skill, "claude").as_deref(), Some("/tidy"));
+    assert_eq!(label(&own, "codex").as_deref(), Some("/review"));
+    assert_eq!(label(&shared, "codex").as_deref(), Some("/model"));
+    assert_eq!(label(&SlashRow::Heading(SlashSection::Fuxx), "codex"), None);
+}

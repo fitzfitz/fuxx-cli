@@ -859,6 +859,7 @@ fn each_protocol_keeps_its_own_menus() {
 // The M11av review's minors (chore after M11av).
 mod agents;
 mod agents_toggle;
+mod answered;
 mod compaction;
 mod fresh;
 mod limits;

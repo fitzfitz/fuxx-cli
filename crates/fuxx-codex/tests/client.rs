@@ -582,3 +582,17 @@ fn a_failed_limits_read_says_nothing() {
     let (events, lines) = feed(&mut c, &error.to_string());
     assert!(events.is_empty() && lines.is_empty(), "{events:?}");
 }
+
+#[test]
+fn codex_new_and_compact_fail_after_a_failed_start() {
+    let fixture = renumber(ACCOUNT_NONE, &[(1, 1), (3, 2)]);
+    let mut c = client(None);
+    c.hello();
+    feed(&mut c, &fixture);
+    let why = "Codex isn't logged in: run `codex login` in a terminal".to_string();
+    for action in [AcpAction::NewSession, AcpAction::Compact] {
+        let o = c.act(action);
+        assert!(o.lines.is_empty());
+        assert_eq!(o.events, [AcpEvent::TurnFailed(why.clone())]);
+    }
+}

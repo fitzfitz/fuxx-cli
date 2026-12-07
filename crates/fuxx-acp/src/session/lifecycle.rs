@@ -172,6 +172,7 @@ impl AcpClient {
         self.catalog.options.clear();
         self.models = None;
         self.messages.close(&mut o.events);
+        self.stop_running_lanes(o);
         self.tools.clear();
         self.lanes.clear();
         self.lane_messages.clear();
@@ -181,19 +182,32 @@ impl AcpClient {
         self.open_new(o);
     }
 
-    /// What a fresh session must be told again: the kept mode and options its open answer doesn't already have.
+    /// What a fresh session must be told again: the kept mode and options its open answer doesn't already have, and
+    /// none chosen since (`/new` came first); ahead of those choices.
     fn ask_again_for_kept(&mut self) {
         let Some((mode, options)) = self.keep.take() else {
             return;
         };
+        let chosen = |s: &Setting| {
+            self.settings.iter().any(|q| match (q, s) {
+                (Setting::Mode(_), Setting::Mode(_)) => true,
+                (Setting::Config { option: a, .. }, Setting::Config { option: b, .. }) => a == b,
+                _ => false,
+            })
+        };
+        let mut kept = Vec::new();
         if let Some(mode) = mode.filter(|m| self.catalog.current_mode.as_ref() != Some(m)) {
-            self.settings.push_back(Setting::Mode(mode));
+            kept.push(Setting::Mode(mode));
         }
         for (option, value) in options {
             let now = self.catalog.options.iter().find(|o| o.id == option);
             if now.is_none_or(|o| o.current != value) {
-                self.settings.push_back(Setting::Config { option, value });
+                kept.push(Setting::Config { option, value });
             }
+        }
+        kept.retain(|s| !chosen(s));
+        for setting in kept.into_iter().rev() {
+            self.settings.push_front(setting);
         }
     }
 

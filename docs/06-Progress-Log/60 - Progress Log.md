@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **M11ay — Shared commands** 🟨 built and merged to master (note 98): the same `/`
+- **Latest (2026-12-07):** **Chore after M11ay:** the review's 11 minors fixed and pushed (note 98, items 8–10 to
+  check).
+- **Before (2026-12-07):** **M11ay — Shared commands** 🟨 built and merged to master (note 98): the same `/`
   commands in every agent tab, Codex skills, `@` files as file references; waiting for your on-screen check (7 items);
   push on your word.
 - **Before (2026-12-06):** **Temp files** chore after M11aw built on master (note 97, items 19–22 to check); push on
@@ -58,6 +60,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — Chore after M11ay: the review's minors
+
+- **What:** your words "fix all as a chore then push". The 11 minors M11ay's review left, each with a test: paused,
+  ended and failed tabs; whole-path `@` picks; answers shown at once; a newer choice beats the kept one; a typed held
+  queue; Codex `$skill` rows; skills named like fuxx commands; subagents stopped on `/new`; Codex after a failed
+  start; Claude's echo of its own commands; file-link escaping. Note 98, "Chore after M11ay". App 3291 tests, crates
+  137; the scenes pass but `agent-tab-wide` (fails on master too). Pushed.
+- **Learned:** a message held in the tab needs to say what it is — text alone made `/new` from a script, a lane or a
+  pause mean different things.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 98, items 1–10).
 
 ### 2026-12-07 — M11ay built: shared commands
 

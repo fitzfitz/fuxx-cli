@@ -1528,6 +1528,8 @@ pub struct AgentTab {
     started: Vec<Arc<AgentProcess>>,
     /// Reads the process's events; dropped to stop listening (a replaced or ended process).
     pump: Option<Task<()>>,
+    /// The pump's own channel: the tab nudges it after writing an action (`ProcessEvent::Answered`).
+    inbox: Option<mpsc::UnboundedSender<ProcessEvent>>,
     /// The subagent transcripts being followed, by lane (M11ar; dropped with the process).
     followers: HashMap<String, Task<()>>,
     /// Each live lane's mark (the Working arc, or Waiting).
@@ -1563,7 +1565,7 @@ pub struct AgentTab {
     /// (`ResumeAsked`).
     paused: bool,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
-    queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
+    queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
     fresh: shared::FreshWait,
     /// Files picked from the `@` list: as inserted, and their path (`file_refs`; M11ay).
@@ -2473,6 +2475,7 @@ impl AgentTab {
             process: None,
             started: Vec::new(),
             pump: None,
+            inbox: None,
             followers: HashMap::new(),
             lane_marks: HashMap::new(),
             lane_runs: HashMap::new(),
@@ -2710,7 +2713,11 @@ impl AgentTab {
             return;
         }
         let mut texts: Vec<String> = Vec::new();
-        for (text, attachments, _) in queued {
+        for (text, attachments, to) in queued {
+            // A held `/new` or `/compact` was for the conversation that paused or didn't start: it goes.
+            if matches!(to, shared::HeldTo::Shared(_)) {
+                continue;
+            }
             texts.push(text);
             self.attachments.extend(attachments);
         }
@@ -3055,6 +3062,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> Arc<AgentProcess> {
         let (tx, mut rx) = mpsc::unbounded();
+        self.inbox = Some(tx.clone());
         let process = Arc::new(agent_process::spawn(
             argv,
             &self.start.cwd,
@@ -3093,6 +3101,7 @@ impl AgentTab {
     /// Stop listening to the process and end it (its group is signalled; `Drop` would too).
     fn end_process(&mut self) {
         self.pump = None;
+        self.inbox = None;
         self.followers.clear();
         self.end_timer = None;
         if let Some(process) = self.process.take() {
@@ -3106,6 +3115,9 @@ impl AgentTab {
         if let (Some(translator), Some(process)) = (self.translator.as_mut(), &self.process) {
             for line in translator.encode(action) {
                 process.send(line);
+            }
+            if let Some(inbox) = &self.inbox {
+                inbox.unbounded_send(ProcessEvent::Answered).ok();
             }
         }
         // A scene tab has no process: what it would write is kept.
@@ -3242,6 +3254,12 @@ impl AgentTab {
                     self.finish(code, tail, cx);
                 }
             }
+            ProcessEvent::Answered => {
+                let events = self.translator.as_mut().map(|t| t.take_events());
+                if let Some(events) = events.filter(|e| !e.is_empty()) {
+                    self.on_events(events, cx);
+                }
+            }
             ProcessEvent::SpawnFailed(message) => {
                 self.catalog_unanswered(cx);
                 self.exited = true;
@@ -3271,6 +3289,7 @@ impl AgentTab {
         self.ending = false;
         self.process = None;
         self.pump = None;
+        self.inbox = None;
         self.followers.clear();
         self.stopping = None;
         self.abandon_edits(cx);
@@ -3366,6 +3385,8 @@ impl AgentTab {
                 cx.emit(told);
             }
             self.rewind_event(&event);
+            // A fresh start asked for is here, or can't come: what waited for it goes (`settle_waiting`).
+            turn_ended |= self.fresh_arrived(&event);
             // A `git switch` by the agent shows on the branch chip (the 2026-11-25 chores).
             if rereads_branch(&event) {
                 self.read_branch_soon(cx);
@@ -3424,8 +3445,6 @@ impl AgentTab {
                 // `/clear`: the chat empties (the conversation drops its items) and fades back in
                 // empty, keyed by how many times it was cleared.
                 Event::Cleared => {
-                    // A fresh start asked for is here: what waited for it goes (`settle_waiting`).
-                    turn_ended |= self.fresh_arrived();
                     self.suggestion = None;
                     // The reset settles a resume: the new id after it is the cleared conversation
                     // going on, not a failed resume (your report, 2026-11-22: the first `/clear`
@@ -3894,7 +3913,7 @@ impl AgentTab {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
             // written to the process before it). A live change holds nothing back (R5).
-            self.queued.push((text, attachments, None));
+            self.queued.push((text, attachments, shared::HeldTo::Main));
             cx.notify();
             return;
         }
@@ -4506,10 +4525,10 @@ impl AgentTab {
             return;
         };
         let inserted = at_insertion(&row, &at.hits, &commands, &root, &self.start.cwd, provider);
-        if let (AtRow::File(i), Some(typed)) = (&row, &inserted) {
-            let picked = at.hits.get(*i).map(|f| root.join(&f.rel));
-            self.at_files
-                .extend(picked.map(|p| (typed.trim_end().to_string(), p)));
+        if let (AtRow::File(i), Some(typed)) = (&row, &inserted)
+            && let Some(file) = at.hits.get(*i)
+        {
+            shared::remember_pick(&mut self.at_files, typed.trim_end(), &root.join(&file.rel));
         }
         let (from, end) = (at.at, at.at + 1 + at.query.len());
         self.at = None;
@@ -4655,14 +4674,20 @@ impl AgentTab {
         // was inside the first word), the name goes in as text and the rest stays.
         let end = self.first_word_end(cx);
         let alone = self.composer.read(cx).text()[end..].trim().is_empty();
-        match picked {
-            Picked::Shared(which) if alone => {
+        match shared::pick_step(&picked, alone, &self.offered_now(cx)) {
+            shared::PickStep::RunShared(which) => {
                 self.slash = None;
                 self.composer
                     .update(cx, |c, cx| c.set_text(String::new(), cx));
                 self.run_shared(which, cx);
             }
-            _ => self.insert_command(&typed, cx),
+            shared::PickStep::SendToAgent => {
+                self.slash = None;
+                self.composer
+                    .update(cx, |c, cx| c.set_text(String::new(), cx));
+                self.send(typed, cx);
+            }
+            shared::PickStep::Insert => self.insert_command(&typed, cx),
         }
         true
     }

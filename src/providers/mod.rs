@@ -480,6 +480,11 @@ pub trait Translator: Send {
     fn take_lines(&mut self) -> Vec<String> {
         Vec::new()
     }
+    /// Events an action was answered with at once (`encode`), taken right after it is written; else they come
+    /// with the next `decode`. None by default.
+    fn take_events(&mut self) -> Vec<Event> {
+        Vec::new()
+    }
 }
 
 /// What the host can do to one subagent, and how its agent tells of it, as the agent says when

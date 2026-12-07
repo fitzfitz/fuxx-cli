@@ -992,6 +992,8 @@ struct ClaudeTranslator {
     /// The last compaction line's number (`compact-<n>`; M11ay), and the one running now.
     compactions: u32,
     compacting: Option<String>,
+    /// `/clear` and `/compact` fuxx wrote itself (their id, their words): their echo is no message of yours.
+    own: Vec<(Option<String>, &'static str)>,
 }
 
 /// Claude's own subagent types: a description names one of these better than its type does.
@@ -1594,6 +1596,23 @@ fn control_response(request_id: &str, response: Value) -> String {
 }
 
 impl ClaudeTranslator {
+    /// `/clear` or `/compact` written by fuxx, under an id of its own (kept to know its echo).
+    fn own_line(&mut self, text: &'static str) -> String {
+        let id = new_uuid();
+        self.own.push((id.clone(), text));
+        user_line(text, &[], id.as_deref())
+    }
+
+    /// Whether replayed line `v` echoes one of fuxx's own (by its id or its words): then it is forgotten.
+    fn own_echo(&mut self, v: &Value) -> bool {
+        let id = s(&v["uuid"]);
+        let words = said_text(&v["message"]["content"]);
+        let at = self.own.iter().position(|(own, text)| {
+            (id.is_some() && *own == id) || words.as_deref() == Some(*text)
+        });
+        at.map(|i| self.own.remove(i)).is_some()
+    }
+
     /// The next request id for a live change.
     fn set_id(&mut self) -> String {
         self.sets += 1;
@@ -2196,6 +2215,9 @@ impl Translator for ClaudeTranslator {
             Some("user")
                 if v["isReplay"] == true && said_text(&v["message"]["content"]).is_some() =>
             {
+                if self.own_echo(&v) {
+                    return Vec::new();
+                }
                 vec![Event::Taken { id: s(&v["uuid"]) }]
             }
             Some("user") => self.user(&v),
@@ -2241,8 +2263,8 @@ impl Translator for ClaudeTranslator {
                 text, images, id, ..
             } => vec![user_line(text, images, id.as_deref())],
             // M11ay: its own commands, as typed (`/clear` answers `conversation_reset` → `Event::Cleared`).
-            Action::NewConversation => vec![user_line("/clear", &[], None)],
-            Action::Compact => vec![user_line("/compact", &[], None)],
+            Action::NewConversation => vec![self.own_line("/clear")],
+            Action::Compact => vec![self.own_line("/compact")],
             // The lanes chore: a message to Main, framed; the lane's agent id is its task's.
             Action::Relay {
                 lane,
