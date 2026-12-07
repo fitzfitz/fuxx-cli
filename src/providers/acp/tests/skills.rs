@@ -27,3 +27,36 @@ fn codex_skills_arrive_as_skills() {
         .expect("a catalog");
     assert_eq!(names, ["review", "goal", "tidy"]);
 }
+
+#[test]
+fn codex_skills_stay_skills_in_a_later_catalog() {
+    use crate::providers::{Action, CommandKind};
+    let mut codex = translator("codex", &start(None));
+    decode(
+        &mut codex,
+        "{\"id\":1,\"result\":{}}\n{\"id\":4,\"result\":{\"thread\":{\"id\":\"t1\"}}}",
+    );
+    let skills = r#"{"id":6,"result":{"data":[{"cwd":"/tmp","skills":[{"name":"tidy","description":"Tidy the code","path":"/tmp/.agents/skills/tidy/SKILL.md","enabled":true}]}]}}"#;
+    decode(&mut codex, skills);
+    // A mode change gives a new catalog (the review's #4): its skill rows are still skills.
+    codex.encode(&Action::SetMode {
+        mode: "read-only".into(),
+    });
+    let (events, _) = decode(
+        &mut codex,
+        r#"{"method":"thread/tokenUsage/updated","params":{}}"#,
+    );
+    let catalog = events
+        .iter()
+        .find_map(|e| match e {
+            Event::Catalog(c) => Some(c.clone()),
+            _ => None,
+        })
+        .expect("a catalog");
+    let tidy = catalog
+        .commands
+        .iter()
+        .find(|c| c.name == "tidy")
+        .expect("tidy");
+    assert_eq!(tidy.kind, CommandKind::Skill);
+}

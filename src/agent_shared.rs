@@ -46,6 +46,68 @@ pub(super) fn file_refs(text: &str, picked: &[(String, PathBuf)]) -> Vec<PathBuf
     out
 }
 
+/// A fresh conversation under way (`/new`, `/clear`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FreshWait {
+    None,
+    /// The agent restarts for it once the turn (or the boot) ends.
+    Turn,
+    /// A fresh session was asked of the running agent; it says `Event::Cleared` when it is there.
+    Session,
+}
+
+/// What the tab knows when `/new` comes.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct FreshState {
+    pub(super) paused: bool,
+    pub(super) booting: bool,
+    pub(super) ending: bool,
+    pub(super) restart_waits: bool,
+    /// Messages wait in the tab already.
+    pub(super) queued: bool,
+    pub(super) has_process: bool,
+    pub(super) working: bool,
+}
+
+/// How `/new` goes now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FreshStep {
+    /// In the tab's queue, behind what waits there; sent as the agent's request when the queue goes.
+    Hold,
+    /// The agent's own request, at once (the agent holds it behind its running turn).
+    Request,
+    /// A restart without resume once the turn (or boot) ends.
+    WaitTurn,
+    RestartNow,
+    /// The classic view has the conversation.
+    Nothing,
+}
+
+/// How `/new` goes for an agent that starts fresh `fresh`, the tab as `s` says.
+pub(super) fn fresh_step(fresh: Fresh, s: &FreshState) -> FreshStep {
+    if s.paused {
+        return FreshStep::Nothing;
+    }
+    match fresh {
+        Fresh::InPlace if s.booting || s.ending || s.restart_waits || s.queued => FreshStep::Hold,
+        Fresh::InPlace if s.has_process => FreshStep::Request,
+        Fresh::Restart if s.working || s.booting => FreshStep::WaitTurn,
+        _ => FreshStep::RestartNow,
+    }
+}
+
+/// Whether a message waits in the tab: no process yet (`booting`), the last one ending, a restart waiting for the turn,
+/// a restart for `/new` waiting (`fresh_restart`), or a fresh session asked for and not there yet (`fresh_session`).
+pub(super) fn holds_sends(
+    booting: bool,
+    ending: bool,
+    restart_waits: bool,
+    fresh_restart: bool,
+    fresh_session: bool,
+) -> bool {
+    booting || ending || restart_waits || fresh_restart || fresh_session
+}
+
 impl AgentTab {
     /// What this tab knows of its agent now: a list still loading (or failed) leaves its answers open.
     pub(crate) fn abilities(&self, cx: &App) -> Abilities {
@@ -118,24 +180,69 @@ impl AgentTab {
         let Some(provider) = self.provider else {
             return;
         };
-        if self.paused {
-            return;
-        }
-        match provider.fresh() {
-            Fresh::InPlace if self.process.is_some() || self.no_process => {
+        let state = FreshState {
+            paused: self.paused,
+            booting: self.booting,
+            ending: self.ending,
+            restart_waits: self.restart_waits(cx),
+            queued: !self.queued.is_empty(),
+            has_process: self.process.is_some() || self.no_process,
+            working: self.working(),
+        };
+        match fresh_step(provider.fresh(), &state) {
+            FreshStep::Hold | FreshStep::Request => {
                 self.request(which, Action::NewConversation, cx)
             }
-            Fresh::Restart if self.working() => {
-                self.fresh_waits = true;
+            FreshStep::WaitTurn => {
+                self.fresh = FreshWait::Turn;
                 cx.notify();
             }
-            _ => self.restart_fresh(cx),
+            FreshStep::RestartNow => self.restart_fresh(cx),
+            FreshStep::Nothing => {}
+        }
+    }
+
+    /// Whether a message sent now waits in the tab (the process isn't there, a restart or a fresh start is coming).
+    pub(super) fn holds(&self, cx: &App) -> bool {
+        holds_sends(
+            self.booting,
+            self.ending,
+            self.restart_waits(cx),
+            self.fresh == FreshWait::Turn,
+            self.fresh == FreshWait::Session && self.process.is_some(),
+        )
+    }
+
+    /// `Event::Cleared` came: true when it is the fresh session a `/new` asked for (what waited for it goes).
+    pub(super) fn fresh_arrived(&mut self) -> bool {
+        let asked = self.fresh == FreshWait::Session;
+        if asked {
+            self.fresh = FreshWait::None;
+        }
+        asked
+    }
+
+    /// A new process: a fresh session asked of the old one won't come.
+    pub(super) fn fresh_respawned(&mut self) {
+        if self.fresh == FreshWait::Session {
+            self.fresh = FreshWait::None;
+        }
+    }
+
+    /// The history is shown and the process started: a restart for `/new` asked while it booted, then what waited.
+    pub(super) fn after_boot(&mut self, cx: &mut Context<Self>) {
+        if self.fresh == FreshWait::Turn && !self.working() {
+            self.restart_fresh(cx);
+        }
+        if !self.queued.is_empty() {
+            self.flush_queued();
+            self.after_change(true, cx);
         }
     }
 
     /// The agent starts again on a new conversation, the chat cleared.
     pub(super) fn restart_fresh(&mut self, cx: &mut Context<Self>) {
-        self.fresh_waits = false;
+        self.fresh = FreshWait::None;
         self.start.resume = None;
         self.on_events(vec![Event::Cleared], cx);
         if !self.no_process {
@@ -145,13 +252,38 @@ impl AgentTab {
 
     /// `action` for `which` to the running agent, or held in its place behind the messages waiting for the process.
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
-        if self.booting || self.ending || self.restart_waits(cx) {
+        let held = !self.queued.is_empty() || self.holds(cx);
+        if held {
             self.queued
                 .push((format!("/{}", which.name()), Vec::new(), None));
         } else {
+            if action == Action::NewConversation {
+                self.fresh = FreshWait::Session;
+            }
             self.write(&action);
         }
         cx.notify();
+    }
+
+    /// Send what waited for the process (booting, or the last one ending). A held `/new`, `/clear` or `/compact` goes
+    /// as the agent's own request in its place; after a fresh session asked for, the rest waits for it.
+    pub(super) fn flush_queued(&mut self) {
+        if self.fresh == FreshWait::Session && self.process.is_some() {
+            return;
+        }
+        let mut queued = std::mem::take(&mut self.queued).into_iter();
+        while let Some((text, attachments, to)) = queued.next() {
+            let Some(action) = self.held_action(&text, &attachments) else {
+                self.say_to(text, attachments, to);
+                continue;
+            };
+            self.write(&action);
+            if action == Action::NewConversation && self.process.is_some() {
+                self.fresh = FreshWait::Session;
+                self.queued.extend(queued);
+                return;
+            }
+        }
     }
 
     /// The agent's own request a held line stands for (`request`'s).

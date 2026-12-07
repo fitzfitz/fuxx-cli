@@ -4,7 +4,7 @@
 
 use super::{CodexClient, Pending, Phase};
 use crate::menus;
-use fuxx_acp::{AcpError, AcpEvent, Output};
+use fuxx_acp::{AcpError, AcpEvent, Output, StopReason};
 use serde_json::{Value, json};
 
 /// One of Codex's own commands, typed as the whole message.
@@ -41,7 +41,8 @@ fn mentions(text: &str, name: &str) -> bool {
     })
 }
 
-/// A goal's answer as a notice: "Goal: <objective>", or "No goal set".
+/// A goal's answer as a notice: "Goal: <objective>", or "No goal set"; then the end of the message the tab sent it as
+/// (it counts every message as a turn).
 pub(super) fn goal_answered(result: Result<Value, AcpError>, o: &mut Output) {
     let event = match result {
         Ok(r) => AcpEvent::Notice(match r["goal"]["objective"].as_str() {
@@ -51,6 +52,9 @@ pub(super) fn goal_answered(result: Result<Value, AcpError>, o: &mut Output) {
         Err(e) => AcpEvent::Error(e.to_string()),
     };
     o.events.push(event);
+    o.events.push(AcpEvent::TurnDone {
+        stop: StopReason::EndTurn,
+    });
 }
 
 impl CodexClient {
@@ -97,9 +101,27 @@ impl CodexClient {
     /// A fresh thread in place of this one (M11ay `/new`): the old conversation is cleared, `thread/start` asked for
     /// in the same folder; the mode, model and effort ride on its turns as before. Held work waits for it.
     pub(super) fn start_fresh(&mut self, o: &mut Output) {
+        self.keep = Some((self.model.clone(), self.effort.clone()));
         self.tools.clear();
         o.events.push(AcpEvent::Cleared);
         self.phase = Phase::Starting;
         self.open_new(o);
+    }
+
+    /// `/compact`: Codex's own request; its turn runs like a message's.
+    pub(super) fn compact(&mut self, thread: String, o: &mut Output) {
+        self.running = true;
+        self.turn = None;
+        self.turn_error = None;
+        let params = json!({"threadId": thread});
+        self.request(Pending::Compact, "thread/compact/start", params, o);
+    }
+
+    /// A fresh thread opened: the model and effort in force before it stay (its answer names Codex's default).
+    pub(super) fn restore_kept(&mut self) {
+        if let Some((model, effort)) = self.keep.take() {
+            self.model = model.or(self.model.take());
+            self.effort = effort.or(self.effort.take());
+        }
     }
 }

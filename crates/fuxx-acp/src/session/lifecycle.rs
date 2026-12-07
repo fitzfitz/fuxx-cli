@@ -135,13 +135,13 @@ impl AcpClient {
         if let Some(options) = open.config_options {
             self.catalog.options = options.into_iter().map(|c| c.into_option()).collect();
         }
-        self.ask_again_for_kept();
         // No option is about the model: the unstable `models` list makes one, kept through later option updates.
         self.models = open
             .models
             .filter(|_| self.catalog.current("model").is_none())
             .map(|m| m.into_option());
         self.keep_models();
+        self.ask_again_for_kept();
         let model = self.catalog.current("model").map(String::from);
         o.events.push(AcpEvent::Started {
             session: session.clone(),
@@ -167,6 +167,10 @@ impl AcpClient {
             .map(|opt| (opt.id.clone(), opt.current.clone()))
             .collect();
         self.keep = Some((self.catalog.current_mode.clone(), options));
+        // The new session's open answer says its own menus; an agent whose model comes from `models` (Gemini) would
+        // otherwise keep the old option and never be asked again.
+        self.catalog.options.clear();
+        self.models = None;
         self.messages.close(&mut o.events);
         self.tools.clear();
         self.lanes.clear();

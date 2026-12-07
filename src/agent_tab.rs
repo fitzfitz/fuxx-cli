@@ -1564,8 +1564,8 @@ pub struct AgentTab {
     paused: bool,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, Option<lanes_view::Target>)>,
-    /// `/new` or `/clear` on an agent that restarts for it, waiting for the turn to end (M11ay).
-    fresh_waits: bool,
+    /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
+    fresh: shared::FreshWait,
     /// Files picked from the `@` list: as inserted, and their path (`file_refs`; M11ay).
     at_files: Vec<(String, PathBuf)>,
     run: Run,
@@ -2490,7 +2490,7 @@ impl AgentTab {
             ending: false,
             paused: false,
             queued: Vec::new(),
-            fresh_waits: false,
+            fresh: shared::FreshWait::None,
             at_files: Vec::new(),
             run: Run::default(),
             login_methods: Vec::new(),
@@ -2858,21 +2858,7 @@ impl AgentTab {
         self.after_change(false, cx);
         let resume = self.start.resume.clone();
         self.spawn_process(resume, cx);
-        if !self.queued.is_empty() {
-            self.flush_queued();
-            self.after_change(true, cx);
-        }
-    }
-
-    /// Send what waited for the process (booting, or the last one ending).
-    fn flush_queued(&mut self) {
-        for (text, attachments, to) in std::mem::take(&mut self.queued) {
-            // A held `/new`, `/clear` or `/compact` (M11ay) goes as the agent's own request, in its place.
-            match self.held_action(&text, &attachments) {
-                Some(action) => self.write(&action),
-                None => self.say_to(text, attachments, to),
-            }
-        }
+        self.after_boot(cx);
     }
 
     /// Show what you said and send it to the running process. The first message of a new
@@ -2934,6 +2920,7 @@ impl AgentTab {
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
         self.end_process();
+        self.fresh_respawned();
         // Live changes the old process never answered: the new one starts with them.
         let asked = std::mem::take(&mut self.asked);
         let before = self.settings();
@@ -3437,6 +3424,8 @@ impl AgentTab {
                 // `/clear`: the chat empties (the conversation drops its items) and fades back in
                 // empty, keyed by how many times it was cleared.
                 Event::Cleared => {
+                    // A fresh start asked for is here: what waited for it goes (`settle_waiting`).
+                    turn_ended |= self.fresh_arrived();
                     self.suggestion = None;
                     // The reset settles a resume: the new id after it is the cleared conversation
                     // going on, not a failed resume (your report, 2026-11-22: the first `/clear`
@@ -3901,7 +3890,7 @@ impl AgentTab {
             crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
         }
         self.recall = None;
-        if self.booting || self.ending || self.restart_waits(cx) {
+        if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
             // written to the process before it). A live change holds nothing back (R5).
@@ -5198,7 +5187,7 @@ impl AgentTab {
             let changes = std::mem::take(&mut self.waiting);
             self.apply_changes(changes, cx);
         }
-        if self.fresh_waits {
+        if self.fresh == shared::FreshWait::Turn {
             self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.

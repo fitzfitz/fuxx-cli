@@ -4,7 +4,7 @@
 mod common;
 
 use common::*;
-use fuxx_acp::{AcpEvent, AgentClient};
+use fuxx_acp::{AcpEvent, AgentClient, StopReason};
 use fuxx_codex::CodexClient;
 use serde_json::{Value, json};
 
@@ -153,7 +153,16 @@ fn goal_sets_the_goal() {
     let id = parse(&out[0])["id"].as_i64().unwrap();
     let answer = json!({"id": id, "result": {"goal": {"threadId": "t-1", "objective": "ship M11ay", "status": "active"}}});
     let (events, _) = feed(&mut c, &answer.to_string());
-    assert_eq!(events, vec![AcpEvent::Notice("Goal: ship M11ay".into())]);
+    // The tab counted `/goal` as a message: the answer ends it (the review's Critical #1).
+    assert_eq!(
+        events,
+        vec![
+            AcpEvent::Notice("Goal: ship M11ay".into()),
+            AcpEvent::TurnDone {
+                stop: StopReason::EndTurn
+            }
+        ]
+    );
     // Not a turn: the next message goes at once.
     assert_eq!(methods(&c.act(send("go")).lines), ["turn/start"]);
 }
@@ -169,7 +178,15 @@ fn bare_goal_shows_the_goal() {
         &mut c,
         &json!({"id": id, "result": {"goal": null}}).to_string(),
     );
-    assert_eq!(events, vec![AcpEvent::Notice("No goal set".into())]);
+    assert_eq!(
+        events,
+        vec![
+            AcpEvent::Notice("No goal set".into()),
+            AcpEvent::TurnDone {
+                stop: StopReason::EndTurn
+            }
+        ]
+    );
 }
 
 #[test]

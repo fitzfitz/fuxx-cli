@@ -103,3 +103,28 @@ fn a_refused_compaction_says_why_and_frees_the_queue() {
     );
     assert_eq!(methods(&out), ["turn/start"]);
 }
+
+#[test]
+fn a_fresh_thread_keeps_the_chosen_model_and_effort() {
+    let mut c = ready();
+    c.act(AcpAction::SetConfig {
+        option: "model".into(),
+        value: "gpt-chosen".into(),
+    });
+    c.act(AcpAction::SetConfig {
+        option: "effort".into(),
+        value: "high".into(),
+    });
+    let out = c.act(AcpAction::NewSession).lines;
+    let id = parse(&out[0])["id"].as_i64().unwrap();
+    // The new thread answers with Codex's default; the choice still rides on the next turn.
+    feed(
+        &mut c,
+        &json!({"id": id, "result": {"thread": {"id": "t-2"}, "model": "gpt-default", "reasoningEffort": "low"}})
+            .to_string(),
+    );
+    let next = c.act(send("hi")).lines;
+    let settings = &parse(&next[0])["params"]["collaborationMode"]["settings"];
+    assert_eq!(settings["model"], "gpt-chosen");
+    assert_eq!(settings["reasoning_effort"], "high");
+}

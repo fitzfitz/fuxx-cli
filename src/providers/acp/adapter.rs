@@ -45,6 +45,8 @@ pub(super) struct AcpTranslator {
     pub(super) run: u64,
     /// The session's mode has been said (I3).
     mode_said: bool,
+    /// The agent's skills by name (Codex's `skills/list`): marked as skills in every catalog after it.
+    skills: Vec<String>,
     /// What an action answered at once (a fresh session's `Cleared` when no turn runs; M11ay), given with the
     /// next decode.
     early: Vec<Event>,
@@ -83,6 +85,7 @@ impl AcpTranslator {
             mode_said: false,
             named: HashMap::new(),
             early: Vec::new(),
+            skills: Vec::new(),
         }
     }
 
@@ -135,7 +138,10 @@ impl AcpTranslator {
             // The tab says a failed resume itself (`BAD_RESUME_NOTICE`), when the session it gets is another.
             AcpEvent::Notice(text) if text == RESUME_NOTICE => vec![],
             AcpEvent::Notice(text) => vec![Event::Notice(text)],
-            AcpEvent::Skills(names) => vec![Event::Skills(names)],
+            AcpEvent::Skills(names) => {
+                self.skills = names.clone();
+                vec![Event::Skills(names)]
+            }
             // A fresh session (M11ay `/new`, `/clear`): what was open belongs to the old conversation.
             AcpEvent::Cleared => {
                 self.asks.clear();
@@ -375,7 +381,13 @@ impl AcpTranslator {
                 None => self.pending.push((category, value)),
             }
         }
-        super::catalog::app_catalog(c)
+        let mut catalog = super::catalog::app_catalog(c);
+        for command in &mut catalog.commands {
+            if self.skills.contains(&command.name) {
+                command.kind = crate::providers::CommandKind::Skill;
+            }
+        }
+        catalog
     }
 }
 

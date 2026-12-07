@@ -68,6 +68,8 @@ pub struct CodexClient {
     tools: HashMap<String, ToolCall>,
     /// Its skills in this folder (`skills/list`).
     skills: Vec<Skill>,
+    /// The model and effort in force when a fresh thread was asked for (`/new`): its turns keep them.
+    keep: Option<(Option<String>, Option<String>)>,
 }
 
 impl CodexClient {
@@ -89,6 +91,7 @@ impl CodexClient {
             asks: HashMap::new(),
             tools: HashMap::new(),
             skills: Vec::new(),
+            keep: None,
         }
     }
 
@@ -207,6 +210,7 @@ impl CodexClient {
         if let Some(e) = r["reasoningEffort"].as_str() {
             self.effort = Some(e.to_string());
         }
+        self.restore_kept();
         self.fit_effort();
         self.phase = Phase::Ready(thread.clone());
         o.events.push(AcpEvent::Started {
@@ -277,13 +281,7 @@ impl CodexClient {
         let (text, images) = match self.held.pop_front() {
             Some(Queued::Prompt { text, images, .. }) => (text, images),
             Some(Queued::NewSession) => return self.start_fresh(o),
-            Some(Queued::Compact) => {
-                let params = json!({"threadId": thread});
-                self.running = true;
-                self.turn = None;
-                self.turn_error = None;
-                return self.request(Pending::Compact, "thread/compact/start", params, o);
-            }
+            Some(Queued::Compact) => return self.compact(thread, o),
             None => return,
         };
         if let Some(own) = commands::own_command(&text) {

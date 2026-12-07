@@ -107,3 +107,43 @@ fn compact_writes_nothing_for_an_acp_agent() {
     let o = c.act(AcpAction::Compact);
     assert!(o.lines.is_empty() && o.events.is_empty());
 }
+
+#[test]
+fn fresh_session_keeps_a_model_chosen_from_the_models_list() {
+    let mut c = client(None);
+    c.hello();
+    let models = |current: &str| {
+        format!(
+            r#"{{"currentModelId":"{current}","availableModels":[{{"modelId":"auto","name":"Auto"}},{{"modelId":"pro","name":"Pro"}}]}}"#
+        )
+    };
+    feed(
+        &mut c,
+        &format!(
+            "{INIT_OK}\n{{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{{\"sessionId\":\"s-1\",\"models\":{}}}}}",
+            models("auto")
+        ),
+    );
+    let out = c
+        .act(AcpAction::SetConfig {
+            option: "model".into(),
+            value: "pro".into(),
+        })
+        .lines;
+    assert_eq!(methods(&out), ["session/set_model"]);
+    feed(&mut c, r#"{"jsonrpc":"2.0","id":3,"result":{}}"#);
+    c.act(AcpAction::NewSession);
+    // The new session opens on the agent's default: Pro is asked for again, the way it was set.
+    let (_, out) = feed(
+        &mut c,
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{{\"sessionId\":\"s-2\",\"models\":{}}}}}",
+            models("auto")
+        ),
+    );
+    assert_eq!(methods(&out), ["session/set_model"]);
+    assert_eq!(
+        parse(&out[0])["params"],
+        json!({"sessionId": "s-2", "modelId": "pro"})
+    );
+}
