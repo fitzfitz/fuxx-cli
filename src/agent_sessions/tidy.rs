@@ -197,6 +197,11 @@ impl ListRow {
     pub(crate) fn tickable(&self) -> bool {
         !self.open
     }
+
+    /// Resume is there for a session not open in a tab, and pressable unless it is being deleted.
+    pub(crate) fn resumable(&self, deleting: &HashSet<String>) -> bool {
+        !self.open && !deleting.contains(&self.id)
+    }
 }
 
 /// `agent`'s sessions by project (the folder's name in capitals), newest first, the projects by their newest.

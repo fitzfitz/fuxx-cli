@@ -38,6 +38,8 @@ pub(crate) struct SessionsGroup {
     /// The agent whose list is shown (Show sessions), and the sessions ticked in it.
     pub(super) listing: Option<String>,
     pub(super) ticked: HashSet<String>,
+    /// The sessions a confirmed delete is taking now (their Resume waits).
+    pub(super) deleting: HashSet<String>,
     _record: Option<Subscription>,
 }
 
@@ -55,6 +57,7 @@ impl SessionsGroup {
             problem: None,
             listing: None,
             ticked: HashSet::new(),
+            deleting: HashSet::new(),
             _record: record,
         };
         group.measure(cx);
@@ -152,6 +155,7 @@ impl SessionsGroup {
             return;
         };
         self.busy = Some(ask.agent.clone());
+        self.deleting = ask.ids.iter().cloned().collect();
         cx.notify();
         let (list, open) = (entries(cx), open_ids(cx));
         cx.spawn(async move |this, cx| {
@@ -162,6 +166,7 @@ impl SessionsGroup {
                 .await;
             let _ = this.update(cx, |group, cx| {
                 group.busy = None;
+                group.deleting.clear();
                 group.problem = tidied
                     .failed
                     .map(|e| format!("Some couldn't be deleted: {e}"));

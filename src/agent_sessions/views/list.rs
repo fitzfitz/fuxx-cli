@@ -130,12 +130,16 @@ impl SessionsGroup {
                 b.child(
                     action(
                         "Resume".into(),
-                        true,
+                        row.resumable(&self.deleting),
                         format!("sessions-resume-{}", row.id).into(),
                         ui,
                     )
                     .on_click(cx.listener(
                         move |group, _: &ClickEvent, window, cx| {
+                            // Its delete is running: a tab on it would find it gone.
+                            if group.deleting.contains(&session) {
+                                return;
+                            }
                             let (agent, cwd, id) = (agent.clone(), cwd.clone(), session.clone());
                             let workspace = group.workspace.clone();
                             window.defer(cx, move |window, cx| {

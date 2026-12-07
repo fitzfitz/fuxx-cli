@@ -14,9 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-07):** **M11az — Agent sessions fuxx started** 🟨 built and merged to master (note 99): Settings
+- **Latest (2026-12-07):** **Chore after M11az:** every copy of a Claude transcript goes; no Resume while its delete
+  runs (note 99, item 7 to check); pushed with M11az.
+- **Before (2026-12-07):** **M11az — Agent sessions fuxx started** 🟨 built and merged to master (note 99): Settings
   → Agents lists the sessions fuxx's agent tabs started, with Resume, Delete, Clean and a keep-for timer; waiting for
-  your on-screen check (6 items); push on your word.
+  your on-screen check (6 items); pushed.
 - **Before (2026-12-07):** **Chore after M11ay:** the agent box no longer cut off by long typing in a wide tab (note
   98, item 11 to check); pushed.
 - **Before (2026-12-07):** **Chore after M11ay:** the review's 11 minors fixed and pushed (note 98, items 8–10 to
@@ -65,6 +67,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-07 — Chore after M11az: two of the review's minors
+
+- **What:** your words "fix 2 and 3 as a chore then push". A Claude transcript copied under two project folders now
+  goes whole (every `projects/*` is looked in); Resume greys out while that session's delete runs. Note 99, "Chore
+  after M11az". App 3338 tests; the sessions scenes pass. Pushed with M11az.
+- **Learned:** "found it" isn't "found them all" — a lookup that feeds a delete has to collect every match.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 99, items 1–7).
 
 ### 2026-12-07 — M11az built: agent sessions fuxx started
 

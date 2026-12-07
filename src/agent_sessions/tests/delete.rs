@@ -100,6 +100,33 @@ fn claude_files_are_the_ids_own() {
 }
 
 #[test]
+fn every_copy_of_a_transcript_goes() {
+    let home = claude_home("sessions-claude-copies", "-w-my-app");
+    // The same session under a second project folder too (a project moved, then resumed in both places).
+    put(
+        &home.join(format!("projects/-w-old-place/{ID}.jsonl")),
+        "12345",
+    );
+    put(
+        &home.join(format!("projects/-w-old-place/{ID}/subagents/a.jsonl")),
+        "123",
+    );
+    for project in ["/w/my-app", "/w/new-place"] {
+        let found = files("claude", &home, Path::new(project), ID);
+        for place in ["-w-my-app", "-w-old-place"] {
+            assert!(
+                found.contains(&home.join(format!("projects/{place}/{ID}.jsonl"))),
+                "{project}: {place}"
+            );
+            assert!(
+                found.contains(&home.join(format!("projects/{place}/{ID}"))),
+                "{project}: {place}/"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_moved_project_still_finds_its_transcript() {
     let home = claude_home("sessions-claude-moved", "-w-old-place");
     let found = files("claude", &home, Path::new("/w/new-place"), ID);

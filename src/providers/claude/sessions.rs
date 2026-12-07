@@ -12,28 +12,24 @@ const PER_ID: [&str; 4] = [
     "debug/{id}.txt",
 ];
 
-/// Session `id`'s files and folders under Claude's folder `home`: its transcript where `project` puts it, else under
-/// any `projects/*` (a project moved or renamed since), and the per-id entries that exist.
+/// Session `id`'s files and folders under Claude's folder `home`: its transcript where `project` puts it and every copy
+/// under another `projects/*` (a project moved or renamed since), each with its folder, and the per-id entries that
+/// exist.
 pub(super) fn files(home: &Path, project: &Path, id: &str) -> Vec<PathBuf> {
     if !super::uuid_shaped(id) {
         return Vec::new();
     }
     let cwd = std::fs::canonicalize(project).unwrap_or_else(|_| project.to_path_buf());
     let here = super::transcript_at(home, &cwd, id);
-    let transcript = if exists(&here) {
-        Some(here)
-    } else {
-        let name = format!("{id}.jsonl");
-        std::fs::read_dir(home.join("projects"))
-            .ok()
-            .and_then(|dirs| {
-                dirs.flatten()
-                    .map(|dir| dir.path().join(&name))
-                    .find(|path| exists(path))
-            })
-    };
+    let name = format!("{id}.jsonl");
+    let elsewhere = std::fs::read_dir(home.join("projects"))
+        .into_iter()
+        .flat_map(|dirs| dirs.flatten().map(|dir| dir.path().join(&name)));
     let mut out = Vec::new();
-    if let Some(transcript) = transcript {
+    for transcript in std::iter::once(here.clone()).chain(elsewhere.filter(|p| *p != here)) {
+        if !exists(&transcript) {
+            continue;
+        }
         let folder = transcript.with_extension("");
         out.push(transcript);
         if exists(&folder) {

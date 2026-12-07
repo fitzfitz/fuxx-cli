@@ -110,6 +110,20 @@ list, not deleted); a tab that starts during a delete may lose its row until it 
 6. (Codex, live) a Codex tab with one message, closed, then ticked and deleted: its rollout under
    `~/.codex/sessions/…` is gone — Task 0 could only try a thread that never had a message.
 
+## Chore after M11az: two of the review's minors (2026-12-07)
+
+Your words: "fix 2 and 3 as a chore then push".
+
+- **Every copy of a Claude transcript goes.** A session's transcript is looked for in every `projects/*` folder, not
+  only until the first is found, so a copy under a second project folder (a project moved, then resumed in both
+  places) goes with the session. Test `every_copy_of_a_transcript_goes`.
+- **No Resume while its delete runs.** Once you confirm Delete, those sessions' Resume is greyed out and does nothing
+  until the delete ends. Test `a_session_being_deleted_cant_be_resumed`.
+
+On-screen check:
+
+7. Tick a session, Delete, confirm: its Resume greys out until the row goes.
+
 ## Related
 
 - [[40 - Roadmap]] · [[12 - Scope]] · [[97 - Milestone 11aw - Accounts]] · [[98 - Milestone 11ay - Shared Commands]]

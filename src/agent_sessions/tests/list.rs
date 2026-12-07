@@ -73,6 +73,26 @@ fn open_rows_have_no_tick() {
 }
 
 #[test]
+fn a_session_being_deleted_cant_be_resumed() {
+    let open: HashSet<String> = ["b".to_string()].into();
+    let groups = list_rows(&entries(), "claude", &open, &HashMap::new(), NOW, 0);
+    let row = |id: &str| {
+        groups
+            .iter()
+            .flat_map(|(_, r)| r)
+            .find(|r| r.id == id)
+            .unwrap()
+    };
+    let deleting: HashSet<String> = ["c".to_string()].into();
+    assert!(!row("c").resumable(&deleting), "its delete is running");
+    assert!(row("a").resumable(&deleting));
+    assert!(
+        !row("b").resumable(&HashSet::new()),
+        "open in a tab already"
+    );
+}
+
+#[test]
 fn dates_read_well() {
     assert_eq!(date_label(NOW - 100, NOW, 0), "Today");
     assert_eq!(date_label(NOW - DAY, NOW, 0), "Yesterday");
