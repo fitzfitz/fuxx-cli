@@ -273,3 +273,22 @@ Your words: "fix the every_scene_source_is_a_real_file test as a chore".
   payoff scenes pass.
 
 No on-screen check: nothing the app shows changed.
+
+## Chore after M11ba: the slide scenes no longer flake (2026-12-08)
+
+Your words: "fix the sidebar-button and title-bar flakes as a chore".
+
+- **Why they failed.** `sidebar-button-sliding` and `title-bar-sliding` set a hide slide 60 ms into its 160 ms run on
+  the real clock, and the frame is drawn from the clock at draw time. "Still partly in" at x 30 needs at least 12.5 %
+  shown, which ends 80 ms in, so the window had to be opened and drawn within 20 ms of the build. Idle it took about
+  20 ms (passed); with every core busy 35 ms or more, and the check failed 4 runs in 4.
+- **The fix** (scenes only): `slide_held_at` (harness) gives a slide showing exactly what a real one shows that far
+  in, starting a minute ahead, which `Instant::elapsed` reads as 0, so it holds still however long the shot takes.
+  Both scenes use it. Under the same full load they now pass 8 runs in 8.
+- **References** for the two scenes rewritten (`--update-refs`, these scenes only): the held slide is exactly 60 ms
+  in, where the old references caught it wherever the clock had got to; a few of their other shots had drifted too.
+  Both scenes now compare "same" (8 and 30).
+- **Left as it is:** `right-sidebar` still sets its slide on the real clock (20 ms back), but its checks hold from a
+  few points to most of the sidebar shown; it hasn't failed.
+
+No on-screen check: nothing the app shows changed.

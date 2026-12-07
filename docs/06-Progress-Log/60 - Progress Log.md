@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba:** the ui-shots test `every_scene_source_is_a_real_file` passes again
+- **Latest (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
+  held still for the shot (note 100).
+- **Before (2026-12-08):** **Chore after M11ba:** the ui-shots test `every_scene_source_is_a_real_file` passes again
   (the payoff scenes named a file that never existed; note 100).
 - **Before (2026-12-07):** **Chore after M11ba:** the full screenshot run no longer eats memory: every shot's
   window is closed and freed (shards under ~1 GB, was 27 GB together); note 100, item 11 to check; not in v0.14.0.
@@ -79,6 +81,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: the slide scenes no longer flake
+
+- **What:** your words "fix the sidebar-button and title-bar flakes as a chore". Both scenes set a slide 60 ms into
+  its 160 ms run on the real clock, and their check needed the frame drawn within 20 ms of the build; under load it
+  wasn't (4/4 failed with every core busy). `slide_held_at` holds a slide at that point (starting a minute ahead,
+  which `Instant::elapsed` reads as 0). Under the same load: 8/8 pass. Their references rewritten (`--update-refs`,
+  these two scenes). App 3351, ui-shots tests 50. Note 100.
+- **Learned:** `Instant::elapsed` saturates to 0 for a time in the future: a scene can hold a clock-driven animation
+  still without touching the app. Check a timing check's real margin: "60 ms of 160" was really 20 ms.
+- **Blocked:** nothing. Another session rebuilt `target/debug/fuxx` without `ui-shots` mid-chore; rebuilt.
+- **Next task:** your on-screen check (note 100, items 1–11).
 
 ### 2026-12-08 — Chore after M11ba: a scene source that wasn't a file
 

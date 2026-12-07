@@ -45,6 +45,21 @@ pub struct Shot {
     pub rgba: Vec<u8>,
 }
 
+/// A sidebar slide (`Slide`) held `into` its run, however long the shot takes to draw: shown
+/// as much as a real slide is that far in (`shown_fraction`), and starting a minute from now,
+/// which `Instant::elapsed` reads as 0, so it stays there. A slide on the real clock let the
+/// frame be drawn after it had moved on (it had to be within ~20 ms of the build: under load it
+/// wasn't, 2026-12-08).
+pub(super) fn slide_held_at(showing: bool, into: Duration) -> crate::sidebar_toggle::Slide {
+    use crate::sidebar_toggle::{Slide, shown_fraction};
+    let start = if showing { 0.0 } else { 1.0 };
+    Slide {
+        showing,
+        since: Instant::now() + Duration::from_secs(60),
+        from: shown_fraction(into, start, showing),
+    }
+}
+
 /// The window's root: the theme's background with the scene on top.
 pub(super) struct Root {
     pub(super) theme: Theme,

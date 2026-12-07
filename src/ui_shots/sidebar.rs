@@ -1289,11 +1289,11 @@ fn sidebar_selection_scenes() {
 /// hit area, and mid-slide the sidebar has left the middle of the window (it is only partly
 /// out).
 fn sidebar_button_scenes() {
-    use crate::sidebar_toggle::{BUTTON_Y, Slide, open_button_x};
+    use crate::sidebar_toggle::{BUTTON_Y, open_button_x};
     use crate::title_area::band_buttons;
     use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use gpui::Modifiers;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     // Tall enough that the pane's terminal still shows above the status bar (M11i).
     let dims = size(px(360.0), px(140.0));
@@ -1317,11 +1317,7 @@ fn sidebar_button_scenes() {
                     ws.sidebar.hint_dismissed = true;
                     ws.sidebar.hidden = scene == "hidden" || scene == "sliding";
                     if scene == "sliding" {
-                        ws.slide = Some(Slide {
-                            showing: false,
-                            since: Instant::now() - Duration::from_millis(60),
-                            from: 1.0,
-                        });
+                        ws.slide = Some(slide_held_at(false, Duration::from_millis(60)));
                     }
                     ws
                 });
