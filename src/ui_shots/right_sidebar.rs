@@ -444,8 +444,13 @@ fn right_sidebar_scenes() {
                     assert!(!ws.right_sidebar.hidden, "{n}: still open");
                     assert_eq!(ws.right_sidebar.width, 300.0, "{n}: as wide");
                 });
-                // Its toggle at the strip's right end (chore 2026-12-08) closes it.
+                // Its toggle at the strip's right end (chore 2026-12-08) closes it: once the
+                // sidebar has slid in (opened by the icon above; mid-slide the toggle isn't at
+                // its place yet).
+                prof::sleep(crate::sidebar_toggle::SLIDE + Duration::from_millis(30));
                 frame(cx);
+                let sliding = cx.read(|cx| ws.read(cx).right_sidebar.slide.is_some());
+                assert!(!sliding, "{n}: slid in");
                 let toggle = point(
                     px(window_right
                         - CARD_INSET

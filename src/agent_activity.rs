@@ -133,20 +133,20 @@ impl Activity {
     /// cli.rs", not "Edited cli.rs").
     pub fn title(&self) -> Cow<'_, str> {
         if let Some(said) = self.said.as_deref().filter(|s| !s.trim().is_empty()) {
-            return Cow::Borrowed(said);
+            return one_line(said);
         }
         if (self.failed.is_some() || self.not_run)
             && let Some(plain) = retensed(&self.derived, true)
         {
-            return Cow::Owned(plain);
+            return Cow::Owned(one_line(&plain).into_owned());
         }
-        Cow::Borrowed(&self.derived)
+        one_line(&self.derived)
     }
 
     /// While it runs: the agent's words, else the present tense ("Running tests").
     pub fn running_title(&self) -> String {
         if let Some(said) = self.said.as_deref().filter(|s| !s.trim().is_empty()) {
-            return said.to_string();
+            return one_line(said).into_owned();
         }
         if let Some(check) = &self.check {
             return match check.what {
@@ -161,7 +161,7 @@ impl Activity {
         } else {
             self.derived.clone()
         };
-        retensed(&past, false).unwrap_or(past)
+        one_line(&retensed(&past, false).unwrap_or(past)).into_owned()
     }
 
     /// The files it changed: none when it failed or didn't run.
@@ -244,6 +244,17 @@ pub fn file_name(path: &str) -> &str {
         .rsplit('/')
         .next()
         .unwrap_or(path)
+}
+
+/// `text` on one line (chore 2026-12-08): a provider's title can be a whole command, a heredoc's
+/// lines and all, and a row's title draws each line. Line breaks and tabs, and the runs of
+/// spaces around them, become one space; text already on one line is lent as it is.
+fn one_line(text: &str) -> Cow<'_, str> {
+    if text.contains(['\n', '\r', '\t']) {
+        Cow::Owned(text.split_whitespace().collect::<Vec<_>>().join(" "))
+    } else {
+        Cow::Borrowed(text)
+    }
 }
 
 /// fuxx's verb + object for a call ("Read api_client.rs 80–400", "Edited api.rs:543", "Ran
@@ -546,6 +557,27 @@ mod tests {
         assert_eq!(a.title(), "Run the CLI tests");
         a.said = None;
         assert_eq!(a.title(), "Ran tests cli::");
+    }
+
+    /// Chore 2026-12-08: a title is one line. Claude's adapter titles a Bash call with its whole
+    /// command, a heredoc's lines and all; a row drew each line, spilling over the rows below.
+    #[test]
+    fn a_title_is_one_line() {
+        let heredoc = "python3 - <<'EOF'\np='src/right_sidebar.rs'\n\ts=open(p).read()\nEOF";
+        let flat = "python3 - <<'EOF' p='src/right_sidebar.rs' s=open(p).read() EOF";
+        let mut a = Activity {
+            kind: ToolKind::Execute,
+            derived: heredoc.into(),
+            ..Default::default()
+        };
+        assert_eq!(a.title(), flat);
+        assert_eq!(a.running_title(), flat);
+        a.said = Some("Fix the\nimport".into());
+        assert_eq!(a.title(), "Fix the import");
+        assert_eq!(a.running_title(), "Fix the import");
+        // One line already: borrowed as it is.
+        a.said = Some("Run the tests".into());
+        assert!(matches!(a.title(), Cow::Borrowed("Run the tests")));
     }
 
     #[test]

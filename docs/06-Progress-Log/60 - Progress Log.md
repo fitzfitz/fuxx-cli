@@ -94,6 +94,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: one-line step titles and a 420 pt tooltip
+
+- **What:** a step row's title is one line again (Claude's adapter titles a Bash call with its whole command, heredoc
+  lines and all, and the row drew every line over the rows below): `Activity::title`/`running_title` flatten it.
+  Tooltips stop at 420 pt and wrap past it (they measure their text, since GPUI lays a tooltip out at its least
+  width). The last chore's strip-toggle click check was flaky under load (the sidebar still sliding in); it now
+  waits out the slide. App 3375 tests; 33 affected scenes pass, 4 runs of 4. Note 100.
+- **Learned:** GPUI lays tooltips out at min-content, so a wrapping tooltip needs an explicit width when its text
+  is long; and a line break in a one-line (`truncate`) text still breaks the line.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, this chore's checks 1–2).
+
 ### 2026-12-08 — Chore after M11ba: a slower, shared snow drift; the right sidebar's toggle in its strip
 
 - **What:** two chores. The snow drift is one level for the whole app (it was per tab, so a tab not seen yet started

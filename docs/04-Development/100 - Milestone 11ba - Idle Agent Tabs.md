@@ -453,3 +453,25 @@ back to the original place". You approved the plan ("cool!").
 2. Switching agent tabs shows the same drift height in each.
 3. Open the right sidebar: the toggle sits at the strip's right end, lit; the pane bar ends with Split Down.
 4. Close it with that toggle (or ⌥⌘\): the toggle is back on the top-right pane's bar.
+
+## Chore after M11ba: one-line step titles and a 420 pt tooltip (2026-12-08)
+
+Your words: "fix offside as well" (a step row whose title ran over the rows below it) and "make maxwidth on
+tooltip so it doesnt fill up entire screen width".
+
+- **The cause.** Claude's ACP adapter titles a Bash call with its whole command; a heredoc's lines came through as
+  they were, and a row's title (`.truncate()`, one line by design) drew every line, spilling down over its
+  neighbours. Fixed where the title is made: `Activity::title` and `running_title` give one line (line breaks and
+  tabs become a space), so the rows, the ledger and the column tips all get it.
+- **The tooltip.** Every tooltip is the one `Tip` box, laid out by GPUI at its least width (why it never wrapped).
+  It now measures its text: one line while it fits in **420 pt**, else wrapped at 420 (`TIP_MAX`, `tip_wraps`).
+  Seen in a one-off picture of a long tip (removed after).
+- **A flaky check fixed.** The previous chore's `right-sidebar` click on the strip's toggle failed about 3 runs in 5
+  under the parallel run: the sidebar was still sliding in (106 ms of its slide) so the toggle wasn't in its place.
+  The scene now waits out the slide, as it already did before its pane-icon click: 4 of 4 runs pass.
+- **Tests:** `a_title_is_one_line`, `a_long_tip_wraps_at_its_max`. App 3375 tests; the 33 scenes these files touch pass.
+
+### On-screen check (yours)
+
+1. A step whose command spans lines (a heredoc) shows on one row, cut with "…", not over the rows below.
+2. A long tooltip wraps at about 420 pt; short ones stay one line.
