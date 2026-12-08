@@ -111,6 +111,8 @@ mod done_card;
 mod turn_box;
 #[path = "agent_turn_fold.rs"]
 mod turn_fold;
+#[path = "agent_unfolds.rs"]
+mod unfolds;
 #[cfg(feature = "ui-shots")]
 pub(crate) use ask_view::ShotAsk;
 #[cfg(feature = "ui-shots")]
@@ -1710,6 +1712,10 @@ pub struct AgentTab {
     turn_times: HashMap<usize, (Instant, Option<Instant>)>,
     /// Each finished turn's Done card, by your message's item (`agent_done_card`).
     done_cards: HashMap<usize, done_card::DoneCard>,
+    /// The Done cards opened, by your message's item (all start folded; `agent_done_card`).
+    done_open: HashSet<usize>,
+    /// Each turn box or Done card opening or folding, by what it is and your message's item (`agent_unfolds`).
+    unfolds: HashMap<(crate::agent_unfold::UnfoldKind, usize), crate::agent_unfold::Unfold>,
     /// The shown view's turn ledger (the folder tab's words after the status, and its
     /// popover); None: no live turn.
     pub(crate) ledger: Option<crate::agent_ledger::Ledger>,
@@ -2582,6 +2588,8 @@ impl AgentTab {
             tracks_open: HashSet::new(),
             turn_times: HashMap::new(),
             done_cards: HashMap::new(),
+            done_open: HashSet::new(),
+            unfolds: HashMap::new(),
             files_all: HashSet::new(),
             ledger: None,
             code_copied: Rc::default(),

@@ -26,7 +26,7 @@ pub(super) struct TurnFold {
 
 /// What `tracks_open` holds for an opened turn: your message's item.
 fn key(you: usize) -> String {
-    format!("turn:{you}")
+    crate::agent_unfold::unfold_key(crate::agent_unfold::UnfoldKind::Turn, you)
 }
 
 fn kind_of(item: &Item) -> Kind {

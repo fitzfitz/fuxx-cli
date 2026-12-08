@@ -128,6 +128,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         self.glide_step(window);
+        self.unfold_step(window, cx);
         if self
             .strip
             .flash

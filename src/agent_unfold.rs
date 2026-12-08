@@ -69,7 +69,17 @@ impl Unfold {
     pub(crate) fn done(&self, now: Instant) -> bool {
         now.saturating_duration_since(self.since) >= self.length
     }
+
+    /// Whether it can be forgotten at `now`: a folding once over; an opening `SETTLE` after, so the chat brings its
+    /// final height into view (a row's height is measured a frame late).
+    pub(crate) fn finished(&self, now: Instant) -> bool {
+        let after = if self.opening { SETTLE } else { Duration::ZERO };
+        now.saturating_duration_since(self.since) >= self.length + after
+    }
 }
+
+/// How long an opening stays after it lands (a few frames).
+pub(crate) const SETTLE: Duration = Duration::from_millis(50);
 
 /// How far (≥ 0) to scroll down so a row (`row`: its top and bottom) shows its bottom in a view (`view`: its top and
 /// bottom, the same space), never so far that its top leaves the view.
@@ -124,7 +134,7 @@ impl Latch {
 }
 
 /// What opens and folds in the chat.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum UnfoldKind {
     Turn,
     Done,

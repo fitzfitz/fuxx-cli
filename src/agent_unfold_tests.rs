@@ -99,3 +99,18 @@ fn the_key_names_its_row() {
     assert_eq!(unfold_key(UnfoldKind::Turn, 7), "turn:7");
     assert_eq!(unfold_key(UnfoldKind::Done, 7), "done:7");
 }
+
+/// An opening stays a moment after it lands (`SETTLE`), so the chat can bring its final height into view (a row's
+/// height is measured a frame late); a folding ends when it lands.
+#[test]
+fn an_opening_stays_a_moment_after_it_lands() {
+    let t0 = Instant::now();
+    let open = Unfold::open(t0, None, true);
+    assert!(!open.finished(t0 + ms(OPEN_MS)));
+    assert!(open.finished(t0 + ms(OPEN_MS) + SETTLE));
+    let instant = Unfold::open(t0, None, false);
+    assert!(!instant.finished(t0));
+    assert!(instant.finished(t0 + SETTLE));
+    let fold = Unfold::fold(t0, None, true);
+    assert!(fold.finished(t0 + ms(FOLD_MS)));
+}
