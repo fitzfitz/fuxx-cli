@@ -28,29 +28,23 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 
 ## Now — needs no app code
 
-1. **Try GitHub Sponsors first.** The draft said GitHub Sponsors doesn't support Indonesia. GitHub's docs say
-   it does (added July 2022). Sign up and check two things in the Sponsors settings: (a) payouts reach you,
-   (b) whether they go through Stripe or GitHub's manual payouts. Why it's the first choice: as far as we know
-   (not confirmed), GitHub takes no fee on a personal account; it has monthly sponsors, which suits a yearly
-   fee; and it's built into GitHub.
-2. **Payhip as the backup** — live at https://payhip.com/b/k5GcZ since 2026-12-08 (for one-time card or PayPal payments, or the main option if GitHub Sponsors fails
-   step 1):
-   - A pay-what-you-want listing ("0+" or a $3–5 minimum, $10–15 suggested).
-   - Costs: the free plan takes 5% per sale, plus Stripe or PayPal's cut (about 2.9% + 30¢).
+1. **Payhip, the only funding channel** — live at https://payhip.com/b/k5GcZ since 2026-12-08:
+   - A pay-what-you-want listing, $3 minimum ("3+").
+   - Costs: the free plan takes 5% per sale, plus PayPal's or Stripe's cut (about 2.9% + 30¢, and PayPal adds
+     about 1.5% on payments from other countries).
    - Payhip collects and pays EU and UK VAT on digital products. US, Canadian and Australian sales tax stays
      the seller's job.
    - Every payment is a one-off; nothing renews.
-   - Description: *"fuxx is a free, open-source (MIT OR Apache-2.0) terminal for AI coding agents.
-     Contributions pay the $99/year Apple Developer fee so fuxx can ship signed and notarized."*
-3. **`.github/FUNDING.yml`** with whichever of these exist (this adds the Sponsor button on the repo):
+   - The description shows a goal ("$99 / year · Raised so far: $…"). Update it by hand as money comes in.
+   - Buyers get a short thank-you note (a text file) with links.
+2. **`.github/FUNDING.yml`** (this adds the Sponsor button on the repo):
    ```yaml
-   github: [fitzfitz]                         # if step 1 works
-   custom: ["https://payhip.com/b/k5GcZ"]       # live since 2026-12-08
+   custom: ["https://payhip.com/b/k5GcZ"]
    ```
    The same file can go in `fuxx-completes`.
-4. **A short "Support fuxx" section in the README**, below Install: the goal ($99/year for signing), the
-   links, and one line saying the warning-free installer already exists.
-5. **When to pay:** once the fund reaches **about $105** (the $99 fee plus a margin for currency conversion),
+3. **A short "Support fuxx" section in the README**, below Install: the goal ($99/year for signing), the
+   Payhip link, and one line saying the warning-free installer already exists.
+4. **When to pay:** once the fund reaches **about $105** (the $99 fee plus a margin for currency conversion),
    join the Apple Developer Program and start M12.
 
 ---
@@ -74,12 +68,12 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 | **A homebrew-core formula** for free signed bottles | homebrew-core is for command-line formulae built from source; a GUI app goes in a cask. Its bottles aren't Developer ID signed or notarized either. They just aren't quarantined, which the one-line installer already does. |
 | **SignPath Foundation** | It signs Windows binaries. Windows is out of scope ([[12 - Scope]]), and it doesn't help on macOS. |
 | **Counting stars toward Homebrew's notability bar** | Only matters for homebrew-core, which we aren't using. |
+| **GitHub Sponsors** | Your call, 2026-12-08: Payhip is enough, so there's no second account to keep up. GitHub Sponsors does support Indonesia (the draft was wrong on that), so it's still an option if one-off Payhip payments turn out too few: it supports monthly sponsors and, as far as we know, takes no fee. Adding it later is one line in `FUNDING.yml` (`github: [fitzfitz]`). |
 
 ---
 
 ## Checklist
 
-- [ ] Sign up for GitHub Sponsors; check that payouts work, and how they're paid
 - [x] Payhip pay-what-you-want listing created (live 2026-12-08, "3+": $3 minimum): https://payhip.com/b/k5GcZ
 - [ ] Change the plan (Scope + Roadmap) to include funding, then add `FUNDING.yml` (fuxx-cli, fuxx-completes)
       and the README "Support fuxx" section
