@@ -94,6 +94,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — v0.14.2 released
+
+- **What:** your word "go release a patch". `chore(release): 0.14.2` (`14dd1d3`), tag `v0.14.2`, run 47969253229
+  (test, both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.2 with `fuxx-0.14.2.zip` (34.0 MB). It carries the slower,
+  shared snow drift (30 minutes to 22 pt), the right sidebar's toggle in its strip while open, one-line step titles
+  and tooltips capped at 420 pt. Before it, the full screenshot run: 450 of 451 (`agent-tab-wide`, the screen-width
+  one, as at v0.14.1).
+- **Learned:** nothing new.
+- **Blocked:** nothing.
+- **Next task:** your on-screen checks (note 100: the drift and toggle checks 1–4, the titles and tooltip checks 1–2).
+
 ### 2026-12-08 — Chore after M11ba: one-line step titles and a 420 pt tooltip
 
 - **What:** a step row's title is one line again (Claude's adapter titles a Bash call with its whole command, heredoc
