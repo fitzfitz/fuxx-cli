@@ -94,6 +94,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: PR #3's funding plan, Payhip only
+
+- **What:** PR #3 (a funding and signing plan written for the v1 CLI) rewritten for the app — now, deferred, not
+  doing, each with its reason — and merged (`072caa3`). Your Payhip listing is live (https://payhip.com/b/k5GcZ,
+  pay what you want from $3); `.github/FUNDING.yml` adds the repo's Sponsor button to it; a "Support fuxx" README
+  section; Funding in the Scope note; the M12 roadmap line says the fund pays for it (start at about $105). GitHub
+  Sponsors skipped (your call). Docs and repo files only; no app change, no release. Note 100.
+- **Learned:** GitHub Sponsors does support Indonesia (since 2022); the draft said it didn't. Homebrew is disabling
+  casks that fail Gatekeeper in its official tap, so M13 really waits for M12. crates.io refuses git dependencies,
+  so `cargo install` can't be fuxx's install path while GPUI is a git dependency.
+- **Blocked:** nothing.
+- **Next task:** check the repo's Sponsor button on GitHub; your on-screen checks (note 100); then M11bb.
+
 ### 2026-12-08 — v0.14.3 released
 
 - **What:** your word "make release". `chore(release): 0.14.3` (`a3026e1`), tag `v0.14.3`, run 47999547949 (test,

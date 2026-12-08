@@ -536,3 +536,23 @@ file tree on the right bar slighly bigger"; "cool, build all as chores". Design
 3. In an opened turn box, one long swipe stops at its end; the next swipe scrolls the chat.
 4. A swipe on the chat that carries an opened box under the pointer keeps scrolling the chat.
 5. The right sidebar's Files tree reads slightly bigger; Changes looks as before.
+
+## Chore after M11ba: PR #3's funding plan, Payhip only (2026-12-08)
+
+Your words: "let's discuss about PR #3", "update the PR docs and add deferred + explanation to that we are not
+doing", "help me setup payhip", "can we skip github sponsor?", "you go!". PR #3's plan was written for the v1 CLI
+wrapper, so it was rewritten for the app first (on its branch), then merged:
+
+- **Done:** `docs/FUNDING_AND_SIGNING_PLAN.md` (now / deferred / not doing, each with its reason); your Payhip
+  listing, https://payhip.com/b/k5GcZ (pay what you want, $3 minimum, a thank-you note as the file, a goal line you
+  update by hand); `.github/FUNDING.yml` (the repo's Sponsor button → Payhip); a "Support fuxx" section in the
+  README under Install; Funding in [[12 - Scope]]; the M12 line in [[40 - Roadmap]] says the fund pays for it
+  (start at about $105 raised).
+- **Not done, why:** GitHub Sponsors (your call: Payhip is enough; one line in `FUNDING.yml` if wanted later); a
+  `fuxx sponsor` command (written for the v1 CLI; fuxx is a GUI app); crates.io / `cargo install` (GPUI is a git
+  dependency, which crates.io refuses, and a bare binary has no `fuxx.app`); a homebrew-core formula (GUI apps go in
+  casks; M13 after signing); SignPath (Windows only, out of scope); an in-app Support link (needs its own Scope
+  change). `FUNDING.yml` for fuxx-completes: not done here (that repo, if you want it).
+
+No on-screen check: nothing the app shows changed. Check on GitHub: the repo's **Sponsor** button opens the Payhip
+page.

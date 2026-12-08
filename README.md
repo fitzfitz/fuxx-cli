@@ -72,6 +72,13 @@ No Homebrew cask yet; it's on the roadmap, after a signed build.
 **Moving to a new Mac?** Install as above, then copy `~/.config/fuxx/` (your settings and themes) over. Your
 workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you want those too.
 
+### Support fuxx
+
+fuxx is free and open source. To ship it signed and notarized (no "can't be opened" warning when you download it
+by hand, and a Homebrew cask), it needs the Apple Developer Program: **$99 a year**. If fuxx helps you, you can chip
+in on [Payhip](https://payhip.com/b/k5GcZ): pay what you like, from $3. Anything over the goal goes to the next
+year's renewal. The one-line installer above already avoids the warning in the meantime.
+
 ---
 
 ## What it does
