@@ -496,3 +496,43 @@ background was lost when this tab fell asleep); then "yes go ahead".
 
 1. In a Claude tab, have it start a long background command (e.g. a `sleep 600` in the background), wait over 5
    minutes: the tab stays Working/Done, not Idle, until the command ends.
+
+## Chore after M11ba: fold motion, the Done card accordion, swipe latching, a bigger Files tree (2026-12-08)
+
+Your words: the turn's expand/collapse "doesn't push any scroll to view it in the box also no transition"; the Done
+card "should be accordion as well with good transition and divider line … the padding is also too much"; a swipe in
+the turn box "supposed to be stop scrolling when I hit bottom/top"; "for the Done card by default folded"; "make the
+file tree on the right bar slighly bigger"; "cool, build all as chores". Design
+`docs/superpowers/specs/2026-12-08-fold-motion-design.md`; plan `docs/superpowers/plans/2026-12-08-fold-motion.md`
+(5 tasks, built in the session, one whole-branch review and its fix pass).
+
+- **Motion.** A turn box and a Done card open over 200 ms (eased out, fading in) and fold over 160 ms; a click
+  mid-motion turns it back from where it is; instant with Animations off. Only that one chat row is laid out again
+  per frame (`src/agent_unfold.rs` pure, `src/agent_unfolds.rs` in the tab).
+- **Into view.** While a turn box or a card opens, the chat follows its bottom into view, never past its line or
+  its header (a card's row starts at the reply above it, so its header's painted top is the limit).
+- **The Done card.** Folded by default (every card): its header with a chevron opens or folds it; Review stays its
+  own button. Opened: a full-width hairline, then the files; header 8 pt top/bottom and 10 pt at the sides, the list
+  4 pt, rows 22 pt. `/clear` or a rewind forgets the opened marks with the cards.
+- **Swipe latching.** One wheel gesture per chat: the box under the pointer takes a swipe at its first move (a touch
+  that doesn't move decides nothing) and keeps it to its end, stopping dead at its top or bottom, momentum included;
+  the next swipe there scrolls the chat; a swipe that started on the chat stays the chat's, even when it carries a
+  box under the pointer. New gesture: a trackpad touch, or 300 ms with no wheel event (a mouse wheel).
+- **The Files tree.** Rows 26 pt (was 24), names 13 (12), icons 14 (12), the indent guides down the bigger icons'
+  middle; Changes and Activity keep their sizes.
+- **The review** (opus, whole branch): 1 Critical (opening an older card jumped the chat: a splice reset the scroll's
+  place in the top row — now remeasured), 3 Important (a card's reveal stopped at its reply's top; an off-screen box
+  could take a chat swipe over; a still touch decided the owner) and one minor raised to Important (open marks kept
+  after `/clear`): all fixed, each with a test that failed first. Deferred minors: a new step mid-open shows one frame
+  at 320 × shown; a motion can outlive `/clear` while the chat is empty (harmless); two stale comments about the
+  Files tab sharing the Git tab's sizes.
+- **Tests:** app 3388; new scenes `agent-turn-reveal` and `agent-done-card-open` (each checked to fail without the
+  code it covers); screenshots 452 of 453 (`agent-tab-wide`, the screen-width one, as before).
+
+### On-screen check (yours)
+
+1. Open and fold a "Worked for" turn: it grows and shrinks smoothly; opened near the chat's bottom it comes into view.
+2. A Done card starts folded; its header opens it with the hairline and the files; Review opens Changes and leaves it.
+3. In an opened turn box, one long swipe stops at its end; the next swipe scrolls the chat.
+4. A swipe on the chat that carries an opened box under the pointer keeps scrolling the chat.
+5. The right sidebar's Files tree reads slightly bigger; Changes looks as before.

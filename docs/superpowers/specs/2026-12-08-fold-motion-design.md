@@ -59,6 +59,9 @@ Why: opening something should feel like it opens, show you what opened, and a sc
 
 - Done cards start folded, all of them (your word). Open state per card for the run, in the tab (like `tracks_open`).
 - The numbers above (~200 / ~160 ms, the paddings, ~300 ms gap) are my calls; tune on screen.
+- Built (2026-12-08): the reveal follows the opening row each frame rather than a separate glide (the growth is
+  already eased); an opening stays 3 frames after it lands so the chat measures its last height; a card's reveal
+  keeps its header (not its reply's top) in view; one wheel gesture per chat, decided at its first move.
 
 ## Left to the builder
 
