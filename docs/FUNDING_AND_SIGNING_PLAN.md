@@ -80,7 +80,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 ## Checklist
 
 - [ ] Sign up for GitHub Sponsors; check that payouts work, and how they're paid
-- [x] Payhip pay-what-you-want listing created (live 2026-12-08, "0+"): https://payhip.com/b/k5GcZ
+- [x] Payhip pay-what-you-want listing created (live 2026-12-08, "3+": $3 minimum): https://payhip.com/b/k5GcZ
 - [ ] Change the plan (Scope + Roadmap) to include funding, then add `FUNDING.yml` (fuxx-cli, fuxx-completes)
       and the README "Support fuxx" section
 - [ ] Fund reaches about $105 → join the Apple Developer Program → start M12
