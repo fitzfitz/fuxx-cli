@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba: festive snow** — Dec 1 to Jan 6, snow falls behind agent chats and
+- **Latest (2026-12-08):** **v0.14.1 released** (run 47957391634, tag `v0.14.1` on `0d0292e`, `fuxx-0.14.1.zip`):
+  festive snow, the turn box and the Done card, and the chores since v0.14.0; waiting for your on-screen checks
+  (note 100).
+- **Before (2026-12-08):** **Chore after M11ba: festive snow** — Dec 1 to Jan 6, snow falls behind agent chats and
   piles at the bottom; Settings → Appearance → Festive, or `festive::ON = false`; 20 fps, 2.69 CPU points with an
   agent tab in front, stopped when fuxx isn't (note 100, checks 1–7). Merged to master and pushed.
 - **Before (2026-12-08):** **Chore after M11ba:** PR #2's launch plan, the parts that fit: license files, the
@@ -90,6 +93,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — v0.14.1 released
+
+- **What:** your word "release it". `chore(release): 0.14.1` (`0d0292e`), tag `v0.14.1`, run 47957391634 (test,
+  both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.1 with `fuxx-0.14.1.zip` (34.0 MB). It carries festive
+  snow, an opened turn's steps in a 320 pt box, the Done card at the chat's end and their fixes, the screenshot
+  run's memory fix, the slide-scene fixes, and the license files, README and `llms.txt`.
+- **Learned:** nothing new; runners were free this time.
+- **Blocked:** nothing.
+- **Next task:** your on-screen checks (note 100: items 1–14 and festive checks 1–7).
 
 ### 2026-12-08 — Chore after M11ba: festive snow
 
