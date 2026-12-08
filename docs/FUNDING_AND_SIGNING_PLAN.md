@@ -33,7 +33,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
    (b) whether they go through Stripe or GitHub's manual payouts. Why it's the first choice: as far as we know
    (not confirmed), GitHub takes no fee on a personal account; it has monthly sponsors, which suits a yearly
    fee; and it's built into GitHub.
-2. **Payhip as the backup** (for one-time card or PayPal payments, or the main option if GitHub Sponsors fails
+2. **Payhip as the backup** — live at https://payhip.com/b/k5GcZ since 2026-12-08 (for one-time card or PayPal payments, or the main option if GitHub Sponsors fails
    step 1):
    - A pay-what-you-want listing ("0+" or a $3–5 minimum, $10–15 suggested).
    - Costs: the free plan takes 5% per sale, plus Stripe or PayPal's cut (about 2.9% + 30¢).
@@ -45,7 +45,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 3. **`.github/FUNDING.yml`** with whichever of these exist (this adds the Sponsor button on the repo):
    ```yaml
    github: [fitzfitz]                         # if step 1 works
-   custom: ["https://payhip.com/<your-link>"] # if step 2 is set up
+   custom: ["https://payhip.com/b/k5GcZ"]       # live since 2026-12-08
    ```
    The same file can go in `fuxx-completes`.
 4. **A short "Support fuxx" section in the README**, below Install: the goal ($99/year for signing), the
@@ -80,7 +80,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 ## Checklist
 
 - [ ] Sign up for GitHub Sponsors; check that payouts work, and how they're paid
-- [ ] If not, or as a backup: create the Payhip pay-what-you-want listing
+- [x] Payhip pay-what-you-want listing created (live 2026-12-08, "0+"): https://payhip.com/b/k5GcZ
 - [ ] Change the plan (Scope + Roadmap) to include funding, then add `FUNDING.yml` (fuxx-cli, fuxx-completes)
       and the README "Support fuxx" section
 - [ ] Fund reaches about $105 → join the Apple Developer Program → start M12
