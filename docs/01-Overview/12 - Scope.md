@@ -260,6 +260,16 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Agentic and Native. Not in it: terminals, a setting for the 5 minutes, scripts sending to agent tabs, changes during
   a turn. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`.
 
+- **Resource manager** (M11bb, your words 2026-12-08: "the left side of it is rather useless as we already have
+  those information directly on chatbox"; "maybe a resource manager we see what fuxx running how many memory it used
+  and we can breakdown of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"):
+  the status bar's left side (the followed terminal's status word, branch and folder, all shown elsewhere) gives way
+  to an icon with fuxx's total memory and CPU (the app and everything running under it); a click opens a popover
+  breaking it down by workspace, tab and process (an agent, its MCP servers, the commands and background jobs it
+  started; a terminal's shell and its programs), largest first, a tab's row going to that tab. Read only while seen,
+  like the ports. The ports and the update pill stay on the right. Open until its design: whether the popover can act
+  (stop a process, put an idle agent to sleep) or only shows.
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope
