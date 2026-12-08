@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/fitzfitz/fuxx-cli/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/fitzfitz/fuxx-cli?label=latest&color=00c853"></a>
-  <img alt="Version 0.13.1" src="https://img.shields.io/badge/version-0.13.1-0f172a">
+  <img alt="Version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-0f172a">
   <img alt="macOS 11+" src="https://img.shields.io/badge/macOS-11%2B-black?logo=apple">
   <img alt="Apple Silicon and Intel" src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-555">
   <img alt="Built with Rust and Chaos" src="assets/badges/built-with-rust-n-chaos.svg">
@@ -32,7 +32,7 @@ terminal like always, or give **Claude Code** and **Antigravity** (`agy`) an **a
 itself, with every tool call, diff, question and subagent laid out where you can actually see it. The mascot is
 `╭∩╮`. That's the whole attitude: it gets out of your way, and it's not here to make friends.
 
-Current version: **0.13.1**. macOS 11 or newer, Apple Silicon and Intel.
+Current version: **0.14.0**. macOS 11 or newer, Apple Silicon and Intel.
 
 ---
 
@@ -329,6 +329,13 @@ There is a complete example in [`examples/plugins/hello-helper`](examples/plugin
 
 ---
 
+## The fuxx family
+
+- [**fuxx-completes**](https://github.com/fuxx-dev/fuxx-completes): ghost-text suggestions from your history (and,
+  later, an as-you-type completion menu) for zsh, bash and fish, from one Rust engine. fuxx installs it as a plugin
+  (Settings → Plugins); it works in any terminal too.
+- [**fuxx.fitzfitz.site**](https://fuxx.fitzfitz.site): the landing page.
+
 ## Under the hood
 
 Rust · [GPUI](https://github.com/zed-industries/zed) (the UI framework behind Zed) · `alacritty_terminal` ·
@@ -348,3 +355,7 @@ Young, moving fast, and used daily. macOS first. Things will change, mostly for 
 
 This repo started life as a tiny Rust CLI that ran one agent and pinged you when it finished. It grew up into this
 terminal. The old code is in the git history, its docs under `docs/90-Archive-v1-CLI-Wrapper/`.
+
+## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your choice.

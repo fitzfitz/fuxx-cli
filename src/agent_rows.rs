@@ -5,7 +5,13 @@ use super::*;
 
 impl AgentTab {
     /// Row `k` of the shown view's list (M11ar: each view has its own rows: `agent_chat::rows_of`).
-    pub(super) fn item_row(&self, k: usize, look: &Look) -> AnyElement {
+    pub(super) fn item_row(&self, k: usize, look: &Rc<Look>) -> AnyElement {
+        self.chat_row(k, look, false)
+    }
+
+    /// Row `k`, in the chat or (`boxed`) inside its opened turn's box: there only its body on
+    /// the turn's rail (the box's row in the chat has the column).
+    pub(super) fn chat_row(&self, k: usize, look: &Rc<Look>, boxed: bool) -> AnyElement {
         use crate::agent_chat::{agent_side, avatar_top, chat, gap_before_at, shows_avatar_at};
         let items = self.conversation.items();
         let pane = self.pane();
@@ -26,11 +32,14 @@ impl AgentTab {
         // Chore 56: inside an opened turn every call is its own plain row (no step card).
         let open_turn = self.in_open_turn(k);
         if role == Some(&crate::agent_steps::Role::Inside) && !open_turn {
-            return div().into_any_element();
+            return self.card_alone(k, look);
         }
         // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing.
         let turn = self.turn_fold(k);
-        if turn.as_ref().is_some_and(|t| !t.opened && t.turn.head != k) {
+        if turn
+            .as_ref()
+            .is_some_and(|t| t.turn.head != k && !(t.opened && boxed))
+        {
             return div().into_any_element();
         }
         // Chore 49: a done run of tool rows folds to one line (its first row draws it; the
@@ -42,7 +51,7 @@ impl AgentTab {
             self.run_fold(k, order, items)
         };
         if fold.as_ref().is_some_and(|f| !f.opened && f.run.start != k) {
-            return div().into_any_element();
+            return self.card_alone(k, look);
         }
         // A step's tracks that end the list are its last row.
         let last = k + 1 == order.len()
@@ -95,6 +104,7 @@ impl AgentTab {
             8.
         };
         let body = match &turn {
+            Some(t) if t.turn.head == k && boxed => self.turn_rail(body, 4., look),
             Some(t) if t.turn.head == k => {
                 let line = self.turn_line(t, ix, look);
                 if t.opened {
@@ -103,7 +113,7 @@ impl AgentTab {
                         .flex()
                         .flex_col()
                         .child(self.marked("turn-head", line))
-                        .child(self.turn_rail(body, 4., look))
+                        .child(self.turn_box(t, look))
                         .into_any_element()
                 } else {
                     self.marked("turn-folded", line).into_any_element()
@@ -112,6 +122,9 @@ impl AgentTab {
             _ if open_turn => self.turn_rail(body, rail_gap, look),
             _ => body,
         };
+        if boxed {
+            return body;
+        }
         let text_column = chat::AVATAR + chat::AVATAR_GAP;
         let column = div().w_full().max_w(px(chat::COLUMN_MAX));
         let column = if agent_side(item) {
@@ -194,6 +207,7 @@ impl AgentTab {
             .text_size(px(chat::BODY))
             .line_height(relative(chat::BODY_LINE))
             .child(centred(column))
+            .children(self.card_at(k, look).map(centred))
             .children(thinking.map(centred))
             .into_any_element()
     }

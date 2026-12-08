@@ -50,18 +50,24 @@ impl AgentTab {
             return;
         };
         let order = pane.cache.order();
-        let turns = if main {
-            let kinds: Vec<Kind> = order.iter().map(|&ix| kind_of(&items[ix])).collect();
-            crate::agent_turns::turns(&kinds)
+        let kinds: Vec<Kind> = if main {
+            order.iter().map(|&ix| kind_of(&items[ix])).collect()
         } else {
             Vec::new()
         };
+        let turns = crate::agent_turns::turns(&kinds);
+        let cards = done_card::card_rows(&self.done_cards, &kinds, order);
         let mut marks = vec![Mark::Shown; order.len()];
+        // Chore after M11ba: an opened turn's rows are drawn in its box (`agent_turn_box`), on
+        // its line's row, so they hide here as when folded.
+        let mut opened_turns = Vec::new();
         for t in &turns {
-            let opened = self.tracks_open.contains(&key(order[t.head - 1]));
+            let you = order[t.head - 1];
+            let opened = self.tracks_open.contains(&key(you));
             marks[t.head] = Mark::Head { opened };
-            if !opened {
-                marks[t.head + 1..t.tail].fill(Mark::Hidden);
+            marks[t.head + 1..t.tail].fill(Mark::Hidden);
+            if opened {
+                opened_turns.push((you, t));
             }
         }
         let head = pane.head as usize;
@@ -79,7 +85,23 @@ impl AgentTab {
             pane.list.splice(start + head..k + head, k - start);
         }
         pane.turn_marks = marks;
+        pane.keep_boxes(&opened_turns);
         pane.turns = turns;
+        // A Done card come, gone, moved or taken again: its rows laid out again.
+        let mut moved: Vec<usize> = pane
+            .card_rows
+            .iter()
+            .filter(|r| !cards.contains(r))
+            .chain(cards.iter().filter(|r| !pane.card_rows.contains(r)))
+            .map(|r| r.0 + head)
+            .filter(|&r| r < pane.list.item_count())
+            .collect();
+        moved.sort_unstable();
+        moved.dedup();
+        for r in moved {
+            pane.list.splice(r..r + 1, 1);
+        }
+        pane.card_rows = cards;
     }
 
     /// Row `k`'s turn (its fold line, or a row it hides), if any.
@@ -200,6 +222,7 @@ impl AgentTab {
         } else if let Some((_, end)) = self.turn_times.get_mut(&you) {
             end.get_or_insert(now);
         }
+        self.note_done_card();
     }
 }
 

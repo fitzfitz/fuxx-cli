@@ -233,7 +233,7 @@ impl AgentTab {
         if !self.input_open.remove(id) {
             self.input_open.insert(id.to_string());
         }
-        self.relayout_row(ix);
+        self.relayout_item(ix);
         cx.notify();
     }
 }

@@ -32,6 +32,9 @@ fuxx-cli/
 ├── STRUCTURE.md          this file
 ├── AGENTS.md             operating rules for AI agents working in this repo
 ├── CLAUDE.md             points Claude Code at AGENTS.md
+├── llms.txt              a short map of fuxx for AI tools (llmstxt.org format)
+├── LICENSE-MIT           the license, MIT or Apache 2.0 at your choice
+├── LICENSE-APACHE
 ├── .mcp.json             MCP servers for this repo (Context7 for crate docs)
 ├── .obsidian/            Obsidian settings for the docs/ vault
 ├── .superpowers/         Superpowers workflow scratch (git-ignored)

@@ -3,6 +3,7 @@ name = "fuxx-acp"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "MIT OR Apache-2.0"
 description = "fuxx's ACP (Agent Client Protocol) client: a GPUI-free, sans-IO state machine (M11av)."
 
 [dependencies]

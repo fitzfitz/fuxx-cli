@@ -143,7 +143,7 @@ const PLAN: &[&str] = &[
 
 const ACTIVITY: &str = include_str!("../providers/fixtures/claude-activity.jsonl");
 /// The fixtures' folder: their absolute paths and relative ones name the same files.
-const CWD: &str = "/tmp/fx/code/my-app";
+pub(super) const CWD: &str = "/tmp/fx/code/my-app";
 pub(super) const DIMS: (f32, f32) = (1100.0, 720.0);
 
 /// What a scene's tab asked the workspace to open: diff and file tabs (chore 16's shells), and
@@ -152,6 +152,8 @@ pub(super) const DIMS: (f32, f32) = (1100.0, 720.0);
 pub(super) struct Opened {
     pub files: RefCell<Vec<PathBuf>>,
     pub plans: RefCell<Vec<PathBuf>>,
+    /// Review on a Done card: the right sidebar's Changes asked for.
+    pub changes: std::cell::Cell<usize>,
 }
 pub(super) type Told = Rc<Opened>;
 
@@ -191,6 +193,7 @@ pub(super) fn shoot(
                         heard.files.borrow_mut().push(path.clone())
                     }
                     AgentTabEvent::OpenPlan(path) => heard.plans.borrow_mut().push(path.clone()),
+                    AgentTabEvent::OpenChanges => heard.changes.set(heard.changes.get() + 1),
                     _ => {}
                 })
                 .detach();
@@ -291,7 +294,7 @@ fn fixture_until(id: &str) -> Vec<Event> {
 }
 
 /// Claude's stream lines for a made-up turn (the fixture's shapes), decoded by one translator.
-struct Turn {
+pub(super) struct Turn {
     lines: Vec<String>,
     n: usize,
 }
@@ -355,7 +358,7 @@ impl Turn {
         self.call("Bash", json!({"command": command}), result)
     }
 
-    fn events(&self) -> Vec<Event> {
+    pub(super) fn events(&self) -> Vec<Event> {
         decode(&self.lines.join("\n"))
     }
 }
@@ -1018,7 +1021,7 @@ pub(super) fn agent_steps_rows() {
 
 /// A turn with 4 files changed, two scopes that failed twice then passed (every failure cleared
 /// since), and a test run going.
-fn ledger_turn(running: bool) -> Turn {
+pub(super) fn ledger_turn(running: bool) -> Turn {
     let mut turn = Turn::new().say("Fix the client, then run the checks.");
     turn = turn
         .edit(
@@ -1210,39 +1213,43 @@ pub(super) fn agent_ledger_running() {
     });
 }
 
-/// The same turn finished: Done, then "4 changed" and the checks; no running part.
+/// The same turn finished (chore after M11ba, 2026-12-08): no Done line over the box; the
+/// turn's Done card in the chat says it, "4 files changed" and the checks passed. A popover
+/// open from the line while the turn worked goes with the line (it would hold the box's keys
+/// unseen: the review of chores 17–22).
 pub(super) fn agent_ledger_done() {
     shoot("agent-ledger-done", DIMS, |n, cx, window, tab, _| {
         feed(cx, tab, |t, cx| t.send("Fix the client".into(), cx));
-        let mut events = ledger_turn(false).events();
-        events.push(Event::TurnDone {
-            ok: true,
-            message: None,
-        });
-        give(cx, tab, events);
+        give(cx, tab, ledger_turn(false).events());
         let _ = frame_fresh(cx, window);
-        assert_eq!(cx.read(|cx| tab.read(cx).status()), Status::Done, "{n}");
-        let (line, chips) = status(cx, tab);
-        assert!(line.starts_with("Done"), "{n}: {line:?}");
-        use crate::agent_status_line::{ChipKind, ChipState};
-        assert_eq!(
-            chips,
-            [
-                (ChipKind::Changed, ChipState::Quiet, "4 changed".to_string()),
-                (ChipKind::Checks, ChipState::Passed, "checks".to_string()),
-            ],
-            "{n}: each scope's latest passed"
-        );
-        chips_on_the_row(n, cx, tab);
-        // Your next message: its turn has no chips yet, so the open popover goes with them
-        // (the review of chores 17–22: it stayed "open" unseen, holding the box's keys).
         click(cx, window, part(cx, tab, n, "status-changed"));
         assert!(cx.read(|cx| tab.read(cx).shot_menu()).is_some(), "{n}");
-        feed(cx, tab, |t, cx| t.send("And the docs".into(), cx));
+        give(
+            cx,
+            tab,
+            vec![Event::TurnDone {
+                ok: true,
+                message: None,
+            }],
+        );
         let _ = frame_fresh(cx, window);
+        assert_eq!(cx.read(|cx| tab.read(cx).status()), Status::Done, "{n}");
+        assert!(
+            cx.read(|cx| tab.read(cx).shot_status_line(cx)).is_none(),
+            "{n}: no Done line over the box"
+        );
         assert!(
             cx.read(|cx| tab.read(cx).shot_menu()).is_none(),
             "{n}: no popover left open with nothing to show"
+        );
+        let words = cx
+            .read(|cx| tab.read(cx).shot_done_card())
+            .unwrap_or_else(|| panic!("{n}: a Done card"));
+        assert!(
+            words.starts_with("Done")
+                && words.contains("4 files changed")
+                && words.ends_with("checks passed"),
+            "{n}: {words:?}"
         );
     });
 }
@@ -1285,11 +1292,8 @@ pub(super) fn agent_ledger_trimmed() {
 pub(super) fn agent_ledger_popover() {
     shoot("agent-ledger-popover", DIMS, |n, cx, window, tab, told| {
         feed(cx, tab, |t, cx| t.send("Fix the client".into(), cx));
-        let mut events = ledger_turn(false).events();
-        events.push(Event::TurnDone {
-            ok: true,
-            message: None,
-        });
+        let events = ledger_turn(false).events();
+        // Still working: the line and its chips show (once Done, the card says it).
         give(cx, tab, events);
         let _ = frame_fresh(cx, window);
         let l = cx
@@ -1359,7 +1363,7 @@ pub(super) fn agent_ledger_popover() {
 pub(super) fn agent_ledger_files() {
     shoot("agent-ledger-files", DIMS, |n, cx, window, tab, _| {
         feed(cx, tab, |t, cx| t.send("Build the chores".into(), cx));
-        let mut events = Turn::new()
+        let events = Turn::new()
             .say("Building the chores.")
             .edit("src/agent_tab.rs", "a", "b\nc")
             .edit("src/browser/probe.rs", "a", "b")
@@ -1370,10 +1374,7 @@ pub(super) fn agent_ledger_files() {
                 Some(("File created successfully.", false)),
             )
             .events();
-        events.push(Event::TurnDone {
-            ok: true,
-            message: None,
-        });
+        // Still working: the line and its chips show (once Done, the card says it).
         give(cx, tab, events);
         let _ = frame_fresh(cx, window);
         let (_, chips) = status(cx, tab);
@@ -1405,7 +1406,7 @@ pub(super) fn agent_ledger_checks() {
         feed(cx, tab, |t, cx| t.send("Run the checks".into(), cx));
         let piped = "   Compiling fuxx v0.13.0\n";
         let passed_1 = "running 1 test\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n";
-        let mut events = Turn::new()
+        let events = Turn::new()
             .say("Running the checks.")
             .bash(
                 "cargo test --bin fuxx --no-run 2>&1 | tail -3",
@@ -1429,10 +1430,7 @@ pub(super) fn agent_ledger_checks() {
                 Some((piped, false)),
             )
             .events();
-        events.push(Event::TurnDone {
-            ok: true,
-            message: None,
-        });
+        // Still working: the line and its chips show (once Done, the card says it).
         give(cx, tab, events);
         let _ = frame_fresh(cx, window);
         let l = cx

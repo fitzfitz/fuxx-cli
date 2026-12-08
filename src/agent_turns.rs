@@ -80,6 +80,22 @@ pub fn turns(kinds: &[Kind]) -> Vec<Turn> {
     out
 }
 
+/// Each of your messages with its turn's last row (the Done card's place): the row before your
+/// next message, or the view's last; an answered plan doesn't end a turn. None while nothing
+/// came after your message.
+pub fn turn_ends(kinds: &[Kind]) -> Vec<(usize, usize)> {
+    let yous: Vec<usize> = (0..kinds.len())
+        .filter(|&k| kinds[k] == Kind::You)
+        .collect();
+    yous.iter()
+        .enumerate()
+        .filter_map(|(i, &you)| {
+            let last = yous.get(i + 1).copied().unwrap_or(kinds.len()) - 1;
+            (last > you).then_some((you, last))
+        })
+        .collect()
+}
+
 /// The turn row `k` belongs to (its fold line or a row it hides), if any.
 pub fn turn_at(turns: &[Turn], k: usize) -> Option<&Turn> {
     turns.iter().find(|t| t.folds().contains(&k))
@@ -178,6 +194,22 @@ mod tests {
         assert_eq!(turn_at(&all, 6), None, "the kept message");
         assert_eq!(turn_at(&all, 3), None, "your message");
         assert_eq!(turn_at(&all, 8), None, "a turn that doesn't fold");
+    }
+
+    #[test]
+    fn turn_ends_pairs_each_message_with_its_last_row() {
+        use super::Kind::Plan;
+        assert_eq!(
+            turn_ends(&[You, Agent, Tool, Agent, You, Agent, Other]),
+            [(0, 3), (4, 6)]
+        );
+        assert!(turn_ends(&[You]).is_empty(), "nothing after it yet");
+        assert_eq!(
+            turn_ends(&[You, Tool, Plan, Tool, Agent]),
+            [(0, 4)],
+            "an answered plan doesn't end the turn"
+        );
+        assert_eq!(turn_ends(&[Other, You, Agent]), [(1, 2)]);
     }
 
     #[test]

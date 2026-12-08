@@ -327,18 +327,6 @@ impl AgentTab {
         }
     }
 
-    /// Item `ix`'s row laid out again in every view.
-    fn relayout_item(&self, ix: usize) {
-        for pane in self.panes.values() {
-            if let Ok(k) = pane.cache.order().binary_search(&ix) {
-                let k = k + pane.head as usize;
-                if k < pane.list.item_count() {
-                    pane.list.splice(k..k + 1, 1);
-                }
-            }
-        }
-    }
-
     /// The box changed: typing gives it the keys, and the Other row follows its text.
     pub(super) fn ask_box_changed(&mut self, cx: &mut Context<Self>) {
         if self.ask.ui.is_none() {

@@ -16,7 +16,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **Latest (2026-12-08):** **Chore after M11ba: festive snow** — Dec 1 to Jan 6, snow falls behind agent chats and
   piles at the bottom; Settings → Appearance → Festive, or `festive::ON = false`; 20 fps, 2.69 CPU points with an
-  agent tab in front, stopped when fuxx isn't (note 100, checks 1–7). On branch `chore-festive-snow`, not merged.
+  agent tab in front, stopped when fuxx isn't (note 100, checks 1–7). Merged to master and pushed.
+- **Before (2026-12-08):** **Chore after M11ba:** PR #2's launch plan, the parts that fit: license files, the
+  README at 0.14.0 with the fuxx family, `llms.txt`, launch post drafts (notes 100, 56).
+- **Before (2026-12-08):** **Chore after M11ba:** an opened turn's steps in a 320 pt box; a finished turn's Done
+  card at the chat's end instead of the row over the box (note 100, items 12–13 to check).
 - **Before (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
   still too (note 100).
 - **Before (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
@@ -97,8 +101,47 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   App 3369 tests; every agent scene passes but `agent-tab-wide` (screen width). Note 100.
 - **Learned:** in GPUI a `notify` marks every ancestor view dirty, so a ticking layer must be a sibling of a cached
   view, not its child. A row of see-through circles shows every overlap; draw a bank opaque.
-- **Blocked:** nothing. Merge and push wait for your word.
+- **Blocked:** nothing. Merged to master and pushed (your word).
 - **Next task:** your on-screen check (note 100, festive checks 1–7).
+
+### 2026-12-08 — Chore after M11ba: the turn box's and the Done card's small issues
+
+- **What:** your words "about the small issues?". Four of the last review's minors fixed, each with a scene that
+  failed first: each Done card's rows have their own ids (the second card's files opened nothing), the folder tab's
+  Done mark hides while the card says Done, a press under the turn box no longer selects the text it cuts off, and
+  the plan, ask and permission rows resize through `Pane::relayout`. App 3354, ui-shots tests 50, affected scenes
+  pass.
+- **Learned:** GPUI keeps a click's press per element id: two elements with one id share it, and the first one
+  painted takes the press.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–14).
+
+### 2026-12-08 — Chore after M11ba: PR #2's launch plan, the parts that fit
+
+- **What:** your words "review PR #2, directly do what it told based on the explanation and add if I have somethings
+  missing". Added the MIT / Apache 2.0 license (files and Cargo fields), the README's version (0.14.0), a fuxx
+  family section and a License section, an accurate `llms.txt`, launch post drafts (note 56). Not done, with the
+  reasons in note 100: crates.io, Linux, Homebrew (M13), the repo move, and the three awesome lists (archived, a
+  50-star bar, TUIs only).
+- **Learned:** check a plan from elsewhere against the repo before acting on it: half of PR #2 described another
+  project.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–13); which of note 56's lists to try, and when to post.
+
+### 2026-12-08 — Chore after M11ba: the turn box and the Done card
+
+- **What:** your words "make this has a max height and make it scroll it if the content is more than the height"
+  and "this should be at the end of the chat's final output, not floating like this". An opened turn's steps sit in
+  a box up to 320 pt, its own list, the wheel handing over to the chat at its ends; a finished turn ends with a Done
+  card (files changed with +/−, Review → the right sidebar's Changes) and the Done row over the box is gone. Plan
+  `docs/superpowers/plans/2026-12-08-turn-box-and-done-card.md`; one review on the most capable model, its three
+  bugs fixed test first. App 3354, ui-shots tests 50, scenes of every changed source 444 (`agent-tab-wide` as on
+  master). Note 100.
+- **Learned:** GPUI's list never stops a wheel event and bubble runs outer-first, so a list inside a list needs a
+  capture-phase listener to scroll alone. Its `Infer` sizing measures rows with no width (text unwrapped): size a
+  nested list from its last layout instead.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, items 1–13); then PR #2, as you asked.
 
 ### 2026-12-08 — Chore after M11ba: the right sidebar's slide held still
 

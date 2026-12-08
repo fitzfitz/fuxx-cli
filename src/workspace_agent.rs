@@ -1222,6 +1222,9 @@ impl Workspace {
                 cx,
             ),
             AgentTabEvent::RevealInFiles(path) => self.reveal_in_files(path, window, cx),
+            AgentTabEvent::OpenChanges => {
+                self.open_right_panel(crate::right_sidebar::Panel::Changes, window, cx)
+            }
             AgentTabEvent::ShowForkSource => {
                 if let Some(&(source, _)) = self.fork_origins.get(&tab)
                     && self.agents.contains_key(&source)

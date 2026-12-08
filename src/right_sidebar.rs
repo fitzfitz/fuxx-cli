@@ -1331,6 +1331,20 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The right sidebar opened (if it was closed) on `panel`: Reveal in Files, a Done card's
+    /// Review (Changes).
+    pub(crate) fn open_right_panel(
+        &mut self,
+        panel: Panel,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.right_sidebar.hidden {
+            self.toggle_right_sidebar(window, cx);
+        }
+        self.show_right_panel(panel, window, cx);
+    }
+
     /// Whether `panel` may do its work now: it is the one shown, in a sidebar that can be seen.
     pub(crate) fn right_panel_works(&self, panel: Panel, cx: &App) -> bool {
         self.right_sidebar.panel == panel && self.right_sidebar_wanted(cx)
