@@ -9,6 +9,22 @@ use crate::agent_ledger::{Ledger, LedgerCache};
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
 use crate::changed_files::{FileFacts, FileRow, How, files_list, total};
 
+/// The card's sizes (the fold motion chore, your "the padding is also too much"): its header's room above and below
+/// and at the sides, the file list's room above and below, a file row's height and its own side room.
+const HEAD_Y: f32 = 8.0;
+const HEAD_X: f32 = 10.0;
+pub(super) const LIST_Y: f32 = 4.0;
+pub(super) const CARD_ROW: f32 = 22.0;
+const FILE_X: f32 = 6.0;
+
+/// The opened file list's height: its rows and its room above and below (nothing when no file changed).
+pub(super) fn list_height(files: usize) -> f32 {
+    if files == 0 {
+        return 0.0;
+    }
+    files as f32 * CARD_ROW + 2.0 * LIST_Y
+}
+
 /// A finished turn's card: its ledger when it ended, what git said of its files, how long it
 /// took, and how many items the conversation had then (taken again when more came).
 pub(super) struct DoneCard {
@@ -262,34 +278,82 @@ impl AgentTab {
                 .cursor_pointer()
                 .hover(|d| d.bg(hsla(c.panel_hover)))
                 .child("Review")
+                // Its press is its own: it never folds or opens the card.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, _, cx| {
                     view.update(cx, |_, cx| cx.emit(AgentTabEvent::OpenChanges))
                         .ok();
                 });
+            // The fold motion chore: folded by default; the header opens or folds it, with motion.
+            use crate::agent_unfold::UnfoldKind::Done;
+            let open = self.done_open.contains(&you) && !self.unfold_folding(Done, you);
+            let shown = self.unfold_shown(Done, you);
+            let chevron = crate::icons::icon(
+                if open {
+                    crate::icons::Icon::ChevronUp
+                } else {
+                    crate::icons::Icon::ChevronDown
+                },
+                px(12.),
+                hsla(c.dim),
+            );
+            let view = look.view.clone();
+            let head = div()
+                .id(("agent-done-head", you))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(12.))
+                .px(px(HEAD_X))
+                .py(px(HEAD_Y))
+                .cursor_pointer()
+                .child(header.child(chevron))
+                .child(self.marked("done-review", review))
+                .on_click(move |_, _, cx| {
+                    view.update(cx, |this, cx| {
+                        if open {
+                            this.unfold_start(Done, you, false, cx)
+                        } else {
+                            this.done_open.insert(you);
+                            this.unfold_start(Done, you, true, cx)
+                        }
+                    })
+                    .ok();
+                });
+            let n = rows.len();
+            let list = self.done_open.contains(&you).then(|| {
+                // The hairline under the header, then the files; drawn at its share while it moves.
+                let full = list_height(n) + 1.0;
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .child(div().w_full().h(px(1.)).bg(hsla(c.panel_border)))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .px(px(HEAD_X - FILE_X))
+                            .py(px(LIST_Y))
+                            .children(
+                                rows.into_iter()
+                                    .enumerate()
+                                    .map(|(i, r)| self.card_file(i, r, look)),
+                            ),
+                    )
+                    .when_some(shown.filter(|s| *s < 1.0), |d, s| {
+                        d.h(px(full * s)).overflow_hidden().opacity(s)
+                    })
+            });
             div()
                 .flex()
                 .flex_col()
-                .gap(px(2.))
-                .p(px(10.))
                 .rounded(px(8.))
                 .border_1()
                 .border_color(hsla(c.panel_border))
                 .bg(hsla(c.panel))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(12.))
-                        .pb(px(4.))
-                        .child(header)
-                        .child(self.marked("done-review", review)),
-                )
-                .children(
-                    rows.into_iter()
-                        .enumerate()
-                        .map(|(i, r)| self.card_file(i, r, look)),
-                )
+                .child(head)
+                .children(list)
         };
         div()
             .id(("agent-done-card", you))
@@ -343,8 +407,8 @@ impl AgentTab {
             .items_center()
             .justify_between()
             .gap(px(12.))
-            .px(px(6.))
-            .py(px(2.))
+            .px(px(FILE_X))
+            .h(px(CARD_ROW))
             .rounded(px(4.))
             .cursor_pointer()
             .hover(|d| d.bg(hsla(c.panel_hover)))

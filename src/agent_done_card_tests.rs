@@ -41,3 +41,12 @@ fn the_checks_words_follow_the_chip() {
         "tests failing"
     );
 }
+
+/// The fold motion chore: the opened list is its rows and its padding, nothing when no file changed.
+#[test]
+fn the_list_is_its_rows_and_padding() {
+    assert_eq!((CARD_ROW, LIST_Y), (22.0, 4.0));
+    assert_eq!(list_height(3), 74.0);
+    assert_eq!(list_height(1), 30.0);
+    assert_eq!(list_height(0), 0.0);
+}
