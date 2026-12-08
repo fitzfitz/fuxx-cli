@@ -169,6 +169,13 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   wait for your next message; after 5 quiet minutes the agent's process is ended and the tab reads Idle until you
   send. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`; plan [[M11ba Plan - Idle Agent Tabs]]
   (6 tasks, 0–5).
+- **M11bb — Resource manager** — **next** (after M11ba's chores) ⬜ not started, design first. Added 2026-12-08 by you
+  ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
+  of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
+  left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,
+  tab and process (agents, their MCP servers and background jobs, terminals' programs), largest first, a tab's row
+  going to that tab. Ports and the update pill stay on the right. Open: whether the popover can stop things or only
+  shows. Scope: [[12 - Scope]] "Resource manager".
 
 ---
 
