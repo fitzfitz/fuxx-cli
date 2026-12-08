@@ -23,7 +23,7 @@ to take out again.
 
 1. Inside the agent tab's own view, redrawn every display frame (like the agent box sweep). The simplest, but each
    frame would rebuild the whole chat. Fine for a 1.2-second sweep, too costly for snow that never stops.
-2. **A separate snow layer behind the chat, about 30 frames a second (picked).** Only the snow and the thin
+2. **A separate snow layer behind the chat, about 30 frames a second (picked; 20 after the measure, the user's call 2026-12-08).** Only the snow and the thin
    workspace frame redraw; the chat's cached view is reused. Snow falls slowly, so 30 frames looks smooth.
 3. A looping picture or video. Cheap to draw, but it doesn't fit pane sizes and the drift can't sit under the agent
    box. Ruled out.

@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::snow::{
-    Clock, DRIFT_GROW_SECS, TICK_MS, drift_height, drift_mounds, flake_rgb, flakes, in_corner,
+    Clock, DRIFT_GROW_SECS, TICK_MS, drift, drift_height, flake_rgb, flakes, in_corner,
     keeps_ticking,
 };
 use crate::appearance::Appearance;
@@ -173,8 +173,9 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rg
                 .corner_radii(px(f.r)),
             );
         }
-        let drift = snow.opacity(0.85);
-        for m in drift_mounds(w, drift_height(t), round) {
+        // Opaque (the page mixed in), so where humps overlap no seam shows.
+        let bank = hsla(crate::theme::mix(page, ink, 0.85));
+        for m in drift(w, drift_height(t), round) {
             let centre_y = top + h - m.top + m.r;
             window.paint_quad(
                 gpui::fill(
@@ -182,7 +183,7 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rg
                         point(px(left + m.x - m.r), px(centre_y - m.r)),
                         size(px(m.r * 2.), px(m.r * 2.)),
                     ),
-                    drift,
+                    bank,
                 )
                 .corner_radii(px(m.r)),
             );

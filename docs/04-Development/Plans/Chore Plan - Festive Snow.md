@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** In season (Dec 1 – Jan 6), snow falls behind every agent tab's chat and settles in a drift at the pane's
-bottom, at about 30 frames a second, stopped whenever it can't be seen; a Festive switch and one constant turn it off.
+bottom, at 20 frames a second (30 at first; the user chose 20 after the measure), stopped whenever it can't be seen; a Festive switch and one constant turn it off.
 
 **Architecture:** A pure module (`festive/snow.rs`: season, flakes, drift, clock, when to tick) and one GPUI view
 (`festive/snow_view.rs`) painted on a canvas. The view is a **sibling** of the cached `AgentTab` in the pane (GPUI
@@ -19,7 +19,7 @@ A timer loop like the breathing cursor's notifies only the snow view.
 - Season: **Dec 1 to Jan 6** inclusive, the machine's local date; one constant.
 - Setting: `festive = on|off`, **default on**; Settings → Appearance, group "Festive", row "Festive", note
   "Snow falls behind agent chats from Dec 1 to Jan 6."
-- Pace: a tick about every **33 ms**; no tick while the window isn't active, the snow wasn't drawn last frame, out of
+- Pace: a tick every **50 ms** (33 at first: 3.8 CPU points over the 3-point limit; the user chose 20 fps, 2026-12-08); no tick while the window isn't active, the snow wasn't drawn last frame, out of
   season, the switch off, or `cx.reduce_motion()` (Animations off or macOS Reduce motion).
 - Paused time doesn't count: flakes continue from where they stopped.
 - Flakes: radius **1.5–3.5 px**, fall **20–50 px/s**, about **60 in a 1000 × 800 pane** (scaled by area).
@@ -121,7 +121,7 @@ fall period later gives the same `y` within 0.01); `flakes_stay_in_bounds` (for 
 
 **Interfaces:**
 - Produces (`snow.rs`):
-  - `pub const TICK_MS: u64 = 33;`
+  - `pub const TICK_MS: u64 = 50;` (33 at first, see Pace)
   - `pub struct Clock { elapsed: Duration, since: Option<Instant> }` with `pub fn new() -> Self` (stopped),
     `pub fn run(&mut self, now: Instant)`, `pub fn stop(&mut self, now: Instant)`, `pub fn secs(&self, now:
     Instant) -> f32`. Stopped time isn't counted.

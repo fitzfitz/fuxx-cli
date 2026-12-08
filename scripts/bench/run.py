@@ -6,8 +6,10 @@ HOME and only ever signals PIDs it started (and their descendants, found by walk
                                            bundle id io.github.fitzfitz.fuxx.bench-NAME)
   run.py --bench DIR APP PHASE [--tag N]   APP: fuxx-<name> (any bundle made by `bundle`) | ghostty
                                            PHASE: launch | mem | tput | cpu_base | cpu_working |
-                                           cpu_noglow | cpu_rest | grid
+                                           cpu_noglow | cpu_rest | cpu_snow | grid
                                            -> DIR/results/APP-PHASE[N].json
+                                           cpu_snow: --tag on<N> | off<N> (Festive on or off), an agent
+                                           tab in front; in season only (Dec 1 - Jan 6)
   run.py --bench DIR ghostty-bundle        ditto copy of ~/Applications/Ghostty.app -> DIR/apps/Ghostty-bench.app
                                            (not re-signed; the source is only read)
   run.py --bench DIR summary               the medians (cpu runs counted only when frontmost 15/15)
@@ -110,7 +112,7 @@ def do_summary():
             for k, label in (("cat100mb", "cat100mb"), ("colors200k", "colors200k")):
                 xs = t[k]["s"]
                 print(f"   {label} {med(xs):.3f} ({min(xs):.3f}-{max(xs):.3f}) {[round(x, 3) for x in xs]}")
-        for phase in ("cpu_base", "cpu_working", "cpu_noglow", "cpu_rest"):
+        for phase in ("cpu_base", "cpu_working", "cpu_noglow", "cpu_rest", "cpu_snowon", "cpu_snowoff"):
             ok, dropped = [], []
             for f in sorted(glob.glob(f"{B}/results/{app}-{phase}*.json")):
                 r = json.load(open(f))
@@ -152,8 +154,14 @@ if "--tag" in args and args.index("--tag") + 1 >= len(args):
 tag = args[args.index("--tag") + 1] if "--tag" in args else ""
 if not (app.startswith("fuxx-") or app in ("ghostty", "selftest")):
     sys.exit("APP must be fuxx-<name> | ghostty")
-if app == "ghostty" and phase in ("cpu_noglow", "cpu_rest"):
-    sys.exit(f"{phase} is a fuxx phase (the glow); not for ghostty")
+if app == "ghostty" and phase in ("cpu_noglow", "cpu_rest", "cpu_snow"):
+    sys.exit(f"{phase} is a fuxx phase; not for ghostty")
+if phase == "cpu_snow":
+    if not re.fullmatch(r"(on|off)\d*", tag):
+        sys.exit("cpu_snow needs --tag on<N> or off<N> (Festive on or off)")
+    _m, _d = time.localtime().tm_mon, time.localtime().tm_mday
+    if not ((_m, _d) >= (12, 1) or (_m, _d) <= (1, 6)):
+        sys.exit("cpu_snow: the snow only falls Dec 1 - Jan 6; today is out of season")
 BIN = bin_of(app) if not SELFTEST else "/bin/sleep"
 REFUSED_KILL = SELFTEST and selftest_mode in ("badcomm", "badrestore")
 ALLOWED = (B,) + (("/bin/sleep",) if SELFTEST and not REFUSED_KILL else ())
@@ -180,7 +188,8 @@ def setup_home():
             "window-save-state = never\nconfirm-close-surface = false\nauto-update = off\nshell-integration = none\n")
     else:
         glow = "off" if phase == "cpu_noglow" else "on"
-        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n")
+        festive = ("festive = off\n" if tag.startswith("off") else "festive = on\n") if phase == "cpu_snow" else ""
+        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n{festive}")
     seed_state()
 
 
@@ -188,7 +197,15 @@ def seed_state():
     # A missing sessions.json shows the Welcome card (M11k), which takes the keyboard from the terminal
     # (the glow never runs); {"version":2} is "welcomed" and has no sessions.
     if app != "ghostty":
-        open(f"{HOME_REAL}/Library/Application Support/fuxx/sessions.json", "w").write('{"version":2}')
+        state = {"version": 2}
+        if phase == "cpu_snow":
+            # One pane: a terminal tab (its shell writes the ready marker) behind an agent tab in front.
+            # The agent never starts (no prompt is sent), so only the page and its snow are drawn.
+            state.update(sessions=[{"cwd": HOME}], active_workspace=0, workspaces=[{
+                "name": "snow", "focused": 0, "layout": {"leaf": {"active": 1, "tabs": [
+                    {"kind": "terminal", "session": 0},
+                    {"kind": "agent", "provider": "claude", "cwd": HOME}]}}}])
+        open(f"{HOME_REAL}/Library/Application Support/fuxx/sessions.json", "w").write(json.dumps(state))
 
 
 def env(extra=None):

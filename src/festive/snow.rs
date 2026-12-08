@@ -17,7 +17,7 @@ const PER_800K_PX: f32 = 60.0;
 const FEWEST: usize = 8;
 const MOST: usize = 160;
 /// A flake's radius (px) and fall speed (px a second).
-const RADIUS: (f32, f32) = (1.5, 3.5);
+const RADIUS: (f32, f32) = (1.0, 2.2);
 const SPEED: (f32, f32) = (20.0, 50.0);
 /// Its sideways sway: how far (px) and how fast (radians a second).
 const SWAY: (f32, f32) = (6.0, 20.0);
@@ -28,8 +28,6 @@ const ALPHA: (f32, f32) = (0.45, 0.9);
 /// The drift's full height (px) and how long it takes to get there (seconds the snow is drawn).
 pub const DRIFT_FULL: f32 = 28.0;
 pub const DRIFT_GROW_SECS: f32 = 60.0;
-/// The drift's outline: a point every this many px.
-const DRIFT_STEP: f32 = 8.0;
 
 /// One flake in a frame: its centre (px from the pane's top-left), radius and opacity.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -127,27 +125,14 @@ pub fn drift_height(t: f32) -> f32 {
     DRIFT_FULL * (1.0 - left * left * left)
 }
 
-/// The drift's top edge across a `w`-wide pane: (x, height above the bottom), a point every `DRIFT_STEP` px and one
-/// at `w`, bumpy between `0.6 * height` and `height`.
-pub fn drift_outline(w: f32, height: f32) -> Vec<(f32, f32)> {
-    let steps = (w / DRIFT_STEP).ceil().max(1.0) as usize;
-    (0..=steps)
-        .map(|n| {
-            let x = (n as f32 * DRIFT_STEP).min(w);
-            let bump = 0.6 * (x * 0.013).sin() + 0.4 * (x * 0.041 + 1.3).sin();
-            (x, height * (0.8 + 0.2 * bump))
-        })
-        .collect()
-}
-
 /// Whether (x, y) in a `w` × `h` pane lies in one of its bottom corners' `radius` squares, where the pane's card is
 /// rounded and the snow would show past it (GPUI clips to rectangles).
 pub fn in_corner(x: f32, y: f32, w: f32, h: f32, radius: f32) -> bool {
     y > h - radius && (x < radius || x > w - radius)
 }
 
-/// One round mound of the drift: its centre's x, how high its top is above the pane's bottom, and its radius (its
-/// centre sits `r - top` below the bottom, so it reaches down past the edge).
+/// One hump of the drift: its centre's x, how high its top is above the pane's bottom, and its radius (its centre
+/// sits `r - top` below the bottom, so only a low cap shows).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mound {
     pub x: f32,
@@ -155,29 +140,51 @@ pub struct Mound {
     pub r: f32,
 }
 
-/// How far the drift tapers to nothing at each end (px), so it stays clear of the card's rounded corners.
-const DRIFT_TAPER: f32 = 48.0;
-/// A mound's radius against its height: wider than tall, so neighbours blend into one bank.
-const MOUND_WIDTH: f32 = 1.2;
+/// The humps' radii (px): wide against their low caps, so the bank's top rolls gently.
+const HUMP_RADIUS: (f32, f32) = (60.0, 120.0);
+/// How high a hump's top reaches, as a share of the drift's height.
+const HUMP_RISE: (f32, f32) = (0.6, 1.0);
+/// The step between neighbouring humps' centres (px): short against their radii, so the dips between them stay
+/// shallow (a dip is about `D² / 8r` below the lower top).
+const HUMP_STEP: (f32, f32) = (28.0, 48.0);
 
-/// The drift as overlapping round mounds (quads, no paths) along the outline, `inset` clear of each side and
-/// tapering to nothing over `DRIFT_TAPER` at the ends; none while it has no height.
-pub fn drift_mounds(w: f32, height: f32, inset: f32) -> Vec<Mound> {
-    if height <= 0.0 {
-        return Vec::new();
+/// The drift across a `w`-wide pane at `height`: overlapping wide humps from the left inset to the right one (the last
+/// set flush right), each wholly `inset` clear of both sides (the card's rounded corners). Each low cap fades to
+/// nothing at its edges, so the bank tapers at the ends by itself. None before it grows.
+pub fn drift(w: f32, height: f32, inset: f32) -> Vec<Mound> {
+    let room = w - 2.0 * inset;
+    let mut humps: Vec<Mound> = Vec::new();
+    if height <= 0.0 || room <= 0.0 {
+        return humps;
     }
-    drift_outline(w, height)
-        .into_iter()
-        .filter_map(|(x, high)| {
-            let edge = (x - inset).min(w - inset - x);
-            if edge <= 0.0 {
-                return None;
+    for i in 0.. {
+        let r = between(HUMP_RADIUS, unit(i, 11)).min(room / 2.0);
+        let rise = height * between(HUMP_RISE, unit(i, 12));
+        let x = match humps.last() {
+            None => inset + r,
+            Some(m) => m.x + between(HUMP_STEP, unit(i, 13)),
+        };
+        if x + r > w - inset {
+            // The last one, flush right; narrower if it would reach back past the one before.
+            let before = humps.last().map_or(inset, |m| m.x);
+            let r = r.min(w - inset - before - 1.0);
+            if r > 1.0 {
+                humps.push(Mound {
+                    x: w - inset - r,
+                    top: rise.min(r),
+                    r,
+                });
             }
-            let top = high * (edge / DRIFT_TAPER).min(1.0);
-            let r = (top * MOUND_WIDTH).min(edge).max(top);
-            (top > 0.5 && r <= edge + 0.001).then_some(Mound { x, top, r })
-        })
-        .collect()
+            break;
+        }
+        let r = r.min(x - inset);
+        humps.push(Mound {
+            x,
+            top: rise.min(r),
+            r,
+        });
+    }
+    humps
 }
 
 /// The flakes' and the drift's colour: near-white on a dark page, a pale grey-blue on a light one (white wouldn't
@@ -198,8 +205,8 @@ pub fn flake_rgb(dark_page: bool) -> Rgb {
     }
 }
 
-/// How often the snow moves while it runs (about 30 frames a second).
-pub const TICK_MS: u64 = 33;
+/// How often the snow moves while it runs: 20 frames a second (30 cost 3.8 CPU points; the user chose 20).
+pub const TICK_MS: u64 = 50;
 
 /// The snow's own time: it counts only while running, so after a pause the flakes go on from where they stopped.
 #[derive(Clone, Copy, Debug)]
