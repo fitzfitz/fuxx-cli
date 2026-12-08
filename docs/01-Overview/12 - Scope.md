@@ -266,9 +266,21 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   the status bar's left side (the followed terminal's status word, branch and folder, all shown elsewhere) gives way
   to an icon with fuxx's total memory and CPU (the app and everything running under it); a click opens a popover
   breaking it down by workspace, tab and process (an agent, its MCP servers, the commands and background jobs it
-  started; a terminal's shell and its programs), largest first, a tab's row going to that tab. Read only while seen,
-  like the ports. The ports and the update pill stay on the right. Open until its design: whether the popover can act
-  (stop a process, put an idle agent to sleep) or only shows.
+  started; a terminal's shell and its programs), largest first, a tab's row going to that tab, with each row's energy
+  impact (macOS's own figure; your "love all these ideas!", 2026-12-08). Read only while seen, like the ports. The
+  ports and the update pill stay on the right. Open until its design: whether the popover can act (stop a process,
+  put an idle agent to sleep) or only shows.
+
+- **Port manager** (M11bc, your words 2026-12-08: "love all these ideas!"): every port listening under fuxx, across
+  all workspaces (today's chips show only the followed terminal's), each with the process and tab that holds it, an
+  open and a stop. Details at its design.
+
+- **Network monitor** (M11bd, same words): per agent, the hosts it is connected to now, how many connections and how
+  much it has sent (agents open connections even while quiet: M11ba's Task 0). Shows only; details at its design.
+
+- **Disk footprint** (M11be, same words): what fuxx and its agents keep on disk (agent sessions, logs, caches,
+  worktrees), per agent and project, with Clean; M11az's session cleanup seen from the storage side. Details at its
+  design.
 
 ## Out of scope (for now — resist scope creep)
 

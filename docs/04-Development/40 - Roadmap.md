@@ -174,8 +174,18 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
   left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,
   tab and process (agents, their MCP servers and background jobs, terminals' programs), largest first, a tab's row
-  going to that tab. Ports and the update pill stay on the right. Open: whether the popover can stop things or only
-  shows. Scope: [[12 - Scope]] "Resource manager".
+  going to that tab, and each row's energy impact (macOS's own figure; added 2026-12-08, "love all these ideas!").
+  Ports and the update pill stay on the right. Open: whether the popover can stop things or only shows. Scope:
+  [[12 - Scope]] "Resource manager".
+- **M11bc — Port manager** — ⬜ not started, design first, after M11bb. Added 2026-12-08 by you ("love all these
+  ideas!"): every listening port across all workspaces (not only the followed terminal's), each with the process and
+  tab that holds it, open and stop. Scope: [[12 - Scope]] "Port manager".
+- **M11bd — Network monitor** — ⬜ not started, design first, after M11bc. Added 2026-12-08 by you: which agent is
+  talking to which host now, its connections and how much it sent, per agent. Scope: [[12 - Scope]] "Network
+  monitor".
+- **M11be — Disk footprint** — ⬜ not started, design first, after M11bd. Added 2026-12-08 by you: what fuxx and its
+  agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
+  storage side). Scope: [[12 - Scope]] "Disk footprint".
 
 ---
 
