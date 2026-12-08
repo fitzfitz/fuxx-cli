@@ -139,7 +139,10 @@ impl AgentTab {
         let words = crate::agent_turns::words(t.steps, took, live);
         // Chore 56 (your pick A): plain dim words and a chevron, no card; brighter on hover.
         let c = &look.c;
-        let (view, opened, key) = (look.view.clone(), fold.opened, key(fold.you));
+        let you = fold.you;
+        // Folding (the fold motion chore): still drawn open, but its chevron says where it goes.
+        let folding = self.unfold_folding(crate::agent_unfold::UnfoldKind::Turn, you);
+        let (view, opened, key) = (look.view.clone(), fold.opened && !folding, key(you));
         div()
             .id(("agent-turn-fold", ix))
             .h(px(TURN_LINE))
@@ -165,10 +168,15 @@ impl AgentTab {
                 cx.stop_propagation();
                 let key = key.clone();
                 view.update(cx, |this, cx| {
+                    // Folds or opens with motion (the fold motion chore); a fold ends in `unfold_step`.
+                    use crate::agent_unfold::UnfoldKind::Turn;
                     if opened {
-                        this.fold_tracks(&key, cx)
+                        this.unfold_start(Turn, you, false, cx)
                     } else {
-                        this.toggle_tracks_open(key, cx)
+                        if !this.tracks_open.contains(&key) {
+                            this.toggle_tracks_open(key, cx);
+                        }
+                        this.unfold_start(Turn, you, true, cx)
                     }
                 })
                 .ok();

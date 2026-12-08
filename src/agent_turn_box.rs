@@ -8,7 +8,8 @@
 
 use super::turn_fold::TurnFold;
 use super::*;
-use gpui::{DispatchPhase, Pixels, ScrollWheelEvent};
+use crate::agent_unfold::{Route, UnfoldKind};
+use gpui::{DispatchPhase, Pixels, ScrollWheelEvent, TouchPhase};
 
 /// The box's most height; past it the box scrolls.
 pub(super) const TURN_BOX_MAX: f32 = 320.0;
@@ -36,6 +37,11 @@ impl Pane {
     /// turn's folding part; the chat's row of a box whose rows came or went laid out again.
     pub(super) fn keep_boxes(&mut self, opened: &[(usize, &crate::agent_turns::Turn)]) {
         let mut was = std::mem::take(&mut self.boxes);
+        let mut latches = std::mem::take(&mut self.latches);
+        for &(you, _) in opened {
+            self.latches
+                .insert(you, latches.remove(&you).unwrap_or_default());
+        }
         for &(you, t) in opened {
             let n = t.tail - t.head;
             let b = was
@@ -80,6 +86,14 @@ impl AgentTab {
         let (view, look) = (look.view.clone(), look.clone());
         let first = fold.turn.head + self.pane().head as usize;
         let height = box_height(&state);
+        // Opening or folding (the fold motion chore): its share of the height, clipped, faded in as much.
+        let shown = self.unfold_shown(UnfoldKind::Turn, fold.you).unwrap_or(1.0);
+        let latch = self
+            .pane()
+            .latches
+            .get(&fold.you)
+            .cloned()
+            .unwrap_or_default();
         let rows = list(state.clone(), move |j, _, cx| match view.upgrade() {
             Some(tab) => tab.read(cx).chat_row(first + j, &look, true),
             None => div().into_any_element(),
@@ -97,16 +111,27 @@ impl AgentTab {
             },
             move |_, hitbox, window, _| {
                 window.on_mouse_event(move |e: &ScrollWheelEvent, phase, window, cx| {
-                    if phase != DispatchPhase::Capture || !hitbox.should_handle_scroll(window) {
+                    if phase != DispatchPhase::Capture {
                         return;
                     }
                     let dy = e.delta.pixel_delta(px(20.)).y;
                     let at = -state.scroll_px_offset_for_scrollbar().y;
                     let to = (at - dy).clamp(px(0.), state.max_offset_for_scrollbar().y);
-                    if to != at {
-                        state.scroll_by(to - at);
-                        cx.stop_propagation();
-                        window.refresh();
+                    // A gesture stays where it started (the fold motion chore): the box's stops at its end.
+                    let route = latch.borrow_mut().route(
+                        hitbox.should_handle_scroll(window),
+                        e.touch_phase == TouchPhase::Started,
+                        Instant::now(),
+                        to != at,
+                    );
+                    match route {
+                        Route::Scroll => {
+                            state.scroll_by(to - at);
+                            cx.stop_propagation();
+                            window.refresh();
+                        }
+                        Route::Swallow => cx.stop_propagation(),
+                        Route::Pass => {}
                     }
                 });
             },
@@ -115,11 +140,15 @@ impl AgentTab {
         .top_0()
         .left_0()
         .size_full();
-        self.marked(
-            "turn-box",
-            div().relative().w_full().child(rows).child(wheel),
-        )
-        .into_any_element()
+        let drawn = div()
+            .relative()
+            .w_full()
+            .child(rows)
+            .child(wheel)
+            .when(shown < 1.0, |d| {
+                d.h(height * shown).overflow_hidden().opacity(shown)
+            });
+        self.marked("turn-box", drawn).into_any_element()
     }
 }
 

@@ -1440,6 +1440,8 @@ struct Pane {
     card_rows: Vec<(usize, usize, usize)>,
     /// Each opened turn's box (`agent_turn_box`), by your message's item.
     boxes: HashMap<usize, ListState>,
+    /// Each opened turn box's wheel gestures (`agent_unfold::Latch`), by your message's item.
+    latches: HashMap<usize, Rc<std::cell::RefCell<crate::agent_unfold::Latch>>>,
 }
 
 impl Pane {
@@ -1458,6 +1460,7 @@ impl Pane {
             turn_marks: Vec::new(),
             card_rows: Vec::new(),
             boxes: HashMap::new(),
+            latches: HashMap::new(),
         }
     }
 }
