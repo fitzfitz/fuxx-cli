@@ -24,6 +24,11 @@ Why: opening something should feel like it opens, show you what opened, and a sc
    at the edge, going past it, scrolls the chat. A gesture is new at a trackpad's `Started` or after ~300 ms with no
    wheel events (a mouse wheel; momentum arrives as `Moved`, so `Ended` doesn't end it).
 
+5. **The Files tree slightly bigger** (your words: "make the file tree on the right bar slighly bigger", added with
+   "yes about the chore", 2026-12-08): its rows 24 → 26 pt, names 12 → 13 pt, icons 12 → 14 pt. Only the Files tree:
+   the Git (Changes) and Activity tabs keep the sizes they share today (the 2026-11-22 match is undone for Files only,
+   my call).
+
 ## Non-goals / anti-goals
 
 - No change to what the turn box or the Done card show (rows, words, Review's action), only how they open, scroll and
