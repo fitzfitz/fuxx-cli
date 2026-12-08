@@ -94,6 +94,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — v0.14.3 released
+
+- **What:** your word "make release". `chore(release): 0.14.3` (`a3026e1`), tag `v0.14.3`, run 47999547949 (test,
+  both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.3 with `fuxx-0.14.3.zip` (34.0 MB). It carries the fold
+  motion (turn box and Done card open and fold with motion and come into view), the folded-by-default Done card
+  accordion, swipe latching in the turn box, the bigger Files tree, and Claude tabs kept awake while a command they
+  started runs. Before it, the full screenshot run after the review's fixes: 452 of 453 (`agent-tab-wide`, as before).
+- **Learned:** watched the run in the foreground with a deadline: the running v0.14.2 still has the idle-sleep bug
+  that cut off the last watcher.
+- **Blocked:** nothing.
+- **Next task:** your on-screen checks (note 100: the fold motion chore's 1–5, the awake check 1); then M11bb.
+
 ### 2026-12-08 — Chore after M11ba: fold motion, the Done card accordion, swipe latching, a bigger Files tree
 
 - **What:** the turn box and the Done card open (200 ms) and fold (160 ms) with motion and come into view; the Done
