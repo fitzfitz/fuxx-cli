@@ -34,6 +34,7 @@ mod agent_tab;
 mod agent_tool_modal;
 mod agent_top;
 mod agent_turns;
+mod agent_unfold;
 mod agent_view_cache;
 mod api;
 mod api_client;
