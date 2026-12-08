@@ -94,6 +94,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: fold motion, the Done card accordion, swipe latching, a bigger Files tree
+
+- **What:** the turn box and the Done card open (200 ms) and fold (160 ms) with motion and come into view; the Done
+  card is a folded-by-default accordion with a hairline and tighter padding; a swipe stays with where it started (the
+  turn box stops at its edges, the next swipe scrolls the chat); the Files tree is slightly bigger (26 / 13 / 14 pt).
+  Five tasks built in the session, one opus whole-branch review: 1 Critical + 4 Important fixed (each test-first), 3
+  minors deferred. App 3388 tests; screenshots 452 of 453 (`agent-tab-wide`, as before). Note 100.
+- **Learned:** in GPUI's list, `splice` resets the scroll's place inside the top row while `remeasure_items` keeps
+  it; a time-based "settle" after an animation can be skipped by one late frame (count frames instead); capture-phase
+  mouse listeners run in paint order, so a parent's handler painted first can note an event before its children ask.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, this chore's checks 1–5); then M11bb (Resource manager).
+
 ### 2026-12-08 — Chore after M11ba: a command under Claude's CLI keeps the tab awake
 
 - **What:** the idle sleep (M11ba) ignored every command a Claude tab ran through the ACP adapter: the `claude` CLI
