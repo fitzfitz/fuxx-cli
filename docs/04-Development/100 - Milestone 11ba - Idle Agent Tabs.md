@@ -475,3 +475,24 @@ tooltip so it doesnt fill up entire screen width".
 
 1. A step whose command spans lines (a heredoc) shows on one row, cut with "…", not over the rows below.
 2. A long tooltip wraps at about 420 pt; short ones stay one line.
+
+## Chore after M11ba: a command under Claude's CLI keeps the tab awake (2026-12-08)
+
+Your question: "why didn't fuxx keep watching it? why it stopped?" (a release watcher I left running in the
+background was lost when this tab fell asleep); then "yes go ahead".
+
+- **The bug.** Task 0 measured Claude in its stream mode, where a tool's shell sits right under the agent. Through
+  the ACP adapter the tree is `fuxx → node claude-agent-acp → claude (the CLI) → zsh -c …`: the CLI, directly under
+  the agent, in its group and no shell, counted as the agent's own helper (as an MCP server does), with *everything*
+  under it, so no tool command ever kept the tab awake. Five quiet minutes after my last reply the tab slept, ending
+  the agent while the watcher ran; the watcher (its own process group) finished alone, and its result never reached
+  the conversation.
+- **The fix.** A helper's subtree stops at a shell (`closure_to_shells`): what runs in a shell is a turn's, even under
+  a helper. The MCP servers (in the agent's group, no shell, seen in this tab's real tree) stay the agent's own.
+- **Tests:** `a_command_under_claudes_cli_keeps_it_awake` (this tab's tree: the CLI, two MCP servers, a `zsh -c`
+  running `gh`), red before the fix. App 3376 tests; screenshots 450 of 451 (`agent-tab-wide`, as before).
+
+### On-screen check (yours)
+
+1. In a Claude tab, have it start a long background command (e.g. a `sleep 600` in the background), wait over 5
+   minutes: the tab stays Working/Done, not Idle, until the command ends.

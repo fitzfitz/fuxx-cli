@@ -9,8 +9,9 @@ use crate::procs::Proc;
 /// the sleep ends the whole group) still running that weren't there once the agent had started
 /// (`baseline`) — a dev server or a watcher a turn left behind. The agent's own helpers aren't:
 /// a process directly under it, in its group, that isn't a shell (an MCP server, started with it
-/// or on first use), with everything under it; a tool's command runs in a shell. Zombies have
-/// ended. In the table's order.
+/// or on first use), with what's under it down to a shell; a tool's command runs in a shell, even
+/// under such a helper (Claude through its ACP adapter: the `claude` CLI under the adapter runs
+/// the tools, chore 2026-12-08). Zombies have ended. In the table's order.
 pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>) -> Vec<u32> {
     let mut under: HashSet<u32> = [root].into();
     under.extend(table.iter().filter(|p| p.pgid == root).map(|p| p.pid));
@@ -20,7 +21,7 @@ pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>
         .filter(|p| p.ppid == root && p.pgid == root && !is_shell(&p.args))
         .map(|p| p.pid)
         .collect();
-    let own = closure(table, own);
+    let own = closure_to_shells(table, own);
     table
         .iter()
         .filter(|p| p.pid != root && under.contains(&p.pid) && !own.contains(&p.pid))
@@ -36,6 +37,22 @@ fn closure(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
         let before = from.len();
         for p in table {
             if from.contains(&p.ppid) {
+                from.insert(p.pid);
+            }
+        }
+        if from.len() == before {
+            return from;
+        }
+    }
+}
+
+/// `from` and every process under one of them down to a shell: a shell, and all under it, left out.
+fn closure_to_shells(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
+    // Parents can come after their children in the table: go round until nothing is added.
+    loop {
+        let before = from.len();
+        for p in table {
+            if from.contains(&p.ppid) && !is_shell(&p.args) {
                 from.insert(p.pid);
             }
         }

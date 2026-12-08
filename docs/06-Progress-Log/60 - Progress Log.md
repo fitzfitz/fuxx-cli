@@ -94,6 +94,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: a command under Claude's CLI keeps the tab awake
+
+- **What:** the idle sleep (M11ba) ignored every command a Claude tab ran through the ACP adapter: the `claude` CLI
+  under the adapter counted as the agent's own helper with everything under it, tool shells included. A release
+  watcher I left running was cut off when the tab slept after 5 quiet minutes. Now a helper's subtree stops at a
+  shell; MCP servers stay helpers. A test from this tab's real process tree, red before. App 3376 tests; screenshots
+  450 of 451 (`agent-tab-wide`, as before). Note 100.
+- **Learned:** Task 0's facts came from Claude's stream mode; an agent reached another way (the ACP adapter) has a
+  different process tree. Check the rule against each way an agent is started.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, this chore's check 1).
+
 ### 2026-12-08 — v0.14.2 released
 
 - **What:** your word "go release a patch". `chore(release): 0.14.2` (`14dd1d3`), tag `v0.14.2`, run 47969253229

@@ -178,6 +178,44 @@ fn a_second_enter_keeps_only_what_was_added() {
     assert_eq!(after_wake_box("Fix the lexer", sent), "Fix the lexer");
 }
 
+/// Chore 2026-12-08: Claude through its ACP adapter. The agent is the adapter (`node
+/// claude-agent-acp`); the `claude` CLI under it, in its group and no shell, is its own helper — but
+/// a tool's shell under that helper (its own group) is a turn's, and keeps the tab awake. Seen: a
+/// release watcher (`gh run view` in a loop) running when the tab fell asleep, its result lost.
+#[test]
+fn a_command_under_claudes_cli_keeps_it_awake() {
+    let run = |pid, ppid, pgid, args: &str| Proc {
+        pgid,
+        args: args.into(),
+        ..proc(pid, ppid, "S")
+    };
+    let table = [
+        run(10, 1, 10, "node /usr/local/bin/claude-agent-acp"),
+        run(
+            11,
+            10,
+            10,
+            "/usr/local/lib/claude-agent-sdk/claude --output-format stream-json",
+        ),
+        run(12, 11, 10, "node playwright-mcp"),
+        run(13, 11, 10, "npm exec @upstash/context7-mcp"),
+        run(14, 13, 10, "node context7-mcp"),
+        run(
+            40,
+            11,
+            40,
+            "/bin/zsh -c source ~/.claude/shell-snapshots/s.sh && gh run watch",
+        ),
+        run(41, 40, 40, "gh run view 1 --json status"),
+    ];
+    // The CLI and the MCP server were there at the start; one started later is still its own.
+    let baseline: HashSet<u32> = [11, 12].into();
+    assert_eq!(new_descendants(&table, 10, &baseline), vec![40, 41]);
+    assert!(!may_sleep(Some(&table), 10, &baseline));
+    // The command over: it may sleep.
+    assert!(may_sleep(Some(&table[..5]), 10, &baseline));
+}
+
 /// Chore after M11ba (deferred minor 5): an MCP server the agent starts on first use (directly under
 /// it, in its group, not a shell) is its own, with its children; what a tool's shell runs (its
 /// own group, or a shell in the agent's) keeps it awake.
