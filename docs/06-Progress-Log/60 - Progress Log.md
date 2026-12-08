@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
+- **Latest (2026-12-08):** **Chore after M11ba: festive snow** — Dec 1 to Jan 6, snow falls behind agent chats and
+  piles at the bottom; Settings → Appearance → Festive, or `festive::ON = false`; 20 fps, 2.69 CPU points with an
+  agent tab in front, stopped when fuxx isn't (note 100, checks 1–7). On branch `chore-festive-snow`, not merged.
+- **Before (2026-12-08):** **Chore after M11ba:** the right sidebar's slide scene (`card-slide`) holds its slide
   still too (note 100).
 - **Before (2026-12-08):** **Chore after M11ba:** `sidebar-button` and `title-bar` no longer flake: their slide is
   held still for the shot (note 100).
@@ -83,6 +86,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-08 — Chore after M11ba: festive snow
+
+- **What:** your snow ask, designed, planned and built in 5 tasks (`src/festive/`): a snow layer behind each agent
+  tab (a sibling of the cached tab, so only it and the thin workspace frame redraw), a Festive switch, a one-line
+  kill switch, a timer that stops when the snow can't be seen. Measured with a new bench phase (`cpu_snow`): 30 fps
+  cost 3.81 points, you chose 20 fps (2.69). Your look check reshaped the bank (opaque wide humps) and shrank the
+  flakes. One whole-branch review: one fix (the agent tabs told when the snow starts or stops), five minors left.
+  App 3369 tests; every agent scene passes but `agent-tab-wide` (screen width). Note 100.
+- **Learned:** in GPUI a `notify` marks every ancestor view dirty, so a ticking layer must be a sibling of a cached
+  view, not its child. A row of see-through circles shows every overlap; draw a bank opaque.
+- **Blocked:** nothing. Merge and push wait for your word.
+- **Next task:** your on-screen check (note 100, festive checks 1–7).
 
 ### 2026-12-08 — Chore after M11ba: the right sidebar's slide held still
 

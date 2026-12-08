@@ -296,3 +296,44 @@ Your words: "fix the sidebar-button and title-bar flakes as a chore".
   rewritten (`--update-refs`, this scene); they compare "same".
 
 No on-screen check: nothing the app shows changed.
+
+## Chore after M11ba: festive snow (2026-12-08)
+
+Your words: "the snow falls down on the floating panel chat box but in the background and the pile of snow is at the
+bottom of the panel"; "the whole chat pane and make sure its easy to remove"; "go with 2" (a separate snow layer);
+"pause the animation when fuxx is not active". Design: `docs/superpowers/specs/2026-12-08-festive-snow-design.md`;
+plan: `Plans/Chore Plan - Festive Snow.md`.
+
+- **What it is.** From Dec 1 to Jan 6, snow falls behind every agent tab's chat (behind the messages and the box,
+  never over them) and piles into a soft bank along the bottom that grows for a minute, then holds. Flakes are
+  near-white on a dark page, pale grey-blue on a light one. All quads, no paths (`src/festive/`).
+- **Off switches.** Settings → Appearance → **Festive** (on by default; `festive = off` in the config file), and in
+  code one line: `festive::ON = false` takes it out entirely.
+- **When it stops.** It moves only while it can be seen: the window in front, the tab shown, Animations on, in
+  season. Switch to another app and it stops; come back and it carries on from where it was, no jump. With
+  Animations off it shows a still scene (the bank full).
+- **Cost (measured, `scripts/bench/run.py` `cpu_snow`, an agent tab in front, 5 runs each interleaved, medians):**
+  at 30 fps 8.60 % against 4.79 % off — 3.81 points, over the 3-point limit; you chose 20 fps: **7.21 % against
+  4.52 % — 2.69 points.** Nothing while fuxx isn't in front.
+- **Your look check on the bench window** ("the pile doesn't look good, the snow make it smaller in size"): the bank
+  was a row of small see-through circles whose overlaps drew grey rings; it's now opaque wide low humps that roll
+  gently and fade out before the rounded corners; flakes are smaller (radius 1–2.2 pt, was 1.5–3.5).
+- **The review** (one whole-branch review): the cached agent tab wasn't told when the snow starts or stops (the
+  season's first and last midnight; the Festive switch worked only through the composer's observer). Fixed: the
+  workspace remembers it and tells the shown agent tabs when it flips. Five minors left as they are: after ~28 h of
+  shown time the flakes step 0.5 px; flakes jump while a pane is resized; a doc comment says only the snow view
+  re-renders (the workspace's frame does too, cheaply); a never-reset flag if the window were gone; "Festive" shown
+  twice in Settings (group and row).
+- **Screenshots:** two new scenes, `agent-festive-snow` (both themes) and `agent-festive-off`; every agent scene
+  passes as before (218) but `agent-tab-wide`, which asks for a 1600 pt window on this 1512 pt screen (not this
+  chore).
+
+### On-screen check (yours)
+
+1. Snow falls behind an agent chat, never over text or the box.
+2. The bank sits along the bottom behind the box and stops growing after a minute.
+3. Switching to another app stops it; coming back resumes it without a jump.
+4. A hidden tab's snow stops (another tab in front of it in the pane).
+5. Settings → Appearance → Festive off removes it at once, and the page colour is right.
+6. A light theme's flakes show.
+7. Animations off shows a still snowy scene.
