@@ -49,7 +49,103 @@ pub(super) fn gesture(
     let _ = frame_fresh(cx, window);
 }
 
-pub(super) const SCENES: &[Scene] = &[scene("agent-turn-reveal", agent_turn_reveal)];
+pub(super) const SCENES: &[Scene] = &[
+    scene("agent-turn-reveal", agent_turn_reveal),
+    scene("agent-done-card-open", agent_done_card_open),
+];
+
+/// The fold motion's review (findings 1 and 2): an older Done card under a long reply that starts above the view,
+/// the chat scrolled up (not following its end). Its header opens it: the chat doesn't jump to the reply's top, and
+/// the opened files come into view with the header still in it.
+fn agent_done_card_open() {
+    shoot(
+        "agent-done-card-open",
+        (1100.0, 560.0),
+        |n, cx, window, tab, _| {
+            feed(cx, tab, |t, cx| t.send("Fix the client".into(), cx));
+            let mut events = super::agent_activity::ledger_turn(false).events();
+            let reply: Vec<String> = (1..=30).map(|i| format!("Line {i} of the fix.")).collect();
+            events.push(Event::MessageDone {
+                message: "m-fix".into(),
+                text: reply.join("\n\n"),
+                parent: None,
+            });
+            events.push(Event::TurnDone {
+                ok: true,
+                message: None,
+            });
+            give(cx, tab, events);
+            // A later answer below it (no files: its card is a header alone, no `done-head`).
+            feed(cx, tab, |t, cx| t.send("Thanks".into(), cx));
+            let later: Vec<String> = (1..=30).map(|i| format!("Note {i}.")).collect();
+            give(
+                cx,
+                tab,
+                vec![
+                    Event::MessageDone {
+                        message: "m-later".into(),
+                        text: later.join("\n\n"),
+                        parent: None,
+                    },
+                    Event::TurnDone {
+                        ok: true,
+                        message: None,
+                    },
+                ],
+            );
+            let _ = frame_fresh(cx, window);
+            // The card's row at the top, then its header put 60 pt above the chat's bottom.
+            let list = cx.read(|cx| tab.read(cx).shot_list());
+            let row = cx
+                .read(|cx| tab.read(cx).shot_card_row())
+                .unwrap_or_else(|| panic!("{n}: a card"));
+            list.scroll_to(gpui::ListOffset {
+                item_ix: row,
+                offset_in_item: px(0.),
+            });
+            for _ in 0..2 {
+                let _ = frame_fresh(cx, window);
+            }
+            let view = list.viewport_bounds();
+            let row_top = list
+                .bounds_for_item(row)
+                .unwrap_or_else(|| panic!("{n}: its row laid out"))
+                .top();
+            let head = part(cx, tab, n, "done-head");
+            list.scroll_by(head.top() - (view.bottom() - px(60.)));
+            for _ in 0..2 {
+                let _ = frame_fresh(cx, window);
+            }
+            let head = part(cx, tab, n, "done-head");
+            let reply_top = list.bounds_for_item(row).map_or(row_top, |b| b.top());
+            assert!(
+                reply_top < view.top() && head.bottom() <= view.bottom(),
+                "{n}: the reply starts above the view, the header near its bottom ({reply_top:?}, {head:?})"
+            );
+            let before = -f32::from(list.scroll_px_offset_for_scrollbar().y);
+            click(cx, window, head);
+            super::prof::sleep(std::time::Duration::from_millis(
+                crate::agent_unfold::OPEN_MS + 120,
+            ));
+            for _ in 0..4 {
+                let _ = frame_fresh(cx, window);
+            }
+            let after = -f32::from(list.scroll_px_offset_for_scrollbar().y);
+            assert!(
+                after >= before,
+                "{n}: the chat didn't jump up ({before} → {after})"
+            );
+            let head = part(cx, tab, n, "done-head");
+            let file = cx
+                .read(|cx| tab.read(cx).shot_menu_row("done-file:src/api.rs"))
+                .unwrap_or_else(|| panic!("{n}: the opened card's files"));
+            assert!(
+                head.top() >= view.top() && file.bottom() <= view.bottom() + px(1.),
+                "{n}: the opened card in view ({head:?}, {file:?} in {view:?})"
+            );
+        },
+    );
+}
 
 /// The fold motion chore: a turn whose line sits near the chat's bottom, with its reply below it (the chat not
 /// at its end, so nothing else would scroll), opens into view: its box's bottom in the chat, its line still in it.

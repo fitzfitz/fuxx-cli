@@ -9,7 +9,7 @@
 use super::turn_fold::TurnFold;
 use super::*;
 use crate::agent_unfold::{Route, UnfoldKind};
-use gpui::{DispatchPhase, Pixels, ScrollWheelEvent, TouchPhase};
+use gpui::{DispatchPhase, Pixels, ScrollWheelEvent};
 
 /// The box's most height; past it the box scrolls.
 pub(super) const TURN_BOX_MAX: f32 = 320.0;
@@ -37,11 +37,6 @@ impl Pane {
     /// turn's folding part; the chat's row of a box whose rows came or went laid out again.
     pub(super) fn keep_boxes(&mut self, opened: &[(usize, &crate::agent_turns::Turn)]) {
         let mut was = std::mem::take(&mut self.boxes);
-        let mut latches = std::mem::take(&mut self.latches);
-        for &(you, _) in opened {
-            self.latches
-                .insert(you, latches.remove(&you).unwrap_or_default());
-        }
         for &(you, t) in opened {
             let n = t.tail - t.head;
             let b = was
@@ -88,12 +83,8 @@ impl AgentTab {
         let height = box_height(&state);
         // Opening or folding (the fold motion chore): its share of the height, clipped, faded in as much.
         let shown = self.unfold_shown(UnfoldKind::Turn, fold.you).unwrap_or(1.0);
-        let latch = self
-            .pane()
-            .latches
-            .get(&fold.you)
-            .cloned()
-            .unwrap_or_default();
+        // The chat's wheel gesture, asked by this box (`agent_unfold::Gesture`).
+        let (gesture, me) = (self.pane().gesture.clone(), fold.you);
         let rows = list(state.clone(), move |j, _, cx| match view.upgrade() {
             Some(tab) => tab.read(cx).chat_row(first + j, &look, true),
             None => div().into_any_element(),
@@ -118,11 +109,11 @@ impl AgentTab {
                     let at = -state.scroll_px_offset_for_scrollbar().y;
                     let to = (at - dy).clamp(px(0.), state.max_offset_for_scrollbar().y);
                     // A gesture stays where it started (the fold motion chore): the box's stops at its end.
-                    let route = latch.borrow_mut().route(
+                    let route = gesture.borrow_mut().route(
+                        me,
                         hitbox.should_handle_scroll(window),
-                        e.touch_phase == TouchPhase::Started,
-                        Instant::now(),
                         to != at,
+                        dy != px(0.),
                     );
                     match route {
                         Route::Scroll => {

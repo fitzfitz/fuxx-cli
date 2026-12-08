@@ -74,19 +74,29 @@ impl AgentTab {
                 .unfold_row(kind, you)
                 .filter(|&k| k < list.item_count())
             {
-                // Scrolled first, by the last layout: `scroll_by` counts the rows' kept heights, and the
-                // splice after it forgets this row's until it is laid out again.
+                // Measured again, not spliced: a splice drops the scroll's place inside the top row (the
+                // review's finding 1: an older card under a reply that starts above the view jumped to the
+                // reply's top).
                 if opening && let Some(b) = list.bounds_for_item(k) {
                     let view = list.viewport_bounds();
+                    // A card's row starts at the reply above it: its header is the top kept in view.
+                    let top = match kind {
+                        UnfoldKind::Turn => b.top(),
+                        UnfoldKind::Done => self
+                            .done_heads
+                            .borrow()
+                            .get(&you)
+                            .map_or(b.top(), |h| h.top().max(b.top())),
+                    };
                     let by = reveal_by(
                         (f32::from(view.top()), f32::from(view.bottom())),
-                        (f32::from(b.top()), f32::from(b.bottom())),
+                        (f32::from(top), f32::from(b.bottom())),
                     );
                     if by > 0.0 {
                         list.scroll_by(px(by));
                     }
                 }
-                list.splice(k..k + 1, 1);
+                list.remeasure_items(k..k + 1);
             }
         }
         for (kind, you, opening) in over {
@@ -102,7 +112,7 @@ impl AgentTab {
                         .unfold_row(kind, you)
                         .filter(|&k| k < list.item_count())
                     {
-                        list.splice(k..k + 1, 1);
+                        list.remeasure_items(k..k + 1);
                     }
                 }
             }
@@ -115,6 +125,12 @@ impl AgentTab {
 
 #[cfg(feature = "ui-shots")]
 impl AgentTab {
+    /// Scenes: the shown view's first Done card's chat row (the row it hangs under).
+    pub fn shot_card_row(&self) -> Option<usize> {
+        let pane = self.pane();
+        pane.card_rows.first().map(|r| r.0 + pane.head as usize)
+    }
+
     /// Scenes: the shown view's first folding turn's line, its chat row.
     pub fn shot_turn_row(&self) -> Option<usize> {
         let pane = self.pane();

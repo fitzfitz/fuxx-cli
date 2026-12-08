@@ -166,6 +166,7 @@ impl AgentTab {
     /// The cards of turns from item `from` on forgotten: `/clear` (all), a rewind (the cut).
     pub(super) fn forget_done_cards(&mut self, from: usize) {
         self.done_cards.retain(|&you, _| you < from);
+        crate::agent_unfold::forget_from(&mut self.done_open, &mut self.unfolds, from);
     }
 
     /// Whether the chat shows Done in the latest turn's card (Main's view, the turn done): the
@@ -310,8 +311,20 @@ impl AgentTab {
                 .px(px(HEAD_X))
                 .py(px(HEAD_Y))
                 .cursor_pointer()
+                .relative()
                 .child(header.child(chevron))
                 .child(self.marked("done-review", review))
+                .child({
+                    let heads = self.done_heads.clone();
+                    gpui::canvas(
+                        move |b, _, _| {
+                            heads.borrow_mut().insert(you, b);
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full()
+                })
                 .on_click(move |_, _, cx| {
                     view.update(cx, |this, cx| {
                         if open {

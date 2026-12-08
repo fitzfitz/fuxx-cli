@@ -1,6 +1,6 @@
 //! Fold motion (chore after M11ba, 2026-12-08; design `docs/superpowers/specs/2026-12-08-fold-motion-design.md`), the
 //! pure part: a turn box or a Done card opening and folding (`Unfold`), how far the chat scrolls to show what opened
-//! (`reveal_by`), and where a wheel gesture over a turn box goes (`Latch`). The agent tab steps them (`agent_unfolds`).
+//! (`reveal_by`), and where a wheel gesture over a turn box goes (`Gesture`). The agent tab steps them (`agent_unfolds`).
 
 use std::time::{Duration, Instant};
 
@@ -108,37 +108,60 @@ pub(crate) enum Route {
     Pass,
 }
 
-/// A turn box's wheel gestures: whose the one under way is (the box's or not) and when its last event came.
-#[derive(Debug, Default)]
-pub(crate) struct Latch {
-    owner_is_box: bool,
-    last: Option<Instant>,
+/// Who a wheel gesture belongs to: the chat, or the turn box of your message's item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Owner {
+    Chat,
+    Box(usize),
 }
 
-impl Latch {
-    /// Where an event goes: `over_box` whether the pointer is over the box, `started` a trackpad touch beginning,
-    /// `box_can_move` whether the box can scroll the event's way. A gesture is new at a touch or after `LATCH_GAP`
-    /// quiet (momentum comes as moves, so a lift doesn't end it); it is the box's when it starts over a box that
-    /// can move, and keeps that owner to its end.
-    pub(crate) fn route(
-        &mut self,
-        over_box: bool,
-        started: bool,
-        now: Instant,
-        box_can_move: bool,
-    ) -> Route {
+/// The chat's wheel gesture under way (one per chat, so a box that wasn't drawn when it began can't take it over:
+/// the review's finding 3): when its last event came, whether it has moved, and whose it is (undecided until its
+/// first move). The chat notes every event first (`note`), then each drawn box asks (`route`).
+#[derive(Debug, Default)]
+pub(crate) struct Gesture {
+    last: Option<Instant>,
+    moved: bool,
+    owner: Option<Owner>,
+}
+
+impl Gesture {
+    /// The chat's look at a wheel event, before any box's: a new gesture at a touch (`started`) or after
+    /// `LATCH_GAP` quiet (momentum comes as moves, so a lift doesn't end it); one that moved with no box claiming
+    /// it is the chat's.
+    pub(crate) fn note(&mut self, started: bool, now: Instant, moving: bool) {
         let new = started
             || self
                 .last
                 .is_none_or(|last| now.saturating_duration_since(last) >= LATCH_GAP);
         if new {
-            self.owner_is_box = over_box && box_can_move;
+            self.moved = false;
+            self.owner = None;
+        } else if self.owner.is_none() && self.moved {
+            self.owner = Some(Owner::Chat);
         }
+        self.moved |= moving;
         self.last = Some(now);
-        match (self.owner_is_box, box_can_move) {
-            (true, true) => Route::Scroll,
-            (true, false) => Route::Swallow,
-            (false, _) => Route::Pass,
+    }
+
+    /// Where the event goes for box `me`: `over_box` whether it is under the pointer, `box_can_move` whether it can
+    /// scroll the event's way, `moving` whether the event moves at all. The box under the pointer takes an undecided
+    /// gesture at its first move when it can move (a touch that doesn't move decides nothing: the review's finding
+    /// 4), and keeps it to its end, stopping at its edges.
+    pub(crate) fn route(
+        &mut self,
+        me: usize,
+        over_box: bool,
+        box_can_move: bool,
+        moving: bool,
+    ) -> Route {
+        if self.owner.is_none() && moving && over_box && box_can_move {
+            self.owner = Some(Owner::Box(me));
+        }
+        match self.owner {
+            Some(Owner::Box(b)) if b == me && box_can_move => Route::Scroll,
+            Some(Owner::Box(b)) if b == me => Route::Swallow,
+            _ => Route::Pass,
         }
     }
 }
@@ -156,6 +179,17 @@ pub(crate) fn unfold_key(kind: UnfoldKind, you: usize) -> String {
         UnfoldKind::Turn => format!("turn:{you}"),
         UnfoldKind::Done => format!("done:{you}"),
     }
+}
+
+/// The open marks and motions of what answers items from `from` on forgotten (`/clear`: all; a rewind: the cut), so
+/// a later card at the same item starts folded (the review's finding 5).
+pub(crate) fn forget_from(
+    open: &mut std::collections::HashSet<usize>,
+    moving: &mut std::collections::HashMap<(UnfoldKind, usize), Unfold>,
+    from: usize,
+) {
+    open.retain(|&you| you < from);
+    moving.retain(|&(_, you), _| you < from);
 }
 
 #[cfg(test)]

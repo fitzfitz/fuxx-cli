@@ -62,36 +62,102 @@ fn reveal_shows_the_bottom_but_keeps_the_top() {
     assert_eq!(reveal_by(view, (-50.0, 700.0)), 0.0);
 }
 
+/// One wheel event through the chat's note, then box `me`'s handler: whether the box is under the pointer and
+/// can move the event's way, and whether the event moves at all.
+fn event(
+    g: &mut Gesture,
+    at: Instant,
+    started: bool,
+    me: usize,
+    over: bool,
+    can: bool,
+    moving: bool,
+) -> Route {
+    g.note(started, at, moving);
+    g.route(me, over, can, moving)
+}
+
 #[test]
 fn a_gesture_stays_where_it_started() {
     let t0 = Instant::now();
-    let mut l = Latch::default();
-    // Started over the box, which can move: the box's.
-    assert_eq!(l.route(true, true, t0, true), Route::Scroll);
-    assert_eq!(l.route(true, false, t0 + ms(16), true), Route::Scroll);
-    // It hits the end mid-gesture, momentum included: stopped, not passed on.
-    assert_eq!(l.route(true, false, t0 + ms(32), false), Route::Swallow);
-    assert_eq!(l.route(false, false, t0 + ms(200), false), Route::Swallow);
-    // A new touch at the end: the chat's.
-    assert_eq!(l.route(true, true, t0 + ms(250), false), Route::Pass);
-    assert_eq!(l.route(true, false, t0 + ms(260), false), Route::Pass);
-    // A wheel after a pause (no phases), at the end: the chat's.
+    let mut g = Gesture::default();
+    // Started over box 1, which can move: the box's.
+    assert_eq!(event(&mut g, t0, true, 1, true, true, true), Route::Scroll);
     assert_eq!(
-        l.route(true, false, t0 + ms(260) + LATCH_GAP, false),
+        event(&mut g, t0 + ms(16), false, 1, true, true, true),
+        Route::Scroll
+    );
+    // It hits the end mid-gesture, momentum included: stopped, not passed on.
+    assert_eq!(
+        event(&mut g, t0 + ms(32), false, 1, true, false, true),
+        Route::Swallow
+    );
+    assert_eq!(
+        event(&mut g, t0 + ms(200), false, 1, false, false, true),
+        Route::Swallow
+    );
+    // A new touch at the end: the chat's.
+    assert_eq!(
+        event(&mut g, t0 + ms(250), true, 1, true, false, true),
+        Route::Pass
+    );
+    assert_eq!(
+        event(&mut g, t0 + ms(260), false, 1, true, false, true),
+        Route::Pass
+    );
+    // A wheel after a pause (no phases), at the end: the chat's.
+    let later = t0 + ms(260) + LATCH_GAP;
+    assert_eq!(
+        event(&mut g, later, false, 1, true, false, true),
         Route::Pass
     );
     // A new gesture where the box can move: the box's again.
-    assert_eq!(l.route(true, true, t0 + ms(2000), true), Route::Scroll);
+    assert_eq!(
+        event(&mut g, t0 + ms(2000), true, 1, true, true, true),
+        Route::Scroll
+    );
 }
 
-/// Review focus 4: a swipe started over the chat stays the chat's when it reaches the box.
+/// Review focus 4 and the review's finding 3: a swipe started over the chat stays the chat's when it carries a box
+/// under the pointer, even a box that wasn't drawn (so heard nothing) when the swipe began.
 #[test]
 fn a_gesture_from_the_chat_stays_the_chats() {
     let t0 = Instant::now();
-    let mut l = Latch::default();
-    assert_eq!(l.route(false, true, t0, true), Route::Pass);
-    assert_eq!(l.route(true, false, t0 + ms(16), true), Route::Pass);
-    assert_eq!(l.route(true, false, t0 + ms(32), true), Route::Pass);
+    let mut g = Gesture::default();
+    // Over the chat: no box under the pointer (box 1 drawn elsewhere).
+    assert_eq!(event(&mut g, t0, true, 1, false, true, true), Route::Pass);
+    // Box 2, off screen until now, comes under the pointer mid-swipe.
+    assert_eq!(
+        event(&mut g, t0 + ms(16), false, 2, true, true, true),
+        Route::Pass
+    );
+    assert_eq!(
+        event(&mut g, t0 + ms(32), false, 2, true, true, true),
+        Route::Pass
+    );
+}
+
+/// The review's finding 4: a trackpad touch that doesn't move yet decides nothing; the first move does.
+#[test]
+fn a_touch_without_movement_decides_nothing() {
+    let t0 = Instant::now();
+    let mut g = Gesture::default();
+    assert_eq!(event(&mut g, t0, true, 1, true, false, false), Route::Pass);
+    assert_eq!(
+        event(&mut g, t0 + ms(16), false, 1, true, true, true),
+        Route::Scroll
+    );
+}
+
+/// Another box's gesture: a box that doesn't own it lets it by.
+#[test]
+fn a_box_lets_another_boxs_gesture_by() {
+    let t0 = Instant::now();
+    let mut g = Gesture::default();
+    assert_eq!(event(&mut g, t0, true, 1, true, true, true), Route::Scroll);
+    g.note(false, t0 + ms(16), true);
+    assert_eq!(g.route(2, true, true, true), Route::Pass);
+    assert_eq!(g.route(1, false, true, true), Route::Scroll);
 }
 
 #[test]
@@ -122,4 +188,23 @@ fn an_opening_stays_a_few_frames_after_it_lands() {
     let mut fold = Unfold::fold(t0, None, true);
     assert!(!fold.step(t0 + ms(10)));
     assert!(fold.step(t0 + ms(FOLD_MS)));
+}
+
+/// The review's finding 5: `/clear` or a rewind forgets the cards from an item on, their open marks and motions with
+/// them, so a later card at the same item starts folded.
+#[test]
+fn forgetting_from_an_item_takes_its_open_marks() {
+    let t0 = Instant::now();
+    let mut open: std::collections::HashSet<usize> = [3, 7, 9].into();
+    let mut moving: std::collections::HashMap<(UnfoldKind, usize), Unfold> = [
+        ((UnfoldKind::Done, 7), Unfold::open(t0, None, true)),
+        ((UnfoldKind::Turn, 2), Unfold::open(t0, None, true)),
+    ]
+    .into();
+    forget_from(&mut open, &mut moving, 5);
+    assert_eq!(open, [3].into());
+    assert_eq!(
+        moving.keys().copied().collect::<Vec<_>>(),
+        [(UnfoldKind::Turn, 2)]
+    );
 }

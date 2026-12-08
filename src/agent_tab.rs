@@ -1440,8 +1440,8 @@ struct Pane {
     card_rows: Vec<(usize, usize, usize)>,
     /// Each opened turn's box (`agent_turn_box`), by your message's item.
     boxes: HashMap<usize, ListState>,
-    /// Each opened turn box's wheel gestures (`agent_unfold::Latch`), by your message's item.
-    latches: HashMap<usize, Rc<std::cell::RefCell<crate::agent_unfold::Latch>>>,
+    /// The chat's wheel gesture under way (`agent_unfold::Gesture`): noted for every event before its turn boxes ask.
+    gesture: Rc<std::cell::RefCell<crate::agent_unfold::Gesture>>,
 }
 
 impl Pane {
@@ -1460,7 +1460,7 @@ impl Pane {
             turn_marks: Vec::new(),
             card_rows: Vec::new(),
             boxes: HashMap::new(),
-            latches: HashMap::new(),
+            gesture: Rc::default(),
         }
     }
 }
@@ -1717,6 +1717,9 @@ pub struct AgentTab {
     done_cards: HashMap<usize, done_card::DoneCard>,
     /// The Done cards opened, by your message's item (all start folded; `agent_done_card`).
     done_open: HashSet<usize>,
+    /// Each Done card's header as last painted, by your message's item: the top an opening card's reveal keeps in
+    /// view (its row starts at the reply above it; the fold motion's review, finding 2).
+    done_heads: Rc<std::cell::RefCell<HashMap<usize, gpui::Bounds<gpui::Pixels>>>>,
     /// Each turn box or Done card opening or folding, by what it is and your message's item (`agent_unfolds`).
     unfolds: HashMap<(crate::agent_unfold::UnfoldKind, usize), crate::agent_unfold::Unfold>,
     /// The shown view's turn ledger (the folder tab's words after the status, and its
@@ -2592,6 +2595,7 @@ impl AgentTab {
             turn_times: HashMap::new(),
             done_cards: HashMap::new(),
             done_open: HashSet::new(),
+            done_heads: Rc::default(),
             unfolds: HashMap::new(),
             files_all: HashSet::new(),
             ledger: None,
@@ -6916,6 +6920,30 @@ impl Render for AgentTab {
                 .relative()
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::chat_press))
                 .on_mouse_down(MouseButton::Right, cx.listener(Self::chat_menu))
+                // Every wheel event noted for the chat's gesture before any turn box asks (painted first: the
+                // capture phase runs in paint order; the fold motion's review, finding 3).
+                .child({
+                    let gesture = self.pane().gesture.clone();
+                    gpui::canvas(
+                        |_, _, _| {},
+                        move |_, _, window, _| {
+                            let gesture = gesture.clone();
+                            window.on_mouse_event(
+                                move |e: &gpui::ScrollWheelEvent, phase, _, _| {
+                                    if phase == gpui::DispatchPhase::Capture {
+                                        gesture.borrow_mut().note(
+                                            e.touch_phase == gpui::TouchPhase::Started,
+                                            Instant::now(),
+                                            e.delta.pixel_delta(px(20.)).y != px(0.),
+                                        );
+                                    }
+                                },
+                            );
+                        },
+                    )
+                    .absolute()
+                    .size_full()
+                })
                 .child(
                     list(self.pane().list.clone(), move |ix, _, cx| {
                         #[cfg(feature = "ui-shots")]
