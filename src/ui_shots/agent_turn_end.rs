@@ -4,10 +4,11 @@
 
 use std::path::PathBuf;
 
-use gpui::{AnyWindowHandle, Entity, Modifiers, VisualTestAppContext, point, px};
+use gpui::{Entity, VisualTestAppContext, px};
 
 use super::agent::feed;
 use super::agent_activity::{CWD, DIMS, click, give, ledger_turn, part, shoot};
+use super::agent_turn_motion::{gesture, wheel};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::AgentTab;
 use crate::providers::Event;
@@ -22,6 +23,8 @@ const SOURCES: &[&str] = &[
     "src/agent_status_view.rs",
     "src/agent_ledger.rs",
     "src/changed_files.rs",
+    "src/agent_unfold.rs",
+    "src/agent_unfolds.rs",
 ];
 
 pub(super) const fn scene(name: &'static str, run: fn()) -> Scene {
@@ -76,17 +79,31 @@ fn agent_done_card() {
             words.starts_with("Done") && words.contains("4 files changed"),
             "{n}: {words:?}"
         );
-        let row = cx
-            .read(|cx| tab.read(cx).shot_menu_row("done-file:src/api.rs"))
-            .unwrap_or_else(|| panic!("{n}: src/api.rs on the card"));
+        // The fold motion chore: folded at first, the header alone; Review asks for Changes and leaves it folded.
+        let file_row = |cx: &mut gpui::VisualTestAppContext| {
+            cx.read(|cx| tab.read(cx).shot_menu_row("done-file:src/api.rs"))
+        };
+        assert!(file_row(cx).is_none(), "{n}: folded, no files");
+        assert!(!drawn(cx, "done-hairline"), "{n}: folded, no hairline");
+        click(cx, window, part(cx, tab, n, "done-review"));
+        assert_eq!(told.changes.get(), 1, "{n}: Review asks for Changes");
+        assert!(!drawn(cx, "done-hairline"), "{n}: Review doesn't open it");
+        // The header opens it (its motion over): the hairline, then the files.
+        click(cx, window, part(cx, tab, n, "done-head"));
+        super::prof::sleep(std::time::Duration::from_millis(
+            crate::agent_unfold::OPEN_MS + 120,
+        ));
+        for _ in 0..3 {
+            let _ = frame_fresh(cx, window);
+        }
+        assert!(drawn(cx, "done-hairline"), "{n}: opened, the hairline");
+        let row = file_row(cx).unwrap_or_else(|| panic!("{n}: src/api.rs on the opened card"));
         click(cx, window, row);
         assert_eq!(
             told.files.borrow().as_slice(),
             [PathBuf::from(CWD).join("src/api.rs")],
             "{n}: its diff tab asked for"
         );
-        click(cx, window, part(cx, tab, n, "done-review"));
-        assert_eq!(told.changes.get(), 1, "{n}: Review asks for Changes");
         // Your next message: the card stays in the chat, the live line comes back.
         feed(cx, tab, |t, cx| t.send("And the docs".into(), cx));
         assert!(drawn(cx, "status-line"), "{n}: the live line back");
@@ -146,25 +163,6 @@ pub(super) fn steps_turn(tag: &str, steps: usize) -> Vec<Event> {
 }
 
 /// The wheel over `at`, `dy` points (negative: down the page).
-pub(super) fn wheel(
-    cx: &mut VisualTestAppContext,
-    window: AnyWindowHandle,
-    at: gpui::Point<gpui::Pixels>,
-    dy: f32,
-) {
-    cx.simulate_mouse_move(window, at, None, Modifiers::none());
-    cx.simulate_event(
-        window,
-        gpui::ScrollWheelEvent {
-            position: at,
-            delta: gpui::ScrollDelta::Pixels(point(px(0.), px(dy))),
-            modifiers: Modifiers::none(),
-            touch_phase: gpui::TouchPhase::Moved,
-        },
-    );
-    let _ = frame_fresh(cx, window);
-}
-
 /// How far the chat and the box are scrolled.
 fn scrolled(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> (f32, f32) {
     cx.read(|cx| {
@@ -194,6 +192,10 @@ fn agent_turn_box() {
             give(cx, tab, events);
             let _ = frame_fresh(cx, window);
             click(cx, window, part(cx, tab, n, "turn-folded"));
+            // Its motion over (the fold motion chore), then a few frames.
+            super::prof::sleep(std::time::Duration::from_millis(
+                crate::agent_unfold::OPEN_MS + 120,
+            ));
             for _ in 0..3 {
                 let _ = frame_fresh(cx, window);
             }
@@ -202,6 +204,17 @@ fn agent_turn_box() {
                 (f32::from(b.size.height) - 320.0).abs() < 1.0,
                 "{n}: the box at 320 pt ({b:?})"
             );
+            // Opened at the chat's end, it came into view: its bottom in the chat, its line still in it.
+            let view = cx.read(|cx| tab.read(cx).shot_list().viewport_bounds());
+            assert!(
+                b.bottom() <= view.bottom() + px(1.),
+                "{n}: the opened box in view ({b:?} in {view:?})"
+            );
+            let line = part(cx, tab, n, "turn-head");
+            assert!(
+                line.top() >= view.top() - px(1.),
+                "{n}: its line still in view ({line:?} in {view:?})"
+            );
             let at = b.center();
             let (chat, boxed) = scrolled(cx, tab);
             assert_eq!(boxed, 0.0, "{n}: the box at its top");
@@ -209,22 +222,28 @@ fn agent_turn_box() {
             let (chat_2, boxed_2) = scrolled(cx, tab);
             assert!(boxed_2 > 0.0, "{n}: the box scrolled ({boxed_2})");
             assert_eq!(chat_2, chat, "{n}: the chat stayed");
-            // To the box's end; back up, the box first, then (at its top) the chat.
-            for _ in 0..20 {
-                wheel(cx, window, at, -400.0);
-            }
+            // One long swipe down: the box to its end, and the rest of the swipe stops there (the fold motion
+            // chore: a gesture stays where it started), the chat unmoved.
+            gesture(cx, window, at, -400.0, 20);
             let (chat_3, end) = scrolled(cx, tab);
             assert!(end > boxed_2, "{n}: the box at its end ({end})");
+            assert_eq!(chat_3, chat, "{n}: the swipe stopped at the box's end");
+            // Back up, the box first; one long swipe up stops at its top too.
             wheel(cx, window, at, 120.0);
             let (chat_4, boxed_4) = scrolled(cx, tab);
             assert!(boxed_4 < end && chat_4 == chat_3, "{n}: up, the box first");
-            for _ in 0..20 {
-                wheel(cx, window, at, 400.0);
-            }
+            gesture(cx, window, at, 400.0, 20);
             let (chat_5, boxed_5) = scrolled(cx, tab);
             assert!(
-                boxed_5 == 0.0 && chat_5 < chat_3,
-                "{n}: at the box's top the chat scrolls ({chat_5} vs {chat_3})"
+                boxed_5 == 0.0 && chat_5 == chat_3,
+                "{n}: the swipe stopped at the box's top ({chat_5} vs {chat_3})"
+            );
+            // A new swipe at its top: the chat scrolls.
+            gesture(cx, window, at, 400.0, 3);
+            let (chat_6, _) = scrolled(cx, tab);
+            assert!(
+                chat_6 < chat_3,
+                "{n}: a new swipe at the box's top scrolls the chat ({chat_6} vs {chat_3})"
             );
             // A turn opened while it works: a step more shows in its box (the picture).
             click(cx, window, part(cx, tab, n, "turn-head"));

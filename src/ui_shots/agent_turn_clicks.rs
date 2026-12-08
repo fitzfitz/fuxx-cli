@@ -8,7 +8,8 @@ use serde_json::json;
 
 use super::agent::{decode, feed};
 use super::agent_activity::{CWD, click, give, part, shoot};
-use super::agent_turn_end::{scene, steps_turn, wheel};
+use super::agent_turn_end::{scene, steps_turn};
+use super::agent_turn_motion::wheel;
 use super::{Scene, frame_fresh};
 use crate::providers::Event;
 
@@ -52,6 +53,8 @@ fn agent_done_card_pair() {
             give(cx, tab, edit_turn("a", "src/api.rs"));
             feed(cx, tab, |t, cx| t.send("And the command line".into(), cx));
             give(cx, tab, edit_turn("b", "src/cli.rs"));
+            // Both cards opened (they start folded: the fold motion chore).
+            cx.update(|cx| tab.update(cx, |t, _| t.shot_open_done_cards()));
             let _ = frame_fresh(cx, window);
             let row = |cx: &mut gpui::VisualTestAppContext, label: &str| {
                 cx.read(|cx| tab.read(cx).shot_menu_row(label))

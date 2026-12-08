@@ -42,8 +42,8 @@
 //! focus: closing the sidebar while it has the keyboard gives the keyboard to the focused tab.
 //! An SSH terminal's files aren't shown. M11ac: the tree follows the focused pane's file tab (its row
 //! selected, its folders opened, scrolled into view; a file outside the root changes nothing; a
-//! terminal focused keeps the selection). The sizes all three panels share are here (`ROW`,
-//! `TEXT`, `HEADER`, …).
+//! terminal focused keeps the selection). The sizes all three panels share are here (`TEXT`,
+//! `HEADER`, …; the Files tree's own `FILE_ROW`, `FILE_NAME`, `FILE_ICON`).
 //!
 //! `Panel`, `clamp`, `drawn_width`, `width_for_edge`, `resolve_folder`, `lookup_due`, `back_off`,
 //! `guides`, `mark_look` and `root_path_line`
@@ -136,11 +136,14 @@ pub(crate) const COUNT_RADIUS: f32 = 10.0;
 /// and its room right of them.
 /// The Files and Activity tabs at the Git tab's sizes (your words, 2026-11-22: "resize the font
 /// and icon to match what we have done on git tab"): its rows, names, small text and icons.
-pub(crate) const ROW: f32 = crate::changes_panel::GIT_ROW;
 pub(crate) const TEXT: f32 = crate::changes_panel::GIT_NAME;
 /// A row's name (M11al §6.5; the Git tab's since 2026-11-22).
 pub(crate) const NAME: f32 = crate::changes_panel::GIT_NAME;
 pub(crate) const SMALL: f32 = crate::changes_panel::GIT_SMALL;
+/// The Files tree's rows, names and icons, slightly bigger than the others' (the fold motion chore, 2026-12-08).
+pub(crate) const FILE_ROW: f32 = 26.0;
+pub(crate) const FILE_NAME: f32 = 13.0;
+pub(crate) const FILE_ICON: f32 = 14.0;
 /// A panel's header row: plain since the designer's redesign (was the 54 pt repo card).
 pub(crate) const HEADER: f32 = 36.0;
 pub(crate) const TITLE: f32 = 14.0;
@@ -302,7 +305,7 @@ fn on_rows(colour: Rgb, ui: &UiColors) -> Rgb {
 /// left) of each level above it, down the middle of that level's icon.
 pub fn guides(depth: usize) -> Vec<f32> {
     (0..depth)
-        .map(|d| PILL_PAD + d as f32 * INDENT + ICON / 2.0)
+        .map(|d| PILL_PAD + d as f32 * INDENT + FILE_ICON / 2.0)
         .collect()
 }
 
@@ -430,6 +433,7 @@ pub(crate) fn file_icon(
     name: &str,
     is_dir: bool,
     open: bool,
+    size: f32,
     ui: &UiColors,
     cx: &App,
 ) -> AnyElement {
@@ -442,7 +446,7 @@ pub(crate) fn file_icon(
     };
     file_logo(
         logo_for(name, entry),
-        ICON,
+        size,
         fallback,
         hsla(ui.text_faint),
         cx,
@@ -452,7 +456,7 @@ pub(crate) fn file_icon(
 fn new_entry_row(depth: usize, is_dir: bool, edit: RowBox, ui: &UiColors, cx: &App) -> AnyElement {
     let left = PILL_PAD + depth as f32 * INDENT;
     div()
-        .h(px(ROW))
+        .h(px(FILE_ROW))
         .w_full()
         .px(px(PILL_INSET))
         .child(
@@ -464,13 +468,13 @@ fn new_entry_row(depth: usize, is_dir: bool, edit: RowBox, ui: &UiColors, cx: &A
                 .w_full()
                 .pl(px(left))
                 .pr(px(PILL_PAD))
-                .text_size(px(NAME))
+                .text_size(px(FILE_NAME))
                 .child(
                     div()
                         .flex_none()
-                        .size(px(ICON))
+                        .size(px(FILE_ICON))
                         .mr(px(ICON_GAP))
-                        .child(file_icon("", is_dir, false, ui, cx)),
+                        .child(file_icon("", is_dir, false, FILE_ICON, ui, cx)),
                 )
                 .child(div().flex_1().min_w(px(0.0)).child(edit.0.clone()))
                 .children(box_problem(edit.1, ui)),
@@ -509,12 +513,12 @@ fn file_row(
         .pl(px(left))
         .pr(px(PILL_PAD))
         .rounded(px(PILL_RADIUS))
-        .text_size(px(NAME))
+        .text_size(px(FILE_NAME))
         .children(lines);
     // The pill in its row: inset from the card's sides.
     let place = |pill: AnyElement| {
         div()
-            .h(px(ROW))
+            .h(px(FILE_ROW))
             .w_full()
             .px(px(PILL_INSET))
             .child(pill)
@@ -543,7 +547,7 @@ fn file_row(
         _ => ui.text,
     };
     // Its kind's logo (the icons chore, 2026-12-04); a changed file's colour stays on its name.
-    let kind = file_icon(&name, row.is_dir, row.expanded, &ui, cx);
+    let kind = file_icon(&name, row.is_dir, row.expanded, FILE_ICON, &ui, cx);
     let (rel, is_dir) = (row.rel.clone(), row.is_dir);
     let hover = ui.side_hover;
     let (menu_rel, ctrl_rel) = (rel.clone(), rel.clone());
@@ -582,7 +586,7 @@ fn file_row(
             .child(
                 div()
                     .flex_none()
-                    .size(px(ICON))
+                    .size(px(FILE_ICON))
                     .mr(px(ICON_GAP))
                     .child(kind),
             )
@@ -822,7 +826,8 @@ impl FilesPanel {
     pub(crate) fn row_place(&self, i: usize) -> Option<gpui::Point<gpui::Pixels>> {
         let state = self.scroll.0.borrow();
         let b = state.base_handle.bounds();
-        let y = b.top() + px(LIST_TOP) + state.base_handle.offset().y + px(ROW * (i as f32 + 1.0));
+        let y =
+            b.top() + px(LIST_TOP) + state.base_handle.offset().y + px(FILE_ROW * (i as f32 + 1.0));
         (b.size.height > px(0.0) && y >= b.top() && y <= b.bottom())
             .then(|| gpui::point(b.left() + px(24.0), y))
     }
@@ -3134,8 +3139,9 @@ mod tests {
     fn guides_sit_at_each_ancestor_level_s_icon_centre() {
         assert!(guides(0).is_empty(), "none at the top level");
         // At the 12 pt icon's centre (the Git tab's size since 2026-11-22).
-        assert_eq!(guides(1), vec![18.0]);
-        assert_eq!(guides(3), vec![18.0, 34.0, 50.0]);
+        // Down the middle of the Files tree's 14 pt icons (the fold motion chore: "slighly bigger").
+        assert_eq!(guides(1), vec![19.0]);
+        assert_eq!(guides(3), vec![19.0, 35.0, 51.0]);
     }
 
     /// Part 4 (Files A): only changed files carry colour, a file's name and its letter; a
@@ -3202,7 +3208,6 @@ mod tests {
     #[test]
     fn the_panels_share_one_set_of_sizes() {
         // M11al §6.5: roomier rows, pills inset 10 with 12 inside, names 13.5.
-        assert_eq!(ROW, crate::changes_panel::GIT_ROW);
         assert_eq!((PILL_INSET, PILL_PAD, PILL_RADIUS), (10.0, 12.0, 9.0));
         // (The Git tab's rows are smaller since 2026-11-20: `changes_panel::GIT_*`.)
         assert_eq!(NAME, crate::changes_panel::GIT_NAME);
@@ -3222,6 +3227,9 @@ mod tests {
         // The Git tab's sizes (2026-11-22).
         assert_eq!((TEXT, SMALL, TITLE), (12.0, 11.0, 14.0));
         assert_eq!(ICON, 12.0);
+        // The Files tree slightly bigger (the fold motion chore, your words: "make the file tree on the right bar
+        // slighly bigger"): its own rows, names and icons; Changes and Activity keep the sizes above.
+        assert_eq!((FILE_ROW, FILE_NAME, FILE_ICON), (26.0, 13.0, 14.0));
         // A row's content starts 22 in (10 + 12); the headers keep the 12 pt edge.
         assert_eq!(PILL_INSET + PILL_PAD, 22.0);
         assert_eq!(EDGE, 12.0);

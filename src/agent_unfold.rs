@@ -19,6 +19,8 @@ pub(crate) struct Unfold {
     since: Instant,
     from: f32,
     length: Duration,
+    /// Frames drawn since it landed.
+    landed: u8,
 }
 
 impl Unfold {
@@ -47,6 +49,7 @@ impl Unfold {
             since: now,
             from,
             length,
+            landed: 0,
         }
     }
 
@@ -70,16 +73,23 @@ impl Unfold {
         now.saturating_duration_since(self.since) >= self.length
     }
 
-    /// Whether it can be forgotten at `now`: a folding once over; an opening `SETTLE` after, so the chat brings its
-    /// final height into view (a row's height is measured a frame late).
-    pub(crate) fn finished(&self, now: Instant) -> bool {
-        let after = if self.opening { SETTLE } else { Duration::ZERO };
-        now.saturating_duration_since(self.since) >= self.length + after
+    /// One frame at `now`; whether it can be forgotten after it: a folding once over; an opening after
+    /// `SETTLE_FRAMES` frames drawn once over (a row's height is measured a frame late, so the chat brings its final
+    /// height into view in those; counted in frames, not time, so a late frame can't skip them).
+    pub(crate) fn step(&mut self, now: Instant) -> bool {
+        if !self.done(now) {
+            return false;
+        }
+        if !self.opening {
+            return true;
+        }
+        self.landed = self.landed.saturating_add(1);
+        self.landed >= SETTLE_FRAMES
     }
 }
 
-/// How long an opening stays after it lands (a few frames).
-pub(crate) const SETTLE: Duration = Duration::from_millis(50);
+/// How many frames an opening stays after it lands.
+pub(crate) const SETTLE_FRAMES: u8 = 3;
 
 /// How far (≥ 0) to scroll down so a row (`row`: its top and bottom) shows its bottom in a view (`view`: its top and
 /// bottom, the same space), never so far that its top leaves the view.

@@ -331,7 +331,10 @@ impl AgentTab {
                     .flex()
                     .flex_col()
                     .w_full()
-                    .child(div().w_full().h(px(1.)).bg(hsla(c.panel_border)))
+                    .child(self.marked(
+                        "done-hairline",
+                        div().w_full().h(px(1.)).bg(hsla(c.panel_border)),
+                    ))
                     .child(
                         div()
                             .flex()
@@ -355,7 +358,7 @@ impl AgentTab {
                 .border_1()
                 .border_color(hsla(c.panel_border))
                 .bg(hsla(c.panel))
-                .child(head)
+                .child(self.marked("done-head", head))
                 .children(list)
         };
         div()
@@ -371,6 +374,18 @@ impl AgentTab {
 
 #[cfg(feature = "ui-shots")]
 impl AgentTab {
+    /// Scenes: every Done card opened at once (no motion), their rows laid out again.
+    pub fn shot_open_done_cards(&mut self) {
+        self.done_open.extend(self.done_cards.keys().copied());
+        let pane = self.pane();
+        for &(row, _, _) in &pane.card_rows {
+            let k = row + pane.head as usize;
+            if k < pane.list.item_count() {
+                pane.list.splice(k..k + 1, 1);
+            }
+        }
+    }
+
     /// Scenes: the latest Done card's header words.
     pub fn shot_done_card(&self) -> Option<String> {
         let card = self

@@ -62,15 +62,21 @@ impl AgentTab {
         let now = Instant::now();
         let list = self.pane().list.clone();
         let mut over = Vec::new();
-        for (&(kind, you), u) in &self.unfolds {
+        let mut rows = Vec::new();
+        for (&(kind, you), u) in self.unfolds.iter_mut() {
+            if u.step(now) {
+                over.push((kind, you, u.opening()));
+            }
+            rows.push((kind, you, u.opening()));
+        }
+        for (kind, you, opening) in rows {
             if let Some(k) = self
                 .unfold_row(kind, you)
                 .filter(|&k| k < list.item_count())
             {
-                list.splice(k..k + 1, 1);
-                if u.opening()
-                    && let Some(b) = list.bounds_for_item(k)
-                {
+                // Scrolled first, by the last layout: `scroll_by` counts the rows' kept heights, and the
+                // splice after it forgets this row's until it is laid out again.
+                if opening && let Some(b) = list.bounds_for_item(k) {
                     let view = list.viewport_bounds();
                     let by = reveal_by(
                         (f32::from(view.top()), f32::from(view.bottom())),
@@ -80,9 +86,7 @@ impl AgentTab {
                         list.scroll_by(px(by));
                     }
                 }
-            }
-            if u.finished(now) {
-                over.push((kind, you, u.opening()));
+                list.splice(k..k + 1, 1);
             }
         }
         for (kind, you, opening) in over {
@@ -106,5 +110,17 @@ impl AgentTab {
         if !self.unfolds.is_empty() {
             window.request_animation_frame();
         }
+    }
+}
+
+#[cfg(feature = "ui-shots")]
+impl AgentTab {
+    /// Scenes: the shown view's first folding turn's line, its chat row.
+    pub fn shot_turn_row(&self) -> Option<usize> {
+        let pane = self.pane();
+        pane.turns
+            .iter()
+            .find(|t| t.tail > t.head)
+            .map(|t| t.head + pane.head as usize)
     }
 }

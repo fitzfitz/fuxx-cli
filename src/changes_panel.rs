@@ -751,7 +751,7 @@ fn group_count(list: &ChangeList, staged: bool) -> usize {
 /// `STAGED` / `CHANGES` in capitals (12 pt semibold, faint) and, at the right, the group's
 /// `count` in a `card_lift` pill; a click opens or closes the group. Its words sit at the row's
 /// foot, which leaves room above it, between the groups (the list's rows are one height, so
-/// what `ROW` leaves above them is all there is: about 8 pt at 32, not §6.4's 16). CHANGES' shows ↺ "Revert all…" on hover
+/// what `GIT_ROW` leaves above them is all there is: about 8 pt at 32, not §6.4's 16). CHANGES' shows ↺ "Revert all…" on hover
 /// (`revert_all`), over the pill.
 fn divider_row(
     staged: bool,
@@ -1006,6 +1006,7 @@ fn change_row(
             &name,
             change.folder,
             false,
+            crate::right_sidebar::ICON,
             &ui,
             cx,
         ))
@@ -1911,7 +1912,7 @@ impl Workspace {
                 // section the top row is in stays pinned over the list's top while its rows
                 // scroll under it; it works as the header itself (opens or closes the section).
                 let rows = changes.change_rows();
-                // The top row: how far the list is scrolled, in rows (all rows are `ROW` tall).
+                // The top row: how far the list is scrolled, in rows (all rows are `GIT_ROW` tall).
                 let scrolled = -f32::from(changes.scroll.0.borrow().base_handle.offset().y);
                 let top = (scrolled.max(0.0) / GIT_ROW).floor() as usize;
                 let is_header = |r: &RowItem| matches!(r, RowItem::Divider(_));
@@ -2357,7 +2358,6 @@ mod tests {
         );
         // The Files tab's too, since 2026-11-22 (your words: "match what we have done on git
         // tab").
-        assert_eq!(crate::right_sidebar::ROW, GIT_ROW);
     }
 
     /// Your ask (2026-11-20, the repo card: "this also text and icon too big, make same as the

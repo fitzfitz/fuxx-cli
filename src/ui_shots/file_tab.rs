@@ -2188,7 +2188,7 @@ fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
     use crate::git_status::LineChange;
     use crate::layout_model::{FileMode, TabKind};
-    use crate::right_sidebar::{FILTER_BAND, HEADER, LIST_TOP, ROW};
+    use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
@@ -2797,7 +2797,7 @@ fn file_diff_scenes() {
                 let row_at = |i: usize| {
                     point(
                         px(sidebar_left + 80.0),
-                        px(list_top + (i as f32 + 0.5) * ROW),
+                        px(list_top + (i as f32 + 0.5) * FILE_ROW),
                     )
                 };
                 let rows = cx.read(|cx| {

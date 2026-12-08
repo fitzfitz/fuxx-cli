@@ -1524,8 +1524,9 @@ fn activity_scenes() {
     use crate::activity::Kind;
     use crate::activity_panel::{DOT, EVENT_BELOW, RAIL, TITLE_LINE};
     use crate::activity_panel::{NO_ACTIVITY, NO_TERMINAL, RowMark};
+    use crate::changes_panel::GIT_ROW as ROW;
     use crate::command_name::{Change, Ending, Finished};
-    use crate::right_sidebar::{HEADER, ROW};
+    use crate::right_sidebar::HEADER;
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use std::cell::RefCell;

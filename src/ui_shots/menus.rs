@@ -1781,7 +1781,7 @@ fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -
         let foot = files.row_place(i).expect("the row drawn");
         point(
             foot.x + px(20.0),
-            foot.y - px(crate::right_sidebar::ROW / 2.0),
+            foot.y - px(crate::right_sidebar::FILE_ROW / 2.0),
         )
     })
 }

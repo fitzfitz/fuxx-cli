@@ -100,17 +100,26 @@ fn the_key_names_its_row() {
     assert_eq!(unfold_key(UnfoldKind::Done, 7), "done:7");
 }
 
-/// An opening stays a moment after it lands (`SETTLE`), so the chat can bring its final height into view (a row's
-/// height is measured a frame late); a folding ends when it lands.
+/// An opening stays for `SETTLE_FRAMES` frames drawn after it lands, however late they come (a row's height is
+/// measured a frame late, so the chat needs those frames to bring its final height into view); a folding ends when
+/// it lands.
 #[test]
-fn an_opening_stays_a_moment_after_it_lands() {
+fn an_opening_stays_a_few_frames_after_it_lands() {
     let t0 = Instant::now();
-    let open = Unfold::open(t0, None, true);
-    assert!(!open.finished(t0 + ms(OPEN_MS)));
-    assert!(open.finished(t0 + ms(OPEN_MS) + SETTLE));
-    let instant = Unfold::open(t0, None, false);
-    assert!(!instant.finished(t0));
-    assert!(instant.finished(t0 + SETTLE));
-    let fold = Unfold::fold(t0, None, true);
-    assert!(fold.finished(t0 + ms(FOLD_MS)));
+    let mut open = Unfold::open(t0, None, true);
+    assert!(!open.step(t0 + ms(10)), "still opening");
+    // Frames long after it landed (a slow machine): it stays for its frames anyway.
+    let late = t0 + ms(OPEN_MS * 5);
+    for f in 1..SETTLE_FRAMES {
+        assert!(!open.step(late), "frame {f} after landing");
+    }
+    assert!(open.step(late), "gone after its frames");
+    let mut instant = Unfold::open(t0, None, false);
+    for _ in 1..SETTLE_FRAMES {
+        assert!(!instant.step(t0));
+    }
+    assert!(instant.step(t0));
+    let mut fold = Unfold::fold(t0, None, true);
+    assert!(!fold.step(t0 + ms(10)));
+    assert!(fold.step(t0 + ms(FOLD_MS)));
 }

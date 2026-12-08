@@ -561,7 +561,7 @@ fn files_scenes() {
     use crate::git_status::Mark;
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{
-        EDGE, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, ROW, mark_color,
+        EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
     };
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
@@ -720,9 +720,9 @@ fn files_scenes() {
             let edge = crate::right_sidebar::PILL_INSET + crate::right_sidebar::PILL_PAD;
             let icon_left = |row: usize| sidebar_left + edge + depths[row] as f32 * 16.0;
             let ink_in = |row: usize, x0: f32, x1: f32, c: alacritty_terminal::vte::ansi::Rgb| {
-                let y0 = list_top + row as f32 * ROW;
+                let y0 = list_top + row as f32 * FILE_ROW;
                 let steps = ((x1 - x0) * 2.0) as usize;
-                (4..(ROW as usize * 2 - 4)).any(|dy| {
+                (4..(FILE_ROW as usize * 2 - 4)).any(|dy| {
                     let y = y0 + dy as f32 * 0.5;
                     (0..steps).any(|dx| near(at(x0 + dx as f32 * 0.5, y), c, 24))
                 })
@@ -792,11 +792,11 @@ fn files_scenes() {
             ] {
                 assert!(icon(row, rgb(logo)), "{n}: {what}'s logo");
             }
-            // An open folder's icon differs from a closed one's, in its 16 pt box (`(ROW - 16) / 2`
+            // An open folder's icon differs from a closed one's, in its 16 pt box (`(FILE_ROW - 16) / 2`
             // down the row). (No triangles, part 4: the icon alone says open or closed.)
             // (Since the icons chore: their logos' pixels differ.)
             let ink = |row: usize| {
-                let top = list_top + row as f32 * ROW + (ROW - 16.0) / 2.0;
+                let top = list_top + row as f32 * FILE_ROW + (FILE_ROW - 16.0) / 2.0;
                 (0..16 * 16)
                     .map(|k| {
                         let (x, y) = (k % 16, k / 16);
@@ -809,17 +809,17 @@ fn files_scenes() {
             // that level's icon (`edge` + 8 + 16 d), the row's full height; none at the
             // top level. (It spans x - 0.5 to x + 0.5: on a 1x shot it lands on one side.)
             let guide_at = |row: usize, x: f32| {
-                let y0 = list_top + row as f32 * ROW;
+                let y0 = list_top + row as f32 * FILE_ROW;
                 [x - 1.0, x].iter().any(|&x| {
-                    [0.5, ROW / 2.0, ROW - 0.5]
+                    [0.5, FILE_ROW / 2.0, FILE_ROW - 0.5]
                         .iter()
                         .all(|dy| near(at(sidebar_left + x, y0 + dy), ui.guide, 3))
                 })
             };
             // Part 4: a level's guide runs down the middle of that level's icon box: 12 pt
             // in, 16 pt a level, 8 pt to its middle.
-            // (The icon 12 pt since 2026-11-22: its middle 6 in.)
-            let mid = crate::right_sidebar::ICON / 2.0;
+            // (The icon 12 pt since 2026-11-22: its middle 6 in; the Files tree's 14 since the fold motion chore.)
+            let mid = crate::right_sidebar::FILE_ICON / 2.0;
             for row in [2, 3, 4, 5] {
                 assert!(guide_at(row, edge + mid), "{n}: row {row}'s depth-1 guide");
             }
@@ -988,7 +988,7 @@ fn files_scenes() {
             let row_at = |i: usize| {
                 point(
                     px(sidebar_left + 80.0),
-                    px(list_top + (i as f32 + 0.5) * ROW),
+                    px(list_top + (i as f32 + 0.5) * FILE_ROW),
                 )
             };
             let selected = |cx: &mut VisualTestAppContext| {
@@ -1012,7 +1012,7 @@ fn files_scenes() {
                 .expect("read")
             };
             // A click below the rows (still inside the card, which ends before row 12 at the
-            // 32 pt `ROW`): the panel takes the keyboard.
+            // 32 pt `FILE_ROW`): the panel takes the keyboard.
             cx.simulate_click(window, row_at(10), none);
             assert_eq!(
                 panel_keys(cx),
@@ -1685,7 +1685,7 @@ fn right_panel_comfortable_scenes() {
                 );
                 // STAGED's heading in the list's first row: capitals, the count's pill.
                 let row_top = header_top + crate::changes_panel::HEADER;
-                let row = (row_top, row_top + crate::right_sidebar::ROW);
+                let row = (row_top, row_top + crate::changes_panel::GIT_ROW);
                 let (l, r) = (sidebar_left, card_right);
                 assert!(
                     has(l + SECTION_SIDE, l + 110.0, row.0, row.1, ui.text_faint, 24),
