@@ -35,6 +35,21 @@ pub fn behind_snow(snow: Option<Entity<SnowView>>, view: AnyElement, showing: bo
         .into_any_element()
 }
 
+/// When snow first showed this run (`snow::DriftStart`), one for the app.
+#[derive(Default)]
+struct DriftStart(snow::DriftStart);
+
+impl gpui::Global for DriftStart {}
+
+/// The drift's height now: one level under every tab (chore 2026-12-08), from when snow first showed.
+pub fn drift_height(cx: &mut App) -> f32 {
+    let secs = cx
+        .default_global::<DriftStart>()
+        .0
+        .secs(std::time::Instant::now());
+    snow::drift_height(secs)
+}
+
 /// Whether snow shows now: built in (`ON`), the Festive switch on, and in season.
 pub fn showing(cx: &App) -> bool {
     #[cfg(feature = "ui-shots")]

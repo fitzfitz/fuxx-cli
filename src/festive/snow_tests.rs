@@ -52,17 +52,40 @@ fn count_scales() {
     assert_eq!(flakes(1000.0, 800.0, 0.0).len(), 60);
 }
 
+/// Chore 2026-12-08: the drift fills slowly and evenly, 22 pt in 30 minutes, then holds.
 #[test]
 fn drift_grows_then_holds() {
+    assert_eq!((DRIFT_FULL, DRIFT_GROW_SECS), (22.0, 1800.0));
     assert_eq!(drift_height(0.0), 0.0);
-    assert_eq!(drift_height(60.0), 28.0);
-    assert_eq!(drift_height(600.0), 28.0);
+    assert!(
+        drift_height(60.0) < 1.0,
+        "a minute in it has barely started"
+    );
+    assert!(
+        (drift_height(900.0) - 11.0).abs() < 0.001,
+        "halfway at 15 minutes"
+    );
+    assert_eq!(drift_height(1800.0), 22.0);
+    assert_eq!(drift_height(7200.0), 22.0);
     let mut last = 0.0;
-    for s in 0..=60 {
+    for s in (0..=1800).step_by(10) {
         let h = drift_height(s as f32);
         assert!(h >= last, "{s}s: {h} < {last}");
         last = h;
     }
+}
+
+/// Chore 2026-12-08: one drift for every tab, timed from the first time any snow showed (a tab seen
+/// for the first time shows the same level, not a fresh one).
+#[test]
+fn the_drift_starts_once() {
+    use std::time::Duration;
+    let t0 = std::time::Instant::now();
+    let mut start = DriftStart::default();
+    assert_eq!(start.secs(t0), 0.0);
+    assert!((start.secs(t0 + Duration::from_secs(90)) - 90.0).abs() < 0.001);
+    // Asked again later (another tab, after a pause): still from the first time.
+    assert!((start.secs(t0 + Duration::from_secs(600)) - 600.0).abs() < 0.001);
 }
 
 #[test]

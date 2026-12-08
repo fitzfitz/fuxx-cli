@@ -94,6 +94,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-08 — Chore after M11ba: a slower, shared snow drift; the right sidebar's toggle in its strip
+
+- **What:** two chores. The snow drift is one level for the whole app (it was per tab, so a tab not seen yet started
+  from nothing: your "reset to 20%"), rising evenly over 30 minutes to 22 pt (was 60 s to 28). The right sidebar's
+  toggle moves to its strip's right end while it's open and back to the pane bar when closed (kept on the pane bar
+  if the window is too narrow to draw the sidebar). App 3373 tests; screenshots 448 of 451, then the two affected
+  scenes fixed; `agent-tab-wide` fails the same on master. Note 100.
+- **Learned:** a ui-shots click that moves the pointer onto a hover-styled button in the same step can miss (the
+  hover redraws it between press and release); hover first, then click.
+- **Blocked:** nothing.
+- **Next task:** your on-screen check (note 100, this chore's checks 1–4).
+
 ### 2026-12-08 — v0.14.1 released
 
 - **What:** your word "release it". `chore(release): 0.14.1` (`0d0292e`), tag `v0.14.1`, run 47957391634 (test,

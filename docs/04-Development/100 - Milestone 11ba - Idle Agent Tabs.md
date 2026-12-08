@@ -422,3 +422,34 @@ plan: `Plans/Chore Plan - Festive Snow.md`.
 5. Settings → Appearance → Festive off removes it at once, and the page colour is right.
 6. A light theme's flakes show.
 7. Animations off shows a still snowy scene.
+
+## Chore after M11ba: a slower, shared snow drift and the right sidebar's toggle in its strip (2026-12-08)
+
+Your words: "make the pile of snow slowly to fill up? right now its too fast, and when I move to other tab, it reset to
+20%. make the maximum a little bit less"; "when right bar shows, the toggle icon move there, when collapsed, its move
+back to the original place". You approved the plan ("cool!").
+
+- **The drift.** Each agent tab had its own drift clock, so a tab not looked at yet started from nothing and raced to
+  ~20 % in 4 s: the "reset". Now one drift for the whole app (`festive::drift_height`, `snow::DriftStart`), timed
+  from the first time snow showed this run, so every tab shows the same level. It rises **evenly over 30 minutes**
+  (was an ease-out over 60 s) to **22 pt** (was 28: the gap under the agent box is 20, so the tallest humps only just
+  tuck under it). My calls: wall time, so it keeps growing while fuxx is in the background ("it kept snowing"); it
+  starts from nothing on each launch; flakes stay per tab; Animations off and the screenshots show it full.
+- **The toggle.** While the right sidebar is open and drawn, its toggle sits lit at the right end of the sidebar's
+  top strip, and no pane's bar has it (`BarPlace::top_right`, `bar_places(.., right_sidebar_drawn, ..)`); closed, it
+  is back on the top-right pane's bar after the splits. My call: a window too narrow to draw an open sidebar keeps
+  the toggle on the pane bar, so it can still be clicked.
+- **Tests:** `drift_grows_then_holds` (22 pt, 30 min, even), `the_drift_starts_once`,
+  `each_bar_knows_its_place_in_the_window` (no pane has the toggle while the sidebar is drawn). The `right-sidebar`
+  scene now checks the toggle lit in the strip and none on the pane bars while open, and that a click on it closes
+  the sidebar; `right-panels` and `right-panel-comfortable` sample the strip's empty part left of the toggle.
+  App 3373 tests (the two `ssh_control` socket tests need a short `$TMPDIR`; they pass with `/tmp/`). Screenshots:
+  448 of 451 scenes pass; the 3 failures were the two above (fixed, they pass) and `agent-tab-wide`, which fails the
+  same on master (a 1600 pt window on this screen, as before).
+
+### On-screen check (yours)
+
+1. The drift grows slowly (barely visible after a minute, half at 15 min) and stops just under the agent box.
+2. Switching agent tabs shows the same drift height in each.
+3. Open the right sidebar: the toggle sits at the strip's right end, lit; the pane bar ends with Split Down.
+4. Close it with that toggle (or ⌥⌘\): the toggle is back on the top-right pane's bar.

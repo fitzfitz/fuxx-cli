@@ -55,7 +55,8 @@ pub struct BarPlace {
     /// At the window's top edge, not in full screen: its empty part drags the window.
     pub drags_window: bool,
     /// The top-right pane's: it has the right sidebar's button (critique issue 4: one per
-    /// window, not one per pane).
+    /// window, not one per pane), unless the sidebar is drawn and has it at its strip's right
+    /// end (chore 2026-12-08).
     pub top_right: bool,
     /// The top-left pane's while the sidebar is hidden: its tabs start after the traffic lights
     /// and the sidebar's buttons (`title_area::band_reserve`; critique issue 5).
@@ -82,12 +83,14 @@ pub fn narrow_panes(tree: &Node<PaneId>, area: Option<Rect>) -> Vec<PaneId> {
 }
 
 /// Each of `leaves`' bar's place, `top` being the leaves along the layout's top edge, left to
-/// right (`top_leaves`), `narrow` those too narrow for the split buttons (`narrow_panes`).
+/// right (`top_leaves`), `narrow` those too narrow for the split buttons (`narrow_panes`);
+/// `right_sidebar_drawn` while the right sidebar is open and drawn (it has its own toggle then).
 pub fn bar_places(
     leaves: &[PaneId],
     top: &[PaneId],
     full_screen: bool,
     sidebar_hidden: bool,
+    right_sidebar_drawn: bool,
     narrow: &[PaneId],
 ) -> Vec<(PaneId, BarPlace)> {
     leaves
@@ -95,7 +98,7 @@ pub fn bar_places(
         .map(|&id| {
             let place = BarPlace {
                 drags_window: !full_screen && top.contains(&id),
-                top_right: top.last() == Some(&id),
+                top_right: !right_sidebar_drawn && top.last() == Some(&id),
                 under_lights: sidebar_hidden && top.first() == Some(&id),
                 narrow: narrow.contains(&id),
             };
@@ -269,6 +272,7 @@ impl Workspace {
             &tree.top_leaves(),
             window.is_fullscreen(),
             self.sidebar.hidden,
+            self.right_sidebar_drawn(window),
             &narrow_panes(tree, area),
         )
     }
@@ -379,7 +383,7 @@ mod tests {
             narrow: false,
         };
         assert_eq!(
-            bar_places(&leaves, &top, false, false, &[]),
+            bar_places(&leaves, &top, false, false, false, &[]),
             vec![
                 (p(1), place(true, false, false)),
                 (p(2), place(true, true, false)),
@@ -388,7 +392,7 @@ mod tests {
         );
         // Hidden sidebar: the top-left one is under the lights; full screen drags nothing.
         assert_eq!(
-            bar_places(&leaves, &top, true, true, &[]),
+            bar_places(&leaves, &top, true, true, false, &[]),
             vec![
                 (p(1), place(false, false, true)),
                 (p(2), place(false, true, false)),
@@ -397,11 +401,18 @@ mod tests {
         );
         // One pane: it is both.
         assert_eq!(
-            bar_places(&[p(7)], &[p(7)], false, true, &[]),
+            bar_places(&[p(7)], &[p(7)], false, true, false, &[]),
             vec![(p(7), place(true, true, true))]
         );
         // A narrow pane's bar hides its split buttons (batch 3, chore 1).
-        let narrow = bar_places(&leaves, &top, false, false, &[p(3)]);
+        // Chore 2026-12-08: with the right sidebar drawn its toggle sits in the sidebar's strip,
+        // so no pane's bar has it.
+        assert!(
+            bar_places(&leaves, &top, false, false, true, &[])
+                .iter()
+                .all(|(_, b)| !b.top_right)
+        );
+        let narrow = bar_places(&leaves, &top, false, false, false, &[p(3)]);
         assert_eq!(
             narrow.iter().map(|(_, b)| b.narrow).collect::<Vec<_>>(),
             [false, false, true]

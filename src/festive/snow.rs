@@ -25,9 +25,10 @@ const SWAY_RATE: (f32, f32) = (0.3, 0.8);
 /// Its opacity.
 const ALPHA: (f32, f32) = (0.45, 0.9);
 
-/// The drift's full height (px) and how long it takes to get there (seconds the snow is drawn).
-pub const DRIFT_FULL: f32 = 28.0;
-pub const DRIFT_GROW_SECS: f32 = 60.0;
+/// The drift's full height (px) and how long it takes to get there (seconds since snow first showed this run). Chore
+/// 2026-12-08: 22, so its tallest humps only just tuck under the agent box (20 above the pane's bottom), in 30 minutes.
+pub const DRIFT_FULL: f32 = 22.0;
+pub const DRIFT_GROW_SECS: f32 = 1800.0;
 
 /// One flake in a frame: its centre (px from the pane's top-left), radius and opacity.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,13 +117,22 @@ pub fn flakes(w: f32, h: f32, t: f32) -> Vec<Flake> {
         .collect()
 }
 
-/// The drift's height `t` seconds after the snow was first drawn: an ease out to `DRIFT_FULL`, then held.
+/// The drift's height `t` seconds after snow first showed: an even rise to `DRIFT_FULL`, then held.
 pub fn drift_height(t: f32) -> f32 {
-    if t >= DRIFT_GROW_SECS {
-        return DRIFT_FULL;
+    DRIFT_FULL * (t / DRIFT_GROW_SECS).clamp(0.0, 1.0)
+}
+
+/// When snow first showed this run: every tab's drift is timed from it, so all show one level (chore 2026-12-08: a
+/// tab of its own clock started from nothing). Wall time, not paused: it kept snowing while you were away.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DriftStart(Option<Instant>);
+
+impl DriftStart {
+    /// The seconds since the first ask (the first ask, at `now`, starts it).
+    pub fn secs(&mut self, now: Instant) -> f32 {
+        now.saturating_duration_since(*self.0.get_or_insert(now))
+            .as_secs_f32()
     }
-    let left = 1.0 - (t / DRIFT_GROW_SECS).max(0.0);
-    DRIFT_FULL * (1.0 - left * left * left)
 }
 
 /// Whether (x, y) in a `w` × `h` pane lies in one of its bottom corners' `radius` squares, where the pane's card is

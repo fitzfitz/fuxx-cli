@@ -1446,7 +1446,7 @@ pub(crate) fn hold_closed_hand(window: &Window, cx: &mut App) {
 /// sidebar's while it's open, + while its menu is) is drawn as hovered all the time: its icon
 /// in the text colour on the card's hover shade. + opens its menu under itself, left edges
 /// near (it knows where it is from its last paint); a split focuses its pane, then splits it.
-fn render_button(
+pub(crate) fn render_button(
     pane: PaneId,
     button: BarButton,
     lit_up: bool,

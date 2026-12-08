@@ -12,10 +12,7 @@ use gpui::{
     px, size,
 };
 
-use super::snow::{
-    Clock, DRIFT_GROW_SECS, TICK_MS, drift, drift_height, flake_rgb, flakes, in_corner,
-    keeps_ticking,
-};
+use super::snow::{Clock, DRIFT_FULL, TICK_MS, drift, flake_rgb, flakes, in_corner, keeps_ticking};
 use crate::appearance::Appearance;
 use crate::terminal_view::hsla;
 use alacritty_terminal::vte::ansi::Rgb;
@@ -43,7 +40,7 @@ impl SnowView {
         }
     }
 
-    /// The screenshots: draw the snow `secs` in, still.
+    /// The screenshots: draw the flakes `secs` in, still, over a full drift.
     #[cfg(feature = "ui-shots")]
     pub fn shot_at(&mut self, secs: f32) {
         self.frozen = Some(secs);
@@ -91,17 +88,18 @@ impl SnowView {
         .detach();
     }
 
-    /// The time to draw: the screenshots' fixed one; with motion off, a still scene (the drift full); else the clock,
-    /// running only while the window is in front.
-    fn time(&mut self, window: &mut Window, cx: &mut Context<Self>) -> f32 {
+    /// The flakes' time and the drift's height to draw: the screenshots' fixed time over a full drift; with motion off,
+    /// a still scene (the drift full); else this tab's clock, running only while the window is in front, over the one
+    /// drift every tab shares (`festive::drift_height`).
+    fn time(&mut self, window: &mut Window, cx: &mut Context<Self>) -> (f32, f32) {
         #[cfg(feature = "ui-shots")]
         if let Some(secs) = self.frozen {
-            return secs;
+            return (secs, DRIFT_FULL);
         }
         let now = Instant::now();
         if cx.reduce_motion() {
             self.clock.stop(now);
-            return DRIFT_GROW_SECS;
+            return (0.0, DRIFT_FULL);
         }
         if window.is_window_active() {
             self.clock.run(now);
@@ -109,7 +107,7 @@ impl SnowView {
         } else {
             self.clock.stop(now);
         }
-        self.clock.secs(now)
+        (self.clock.secs(now), super::drift_height(cx))
     }
 }
 
@@ -125,7 +123,7 @@ impl Render for SnowView {
             self.clock.stop(Instant::now());
             return div().into_any_element();
         }
-        let t = self.time(window, cx);
+        let (t, bank) = self.time(window, cx);
         let colors = crate::agent_tab::Colors::of(&cx.global::<Appearance>().theme);
         let (page, ink) = (colors.page, flake_rgb(colors.page_is_dark));
         let drawn = self.drawn.clone();
@@ -133,7 +131,7 @@ impl Render for SnowView {
             |_, _, _| (),
             move |bounds, _, window, _| {
                 drawn.set(true);
-                paint(window, bounds, t, page, ink);
+                paint(window, bounds, t, bank, page, ink);
             },
         )
         .absolute()
@@ -144,9 +142,9 @@ impl Render for SnowView {
     }
 }
 
-/// One frame over `bounds`, `t` seconds in: the page (rounded at the bottom like the agent tab's, `CARD_RADIUS`), the
-/// flakes, the drift; nothing outside `bounds` or in the rounded corners.
-fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rgb) {
+/// One frame over `bounds`, the flakes `t` seconds in over a drift `bank` high: the page (rounded at the bottom like
+/// the agent tab's, `CARD_RADIUS`), the flakes, the drift; nothing outside `bounds` or in the rounded corners.
+fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, bank: f32, page: Rgb, ink: Rgb) {
     let round = crate::ui_tokens::size::CARD_RADIUS;
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
     let (left, top) = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
@@ -174,8 +172,8 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rg
             );
         }
         // Opaque (the page mixed in), so where humps overlap no seam shows.
-        let bank = hsla(crate::theme::mix(page, ink, 0.85));
-        for m in drift(w, drift_height(t), round) {
+        let fill = hsla(crate::theme::mix(page, ink, 0.85));
+        for m in drift(w, bank, round) {
             let centre_y = top + h - m.top + m.r;
             window.paint_quad(
                 gpui::fill(
@@ -183,7 +181,7 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, page: Rgb, ink: Rg
                         point(px(left + m.x - m.r), px(centre_y - m.r)),
                         size(px(m.r * 2.), px(m.r * 2.)),
                     ),
-                    bank,
+                    fill,
                 )
                 .corner_radii(px(m.r)),
             );

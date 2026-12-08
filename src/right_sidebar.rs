@@ -1,8 +1,10 @@
 //! The right sidebar (M11g): one per window, on the right of the panes, showing the focused
 //! terminal's files.
 //!
-//! It opens and closes with ⌥⌘\, View → Toggle Right Sidebar, or the icon at the far right of
-//! every pane's tab bar (`tab_bar::BarButton::RightSidebar`, lit while it's open), sliding like
+//! It opens and closes with ⌥⌘\, View → Toggle Right Sidebar, or its icon
+//! (`tab_bar::BarButton::RightSidebar`): at the far right of the top-right pane's tab bar while
+//! it's closed, at the right end of its own top strip, lit, while it's open (chore 2026-12-08),
+//! sliding like
 //! the left sidebar (`sidebar_toggle::Slide`, not with Reduce motion on) in from the card's
 //! right edge, clipped by it. It sits inside the one floating card (M11al §3.2, §6.1), right of
 //! the panes behind a 1 px `card_border` hairline, the card's full height, filled `side` and
@@ -1626,6 +1628,12 @@ impl Workspace {
         }
     }
 
+    /// Whether it is open and drawn (not too narrow a window): its toggle is then at its strip's
+    /// right end, not on the top-right pane's bar (chore 2026-12-08).
+    pub(crate) fn right_sidebar_drawn(&self, window: &Window) -> bool {
+        !self.right_sidebar.hidden && self.right_sidebar_drawn_width(window) > 0.0
+    }
+
     /// How wide the right sidebar is drawn this frame: as chosen, unless the window is too narrow
     /// to leave the panes `PANE_COLUMN_MIN` beside it and the left sidebar (`drawn_width`).
     pub(crate) fn right_sidebar_drawn_width(&self, window: &Window) -> f32 {
@@ -1684,6 +1692,18 @@ impl Workspace {
             .items_center()
             .px(px(SWITCH_SIDE))
             .child(track)
+            .child(div().flex_1())
+            // Its toggle at the strip's right end while it's open (chore 2026-12-08), lit; back
+            // on the top-right pane's bar when it closes (`BarPlace::top_right`).
+            .children(self.model.focused_pane().map(|pane| {
+                crate::tab_bar::render_button(
+                    pane,
+                    crate::tab_bar::BarButton::RightSidebar,
+                    true,
+                    ui,
+                    cx,
+                )
+            }))
             .child(
                 div()
                     .absolute()

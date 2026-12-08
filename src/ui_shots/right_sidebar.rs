@@ -269,58 +269,63 @@ fn right_sidebar_scenes() {
             let scale = shot.width as f32 / f32::from(dims.width);
             // The button is the top-right bar's alone since 2026-11-20 (critique issue 4): the
             // rightmost pane's here (both panes reach the top); in the other's bar that place
-            // holds Split Down (or, narrow, the tabs: batch 3, chore 1), never lit.
+            // holds Split Down (or, narrow, the tabs: batch 3, chore 1), never lit. Since chore
+            // 2026-12-08 an open sidebar has it at its strip's right end instead, lit, and no
+            // pane's bar has it (the rightmost's last button is Split Down, unlit).
+            let half = crate::tab_bar::BUTTON_ICON / 2.0;
+            let ink_off = |centre: f32, c: alacritty_terminal::vte::ansi::Rgb| {
+                let mut best = u32::MAX;
+                let (x0, x1) = ((centre - half) * scale, (centre + half) * scale);
+                let (y0, y1) = ((BAR_MIDDLE - half) * scale, (BAR_MIDDLE + half) * scale);
+                for dy in y0 as usize..y1 as usize {
+                    for dx in x0 as usize..x1 as usize {
+                        let p = at(dx as f32 / scale, dy as f32 / scale);
+                        let d = p
+                            .iter()
+                            .zip([c.r, c.g, c.b])
+                            .map(|(a, b)| a.abs_diff(b) as u32)
+                            .max()
+                            .unwrap_or(0);
+                        best = best.min(d);
+                    }
+                }
+                best
+            };
+            // Inside a button centred at `centre`, left of its icon.
+            let beside = |centre: f32| at(centre - crate::tab_bar::BUTTON / 2.0 + 2.0, BAR_MIDDLE);
             let rightmost = edges.borrow().iter().copied().fold(f32::MIN, f32::max);
             for (i, right) in edges.borrow().iter().enumerate() {
                 let centre = right - RIGHT_SIDEBAR_FROM_EDGE;
                 assert!(*right > left, "{n}: pane {i}'s edge {right}");
-                // Inside the button, left of its icon.
-                let beside = centre - crate::tab_bar::BUTTON / 2.0 + 2.0;
-                let fill = at(beside, BAR_MIDDLE);
-                if *right < rightmost {
+                let fill = beside(centre);
+                if *right < rightmost || width > 0.0 {
                     assert!(
                         !near(fill, ui.card_hover),
                         "{n}: pane {i}'s last button unlit: {fill:?}"
                     );
                     continue;
                 }
-                let half = crate::tab_bar::BUTTON_ICON / 2.0;
-                let ink_off = |c: alacritty_terminal::vte::ansi::Rgb| {
-                    let mut best = u32::MAX;
-                    let (x0, x1) = ((centre - half) * scale, (centre + half) * scale);
-                    let (y0, y1) = ((BAR_MIDDLE - half) * scale, (BAR_MIDDLE + half) * scale);
-                    for dy in y0 as usize..y1 as usize {
-                        for dx in x0 as usize..x1 as usize {
-                            let p = at(dx as f32 / scale, dy as f32 / scale);
-                            let d = p
-                                .iter()
-                                .zip([c.r, c.g, c.b])
-                                .map(|(a, b)| a.abs_diff(b) as u32)
-                                .max()
-                                .unwrap_or(0);
-                            best = best.min(d);
-                        }
-                    }
-                    best
-                };
-                let (want, what) = if width > 0.0 {
-                    assert!(near(fill, ui.card_hover), "{n}: pane {i} lit: {fill:?}");
-                    (ui.text, "lit")
-                } else {
-                    assert!(near(fill, ui.card), "{n}: pane {i} unlit: {fill:?}");
-                    (ui.text_faint, "faint")
-                };
+                assert!(near(fill, ui.card), "{n}: pane {i} unlit: {fill:?}");
                 // (A thin stroke's darkest pixel is antialiased a little: within 16. A faint one
                 // never reaches the lit colour; a lit one's edges pass through faint shades.)
-                let off = ink_off(want);
-                assert!(off <= 16, "{n}: pane {i} icon {what} ({off} off {want:?})");
-                if width == 0.0 {
-                    let lit = ink_off(ui.text);
-                    assert!(
-                        off < lit,
-                        "{n}: pane {i} icon faint, not lit ({off}, {lit})"
-                    );
-                }
+                let off = ink_off(centre, ui.text_faint);
+                assert!(off <= 16, "{n}: pane {i} icon faint ({off} off)");
+                let lit = ink_off(centre, ui.text);
+                assert!(
+                    off < lit,
+                    "{n}: pane {i} icon faint, not lit ({off}, {lit})"
+                );
+            }
+            if width > 0.0 {
+                let centre =
+                    card_right - crate::right_sidebar::SWITCH_SIDE - crate::tab_bar::BUTTON / 2.0;
+                let fill = beside(centre);
+                assert!(
+                    near(fill, ui.card_hover),
+                    "{n}: the strip's toggle lit: {fill:?}"
+                );
+                let off = ink_off(centre, ui.text);
+                assert!(off <= 16, "{n}: the strip's toggle icon lit ({off} off)");
             }
         }
 
@@ -439,6 +444,21 @@ fn right_sidebar_scenes() {
                     assert!(!ws.right_sidebar.hidden, "{n}: still open");
                     assert_eq!(ws.right_sidebar.width, 300.0, "{n}: as wide");
                 });
+                // Its toggle at the strip's right end (chore 2026-12-08) closes it.
+                frame(cx);
+                let toggle = point(
+                    px(window_right
+                        - CARD_INSET
+                        - crate::right_sidebar::SWITCH_SIDE
+                        - crate::tab_bar::BUTTON / 2.0),
+                    px(BAR_MIDDLE),
+                );
+                // (Hovered first, as a pointer would: the hover redraws the button.)
+                cx.simulate_mouse_move(window, toggle, None, none);
+                frame(cx);
+                cx.simulate_click(window, toggle, none);
+                let hidden = cx.read(|cx| ws.read(cx).right_sidebar.hidden);
+                assert!(hidden, "{n}: the strip's toggle closes it");
                 slot.borrow_mut().take();
             };
             render_with(&theme, dims, build, act);
@@ -1340,8 +1360,8 @@ fn right_panel_scenes() {
             // own); its last row the `card_border` line, beside the tabs and under them; the
             // panel's `side` right under it.
             // (The tabs are left-aligned since the designer's redesign: the strip's right part
-            // is empty.)
-            let empty = card_right - 20.0;
+            // is empty, up to its toggle at the right end since chore 2026-12-08.)
+            let empty = card_right - 60.0;
             let x_files = f32::from(files.left()) + 4.0;
             for (what, x, y) in [
                 ("above the tabs", x_files, card_top + 2.0),
@@ -1557,7 +1577,8 @@ fn right_panel_comfortable_scenes() {
             // No track: the panel's `side` left of the tabs and right of them.
             for (what, x) in [
                 ("left of the tabs", tabs_left - 3.0),
-                ("right of them", card_right - 20.0),
+                // (Left of the toggle at the strip's right end, chore 2026-12-08.)
+                ("right of them", card_right - 60.0),
             ] {
                 let p = at(x, middle);
                 assert!(near(p, ui.side, 3), "{n}: `side` {what}: {p:?}");
