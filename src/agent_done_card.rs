@@ -9,6 +9,9 @@ use crate::agent_ledger::{Ledger, LedgerCache};
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
 use crate::changed_files::{FileFacts, FileRow, How, files_list, total};
 
+#[path = "agent_done_file.rs"]
+mod file;
+
 /// The card's sizes (the fold motion chore, your "the padding is also too much"): its header's room above and below
 /// and at the sides, the file list's room above and below, a file row's height and its own side room.
 const HEAD_Y: f32 = 8.0;
@@ -362,71 +365,6 @@ impl AgentTab {
             .pt(px(chat::GAP_ITEM))
             .pl(px(chat::AVATAR + chat::AVATAR_GAP))
             .child(self.marked("done-card", body))
-            .into_any_element()
-    }
-
-    /// A changed file's row: its path from the project and its +/−; a click opens its diff tab
-    /// (⌥: the file). Probed as `done-file:<path>`.
-    fn card_file(&self, i: usize, file: FileRow, look: &Look) -> AnyElement {
-        let c = &look.c;
-        let label = self
-            .project_roots()
-            .iter()
-            .find_map(|r| file.path.strip_prefix(r).ok())
-            .unwrap_or(&file.path)
-            .to_string_lossy()
-            .into_owned();
-        let (view, path) = (look.view.clone(), file.path.clone());
-        let counts = div()
-            .flex_none()
-            .flex()
-            .gap(px(6.))
-            .text_size(px(text::META))
-            .when_some(file.plus.filter(|p| *p > 0), |d, p| {
-                d.child(div().text_color(hsla(c.tool_ok)).child(format!("+{p}")))
-            })
-            .when_some(file.minus.filter(|m| *m > 0), |d, m| {
-                d.child(
-                    div()
-                        .text_color(hsla(c.failed))
-                        .child(format!("\u{2212}{m}")),
-                )
-            });
-        let name = div()
-            .min_w(px(0.))
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_ellipsis_start()
-            .font_family(look.mono.clone())
-            .text_size(px(text::META))
-            .text_color(hsla(c.panel_text))
-            .child(label.clone());
-        let row = div()
-            .id(("agent-done-file", i))
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(12.))
-            .px(px(FILE_X))
-            .h(px(CARD_ROW))
-            .rounded(px(4.))
-            .cursor_pointer()
-            .hover(|d| d.bg(hsla(c.panel_hover)))
-            .child(name)
-            .child(counts)
-            .on_click(move |event, _, cx| {
-                let path = path.clone();
-                let alt = event.modifiers().alt;
-                view.update(cx, |_, cx| {
-                    cx.emit(if alt {
-                        AgentTabEvent::OpenFile(path)
-                    } else {
-                        AgentTabEvent::OpenDiff(path)
-                    })
-                })
-                .ok();
-            });
-        self.marked_row(format!("done-file:{label}"), row)
             .into_any_element()
     }
 }
