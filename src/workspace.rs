@@ -659,6 +659,9 @@ pub struct Workspace {
     pub(crate) sessions: SessionList<Session>,
     /// The workspaces, their panes and tabs (M11b). Every session is shown by exactly one tab.
     pub(crate) model: Model,
+    /// Whether festive snow showed at the last render: when it flips (the Festive switch, the season's first or last
+    /// day), the agent tabs shown are told to redraw, since each is cached and drops its page colour under the snow.
+    snow_was: std::cell::Cell<bool>,
     /// Where the layout on screen is drawn, in window pixels; written each frame by a canvas.
     pane_area: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// The line being dragged: its workspace and the path to its split.
@@ -1062,6 +1065,7 @@ impl Workspace {
         Self {
             sessions: SessionList::new(),
             model: Model::new(),
+            snow_was: std::cell::Cell::new(false),
             pane_area: Rc::new(Cell::new(None)),
             dragging: None,
             divider_hover: None,
@@ -3671,6 +3675,21 @@ impl Workspace {
         // mid-frame.
         // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
         let snowing = crate::festive::showing(cx);
+        let mut was = self.snow_was.get();
+        let flipped = crate::festive::snow::flipped(&mut was, snowing);
+        self.snow_was.set(was);
+        if flipped {
+            let tabs: Vec<_> = tree
+                .leaves()
+                .into_iter()
+                .filter_map(|id| self.pane_agent_tab(id))
+                .collect();
+            cx.defer(move |cx| {
+                for tab in tabs {
+                    tab.update(cx, |_, cx| cx.notify());
+                }
+            });
+        }
         let snows: HashMap<PaneId, Entity<crate::festive::SnowView>> = tree
             .leaves()
             .into_iter()

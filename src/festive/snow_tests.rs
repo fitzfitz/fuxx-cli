@@ -195,3 +195,14 @@ fn ticks_at_twenty_frames_a_second() {
     // The user's call (2026-12-08): 30 fps cost 3.8 CPU points against a 3-point limit.
     assert_eq!(TICK_MS, 50);
 }
+
+#[test]
+fn flipped_reports_each_change_once() {
+    let mut was = false;
+    assert!(!flipped(&mut was, false), "no change");
+    assert!(flipped(&mut was, true), "the season starts / Festive on");
+    assert!(was);
+    assert!(!flipped(&mut was, true), "reported once");
+    assert!(flipped(&mut was, false), "the season ends / Festive off");
+    assert!(!was);
+}

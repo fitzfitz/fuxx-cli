@@ -245,6 +245,12 @@ impl Clock {
     }
 }
 
+/// Whether the snow's showing flipped since the last look; `was` remembers this one. (The agent tab is cached and
+/// drops its page colour while it snows, so whoever draws the snow layer tells it when that changes.)
+pub fn flipped(was: &mut bool, now: bool) -> bool {
+    std::mem::replace(was, now) != now
+}
+
 /// Whether the snow moves on at a tick: it shows, motion is allowed, the window is in front, and it was drawn since
 /// the last tick (a hidden or closed tab's snow isn't).
 pub fn keeps_ticking(
