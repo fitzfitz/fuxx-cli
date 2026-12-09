@@ -94,6 +94,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-09 — Arch 1 built: the app in crates/fuxx, tests beside their code, fuxx-base
+
+- **What:** Arch 1 (Groundwork) built on `arch1-groundwork`, reviewed, one fix wave. The repo is a virtual workspace
+  with the app in `crates/fuxx/`; 205 inline test modules moved into `*_tests.rs` siblings; the `#[path]` children are
+  folders (`agent_tab/`, `file_tab/`, `agent_box/`); `cargo xtask size` (rename-aware) and `tidy` (report);
+  `fuxx-base` (config, test scratch, temp-file rules, paths, the one capped process runner). Same tests by name;
+  files over 800 lines 121 → 83; a warm one-file rebuild 4 s → 3 s. Note [[101 - Milestone Arch 1 - Groundwork]].
+- **Learned:** master's own screenshot run is not clean (469 scenes differ from the references, 2 fail), so the
+  visual proof was "same as master"; chat and card scenes' scores move between runs of unchanged code. Removing a
+  `mod` line can leave its `#[cfg]` on the next one: check a plain `cargo build`, not only the tests.
+- **Blocked:** your word on the screenshot standard before the merge (note 101, "The review").
+- **Next task:** merge Arch 1; refresh the screenshot references (proposed chore); the Arch 2a plan.
+
 ### 2026-12-09 — Design: architecture cleanup (Arch 1 – Arch 4)
 
 - **What:** audited STRUCTURE.md and the code with you, researched how large Rust GUI apps are structured (Zed,
