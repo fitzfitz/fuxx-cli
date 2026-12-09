@@ -2,7 +2,6 @@
 //! `size [BASE]` checks the file-size budget against BASE's merge base (default `master`);
 //! `tidy [--strict]` reports what the architecture rules still flag. Owns argument parsing only.
 
-mod extract_tests;
 mod size;
 mod tidy;
 
@@ -21,7 +20,6 @@ fn main() {
     let code = match args.first().map(String::as_str) {
         Some("size") => size::run(args.get(1).map_or("master", String::as_str)),
         Some("tidy") => tidy::run(args.iter().any(|a| a == "--strict")),
-        Some("extract-tests") => extract_tests::run(&args[1..]),
         _ => {
             eprintln!("usage: cargo xtask size [BASE] | cargo xtask tidy [--strict]");
             2
