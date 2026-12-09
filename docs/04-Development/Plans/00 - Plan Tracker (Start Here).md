@@ -20,8 +20,8 @@ below. Every task carries a status indicator, and every step is a checkbox.
 | | |
 |---|---|
 | **Current milestone** | **Arch 1 — Groundwork** (architecture cleanup, part 1 of Arch 1–4), built 2026-12-09 on `arch1-groundwork`: the app in `crates/fuxx/` (a virtual workspace), tests beside their code, `cargo xtask size`/`tidy`, the first foundation crate `fuxx-base`. Nothing a user sees changes. [[101 - Milestone Arch 1 - Groundwork]] |
-| **Status** | Built and reviewed (with fixes); merge to master waits on your word about the screenshot proof (note 101). Last release: v0.14.3. |
-| **▶ Next action** | Your word on the screenshot standard (note 101, "The review"); then merge; then the Arch 2a plan (cores: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins`). |
+| **Status** | Built, reviewed and merged to master 2026-12-09 (`3234a17`, not pushed); the screenshot references refreshed after it (20 scenes differing, all `agent-box`). Last release: v0.14.3. |
+| **▶ Next action** | The Arch 2a plan (cores: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins`); pushing master when you say. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-09 |
 
