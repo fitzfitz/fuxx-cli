@@ -115,7 +115,7 @@ fn remove_asks_first() {
 
 #[test]
 fn remove_signs_out_in_the_folder_then_deletes_only_it() {
-    let root = crate::test_temp::dir("accounts-remove");
+    let root = fuxx_base::test_temp::dir("accounts-remove");
     let mut list = Accounts::default();
     let work = list.add("claude", "Work");
     let removal = accounts::plan_removal(&list, &root, "claude", &work.id).expect("an account");
@@ -139,7 +139,7 @@ fn remove_signs_out_in_the_folder_then_deletes_only_it() {
     std::fs::create_dir_all(folder.join(".claude")).unwrap();
     accounts::delete_folder(&root, &folder).unwrap();
     assert!(!folder.exists() && root.exists());
-    let outside = crate::test_temp::dir("accounts-outside");
+    let outside = fuxx_base::test_temp::dir("accounts-outside");
     std::fs::create_dir_all(&outside).unwrap();
     assert!(accounts::delete_folder(&root, &outside).is_err());
     assert!(accounts::delete_folder(&root, &root).is_err());
@@ -154,7 +154,7 @@ fn remove_signs_out_in_the_folder_then_deletes_only_it() {
 
 #[test]
 fn the_popover_switch_changes_the_active_account_and_new_tabs_use_it() {
-    let config = crate::test_temp::dir("accounts-switch");
+    let config = fuxx_base::test_temp::dir("accounts-switch");
     let mut store = accounts::Store::at(&config);
     let work = store.change(|a| a.add("claude", "Work")).unwrap();
     let choices = accounts::rows(store.accounts(), "claude", |_| Shown::NotChecked);
@@ -245,14 +245,14 @@ fn a_failed_sign_out_keeps_the_folder_until_you_remove_again() {
 fn remove_never_signs_out_your_own_login() {
     let mut list = Accounts::default();
     let odd = list.add("agy", "Hand-written");
-    let root = crate::test_temp::dir("accounts-remove-own");
+    let root = fuxx_base::test_temp::dir("accounts-remove-own");
     assert!(accounts::plan_removal(&list, &root, "agy", &odd.id).is_none());
 }
 
 /// A link anywhere on the way (the accounts folder, an agent's) is never followed into.
 #[test]
 fn delete_follows_no_link_on_the_way() {
-    let base = crate::test_temp::dir("accounts-links");
+    let base = fuxx_base::test_temp::dir("accounts-links");
     let _ = std::fs::remove_dir_all(&base);
     let outside = base.join("outside");
     std::fs::create_dir_all(outside.join("a1")).unwrap();

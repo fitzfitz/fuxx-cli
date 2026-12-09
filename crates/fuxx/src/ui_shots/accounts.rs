@@ -63,7 +63,7 @@ const fn shot(name: &'static str, run: fn()) -> Scene {
 /// The scenes' accounts: Claude's System logged in, its "Work" (active) logged out; Codex's System and "Personal"
 /// (an API key); opencode logged in, Gemini with an API key, agy unknown. Kept in the scene's own folder.
 fn shot_store(scene: &str) -> Store {
-    let config = crate::test_temp::dir(scene);
+    let config = fuxx_base::test_temp::dir(scene);
     let _ = std::fs::remove_dir_all(&config);
     let mut store = Store::at(&config);
     let work = store.change(|a| a.add("claude", "Work")).expect("saved");

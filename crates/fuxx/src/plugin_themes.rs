@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use crate::plugin_store::{Folders, Record};
-use crate::settings;
+use fuxx_base::config as settings;
 
 /// One theme from an installed plugin, as the theme list shows it.
 #[derive(Clone, Debug, PartialEq)]

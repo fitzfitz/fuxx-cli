@@ -714,7 +714,7 @@ fn command_blocks_switch() {
     // On by default: only off is written.
     assert!(OnOff::CommandBlocks.values(true).is_empty());
     assert_eq!(OnOff::CommandBlocks.values(false), ["off"]);
-    let dir = crate::test_temp::dir("fuxx-blocks-values");
+    let dir = fuxx_base::test_temp::dir("fuxx-blocks-values");
     let path = dir.join("config");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(&path, "theme = Nord\n").unwrap();
@@ -780,7 +780,7 @@ fn appearance_lists_the_cursor_rows_in_order() {
     assert_eq!(OnOff::CursorGlow.values(false), ["off"]);
     assert_eq!(OnOff::CursorColor.values(false), ["theme"]);
     // Through the file: only that key's line changes, and the default removes it.
-    let dir = crate::test_temp::dir("fuxx-cursor-values");
+    let dir = fuxx_base::test_temp::dir("fuxx-cursor-values");
     let path = dir.join("config");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(&path, "theme = Nord\n").unwrap();
@@ -873,7 +873,7 @@ fn browser_values() {
              after the change."
     );
     // Through the file: only that key's line changes.
-    let dir = crate::test_temp::dir("fuxx-browser-values");
+    let dir = fuxx_base::test_temp::dir("fuxx-browser-values");
     let path = dir.join("config");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(&path, "theme = Nord\n").unwrap();
@@ -893,7 +893,7 @@ fn browser_values() {
 
 #[test]
 fn font_size_steps_write_the_setting() {
-    let dir = crate::test_temp::dir("fuxx-font-step");
+    let dir = fuxx_base::test_temp::dir("fuxx-font-step");
     let path = dir.join("config");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(&path, "# mine\ntheme = Nord\nfont-size = 14\n").unwrap();

@@ -63,7 +63,7 @@ fn paths_with_spaces_and_quotes_are_quoted() {
 
 #[test]
 fn write_is_atomic_and_0644() {
-    let dir = crate::test_temp::dir("fuxx-ps");
+    let dir = fuxx_base::test_temp::dir("fuxx-ps");
     let _ = fs::remove_dir_all(&dir);
     let records = [rec("on", true, Some("bin"), &[])];
     write(&dir, &folders(), &records, &[]).unwrap();
@@ -86,7 +86,7 @@ fn write_is_atomic_and_0644() {
 
 #[test]
 fn write_from_reads_the_list_when_it_has_its_turn() {
-    let dir = crate::test_temp::dir("fuxx-ps-from");
+    let dir = fuxx_base::test_temp::dir("fuxx-ps-from");
     let _ = fs::remove_dir_all(&dir);
     write_from(&dir, &folders(), || {
         (vec![rec("on", true, Some("bin"), &[])], vec![])
@@ -99,7 +99,7 @@ fn write_from_reads_the_list_when_it_has_its_turn() {
 
 #[test]
 fn hostile_paths_are_quoted_and_never_run() {
-    let root = crate::test_temp::dir("fuxx-ps-evil");
+    let root = fuxx_base::test_temp::dir("fuxx-ps-evil");
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
     let f = Folders {
@@ -137,7 +137,7 @@ fn hostile_paths_are_quoted_and_never_run() {
 #[test]
 fn plugins_load_under_odd_zsh_options_and_aliases() {
     use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = crate::test_temp::dir("fuxx-ps-odd");
+    let root = fuxx_base::test_temp::dir("fuxx-ps-odd");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
         root.join("plugins"),
@@ -182,7 +182,7 @@ fn plugins_load_under_odd_zsh_options_and_aliases() {
 #[test]
 fn a_broken_plugin_does_not_stop_the_next() {
     use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = crate::test_temp::dir("fuxx-ps-broken");
+    let root = fuxx_base::test_temp::dir("fuxx-ps-broken");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
         root.join("plugins"),
@@ -268,7 +268,7 @@ fn script_exports_only_the_changed_settings_and_unsets_them() {
 
 #[test]
 fn values_on_disk_are_the_plugin_lines() {
-    let root = crate::test_temp::dir("fuxx-ps-values");
+    let root = fuxx_base::test_temp::dir("fuxx-ps-values");
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
     let config = root.join("config");
@@ -285,7 +285,7 @@ fn values_on_disk_are_the_plugin_lines() {
 #[test]
 fn a_plugin_sees_its_changed_settings_only_while_it_loads() {
     use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = crate::test_temp::dir("fuxx-ps-settings");
+    let root = fuxx_base::test_temp::dir("fuxx-ps-settings");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
         root.join("plugins"),

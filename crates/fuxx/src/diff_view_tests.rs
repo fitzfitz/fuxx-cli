@@ -225,7 +225,7 @@ fn dimmed_text_stays_readable_on_every_theme() {
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-diff-view-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-diff-view-{name}"));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir

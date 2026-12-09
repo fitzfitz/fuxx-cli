@@ -44,7 +44,7 @@ fn a_name_must_be_new_whole_and_without_a_slash() {
 
 #[test]
 fn a_trashed_item_goes_and_comes_back_but_never_over_a_new_one() {
-    let dir = crate::test_temp::dir("files-menu-trash");
+    let dir = fuxx_base::test_temp::dir("files-menu-trash");
     let (folder, trash) = (dir.join("w"), dir.join("trash"));
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::create_dir_all(&trash).unwrap();

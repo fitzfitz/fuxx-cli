@@ -2006,7 +2006,7 @@ struct Files(PathBuf);
 
 impl Files {
     fn new(scene: &str) -> Self {
-        let dir = crate::test_temp::dir(&format!("fuxx-shots-{scene}"));
+        let dir = fuxx_base::test_temp::dir(&format!("fuxx-shots-{scene}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scene's folder");
         Files(dir)
@@ -4466,7 +4466,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
         println!("ui-shots: {n} skipped (no git on this Mac)");
         return;
     };
-    let base = crate::test_temp::dir("fuxx-ui-shots-box-branch");
+    let base = fuxx_base::test_temp::dir("fuxx-ui-shots-box-branch");
     let _ = std::fs::remove_dir_all(&base);
     let repo = base.join("my-app");
     std::fs::create_dir_all(&repo).expect("make the repo");

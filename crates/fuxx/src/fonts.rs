@@ -13,7 +13,7 @@ use std::sync::{Arc, OnceLock};
 
 use gpui::{Font, FontFallbacks, FontFeatures, SharedString};
 
-use crate::settings::Entry;
+use fuxx_base::config::Entry;
 
 pub const DEFAULT_SIZE: f32 = 13.0;
 pub const SYMBOLS_FAMILY: &str = "Symbols Nerd Font Mono";

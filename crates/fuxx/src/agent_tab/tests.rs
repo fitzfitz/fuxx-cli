@@ -758,7 +758,7 @@ fn an_image_sent_inline_is_refused_when_its_base64_is_over_5_mb() {
 
 #[test]
 fn an_image_file_is_read_up_to_the_limit_only() {
-    let dir = crate::test_temp::dir("fuxx-test-read");
+    let dir = fuxx_base::test_temp::dir("fuxx-test-read");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let make = |name: &str, len: usize| {
@@ -790,7 +790,7 @@ fn an_image_file_is_read_up_to_the_limit_only() {
 
 #[test]
 fn old_pasted_images_are_removed_and_new_ones_kept() {
-    let dir = crate::test_temp::dir("fuxx-test-clean");
+    let dir = fuxx_base::test_temp::dir("fuxx-test-clean");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let old = dir.join("old.png");
@@ -820,7 +820,7 @@ fn old_pasted_images_are_removed_and_new_ones_kept() {
 
 #[test]
 fn a_pasted_image_goes_to_a_new_file_in_the_temp_folder() {
-    let dir = crate::test_temp::dir("fuxx-test-paste");
+    let dir = fuxx_base::test_temp::dir("fuxx-test-paste");
     let _ = std::fs::remove_dir_all(&dir);
     let picture = Picture::new("image/png", b"png bytes".to_vec());
     let a = write_pasted(&dir, &picture, "png").expect("written");

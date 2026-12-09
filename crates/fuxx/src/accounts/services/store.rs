@@ -126,7 +126,7 @@ pub(crate) fn init(cx: &mut App) {
         .map(PathBuf::from)
         .unwrap_or_default();
     let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
-    let settings = crate::settings::settings_path(&home, xdg.as_deref());
+    let settings = fuxx_base::config::settings_path(&home, xdg.as_deref());
     let config = settings.parent().map(Path::to_path_buf).unwrap_or_default();
     cx.set_global(Store::at(&config));
 }

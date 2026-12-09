@@ -1990,6 +1990,7 @@ dependencies = [
  "block2 0.6.2",
  "futures",
  "fuxx-acp",
+ "fuxx-base",
  "fuxx-codex",
  "gpui",
  "gpui_platform",
@@ -2019,6 +2020,10 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "fuxx-base"
+version = "0.1.0"
 
 [[package]]
 name = "fuxx-codex"

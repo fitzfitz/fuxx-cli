@@ -15,12 +15,13 @@ use gpui_platform::current_platform;
 use super::teardown::{close_windows, open_windows, turn_run_loop_until, window_views};
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
+use crate::fonts;
 use crate::restore::RestoreMode;
 use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::theme::{self, Theme, UiColors};
 use crate::workspace::Workspace;
-use crate::{fonts, settings};
+use fuxx_base::config as settings;
 
 /// The two themes every scene is shot in: (file slug, built-in theme name).
 pub const SHOT_THEMES: [(&str, &str); 2] =

@@ -326,7 +326,7 @@ fn read_and_compact(path: &Path) -> Store {
     };
     let (store, lines) = Store::parse(&text);
     if needs_compaction(lines, store.kept())
-        && let Err(e) = crate::settings::write_atomic(path, &store.to_jsonl())
+        && let Err(e) = fuxx_base::config::write_atomic(path, &store.to_jsonl())
     {
         eprintln!(
             "[fuxx] prompt history: couldn't compact {}: {e}",

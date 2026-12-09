@@ -1494,7 +1494,7 @@ fn to_plan_as(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, long: bool,
     let md = rich_plan(long);
     // Chore 38: the plan's file is on disk (Show plan opens only a real one), in the scene's
     // own scratch; the card shows only its name.
-    let plans = crate::test_temp::dir("plans");
+    let plans = fuxx_base::test_temp::dir("plans");
     std::fs::create_dir_all(&plans).expect("the plans folder");
     let file = plans.join("retry-current-endpoint.md");
     std::fs::write(&file, &md).expect("the plan's file");
@@ -1635,7 +1635,7 @@ pub(super) fn agent_plan_approved() {
         let _ = frame_fresh(cx, window);
         let drawn =
             |cx: &VisualTestAppContext, name: &str| cx.read(|cx| tab.read(cx).shot_part_now(name));
-        let plan = crate::test_temp::dir("plans").join("retry-current-endpoint.md");
+        let plan = fuxx_base::test_temp::dir("plans").join("retry-current-endpoint.md");
         assert_eq!(
             told.plans.borrow().as_slice(),
             [plan],

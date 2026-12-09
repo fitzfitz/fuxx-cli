@@ -6,12 +6,12 @@
 //! `theme` and `config-file` keys are ignored), the user's own values override the theme's, an
 //! empty value resets a key, and `palette = N=COLOR` takes a decimal or `0x`/`0o`/`0b` index.
 
-use crate::settings::{Entry, parse};
 use crate::tab_color::TabColor;
 use crate::ui_tokens::{
     MARK_MIN, QUIET_LINE_MIN, SOFT_LINE_MIN, TEXT_MIN, contrast, ensure_contrast,
 };
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_base::config::{Entry, parse};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
@@ -1158,7 +1158,7 @@ pub fn builtin_theme(name: &str) -> Option<&'static str> {
 /// contrast tests here and in the UI pieces that push colours on their own surfaces).
 #[cfg(test)]
 pub(crate) fn every_theme() -> Vec<(&'static str, Theme)> {
-    let entries = |text: &str| crate::settings::parse(text);
+    let entries = |text: &str| fuxx_base::config::parse(text);
     let mut all: Vec<_> = BUILTIN_THEMES
         .iter()
         .map(|&name| {

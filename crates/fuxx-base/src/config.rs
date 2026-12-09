@@ -211,5 +211,5 @@ pub fn choice_from_entries<T: Copy>(
 }
 
 #[cfg(test)]
-#[path = "settings_tests.rs"]
+#[path = "config_tests.rs"]
 mod tests;

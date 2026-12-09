@@ -21,7 +21,7 @@ fn fuxx_socket_wins_over_home() {
 /// the time limit, as not reachable, so a shim falls back to the real `open`.
 #[test]
 fn a_reply_that_never_comes_is_given_up_on() {
-    let dir = crate::test_temp::dir("api-client-silent");
+    let dir = fuxx_base::test_temp::dir("api-client-silent");
     std::fs::create_dir_all(&dir).unwrap();
     let sock = dir.join("s.sock");
     let listener = std::os::unix::net::UnixListener::bind(&sock).unwrap();

@@ -44,7 +44,7 @@ fn path() -> Option<PathBuf> {
         return None;
     }
     #[cfg(feature = "ui-shots")]
-    return Some(crate::test_temp::dir("agent-sessions").join("agent-sessions.json"));
+    return Some(fuxx_base::test_temp::dir("agent-sessions").join("agent-sessions.json"));
     #[cfg(not(feature = "ui-shots"))]
     crate::workspace::home_dir().map(|home| store::record_path(&home, cfg!(debug_assertions)))
 }

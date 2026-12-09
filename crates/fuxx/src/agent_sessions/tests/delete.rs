@@ -11,7 +11,7 @@ const ID: &str = "8b0e7a6c-1d2e-4f3a-9b8c-7d6e5f4a3b2c";
 const OTHER: &str = "11111111-2222-4333-8444-555555555555";
 
 fn dir(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(name);
+    let dir = fuxx_base::test_temp::dir(name);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

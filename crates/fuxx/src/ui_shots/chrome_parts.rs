@@ -1256,7 +1256,7 @@ fn chrome_folder_polled() {
     use crate::sidebar::SidebarRow;
 
     let n = "chrome-folder-polled";
-    let dir = crate::test_temp::dir(&format!("fuxx-{n}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-{n}"));
     let _ = std::fs::remove_dir_all(&dir);
     for sub in ["a", "b"] {
         std::fs::create_dir_all(dir.join(sub)).expect("the fixture's folders");

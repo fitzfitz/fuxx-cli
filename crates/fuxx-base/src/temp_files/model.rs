@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// A folder with no owner yet is a tab starting: kept this long.
-pub(super) const GRACE: Duration = Duration::from_secs(10 * 60);
+pub const GRACE: Duration = Duration::from_secs(10 * 60);
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -15,7 +15,7 @@ const SECS_DIGITS: usize = 10;
 
 /// How long closed tabs' folders stay before they go on their own (`temp-files-keep`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum Keep {
+pub enum Keep {
     Off,
     Day1,
     #[default]
@@ -25,10 +25,10 @@ pub(crate) enum Keep {
 
 impl Keep {
     /// In Settings' order.
-    pub(crate) const ALL: [Keep; 4] = [Keep::Off, Keep::Day1, Keep::Day7, Keep::Day30];
+    pub const ALL: [Keep; 4] = [Keep::Off, Keep::Day1, Keep::Day7, Keep::Day30];
 
     /// As written in the settings file.
-    pub(crate) fn value(self) -> &'static str {
+    pub fn value(self) -> &'static str {
         match self {
             Keep::Off => "off",
             Keep::Day1 => "1d",
@@ -37,7 +37,7 @@ impl Keep {
         }
     }
 
-    pub(crate) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Keep::Off => "Off",
             Keep::Day1 => "1 day",
@@ -47,7 +47,7 @@ impl Keep {
     }
 
     /// How long a closed folder stays; `None`: until you press Clean.
-    pub(crate) fn age(self) -> Option<Duration> {
+    pub fn age(self) -> Option<Duration> {
         match self {
             Keep::Off => None,
             Keep::Day1 => Some(DAY),
@@ -59,7 +59,7 @@ impl Keep {
 
 /// One tab's folder as read from the disk.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Folder {
+pub struct Folder {
     pub path: PathBuf,
     /// The process it was made for (`.fuxx-owner`); none while its tab starts, or if writing it failed.
     pub owner: Option<u32>,
@@ -70,13 +70,13 @@ pub(crate) struct Folder {
 
 /// Why folders are going: Clean (every closed one) or a sweep (closed longer than the setting).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Why {
+pub enum Why {
     Clean,
     Sweep(Keep),
 }
 
 /// Whether `folder` is still its tab's: its owner runs, or it has none yet and is young.
-pub(crate) fn in_use(folder: &Folder, alive: &HashSet<u32>, now: SystemTime) -> bool {
+pub fn in_use(folder: &Folder, alive: &HashSet<u32>, now: SystemTime) -> bool {
     match folder.owner {
         Some(pid) => alive.contains(&pid),
         None => now.duration_since(folder.made).unwrap_or_default() < GRACE,
@@ -84,7 +84,7 @@ pub(crate) fn in_use(folder: &Folder, alive: &HashSet<u32>, now: SystemTime) -> 
 }
 
 /// The folders whose owner is gone and that aren't stamped closed yet. Without a process list (`alive: None`), none.
-pub(crate) fn newly_closed<'a>(
+pub fn newly_closed<'a>(
     folders: &'a [Folder],
     alive: Option<&HashSet<u32>>,
     now: SystemTime,
@@ -101,7 +101,7 @@ pub(crate) fn newly_closed<'a>(
 
 /// The folders that go: never one in use; Clean takes every other, a sweep those closed longer than its setting.
 /// Without a process list (`alive: None`), none.
-pub(crate) fn to_delete<'a>(
+pub fn to_delete<'a>(
     folders: &'a [Folder],
     alive: Option<&HashSet<u32>>,
     now: SystemTime,
@@ -126,7 +126,7 @@ pub(crate) fn to_delete<'a>(
 }
 
 /// A tab's folder name: `<kind>-<Unix seconds>-<n>`.
-pub(crate) fn dir_name(kind: &str, now: SystemTime, n: u64) -> String {
+pub fn dir_name(kind: &str, now: SystemTime, n: u64) -> String {
     let secs = now
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default()
@@ -135,7 +135,7 @@ pub(crate) fn dir_name(kind: &str, now: SystemTime, n: u64) -> String {
 }
 
 /// `name` as a folder kind: lowercase letters, digits and `-` only; `agent` when nothing is left.
-pub(crate) fn kind_of(name: &str) -> String {
+pub fn kind_of(name: &str) -> String {
     let kind: String = name
         .to_lowercase()
         .chars()
@@ -150,7 +150,7 @@ pub(crate) fn kind_of(name: &str) -> String {
 }
 
 /// Whether `name` is a folder fuxx made (`dir_name`'s shape): only these are ever deleted.
-pub(crate) fn is_ours(name: &str) -> bool {
+pub fn is_ours(name: &str) -> bool {
     let mut parts = name.rsplitn(3, '-');
     let (Some(n), Some(secs), Some(kind)) = (parts.next(), parts.next(), parts.next()) else {
         return false;
@@ -164,7 +164,7 @@ pub(crate) fn is_ours(name: &str) -> bool {
 }
 
 /// A size for Settings: 1000-based, a decimal from MB up.
-pub(crate) fn size_label(bytes: u64) -> String {
+pub fn size_label(bytes: u64) -> String {
     const KB: u64 = 1_000;
     const MB: u64 = 1_000_000;
     const GB: u64 = 1_000_000_000;

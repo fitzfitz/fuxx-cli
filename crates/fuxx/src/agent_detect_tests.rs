@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
-    let d = crate::test_temp::dir(&format!("fuxx-agent-detect-{name}"));
+    let d = fuxx_base::test_temp::dir(&format!("fuxx-agent-detect-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

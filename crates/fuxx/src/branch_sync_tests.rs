@@ -263,7 +263,7 @@ pub(crate) mod repo {
     use std::process::Command;
 
     pub fn temp(name: &str) -> PathBuf {
-        let dir = crate::test_temp::dir(&format!("fuxx-branch-sync-{name}"));
+        let dir = fuxx_base::test_temp::dir(&format!("fuxx-branch-sync-{name}"));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

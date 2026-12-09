@@ -174,7 +174,7 @@ fn fill(root: &Path) {
         ),
     ];
     let record = serde_json::json!({ "sessions": sessions });
-    let path = crate::test_temp::dir("agent-sessions").join("agent-sessions.json");
+    let path = fuxx_base::test_temp::dir("agent-sessions").join("agent-sessions.json");
     std::fs::create_dir_all(path.parent().expect("a folder")).expect("the record's folder");
     std::fs::write(&path, record.to_string()).expect("the record");
 }
@@ -189,7 +189,7 @@ fn shoot(name: &'static str, list: bool) {
         let theme = shot_theme(theme_name);
         let slot: Slot = Rc::new(RefCell::new(None));
         let inner = palette_build(theme, slot.clone());
-        let root = crate::test_temp::dir(&format!("{name}-folders"));
+        let root = fuxx_base::test_temp::dir(&format!("{name}-folders"));
         fill(&root);
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
             crate::agent_sessions::init(cx);

@@ -16,8 +16,8 @@ use crate::plugin_shell;
 use crate::plugin_source::{self, Installed, LINK_HINT, Repo};
 use crate::plugin_store::{self, Folders, Record};
 use crate::plugin_themes;
-use crate::settings;
 use crate::shell_integration;
+use fuxx_base::config as settings;
 
 /// How long after launch fuxx first asks GitHub whether installed plugins have a newer version.
 pub const FIRST_CHECK: Duration = Duration::from_secs(15);

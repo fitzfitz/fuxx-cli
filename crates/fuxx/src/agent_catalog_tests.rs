@@ -180,7 +180,7 @@ fn a_failing_probe_with_nothing_read_fails() {
 
 #[test]
 fn a_probe_past_its_deadline_is_killed_and_fails() {
-    let pidfile = crate::test_temp::dir("fuxx-probe-pid");
+    let pidfile = fuxx_base::test_temp::dir("fuxx-probe-pid");
     let probe = sh(&format!("echo $$ > {}; exec sleep 60", pidfile.display()));
     let started = Instant::now();
     let out = run_probe(&probe, Path::new("/"), None, Duration::from_millis(300));

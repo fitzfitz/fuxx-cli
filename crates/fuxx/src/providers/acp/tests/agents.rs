@@ -167,7 +167,7 @@ fn the_welcome_card_offers_the_install_lines() {
 
 #[test]
 fn a_missing_codex_says_how_to_install_it() {
-    let cwd = crate::test_temp::dir("missing-codex");
+    let cwd = fuxx_base::test_temp::dir("missing-codex");
     std::fs::create_dir_all(&cwd).unwrap();
     let here = Start { cwd, ..start(None) };
     assert_eq!(

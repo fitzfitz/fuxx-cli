@@ -31,7 +31,7 @@ fn picked_skill_uses_the_agents_form() {
 
 #[test]
 fn missing_file_sends_no_reference() {
-    let dir = crate::test_temp::dir("m11ay-at-files");
+    let dir = fuxx_base::test_temp::dir("m11ay-at-files");
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let here = dir.join("src/main.rs");
     std::fs::write(&here, "fn main() {}").unwrap();

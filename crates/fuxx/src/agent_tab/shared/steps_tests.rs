@@ -92,7 +92,7 @@ fn compact_on_a_paused_tab_says_where_the_conversation_is() {
 
 #[test]
 fn a_pick_counts_only_as_the_whole_path() {
-    let dir = crate::test_temp::dir("m11ay-at-whole");
+    let dir = fuxx_base::test_temp::dir("m11ay-at-whole");
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let here = dir.join("src/main.rs");
     std::fs::write(&here, "fn main() {}").unwrap();

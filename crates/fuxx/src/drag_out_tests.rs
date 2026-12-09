@@ -16,7 +16,7 @@ fn web_and_mail_links_drag_as_addresses() {
 
 #[test]
 fn only_a_file_on_disk_drags_as_a_file() {
-    let dir = crate::test_temp::dir("drag-out");
+    let dir = fuxx_base::test_temp::dir("drag-out");
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let file = dir.join("src/api.rs");
     std::fs::write(&file, "fn main() {}\n").unwrap();

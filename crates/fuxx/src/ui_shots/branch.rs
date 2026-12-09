@@ -411,7 +411,7 @@ fn branch_switcher_open_scene() {
         println!("ui-shots: branch-switcher-open skipped (no git on this Mac)");
         return;
     };
-    let base = crate::test_temp::dir("fuxx-ui-shots-branch-open");
+    let base = fuxx_base::test_temp::dir("fuxx-ui-shots-branch-open");
     let _ = std::fs::remove_dir_all(&base);
     let repo = base.join("repo");
     std::fs::create_dir_all(&repo).expect("make the repo");
@@ -1019,7 +1019,7 @@ fn branch_switcher_real_scene() {
         println!("ui-shots: branch-switcher-real skipped (no git on this Mac)");
         return;
     };
-    let base = crate::test_temp::dir("fuxx-ui-shots-branch-real");
+    let base = fuxx_base::test_temp::dir("fuxx-ui-shots-branch-real");
     let _ = std::fs::remove_dir_all(&base);
     let origin = base.join("origin");
     let clone = base.join("clone");

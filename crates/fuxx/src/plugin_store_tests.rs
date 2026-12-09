@@ -2,7 +2,7 @@ use super::*;
 use std::os::unix::fs::symlink;
 
 fn tmp(tag: &str) -> PathBuf {
-    let d = crate::test_temp::dir(&format!("fuxx-plugin-store-{tag}"));
+    let d = fuxx_base::test_temp::dir(&format!("fuxx-plugin-store-{tag}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

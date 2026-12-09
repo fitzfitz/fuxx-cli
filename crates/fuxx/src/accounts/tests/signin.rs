@@ -82,7 +82,7 @@ fn a_command_runs_on_the_accounts_env() {
 #[test]
 fn folders_made_before_are_made_private() {
     use std::os::unix::fs::PermissionsExt;
-    let root = crate::test_temp::dir("accounts-loose");
+    let root = fuxx_base::test_temp::dir("accounts-loose");
     let _ = std::fs::remove_dir_all(&root);
     let open = std::fs::Permissions::from_mode(0o755);
     std::fs::create_dir_all(root.join("claude/a4")).unwrap();
@@ -102,7 +102,7 @@ fn folders_made_before_are_made_private() {
 #[test]
 fn an_accounts_folder_is_made_private_and_only_under_the_root() {
     use std::os::unix::fs::PermissionsExt;
-    let root = crate::test_temp::dir("accounts-root");
+    let root = fuxx_base::test_temp::dir("accounts-root");
     let folder = accounts::prepare_folder(&root, "claude", &AccountId::from_file("a3")).unwrap();
     assert_eq!(folder, root.join("claude/a3"));
     let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
@@ -161,7 +161,7 @@ fn codex_status_is_read_from_its_stderr_too() {
 
 #[test]
 fn gemini_status_is_read_from_its_files() {
-    let home = crate::test_temp::dir("gemini-home");
+    let home = fuxx_base::test_temp::dir("gemini-home");
     let never = |_: &[String], _: &[(String, String)]| -> Option<String> {
         panic!("Gemini has no status command")
     };
@@ -184,7 +184,7 @@ fn gemini_status_is_read_from_its_files() {
         }
     );
     // An added account's files are in its folder, not your home.
-    let folder = crate::test_temp::dir("gemini-account");
+    let folder = fuxx_base::test_temp::dir("gemini-account");
     assert_eq!(
         accounts::read_status("gemini", Some(&folder), &home, &never),
         Status::LoggedOut

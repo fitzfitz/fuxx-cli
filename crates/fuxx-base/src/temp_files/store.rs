@@ -14,25 +14,24 @@ use std::time::SystemTime;
 use super::model::{Folder, Why, dir_name, in_use, is_ours, newly_closed, to_delete};
 
 /// A folder's owner: the process id, in decimal.
-pub(crate) const OWNER: &str = ".fuxx-owner";
+pub const OWNER: &str = ".fuxx-owner";
 
 /// Present once a sweep saw the owner gone; its modified time is when.
-pub(crate) const CLOSED: &str = ".fuxx-closed";
+pub const CLOSED: &str = ".fuxx-closed";
 
 /// The next number for a folder name (this process's; a name taken already moves on).
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 /// What a Clean or a sweep did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Tidied {
+pub struct Tidied {
     pub removed: usize,
     pub freed: u64,
 }
 
 /// The root under `home`: `-dev` for a debug build (as `prompt_history::history_path_for`). In Caches, not
 /// Application Support: no space for an unquoted `$TMPDIR` to split on, and short enough for sockets under it.
-#[cfg_attr(feature = "ui-shots", allow(dead_code))] // the scenes use a folder of their own
-pub(crate) fn root_for(home: &Path, dev: bool) -> PathBuf {
+pub fn root_for(home: &Path, dev: bool) -> PathBuf {
     let name = if dev { "tmp-dev" } else { "tmp" };
     home.join("Library/Caches/fuxx").join(name)
 }
@@ -44,7 +43,7 @@ fn private() -> DirBuilder {
 }
 
 /// A new folder for a tab of `kind` under `root` (made, `0700`, if missing), never one that exists already.
-pub(crate) fn new_dir(root: &Path, kind: &str, now: SystemTime) -> io::Result<PathBuf> {
+pub fn new_dir(root: &Path, kind: &str, now: SystemTime) -> io::Result<PathBuf> {
     private().recursive(true).create(root)?;
     loop {
         let dir = root.join(dir_name(kind, now, NEXT.fetch_add(1, Ordering::Relaxed)));
@@ -66,7 +65,7 @@ fn ours_in(root: &Path, dir: &Path) -> Option<PathBuf> {
 }
 
 /// `prev` while it is still a folder of ours in `root` (a tab's agent restarting keeps its files), else a new one.
-pub(crate) fn reuse_or_new(
+pub fn reuse_or_new(
     root: &Path,
     prev: Option<&Path>,
     kind: &str,
@@ -80,7 +79,7 @@ pub(crate) fn reuse_or_new(
 
 /// Records `pid` as the owner of `tmpdir` (as `TMPDIR` holds it) when that is a folder of ours directly in `root`,
 /// open again (no closed stamp); otherwise nothing.
-pub(crate) fn claim_under(root: &Path, tmpdir: Option<&OsStr>, pid: u32) -> io::Result<()> {
+pub fn claim_under(root: &Path, tmpdir: Option<&OsStr>, pid: u32) -> io::Result<()> {
     let Some(dir) = tmpdir.and_then(|t| ours_in(root, Path::new(t))) else {
         return Ok(());
     };
@@ -97,7 +96,7 @@ fn reopen(dir: &Path) -> io::Result<()> {
 }
 
 /// The folders of ours in `root` (not links, not other names).
-pub(crate) fn scan(root: &Path) -> Vec<Folder> {
+pub fn scan(root: &Path) -> Vec<Folder> {
     let Ok(entries) = std::fs::read_dir(root) else {
         return Vec::new();
     };
@@ -130,12 +129,12 @@ pub(crate) fn scan(root: &Path) -> Vec<Folder> {
 }
 
 /// Stamps `dir` closed now.
-pub(crate) fn mark_closed(dir: &Path) -> io::Result<()> {
+pub fn mark_closed(dir: &Path) -> io::Result<()> {
     std::fs::File::create(dir.join(CLOSED)).map(drop)
 }
 
 /// The bytes of the files under `path`, no link followed.
-pub(crate) fn size_of(path: &Path) -> u64 {
+pub fn size_of(path: &Path) -> u64 {
     let Ok(meta) = std::fs::symlink_metadata(path) else {
         return 0;
     };
@@ -149,7 +148,7 @@ pub(crate) fn size_of(path: &Path) -> u64 {
 
 /// Stamps the newly closed folders in `root` (and clears a running one's stale stamp), then deletes those `why`
 /// takes (`model::to_delete`). `alive` is read after the folders, so a tab started meanwhile is never taken for gone.
-pub(crate) fn tidy(
+pub fn tidy(
     root: &Path,
     alive: impl FnOnce() -> Option<HashSet<u32>>,
     now: SystemTime,

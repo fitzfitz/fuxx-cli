@@ -5,7 +5,7 @@
 //! touches the disk. Neither runs anything; `accept` decides whether a plugin that would run a
 //! program may be installed at all.
 
-use crate::settings;
+use fuxx_base::config as settings;
 use std::path::{Component, Path};
 
 /// The manifest's file name, at the root of a plugin folder.

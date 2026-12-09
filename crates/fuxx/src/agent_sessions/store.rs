@@ -54,7 +54,7 @@ impl Record {
             sessions: self.entries.clone(),
         };
         let text = serde_json::to_string_pretty(&file).map_err(io::Error::other)?;
-        crate::settings::write_atomic(path, &text)
+        fuxx_base::config::write_atomic(path, &text)
     }
 
     /// A tab started or resumed `entry`: a new id is added; a known one is seen again (and retitled), keeping when it

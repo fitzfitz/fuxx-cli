@@ -2,7 +2,7 @@ use super::{LOG_CAP, OpenMode, open_log, open_mode, should_redirect};
 use std::fs;
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-app-log-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-app-log-{name}"));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir

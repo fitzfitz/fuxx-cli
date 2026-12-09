@@ -152,7 +152,7 @@ fn the_capped_runner_tells_an_answer_from_a_failure() {
 #[test]
 fn the_cap_ends_the_whole_process_group() {
     // A child (as a hook or fsmonitor would be) that keeps stdout open past the cap.
-    let pidfile = crate::test_temp::dir("fuxx-capped");
+    let pidfile = fuxx_base::test_temp::dir("fuxx-capped");
     let _ = std::fs::remove_file(&pidfile);
     let mut sh = Command::new("/bin/sh");
     sh.arg("-c")
@@ -182,7 +182,7 @@ fn the_cap_ends_the_whole_process_group() {
 /// A repo in a fresh folder with one commit, its branch `trunk`; none without git.
 fn repo(name: &str) -> Option<(PathBuf, PathBuf)> {
     let git = find_git()?;
-    let dir = crate::test_temp::dir(&format!("fuxx-git-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-git-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let run = |args: &[&str]| {
@@ -213,7 +213,7 @@ fn the_branch_is_read_and_a_detached_head_gives_its_short_sha() {
     run_git(&git, &dir, &["checkout", "-q", "--detach"]).unwrap();
     assert_eq!(branch_at(&git, &dir), short_sha(&sha));
     // Not a repo: nothing.
-    let outside = crate::test_temp::dir("fuxx-nogit");
+    let outside = fuxx_base::test_temp::dir("fuxx-nogit");
     std::fs::create_dir_all(&outside).unwrap();
     assert_eq!(branch_at(&git, &outside), None);
     let _ = std::fs::remove_dir_all(&dir);

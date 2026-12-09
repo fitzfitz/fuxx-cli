@@ -109,7 +109,7 @@ fn the_confirmation_warns_of_commits_on_no_branch() {
 
 #[test]
 fn a_folder_is_in_the_repo_by_its_path_or_its_real_path() {
-    let base = crate::test_temp::dir("fuxx-in-repo");
+    let base = fuxx_base::test_temp::dir("fuxx-in-repo");
     let _ = std::fs::remove_dir_all(&base);
     let root = base.join("repo");
     std::fs::create_dir_all(root.join("src")).unwrap();
@@ -145,7 +145,7 @@ fn only_programs_in_folders_of_the_repo_are_named() {
 
 #[test]
 fn running_folders_resolve_to_real_paths() {
-    let base = crate::test_temp::dir("fuxx-resolved");
+    let base = fuxx_base::test_temp::dir("fuxx-resolved");
     let _ = std::fs::remove_dir_all(&base);
     let root = base.join("repo");
     std::fs::create_dir_all(&root).unwrap();

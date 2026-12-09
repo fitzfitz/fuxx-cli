@@ -12,7 +12,7 @@ use gpui::{App, Global};
 use serde::{Deserialize, Serialize};
 
 use crate::browser_url::normalize_url;
-use crate::settings;
+use fuxx_base::config as settings;
 
 /// At most this many history rows under the field (the search row comes after them).
 pub const SUGGESTIONS: usize = 8;

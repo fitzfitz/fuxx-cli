@@ -161,7 +161,6 @@ mod row_map;
 mod scroll_trace;
 mod scrollbar;
 mod session_list;
-mod settings;
 mod shared_commands;
 mod shell_integration;
 mod shell_marks;
@@ -184,8 +183,10 @@ mod tab_menu;
 mod temp_files;
 mod terminal;
 mod terminal_view;
+#[cfg(test)]
+#[path = "test_temp_scan_tests.rs"]
+mod test_temp_scan;
 #[cfg(any(test, feature = "ui-shots"))]
-mod test_temp;
 mod theme;
 mod title_area;
 #[cfg(feature = "ui-shots")]

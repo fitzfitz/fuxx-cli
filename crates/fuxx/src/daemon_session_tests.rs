@@ -139,7 +139,7 @@ fn tail_of(chunks: &[&[u8]]) -> Vec<u8> {
 }
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-ds-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-ds-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

@@ -6,8 +6,8 @@ use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::appearance::{CursorFun, CursorShapeSetting, OpenLinksIn};
 use crate::fonts;
-use crate::settings::Entry;
 use crate::theme::{self, BUILTIN_THEMES, Theme};
+use fuxx_base::config::Entry;
 
 /// First list entry: leave the setting out of the file and use the built-in default.
 pub const DEFAULT_CHOICE: &str = "Default";

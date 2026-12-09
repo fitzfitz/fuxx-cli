@@ -1,11 +1,11 @@
 use super::*;
-use crate::settings::Entry;
 use crate::ui_tokens::{contrast, hue};
+use fuxx_base::config::Entry;
 use std::path::{Path, PathBuf};
 
 const MOCHA: &str = "palette = 1=#f38ba8\nbackground = #1e1e2e\nforeground = #cdd6f4\ncursor-color = #f5e0dc\nselection-background = #585b70\ntheme = Nested\nconfig-file = evil";
 fn entries(text: &str) -> Vec<Entry> {
-    crate::settings::parse(text)
+    fuxx_base::config::parse(text)
 }
 fn read(name: &str) -> Option<String> {
     (name == "Catppuccin Mocha").then(|| MOCHA.to_string())
@@ -305,7 +305,7 @@ fn mocha_and_latte_switch_their_two_colours() {
 #[test]
 fn a_theme_without_a_canvas_derives_its_panel() {
     let t = resolve(
-        &crate::settings::parse("background = #202020"),
+        &fuxx_base::config::parse("background = #202020"),
         true,
         &|_| None,
     );

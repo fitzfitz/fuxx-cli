@@ -26,7 +26,7 @@ fn git_in(git: &Path, dir: &Path, args: &[&str]) {
 }
 
 fn repo(name: &str, git: &Path) -> PathBuf {
-    let root = crate::test_temp::dir(&format!("fuxx-git-graph-{name}"));
+    let root = fuxx_base::test_temp::dir(&format!("fuxx-git-graph-{name}"));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
     git_in(git, &root, &["init", "-q", "-b", "main"]);

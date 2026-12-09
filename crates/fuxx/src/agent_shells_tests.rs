@@ -166,7 +166,7 @@ fn the_last_line_is_the_last_with_words() {
 
 #[test]
 fn read_tail_reads_the_files_end() {
-    let dir = crate::test_temp::dir("agent-shells-tail");
+    let dir = fuxx_base::test_temp::dir("agent-shells-tail");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("b1.output");
     let mut text = "old line\n".repeat(1000);

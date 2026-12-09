@@ -516,7 +516,7 @@ fn context_menu_terminal() {
 fn context_menu_file_tab() {
     use std::cell::RefCell;
     use std::rc::Rc;
-    let dir = crate::test_temp::dir("fuxx-ui-shots-menu-file");
+    let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-menu-file");
     std::fs::create_dir_all(&dir).expect("the folder");
     let path = dir.join("lib.rs");
     std::fs::write(&path, "fn one() {}\nfn two() {}\nfn three() {}\n").expect("the file");
@@ -937,7 +937,7 @@ fn context_menu_composer() {
 
 /// A scene folder of its own for the Files tree (never the repo or yours).
 fn drag_root(slug: &str) -> PathBuf {
-    let root = crate::test_temp::dir(&format!("fuxx-ui-shots-drag-pill-{slug}"));
+    let root = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-drag-pill-{slug}"));
     std::fs::create_dir_all(root.join("src")).expect("the folders");
     for file in ["src/main.rs", "src/lib.rs", "README.md"] {
         std::fs::write(root.join(file), "fn main() {}\n").expect("the files");
@@ -1152,7 +1152,7 @@ fn agent_box_finder_drop() {
     use std::cell::RefCell;
     use std::rc::Rc;
     let theme = shot_theme(shot_themes()[0].1);
-    let dir = crate::test_temp::dir("fuxx-ui-shots-finder-drop");
+    let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-finder-drop");
     std::fs::create_dir_all(dir.join("docs")).expect("the folder");
     let notes = dir.join("notes.txt");
     std::fs::write(&notes, "made-up").expect("a file");
@@ -1413,7 +1413,7 @@ fn link_opens_split() {
     use crate::appearance::{Appearance, OpenLinksIn};
     use std::cell::RefCell;
     use std::rc::Rc;
-    let dir = crate::test_temp::dir("fuxx-ui-shots-links");
+    let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-links");
     std::fs::create_dir_all(&dir).expect("the folder");
     let file = std::fs::canonicalize(&dir).unwrap_or(dir).join("main.rs");
     let body: String = (1..=60).map(|i| format!("// line {i}\n")).collect();
@@ -1656,7 +1656,7 @@ fn link_auto_open() {
         assert_eq!(flash(cx), Some(first), "{n}: and flashing");
         // Chore 35: a page on disk (`open index.html`, the shim's absolute path, `fuxx link
         // open`'s file:// address): a tab in that pane, as a web page.
-        let site = crate::test_temp::dir("my-app-site");
+        let site = fuxx_base::test_temp::dir("my-app-site");
         std::fs::create_dir_all(&site).expect("the site folder");
         std::fs::write(site.join("index.html"), "<h1>my-app</h1>").expect("the page");
         let page = crate::browser_url::page_url(&site.join("index.html")).expect("a page");
@@ -1749,7 +1749,7 @@ fn link_auto_open() {
 
 /// A small tree to change: src/ (main.rs, marked; lib.rs) and README.md, in a folder of its own.
 fn files_menu_root(slug: &str) -> PathBuf {
-    let root = crate::test_temp::dir(&format!("fuxx-ui-shots-files-menu-{slug}"));
+    let root = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-files-menu-{slug}"));
     std::fs::create_dir_all(root.join("src")).expect("the folders");
     for file in ["src/main.rs", "src/lib.rs", "README.md"] {
         std::fs::write(root.join(file), "fn main() {}\n").expect("the files");
@@ -1815,7 +1815,7 @@ fn files_menu() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let root = files_menu_root(slug);
-        let trash = crate::test_temp::dir(&format!("fuxx-ui-shots-files-trash-{slug}"));
+        let trash = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-files-trash-{slug}"));
         std::fs::create_dir_all(&trash).expect("the trash");
         let slot: Slot = Rc::new(RefCell::new(None));
         let build = {

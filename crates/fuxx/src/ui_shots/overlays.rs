@@ -938,7 +938,7 @@ fn preferences_plugins_scene() {
     use crate::plugin_store::Record;
     use crate::plugins::Plugins;
     use crate::preferences::Section;
-    use crate::settings::Entry;
+    use fuxx_base::config::Entry;
     use std::cell::RefCell;
     use std::rc::Rc;
 

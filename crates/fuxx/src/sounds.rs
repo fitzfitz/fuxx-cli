@@ -136,7 +136,7 @@ pub fn download_args(url: &str, to: &Path) -> Vec<OsString> {
 /// banners, if it's switched on and there is one to play. A file link as written (under `home`
 /// for `~/`); a web link only once the app has downloaded its copy (`exists`), else none.
 pub fn banner_file(
-    entries: &[crate::settings::Entry],
+    entries: &[fuxx_base::config::Entry],
     home: &Path,
     exists: &dyn Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
@@ -166,9 +166,9 @@ pub fn play_banner_detached() {
         return;
     };
     let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
-    let path = crate::settings::settings_path(&home, xdg.as_deref());
+    let path = fuxx_base::config::settings_path(&home, xdg.as_deref());
     let read = |p: &Path| std::fs::read_to_string(p).ok();
-    let entries = crate::settings::load(std::slice::from_ref(&path), &read);
+    let entries = fuxx_base::config::load(std::slice::from_ref(&path), &read);
     let Some(file) = banner_file(&entries, &home, &|p: &Path| p.exists()) else {
         return;
     };

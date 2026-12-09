@@ -1,7 +1,7 @@
 //! Agent presets: the built-in five plus `agent-preset` and `custom-agent` lines from the settings file.
 //! Pure and GPUI-free, so the rules are unit-tested.
 
-use crate::settings::Entry;
+use fuxx_base::config::Entry;
 use serde::{Deserialize, Serialize};
 
 /// An agent the user can start in a new session: a menu name and the command line it runs.

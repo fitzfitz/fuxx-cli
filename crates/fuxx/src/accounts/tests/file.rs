@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use std::path::Path;
 
 fn path(name: &str) -> std::path::PathBuf {
-    crate::test_temp::dir(name).join("accounts.json")
+    fuxx_base::test_temp::dir(name).join("accounts.json")
 }
 
 #[test]
@@ -44,7 +44,7 @@ fn the_file_and_its_folder_are_private() {
     assert_eq!(mode(&file), 0o600);
     assert_eq!(mode(file.parent().unwrap()), 0o700, "a folder it makes");
     // An existing folder (fuxx's own config folder) is left as it is.
-    let open = crate::test_temp::dir("accounts-open-folder");
+    let open = fuxx_base::test_temp::dir("accounts-open-folder");
     std::fs::create_dir_all(&open).unwrap();
     std::fs::set_permissions(&open, std::fs::Permissions::from_mode(0o755)).unwrap();
     Accounts::default()
@@ -171,7 +171,7 @@ proptest! {
 
 #[test]
 fn the_store_saves_each_change() {
-    let config = crate::test_temp::dir("accounts-store");
+    let config = fuxx_base::test_temp::dir("accounts-store");
     let mut store = crate::accounts::Store::at(&config);
     let work = store.change(|a| a.add("claude", "Work")).unwrap();
     let again = Accounts::load(&config.join("accounts.json")).unwrap();
@@ -184,7 +184,7 @@ fn the_store_saves_each_change() {
 
 #[test]
 fn the_store_never_writes_over_a_file_it_could_not_read() {
-    let config = crate::test_temp::dir("accounts-store-broken");
+    let config = fuxx_base::test_temp::dir("accounts-store-broken");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("accounts.json"), "{ yours, broken").unwrap();
     let mut store = crate::accounts::Store::at(&config);

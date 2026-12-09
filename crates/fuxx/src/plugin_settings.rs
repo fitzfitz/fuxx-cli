@@ -4,7 +4,7 @@
 //!
 //! Pure text: nothing here reads or writes a file.
 
-use crate::settings::{self, Entry};
+use fuxx_base::config::{self as settings, Entry};
 
 /// What kind of value a setting holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

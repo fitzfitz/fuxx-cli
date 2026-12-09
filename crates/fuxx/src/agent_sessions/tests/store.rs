@@ -6,7 +6,7 @@ use crate::agent_sessions::model::Entry;
 use crate::agent_sessions::store::{Record, record_path, remove_files};
 
 fn dir(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(name);
+    let dir = fuxx_base::test_temp::dir(name);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

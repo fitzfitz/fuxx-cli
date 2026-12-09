@@ -5,7 +5,7 @@
 /// change, a reported failure; the next change that works clears it.
 #[test]
 fn the_store_says_what_went_wrong() {
-    let config = crate::test_temp::dir("accounts-store-problem");
+    let config = fuxx_base::test_temp::dir("accounts-store-problem");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("accounts.json"), "{ broken").unwrap();
     let mut broken = crate::accounts::Store::at(&config);
@@ -30,7 +30,7 @@ fn the_store_says_what_went_wrong() {
 #[test]
 fn a_tab_keeps_its_account_while_the_file_cant_be_read() {
     use std::os::unix::fs::PermissionsExt;
-    let config = crate::test_temp::dir("accounts-store-tab");
+    let config = fuxx_base::test_temp::dir("accounts-store-tab");
     let _ = std::fs::remove_dir_all(&config);
     let mut store = crate::accounts::Store::at(&config);
     let work = store.change(|a| a.add("claude", "Work")).unwrap().id;
@@ -58,7 +58,7 @@ fn a_tab_keeps_its_account_while_the_file_cant_be_read() {
 /// the ones the usage shows).
 #[test]
 fn only_a_tab_on_the_active_account_tells_the_usage() {
-    let config = crate::test_temp::dir("accounts-store-active-env");
+    let config = fuxx_base::test_temp::dir("accounts-store-active-env");
     let _ = std::fs::remove_dir_all(&config);
     let mut store = crate::accounts::Store::at(&config);
     let work = store.change(|a| a.add("claude", "Work")).unwrap().id;

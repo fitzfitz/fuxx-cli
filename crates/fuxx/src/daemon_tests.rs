@@ -8,7 +8,7 @@ use std::time::Instant;
 
 /// A fresh socket path in its own temp folder.
 fn temp_sock(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxxd-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxxd-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir.join("d.sock")

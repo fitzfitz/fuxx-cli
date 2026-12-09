@@ -4,7 +4,7 @@
 use crate::agent_conversation::{Conversation, Item};
 use crate::providers::protocol::{self, Protocol};
 use crate::providers::{Action, Event, Past, Start, Translator, by_name};
-use crate::settings::Entry;
+use fuxx_base::config::Entry;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -377,7 +377,7 @@ fn real_turn(id: &str) -> Vec<Event> {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
     let provider = by_name(id).unwrap();
-    let dir = crate::test_temp::dir(&format!("acp-real-{}", id.replace('+', "-")));
+    let dir = fuxx_base::test_temp::dir(&format!("acp-real-{}", id.replace('+', "-")));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = start(None);
     s.cwd = dir.clone();

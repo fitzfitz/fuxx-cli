@@ -4,7 +4,6 @@
 use std::collections::HashSet;
 use std::time::SystemTime;
 
-use super::store::root;
 use crate::temp_files::model::{Keep, Why};
 use crate::temp_files::store::{CLOSED, claim_under, mark_closed, new_dir, reuse_or_new, tidy};
 
@@ -23,7 +22,7 @@ fn a_tab_keeps_its_folder_across_restarts() {
     std::fs::remove_dir_all(&first).unwrap();
     let second = reuse_or_new(&root, Some(&first), "claude", now).unwrap();
     assert_ne!(second, first);
-    let elsewhere = crate::test_temp::dir("temp-files-reuse-elsewhere");
+    let elsewhere = fuxx_base::test_temp::dir("temp-files-reuse-elsewhere");
     std::fs::create_dir_all(&elsewhere).unwrap();
     let third = reuse_or_new(&root, Some(&elsewhere), "claude", now).unwrap();
     assert!(third.starts_with(&root));
@@ -73,4 +72,11 @@ fn processes_are_read_after_the_folders() {
     );
     assert_eq!(gone.removed, 0);
     assert!(started.unwrap().exists());
+}
+
+/// A fresh scratch root for one test (as the store tests' helper, which moved to fuxx-base).
+fn root(name: &str) -> std::path::PathBuf {
+    let root = fuxx_base::test_temp::dir(name);
+    std::fs::create_dir_all(&root).unwrap();
+    root
 }

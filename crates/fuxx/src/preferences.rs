@@ -34,13 +34,13 @@ use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::providers::Protocol;
 use crate::restore::RestoreMode;
-use crate::settings;
 use crate::sounds::{self, SoundKey};
 use crate::terminal::TermDims;
 use crate::terminal_view::{hsla, paint_fixed_screen};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::text;
 use crate::workspace::{CloseSession, Workspace};
+use fuxx_base::config as settings;
 
 /// The panel (M11x): this size, or the window less `PANEL_MARGIN` each side when it's smaller.
 const PANEL_WIDTH: f32 = 880.0;

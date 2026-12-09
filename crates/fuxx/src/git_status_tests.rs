@@ -658,7 +658,7 @@ fn changes_outside_a_repo_is_no_answer() {
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-git-status-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-git-status-{name}"));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir

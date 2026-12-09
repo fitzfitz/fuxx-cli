@@ -109,7 +109,7 @@ fn the_old_shim_folder_goes_only_when_it_holds_just_shims() {
             Path::new("/Users/me/Library/Application Support/fuxx/shims-dev"),
         ]
     );
-    let t = crate::test_temp::dir("auto-open-old");
+    let t = fuxx_base::test_temp::dir("auto-open-old");
     let ours = t.join("shims");
     install(&ours, Path::new("/x/fuxx")).unwrap();
     assert!(remove_old_shims(&ours), "just our three files: removed");
@@ -166,7 +166,7 @@ fn an_agent_gets_the_socket_its_tab_and_the_shims() {
 
 #[test]
 fn install_writes_once_and_again_when_changed() {
-    let dir = crate::test_temp::dir("auto-open-install");
+    let dir = fuxx_base::test_temp::dir("auto-open-install");
     let fuxx = Path::new("/Applications/fuxx's app/fuxx");
     assert!(install(&dir, fuxx).unwrap(), "first write");
     assert!(!install(&dir, fuxx).unwrap(), "unchanged: not written");
@@ -194,7 +194,7 @@ struct Rig {
 
 impl Rig {
     fn new(name: &str) -> Self {
-        let dir = crate::test_temp::dir(name);
+        let dir = fuxx_base::test_temp::dir(name);
         fs::create_dir_all(&dir).unwrap();
         let fake = |file: &str, log: &str, exit: &str| {
             let path = dir.join(file);

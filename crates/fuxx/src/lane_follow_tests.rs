@@ -9,7 +9,9 @@ impl Drop for Gone {
 }
 
 fn temp(name: &str) -> Gone {
-    Gone(crate::test_temp::dir(&format!("fuxx-lane-follow-{name}")))
+    Gone(fuxx_base::test_temp::dir(&format!(
+        "fuxx-lane-follow-{name}"
+    )))
 }
 
 fn append(path: &Path, s: &str) {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::Entry;
+use fuxx_base::config::Entry;
 
 /// One headless text system for every test: creating several macOS platforms at once (tests run
 /// in parallel) aborts the process.

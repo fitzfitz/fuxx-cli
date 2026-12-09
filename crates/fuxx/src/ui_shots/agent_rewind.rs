@@ -307,7 +307,7 @@ pub(super) fn agent_rewind() {
         let slot: Slot = Rc::default();
         let keep = slot.clone();
         let n = format!("agent-rewind-{slug}");
-        let home = crate::test_temp::dir(&format!("fuxx-ui-shots-rewind-{slug}"));
+        let home = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-rewind-{slug}"));
         let path = shoot_with(
             "agent-rewind",
             slug,
@@ -391,7 +391,7 @@ fn checks(
     let theme = shot_theme("Catppuccin Mocha");
     let slot: Slot = Rc::default();
     let keep = slot.clone();
-    let home = crate::test_temp::dir(&format!("fuxx-ui-shots-{name}"));
+    let home = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-{name}"));
     super::render_with(
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
@@ -849,7 +849,7 @@ pub(super) fn agent_fork() {
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let n = format!("agent-fork-{slug}");
-        let home = crate::test_temp::dir(&format!("fuxx-ui-shots-fork-{slug}"));
+        let home = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-fork-{slug}"));
         let slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>> = Rc::default();
         let build = super::agent::agent_workspace(theme, slot.clone(), |ws, window, cx| {
             let my_app = std::path::Path::new("/Users/me/code/my-app");

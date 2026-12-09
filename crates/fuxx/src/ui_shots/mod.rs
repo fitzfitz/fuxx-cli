@@ -479,7 +479,7 @@ pub fn run(args: &[String]) -> ! {
         } else {
             name.to_string()
         };
-        crate::test_temp::begin_scene(&key);
+        fuxx_base::test_temp::begin_scene(&key);
         let t = Instant::now();
         // A failed check panics (the default hook prints it); the run goes on to the next scene.
         // The pool (drained even then) frees what the scene's own apps (`ShotApp`) autoreleased,

@@ -3247,7 +3247,7 @@ fn claude_json_projects_are_its_project_keys() {
 
 /// An empty made-up home folder for one test.
 fn scratch_home(name: &str) -> PathBuf {
-    let home = crate::test_temp::dir(&format!("fuxx-claude-home-{name}"));
+    let home = fuxx_base::test_temp::dir(&format!("fuxx-claude-home-{name}"));
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).unwrap();
     home

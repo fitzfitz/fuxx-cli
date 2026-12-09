@@ -3,7 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::time::Instant;
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-ssh-hosts-{tag}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-ssh-hosts-{tag}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(".ssh")).unwrap();
     dir

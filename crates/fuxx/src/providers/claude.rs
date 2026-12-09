@@ -2568,8 +2568,8 @@ mod branch_tests {
     /// one-off rewind runs on that account, not on your own login.
     #[test]
     fn an_accounts_tab_reads_and_rewinds_on_its_account() {
-        let home = crate::test_temp::dir("fuxx-claude-account-own");
-        let account = crate::test_temp::dir("fuxx-claude-account-folder");
+        let home = fuxx_base::test_temp::dir("fuxx-claude-account-own");
+        let account = fuxx_base::test_temp::dir("fuxx-claude-account-folder");
         for dir in [&home, &account] {
             let _ = std::fs::remove_dir_all(dir);
         }
@@ -2592,7 +2592,7 @@ mod branch_tests {
     /// message has none. Read off the UI thread, from the transcript `history` reads.
     #[test]
     fn the_branch_point_is_the_messages_parent_in_the_transcript() {
-        let home = crate::test_temp::dir("fuxx-claude-branch-point");
+        let home = fuxx_base::test_temp::dir("fuxx-claude-branch-point");
         let _ = std::fs::remove_dir_all(&home);
         let cwd = home.join("code/my-app");
         std::fs::create_dir_all(&cwd).unwrap();

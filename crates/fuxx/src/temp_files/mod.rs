@@ -4,9 +4,7 @@
 //! folders whose process has ended, the sweep those closed longer than the setting. This file is the door. Must not:
 //! delete anything but a folder of ours, or one whose process still runs.
 
-mod model;
 mod row;
-mod store;
 #[cfg(test)]
 mod tests;
 
@@ -19,6 +17,7 @@ pub(crate) use model::{Keep, size_label};
 pub(crate) use row::{TempFilesRow, keep_switch};
 pub(crate) use store::{Tidied, size_of};
 
+use fuxx_base::temp_files::{model, store};
 use model::Why;
 
 /// Given to agents that take extra instructions (Claude, Codex).
@@ -30,7 +29,7 @@ pub(crate) fn root() -> Option<PathBuf> {
         return None;
     }
     #[cfg(feature = "ui-shots")]
-    return Some(crate::test_temp::dir("temp-files"));
+    return Some(fuxx_base::test_temp::dir("temp-files"));
     #[cfg(not(feature = "ui-shots"))]
     crate::workspace::home_dir().map(|home| store::root_for(&home, cfg!(debug_assertions)))
 }

@@ -156,7 +156,7 @@ pub fn record_recent(path: &Path, target: &SshTarget, now: u64) -> io::Result<()
     );
     list.truncate(MAX_RECENT);
     let text = serde_json::to_string_pretty(&list).map_err(io::Error::other)?;
-    crate::settings::write_atomic(path, &(text + "\n"))
+    fuxx_base::config::write_atomic(path, &(text + "\n"))
 }
 
 /// What the picker lists: recent hosts first, then the config hosts not already shown and not

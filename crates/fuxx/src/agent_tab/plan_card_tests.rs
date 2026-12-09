@@ -5,7 +5,7 @@ use crate::agent_markdown::parse;
 /// gone since, gives no link.
 #[test]
 fn show_plan_needs_the_file_on_disk() {
-    let dir = crate::test_temp::dir("plan-show-target");
+    let dir = fuxx_base::test_temp::dir("plan-show-target");
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("retry-current-endpoint.md");
     std::fs::write(&file, "# Plan\n").unwrap();

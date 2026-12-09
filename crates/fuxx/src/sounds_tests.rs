@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn the_service_s_banner_sound_is_the_file_the_settings_name() {
-    use crate::settings::Entry;
+    use fuxx_base::config::Entry;
     let e = |key: &str, value: &str| Entry {
         key: key.into(),
         value: value.into(),

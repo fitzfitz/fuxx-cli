@@ -9,7 +9,7 @@ fn a_usable_button_and_one_that_isn_t_are_told_apart_in_every_theme() {
         let mut t = Theme::default();
         apply(
             &mut t,
-            &crate::settings::parse(builtin_theme(name).unwrap()),
+            &fuxx_base::config::parse(builtin_theme(name).unwrap()),
         );
         themes.push((name.to_string(), t));
     }

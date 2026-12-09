@@ -113,7 +113,7 @@ pub fn save(f: &Folders, records: &[Record]) -> std::io::Result<()> {
         plugins: records.to_vec(),
     };
     let text = serde_json::to_string_pretty(&table).map_err(std::io::Error::other)?;
-    crate::settings::write_atomic(&f.records(), &text)
+    fuxx_base::config::write_atomic(&f.records(), &text)
 }
 
 /// Make every folder under `dir` owner-writable so `remove_dir_all` can empty it. An archive

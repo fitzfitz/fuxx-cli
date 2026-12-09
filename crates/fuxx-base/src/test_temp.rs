@@ -48,7 +48,6 @@ pub fn dir(name: &str) -> PathBuf {
 /// `dir` gives paths in `$TMPDIR/fuxx-t/shots/<hash of key>` (the same every run) while this
 /// process holds that folder's lock. Another live process may hold it (a concurrent run, from
 /// another checkout too): then `dir` gives the run's own folder, as for a test.
-#[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
 pub fn begin_scene(key: &str) {
     let mut scene = SCENE.lock().unwrap_or_else(|e| e.into_inner());
     release(scene.take());

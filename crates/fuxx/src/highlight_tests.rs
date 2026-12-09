@@ -1,6 +1,6 @@
 use super::*;
-use crate::settings::parse;
 use crate::theme::{apply, builtin_theme};
+use fuxx_base::config::parse;
 use std::collections::HashSet;
 use syntect::parsing::Scope;
 

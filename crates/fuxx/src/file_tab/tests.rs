@@ -746,7 +746,7 @@ fn bar_span_leaves_a_gap_only_between_kinds() {
 
 #[test]
 fn the_read_makes_the_outline_and_the_colours_name_it() {
-    let dir = crate::test_temp::dir("fuxx-outline");
+    let dir = fuxx_base::test_temp::dir("fuxx-outline");
     let _ = std::fs::create_dir_all(&dir);
     let file = dir.join("session.rs");
     std::fs::write(&file, "impl S {\n    fn r() {\n        x();\n    }\n}\n").unwrap();
@@ -799,7 +799,7 @@ fn a_reload_carries_the_named_lines_onto_its_new_outline() {
 
 #[test]
 fn a_fifo_is_refused_without_blocking() {
-    let dir = crate::test_temp::dir("fuxx-fifo");
+    let dir = fuxx_base::test_temp::dir("fuxx-fifo");
     let _ = std::fs::create_dir_all(&dir);
     let fifo = dir.join("pipe");
     let _ = std::fs::remove_file(&fifo);
@@ -1276,7 +1276,7 @@ fn a_deleted_file_still_has_a_git_place() {
     let Some(git) = find_git() else {
         return eprintln!("skipped: no git");
     };
-    let dir = crate::test_temp::dir("fuxx-git-place");
+    let dir = fuxx_base::test_temp::dir("fuxx-git-place");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let ok = std::process::Command::new(&git)
@@ -1304,7 +1304,7 @@ fn a_deleted_file_still_has_a_git_place() {
         .expect("a gone folder in a repo");
     assert_eq!(deep.rel, PathBuf::from("nowhere/deeper/x.rs"));
     // Outside any repo: git says so, for a gone folder too.
-    let plain = crate::test_temp::dir("fuxx-no-repo");
+    let plain = fuxx_base::test_temp::dir("fuxx-no-repo");
     std::fs::create_dir_all(&plain).unwrap();
     assert_eq!(git_place(&plain.join("x.rs")), Some(None));
     assert_eq!(git_place(&plain.join("gone/x.rs")), Some(None));
@@ -1329,7 +1329,7 @@ fn a_moved_folders_old_files_keep_their_place_and_old_lines() {
     let Some(git) = find_git() else {
         return eprintln!("skipped: no git");
     };
-    let dir = crate::test_temp::dir("fuxx-git-mv");
+    let dir = fuxx_base::test_temp::dir("fuxx-git-mv");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("old/inner")).unwrap();
     assert!(git_ok(&git, &dir, &["init", "-q"]));

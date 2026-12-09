@@ -4,7 +4,7 @@ use std::os::unix::net::UnixListener;
 use std::time::Instant;
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-ssh-ctl-{tag}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-ssh-ctl-{tag}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

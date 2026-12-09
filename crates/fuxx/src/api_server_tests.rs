@@ -4,7 +4,7 @@ use crate::api_client;
 
 /// A fresh, empty folder under the system temp dir, with the default (non-private) mode.
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = crate::test_temp::dir(&format!("fuxx-sock-{name}"));
+    let dir = fuxx_base::test_temp::dir(&format!("fuxx-sock-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

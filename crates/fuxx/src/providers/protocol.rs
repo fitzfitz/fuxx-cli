@@ -5,7 +5,7 @@
 //! (an old `acp` still reads) picks it for new tabs. Owns: `Protocol`, the id helpers, the settings reader. Must not:
 //! know any agent's details.
 
-use crate::settings::{Entry, choice_from_entries};
+use fuxx_base::config::{Entry, choice_from_entries};
 
 /// How fuxx talks to an agent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

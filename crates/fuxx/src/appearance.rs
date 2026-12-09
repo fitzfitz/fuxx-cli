@@ -13,8 +13,8 @@ use crate::plugin_store::{self, Folders};
 use crate::plugin_themes::{self, PluginTheme};
 use crate::presets::{self, Preset};
 use crate::restore::RestoreMode;
-use crate::settings::{self, Entry, choice_from_entries};
 use crate::theme::{self, Theme};
+use fuxx_base::config::{self as settings, Entry, choice_from_entries};
 
 pub struct Appearance {
     pub theme: Theme,
