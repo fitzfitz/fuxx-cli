@@ -94,6 +94,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-09 — Arch 1 merged; the screenshot references refreshed
+
+- **What:** on your "A, merge it and refresh the refs": Arch 1 merged to master (`3234a17`, not pushed); then every
+  screenshot reference rewritten from master (562 updated, 49 added, none removed). A full run now shows 20 scenes
+  "looking different" (was 469), all `agent-box`; the 2 scenes that failed before still fail. Note
+  [[101 - Milestone Arch 1 - Groundwork]].
+- **Learned:** `agent-box` scenes move between runs of the same code, so they never read zero.
+- **Blocked:** nothing.
+- **Next task:** the Arch 2a plan (cores: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins`); push when you say.
+
 ### 2026-12-09 — Arch 1 built: the app in crates/fuxx, tests beside their code, fuxx-base
 
 - **What:** Arch 1 (Groundwork) built on `arch1-groundwork`, reviewed, one fix wave. The repo is a virtual workspace

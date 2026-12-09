@@ -177,8 +177,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
   interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → M11bb–M11be → Arch 3a →
   Arch 3b → M11bf → Arch 4a → Arch 4b (→ Arch 4c if needed).
-- **Arch 1 — Groundwork** — **current**: 🟨 **built 2026-12-09** on `arch1-groundwork`, reviewed (with fixes); merge waits on
-  your word about the screenshot proof. Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
+- **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
+  refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
   `check-file-size.sh` taught renames; `cargo xtask tidy` in report-only mode; `fuxx-base` (ids, paths, the one
   process runner, temp files, config reader); baseline build timings.

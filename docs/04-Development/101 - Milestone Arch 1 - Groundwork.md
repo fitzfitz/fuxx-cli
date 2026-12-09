@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 101 - Milestone Arch 1 - Groundwork
 
-**Status:** 🟨 **built 2026-12-09** on branch `arch1-groundwork`; whole-branch review below. Nothing a user sees
+**Status:** ✅ **built, reviewed and merged to master 2026-12-09** (`3234a17`; not pushed); review below. Nothing a user sees
 changes, so there is no on-screen check; it ships with the next release.
 
 Your words: "I want to make our codebase the best practice, easy to read, file not bloated, clear categorization and
@@ -27,7 +27,7 @@ checks the size budget (understanding moves) and reports what the architecture r
 - [x] Task 2 — the app moves to `crates/fuxx/` (2026-12-09)
 - [x] Task 3 — tests into sibling files, `#[path]` children into folders (2026-12-09)
 - [x] Task 4 — `fuxx-base` (2026-12-09)
-- [x] Task 5 — measure, review, docs (2026-12-09); merge on your word
+- [x] Task 5 — measure, review, docs, merge (2026-12-09; your "A, merge it and refresh the refs")
 
 ## What was built (2026-12-09)
 
@@ -106,3 +106,13 @@ Minors left for later (the reviewer's): rebuild commits 4a–4b so each builds w
 function (a pure `home_from` would test an empty `$HOME`); `fuxx_base::test_temp` is always compiled (a `test-support`
 feature would bring back the old guard); the `temp_dir()` source scan covers only the app; the planner's wording still
 says `src/`.
+
+## Chore after Arch 1: the screenshot references refreshed (2026-12-09)
+
+Your words: "A, merge it and refresh the refs". `scripts/ui-shots.sh --update-refs` (unfiltered: every scene, every
+theme) rewrote `tests/ui-shots-ref/` from master after the merge: 562 references updated, 49 added (scenes that had
+none), none removed. A normal full run then reports **20 scenes "looking different" (was 469), all `agent-box`**, the
+family whose scores move between runs of unchanged code. Still failing, as before and outside this chore:
+`agent-tab-wide` and `link-opens-split` (they have no references; `link-opens-split` expects a temp path starting
+`/private`, which this session's `$TMPDIR` isn't). From Arch 2a on, a part is proven against these references.
+
