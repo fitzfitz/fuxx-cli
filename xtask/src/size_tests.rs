@@ -138,6 +138,28 @@ fn name_status_lines_become_changes() {
                 PathBuf::from("crates/fuxx/src/c.rs"),
                 Status::Renamed(PathBuf::from("src/c.rs"))
             ),
+            (PathBuf::from("src/d.rs"), Status::Deleted),
+        ]
+    );
+}
+
+#[test]
+fn a_moved_file_below_the_rename_threshold_pairs_with_its_old_path() {
+    // git sees a move that also lost most of its lines (tests moved out) as delete + add.
+    let entries = vec![
+        (PathBuf::from("crates/fuxx/src/a.rs"), Status::Added),
+        (PathBuf::from("crates/fuxx/src/new.rs"), Status::Added),
+        (PathBuf::from("src/a.rs"), Status::Deleted),
+        (PathBuf::from("src/gone.rs"), Status::Deleted),
+    ];
+    assert_eq!(
+        pair_moves(entries),
+        vec![
+            (
+                PathBuf::from("crates/fuxx/src/a.rs"),
+                Status::Renamed(PathBuf::from("src/a.rs"))
+            ),
+            (PathBuf::from("crates/fuxx/src/new.rs"), Status::Added),
         ]
     );
 }

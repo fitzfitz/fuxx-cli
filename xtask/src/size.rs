@@ -40,6 +40,7 @@ pub(crate) enum Status {
     Added,
     Modified,
     Renamed(PathBuf),
+    Deleted,
 }
 
 pub(crate) fn judge(change: &Change) -> Verdict {
@@ -86,8 +87,8 @@ pub(crate) fn count_lines(text: &str) -> usize {
     text.bytes().filter(|&b| b == b'\n').count()
 }
 
-/// `git diff --name-status -M` output → the `.rs` files added, modified or renamed (deleted
-/// files and other files dropped; a rename is listed under its new path).
+/// `git diff --name-status -M` output → the `.rs` files added, modified, renamed or deleted
+/// (other files dropped; a rename is listed under its new path).
 pub(crate) fn parse_name_status(text: &str) -> Vec<(PathBuf, Status)> {
     text.lines()
         .filter_map(|line| {
@@ -100,9 +101,32 @@ pub(crate) fn parse_name_status(text: &str) -> Vec<(PathBuf, Status)> {
                     let from = parts.next()?;
                     (parts.next()?, Status::Renamed(PathBuf::from(from)))
                 }
+                'D' => (parts.next()?, Status::Deleted),
                 _ => return None,
             };
             path.ends_with(".rs").then(|| (PathBuf::from(path), status))
+        })
+        .collect()
+}
+
+/// An added file whose path ends with a deleted one's (`crates/fuxx/src/a.rs` and `src/a.rs`) is
+/// that file moved: git calls it delete + add when the move also cut most of its lines (tests
+/// moved to a sibling). Deleted files are dropped.
+pub(crate) fn pair_moves(entries: Vec<(PathBuf, Status)>) -> Vec<(PathBuf, Status)> {
+    let deleted: Vec<PathBuf> = entries
+        .iter()
+        .filter(|(_, status)| *status == Status::Deleted)
+        .map(|(path, _)| path.clone())
+        .collect();
+    entries
+        .into_iter()
+        .filter(|(_, status)| *status != Status::Deleted)
+        .map(|(path, status)| match status {
+            Status::Added => match deleted.iter().find(|old| path.ends_with(old)) {
+                Some(old) => (path, Status::Renamed(old.clone())),
+                None => (path, Status::Added),
+            },
+            other => (path, other),
         })
         .collect()
 }
@@ -142,6 +166,7 @@ fn changes(root: &Path, base: &str) -> Result<Vec<Change>, String> {
             .filter(|p| p.ends_with(".rs"))
             .map(|p| (PathBuf::from(p), Status::Added)),
     );
+    let entries = pair_moves(entries);
     let before = |path: &Path| {
         git(root, &["show", &format!("{merge_base}:{}", path.display())]).map(|t| count_lines(&t))
     };
@@ -152,7 +177,7 @@ fn changes(root: &Path, base: &str) -> Result<Vec<Change>, String> {
             let text = std::fs::read(root.join(&path)).ok()?;
             let lines_after = count_lines(&String::from_utf8_lossy(&text));
             let (kind, lines_before) = match status {
-                Status::Added => (ChangeKind::Added, None),
+                Status::Added | Status::Deleted => (ChangeKind::Added, None),
                 Status::Modified => (ChangeKind::Modified, before(&path)),
                 Status::Renamed(from) => {
                     let lines = before(&from);

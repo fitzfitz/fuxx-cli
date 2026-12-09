@@ -1,289 +1,89 @@
 //! The embedded Material subset (`assets/icons/material/`, 5.41.0), by icon name.
 
+/// `include_str!` of a file in `assets/icons/material/`.
+macro_rules! material {
+    ($file:literal) => {
+        include_str!(concat!("../../../../assets/icons/material/", $file))
+    };
+}
+
 /// Every embedded logo: its name and its SVG text.
 pub(super) const SVGS: &[(&str, &str)] = &[
-    ("c", include_str!("../../../../assets/icons/material/c.svg")),
-    (
-        "console",
-        include_str!("../../../../assets/icons/material/console.svg"),
-    ),
-    (
-        "cpp",
-        include_str!("../../../../assets/icons/material/cpp.svg"),
-    ),
-    (
-        "csharp",
-        include_str!("../../../../assets/icons/material/csharp.svg"),
-    ),
-    (
-        "css",
-        include_str!("../../../../assets/icons/material/css.svg"),
-    ),
-    (
-        "database",
-        include_str!("../../../../assets/icons/material/database.svg"),
-    ),
-    (
-        "docker",
-        include_str!("../../../../assets/icons/material/docker.svg"),
-    ),
-    (
-        "document",
-        include_str!("../../../../assets/icons/material/document.svg"),
-    ),
-    (
-        "file",
-        include_str!("../../../../assets/icons/material/file.svg"),
-    ),
-    (
-        "folder-base",
-        include_str!("../../../../assets/icons/material/folder-base.svg"),
-    ),
-    (
-        "folder-base-open",
-        include_str!("../../../../assets/icons/material/folder-base-open.svg"),
-    ),
-    (
-        "folder-components",
-        include_str!("../../../../assets/icons/material/folder-components.svg"),
-    ),
+    ("c", material!("c.svg")),
+    ("console", material!("console.svg")),
+    ("cpp", material!("cpp.svg")),
+    ("csharp", material!("csharp.svg")),
+    ("css", material!("css.svg")),
+    ("database", material!("database.svg")),
+    ("docker", material!("docker.svg")),
+    ("document", material!("document.svg")),
+    ("file", material!("file.svg")),
+    ("folder-base", material!("folder-base.svg")),
+    ("folder-base-open", material!("folder-base-open.svg")),
+    ("folder-components", material!("folder-components.svg")),
     (
         "folder-components-open",
-        include_str!("../../../../assets/icons/material/folder-components-open.svg"),
+        material!("folder-components-open.svg"),
     ),
-    (
-        "folder-config",
-        include_str!("../../../../assets/icons/material/folder-config.svg"),
-    ),
-    (
-        "folder-config-open",
-        include_str!("../../../../assets/icons/material/folder-config-open.svg"),
-    ),
-    (
-        "folder-dist",
-        include_str!("../../../../assets/icons/material/folder-dist.svg"),
-    ),
-    (
-        "folder-dist-open",
-        include_str!("../../../../assets/icons/material/folder-dist-open.svg"),
-    ),
-    (
-        "folder-docs",
-        include_str!("../../../../assets/icons/material/folder-docs.svg"),
-    ),
-    (
-        "folder-docs-open",
-        include_str!("../../../../assets/icons/material/folder-docs-open.svg"),
-    ),
-    (
-        "folder-github",
-        include_str!("../../../../assets/icons/material/folder-github.svg"),
-    ),
-    (
-        "folder-github-open",
-        include_str!("../../../../assets/icons/material/folder-github-open.svg"),
-    ),
-    (
-        "folder-images",
-        include_str!("../../../../assets/icons/material/folder-images.svg"),
-    ),
-    (
-        "folder-images-open",
-        include_str!("../../../../assets/icons/material/folder-images-open.svg"),
-    ),
-    (
-        "folder-lib",
-        include_str!("../../../../assets/icons/material/folder-lib.svg"),
-    ),
-    (
-        "folder-lib-open",
-        include_str!("../../../../assets/icons/material/folder-lib-open.svg"),
-    ),
-    (
-        "folder-node",
-        include_str!("../../../../assets/icons/material/folder-node.svg"),
-    ),
-    (
-        "folder-node-open",
-        include_str!("../../../../assets/icons/material/folder-node-open.svg"),
-    ),
-    (
-        "folder-scripts",
-        include_str!("../../../../assets/icons/material/folder-scripts.svg"),
-    ),
-    (
-        "folder-scripts-open",
-        include_str!("../../../../assets/icons/material/folder-scripts-open.svg"),
-    ),
-    (
-        "folder-src",
-        include_str!("../../../../assets/icons/material/folder-src.svg"),
-    ),
-    (
-        "folder-src-open",
-        include_str!("../../../../assets/icons/material/folder-src-open.svg"),
-    ),
-    (
-        "folder-target",
-        include_str!("../../../../assets/icons/material/folder-target.svg"),
-    ),
-    (
-        "folder-target-open",
-        include_str!("../../../../assets/icons/material/folder-target-open.svg"),
-    ),
-    (
-        "folder-test",
-        include_str!("../../../../assets/icons/material/folder-test.svg"),
-    ),
-    (
-        "folder-test-open",
-        include_str!("../../../../assets/icons/material/folder-test-open.svg"),
-    ),
-    (
-        "git",
-        include_str!("../../../../assets/icons/material/git.svg"),
-    ),
-    (
-        "go",
-        include_str!("../../../../assets/icons/material/go.svg"),
-    ),
-    (
-        "go-mod",
-        include_str!("../../../../assets/icons/material/go-mod.svg"),
-    ),
-    ("h", include_str!("../../../../assets/icons/material/h.svg")),
-    (
-        "hpp",
-        include_str!("../../../../assets/icons/material/hpp.svg"),
-    ),
-    (
-        "html",
-        include_str!("../../../../assets/icons/material/html.svg"),
-    ),
-    (
-        "image",
-        include_str!("../../../../assets/icons/material/image.svg"),
-    ),
-    (
-        "java",
-        include_str!("../../../../assets/icons/material/java.svg"),
-    ),
-    (
-        "javascript",
-        include_str!("../../../../assets/icons/material/javascript.svg"),
-    ),
-    (
-        "json",
-        include_str!("../../../../assets/icons/material/json.svg"),
-    ),
-    (
-        "kotlin",
-        include_str!("../../../../assets/icons/material/kotlin.svg"),
-    ),
-    (
-        "license",
-        include_str!("../../../../assets/icons/material/license.svg"),
-    ),
-    (
-        "lock",
-        include_str!("../../../../assets/icons/material/lock.svg"),
-    ),
-    (
-        "lua",
-        include_str!("../../../../assets/icons/material/lua.svg"),
-    ),
-    (
-        "makefile",
-        include_str!("../../../../assets/icons/material/makefile.svg"),
-    ),
-    (
-        "markdown",
-        include_str!("../../../../assets/icons/material/markdown.svg"),
-    ),
-    (
-        "nodejs",
-        include_str!("../../../../assets/icons/material/nodejs.svg"),
-    ),
-    (
-        "pdf",
-        include_str!("../../../../assets/icons/material/pdf.svg"),
-    ),
-    (
-        "php",
-        include_str!("../../../../assets/icons/material/php.svg"),
-    ),
-    (
-        "python",
-        include_str!("../../../../assets/icons/material/python.svg"),
-    ),
-    (
-        "react",
-        include_str!("../../../../assets/icons/material/react.svg"),
-    ),
-    (
-        "react_ts",
-        include_str!("../../../../assets/icons/material/react_ts.svg"),
-    ),
-    (
-        "readme",
-        include_str!("../../../../assets/icons/material/readme.svg"),
-    ),
-    (
-        "ruby",
-        include_str!("../../../../assets/icons/material/ruby.svg"),
-    ),
-    (
-        "rust",
-        include_str!("../../../../assets/icons/material/rust.svg"),
-    ),
-    (
-        "sass",
-        include_str!("../../../../assets/icons/material/sass.svg"),
-    ),
-    (
-        "svelte",
-        include_str!("../../../../assets/icons/material/svelte.svg"),
-    ),
-    (
-        "svg",
-        include_str!("../../../../assets/icons/material/svg.svg"),
-    ),
-    (
-        "swift",
-        include_str!("../../../../assets/icons/material/swift.svg"),
-    ),
-    (
-        "toml",
-        include_str!("../../../../assets/icons/material/toml.svg"),
-    ),
-    (
-        "toml_light",
-        include_str!("../../../../assets/icons/material/toml_light.svg"),
-    ),
-    (
-        "tune",
-        include_str!("../../../../assets/icons/material/tune.svg"),
-    ),
-    (
-        "typescript",
-        include_str!("../../../../assets/icons/material/typescript.svg"),
-    ),
-    (
-        "typescript-def",
-        include_str!("../../../../assets/icons/material/typescript-def.svg"),
-    ),
-    (
-        "vue",
-        include_str!("../../../../assets/icons/material/vue.svg"),
-    ),
-    (
-        "xml",
-        include_str!("../../../../assets/icons/material/xml.svg"),
-    ),
-    (
-        "yaml",
-        include_str!("../../../../assets/icons/material/yaml.svg"),
-    ),
+    ("folder-config", material!("folder-config.svg")),
+    ("folder-config-open", material!("folder-config-open.svg")),
+    ("folder-dist", material!("folder-dist.svg")),
+    ("folder-dist-open", material!("folder-dist-open.svg")),
+    ("folder-docs", material!("folder-docs.svg")),
+    ("folder-docs-open", material!("folder-docs-open.svg")),
+    ("folder-github", material!("folder-github.svg")),
+    ("folder-github-open", material!("folder-github-open.svg")),
+    ("folder-images", material!("folder-images.svg")),
+    ("folder-images-open", material!("folder-images-open.svg")),
+    ("folder-lib", material!("folder-lib.svg")),
+    ("folder-lib-open", material!("folder-lib-open.svg")),
+    ("folder-node", material!("folder-node.svg")),
+    ("folder-node-open", material!("folder-node-open.svg")),
+    ("folder-scripts", material!("folder-scripts.svg")),
+    ("folder-scripts-open", material!("folder-scripts-open.svg")),
+    ("folder-src", material!("folder-src.svg")),
+    ("folder-src-open", material!("folder-src-open.svg")),
+    ("folder-target", material!("folder-target.svg")),
+    ("folder-target-open", material!("folder-target-open.svg")),
+    ("folder-test", material!("folder-test.svg")),
+    ("folder-test-open", material!("folder-test-open.svg")),
+    ("git", material!("git.svg")),
+    ("go", material!("go.svg")),
+    ("go-mod", material!("go-mod.svg")),
+    ("h", material!("h.svg")),
+    ("hpp", material!("hpp.svg")),
+    ("html", material!("html.svg")),
+    ("image", material!("image.svg")),
+    ("java", material!("java.svg")),
+    ("javascript", material!("javascript.svg")),
+    ("json", material!("json.svg")),
+    ("kotlin", material!("kotlin.svg")),
+    ("license", material!("license.svg")),
+    ("lock", material!("lock.svg")),
+    ("lua", material!("lua.svg")),
+    ("makefile", material!("makefile.svg")),
+    ("markdown", material!("markdown.svg")),
+    ("nodejs", material!("nodejs.svg")),
+    ("pdf", material!("pdf.svg")),
+    ("php", material!("php.svg")),
+    ("python", material!("python.svg")),
+    ("react", material!("react.svg")),
+    ("react_ts", material!("react_ts.svg")),
+    ("readme", material!("readme.svg")),
+    ("ruby", material!("ruby.svg")),
+    ("rust", material!("rust.svg")),
+    ("sass", material!("sass.svg")),
+    ("svelte", material!("svelte.svg")),
+    ("svg", material!("svg.svg")),
+    ("swift", material!("swift.svg")),
+    ("toml", material!("toml.svg")),
+    ("toml_light", material!("toml_light.svg")),
+    ("tune", material!("tune.svg")),
+    ("typescript", material!("typescript.svg")),
+    ("typescript-def", material!("typescript-def.svg")),
+    ("vue", material!("vue.svg")),
+    ("xml", material!("xml.svg")),
+    ("yaml", material!("yaml.svg")),
 ];
 
 /// The SVG named `name`, if it is embedded.

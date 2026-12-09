@@ -175,12 +175,5 @@ pub fn accept_loop(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn peer_check_accepts_only_the_same_user() {
-        assert!(same_user(unsafe { getuid() }));
-        assert!(!same_user(unsafe { getuid() } + 1));
-    }
-}
+#[path = "private_socket_tests.rs"]
+mod tests;
