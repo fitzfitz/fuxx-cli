@@ -83,7 +83,7 @@ esac
 
 # The built binary, from cargo's own report (so `CARGO_TARGET_DIR` is honoured); errors and
 # warnings still print as usual.
-built=$(cargo build --features ui-shots --message-format=json-render-diagnostics) || exit 1
+built=$(cargo build -p fuxx --features ui-shots --message-format=json-render-diagnostics) || exit 1
 bin=$(printf '%s\n' "$built" | grep '"reason":"compiler-artifact"' | grep '"kind":\["bin"\]' |
     grep '"name":"fuxx"' | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -1)
 if [ -z "$bin" ] || [ ! -x "$bin" ]; then
@@ -97,7 +97,7 @@ mkdir -p "$out"
 rm -f "$out"/timings.*.tsv
 
 # --changed: ask the runner what the change touches (it prints one line saying so, and exits 3
-# when there is nothing to run: nothing under src/, assets/ or Cargo.* changed, or none of the
+# when there is nothing to run: nothing under crates/, assets/ or Cargo.* changed, or none of the
 # filter's scenes; 1 when the filter names no scene); every shard and the serial run then work
 # out the same set themselves. Before the temp folder, so a Ctrl-C here leaves nothing behind.
 if [ -n "$changed" ]; then

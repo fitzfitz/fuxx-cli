@@ -1,65 +1,36 @@
-[package]
-name = "fuxx"
+# fuxx's Cargo workspace (a virtual manifest since Arch 1, 2026-12-09): the app is crates/fuxx
+# (the default member, so `cargo build` / `cargo run` / `cargo test` here act on it); GPUI-free
+# parts are crates beside it (note 50, rule 5), built into the one `fuxx` binary; xtask holds the
+# repo tasks (`cargo xtask size`, `cargo xtask tidy`). A release bumps the version below.
+[workspace]
+members = ["crates/*", "xtask"]
+default-members = ["crates/fuxx"]
+resolver = "3"
+
+[workspace.package]
 version = "0.14.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 
-[dependencies]
-# fuxx's ACP client (M11av): a workspace crate, GPUI-free and sans-IO.
+# One version per dependency that two or more members use; each member names its own features.
+[workspace.dependencies]
 fuxx-acp = { path = "crates/fuxx-acp" }
 fuxx-codex = { path = "crates/fuxx-codex" }
-# Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
-similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
-# GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
-# to one Zed commit. Bump the rev deliberately (see docs/03-Tech-Stack/30 - Tech Stack.md).
-gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752" }
-# font-kit: without it GPUI renders no text on macOS.
-# runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
-# Terminal core: screen grid + VT/escape parser (the engine behind Alacritty and Zed's terminal).
-alacritty_terminal = "0.26.0"
-# Pseudo-terminal: spawns the shell and pipes bytes (reused from v1).
-portable-pty = "0.9.0"
-# Channel from the PTY reader thread to the UI (decision D3). Already in Cargo.lock via GPUI.
-futures = "0.3"
-# Jump over plain text in the byte scanners (M11n). Already in Cargo.lock via GPUI.
-memchr = "2.8"
-# Derive Serialize/Deserialize for the restore file. Already in Cargo.lock via GPUI.
-serde = { version = "1.0.228", features = ["derive"] }
-# JSON for the restore file. Already in Cargo.lock via GPUI.
+fuxx-base = { path = "crates/fuxx-base" }
+serde = "1.0.228"
 serde_json = "1.0.150"
-# Typed errors for new features (note 50, rule 8; M11aw accounts). Already in Cargo.lock via fuxx-acp.
 thiserror = "2.0.21"
-# The agent browser (M10c): a WKWebView in its own NSWindow, driven through objc2. Default
-# features off: they pull in every WebKit class plus crates fuxx doesn't otherwise have.
-# M11ac Part 2 (Mermaid in the Preview) adds WKContentWorld and WKFrameInfo for `callAsyncJavaScript`.
-objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
-# The objc2 runtime, AppKit, Foundation and blocks under it, at the versions GPUI already locks.
-objc2 = "0.6.4"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
-block2 = "0.6.2"
-# Apple's UserNotifications framework: native banners from the app bundle (M11c).
-objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
-# Syntax colours for the file tabs (M11g): the pure-Rust fancy-regex engine (no Oniguruma C library),
-# with two-face's bundled syntaxes (more languages than syntect's defaults, e.g. TOML, TypeScript).
-syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
-two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
-
-[dev-dependencies]
-# Property tests for pure helpers (note 50, rule 10; M11aw: account folders stay inside their root).
+insta = "1.49.0"
 proptest = "1.12.0"
 
-# A Cargo workspace (M11av, note 50 rule 5): GPUI-free parts live as crates in `crates/`, built into
-# the one `fuxx` binary. The root package stays the default member, so `cargo build` / `cargo test`
-# here are unchanged.
-[workspace]
-members = ["crates/*"]
+# The lint table of architecture rule 12 (note 50), shared by every crate that opts in with
+# `[lints] workspace = true` (the new crates and xtask; the app keeps its own until its cleanup).
+[workspace.lints.rust]
+unreachable_pub = "warn"
 
-[features]
-# Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
-# Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support"]
+[workspace.lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"
 
 # Dev builds keep only line tables (a panic still names its file and line) and none for
 # dependencies: smaller object files, faster links, a target folder that grows far slower

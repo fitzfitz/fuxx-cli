@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version=$(cargo pkgid | sed 's/.*[#@]//')
+version=$(cargo pkgid fuxx | sed 's/.*[#@]//')
 dmg="target/dist/fuxx-$version.dmg"
 # Options (any order):
 #   --app-only        just target/dist/fuxx.app, no DMG.

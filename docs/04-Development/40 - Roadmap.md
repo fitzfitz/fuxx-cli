@@ -169,7 +169,23 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   wait for your next message; after 5 quiet minutes the agent's process is ended and the tab reads Idle until you
   send. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`; plan [[M11ba Plan - Idle Agent Tabs]]
   (6 tasks, 0–5).
-- **M11bb — Resource manager** — **next** (after M11ba's chores) ⬜ not started, design first. Added 2026-12-08 by you
+- **Architecture cleanup (Arch 1 – Arch 4)** — added 2026-12-09 by you ("I want to make our codebase the best
+  practice, easy to read, file not bloated, clear categorization and separation, clear intent and reusable"; "fold
+  both in"; "keep the prefix"; "yes, M11bf after the shell phase"). `src/` moves to ~18 layered crates in `crates/`
+  with self-registering features and events between them; nothing a user sees changes (same tests, same screenshot
+  fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
+  "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
+  interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → M11bb–M11be → Arch 3a →
+  Arch 3b → M11bf → Arch 4a → Arch 4b (→ Arch 4c if needed).
+- **Arch 1 — Groundwork** — **current**: 🟨 **built 2026-12-09** on `arch1-groundwork`, reviewed (with fixes); merge waits on
+  your word about the screenshot proof. Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
+  `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
+  `check-file-size.sh` taught renames; `cargo xtask tidy` in report-only mode; `fuxx-base` (ids, paths, the one
+  process runner, temp files, config reader); baseline build timings.
+- **Arch 2a / Arch 2b — Cores** — **next** ⬜ not started, after Arch 1. Cut the back-edges into GPUI code and extract the
+  GPUI-free crates: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins` (2a); `fuxx-term`, `fuxx-agent` (2b). Big
+  files split as they move.
+- **M11bb — Resource manager** — ⬜ not started, design first, after Arch 2b. Added 2026-12-08 by you
   ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
   left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,
@@ -186,11 +202,18 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **M11be — Disk footprint** — ⬜ not started, design first, after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
-- **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after M11be. Added 2026-12-09 by you
+- **Arch 3a / Arch 3b — The shell** — ⬜ not started, after M11be. `fuxx-ui` (one anchored menu, one list stepper,
+  one filter box, platform) and `fuxx-workspace` with the `TabItem` / `Panel` / `Overlay` / `StatusItem` / `Session`
+  traits, their registries, the event bus and the `Setting` trait; tab kinds, panels and overlays move onto them.
+- **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after Arch 3b (moved 2026-12-09 from
+  "after M11be", your "yes, M11bf after the shell phase": it builds on the tab registry and events). Added 2026-12-09 by you
   ("after M11bb–be, approved"): from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's list / ask / read
   tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
   Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Agent tabs calling each other".
+- **Arch 4a / Arch 4b (/ Arch 4c) — Features out** — ⬜ not started, after M11bf. The six `fuxx-*-ui` crates with
+  their `init`, settings, key bindings and screenshot scenes (the agent tab last); `ui_shots/` dissolves into
+  per-crate `shots/`; `xtask tidy` turns strict; ARCHITECTURE.md replaces STRUCTURE.md.
 
 ---
 

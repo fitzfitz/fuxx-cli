@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 tag="${1:?usage: check-release-tag.sh <tag>}"
-version=$(cargo pkgid | sed 's/.*[#@]//')
+version=$(cargo pkgid fuxx | sed 's/.*[#@]//')
 if [[ "$tag" != "v$version" ]]; then
     echo "tag $tag doesn't match Cargo.toml version $version" >&2
     exit 1

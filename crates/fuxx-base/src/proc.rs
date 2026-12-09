@@ -1,0 +1,254 @@
+//! The one capped process runner (Arch 1: git's runner and `ssh -G`'s runner merged). A command runs with no
+//! terminal, its pipes served by threads so a full pipe never stalls it, and is killed at its cap. Two option
+//! sets keep each caller's old behaviour: `RunOptions::git` (its own session, so the cap kills its whole process
+//! group) and `RunOptions::plain` (the caller's session, a retry on "text file busy", a 1 s wait for output after
+//! exit). Must not: run anything on the UI thread's behalf without a cap.
+
+use std::ffi::c_int;
+use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+/// What a capped command did; what it printed as text (`String`), or as bytes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ran<Out = String> {
+    /// It ran to its end: its exit code (none: ended by a signal) and what it printed.
+    Exited(Option<i32>, Out),
+    /// It was still running at the cap, and was killed.
+    TimedOut,
+    /// It couldn't be started, or what it printed couldn't be read.
+    Failed,
+}
+
+impl<Out> Ran<Out> {
+    /// What it printed, if it exited successfully (0).
+    pub fn success(self) -> Option<Out> {
+        match self {
+            Ran::Exited(Some(0), out) => Some(out),
+            _ => None,
+        }
+    }
+}
+
+/// How `run` runs a command.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RunOptions {
+    /// Killed when still running after this long.
+    pub cap: Duration,
+    /// Keep stderr (else it is dropped and the second stream is empty).
+    pub capture_stderr: bool,
+    /// Lead a session (and process group) of its own, so the cap kills its children too.
+    pub own_session: bool,
+    /// Try the start again a few times on ETXTBSY ("text file busy").
+    pub retry_text_busy: bool,
+    /// After it exits, wait at most this long for its output (none: until the pipe closes).
+    pub output_grace: Option<Duration>,
+}
+
+impl RunOptions {
+    /// git's runner: its own session, no retry, output read to its end.
+    pub fn git(cap: Duration) -> Self {
+        Self {
+            cap,
+            capture_stderr: false,
+            own_session: true,
+            retry_text_busy: false,
+            output_grace: None,
+        }
+    }
+
+    /// `ssh -G`'s runner: the caller's session, a retry on ETXTBSY, a 1 s wait for output after exit.
+    pub fn plain(cap: Duration) -> Self {
+        Self {
+            cap,
+            capture_stderr: false,
+            own_session: false,
+            retry_text_busy: true,
+            output_grace: Some(Duration::from_secs(1)),
+        }
+    }
+}
+
+unsafe extern "C" {
+    fn setsid() -> c_int;
+    fn kill(pid: c_int, sig: c_int) -> c_int;
+}
+
+/// `SIGKILL` from `<sys/signal.h>`.
+const SIGKILL: c_int = 9;
+
+/// `command.spawn()`, tried again a few times on ETXTBSY ("text file busy"): a program file still open for
+/// writing somewhere (e.g. just written by a thread that forked meanwhile) can't be run for a moment.
+fn spawn_retrying(command: &mut Command) -> Option<Child> {
+    const ETXTBSY: i32 = 26;
+    for _ in 0..5 {
+        match command.spawn() {
+            Err(err) if err.raw_os_error() == Some(ETXTBSY) => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            spawned => return spawned.ok(),
+        }
+    }
+    command.spawn().ok()
+}
+
+/// Runs `command` with `input` (if any) on its stdin; what it printed on stdout and stderr. The one kill
+/// loop every capped command goes through.
+pub fn run(
+    mut command: Command,
+    input: Option<&[u8]>,
+    opts: &RunOptions,
+) -> Ran<(Vec<u8>, Vec<u8>)> {
+    command
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(if opts.capture_stderr {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        });
+    if opts.own_session {
+        // SAFETY: setsid is async-signal-safe; it only detaches the child from fuxx's session (and so from any
+        // controlling terminal fuxx has), making it its own process group's leader.
+        unsafe {
+            command.pre_exec(|| {
+                setsid();
+                Ok(())
+            });
+        }
+    }
+    let spawned = if opts.retry_text_busy {
+        spawn_retrying(&mut command)
+    } else {
+        command.spawn().ok()
+    };
+    let Some(mut child) = spawned else {
+        return Ran::Failed;
+    };
+    // Both pipes are served by threads so a big input or output never stalls the command (a full pipe would
+    // hold it until the cap). They end by themselves: the writer when it is done or the command's end closes
+    // (a broken pipe, as when the cap kills it), the readers at the end of their stream.
+    let writer = input.zip(child.stdin.take()).map(|(input, mut stdin)| {
+        let input = input.to_vec();
+        std::thread::spawn(move || {
+            let _ = stdin.write_all(&input); // dropped after: the command sees the end of its input
+        })
+    });
+    let Some(mut stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Ran::Failed;
+    };
+    let (out_tx, out_rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut out = Vec::new();
+        let _ = out_tx.send(stdout.read_to_end(&mut out).ok().map(|_| out));
+    });
+    let err_reader = child.stderr.take().map(|mut stderr| {
+        std::thread::spawn(move || {
+            let mut out = Vec::new();
+            stderr.read_to_end(&mut out).ok().map(|_| out)
+        })
+    });
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if started.elapsed() < opts.cap => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            waited => {
+                // With its own session the child leads its group, so its children go with it. Before `wait`,
+                // while the child's pid can't have been reused.
+                if opts.own_session
+                    && let Ok(pid) = c_int::try_from(child.id())
+                {
+                    // SAFETY: a plain signal to our own child's process group.
+                    unsafe { kill(-pid, SIGKILL) };
+                }
+                let _ = child.kill();
+                let _ = child.wait();
+                return match waited {
+                    Ok(None) => Ran::TimedOut,
+                    _ => Ran::Failed,
+                };
+            }
+        }
+    };
+    if let Some(writer) = writer {
+        let _ = writer.join();
+    }
+    let err = match err_reader {
+        Some(reader) => reader.join().ok().flatten(),
+        None => Some(Vec::new()),
+    };
+    let out = match opts.output_grace {
+        Some(grace) => out_rx.recv_timeout(grace).ok().flatten(),
+        None => out_rx.recv().ok().flatten(),
+    };
+    match (out, err) {
+        (Some(out), Some(err)) => Ran::Exited(status.code(), (out, err)),
+        _ => Ran::Failed,
+    }
+}
+
+/// `run` with `RunOptions::plain`: whether it exited 0, and its stdout as text; `None` if it couldn't start,
+/// timed out, or its output wasn't text.
+pub fn run_plain(command: &mut Command, cap: Duration) -> Option<(bool, String)> {
+    let command = std::mem::replace(command, Command::new(command.get_program()));
+    match run(command, None, &RunOptions::plain(cap)) {
+        Ran::Exited(code, (out, _)) => {
+            Some((code == Some(0), String::from_utf8(out).unwrap_or_default()))
+        }
+        Ran::TimedOut | Ran::Failed => None,
+    }
+}
+
+/// git's runner: stdout if it exits 0 within `cap`.
+pub fn run_capped(command: Command, cap: Duration) -> Option<String> {
+    run_capped_outcome(command, None, cap).success()
+}
+
+/// git's runner: exit code and stdout as text.
+pub fn run_capped_outcome(command: Command, input: Option<&[u8]>, cap: Duration) -> Ran {
+    match run_capped_bytes(command, input, cap) {
+        Ran::Exited(code, out) => {
+            String::from_utf8(out).map_or(Ran::Failed, |out| Ran::Exited(code, out))
+        }
+        Ran::TimedOut => Ran::TimedOut,
+        Ran::Failed => Ran::Failed,
+    }
+}
+
+/// git's runner: exit code and stdout as bytes (`ps`, whose output may not be UTF-8).
+pub fn run_capped_bytes(command: Command, input: Option<&[u8]>, cap: Duration) -> Ran<Vec<u8>> {
+    match run_capped_streams(command, input, cap, false) {
+        Ran::Exited(code, (out, _)) => Ran::Exited(code, out),
+        Ran::TimedOut => Ran::TimedOut,
+        Ran::Failed => Ran::Failed,
+    }
+}
+
+/// git's runner, optionally keeping stderr.
+pub fn run_capped_streams(
+    command: Command,
+    input: Option<&[u8]>,
+    cap: Duration,
+    capture_stderr: bool,
+) -> Ran<(Vec<u8>, Vec<u8>)> {
+    let opts = RunOptions {
+        capture_stderr,
+        ..RunOptions::git(cap)
+    };
+    run(command, input, &opts)
+}
+
+#[cfg(test)]
+#[path = "proc_tests.rs"]
+mod tests;

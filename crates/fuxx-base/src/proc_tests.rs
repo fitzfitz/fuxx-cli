@@ -1,0 +1,119 @@
+use super::*;
+
+fn sh(script: &str) -> Command {
+    let mut command = Command::new("/bin/sh");
+    command.args(["-c", script]);
+    command
+}
+
+/// `ps -o pgid= -p <pid>`, trimmed (macOS's `ps` has no session column worth reading: it says 0).
+fn group_of(pid: &str) -> String {
+    let out = Command::new("/bin/ps")
+        .args(["-o", "pgid=", "-p", pid])
+        .output()
+        .expect("ps runs");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+#[test]
+fn exit_code_and_output_come_back() {
+    let ran = run(
+        sh("printf hi; exit 3"),
+        None,
+        &RunOptions::git(Duration::from_secs(5)),
+    );
+    assert_eq!(ran, Ran::Exited(Some(3), (b"hi".to_vec(), Vec::new())));
+}
+
+#[test]
+fn input_reaches_stdin_and_stderr_is_kept_when_asked() {
+    let opts = RunOptions {
+        capture_stderr: true,
+        ..RunOptions::git(Duration::from_secs(5))
+    };
+    let ran = run(sh("cat; printf oops >&2"), Some(b"in"), &opts);
+    assert_eq!(
+        ran,
+        Ran::Exited(Some(0), (b"in".to_vec(), b"oops".to_vec()))
+    );
+}
+
+#[test]
+fn git_options_kill_the_whole_group_at_the_cap() {
+    // A background child of the command holds nothing but the clock: at the cap the whole group goes.
+    let marker = "31.4159";
+    let ran = run(
+        sh(&format!("sleep {marker} & sleep {marker}")),
+        None,
+        &RunOptions::git(Duration::from_millis(300)),
+    );
+    assert_eq!(ran, Ran::TimedOut);
+    std::thread::sleep(Duration::from_millis(200));
+    let left = Command::new("/usr/bin/pgrep")
+        .args(["-f", &format!("sleep {marker}")])
+        .output()
+        .expect("pgrep runs");
+    assert!(
+        String::from_utf8_lossy(&left.stdout).trim().is_empty(),
+        "a sleep of the group is still running"
+    );
+}
+
+#[test]
+fn ssh_options_keep_the_callers_session() {
+    // With a session of its own (setsid) the child leads its process group: its group id is its pid.
+    // Without, it stays in ours.
+    let ours = group_of(&std::process::id().to_string());
+    let pid_and_group =
+        |opts: RunOptions| match run(sh("echo $$ $(ps -o pgid= -p $$)"), None, &opts) {
+            Ran::Exited(Some(0), (out, _)) => {
+                let text = String::from_utf8_lossy(&out).to_string();
+                let mut words = text.split_whitespace().map(str::to_string);
+                (words.next().unwrap(), words.next().unwrap())
+            }
+            other => panic!("{other:?}"),
+        };
+    let (_, plain_group) = pid_and_group(RunOptions::plain(Duration::from_secs(5)));
+    assert_eq!(plain_group, ours, "plain: the caller's group");
+    let (git_pid, git_group) = pid_and_group(RunOptions::git(Duration::from_secs(5)));
+    assert_eq!(git_group, git_pid, "git: a group (and session) of its own");
+}
+
+#[test]
+fn run_plain_says_success_and_text() {
+    assert_eq!(
+        run_plain(&mut sh("echo hi"), Duration::from_secs(5)),
+        Some((true, "hi\n".to_string()))
+    );
+    assert_eq!(
+        run_plain(&mut sh("echo no; exit 1"), Duration::from_secs(5)),
+        Some((false, "no\n".to_string()))
+    );
+    assert_eq!(
+        run_plain(&mut sh("sleep 5"), Duration::from_millis(200)),
+        None
+    );
+}
+
+#[test]
+fn the_short_forms_keep_their_shapes() {
+    let cap = Duration::from_secs(5);
+    assert_eq!(run_capped(sh("echo ok"), cap), Some("ok\n".to_string()));
+    assert_eq!(run_capped(sh("exit 2"), cap), None);
+    assert_eq!(
+        run_capped_outcome(sh("echo x; exit 4"), None, cap),
+        Ran::Exited(Some(4), "x\n".to_string())
+    );
+    assert_eq!(
+        run_capped_bytes(sh("printf '\\377'"), None, cap),
+        Ran::Exited(Some(0), vec![0xff])
+    );
+    assert_eq!(
+        run_capped_outcome(sh("printf '\\377'"), None, cap),
+        Ran::Failed
+    );
+    assert_eq!(
+        run_capped_outcome(Command::new("/nonexistent/x"), None, cap),
+        Ran::Failed
+    );
+}

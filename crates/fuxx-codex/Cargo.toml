@@ -7,18 +7,14 @@ license = "MIT OR Apache-2.0"
 description = "fuxx's client for Codex's app-server: a GPUI-free, sans-IO state machine giving fuxx-acp's events (M11ax)."
 
 [dependencies]
-fuxx-acp = { path = "../fuxx-acp" }
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.150", features = ["preserve_order"] }
-thiserror = "2.0.21"
+fuxx-acp = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
 
 [dev-dependencies]
-insta = "1.49.0"
+insta = { workspace = true }
 
 # Architecture rules for new code (note 50, rule 12).
-[lints.rust]
-unreachable_pub = "warn"
-
-[lints.clippy]
-too_many_lines = "warn"
-cognitive_complexity = "warn"
+[lints]
+workspace = true

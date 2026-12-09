@@ -2,7 +2,8 @@
 
 Where everything lives in this repo, and which milestone (or chore) added each source file. The vault in `docs/`
 is the source of truth (the roadmap, a note per milestone, the plans in `docs/04-Development/Plans/`); this file only
-maps it. Last checked against `src/` at v0.13.1 (2026-11-24).
+maps it. Last checked against `src/` at v0.13.1 (2026-11-24); since Arch 1 (2026-12-09) `src/` is
+`crates/fuxx/src/`. The architecture cleanup (Arch 1–4) replaces this file with ARCHITECTURE.md.
 
 The planning-day mockups are in [`mockups/index.html`](mockups/index.html) (illustrative only; see the end of this file).
 
@@ -10,15 +11,18 @@ The planning-day mockups are in [`mockups/index.html`](mockups/index.html) (illu
 
 ```
 fuxx-cli/
-├── Cargo.toml            package manifest (crate name: fuxx, version); GPUI as a pinned git dependency;
-│                         dev builds keep line tables only (`--profile debugging` for full debug info)
+├── Cargo.toml            the workspace (virtual manifest since Arch 1): members, the version
+│                         ([workspace.package]), shared dependency versions and lints; dev builds keep line
+│                         tables only (`--profile debugging` for full debug info)
+├── crates/fuxx/          Arch 1 · the app (crate `fuxx`; its Cargo.toml has GPUI as a pinned git dependency);
+│                         its sources in crates/fuxx/src/ (below; `src/` at the root until 2026-12-09)
 ├── Cargo.lock            exact dependency versions, incl. the resolved GPUI commit
 ├── crates/fuxx-acp/      M11av · the ACP client: a GPUI-free, sans-IO workspace crate built into the one binary
 │                         (wire/, session/, event/, profiles/ for Claude, agy, opencode, Gemini and added agents;
 │                         agent_client.rs, the `AgentClient` trait both clients share; tests/ with recorded fixtures)
 ├── crates/fuxx-codex/    M11ax · Codex's `codex app-server` client, GPUI-free and sans-IO, behind `AgentClient`
 │                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures)
-├── src/                  the app, one focused module per file (below)
+├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
 ├── examples/plugins/     sunset-themes (a theme plugin) and hello-helper (a helper-program plugin)
@@ -43,7 +47,7 @@ fuxx-cli/
 └── target/               build output (git-ignored; `scripts/prune-target.sh` trims it)
 ```
 
-## `src/` (every module, and the milestone that added it)
+## `crates/fuxx/src/` (every module, and the milestone that added it)
 
 Grouped by area; within a group, roughly in the order they arrived.
 

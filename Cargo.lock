@@ -1990,6 +1990,7 @@ dependencies = [
  "block2 0.6.2",
  "futures",
  "fuxx-acp",
+ "fuxx-base",
  "fuxx-codex",
  "gpui",
  "gpui_platform",
@@ -2019,6 +2020,10 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "fuxx-base"
+version = "0.1.0"
 
 [[package]]
 name = "fuxx-codex"
@@ -6911,6 +6916,10 @@ name = "xmlwriter"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
+
+[[package]]
+name = "xtask"
+version = "0.0.0"
 
 [[package]]
 name = "y4m"
