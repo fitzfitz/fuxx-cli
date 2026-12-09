@@ -94,6 +94,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-09 — Design: agent tabs calling each other (M11bf, after M11be)
+
+- **What:** brainstormed and approved with you: from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's own
+  list / ask / read tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work
+  under its own mode. Handles come from your first message's first 3 words and can be renamed. Added to Scope and
+  the Roadmap as M11bf, after M11bb–be. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`. Docs
+  only, nothing built.
+- **Learned:** ACP sessions already get an (empty) tool-server list from fuxx at start, so attaching fuxx's tools
+  there is small; `fuxx mcp` already reaches agent tabs since M11aa (status, wait, permission answers) but can't
+  send them a message or read their chat.
+- **Blocked:** nothing. Open for planning: whether agy on its terminal protocol can take a tool server.
+- **Next task:** unchanged: M11bb.
+
 ### 2026-12-09 — Chore after M11ba: the tips are a plain "buy me a coffee"
 
 - **What:** on your word, the Payhip tips (https://payhip.com/b/k5GcZ) are a plain "buy me a coffee" that keeps fuxx

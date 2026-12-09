@@ -186,6 +186,11 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **M11be — Disk footprint** — ⬜ not started, design first, after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
+- **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after M11be. Added 2026-12-09 by you
+  ("after M11bb–be, approved"): from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's list / ask / read
+  tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
+  Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
+  [[12 - Scope]] "Agent tabs calling each other".
 
 ---
 

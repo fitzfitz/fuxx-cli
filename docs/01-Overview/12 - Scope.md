@@ -282,6 +282,15 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   worktrees), per agent and project, with Clean; M11az's session cleanup seen from the storage side. Details at its
   design.
 
+- **Agent tabs calling each other** (M11bf, your words 2026-12-09: "on 1 agent tab, I can call another agent tab to
+  communicate, dont care wether it's opencode, codex, claude, agy, gemini"; "both, agent calls it but I can also @
+  it"; "it can do work too"; "after M11bb–be, approved"): every agent tab gets a short handle (named from your first
+  message's first 3 words, renamable), `@tab:<handle>` pills in the agent box, and fuxx's own tool server with three
+  tools (list, ask, read another open agent tab). The caller's mode gates its calls; the called tab keeps its own mode;
+  no chains, no circles, at most 10 asks a turn; Stop works both ways. Not in it: terminal sessions, opening a tab to
+  call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
+  tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
+
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
   github sponsor?", "you go!"; purpose changed 2026-12-09: "change the purpose of the funding to only just Buy me a
   coffee to keep upgrading fuxx"): a Payhip pay-what-you-want listing (https://payhip.com/b/k5GcZ, $3 minimum) for
