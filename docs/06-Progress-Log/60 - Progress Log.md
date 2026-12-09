@@ -94,6 +94,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-09 — Design: architecture cleanup (Arch 1 – Arch 4)
+
+- **What:** audited STRUCTURE.md and the code with you, researched how large Rust GUI apps are structured (Zed,
+  rust-analyzer, WezTerm, Alacritty, Helix, Warp, matklad's posts, a modular-monolith article) and mapped fuxx's real
+  import graph. Approved: ~18 layered `fuxx-` crates, features that register themselves with the workspace, events
+  between features, `cargo xtask tidy` enforcing the rules. Added to Scope and the Roadmap as Arch 1 → 2a → 2b →
+  M11bb–M11be → 3a → 3b → M11bf (moved after the shell phase, your call) → 4a → 4b. Design
+  `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Docs only, nothing built.
+- **Learned:** one dependency cycle holds 150 of 203 modules (~89% of the code outside the screenshots), centred on
+  `Workspace` (~124 fields, `impl Workspace` in 32 files); a tab kind touches ~22 files; 106k lines never mention
+  GPUI but only 19k are GPUI-free through their dependencies (33 small edges); STRUCTURE.md has drifted since v0.13.1.
+- **Blocked:** nothing. Before Arch 1 starts: no other branch in flight (`m11ai-task9-wip` has 2 unmerged commits;
+  the `.worktrees/m11ba-idle-tabs` worktree is merged) — your call on each.
+- **Next task:** the Arch 1 plan (Groundwork), then build it.
+
 ### 2026-12-09 — Design: agent tabs calling each other (M11bf, after M11be)
 
 - **What:** brainstormed and approved with you: from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's own

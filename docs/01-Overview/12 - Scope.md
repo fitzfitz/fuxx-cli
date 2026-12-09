@@ -299,6 +299,17 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   README "Support fuxx" section point to it. Repo and docs only, nothing in the app. Not in it: GitHub Sponsors (skipped), a `fuxx sponsor` command, an in-app link (needs its own Scope
   change). The plan and its reasons: `docs/FUNDING_AND_SIGNING_PLAN.md` (PR #3).
 
+- **Architecture cleanup** (Arch 1 – Arch 4, your words 2026-12-09: "I want to make our codebase the best practice,
+  easy to read, file not bloated, clear categorization and separation, clear intent and reusable"; "fold both in";
+  "keep the prefix"; "yes, M11bf after the shell phase"): the existing code moves to the architecture rules of
+  2026-12-03, as ~18 layered crates in `crates/` (all `fuxx-` prefixed, built into the one binary): foundation,
+  GPUI-free cores, shared GPUI (`fuxx-ui`, `fuxx-workspace`), feature crates, the binary. Features register
+  themselves with the workspace (tab kinds, panels, overlays, status items, sessions, settings, key bindings) and
+  talk through events, never direct calls; `cargo xtask tidy` and cargo-deny enforce the layers, the 800-line cap and
+  `//!` headers; ARCHITECTURE.md replaces STRUCTURE.md. Nothing a user sees changes. Not in it: a user plugin system
+  (the registration is internal), published crates, new runtime dependencies, a GPUI upgrade, changes to any file
+  format. Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`.
+
 ## Out of scope (for now — resist scope creep)
 
 - Being a general IDE / **editor**. *(Changed 2026-11-08 by you: a **read-only file viewer** is now in scope
