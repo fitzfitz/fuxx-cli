@@ -518,7 +518,7 @@ fn status_bar_scenes() {
                     let shown = facts
                         .folder
                         .as_deref()
-                        .map(|f| crate::sidebar::home_relative(f, Some("/Users/me".as_ref())));
+                        .map(|f| fuxx_base::paths::home_relative(f, Some("/Users/me".as_ref())));
                     assert_eq!(shown.as_deref(), Some(folder), "{n}");
                     if scene == "status-bar-file" {
                         assert_eq!(Some(facts.clone()), claude, "{n}: claude's facts kept");

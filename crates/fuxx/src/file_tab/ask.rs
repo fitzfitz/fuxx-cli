@@ -210,7 +210,7 @@ impl FileTab {
             return;
         };
         let rel = self.git_place.as_ref().map(|p| p.rel.as_path());
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let text = code_ask::copy_text(&code, rel, home.as_deref());
         cx.write_to_clipboard(ClipboardItem::new_string(text));
     }

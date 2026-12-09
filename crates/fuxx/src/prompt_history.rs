@@ -232,7 +232,7 @@ fn history_path() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    crate::workspace::home_dir().map(|h| history_path_for(&h, cfg!(debug_assertions)))
+    fuxx_base::paths::home().map(|h| history_path_for(&h, cfg!(debug_assertions)))
 }
 
 /// Appends and the start's compaction take turns on the file (both on background threads).

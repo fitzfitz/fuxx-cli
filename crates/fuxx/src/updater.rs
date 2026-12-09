@@ -559,7 +559,7 @@ pub fn install(release: Release, cx: &mut App) {
         .zip
         .clone()
         .and_then(|zip| Some((zip.url, zip.sha256?)));
-    let home = crate::workspace::home_dir();
+    let home = fuxx_base::paths::home();
     let (Some(app), Some((url, sha256)), Some(home)) = (app, zip, home) else {
         install_failed(release, update_release::CANT_UPDATE_HERE.into(), cx);
         return;

@@ -46,7 +46,7 @@ fn path() -> Option<PathBuf> {
     #[cfg(feature = "ui-shots")]
     return Some(fuxx_base::test_temp::dir("agent-sessions").join("agent-sessions.json"));
     #[cfg(not(feature = "ui-shots"))]
-    crate::workspace::home_dir().map(|home| store::record_path(&home, cfg!(debug_assertions)))
+    fuxx_base::paths::home().map(|home| store::record_path(&home, cfg!(debug_assertions)))
 }
 
 /// Loads the record (dropping sessions whose agent folder is gone) as the global.
@@ -127,7 +127,7 @@ pub(crate) fn tab_started(
     title: Option<&str>,
     cx: &mut App,
 ) {
-    let (Some(provider), Some(home)) = (provider, crate::workspace::home_dir()) else {
+    let (Some(provider), Some(home)) = (provider, fuxx_base::paths::home()) else {
         return;
     };
     let Some(home) = provider.session_home(env, &home) else {

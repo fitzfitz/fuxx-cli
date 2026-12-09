@@ -58,6 +58,7 @@ use crate::ui_tokens::size::{
 use crate::ui_tokens::text;
 use crate::workspace::{POP_SHOWN, Renaming, Session, Workspace};
 use crate::workspace_agent::{RowWinner, row_winner};
+use fuxx_base::paths::home_relative;
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from
@@ -404,15 +405,6 @@ fn sub_line(progress: Option<&(u8, Option<String>)>, note: Option<&str>) -> Opti
         (Some(l), Some(n)) => Some(format!("{l} · {n}")),
         (Some(t), None) | (None, Some(t)) => Some(t.to_string()),
         (None, None) => None,
-    }
-}
-
-/// `path` as a row shows it: under your home folder (`home`) it starts with `~`.
-pub fn home_relative(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Some(rest) => format!("~/{}", rest.display()),
-        None => path.display().to_string(),
     }
 }
 

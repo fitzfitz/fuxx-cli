@@ -24,7 +24,7 @@ use crate::status::Status;
 use crate::terminal::PumpQueue;
 use crate::terminal_view::TerminalView;
 use crate::theme::Theme;
-use crate::workspace::{Session, Workspace, created, home_dir, read_saved};
+use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
 use crate::workspace_ssh::{check_restored, ssh_program, ssh_refusal};
 
@@ -830,7 +830,7 @@ pub(crate) fn service_ready(client: &DaemonClient, theme: &Theme) {
 /// The background service's socket (`FUXX_DAEMON_SOCKET`, else under `$HOME`).
 pub(crate) fn daemon_socket() -> Option<PathBuf> {
     let env_socket = std::env::var("FUXX_DAEMON_SOCKET").ok();
-    daemon::client_socket_path(env_socket.as_deref(), home_dir().as_deref())
+    daemon::client_socket_path(env_socket.as_deref(), fuxx_base::paths::home().as_deref())
 }
 
 /// Wait (at most `within`, polling) until the background service no longer lists session

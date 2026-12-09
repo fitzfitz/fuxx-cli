@@ -537,7 +537,7 @@ const DIMS: (f32, f32) = (720.0, 640.0);
 
 /// A folder under your home (so it reads `~/code/my-app` on any Mac); nothing is read from it.
 fn cwd() -> PathBuf {
-    crate::workspace::home_dir()
+    fuxx_base::paths::home()
         .unwrap_or_else(|| PathBuf::from("/Users/me"))
         .join("code/my-app")
 }

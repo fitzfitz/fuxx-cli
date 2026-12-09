@@ -448,7 +448,7 @@ impl AgentTab {
         if self.no_process {
             return self.rw.shot_home.clone();
         }
-        crate::workspace::home_dir()
+        fuxx_base::paths::home()
     }
 
     /// Ask the agent to rewind the files changed since `message` (`dry_run`: only say what would

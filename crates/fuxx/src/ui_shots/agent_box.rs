@@ -625,7 +625,7 @@ type Told = Rc<RefCell<Vec<(Option<String>, Option<String>, Option<String>)>>>;
 
 /// A folder under your home (`~/code/my-app`); nothing is read from it.
 fn cwd() -> PathBuf {
-    crate::workspace::home_dir()
+    fuxx_base::paths::home()
         .unwrap_or_else(|| PathBuf::from("/home/me"))
         .join("code/my-app")
 }

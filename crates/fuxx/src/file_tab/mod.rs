@@ -7876,7 +7876,7 @@ impl FileTab {
             .git_place
             .as_ref()
             .map(|p| (p.root.as_path(), p.rel.as_path()));
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let doc = self.doc();
         let mut parts = vec![where_label(&self.path, place, home.as_deref())];
         parts.extend(doc.and_then(|d| d.syntax.as_deref()).map(str::to_string));

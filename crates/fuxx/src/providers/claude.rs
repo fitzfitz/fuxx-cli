@@ -1391,7 +1391,7 @@ const PLAN_TOOL: &str = "ExitPlanMode";
 
 /// `~/x` with your home folder for `~` (Claude names plan files so).
 fn expand_home(path: &str) -> std::path::PathBuf {
-    match (path.strip_prefix("~/"), crate::workspace::home_dir()) {
+    match (path.strip_prefix("~/"), fuxx_base::paths::home()) {
         (Some(rest), Some(home)) => home.join(rest),
         _ => std::path::PathBuf::from(path),
     }

@@ -726,7 +726,7 @@ impl Workspace {
                         d.cursor_pointer()
                             .hover(move |s| s.bg(hsla(hover)))
                             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
-                                let home = crate::workspace::home_dir().unwrap_or_default();
+                                let home = fuxx_base::paths::home().unwrap_or_default();
                                 for &p in crate::providers::all() {
                                     crate::agent_catalog::load_usage(p, home.clone(), cx);
                                 }
@@ -966,7 +966,7 @@ impl Workspace {
         let folder_home = if ssh { None } else { home.as_deref() };
         let folder_full = folder_path
             .as_deref()
-            .map(|f| crate::sidebar::home_relative(f, folder_home));
+            .map(|f| fuxx_base::paths::home_relative(f, folder_home));
         // At its shortest: `…` and its own name (`root_path_line` never goes shorter).
         let folder_least = folder_path
             .as_deref()

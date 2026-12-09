@@ -38,8 +38,8 @@ static INSTALLED: OnceLock<PathBuf> = OnceLock::new();
 
 /// `$HOME/Library/Application Support/fuxx/shell-integration`; none without `$HOME`.
 pub fn integration_dir() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").filter(|h| !h.is_empty())?;
-    Some(PathBuf::from(home).join("Library/Application Support/fuxx/shell-integration"))
+    let home = fuxx_base::paths::home()?;
+    Some(home.join("Library/Application Support/fuxx/shell-integration"))
 }
 
 /// Write the scripts into `dir/zsh/` (`0o644`), each only when missing or different. `Ok(true)`

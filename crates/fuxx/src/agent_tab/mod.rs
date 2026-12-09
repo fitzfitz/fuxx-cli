@@ -3406,7 +3406,7 @@ impl AgentTab {
     fn on_events(&mut self, events: Vec<Event>, cx: &mut Context<Self>) {
         let mut turn_ended = false;
         for event in events {
-            let home = crate::workspace::home_dir();
+            let home = fuxx_base::paths::home();
             for told in edit_events(
                 &event,
                 &self.start.cwd,
@@ -5249,7 +5249,7 @@ impl AgentTab {
                 .map(|m| m.label),
             _ => None,
         };
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         switched_notice(change, model.as_deref(), mode, home.as_deref())
     }
 
@@ -6734,8 +6734,8 @@ impl AgentTab {
     /// Nothing said yet (spec B-B): the agent's logo, what to do, and where, a little above the
     /// middle.
     fn empty_state(&self, c: &Colors, cx: &App) -> AnyElement {
-        let home = crate::workspace::home_dir();
-        let place = crate::sidebar::home_relative(&self.start.cwd, home.as_deref());
+        let home = fuxx_base::paths::home();
+        let place = fuxx_base::paths::home_relative(&self.start.cwd, home.as_deref());
         let info = self.provider.map(|p| p.info());
         let mark: AnyElement = match info
             .and_then(|i| i.logo)

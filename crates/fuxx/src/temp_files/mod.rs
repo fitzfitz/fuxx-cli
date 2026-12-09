@@ -31,7 +31,7 @@ pub(crate) fn root() -> Option<PathBuf> {
     #[cfg(feature = "ui-shots")]
     return Some(fuxx_base::test_temp::dir("temp-files"));
     #[cfg(not(feature = "ui-shots"))]
-    crate::workspace::home_dir().map(|home| store::root_for(&home, cfg!(debug_assertions)))
+    fuxx_base::paths::home().map(|home| store::root_for(&home, cfg!(debug_assertions)))
 }
 
 /// A new folder for a tab of `kind` (`terminal`, or the agent's program); none (logged) if it can't be made.

@@ -1848,11 +1848,11 @@ impl TerminalView {
         if w <= 0.0 || h <= 0.0 {
             return None;
         }
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let place = self
             .folder
             .as_deref()
-            .map(|f| crate::sidebar::home_relative(f, home.as_deref()));
+            .map(|f| fuxx_base::paths::home_relative(f, home.as_deref()));
         let mono = cx.global::<Appearance>().font.family.clone();
         let mark = div()
             .size(px(40.0))
@@ -1943,8 +1943,8 @@ impl TerminalView {
             let name = path.file_name()?.to_string_lossy().to_string();
             // Its whole path on hover, as the app writes folders (`~/…`; chores: "on folder
             // information, give tooltip"). Its name gives way first when the row is too wide.
-            let home = crate::workspace::home_dir();
-            let tip = crate::sidebar::home_relative(&path, home.as_deref());
+            let home = fuxx_base::paths::home();
+            let tip = fuxx_base::paths::home_relative(&path, home.as_deref());
             Some(
                 pill()
                     .flex_shrink(1.0)

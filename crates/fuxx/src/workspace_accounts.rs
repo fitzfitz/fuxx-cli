@@ -58,7 +58,7 @@ impl Workspace {
             .get(agent, &account)
             .map_or(accounts::SYSTEM, |a| a.label.as_str());
         let title = format!("{} \u{2014} {label}", agent_label(agent));
-        let home = crate::workspace::home_dir().unwrap_or_default();
+        let home = fuxx_base::paths::home().unwrap_or_default();
         let launch = accounts::sign_in_launch(agent, &command, folder.as_deref(), &title, &home);
         let at = self.model.focused_pane().map_or(At::New, At::Tab);
         let wait = accounts::Wait {

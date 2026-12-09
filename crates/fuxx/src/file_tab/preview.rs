@@ -825,7 +825,7 @@ impl FileTab {
             return;
         };
         let rel = self.git_place.as_ref().map(|p| p.rel.as_path());
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let link = crate::md_reader::heading_link(rel, &self.path, home.as_deref(), &heading.slug);
         cx.write_to_clipboard(ClipboardItem::new_string(link));
         self.show_copied(md_preview::Copied::Anchor(row), cx);

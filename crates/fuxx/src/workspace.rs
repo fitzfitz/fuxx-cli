@@ -1006,7 +1006,7 @@ impl Workspace {
                             .is_none_or(|a| a.status_bar);
                         let seen = crate::agent_catalog::reads_wanted(window_seen, bar_shown);
                         let now = Instant::now();
-                        let home = crate::workspace::home_dir().unwrap_or_default();
+                        let home = fuxx_base::paths::home().unwrap_or_default();
                         for &provider in crate::providers::all() {
                             let name = provider.info().name;
                             let last = cx
@@ -1181,7 +1181,7 @@ impl Workspace {
             usage_rows_at: Default::default(),
             usage_hover: Default::default(),
             right_sidebar: RightSidebarState::new(),
-            places: Places::new(home_dir(), crate::git_branch::this_hostname()),
+            places: Places::new(fuxx_base::paths::home(), crate::git_branch::this_hostname()),
             folders_now: HashMap::new(),
             agents_now: HashMap::new(),
             agents_leaving: HashMap::new(),
@@ -1522,7 +1522,9 @@ impl Workspace {
         if self.restoring || self.hold_saving {
             return;
         }
-        let Some(home) = home_dir() else { return };
+        let Some(home) = fuxx_base::paths::home() else {
+            return;
+        };
         let state = self.saved_state();
         let path = restore::state_path(&home);
         if let Err(err) = settings::write_atomic(&path, &restore::encode(&state)) {
@@ -5012,7 +5014,7 @@ pub(crate) fn created(
 
 /// The sessions file, if there is a valid one (logged when it can't be read or isn't valid).
 pub(crate) fn read_saved() -> Option<SavedState> {
-    let path = restore::state_path(&home_dir()?);
+    let path = restore::state_path(&fuxx_base::paths::home()?);
     match std::fs::read_to_string(&path) {
         Ok(text) => {
             let state = restore::decode(&text);
@@ -5037,15 +5039,8 @@ pub(crate) fn read_saved() -> Option<SavedState> {
 
 /// The sessions file, if there is a valid one, without a word otherwise (the restore says it).
 fn read_saved_quietly() -> Option<SavedState> {
-    let text = std::fs::read_to_string(restore::state_path(&home_dir()?)).ok()?;
+    let text = std::fs::read_to_string(restore::state_path(&fuxx_base::paths::home()?)).ok()?;
     restore::decode(&text)
-}
-
-/// `$HOME`; unset or empty counts as absent.
-pub(crate) fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
 }
 
 #[cfg(test)]

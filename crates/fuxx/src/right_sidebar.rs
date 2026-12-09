@@ -313,7 +313,7 @@ pub fn guides(depth: usize) -> Vec<f32> {
 /// its start cut at a folder boundary (`…/proj/fuxx-cli`, as many whole folders as fit); when
 /// not even `…/<name>` fits, cut by characters, never shorter than the folder's own name.
 pub fn root_path_line(root: &Path, home: Option<&Path>, fits: impl Fn(&str) -> bool) -> String {
-    let path = crate::sidebar::home_relative(root, home);
+    let path = fuxx_base::paths::home_relative(root, home);
     if fits(&path) {
         return path;
     }

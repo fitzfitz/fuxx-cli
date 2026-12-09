@@ -222,7 +222,7 @@ impl BrowserHistory {
     /// The wipe: the list goes, and its file.
     pub fn forget(cx: &mut App) {
         cx.default_global::<BrowserHistory>().list = Some(Vec::new());
-        let Some(path) = crate::workspace::home_dir().map(|h| history_path(&h)) else {
+        let Some(path) = fuxx_base::paths::home().map(|h| history_path(&h)) else {
             return;
         };
         match std::fs::remove_file(&path) {
@@ -238,7 +238,7 @@ impl BrowserHistory {
     }
 
     fn write(cx: &mut App) {
-        let Some(path) = crate::workspace::home_dir().map(|h| history_path(&h)) else {
+        let Some(path) = fuxx_base::paths::home().map(|h| history_path(&h)) else {
             return;
         };
         let text = match serde_json::to_string(Self::loaded(cx)) {
@@ -258,7 +258,7 @@ impl BrowserHistory {
 /// The file's list; empty when there is none or it can't be read. Blocking: the + menu reads it
 /// on the background executor.
 pub(crate) fn read_file() -> Vec<Visit> {
-    let Some(path) = crate::workspace::home_dir().map(|h| history_path(&h)) else {
+    let Some(path) = fuxx_base::paths::home().map(|h| history_path(&h)) else {
         return Vec::new();
     };
     std::fs::read_to_string(path)

@@ -28,7 +28,7 @@ use crate::help_shortcuts::keys_for;
 use crate::overlay_panel;
 use crate::palette::binding_table;
 use crate::presets::{MAX_PRESETS, Preset};
-use crate::sidebar::{home_relative, tabular};
+use crate::sidebar::tabular;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::size::TOP_BAND;
@@ -40,6 +40,7 @@ use crate::welcome_items::{
     status_word, step,
 };
 use crate::workspace::{At, CloseSession, Opened, Overlay, Workspace, folder_panel};
+use fuxx_base::paths::home_relative;
 
 /// The card's width (less in a narrow window) and its inner padding.
 const CARD_WIDTH: f32 = 520.0;

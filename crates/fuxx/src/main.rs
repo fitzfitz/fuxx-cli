@@ -186,7 +186,6 @@ mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
-#[cfg(any(test, feature = "ui-shots"))]
 mod theme;
 mod title_area;
 #[cfg(feature = "ui-shots")]
@@ -967,13 +966,6 @@ pub(crate) fn menu_action_names() -> Vec<String> {
     names
 }
 
-/// `$HOME`, unless unset or empty.
-fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .map(PathBuf::from)
-}
-
 /// `sw_vers -productVersion`, trimmed; `None` if it fails or says nothing. Blocks: call it off the
 /// UI thread.
 fn macos_version() -> Option<String> {
@@ -1002,13 +994,14 @@ fn client_failure(err: ClientError) -> i32 {
 /// The socket `fuxx <command>` and `fuxx mcp` talk to.
 fn client_socket() -> Option<PathBuf> {
     let env_socket = std::env::var("FUXX_SOCKET").ok();
-    api_client::client_socket_path(env_socket.as_deref(), home_dir().as_deref())
+    api_client::client_socket_path(env_socket.as_deref(), fuxx_base::paths::home().as_deref())
 }
 
 /// `fuxx daemon ...` on the daemon socket (`FUXX_DAEMON_SOCKET`, else under `$HOME`).
 fn run_daemon(command: cli::DaemonCommand) -> i32 {
     let env_socket = std::env::var("FUXX_DAEMON_SOCKET").ok();
-    let Some(path) = daemon::client_socket_path(env_socket.as_deref(), home_dir().as_deref())
+    let Some(path) =
+        daemon::client_socket_path(env_socket.as_deref(), fuxx_base::paths::home().as_deref())
     else {
         return fail(
             "$HOME and FUXX_DAEMON_SOCKET are unset, so the daemon socket can't be found",
@@ -1124,7 +1117,7 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
         return None;
     }
-    let Some(path) = home_dir().map(|home| api_server::socket_path(&home)) else {
+    let Some(path) = fuxx_base::paths::home().map(|home| api_server::socket_path(&home)) else {
         eprintln!("[fuxx] scripting: $HOME is unset; running without it");
         return None;
     };
@@ -1196,7 +1189,7 @@ fn main() {
 
     // From the app bundle with no terminal, the window's output goes to fuxx.log. Only here: not
     // for `fuxx <command>` or the daemon, which returned above.
-    if let Some(home) = home_dir() {
+    if let Some(home) = fuxx_base::paths::home() {
         app_log::start(&home);
     }
     // Before any terminal starts (M11l): the zsh integration's scripts, written only when
@@ -1239,7 +1232,7 @@ fn main() {
             // Chore 55: from the app bundle, a stall of the main thread is written to fuxx.log
             // with a sample of where it is (`stall_watch`).
             if native_notify::is_bundled()
-                && let Some(home) = home_dir()
+                && let Some(home) = fuxx_base::paths::home()
             {
                 let start = std::time::Instant::now();
                 stall_watch::start(start, daemon::logs_dir(&home));
@@ -1311,7 +1304,7 @@ fn main() {
                 .detach();
             });
             cx.on_action(|_: &ShowLogs, cx: &mut App| {
-                if let Some(home) = home_dir() {
+                if let Some(home) = fuxx_base::paths::home() {
                     let dir = daemon::logs_dir(&home);
                     if std::fs::create_dir_all(&dir).is_ok() {
                         cx.open_with_system(&dir);

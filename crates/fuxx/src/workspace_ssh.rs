@@ -18,7 +18,7 @@ use crate::split_tree::Axis;
 use crate::ssh_target::{self, Effective, SshTarget};
 use crate::status::Status;
 use crate::terminal_view::TerminalView;
-use crate::workspace::{At, Opened, Overlay, Session, Workspace, home_dir};
+use crate::workspace::{At, Opened, Overlay, Session, Workspace};
 use crate::workspace_daemon::open_refusal;
 use crate::{ssh_control, ssh_hosts};
 
@@ -467,7 +467,7 @@ impl Workspace {
             },
             run_preset: false,
         };
-        let recent = home_dir().map(|home| ssh_hosts::recent_path(&home));
+        let recent = fuxx_base::paths::home().map(|home| ssh_hosts::recent_path(&home));
         let program = cx.background_spawn(async move { ssh_program(&target, recent.as_deref()) });
         cx.spawn_in(window, async move |this, cx| {
             let program = program.await;
@@ -486,7 +486,7 @@ impl Workspace {
             picker.focus_handle(cx).focus(window, cx);
             return;
         }
-        let (recent, hosts) = match home_dir() {
+        let (recent, hosts) = match fuxx_base::paths::home() {
             Some(home) => (
                 ssh_hosts::load_recent(&ssh_hosts::recent_path(&home)),
                 ssh_hosts::config_hosts(&home.join(".ssh").join("config"), &home),

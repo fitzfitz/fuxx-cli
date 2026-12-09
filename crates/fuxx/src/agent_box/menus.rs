@@ -264,7 +264,7 @@ impl AgentTab {
         let computer = computer_folders(&known.projects, &agents);
         let all: Vec<PathBuf> = known.recent.iter().chain(&computer).cloned().collect();
         self.check_folders(&all, cx);
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let cwd = &self.start.cwd;
         let rows = picker_rows(
             &query,
@@ -326,7 +326,7 @@ impl AgentTab {
                 })
                 .detach();
             }
-            PickerRow::NoProject => match crate::workspace::home_dir() {
+            PickerRow::NoProject => match fuxx_base::paths::home() {
                 Some(home) => self.choose_folder(home, cx),
                 None => self.close_menu(cx),
             },

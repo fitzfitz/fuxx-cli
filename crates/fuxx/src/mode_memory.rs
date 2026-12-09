@@ -46,7 +46,7 @@ fn memory_path() -> Option<PathBuf> {
     if cfg!(any(test, feature = "ui-shots")) {
         return None;
     }
-    crate::workspace::home_dir().map(|h| path_for(&h, cfg!(debug_assertions)))
+    fuxx_base::paths::home().map(|h| path_for(&h, cfg!(debug_assertions)))
 }
 
 /// The file's text as what was refused; anything unreadable is nothing remembered.

@@ -42,12 +42,13 @@ use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
 use crate::procs::ProgramState;
-use crate::sidebar::{home_relative, tabular};
+use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_base::paths::home_relative;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);

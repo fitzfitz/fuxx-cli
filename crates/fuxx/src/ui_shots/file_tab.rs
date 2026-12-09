@@ -1132,7 +1132,7 @@ fn file_header_scenes() {
 
         // Outside any repo: no chip, its folder (under your home, as `~/…`).
         let n = "file-tab-header-outside";
-        let home = crate::workspace::home_dir();
+        let home = fuxx_base::paths::home();
         let place = match home.as_deref().and_then(|h| loose.strip_prefix(h).ok()) {
             Some(rest) => format!("~/{}", rest.display()),
             None => loose.display().to_string(),

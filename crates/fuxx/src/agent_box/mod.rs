@@ -842,7 +842,7 @@ pub fn switched_notice(
         }
         Change::Mode(id) => format!("Switched to {}", mode_label.unwrap_or(id)),
         Change::Folder(path) => {
-            format!("Moved to {}", crate::sidebar::home_relative(path, home))
+            format!("Moved to {}", fuxx_base::paths::home_relative(path, home))
         }
     }
 }
@@ -1052,8 +1052,8 @@ impl AgentTab {
         };
         let (pill_hover, ink) = (hsla(c.pill_hover), hsla(c.text));
         let changeable = folder_changeable(self.provider.is_some(), self.spoken());
-        let home = crate::workspace::home_dir();
-        let path_tip = crate::sidebar::home_relative(&self.start.cwd, home.as_deref());
+        let home = fuxx_base::paths::home();
+        let path_tip = fuxx_base::paths::home_relative(&self.start.cwd, home.as_deref());
         let folder = self
             .marked(
                 "folder",

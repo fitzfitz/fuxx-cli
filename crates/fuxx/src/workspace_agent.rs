@@ -823,7 +823,7 @@ impl Workspace {
     ) -> TabKind {
         let cwd = folder
             .or_else(|| self.places.home.clone())
-            .or_else(crate::workspace::home_dir)
+            .or_else(fuxx_base::paths::home)
             .unwrap_or_else(|| PathBuf::from("/"));
         // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av), or always for an agent run
         // only that way (M11ax): the tab's provider id says it.

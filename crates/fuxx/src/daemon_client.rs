@@ -18,7 +18,7 @@ use std::fs;
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -174,9 +174,7 @@ impl DaemonClient {
     /// Connect to the daemon at `socket`; when nothing answers, start `exe daemon run` detached
     /// and keep trying for `SPAWN_WAIT`.
     pub fn connect_or_spawn(socket: &Path, exe: &Path) -> io::Result<Arc<Self>> {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .map(PathBuf::from)
+        let home = fuxx_base::paths::home()
             .ok_or_else(|| io::Error::new(ErrorKind::NotFound, "$HOME is unset"))?;
         Self::connect_or_spawn_with(socket, exe, &daemon::log_path(&home), SPAWN_WAIT)
     }

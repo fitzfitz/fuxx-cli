@@ -678,23 +678,6 @@ fn an_ssh_workspace_shows_its_host_and_a_folder_only_once_reported() {
     );
 }
 
-#[test]
-fn under_home_a_folder_starts_with_a_tilde() {
-    let home = Some(Path::new("/Users/me"));
-    assert_eq!(home_relative(Path::new("/Users/me"), home), "~");
-    assert_eq!(
-        home_relative(Path::new("/Users/me/code/api"), home),
-        "~/code/api"
-    );
-    // Only whole folder names: /Users/meow isn't under /Users/me.
-    assert_eq!(
-        home_relative(Path::new("/Users/meow/x"), home),
-        "/Users/meow/x"
-    );
-    assert_eq!(home_relative(Path::new("/tmp"), home), "/tmp");
-    assert_eq!(home_relative(Path::new("/Users/me/x"), None), "/Users/me/x");
-}
-
 /// Every row has one line under its name (M11r, as the mockup): what it waits on, a note,
 /// the program's title, else who is in front and where (M11al §2.4). So every row is 56.
 #[test]

@@ -473,7 +473,7 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
 /// `agent`'s active account changed (M11aw): its usage is read again from the new one.
 pub fn forget_usage(agent: &str, cx: &mut App) {
     with_catalogs(cx, |c| c.forget_usage(agent));
-    let home = crate::workspace::home_dir().unwrap_or_default();
+    let home = fuxx_base::paths::home().unwrap_or_default();
     if let Some(&provider) = crate::providers::all()
         .iter()
         .find(|p| p.info().name == agent)
@@ -500,7 +500,7 @@ pub fn load_known_folders(provider: &'static dyn Provider, cx: &mut App) {
         let found = cx
             .background_executor()
             .spawn(async move {
-                crate::workspace::home_dir()
+                fuxx_base::paths::home()
                     .map(|home| provider.known_folders(&home))
                     .unwrap_or_default()
             })
