@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="64" viewBox="0 0 250 64" role="img" aria-label="Buy me a coffee: pay what you like on Payhip">
+  <title>Buy me a coffee: pay what you like on Payhip</title>
+  <rect x="1" y="1" width="248" height="62" rx="14" fill="#0f172a" stroke="#00c853" stroke-width="2"/>
+  <!-- steam -->
+  <g fill="none" stroke="#00c853" stroke-width="2.2" stroke-linecap="round" opacity="0.9">
+    <path d="M31 22 c-3 -3 3 -5 0 -8 c-3 -3 3 -4 0 -7"/>
+    <path d="M38 22 c-3 -3 3 -5 0 -8 c-3 -3 3 -4 0 -7"/>
+    <path d="M45 22 c-3 -3 3 -5 0 -8 c-3 -3 3 -4 0 -7"/>
+  </g>
+  <!-- cup -->
+  <path d="M22 26 h32 v11 a12 12 0 0 1 -12 12 h-8 a12 12 0 0 1 -12 -12 z" fill="#fafaf9"/>
+  <rect x="22" y="26" width="32" height="4" fill="#8b5a2b"/>
+  <path d="M54 30 h3 a6 6 0 0 1 0 12 h-3" fill="none" stroke="#fafaf9" stroke-width="3"/>
+  <rect x="17" y="51" width="42" height="3.5" rx="1.75" fill="#fafaf9"/>
+  <!-- text -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="78" y="31" font-size="20" font-weight="700" fill="#ffffff">Buy me a coffee</text>
+    <text x="78" y="50" font-size="13" fill="#00c853">pay what you like · on Payhip</text>
+  </g>
+</svg>

@@ -98,8 +98,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **What:** on your word, the Payhip tips (https://payhip.com/b/k5GcZ) are a plain "buy me a coffee" that keeps fuxx
   improving, no longer earmarked for the Apple Developer Program. README "Support fuxx", `FUNDING.yml`,
-  `STRUCTURE.md`, the funding plan, Scope and the M12 roadmap line updated (M12 starts when you decide). Docs and
-  repo files only; no app change, no release. Note 100.
+  `STRUCTURE.md`, the funding plan, Scope and the M12 roadmap line updated (M12 starts when you decide). Then the
+  README's "Support fuxx" made to stand out: a centered block with a coffee-cup button drawn for fuxx
+  (`assets/badges/buy-me-a-coffee.svg`) and a ☕ badge in the top row. Docs and repo files only; no app change, no
+  release. Note 100.
 - **Learned:** nothing new.
 - **Blocked:** nothing.
 - **Next task:** your Payhip listing's new title, description and thank-you file; your on-screen checks (note 100);

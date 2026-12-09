@@ -16,6 +16,7 @@
   <img alt="macOS 11+" src="https://img.shields.io/badge/macOS-11%2B-black?logo=apple">
   <img alt="Apple Silicon and Intel" src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-555">
   <img alt="Built with Rust and Chaos" src="assets/badges/built-with-rust-n-chaos.svg">
+  <a href="https://payhip.com/b/k5GcZ"><img alt="Buy me a coffee" src="https://img.shields.io/badge/%E2%98%95_buy_me_a_coffee-Payhip-00c853"></a>
 </p>
 
 ---
@@ -72,10 +73,20 @@ No Homebrew cask yet; it's on the roadmap, after a signed build.
 **Moving to a new Mac?** Install as above, then copy `~/.config/fuxx/` (your settings and themes) over. Your
 workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you want those too.
 
-### Support fuxx
+---
 
-fuxx is free and open source. If it makes your day with AI agents a little better, you can
-[buy me a coffee on Payhip](https://payhip.com/b/k5GcZ) (pay what you like, from $3). It keeps fuxx improving. ☕
+<h2 align="center">☕ Support fuxx</h2>
+
+<p align="center">
+  fuxx is free and open source.<br>
+  If it makes your day with AI agents a little better, <strong>buy me a coffee</strong>. It keeps fuxx improving.
+</p>
+
+<p align="center">
+  <a href="https://payhip.com/b/k5GcZ"><img src="assets/badges/buy-me-a-coffee.svg" alt="Buy me a coffee: pay what you like on Payhip" width="250"></a>
+</p>
+
+<p align="center"><sub>Pay what you like, from $3. Thank you! 💚</sub></p>
 
 ---
 

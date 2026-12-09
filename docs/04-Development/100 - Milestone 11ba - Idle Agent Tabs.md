@@ -566,4 +566,9 @@ no goal. Changed: the README's "Support fuxx" section, the `FUNDING.yml` comment
 [[40 - Roadmap]] (M12 starts when you decide, not at about $105 raised). Your side: the Payhip listing's title,
 description and thank-you file (new text given in the chat).
 
-No on-screen check: nothing the app shows changed.
+Then, your words: "make the support fuxx section stands out? add coffee image if possible": the README's
+"Support fuxx" is a centered block between dividers (heading ☕, two lines, a fine print), with a coffee-cup button
+drawn for fuxx (`assets/badges/buy-me-a-coffee.svg`: dark with the neon-green edge, a steaming cup; original art,
+not Buy Me a Coffee's logo) linking to Payhip, and a ☕ "buy me a coffee" badge in the top badge row.
+
+No on-screen check: nothing the app shows changed. Check on GitHub: the README's coffee button and badge.
