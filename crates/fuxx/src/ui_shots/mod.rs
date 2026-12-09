@@ -180,6 +180,12 @@ pub(super) enum Affected {
     Nothing,
 }
 
+/// A test file (`tests.rs`, `*_tests.rs`, anything in a `tests/` folder): compiled only for tests, so it
+/// can't change a picture.
+fn is_test_file(file: &str) -> bool {
+    file.ends_with("/tests.rs") || file.ends_with("_tests.rs") || file.contains("/tests/")
+}
+
 /// The scenes the `changed` files (repo-relative) touch: those whose `sources` claim one of
 /// them. A `shared` file, or a `src/` or `assets/` file no scene claims, means all of them; a
 /// file elsewhere (docs, scripts), or one in `registry::RUNNER_ONLY`, means none. A source
@@ -194,7 +200,7 @@ pub(super) fn affected(changed: &[&str], scenes: &[Scene], shared: &[&str]) -> A
     let mut unclaimed: Vec<String> = Vec::new();
     let mut relevant = false;
     for file in changed {
-        if registry::RUNNER_ONLY.contains(file) {
+        if registry::RUNNER_ONLY.contains(file) || is_test_file(file) {
             continue;
         }
         if shared.contains(file) {

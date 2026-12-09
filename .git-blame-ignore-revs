@@ -1,0 +1,8 @@
+# Mechanical commits `git blame` should look past (GitHub reads this file; locally:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs). Arch 1, 2026-12-09:
+# the app moves to crates/fuxx
+c40742c91959a90103d1a76ea08009ef9549b6a4
+# tests out of code files into *_tests.rs siblings
+5c0669675b4f31aedc47e0b1f5bae2fbb0d55d8a
+# #[path] children into folders
+d3b8ba3ef0bb9a0d283aee108337ede54daff23b

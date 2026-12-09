@@ -1,6 +1,36 @@
 use super::*;
 
 #[test]
+fn a_test_file_plans_nothing() {
+    // Tests compile only under cfg(test): editing one can't change a picture (review of Arch 1).
+    let scenes = registry::claiming();
+    for file in [
+        "crates/fuxx/src/sidebar_tests.rs",
+        "crates/fuxx/src/agent_tab/tests.rs",
+        "crates/fuxx/src/ui_shots/registry_tests.rs",
+        "crates/fuxx/src/accounts/tests/status.rs",
+    ] {
+        assert_eq!(
+            affected(&[file], &scenes, SHARED),
+            Affected::Nothing,
+            "{file}"
+        );
+    }
+    // A test file beside a real change doesn't widen it to everything.
+    match affected(
+        &[
+            "crates/fuxx/src/sidebar.rs",
+            "crates/fuxx/src/sidebar_tests.rs",
+        ],
+        &scenes,
+        SHARED,
+    ) {
+        Affected::Some(names) => assert!(names.contains(&"sidebar"), "{names:?}"),
+        other => panic!("expected the sidebar's scenes, got {other:?}"),
+    }
+}
+
+#[test]
 fn a_changed_source_plans_its_scenes() {
     let scenes = registry::claiming();
     match affected(&["crates/fuxx/src/sidebar.rs"], &scenes, SHARED) {
