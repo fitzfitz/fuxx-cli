@@ -556,3 +556,14 @@ wrapper, so it was rewritten for the app first (on its branch), then merged:
 
 No on-screen check: nothing the app shows changed. Check on GitHub: the repo's **Sponsor** button opens the Payhip
 page.
+
+## Chore after M11ba: the tips are a plain "buy me a coffee" (2026-12-09)
+
+Your words: "can we change the purpose of the funding to only just Buy me a coffee to keep upgrading fuxx or
+something like that?". The Payhip tips no longer pay for the Apple Developer Program; they keep fuxx improving, with
+no goal. Changed: the README's "Support fuxx" section, the `FUNDING.yml` comment, `STRUCTURE.md`, the funding plan
+(purpose, "now" steps, the deferred signing row, the checklist), Funding in [[12 - Scope]], and the M12 line in
+[[40 - Roadmap]] (M12 starts when you decide, not at about $105 raised). Your side: the Payhip listing's title,
+description and thank-you file (new text given in the chat).
+
+No on-screen check: nothing the app shows changed.

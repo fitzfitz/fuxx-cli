@@ -26,7 +26,7 @@ fuxx-cli/
 ├── scripts/              bundling, release checks, screenshots, build-folder pruning, benchmarks, fixtures (below)
 ├── packaging/macos/      Info.plist and the app icon
 ├── .github/workflows/    release.yml (below)
-├── .github/FUNDING.yml   the repo's Sponsor button → the Payhip fund for signing (chore after M11ba)
+├── .github/FUNDING.yml   the repo's Sponsor button → buy me a coffee on Payhip (chore after M11ba)
 ├── docs/                 Obsidian vault: the source of truth for the project (see below)
 ├── mockups/              static HTML mockups from the planning days (open index.html)
 ├── README.md             what fuxx does, install, keys, plugins

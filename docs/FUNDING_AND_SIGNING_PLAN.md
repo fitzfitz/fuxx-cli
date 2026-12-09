@@ -1,14 +1,15 @@
-# fuxx — Funding and Code Signing Plan
+# fuxx — Support (Buy Me a Coffee) and Code Signing Plan
 
 *Rewritten 2026-12-08. The first draft (2026-12-07) was written for the v1 CLI wrapper. fuxx is now a GPUI
 `.app`, so most of the draft's steps no longer apply. This version keeps what still works, puts some steps off
 until later, and lists what we are not doing, with the reasons.*
 
-**Goal:** pay for the **Apple Developer Program ($99/year)** so **M12** can sign and notarize `fuxx.app` with a
-Developer ID, and **M13** can add a Homebrew cask after it.
+**Purpose (changed 2026-12-09, your call):** a plain **"buy me a coffee"**: tips that keep fuxx being worked on
+and improved. The tips aren't earmarked for anything, and there's no goal. Until then (2026-12-08) they were
+meant for the Apple Developer Program ($99/year) that **M12** needs. M12 and **M13** stay on the roadmap as
+before; when to pay for signing is your call, not tied to the tips.
 
-**Status:** a proposal. Funding isn't in the Scope note or the Roadmap yet. Nothing below is built until the
-plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
+**Status:** in the plan ([[12 - Scope]], "Support fuxx"); repo and docs only, nothing in the app.
 
 ---
 
@@ -35,17 +36,17 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
    - Payhip collects and pays EU and UK VAT on digital products. US, Canadian and Australian sales tax stays
      the seller's job.
    - Every payment is a one-off; nothing renews.
-   - The description shows a goal ("$99 / year · Raised so far: $…"). Update it by hand as money comes in.
+   - The description is a "buy me a coffee": tips that keep fuxx improving. No goal to keep up to date.
    - Buyers get a short thank-you note (a text file) with links.
 2. **`.github/FUNDING.yml`** (this adds the Sponsor button on the repo):
    ```yaml
    custom: ["https://payhip.com/b/k5GcZ"]
    ```
    The same file can go in `fuxx-completes`.
-3. **A short "Support fuxx" section in the README**, below Install: the goal ($99/year for signing), the
+3. **A short "Support fuxx" section in the README**, below Install: a "buy me a coffee" line, the
    Payhip link, and one line saying the warning-free installer already exists.
-4. **When to pay:** once the fund reaches **about $105** (the $99 fee plus a margin for currency conversion),
-   join the Apple Developer Program and start M12.
+4. **Signing (M12):** stays on the roadmap as before. When to join the Apple Developer Program is your call,
+   not tied to the tips (until 2026-12-09 the plan was "at about $105 raised").
 
 ---
 
@@ -53,7 +54,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 
 | What | Waits for | Why |
 |---|---|---|
-| **Developer ID signing and notarization** (`notarytool` in `release.yml`) | M12, once the fund reaches about $105 | It's already planned as M12. Funding only decides when. |
+| **Developer ID signing and notarization** (`notarytool` in `release.yml`) | M12, when you decide | It's already planned as M12. Since 2026-12-09 the tips aren't earmarked for it. |
 | **Homebrew cask** | M13, after M12 | Homebrew is disabling casks that fail Gatekeeper in its official tap (announced in 5.0.0, targeted for September 2026), and it deprecated `--no-quarantine`. An unsigned fuxx cask can't go there. A personal tap would work but adds little over the one-line installer. |
 | **A "Support fuxx" link inside the app** (e.g. in the fuxx or Help menu) | A Scope change, if you want it | It's app UI, which isn't in the written plan. If it's added, it should be a menu item, not a pop-up or a reminder. |
 
@@ -77,7 +78,7 @@ plan is changed to include it ([[12 - Scope]], [[40 - Roadmap]]).
 - [x] Payhip pay-what-you-want listing created (live 2026-12-08, "3+": $3 minimum): https://payhip.com/b/k5GcZ
 - [ ] Change the plan (Scope + Roadmap) to include funding, then add `FUNDING.yml` (fuxx-cli, fuxx-completes)
       and the README "Support fuxx" section
-- [ ] Fund reaches about $105 → join the Apple Developer Program → start M12
+- [ ] M12 (signing) whenever you decide to join the Apple Developer Program
 - [ ] After M12: M13 Homebrew cask
 
 ## Sources (checked 2026-12-08)

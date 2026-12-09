@@ -282,11 +282,12 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   worktrees), per agent and project, with Clean; M11az's session cleanup seen from the storage side. Details at its
   design.
 
-- **Funding for signing** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip github
-  sponsor?", "you go!"): a Payhip pay-what-you-want listing (https://payhip.com/b/k5GcZ, $3 minimum) pays the Apple
-  Developer Program ($99/year) that M12 needs; the repo's Sponsor button (`.github/FUNDING.yml`) and a README
-  "Support fuxx" section point to it. Repo and docs only, nothing in the app. At about $105 raised: join the program,
-  start M12. Not in it: GitHub Sponsors (skipped), a `fuxx sponsor` command, an in-app link (needs its own Scope
+- **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
+  github sponsor?", "you go!"; purpose changed 2026-12-09: "change the purpose of the funding to only just Buy me a
+  coffee to keep upgrading fuxx"): a Payhip pay-what-you-want listing (https://payhip.com/b/k5GcZ, $3 minimum) for
+  tips that keep fuxx improving, not earmarked for anything (until 2026-12-09 it was for the Apple Developer fee M12
+  needs; M12 is now unfunded and starts when you decide). The repo's Sponsor button (`.github/FUNDING.yml`) and a
+  README "Support fuxx" section point to it. Repo and docs only, nothing in the app. Not in it: GitHub Sponsors (skipped), a `fuxx sponsor` command, an in-app link (needs its own Scope
   change). The plan and its reasons: `docs/FUNDING_AND_SIGNING_PLAN.md` (PR #3).
 
 ## Out of scope (for now — resist scope creep)

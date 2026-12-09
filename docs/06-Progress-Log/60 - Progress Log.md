@@ -94,6 +94,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-09 — Chore after M11ba: the tips are a plain "buy me a coffee"
+
+- **What:** on your word, the Payhip tips (https://payhip.com/b/k5GcZ) are a plain "buy me a coffee" that keeps fuxx
+  improving, no longer earmarked for the Apple Developer Program. README "Support fuxx", `FUNDING.yml`,
+  `STRUCTURE.md`, the funding plan, Scope and the M12 roadmap line updated (M12 starts when you decide). Docs and
+  repo files only; no app change, no release. Note 100.
+- **Learned:** nothing new.
+- **Blocked:** nothing.
+- **Next task:** your Payhip listing's new title, description and thank-you file; your on-screen checks (note 100);
+  then M11bb.
+
 ### 2026-12-08 — Chore after M11ba: PR #3's funding plan, Payhip only
 
 - **What:** PR #3 (a funding and signing plan written for the v1 CLI) rewritten for the app — now, deferred, not
