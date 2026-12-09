@@ -13,7 +13,8 @@ on:
     tags: ['v*']
     branches: [master]
     paths:
-      - 'src/**'
+      - 'crates/**'
+      - 'xtask/**'
       - 'assets/**'
       - 'packaging/**'
       - 'Cargo.toml'
@@ -43,7 +44,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Test
-        run: cargo test
+        run: cargo test --workspace
 
   slice:
     runs-on: macos-15
@@ -91,7 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          V=$(cargo pkgid | sed 's/.*[#@]//')
+          V=$(cargo pkgid fuxx | sed 's/.*[#@]//')
           ditto -c -k --keepParent target/dist/fuxx.app "target/dist/fuxx-$V.zip"
       - name: Publish the release
         if: github.ref_type == 'tag'

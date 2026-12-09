@@ -7,14 +7,14 @@ license = "MIT OR Apache-2.0"
 description = "fuxx's ACP (Agent Client Protocol) client: a GPUI-free, sans-IO state machine (M11av)."
 
 [dependencies]
-serde = { version = "1.0.228", features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
 # preserve_order: a form's questions keep the schema's order (the app has it on through another crate).
-serde_json = { version = "1.0.150", features = ["preserve_order"] }
-thiserror = "2.0.21"
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
 
 [dev-dependencies]
-insta = "1.49.0"
-proptest = "1.12.0"
+insta = { workspace = true }
+proptest = { workspace = true }
 
 # Architecture rules for new code (note 50, rule 12).
 [lints]

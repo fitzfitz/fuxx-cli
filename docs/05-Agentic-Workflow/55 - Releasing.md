@@ -22,7 +22,8 @@ fixes or tiny changes raises `y` (0.4.0 → 0.4.1). Past releases: `git log --on
 
 ## Steps
 
-1. **Bump** `version` in `Cargo.toml` (the `[package]` one), then refresh `Cargo.lock` without building:
+1. **Bump** `version` in the root `Cargo.toml`'s `[workspace.package]` (since Arch 1; the app's
+   `crates/fuxx/Cargo.toml` takes it with `version.workspace = true`), then refresh `Cargo.lock` without building:
    `cargo metadata --format-version 1 --offline > /dev/null`.
 2. **Check** the tag you will push matches: `scripts/check-release-tag.sh v<version>` (the workflow runs the same
    check and refuses a mismatch).
