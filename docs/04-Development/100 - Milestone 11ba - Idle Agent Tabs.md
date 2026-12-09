@@ -571,4 +571,7 @@ Then, your words: "make the support fuxx section stands out? add coffee image if
 drawn for fuxx (`assets/badges/buy-me-a-coffee.svg`: dark with the neon-green edge, a steaming cup; original art,
 not Buy Me a Coffee's logo) linking to Payhip, and a ☕ "buy me a coffee" badge in the top badge row.
 
+Then the README's version (badge and text) to 0.14.3 (it said 0.14.0), and the landing site (fuxx-landing, its own
+repo) caught up with 0.14.1–0.14.3: the Done card in "Shows its work", festive snow as a grid card, a coffee link.
+
 No on-screen check: nothing the app shows changed. Check on GitHub: the README's coffee button and badge.
