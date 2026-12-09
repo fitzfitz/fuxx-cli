@@ -193,13 +193,13 @@ fn some_scenes() -> [Scene; 3] {
         covering(
             "tab",
             &[
-                "crates/fuxx/src/file_tab.rs",
+                "crates/fuxx/src/file_tab/mod.rs",
                 "crates/fuxx/src/file_view.rs",
             ],
         ),
         covering(
             "tab-md",
-            &["crates/fuxx/src/file_tab.rs", "assets/themes/x.json"],
+            &["crates/fuxx/src/file_tab/mod.rs", "assets/themes/x.json"],
         ),
         covering("side", &["crates/fuxx/src/sidebar.rs"]),
     ]
@@ -207,7 +207,7 @@ fn some_scenes() -> [Scene; 3] {
 
 #[test]
 fn a_changed_source_runs_the_scenes_that_claim_it() {
-    let got = affected(&["crates/fuxx/src/file_tab.rs"], &some_scenes(), SHARED);
+    let got = affected(&["crates/fuxx/src/file_tab/mod.rs"], &some_scenes(), SHARED);
     assert_eq!(got, Affected::Some(vec!["tab", "tab-md"]));
     let got = affected(
         &["crates/fuxx/src/sidebar.rs", "README.md"],
@@ -238,7 +238,7 @@ fn a_shared_file_runs_everything() {
 #[test]
 fn an_unclaimed_source_runs_everything_and_is_named() {
     let got = affected(
-        &["crates/fuxx/src/file_tab.rs", "crates/fuxx/src/foo.rs"],
+        &["crates/fuxx/src/file_tab/mod.rs", "crates/fuxx/src/foo.rs"],
         &some_scenes(),
         SHARED,
     );

@@ -25,14 +25,14 @@ use crate::status::Status;
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_tracks.rs",
+    "crates/fuxx/src/agent_tab/tracks.rs",
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
     "crates/fuxx/src/agent_activity.rs",
     "crates/fuxx/src/agent_activity_command.rs",
     "crates/fuxx/src/agent_activity_checks.rs",
-    "crates/fuxx/src/agent_rows.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/providers/claude.rs",
     "crates/fuxx/src/providers/claude/activity.rs",
@@ -42,19 +42,19 @@ const SOURCES: &[&str] = &[
 /// The ledger's scenes: the box and its menus too.
 const LEDGER: &[&str] = &[
     "crates/fuxx/src/agent_ledger.rs",
-    "crates/fuxx/src/agent_ledger_view.rs",
-    "crates/fuxx/src/agent_popover.rs",
-    "crates/fuxx/src/agent_status_view.rs",
+    "crates/fuxx/src/agent_tab/ledger_view.rs",
+    "crates/fuxx/src/agent_tab/popover.rs",
+    "crates/fuxx/src/agent_tab/status_view.rs",
     "crates/fuxx/src/agent_status_line.rs",
     "crates/fuxx/src/changed_files.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
     "crates/fuxx/src/agent_activity.rs",
     "crates/fuxx/src/agent_activity_command.rs",
     "crates/fuxx/src/agent_activity_checks.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/providers/claude.rs",
     "crates/fuxx/src/providers/claude/activity.rs",
 ];
@@ -127,18 +127,18 @@ pub(super) const SCENES: &[Scene] = &[
 
 /// The Plan card's scenes (the landing page's "Plan first, then build"): the card and its rules.
 const PLAN_CARD: &[&str] = &[
-    "crates/fuxx/src/agent_plan_card.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_rows.rs",
+    "crates/fuxx/src/agent_tab/plan_card.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/md_preview.rs",
 ];
 
 /// The plan tab's scene: the box, its menus and the plan's rules.
 const PLAN: &[&str] = &[
     "crates/fuxx/src/plan_progress.rs",
-    "crates/fuxx/src/agent_popover.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/popover.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
 ];
 
 const ACTIVITY: &str = include_str!("../providers/fixtures/claude-activity.jsonl");

@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use super::*;
 
-#[path = "agent_idle_procs.rs"]
 mod own;
 pub(crate) use own::{may_sleep, new_descendants};
 
@@ -371,5 +370,4 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_idle_tests.rs"]
 mod tests;

@@ -23,7 +23,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/git_stage.rs",
             "crates/fuxx/src/ssh_target.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/file_tab.rs",
+            "crates/fuxx/src/file_tab/mod.rs",
         ],
     },
     Scene {

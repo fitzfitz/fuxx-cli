@@ -57,5 +57,5 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_card_parts_tests.rs"]
+#[path = "card_parts_tests.rs"]
 mod tests;

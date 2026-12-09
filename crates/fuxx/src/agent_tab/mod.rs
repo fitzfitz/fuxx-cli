@@ -39,79 +39,54 @@ use crate::agent_box::{
     AREA_X, AtRow, BoxMenu, Change, PLACEHOLDER, SLASH_LIMIT, SlashRow, Step, at_rows, slash_query,
     slash_rows, step_for, switched_notice,
 };
-#[path = "agent_rows.rs"]
 mod rows;
 
-#[path = "agent_lanes_view.rs"]
 mod lanes_view;
 
-#[path = "agent_lane_row.rs"]
 mod lane_row;
 
-#[path = "agent_tracks.rs"]
 pub(crate) mod tracks;
 pub(crate) use lanes_view::{BAR_FADE, BoxMode};
 pub(crate) use rows::centred;
 
-#[path = "agent_latest.rs"]
 mod latest;
 
-#[path = "agent_rewind.rs"]
 mod rewind;
 
-#[path = "agent_tab_login.rs"]
 mod login;
 
-#[path = "agent_pills.rs"]
 pub(crate) mod pills;
 
-#[path = "agent_shared.rs"]
 mod shared;
 use shared::{Picked, command_text};
 
-#[path = "agent_paste.rs"]
 pub(crate) mod paste;
 
-#[path = "agent_cancel.rs"]
 mod cancel;
 
-#[path = "agent_idle.rs"]
 pub(crate) mod idle;
 
-#[path = "agent_ask_view.rs"]
 mod ask_view;
 
-#[path = "agent_plan_card.rs"]
 mod plan_card;
 
-#[path = "agent_card_parts.rs"]
 mod card_parts;
 
-#[path = "agent_permission_card.rs"]
 mod permission_card;
 
-#[path = "agent_shells_view.rs"]
 mod shells_view;
 
-#[path = "agent_subagents_view.rs"]
 mod subagents_view;
 
-#[path = "agent_status_view.rs"]
 mod status_view;
 
-#[path = "agent_popover.rs"]
 pub(crate) mod popover;
 
-#[path = "agent_ledger_view.rs"]
 mod ledger_view;
 
-#[path = "agent_done_card.rs"]
 mod done_card;
-#[path = "agent_turn_box.rs"]
 mod turn_box;
-#[path = "agent_turn_fold.rs"]
 mod turn_fold;
-#[path = "agent_unfolds.rs"]
 mod unfolds;
 #[cfg(feature = "ui-shots")]
 pub(crate) use ask_view::ShotAsk;
@@ -7274,5 +7249,4 @@ fn recent_commits(cwd: &Path) -> Vec<crate::plan_progress::GitCommit> {
 }
 
 #[cfg(test)]
-#[path = "agent_tab_tests.rs"]
 mod tests;

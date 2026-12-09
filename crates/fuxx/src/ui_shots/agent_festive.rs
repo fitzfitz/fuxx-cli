@@ -19,7 +19,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/festive/mod.rs",
     "crates/fuxx/src/festive/snow.rs",
     "crates/fuxx/src/festive/snow_view.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/workspace.rs",
 ];
 

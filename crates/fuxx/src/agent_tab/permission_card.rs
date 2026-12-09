@@ -250,5 +250,5 @@ pub fn fold_lines(text: &str, keep: usize) -> (String, usize) {
 }
 
 #[cfg(test)]
-#[path = "agent_permission_card_tests.rs"]
+#[path = "permission_card_tests.rs"]
 mod tests;

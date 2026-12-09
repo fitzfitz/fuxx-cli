@@ -22,11 +22,11 @@ pub(super) const FILE: &str = file!();
 
 /// The `/` list's files (as `agent_box`'s `SLASH`), the shared layer's, and the Native agents'.
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_catalog.rs",
-    "crates/fuxx/src/agent_shared.rs",
+    "crates/fuxx/src/agent_tab/shared/mod.rs",
     "crates/fuxx/src/agent_lanes.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",

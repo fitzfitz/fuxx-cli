@@ -364,5 +364,5 @@ impl FileTab {
 }
 
 #[cfg(test)]
-#[path = "file_tab_ask_tests.rs"]
+#[path = "ask_tests.rs"]
 mod tests;

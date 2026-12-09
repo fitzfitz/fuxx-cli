@@ -23,8 +23,8 @@ pub(super) const FILE: &str = file!();
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/workspace.rs",
     "crates/fuxx/src/workspace_agent.rs",
-    "crates/fuxx/src/file_tab.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/file_tab/mod.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/code_ask.rs",
 ];
 

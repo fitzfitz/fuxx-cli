@@ -2262,7 +2262,6 @@ impl AgentTab {
     }
 }
 
-#[path = "agent_box_menus.rs"]
 pub(crate) mod menus;
 
 /// The scenes' hooks for the folder picker.
@@ -2695,5 +2694,4 @@ fn control_pill(
 }
 
 #[cfg(test)]
-#[path = "agent_box_tests.rs"]
 mod tests;

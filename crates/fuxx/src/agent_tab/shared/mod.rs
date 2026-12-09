@@ -9,7 +9,6 @@ use crate::providers::{Action, CommandKind, Event};
 use crate::shared_commands::{Abilities, CompactRoute, PLAN_MODE, Shared, compact_route, offered};
 use gpui::{App, Context};
 
-#[path = "agent_shared_steps.rs"]
 mod steps;
 pub(crate) use steps::*;
 
@@ -215,5 +214,4 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_shared_tests.rs"]
 mod tests;

@@ -14,18 +14,15 @@ fn the_marks_are_the_corner_popovers() {
 /// height (chore 19's deferred "the subagents and shells popovers repeat one frame shape").
 #[test]
 fn the_five_popovers_share_one_look() {
-    let plan = include_str!("agent_box_menus.rs");
+    let plan = include_str!("../agent_box/menus.rs");
     let plan = &plan[plan
         .find("fn plan_popover")
         .expect("plan_popover in agent_box_menus.rs")..];
     let plan = &plan[..plan.find("\n    }\n").expect("its end")];
     for (name, text) in [
-        (
-            "agent_subagents_view.rs",
-            include_str!("agent_subagents_view.rs"),
-        ),
-        ("agent_shells_view.rs", include_str!("agent_shells_view.rs")),
-        ("agent_ledger_view.rs", include_str!("agent_ledger_view.rs")),
+        ("agent_subagents_view.rs", include_str!("subagents_view.rs")),
+        ("agent_shells_view.rs", include_str!("shells_view.rs")),
+        ("agent_ledger_view.rs", include_str!("ledger_view.rs")),
         ("plan_popover", plan),
     ] {
         for own in ["menu_frame_at(", "h(px(26.", "h(px(ROW_H", ".h(px(24."] {

@@ -23,9 +23,9 @@ use crate::status::Status;
 pub(super) const FILE: &str = file!();
 
 pub(super) const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_idle.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/idle/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/sidebar.rs",
 ];
 

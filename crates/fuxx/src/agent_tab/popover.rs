@@ -183,5 +183,5 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_popover_tests.rs"]
+#[path = "popover_tests.rs"]
 mod tests;

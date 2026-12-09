@@ -25,10 +25,10 @@ pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_ask.rs",
-    "crates/fuxx/src/agent_ask_view.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_rows.rs",
-    "crates/fuxx/src/agent_box.rs",
+    "crates/fuxx/src/agent_tab/ask_view.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/composer.rs",
@@ -51,9 +51,9 @@ const fn visual(name: &'static str, run: fn()) -> Scene {
 /// agy's questions, answered by a message, and its refused mode (2026-11-24).
 const AGY_SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_ask.rs",
-    "crates/fuxx/src/agent_ask_view.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
+    "crates/fuxx/src/agent_tab/ask_view.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/mode_memory.rs",
@@ -123,8 +123,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/agent_ask_view.rs",
-            "crates/fuxx/src/agent_tab.rs",
+            "crates/fuxx/src/agent_tab/ask_view.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/mode_memory.rs",
             "crates/fuxx/src/providers/agy.rs",
             "crates/fuxx/src/workspace.rs",
@@ -138,7 +138,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/agent_ask_view.rs",
+            "crates/fuxx/src/agent_tab/ask_view.rs",
             "crates/fuxx/src/agent_ask.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",

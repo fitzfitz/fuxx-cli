@@ -10,11 +10,11 @@ fn the_cards_draw_no_arrow_glyphs() {
         '\u{25be}', '\u{25b4}', '\u{203a}', '\u{25b8}', '\u{25b2}', '\u{25bc}',
     ];
     for (name, text) in [
-        ("agent_plan_card.rs", include_str!("agent_plan_card.rs")),
-        ("card_view.rs", include_str!("card_view.rs")),
+        ("agent_plan_card.rs", include_str!("plan_card.rs")),
+        ("card_view.rs", include_str!("../card_view.rs")),
         (
             "agent_permission_card.rs",
-            include_str!("agent_permission_card.rs"),
+            include_str!("permission_card.rs"),
         ),
     ] {
         for g in glyphs {

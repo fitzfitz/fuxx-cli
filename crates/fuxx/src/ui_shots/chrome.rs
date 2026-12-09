@@ -158,7 +158,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/agent_tab.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_conversation.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/layout_model.rs",
@@ -182,7 +182,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/agent_tab.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_conversation.rs",
             "crates/fuxx/src/agent_process.rs",
             "crates/fuxx/src/activity.rs",
@@ -209,7 +209,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/agent_tab.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_conversation.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
@@ -306,7 +306,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/file_tab.rs",
+            "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
     },

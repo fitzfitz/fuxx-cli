@@ -14,11 +14,11 @@ use crate::providers::{Event, LaneControls, LaneEnd};
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_lanes_view.rs",
-    "crates/fuxx/src/agent_lane_row.rs",
+    "crates/fuxx/src/agent_tab/lanes_view.rs",
+    "crates/fuxx/src/agent_tab/lane_row.rs",
     "crates/fuxx/src/agent_lanes.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_rows.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/providers/claude.rs",
@@ -27,12 +27,12 @@ const SOURCES: &[&str] = &[
 
 /// The lanes chore's scenes (resume, relay, the closing bar): the box too.
 const LANES_CHORE: &[&str] = &[
-    "crates/fuxx/src/agent_lanes_view.rs",
-    "crates/fuxx/src/agent_lane_row.rs",
+    "crates/fuxx/src/agent_tab/lanes_view.rs",
+    "crates/fuxx/src/agent_tab/lane_row.rs",
     "crates/fuxx/src/agent_lanes.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_rows.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/composer.rs",
@@ -80,8 +80,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/agent_lanes_view.rs",
-            "crates/fuxx/src/agent_tab.rs",
+            "crates/fuxx/src/agent_tab/lanes_view.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/providers/agy.rs",
             "crates/fuxx/src/providers/fixtures/agy-subagents.jsonl",
             "crates/fuxx/src/providers/fixtures/agy-subagents-transcript-a.jsonl",

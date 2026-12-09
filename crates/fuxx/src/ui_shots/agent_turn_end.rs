@@ -16,15 +16,15 @@ use crate::providers::Event;
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_done_card.rs",
-    "crates/fuxx/src/agent_turn_fold.rs",
+    "crates/fuxx/src/agent_tab/done_card/mod.rs",
+    "crates/fuxx/src/agent_tab/turn_fold.rs",
     "crates/fuxx/src/agent_turns.rs",
-    "crates/fuxx/src/agent_rows.rs",
-    "crates/fuxx/src/agent_status_view.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
+    "crates/fuxx/src/agent_tab/status_view.rs",
     "crates/fuxx/src/agent_ledger.rs",
     "crates/fuxx/src/changed_files.rs",
     "crates/fuxx/src/agent_unfold.rs",
-    "crates/fuxx/src/agent_unfolds.rs",
+    "crates/fuxx/src/agent_tab/unfolds.rs",
 ];
 
 pub(super) const fn scene(name: &'static str, run: fn()) -> Scene {

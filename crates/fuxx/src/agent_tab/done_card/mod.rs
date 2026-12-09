@@ -9,7 +9,6 @@ use crate::agent_ledger::{Ledger, LedgerCache};
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
 use crate::changed_files::{FileFacts, FileRow, How, files_list, total};
 
-#[path = "agent_done_file.rs"]
 mod file;
 
 /// The card's sizes (the fold motion chore, your "the padding is also too much"): its header's room above and below
@@ -411,5 +410,4 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_done_card_tests.rs"]
 mod tests;

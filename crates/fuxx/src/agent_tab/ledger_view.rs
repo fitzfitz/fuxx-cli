@@ -313,5 +313,5 @@ fn check_row(scope: &Scope) -> (Mark, String) {
 }
 
 #[cfg(test)]
-#[path = "agent_ledger_view_tests.rs"]
+#[path = "ledger_view_tests.rs"]
 mod tests;

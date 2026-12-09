@@ -398,5 +398,5 @@ impl super::AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_pills_tests.rs"]
+#[path = "pills_tests.rs"]
 mod tests;

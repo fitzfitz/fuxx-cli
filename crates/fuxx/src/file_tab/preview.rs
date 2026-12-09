@@ -1162,5 +1162,5 @@ impl FileTab {
 }
 
 #[cfg(test)]
-#[path = "file_tab_preview_tests.rs"]
+#[path = "preview_tests.rs"]
 mod tests;

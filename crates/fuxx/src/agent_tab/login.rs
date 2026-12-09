@@ -73,5 +73,5 @@ fn awaits_login(items: &[Item], needs: impl Fn(&str) -> bool) -> bool {
 }
 
 #[cfg(test)]
-#[path = "agent_tab_login_tests.rs"]
+#[path = "login_tests.rs"]
 mod tests;

@@ -16,7 +16,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/file_tab.rs",
+            "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx/src/agent_markdown.rs",
             "crates/fuxx/src/scrollbar.rs",
@@ -31,7 +31,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/file_tab.rs",
+            "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx/src/mermaid.rs",
             "crates/fuxx/src/mermaid_render.rs",

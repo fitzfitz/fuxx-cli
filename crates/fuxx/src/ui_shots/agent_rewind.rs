@@ -20,9 +20,9 @@ use crate::status::Status;
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_rewind.rs",
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_rows.rs",
+    "crates/fuxx/src/agent_tab/rewind.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/composer.rs",
@@ -47,9 +47,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/agent_rewind.rs",
-            "crates/fuxx/src/agent_tab.rs",
-            "crates/fuxx/src/agent_rows.rs",
+            "crates/fuxx/src/agent_tab/rewind.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
+            "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx/src/agent_conversation.rs",
             "crates/fuxx/src/providers/mod.rs",
             "crates/fuxx/src/providers/claude.rs",
@@ -66,9 +66,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/agent_rewind.rs",
-            "crates/fuxx/src/agent_tab.rs",
-            "crates/fuxx/src/agent_rows.rs",
+            "crates/fuxx/src/agent_tab/rewind.rs",
+            "crates/fuxx/src/agent_tab/mod.rs",
+            "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx/src/providers/mod.rs",
             "crates/fuxx/src/providers/agy.rs",
         ],

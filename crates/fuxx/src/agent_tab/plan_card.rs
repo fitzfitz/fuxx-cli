@@ -731,5 +731,5 @@ fn cx_free_text(tab: &AgentTab) -> bool {
 }
 
 #[cfg(test)]
-#[path = "agent_plan_card_tests.rs"]
+#[path = "plan_card_tests.rs"]
 mod tests;

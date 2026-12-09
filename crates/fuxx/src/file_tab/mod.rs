@@ -8818,13 +8818,10 @@ impl FileTab {
     }
 }
 
-#[path = "file_tab_preview.rs"]
 mod preview;
 
-#[path = "file_tab_ask.rs"]
 mod ask;
 
-#[path = "file_tab_notes.rs"]
 mod notes;
 
 /// What the UI screenshots read of a tab, and the change list they give it.
@@ -9774,5 +9771,4 @@ impl Workspace {
 }
 
 #[cfg(test)]
-#[path = "file_tab_tests.rs"]
 mod tests;

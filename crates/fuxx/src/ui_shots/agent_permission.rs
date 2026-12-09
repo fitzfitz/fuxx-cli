@@ -14,10 +14,10 @@ use crate::status::Status;
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_permission_card.rs",
-    "crates/fuxx/src/agent_card_parts.rs",
-    "crates/fuxx/src/agent_rows.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/permission_card.rs",
+    "crates/fuxx/src/agent_tab/card_parts.rs",
+    "crates/fuxx/src/agent_tab/rows.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_conversation.rs",
 ];
 

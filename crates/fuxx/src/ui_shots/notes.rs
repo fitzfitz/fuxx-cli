@@ -26,8 +26,8 @@ pub(super) const FILE: &str = file!();
 
 /// The files a scene here is made from.
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/file_tab.rs",
-    "crates/fuxx/src/file_tab_notes.rs",
+    "crates/fuxx/src/file_tab/mod.rs",
+    "crates/fuxx/src/file_tab/notes.rs",
     "crates/fuxx/src/row_map.rs",
     "crates/fuxx/src/edit_notes.rs",
     "crates/fuxx/src/live_lines.rs",

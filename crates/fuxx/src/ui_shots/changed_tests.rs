@@ -31,7 +31,7 @@ fn the_line_says_shared_and_unclaimed_and_counts_one_scene_in_the_singular() {
 #[test]
 fn a_filter_narrows_the_line_to_the_true_intersection() {
     let all = scenes();
-    let (only, line) = decide(Ok(vec!["crates/fuxx/src/file_tab.rs".into()]), &all);
+    let (only, line) = decide(Ok(vec!["crates/fuxx/src/file_tab/mod.rs".into()]), &all);
     let (kept, line) = with_filter(only, line, &all, Some("file-tab-md"));
     let kept = kept.expect("some");
     assert!(kept.iter().all(|n| n.contains("file-tab-md")) && !kept.is_empty());

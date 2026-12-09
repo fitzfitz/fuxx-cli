@@ -37,9 +37,9 @@ pub(super) const FILE: &str = file!();
 /// The files a box change goes through: the tab, the box's rules, the conversation, the
 /// providers that say how a change applies and write it.
 const BOX: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/providers/mod.rs",
     "crates/fuxx/src/providers/claude.rs",
@@ -50,9 +50,9 @@ const BOX: &[&str] = &[
 /// The files the box is drawn from: the change files, the composer inside it, the catalog its
 /// chips read, and the menu panel's look.
 const LAYOUT: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
@@ -64,9 +64,9 @@ const LAYOUT: &[&str] = &[
 /// The files the attach menu and its chips are made of: the box's, the composer (a paste), the
 /// menu panel's look, and the providers that say how an image is sent.
 const ATTACH: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
@@ -74,29 +74,29 @@ const ATTACH: &[&str] = &[
     "crates/fuxx/src/providers/mod.rs",
     "crates/fuxx/src/providers/claude.rs",
     "crates/fuxx/src/providers/agy.rs",
-    "crates/fuxx/src/agent_paste.rs",
+    "crates/fuxx/src/agent_tab/paste.rs",
 ];
 
 /// The files ⌘V in the box goes through: the attach files, the path pills Finder's files become
 /// and the PNG encoder a TIFF or BMP goes through.
 const PASTE: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/providers/mod.rs",
     "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/agent_paste.rs",
-    "crates/fuxx/src/agent_pills.rs",
+    "crates/fuxx/src/agent_tab/paste.rs",
+    "crates/fuxx/src/agent_tab/pills.rs",
     "crates/fuxx/src/browser.rs",
 ];
 
 /// The files the folder picker is made of: the box's, the picker's lists, its search box, and
 /// the version and folder lists the providers read.
 const FOLDER: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/folder_picker.rs",
@@ -110,9 +110,9 @@ const FOLDER: &[&str] = &[
 /// The files the model menu is made of: the box's, the catalog it lists, and the providers that
 /// say each model's efforts and how a change applies.
 const MODEL: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
@@ -131,9 +131,9 @@ const USAGE: &[&str] = MODEL;
 /// The files the branch chip is made of: the box's, and the branch look-up and switcher it
 /// opens.
 const BRANCH: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/git_branch.rs",
@@ -4565,9 +4565,9 @@ pub(super) fn agent_box_branch_opens_switcher() {
 /// the list's name cells and fuzzy match, and the providers that say which commands are the
 /// box's own.
 const SLASH: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
-    "crates/fuxx/src/agent_box_menus.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
+    "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
@@ -5261,8 +5261,8 @@ pub(super) fn agent_box_at_sections() {
 /// The files the agent's guess and the prompt history go through: the box's, the composer that
 /// draws the ghost and takes the keys, the history store, the keys, the fixture.
 const SUGGEST: &[&str] = &[
-    "crates/fuxx/src/agent_tab.rs",
-    "crates/fuxx/src/agent_box.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
+    "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_conversation.rs",
     "crates/fuxx/src/agent_process.rs",
     "crates/fuxx/src/appearance.rs",

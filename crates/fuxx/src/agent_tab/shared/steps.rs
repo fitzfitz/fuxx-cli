@@ -197,5 +197,5 @@ pub(crate) fn holds_sends(
 }
 
 #[cfg(test)]
-#[path = "agent_shared_steps_tests.rs"]
+#[path = "steps_tests.rs"]
 mod tests;

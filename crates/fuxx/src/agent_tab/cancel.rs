@@ -75,5 +75,5 @@ impl AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_cancel_tests.rs"]
+#[path = "cancel_tests.rs"]
 mod tests;

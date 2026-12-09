@@ -43,8 +43,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/agent_tab_login.rs",
-            "crates/fuxx/src/agent_rows.rs",
+            "crates/fuxx/src/agent_tab/login.rs",
+            "crates/fuxx/src/agent_tab/rows.rs",
         ],
     },
 ];

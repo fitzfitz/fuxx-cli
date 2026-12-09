@@ -163,5 +163,5 @@ impl super::AgentTab {
 }
 
 #[cfg(test)]
-#[path = "agent_paste_tests.rs"]
+#[path = "paste_tests.rs"]
 mod tests;

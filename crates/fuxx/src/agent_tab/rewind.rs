@@ -1240,5 +1240,5 @@ impl AgentTab {
 pub(super) const YOU_ROW: &str = "agent-you-row";
 
 #[cfg(test)]
-#[path = "agent_rewind_tests.rs"]
+#[path = "rewind_tests.rs"]
 mod tests;

@@ -15,9 +15,9 @@ pub(super) const SCENES: &[Scene] = &[Scene {
     serial: false,
     kind: Kind::State,
     sources: &[
-        "crates/fuxx/src/agent_box.rs",
+        "crates/fuxx/src/agent_box/mod.rs",
         "crates/fuxx/src/composer.rs",
-        "crates/fuxx/src/agent_tab.rs",
+        "crates/fuxx/src/agent_tab/mod.rs",
     ],
 }];
 

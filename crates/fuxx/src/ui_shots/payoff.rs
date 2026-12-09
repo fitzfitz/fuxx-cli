@@ -27,9 +27,9 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/sidebar.rs",
     "crates/fuxx/src/switcher.rs",
     "crates/fuxx/src/workspace_agent.rs",
-    "crates/fuxx/src/agent_tab.rs",
+    "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_conversation.rs",
-    "crates/fuxx/src/agent_permission_card.rs",
+    "crates/fuxx/src/agent_tab/permission_card.rs",
 ];
 
 const fn frame(name: &'static str, run: fn()) -> Scene {
