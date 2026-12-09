@@ -145,6 +145,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Blocked:** nothing. Open for planning: whether agy on its terminal protocol can take a tool server.
 - **Next task:** unchanged: M11bb.
 
+### 2026-12-09 — Scope: Codex's prompt suggestions, once Codex has them
+
+- **What:** on your word, Scope lists Codex's prompt suggestions as waiting on Codex. Checked today: suggestions
+  reach fuxx only from Claude (confirmed on screen in an agent tab). Gemini and opencode go through the same ACP
+  path but their installed versions send none; Codex's app server has none; agy has none. Docs only, nothing built.
+- **Learned:** fuxx's ACP side is already generic: any ACP agent that sends `prompt_suggestions_update` shows up
+  with no change. Only Codex (its own protocol) would need code.
+- **Blocked:** Codex itself (no suggestions in its app server yet).
+- **Next task:** unchanged: your Payhip listing's new title, description and thank-you file; your on-screen checks
+  (note 100); then M11bb.
+
 ### 2026-12-09 — Chore after M11ba: the tips are a plain "buy me a coffee"
 
 - **What:** on your word, the Payhip tips (https://payhip.com/b/k5GcZ) are a plain "buy me a coffee" that keeps fuxx

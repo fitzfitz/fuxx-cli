@@ -299,6 +299,12 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   README "Support fuxx" section point to it. Repo and docs only, nothing in the app. Not in it: GitHub Sponsors (skipped), a `fuxx sponsor` command, an in-app link (needs its own Scope
   change). The plan and its reasons: `docs/FUNDING_AND_SIGNING_PLAN.md` (PR #3).
 
+- **Codex's prompt suggestions, once Codex has them** (your word 2026-12-09: "yes add it to scope"): Codex's guess at
+  your next prompt, shown in the agent box like Claude's. Waits on Codex: its app server has no suggestions today
+  (checked 2026-12-09), so nothing is built until it does; then a small chore in `fuxx-codex` reads its message
+  into the same suggestion event, under the same "Prompt suggestions" switch. Gemini and opencode need no work:
+  they speak ACP, and fuxx already shows an ACP agent's suggestions the moment one sends them. agy has none.
+
 - **Architecture cleanup** (Arch 1 – Arch 4, your words 2026-12-09: "I want to make our codebase the best practice,
   easy to read, file not bloated, clear categorization and separation, clear intent and reusable"; "fold both in";
   "keep the prefix"; "yes, M11bf after the shell phase"): the existing code moves to the architecture rules of
