@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "fuxx's repo tasks: `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the architecture report)."
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -54,12 +54,24 @@ proptest = "1.12.0"
 # the one `fuxx` binary. The root package stays the default member, so `cargo build` / `cargo test`
 # here are unchanged.
 [workspace]
-members = ["crates/*"]
+members = ["crates/*", "xtask"]
+
+# The lint table of architecture rule 12 (note 50), shared by every crate that opts in with
+# `[lints] workspace = true` (the new crates and xtask; the app keeps its own until its cleanup).
+[workspace.lints.rust]
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"
 
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
 ui-shots = ["gpui/test-support", "gpui_platform/test-support"]
+
+# Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
+[lints]
 
 # Dev builds keep only line tables (a panic still names its file and line) and none for
 # dependencies: smaller object files, faster links, a target folder that grows far slower
