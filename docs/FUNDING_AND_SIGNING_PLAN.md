@@ -43,8 +43,8 @@ before; when to pay for signing is your call, not tied to the tips.
    custom: ["https://payhip.com/b/k5GcZ"]
    ```
    The same file can go in `fuxx-completes`.
-3. **A short "Support fuxx" section in the README**, below Install: a "buy me a coffee" line, the
-   Payhip link, and one line saying the warning-free installer already exists.
+3. **A short "Support fuxx" section in the README**, below Install: a short "buy me a coffee" line with
+   the Payhip link.
 4. **Signing (M12):** stays on the roadmap as before. When to join the Apple Developer Program is your call,
    not tied to the tips (until 2026-12-09 the plan was "at about $105 raised").
 
