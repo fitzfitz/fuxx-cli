@@ -1,4 +1,9 @@
 use super::*;
+use fuxx_base::proc::run_capped;
+
+unsafe extern "C" {
+    fn kill(pid: c_int, sig: c_int) -> c_int;
+}
 
 #[test]
 fn the_subjects_are_the_rows_terminals_then_the_followed_one_each_once() {

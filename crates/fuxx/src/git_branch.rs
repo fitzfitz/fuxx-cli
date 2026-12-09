@@ -17,9 +17,8 @@
 
 use std::collections::HashMap;
 use std::ffi::{OsStr, c_int, c_void};
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{Duration, Instant};
 
 use gpui::{App, Context};
@@ -27,6 +26,7 @@ use gpui::{App, Context};
 use crate::reduce_motion::WindowVisible;
 use crate::sidebar::SidebarRow;
 use crate::workspace::Workspace;
+use fuxx_base::proc::{Ran, run_capped_bytes, run_capped_outcome, run_capped_streams};
 
 /// How often a row's folder and branch are looked up again, at most.
 pub const REFRESH: Duration = Duration::from_secs(5);
@@ -168,164 +168,6 @@ fn git_command(git: &Path, dir: &Path, args: &[&str]) -> Command {
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0");
     command
-}
-
-unsafe extern "C" {
-    fn setsid() -> c_int;
-    fn kill(pid: c_int, sig: c_int) -> c_int;
-}
-
-/// `SIGKILL` from `<sys/signal.h>`.
-const SIGKILL: c_int = 9;
-
-/// What a capped command did; what it printed as text (`String`), or as bytes
-/// (`run_capped_bytes`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Ran<Out = String> {
-    /// It ran to its end: its exit code (none: ended by a signal) and what it printed.
-    Exited(Option<i32>, Out),
-    /// It was still running at the cap, and was killed (with its whole process group).
-    TimedOut,
-    /// It couldn't be started, or what it printed couldn't be read.
-    Failed,
-}
-
-impl<Out> Ran<Out> {
-    /// What it printed, if it exited successfully (0).
-    pub(crate) fn success(self) -> Option<Out> {
-        match self {
-            Ran::Exited(Some(0), out) => Some(out),
-            _ => None,
-        }
-    }
-}
-
-/// Run `command` with no terminal (its own session, nothing on stdin, stderr dropped) and its
-/// stdout, if it exits successfully within `cap`; past that it is killed. (The tests' short
-/// form of `run_capped_outcome`.)
-#[cfg(test)]
-pub(crate) fn run_capped(command: Command, cap: Duration) -> Option<String> {
-    run_capped_outcome(command, None, cap).success()
-}
-
-/// `run_capped`, with `input` (if any) written to the command's stdin (then closed), telling
-/// what it said (exit code and stdout) from a failure or the cap. The command leads its own
-/// session and process group (`setsid`), so at the cap the whole group is killed: children it
-/// started (a hook, an fsmonitor) holding its pipes end too, and so do the pipes' threads.
-pub(crate) fn run_capped_outcome(command: Command, input: Option<&[u8]>, cap: Duration) -> Ran {
-    match run_capped_bytes(command, input, cap) {
-        Ran::Exited(code, out) => {
-            String::from_utf8(out).map_or(Ran::Failed, |out| Ran::Exited(code, out))
-        }
-        Ran::TimedOut => Ran::TimedOut,
-        Ran::Failed => Ran::Failed,
-    }
-}
-
-/// `run_capped_outcome`, with what the command printed as bytes (`ps`, whose output may not be
-/// UTF-8 when a process's arguments aren't).
-pub(crate) fn run_capped_bytes(
-    command: Command,
-    input: Option<&[u8]>,
-    cap: Duration,
-) -> Ran<Vec<u8>> {
-    match run_capped_streams(command, input, cap, false) {
-        Ran::Exited(code, (out, _)) => Ran::Exited(code, out),
-        Ran::TimedOut => Ran::TimedOut,
-        Ran::Failed => Ran::Failed,
-    }
-}
-
-/// `run_capped_bytes`, optionally keeping stderr too (`capture_stderr`; else it is dropped and
-/// the second stream is empty). The one kill loop every capped command goes through.
-pub(crate) fn run_capped_streams(
-    mut command: Command,
-    input: Option<&[u8]>,
-    cap: Duration,
-    capture_stderr: bool,
-) -> Ran<(Vec<u8>, Vec<u8>)> {
-    use std::io::Write;
-    use std::os::unix::process::CommandExt;
-    command
-        .stdin(if input.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(if capture_stderr {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        });
-    // SAFETY: setsid is async-signal-safe; it only detaches the child from fuxx's session (and
-    // so from any controlling terminal fuxx has), making it its own process group's leader.
-    unsafe {
-        command.pre_exec(|| {
-            setsid();
-            Ok(())
-        });
-    }
-    let Ok(mut child) = command.spawn() else {
-        return Ran::Failed;
-    };
-    // Both pipes are served by threads so a big input or output never stalls git (a full pipe
-    // would hold it until the cap). They end by themselves: the writer when it is done or git's
-    // end closes (a broken pipe, as when the cap kills git), the reader at the end of stdout.
-    let writer = input.zip(child.stdin.take()).map(|(input, mut stdin)| {
-        let input = input.to_vec();
-        std::thread::spawn(move || {
-            let _ = stdin.write_all(&input); // dropped after: git sees the end of its input
-        })
-    });
-    let Some(mut stdout) = child.stdout.take() else {
-        let _ = child.kill();
-        let _ = child.wait();
-        return Ran::Failed;
-    };
-    let reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        stdout.read_to_end(&mut out).ok().map(|_| out)
-    });
-    // Served by its own thread like stdout, so neither pipe can fill and hold git.
-    let err_reader = child.stderr.take().map(|mut stderr| {
-        std::thread::spawn(move || {
-            let mut out = Vec::new();
-            stderr.read_to_end(&mut out).ok().map(|_| out)
-        })
-    });
-    let started = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if started.elapsed() < cap => std::thread::sleep(Duration::from_millis(10)),
-            waited => {
-                // The group (led by the child: `setsid`), so its children go with it. Before
-                // `wait`, while the child's pid can't have been reused.
-                if let Ok(pid) = c_int::try_from(child.id()) {
-                    // SAFETY: a plain signal to our own child's process group.
-                    unsafe { kill(-pid, SIGKILL) };
-                }
-                let _ = child.kill();
-                let _ = child.wait();
-                return match waited {
-                    Ok(None) => Ran::TimedOut,
-                    _ => Ran::Failed,
-                };
-            }
-        }
-    };
-    if let Some(writer) = writer {
-        let _ = writer.join();
-    }
-    let err = match err_reader {
-        Some(reader) => reader.join().ok().flatten(),
-        None => Some(Vec::new()),
-    };
-    match (reader.join().ok().flatten(), err) {
-        (Some(out), Some(err)) => Ran::Exited(status.code(), (out, err)),
-        _ => Ran::Failed,
-    }
 }
 
 /// How long `switch` may take. It writes the working tree and the index, and a `git switch`

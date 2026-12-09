@@ -137,7 +137,7 @@ use crate::diff_view::{
 };
 use crate::edit_ledger::{Ledger, SLACK};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
-use crate::git_branch::{GIT_CAP, find_git, run_capped_outcome, run_git};
+use crate::git_branch::{GIT_CAP, find_git, run_git};
 use crate::git_status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
 use crate::highlight::{Highlighter, PLAIN_ABOVE, REFUSE_ABOVE, Span, Viewable, classify};
 use crate::layout_model::{FileMode, PaneId, TabId, TabKind, WorkspaceId};
@@ -165,6 +165,7 @@ use crate::ui_tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEXT_GAP,
 use crate::ui_tokens::size::CARD_RADIUS;
 use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use crate::workspace::Workspace;
+use fuxx_base::proc::run_capped_outcome;
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
 // M11ah: ⌥⌘[ / ⌥⌘] fold and unfold the block the current line is in; the palette folds or

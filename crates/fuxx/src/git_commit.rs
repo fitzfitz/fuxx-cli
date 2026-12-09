@@ -8,7 +8,8 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::git_branch::{Ran, run_capped_streams, run_git, run_git_bytes};
+use crate::git_branch::{run_git, run_git_bytes};
+use fuxx_base::proc::{Ran, run_capped_streams};
 
 /// The most of the staged diff an agent is sent (✦).
 pub const DIFF_CAP: usize = 24 * 1024;

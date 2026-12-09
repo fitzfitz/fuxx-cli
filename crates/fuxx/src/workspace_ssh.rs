@@ -174,9 +174,9 @@ pub fn parse_env(text: &str) -> Vec<(String, String)> {
 pub fn capture_login_env(shell: &OsStr, timeout: Duration) -> Option<Vec<(String, String)>> {
     let mut command = std::process::Command::new(shell);
     command.args(["-ilc", "command env -0"]);
-    let (status, text) = ssh_hosts::run_capped(&mut command, timeout)?;
+    let (ok, text) = fuxx_base::proc::run_plain(&mut command, timeout)?;
     let env = parse_env(&text);
-    (status.success() && !env.is_empty()).then_some(env)
+    (ok && !env.is_empty()).then_some(env)
 }
 
 /// Your login shell's environment, read once per run (the first call blocks up to

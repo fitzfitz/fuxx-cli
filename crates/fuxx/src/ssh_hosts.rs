@@ -188,66 +188,8 @@ pub fn resolve(host: &str, timeout: Duration) -> Option<Effective> {
 pub fn resolve_with(program: &OsStr, host: &str, timeout: Duration) -> Option<Effective> {
     let mut command = std::process::Command::new(program);
     command.args(["-G", "--", host]);
-    let (status, text) = run_capped(&mut command, timeout)?;
-    status
-        .success()
-        .then(|| crate::ssh_target::parse_effective(&text))
-}
-
-/// Run `command` with no stdin and its stderr dropped, and collect its stdout. `None` if it
-/// can't start or is still running after `timeout` (it is killed and reaped then).
-pub(crate) fn run_capped(
-    command: &mut std::process::Command,
-    timeout: Duration,
-) -> Option<(std::process::ExitStatus, String)> {
-    use std::io::Read;
-    use std::process::Stdio;
-
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    let mut child = spawn_retrying(command)?;
-    let mut stdout = child.stdout.take()?;
-    // Read on a thread so a full pipe can't stall the child while we watch the clock.
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut text = String::new();
-        let _ = stdout.read_to_string(&mut text);
-        let _ = tx.send(text);
-    });
-    let start = std::time::Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() < timeout => {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    let text = rx.recv_timeout(Duration::from_secs(1)).ok()?;
-    Some((status, text))
-}
-
-/// `command.spawn()`, tried again a few times on ETXTBSY ("text file busy"): a program file
-/// still open for writing somewhere (e.g. just written by a thread that forked meanwhile) can't
-/// be run for a moment.
-fn spawn_retrying(command: &mut std::process::Command) -> Option<std::process::Child> {
-    const ETXTBSY: i32 = 26;
-    for _ in 0..5 {
-        match command.spawn() {
-            Err(err) if err.raw_os_error() == Some(ETXTBSY) => {
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            spawned => return spawned.ok(),
-        }
-    }
-    command.spawn().ok()
+    let (ok, text) = fuxx_base::proc::run_plain(&mut command, timeout)?;
+    ok.then(|| crate::ssh_target::parse_effective(&text))
 }
 
 #[cfg(test)]

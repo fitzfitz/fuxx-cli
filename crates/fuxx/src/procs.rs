@@ -22,7 +22,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::process::Command;
 
-use crate::git_branch::{GIT_CAP, Ran, run_capped_bytes, run_capped_outcome};
+use crate::git_branch::GIT_CAP;
+use fuxx_base::proc::{Ran, run_capped_bytes, run_capped_outcome};
 
 /// One process as `ps` lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]

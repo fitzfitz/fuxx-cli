@@ -83,10 +83,10 @@ fn ensure_healthy_capped(
             .arg("-o")
             .arg(format!("ControlPath={}", control_path.to_string_lossy()))
             .args(["-O", operation, "--", host]);
-        crate::ssh_hosts::run_capped(&mut command, cap)
+        fuxx_base::proc::run_plain(&mut command, cap)
     };
     let check = run("check", timeout);
-    if check.as_ref().is_some_and(|(status, _)| status.success()) {
+    if check.as_ref().is_some_and(|(ok, _)| *ok) {
         return;
     }
     let _ = run("exit", exit_cap);
@@ -98,8 +98,8 @@ fn ensure_healthy_capped(
             .arg("-o")
             .arg(format!("ControlPath={}", control_path.to_string_lossy()))
             .args(["--", host]);
-        let socket = crate::ssh_hosts::run_capped(&mut command, resolve_cap)
-            .filter(|(status, _)| status.success())
+        let socket = fuxx_base::proc::run_plain(&mut command, resolve_cap)
+            .filter(|(ok, _)| *ok)
             .and_then(|(_, text)| host_socket(&text, dir));
         if let Some(socket) = socket
             && std::fs::symlink_metadata(&socket).is_ok_and(|m| m.file_type().is_socket())
