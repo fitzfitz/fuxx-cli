@@ -5,7 +5,7 @@
 use super::client::AcpClient;
 use super::lifecycle::Phase;
 use super::turn::Messages;
-use crate::event::{AcpEvent, Output, ToolCall};
+use crate::event::{AcpEvent, Output, StopReason, ToolCall};
 use crate::ids::{SessionId, ToolCallId};
 use crate::wire::Payload;
 use crate::wire::updates::{SessionNotification, SessionUpdate, ToolStatus, WireToolCall};
@@ -19,6 +19,17 @@ impl AcpClient {
         // A subagent's own updates name its session (C1): they stay in its lane.
         if let Some(lane) = note.session_id.filter(|s| !self.is_main(s)) {
             return self.on_lane_update(lane, note.update, events);
+        }
+        if self.turn.is_none()
+            && matches!(
+                note.update,
+                SessionUpdate::AgentMessageChunk(_)
+                    | SessionUpdate::AgentThoughtChunk(_)
+                    | SessionUpdate::ToolCall(_)
+                    | SessionUpdate::ToolCallUpdate(_)
+            )
+        {
+            self.own_turn = true;
         }
         match note.update {
             SessionUpdate::AgentMessageChunk(chunk) => {
@@ -79,6 +90,14 @@ impl AcpClient {
                 });
                 let windows = self.profile().rate_limits(meta.as_ref());
                 events.extend(windows.into_iter().map(AcpEvent::RateLimit));
+                // The usage a turn the agent started by itself ends with (`claude-agent-acp` sends it at the turn's
+                // `result`): no prompt response will come for it.
+                if self.turn.is_none() && std::mem::take(&mut self.own_turn) {
+                    self.messages.close(events);
+                    events.push(AcpEvent::TurnDone {
+                        stop: StopReason::EndTurn,
+                    });
+                }
             }
             SessionUpdate::PromptSuggestionsUpdate { suggestions } => {
                 if let Some(first) = suggestions.first().filter(|_| self.opts.prompt_suggestions) {

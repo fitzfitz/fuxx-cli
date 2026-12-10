@@ -72,7 +72,10 @@ pub struct AcpClient {
     /// The mode and option values to ask for again once a fresh session opens (`/new`).
     pub(super) keep: Option<Kept>,
     /// The running turn's prompt request.
-    turn: Option<RpcId>,
+    pub(super) turn: Option<RpcId>,
+    /// A turn the agent started by itself is running: Main spoke with no prompt open (Claude Code's turn for a
+    /// background task or a subagent's hand-back). No prompt response ends it; its `usage_update` does.
+    pub(super) own_turn: bool,
 }
 
 impl AcpClient {
@@ -97,6 +100,7 @@ impl AcpClient {
             held: VecDeque::new(),
             keep: None,
             turn: None,
+            own_turn: false,
         }
     }
 
@@ -259,6 +263,7 @@ impl AcpClient {
         let (id, line) = self.out.request("session/prompt", params);
         self.pending.insert(id.clone(), Pending::Prompt);
         self.turn = Some(id);
+        self.own_turn = false;
         o.lines.push(line);
     }
 
