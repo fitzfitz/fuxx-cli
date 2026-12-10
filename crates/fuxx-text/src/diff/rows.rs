@@ -5,7 +5,7 @@
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, mix};
-use crate::diff_model::{FileDiff, LineChange};
+use crate::diff::{FileDiff, LineChange};
 use crate::highlight::Span;
 
 /// What a row is: unchanged, added, removed, or the gap between two hunks.
@@ -236,5 +236,5 @@ pub fn dim(c: Rgb, background: Rgb) -> Rgb {
 }
 
 #[cfg(test)]
-#[path = "diff_view_tests.rs"]
+#[path = "rows_tests.rs"]
 mod tests;

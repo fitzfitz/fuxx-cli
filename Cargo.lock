@@ -1993,6 +1993,7 @@ dependencies = [
  "fuxx-base",
  "fuxx-codex",
  "fuxx-plugins",
+ "fuxx-text",
  "fuxx-wire",
  "gpui",
  "gpui_platform",
@@ -2046,6 +2047,20 @@ dependencies = [
  "fuxx-base",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "fuxx-text"
+version = "0.1.0"
+dependencies = [
+ "alacritty_terminal",
+ "fuxx-base",
+ "insta",
+ "serde",
+ "serde_json",
+ "similar 3.2.1",
+ "syntect",
+ "two-face",
 ]
 
 [[package]]

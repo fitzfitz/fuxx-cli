@@ -14,8 +14,9 @@ fuxx-codex = { workspace = true }
 fuxx-base = { workspace = true }
 fuxx-plugins = { workspace = true }
 fuxx-wire = { workspace = true }
+fuxx-text = { workspace = true }
 # Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
-similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
+similar = { workspace = true }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
 # to one Zed commit. Bump the rev deliberately (see docs/03-Tech-Stack/30 - Tech Stack.md).
 gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752" }
@@ -23,7 +24,7 @@ gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184d
 # runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
 # Terminal core: screen grid + VT/escape parser (the engine behind Alacritty and Zed's terminal).
-alacritty_terminal = "0.26.0"
+alacritty_terminal = { workspace = true }
 # Pseudo-terminal: spawns the shell and pipes bytes (reused from v1).
 portable-pty = "0.9.0"
 # Channel from the PTY reader thread to the UI (decision D3). Already in Cargo.lock via GPUI.
@@ -49,10 +50,12 @@ block2 = "0.6.2"
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 # Syntax colours for the file tabs (M11g): the pure-Rust fancy-regex engine (no Oniguruma C library),
 # with two-face's bundled syntaxes (more languages than syntect's defaults, e.g. TOML, TypeScript).
-syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
-two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+syntect = { workspace = true }
+two-face = { workspace = true }
 
 [dev-dependencies]
+# Mermaid's cache counters, for its tests here (Arch 2a).
+fuxx-text = { workspace = true, features = ["test-support"] }
 # Snapshot pins of formats that must not drift (Arch 2a: the wire formats before they move).
 insta = { workspace = true }
 # The shared plugin test builders, for the end-to-end plugin tests (Arch 2a).
@@ -63,7 +66,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

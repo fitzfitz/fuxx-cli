@@ -1,5 +1,5 @@
 use super::*;
-use crate::diff_model::{FileDiff, LineChange};
+use crate::diff::{FileDiff, LineChange};
 
 fn row(kind: RowKind, old: Option<usize>, new: Option<usize>) -> DiffRow {
     DiffRow { kind, old, new }

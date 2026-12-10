@@ -228,5 +228,5 @@ pub fn byte_ranges(text: &str, positions: &[usize]) -> Vec<Range<usize>> {
 }
 
 #[cfg(test)]
-#[path = "palette_match_tests.rs"]
+#[path = "fuzzy_tests.rs"]
 mod tests;

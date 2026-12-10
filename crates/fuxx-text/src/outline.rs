@@ -409,5 +409,5 @@ pub fn hidden_ranges(outline: &Outline, folded: &BTreeSet<usize>) -> Vec<Range<u
 }
 
 #[cfg(test)]
-#[path = "code_outline_tests.rs"]
+#[path = "outline_tests.rs"]
 mod tests;

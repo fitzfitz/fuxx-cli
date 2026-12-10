@@ -39,7 +39,7 @@ fn a_mermaid_block_is_one_whose_first_word_is_mermaid_in_any_case() {
 #[test]
 fn the_parser_keeps_an_indented_info_string_mermaid() {
     // ` mermaid {...}` after the fence: the parser trims it.
-    let blocks = crate::agent_markdown::parse("``` mermaid {theme: x}\ngraph TD\n```\n");
+    let blocks = crate::markdown::parse("``` mermaid {theme: x}\ngraph TD\n```\n");
     let Some(Md::Code { lang, .. }) = blocks.first() else {
         panic!("{blocks:?}");
     };

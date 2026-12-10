@@ -1,5 +1,5 @@
 use super::*;
-use crate::code_outline::{LIMIT, outline};
+use crate::outline::{LIMIT, outline};
 
 /// Rows from letters: `s` unchanged, `a` added, `r` removed, numbered as git would.
 fn rows_of(kinds: &str) -> Vec<DiffRow> {

@@ -7,6 +7,8 @@
 //! setext headings, task items, and list items nested by their indent (`Md::Nested`). An item's
 //! indented next line joins it. Not understood (left as text): HTML, indented code blocks,
 //! reference links, footnotes, strikethrough, a span inside bold or italic.
+pub mod mermaid;
+pub mod reader;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Md {
@@ -686,9 +688,7 @@ pub fn trim_url(text: &str) -> &str {
 }
 
 #[cfg(test)]
-#[path = "agent_markdown_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "agent_markdown_file_tests.rs"]
 mod file_tests;

@@ -14,10 +14,10 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use crate::agent_markdown::Md;
+use crate::markdown::Md;
 
 /// The bundled mermaid.js (`assets/vendor/mermaid/`, see its README for the version).
-pub const MERMAID_JS: &str = include_str!("../../../assets/vendor/mermaid/mermaid.min.js");
+pub const MERMAID_JS: &str = include_str!("../../../../assets/vendor/mermaid/mermaid.min.js");
 
 /// At most this many diagrams are rendered per file; the rest stay code.
 pub const MAX_DIAGRAMS: usize = 20;
@@ -180,13 +180,13 @@ impl<K: PartialEq, V> Lru<K, V> {
         }
     }
 
-    #[cfg(any(test, feature = "ui-shots"))]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
     /// The weights' sum.
-    #[cfg(any(test, feature = "ui-shots"))]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn weight(&self) -> usize {
         self.weight
     }
@@ -424,7 +424,7 @@ impl<V: Clone, W> Store<V, W> {
     }
 
     /// Diagrams (and errors) cached, their images' bytes, and jobs queued.
-    #[cfg(any(test, feature = "ui-shots"))]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn counts(&self) -> (usize, usize, usize) {
         (self.cache.len(), self.cache.weight(), self.queue.len())
     }

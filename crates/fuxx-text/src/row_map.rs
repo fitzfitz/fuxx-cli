@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use crate::diff_model::LineChange;
+use crate::diff::LineChange;
 
 /// One screen row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -432,7 +432,7 @@ pub type CardPairs = Vec<(Option<usize>, Option<usize>)>;
 /// Diff mode's layout (M11ah): the cards and stretches, which stretches are shown and which
 /// cards closed, and (side by side, Task 11) each card's rows paired.
 pub struct DiffLayout<'a> {
-    pub grouped: &'a crate::diff_cards::Grouped,
+    pub grouped: &'a crate::diff::cards::Grouped,
     /// Per stretch: shown whole (else one `⋯` row).
     pub shown: &'a [bool],
     /// Per card: closed to its title.

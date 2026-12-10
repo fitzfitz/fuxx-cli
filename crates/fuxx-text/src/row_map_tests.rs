@@ -234,8 +234,8 @@ fn step_change_stops_at_the_ends() {
 }
 
 /// The diff of `diff_cards`' tests: rows from letters (`s` unchanged, `a` added).
-fn diff_rows(kinds: &str) -> Vec<crate::diff_view::DiffRow> {
-    use crate::diff_view::{DiffRow, RowKind};
+fn diff_rows(kinds: &str) -> Vec<crate::diff::rows::DiffRow> {
+    use crate::diff::rows::{DiffRow, RowKind};
     let mut n = 0;
     kinds
         .chars()
@@ -259,14 +259,14 @@ fn diff_rows(kinds: &str) -> Vec<crate::diff_view::DiffRow> {
 
 /// 11 unchanged, an added row, 14 unchanged, an added row, 11 unchanged: a stretch (0..8),
 /// card 0 (8..15), a stretch (15..23), card 1 (23..30), a stretch (30..38).
-fn two_cards() -> crate::diff_cards::Grouped {
+fn two_cards() -> crate::diff::cards::Grouped {
     let rows = diff_rows(&format!(
         "{}a{}a{}",
         "s".repeat(11),
         "s".repeat(14),
         "s".repeat(11)
     ));
-    let g = crate::diff_cards::group(&rows);
+    let g = crate::diff::cards::group(&rows);
     assert_eq!(g.cards.len(), 2);
     assert_eq!(g.stretches.len(), 3);
     g
@@ -353,7 +353,7 @@ fn diff_rows_have_titles_and_folded_stretches() {
     assert_eq!(map.columns(), Some(4));
 }
 
-fn layout_all(g: &crate::diff_cards::Grouped) -> DiffLayout<'_> {
+fn layout_all(g: &crate::diff::cards::Grouped) -> DiffLayout<'_> {
     DiffLayout {
         grouped: g,
         shown: &[false, false, false],
@@ -404,7 +404,7 @@ fn row_at_finds_rows_below_titles_and_stretches() {
 /// halves; both lines of a pair start on its first row.
 #[test]
 fn pairs_take_the_taller_half_when_wrapped() {
-    use crate::diff_view::{DiffRow, RowKind};
+    use crate::diff::rows::{DiffRow, RowKind};
     let row = |kind, old, new| DiffRow { kind, old, new };
     // s s - + + s : a card over all six (too few to fold anything).
     let rows = vec![
@@ -415,12 +415,12 @@ fn pairs_take_the_taller_half_when_wrapped() {
         row(RowKind::Added, None, Some(4)),
         row(RowKind::Same, Some(4), Some(5)),
     ];
-    let g = crate::diff_cards::group(&rows);
+    let g = crate::diff::cards::group(&rows);
     assert_eq!(g.cards.len(), 1);
     let pairs: Vec<CardPairs> = g
         .cards
         .iter()
-        .map(|c| crate::diff_cards::pair(&rows, c.rows.clone()))
+        .map(|c| crate::diff::cards::pair(&rows, c.rows.clone()))
         .collect();
     let layout = DiffLayout {
         grouped: &g,
@@ -510,7 +510,7 @@ fn pairs_take_the_taller_half_when_wrapped() {
 /// end), else below (at its start), never past a title.
 #[test]
 fn an_empty_half_takes_the_nearest_line_of_its_side() {
-    use crate::diff_view::{DiffRow, RowKind};
+    use crate::diff::rows::{DiffRow, RowKind};
     let row = |kind, old, new| DiffRow { kind, old, new };
     let rows = vec![
         row(RowKind::Same, Some(1), Some(1)),
@@ -520,9 +520,9 @@ fn an_empty_half_takes_the_nearest_line_of_its_side() {
         row(RowKind::Added, None, Some(4)),
         row(RowKind::Same, Some(4), Some(5)),
     ];
-    let g = crate::diff_cards::group(&rows);
+    let g = crate::diff::cards::group(&rows);
     let pairs: Vec<CardPairs> = (g.cards.iter())
-        .map(|c| crate::diff_cards::pair(&rows, c.rows.clone()))
+        .map(|c| crate::diff::cards::pair(&rows, c.rows.clone()))
         .collect();
     let layout = DiffLayout {
         grouped: &g,
@@ -541,9 +541,9 @@ fn an_empty_half_takes_the_nearest_line_of_its_side() {
         row(RowKind::Added, None, Some(1)),
         row(RowKind::Same, Some(1), Some(2)),
     ];
-    let g = crate::diff_cards::group(&rows);
+    let g = crate::diff::cards::group(&rows);
     let pairs: Vec<CardPairs> = (g.cards.iter())
-        .map(|c| crate::diff_cards::pair(&rows, c.rows.clone()))
+        .map(|c| crate::diff::cards::pair(&rows, c.rows.clone()))
         .collect();
     let layout = DiffLayout {
         grouped: &g,
@@ -673,7 +673,7 @@ fn note_rows_follow_a_wrapped_line() {
 /// past the note's rows.
 #[test]
 fn diff_note_rows_follow_the_row_and_the_pair() {
-    use crate::diff_view::{DiffRow, RowKind};
+    use crate::diff::rows::{DiffRow, RowKind};
     let row = |kind, old, new| DiffRow { kind, old, new };
     let rows = vec![
         row(RowKind::Same, Some(1), Some(1)),
@@ -683,9 +683,9 @@ fn diff_note_rows_follow_the_row_and_the_pair() {
         row(RowKind::Added, None, Some(4)),
         row(RowKind::Same, Some(4), Some(5)),
     ];
-    let g = crate::diff_cards::group(&rows);
+    let g = crate::diff::cards::group(&rows);
     let pairs: Vec<CardPairs> = (g.cards.iter())
-        .map(|c| crate::diff_cards::pair(&rows, c.rows.clone()))
+        .map(|c| crate::diff::cards::pair(&rows, c.rows.clone()))
         .collect();
     let layout = |pairs| DiffLayout {
         grouped: &g,

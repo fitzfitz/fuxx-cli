@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use similar::{ChangeTag, InlineChangeMode, InlineChangeOptions, TextDiff};
 
-use crate::code_outline::{Outline, part_words};
-use crate::diff_view::{DiffRow, RowKind};
+use crate::diff::rows::{DiffRow, RowKind};
 use crate::lines::{LONG_LINE, thousands};
+use crate::outline::{Outline, part_words};
 
 /// The unchanged lines a card keeps above and below its changes (git's usual context).
 pub const CONTEXT: usize = 3;
@@ -392,5 +392,5 @@ pub fn word_marks(
 }
 
 #[cfg(test)]
-#[path = "diff_cards_tests.rs"]
+#[path = "cards_tests.rs"]
 mod tests;

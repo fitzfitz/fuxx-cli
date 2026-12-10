@@ -3,7 +3,7 @@
 //! top-level quotes are callouts, which paragraphs are badge rows, each heading's slug, and the
 //! "On this page" outline. Nothing here draws or touches GPUI, so all of it is tested.
 
-use crate::agent_markdown::{self, Md, Span};
+use crate::markdown::{self as agent_markdown, Md, Span};
 use crate::metrics::{FRONT_ROWS, JUMP_ROOM};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -572,5 +572,5 @@ pub fn code_runs(
 }
 
 #[cfg(test)]
-#[path = "md_reader_tests.rs"]
+#[path = "reader_tests.rs"]
 mod tests;
