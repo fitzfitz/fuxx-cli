@@ -20,7 +20,6 @@ use crate::layout_model::{PaneId, TabId, TabKind};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::palette_items::Scope;
-use crate::palette_match::fuzzy;
 use crate::presets::{MAX_PRESETS, Preset};
 use crate::restore::{Launch, SavedSession};
 use crate::scrollbar::{self, Axis as ScrollAxis};
@@ -30,6 +29,7 @@ use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Overlay, Workspace};
+use fuxx_text::fuzzy::fuzzy;
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
 #[derive(Clone, Debug, PartialEq, Eq)]

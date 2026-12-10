@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::cmp::Reverse;
 
 use crate::help_shortcuts::{ShortcutGroup, key_label, keys_for};
-use crate::palette_match::{LOOSE, NUMBER, fuzzy, loose};
 use crate::preferences::{PaletteSetting, Section};
 use crate::switcher::{Entry, urgency_order};
+use fuxx_text::fuzzy::{LOOSE, NUMBER, fuzzy, loose};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {

@@ -14,11 +14,11 @@ use gpui::{Bounds, Entity};
 
 use super::branch::settle_until;
 use super::*;
-use crate::edit_ledger::{self, agent_mark_for};
+use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
 use crate::file_tab::FileTab;
 use crate::layout_model::FileMode;
-use crate::row_map::Row;
+use fuxx_text::row_map::Row;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -28,10 +28,11 @@ pub(super) const FILE: &str = file!();
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/file_tab/mod.rs",
     "crates/fuxx/src/file_tab/notes.rs",
-    "crates/fuxx/src/row_map.rs",
+    "crates/fuxx-text/src/row_map.rs",
     "crates/fuxx/src/edit_notes.rs",
-    "crates/fuxx/src/live_lines.rs",
-    "crates/fuxx/src/edit_ledger.rs",
+    "crates/fuxx-text/src/live_lines.rs",
+    "crates/fuxx/src/edit_ledger_global.rs",
+    "crates/fuxx-text/src/edit_ledger.rs",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
@@ -197,7 +198,7 @@ fn light(kind: LightKind, agent: &str, reason: &str) -> Light {
 fn edited(cx: &mut VisualTestAppContext, call: &str, agent: &str, path: &Path) {
     let (call, agent, path) = (call.to_string(), agent_mark_for(agent), path.to_path_buf());
     cx.update(|cx| {
-        edit_ledger::update(cx, |ledger, now| {
+        crate::edit_ledger_global::update(cx, |ledger, now| {
             ledger.edit_started(&call, agent, vec![path], now);
             ledger.edit_finished(&call, true, now);
         })
@@ -645,7 +646,7 @@ fn notes_row() {
                 (f32::from(bar.size.width) - crate::ui_tokens::code::NOTE_BAR).abs() < 0.01,
                 "{n}: 2 pt"
             );
-            let badge = edit_ledger::agent_mark_for("claude")
+            let badge = crate::edit_ledger_global::agent_mark_for("claude")
                 .rgb
                 .expect("claude's colour");
             let claude = crate::ui_tokens::ensure_contrast(
@@ -717,7 +718,7 @@ fn notes_row() {
             settle(cx, window);
             // ⌥↓ from line 40: the change at line 43 (1-based 43–45 changed).
             let changes = (43..=45)
-                .map(|l| (l, crate::git_status::LineChange::Changed))
+                .map(|l| (l, fuxx_git::status::LineChange::Changed))
                 .collect();
             cx.update(|cx| tab.update(cx, |t, cx| t.set_changes(changes, cx)));
             cx.update(|cx| tab.update(cx, |t, cx| t.set_current_for_shots(Some(39), cx)));
@@ -1277,8 +1278,8 @@ const THIRD: [&str; 3] = [
 fn claude_change(
     total: usize,
     changed: std::ops::Range<usize>,
-) -> (crate::live_lines::LineRecord, std::time::SystemTime) {
-    use crate::live_lines::{Compared, LineRecord, Mark, Sure, Who};
+) -> (fuxx_text::live_lines::LineRecord, std::time::SystemTime) {
+    use fuxx_text::live_lines::{Compared, LineRecord, Mark, Sure, Who};
     let now = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(2_000_000_000);
     let mut record = LineRecord::baseline(total);
     let c = Compared {
@@ -1287,7 +1288,7 @@ fn claude_change(
             .collect(),
         blocks: std::iter::once(changed).collect(),
     };
-    let who = Who::Agent(edit_ledger::agent_mark_for("claude"));
+    let who = Who::Agent(crate::edit_ledger_global::agent_mark_for("claude"));
     let mark = Mark {
         who,
         sure: Sure::Exact,

@@ -16,8 +16,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/branch_switcher.rs",
-            "crates/fuxx/src/branch_list.rs",
-            "crates/fuxx/src/branch_git.rs",
+            "crates/fuxx-git/src/branch_list.rs",
+            "crates/fuxx-git/src/branches.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
@@ -32,8 +32,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/branch_switcher.rs",
-            "crates/fuxx/src/branch_list.rs",
-            "crates/fuxx/src/branch_git.rs",
+            "crates/fuxx-git/src/branch_list.rs",
+            "crates/fuxx-git/src/branches.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/procs.rs",
         ],
@@ -46,9 +46,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/branch_switcher.rs",
-            "crates/fuxx/src/branch_git.rs",
-            "crates/fuxx/src/branch_list.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx-git/src/branches.rs",
+            "crates/fuxx-git/src/branch_list.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
         ],
     },
     Scene {
@@ -63,7 +64,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/procs.rs",
         ],
     },
@@ -407,7 +409,7 @@ fn branch_switcher_open_scene() {
     use std::rc::Rc;
     use std::time::Instant;
 
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: branch-switcher-open skipped (no git on this Mac)");
         return;
     };
@@ -1015,7 +1017,7 @@ fn branch_switcher_real_scene() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: branch-switcher-real skipped (no git on this Mac)");
         return;
     };
@@ -1119,7 +1121,7 @@ fn branch_switcher_real_scene() {
         // A read lands (here: the tree seen clean) while other's count runs: that count is of
         // the old tree, so it's dropped (not shown) and other is counted again on the new one
         // (clean: nothing to count, its confirmation at once, nothing carried).
-        let mut clean = crate::branch_git::read(&git, &clone).expect("read the clone");
+        let mut clean = fuxx_git::branches::read(&git, &clone).expect("read the clone");
         clean.dirty.clear();
         let (chose, busy) = cx
             .update_window(window, |_, _, cx| {
@@ -1150,7 +1152,7 @@ fn branch_switcher_real_scene() {
             "{n}: the stale count was never shown"
         );
         // The real (dirty) tree again.
-        let dirty = crate::branch_git::read(&git, &clone).expect("read the clone");
+        let dirty = fuxx_git::branches::read(&git, &clone).expect("read the clone");
         cx.update_window(window, |_, _, cx| {
             sw.update(cx, |s, cx| s.land_read(dirty, cx))
         })
@@ -1212,7 +1214,7 @@ fn branch_switcher_real_scene() {
         );
         // A read lands while it shows: rebuilt from it (counted again: the tree is dirty).
         let land = |cx: &mut VisualTestAppContext| {
-            let read = crate::branch_git::read(&git, &clone).expect("read the clone");
+            let read = fuxx_git::branches::read(&git, &clone).expect("read the clone");
             cx.update_window(window, |_, _, cx| {
                 sw.update(cx, |s, cx| s.land_read(read, cx))
             })

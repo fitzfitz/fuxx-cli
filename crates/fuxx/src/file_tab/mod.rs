@@ -106,6 +106,7 @@
 //! per tab in the saved layout, needs 60 cells per half). All of it changes only in
 //! event handlers and reads, never while drawing, and nothing animates (M11p).
 
+pub(crate) use fuxx_text::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
@@ -126,34 +127,15 @@ use gpui::{
     canvas, deferred, div, fill, list, point, prelude::*, px, quad, size,
 };
 
-use crate::agent_markdown::Md;
 use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
-use crate::code_outline::{self, Outline};
-use crate::diff_cards::{self, CardKind, CardTitle, Grouped};
-use crate::diff_view::{
-    BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,
-    diff_spans, dim, first_change, reveal_row, sides,
-};
-use crate::edit_ledger::{Ledger, SLACK};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
-use crate::git_branch::{GIT_CAP, find_git, run_git};
-use crate::git_status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
-use crate::highlight::{Highlighter, PLAIN_ABOVE, REFUSE_ABOVE, Span, Viewable, classify};
 use crate::layout_model::{FileMode, PaneId, TabId, TabKind, WorkspaceId};
-use crate::live_lines::{
-    AgentMark, Compared, LIMIT, LineRecord, Mark, Sure, WARM, Who, age_words, compare,
-    deleted_edges, letter_of,
-};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
-use crate::mermaid::{self, Asked, Key};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::reduce_motion::WindowVisible;
-use crate::row_map::{
-    CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
-};
 use crate::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, glyph};
@@ -166,6 +148,25 @@ use crate::ui_tokens::size::CARD_RADIUS;
 use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
+use fuxx_git::run::{GIT_CAP, find_git, run_git};
+use fuxx_git::status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
+use fuxx_text::diff::cards::{self as diff_cards, CardKind, CardTitle, Grouped};
+use fuxx_text::diff::rows::{
+    BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,
+    diff_spans, dim, first_change, reveal_row, sides,
+};
+use fuxx_text::edit_ledger::SLACK;
+use fuxx_text::highlight::{Highlighter, PLAIN_ABOVE, REFUSE_ABOVE, Span, Viewable, classify};
+use fuxx_text::live_lines::{
+    AgentMark, Compared, LIMIT, LineRecord, Mark, Sure, WARM, Who, age_words, compare,
+    deleted_edges, letter_of,
+};
+use fuxx_text::markdown::Md;
+use fuxx_text::markdown::mermaid::{self, Asked, Key};
+use fuxx_text::outline::{self as code_outline, Outline};
+use fuxx_text::row_map::{
+    CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
+};
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
 // M11ah: ⌥⌘[ / ⌥⌘] fold and unfold the block the current line is in; the palette folds or
@@ -212,8 +213,6 @@ const TIP_DIFF: &str = "Show the changes since the last commit";
 const SHOW_IN_FINDER: &str = "Show in Finder";
 const FIND_PLACEHOLDER: &str = "Find in file";
 
-/// How many spaces a tab shows as.
-pub const TAB_WIDTH: usize = 4;
 /// How often a tab on screen looks at the disk.
 const POLL: Duration = Duration::from_secs(1);
 /// Every this many looks, git is asked for the change bars again (a commit changes them
@@ -224,9 +223,6 @@ const HEAD: usize = 8 * 1024;
 /// A line longer than this (bytes) is not coloured: syntect crawls on minified lines. The file
 /// shows as plain text, "Too large to colour".
 const COLOUR_LINE_MAX: usize = 20_000;
-/// A line wider than this (cells) is shaped only where it is in sight, and found from its
-/// checkpoints (one every `CHECKPOINT` cells), never scanned from its start each frame.
-pub(crate) const LONG_LINE: usize = 1_000;
 const CHECKPOINT: usize = 256;
 
 // The view's geometry, in points.
@@ -314,11 +310,6 @@ pub fn line_ranges(text: &str) -> Vec<Range<usize>> {
         out.push(0..0);
     }
     out
-}
-
-/// A line as shown: each tab as four spaces.
-pub fn expand_tabs(line: &str) -> String {
-    line.replace('\t', &" ".repeat(TAB_WIDTH))
 }
 
 /// A line's tabs (their byte offsets) and its length, to map between its bytes and its shown
@@ -595,19 +586,6 @@ fn age_units(secs: u64) -> Option<(u64, &'static str)> {
         2_592_000..31_536_000 => (secs / 2_592_000, "mo"),
         _ => (secs / 31_536_000, "y"),
     })
-}
-
-/// `n` with commas between thousands.
-pub(crate) fn thousands(n: usize) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// Byte `col` of `line`, at most its end, back to a character boundary.
@@ -1357,10 +1335,9 @@ fn who_changed(
     since: Instant,
     now: Instant,
 ) -> (Who, Sure, bool) {
-    cx.try_global::<Ledger>()
-        .map_or((Who::You, Sure::Exact, false), |ledger| {
-            ledger.decide(path, ws, since, now)
-        })
+    crate::edit_ledger_global::ledger(cx).map_or((Who::You, Sure::Exact, false), |ledger| {
+        ledger.decide(path, ws, since, now)
+    })
 }
 
 /// What a look at the disk means for the live record (M11af).
@@ -1798,7 +1775,7 @@ impl Highlighters {
     fn get(&mut self, theme: &Theme) -> Option<Arc<Highlighter>> {
         let (h, t) = self.ready.as_mut()?;
         if t != theme {
-            *h = Arc::new(h.with_theme(theme));
+            *h = Arc::new(h.with_theme(&theme.code_colors()));
             *t = *theme;
         }
         Some(h.clone())
@@ -5871,7 +5848,7 @@ impl FileTab {
         let ws = self.live.workspace;
         // A look decided while an edit was open is settled (ruling R10: it may be downgraded);
         // any other may only be revised up by a late finish.
-        let changed = match cx.try_global::<Ledger>() {
+        let changed = match crate::edit_ledger_global::ledger(cx) {
             Some(ledger) if look.open => {
                 let settled = ledger.settle(path, ws, look.since, look.at);
                 self.live.settle(settled)
@@ -6117,7 +6094,7 @@ impl FileTab {
             cx.spawn(async move |_, cx| {
                 let loaded = cx
                     .background_executor()
-                    .spawn(async move { Highlighter::load(&theme) })
+                    .spawn(async move { Highlighter::load(&theme.code_colors()) })
                     .await;
                 cx.update(|cx| syntaxes_loaded(loaded, theme, cx));
             })
@@ -8900,7 +8877,7 @@ impl FileTab {
 
     pub fn release_syntaxes_for_shots(cx: &mut App) {
         let theme = cx.global::<Appearance>().theme;
-        syntaxes_loaded(Highlighter::load(&theme), theme, cx);
+        syntaxes_loaded(Highlighter::load(&theme.code_colors()), theme, cx);
     }
 
     /// M11ai: each drawn code block's header (its language, its button's word and bounds), by

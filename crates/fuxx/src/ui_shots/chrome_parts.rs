@@ -128,7 +128,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar.rs",
         ],
@@ -1252,8 +1253,9 @@ fn chrome_folder_polled() {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
-    use crate::git_branch::{CHECK, REFRESH, process_cwd};
+    use crate::process_cwd::process_cwd;
     use crate::sidebar::SidebarRow;
+    use crate::workspace_git::{CHECK, REFRESH};
 
     let n = "chrome-folder-polled";
     let dir = fuxx_base::test_temp::dir(&format!("fuxx-{n}"));

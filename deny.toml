@@ -1,0 +1,13 @@
+# cargo-deny (Arch 2a, design 2026-12-09): only the bans check, run in the gate as
+# `cargo deny check bans`. GPUI may be a direct dependency only of the crates listed in
+# `wrappers` (the app, and zed's own crates that build on it); a core crate (layers 0–1)
+# that pulls GPUI in fails the check.
+[bans]
+multiple-versions = "allow"
+deny = [
+    { crate = "gpui", wrappers = [
+        "fuxx",
+        # zed's own platform crates (the zed git source), which build on GPUI:
+        "gpui_platform", "gpui_macos", "gpui_linux", "gpui_windows", "gpui_web", "gpui_wgpu",
+    ] },
+]

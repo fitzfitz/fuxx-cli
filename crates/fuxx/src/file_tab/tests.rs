@@ -116,7 +116,7 @@ fn switching_wrap_keeps_the_top_line() {
 /// (as far down it as it has rows), else (no rows for it now) its line's row.
 #[test]
 fn rescroll_keeps_the_line_when_a_note_row_was_on_top() {
-    use crate::row_map::NoteSpan;
+    use fuxx_text::row_map::NoteSpan;
     let widths = [1, 9, 1, 1, 1, 1];
     let span = |rows| NoteSpan {
         under: 3,
@@ -143,7 +143,7 @@ fn rescroll_keeps_the_line_when_a_note_row_was_on_top() {
 /// with fewer rows, a note gone) is shown from its top.
 #[test]
 fn a_notes_reflow_keeps_the_offset_into_the_top_row() {
-    use crate::row_map::NoteSpan;
+    use fuxx_text::row_map::NoteSpan;
     let widths = [1, 1, 1, 1, 1, 1];
     let span = |under, rows, note| NoteSpan { under, rows, note };
     // 0 | 1 | 2 | 3 | 4 | 5, then a note placed under line 1 (two rows).
@@ -171,8 +171,8 @@ fn a_notes_reflow_keeps_the_offset_into_the_top_row() {
 /// the end of the pressed half's nearest line above (its own line on the new half).
 #[test]
 fn a_press_on_a_note_row_is_its_line_s_end() {
-    use crate::diff_view::{DiffRow, RowKind};
-    use crate::row_map::{CardPairs, NoteSpan};
+    use fuxx_text::diff::rows::{DiffRow, RowKind};
+    use fuxx_text::row_map::{CardPairs, NoteSpan};
     let span = |under| NoteSpan {
         under,
         rows: 2,
@@ -223,7 +223,7 @@ fn a_press_on_a_note_row_is_its_line_s_end() {
 /// press on a note row's upper half finds no bar.
 #[test]
 fn change_bars_give_note_rows_nothing() {
-    use crate::row_map::NoteSpan;
+    use fuxx_text::row_map::NoteSpan;
     let ink = BarColours {
         added: Rgb { r: 1, g: 0, b: 0 },
         changed: Rgb { r: 2, g: 0, b: 0 },
@@ -859,7 +859,7 @@ fn rescroll_keeps_a_folded_stretch_at_the_top() {
             format!(" line {k}\n")
         });
     }
-    let rows = crate::diff_view::parse_diff(&u).rows;
+    let rows = fuxx_text::diff::rows::parse_diff(&u).rows;
     let grouped = diff_cards::group(&rows);
     assert_eq!(grouped.stretches.len(), 2);
     let parts: DiffParts = (
@@ -915,8 +915,8 @@ fn fits_needs_sixty_cells_a_half() {
 /// line, then the added line level with it, then the next pair.
 #[test]
 fn side_steps_go_row_by_row_left_before_right() {
-    use crate::diff_view::{DiffRow, RowKind};
-    use crate::row_map::CardPairs;
+    use fuxx_text::diff::rows::{DiffRow, RowKind};
+    use fuxx_text::row_map::CardPairs;
     let row = |kind, old, new| DiffRow { kind, old, new };
     let rows = vec![
         row(RowKind::Same, Some(1), Some(1)),
@@ -960,8 +960,8 @@ fn side_steps_go_row_by_row_left_before_right() {
 /// a pair's row maps to its line's row unified, and back.
 #[test]
 fn rescroll_keeps_the_line_between_unified_and_side_by_side() {
-    use crate::diff_view::{DiffRow, RowKind};
-    use crate::row_map::CardPairs;
+    use fuxx_text::diff::rows::{DiffRow, RowKind};
+    use fuxx_text::row_map::CardPairs;
     let row = |kind, old, new| DiffRow { kind, old, new };
     let rows = vec![
         row(RowKind::Same, Some(1), Some(1)),
@@ -1014,7 +1014,7 @@ fn wrap_cells_side_by_side_are_a_halfs() {
 
 #[test]
 fn half_text_copies_one_side() {
-    use crate::diff_view::{DiffRow, RowKind};
+    use fuxx_text::diff::rows::{DiffRow, RowKind};
     let row = |kind, old, new| DiffRow { kind, old, new };
     let rows = [
         row(RowKind::Same, Some(1), Some(1)),
@@ -1349,7 +1349,7 @@ fn a_moved_folders_old_files_keep_their_place_and_old_lines() {
         else {
             panic!("a unified diff for {rel}");
         };
-        let rows = crate::diff_view::parse_diff(&u).rows;
+        let rows = fuxx_text::diff::rows::parse_diff(&u).rows;
         assert_eq!(rows.len(), lines, "{rel}: {u}");
         assert!(rows.iter().all(|r| r.kind == RowKind::Removed), "{rel}");
     }
@@ -1358,7 +1358,7 @@ fn a_moved_folders_old_files_keep_their_place_and_old_lines() {
 
 #[test]
 fn a_diff_is_coloured_only_when_both_sides_are_at_most_2_mb() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     let path = Path::new("gone.rs");
     let deleted = |lines: usize| {
         let mut u = format!("@@ -1,{lines} +0,0 @@\n");
@@ -1461,7 +1461,7 @@ fn a_binary_file_on_disk_shows_the_binary_diff_note() {
 
 #[test]
 fn an_unchanged_diff_is_not_coloured_again() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     let path = Path::new("a.rs");
     let diff =
         || FileDiff::Unified("@@ -1,2 +1,2 @@\n let a = 1;\n-let b = 2;\n+let b = 3;\n".into());
@@ -1839,7 +1839,7 @@ fn a_no_text_reason_is_claimed_by_any_change_of_its_agent() {
     );
     // Past KEEP a reason is no one's.
     store.expect_light(path.to_path_buf(), no_text("stale"));
-    let late = t0 + crate::edit_ledger::KEEP + Duration::from_secs(1);
+    let late = t0 + fuxx_text::edit_ledger::KEEP + Duration::from_secs(1);
     assert!(!claim_light(&live, &three, path, &mut store, late));
 }
 

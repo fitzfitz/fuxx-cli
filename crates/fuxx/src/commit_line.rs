@@ -20,12 +20,12 @@ use gpui::{
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::composer::{Composer, ComposerEvent};
-use crate::git_branch::find_git;
 use crate::icons::{Icon, icon};
 use crate::providers::Provider;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_git::run::find_git;
 
 gpui::actions!(commit_line, [CommitStaged]);
 
@@ -378,7 +378,7 @@ impl Workspace {
             let what = cx
                 .background_executor()
                 .spawn(async move {
-                    find_git().and_then(|git| crate::git_commit::in_progress(&git, &at))
+                    find_git().and_then(|git| fuxx_git::commit::in_progress(&git, &at))
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -422,7 +422,7 @@ impl Workspace {
                 .spawn(async move {
                     match find_git() {
                         // Checked again at the commit: a rebase may have started in a terminal.
-                        Some(git) => crate::git_commit::commit_checked(&git, &at, &message),
+                        Some(git) => fuxx_git::commit::commit_checked(&git, &at, &message),
                         None => Err("git not found".to_string()),
                     }
                 })
@@ -478,7 +478,7 @@ impl Workspace {
                 .spawn(async move {
                     let git = find_git().ok_or("git not found")?;
                     let diff =
-                        crate::git_commit::staged_diff(&git, &at, crate::git_commit::DIFF_CAP)?;
+                        fuxx_git::commit::staged_diff(&git, &at, fuxx_git::commit::DIFF_CAP)?;
                     if diff.text.is_empty() {
                         return Err("nothing staged to describe".to_string());
                     }
@@ -765,7 +765,7 @@ impl Workspace {
                 .tooltip(tip(blocked.clone().unwrap_or_else(|| {
                     format!(
                         "Commit {} with this message (⌘↵)",
-                        crate::git_stage::files(staged)
+                        fuxx_git::stage::files(staged)
                     )
                 })))
                 .when(can, |d| {

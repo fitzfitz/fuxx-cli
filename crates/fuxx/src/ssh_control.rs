@@ -41,7 +41,7 @@ pub fn control_dir_in(base: &Path, uid: u32) -> io::Result<PathBuf> {
 /// The shared-connection folder under `/tmp`. Logs one line and returns `None` if it can't be
 /// used; ssh is then run without the reuse options.
 pub fn control_dir() -> Option<PathBuf> {
-    let uid = crate::private_socket::current_uid();
+    let uid = fuxx_wire::private_socket::current_uid();
     match control_dir_in(Path::new("/tmp"), uid) {
         Ok(dir) => Some(dir),
         Err(err) => {

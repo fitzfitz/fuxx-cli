@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
-use crate::api::{Request, key_bytes};
 use crate::browser_js::render_outline;
+use crate::keys::key_bytes;
+use fuxx_wire::scripting::Request;
 
 /// What the command line asks for.
 #[derive(Debug)]

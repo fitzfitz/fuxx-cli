@@ -72,7 +72,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/groups.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
         ],
     },
     Scene {

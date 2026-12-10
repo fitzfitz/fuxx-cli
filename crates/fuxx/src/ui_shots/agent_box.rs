@@ -136,7 +136,8 @@ const BRANCH: &[&str] = &[
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/git_branch.rs",
+    "crates/fuxx/src/workspace_git.rs",
+    "crates/fuxx-git/src/run.rs",
     "crates/fuxx/src/branch_switcher.rs",
     "crates/fuxx/src/workspace_agent.rs",
     "crates/fuxx/src/providers/mod.rs",
@@ -4462,7 +4463,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
     use crate::workspace::Workspace;
 
     let n = "agent-box-branch-opens-switcher";
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: {n} skipped (no git on this Mac)");
         return;
     };
@@ -4573,7 +4574,7 @@ const SLASH: &[&str] = &[
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx/src/palette.rs",
-    "crates/fuxx/src/palette_match.rs",
+    "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx/src/providers/mod.rs",
     "crates/fuxx/src/providers/claude.rs",
     "crates/fuxx/src/providers/agy.rs",

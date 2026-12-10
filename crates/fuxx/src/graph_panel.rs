@@ -15,9 +15,6 @@ use gpui::{
 
 use crate::activity::{civil_date, local_day};
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
-use crate::git_branch::run_git;
-use crate::git_graph::{self, Commit, Details, Ref, Scope};
-use crate::graph_layout::{self, Row};
 use crate::right_sidebar::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
 use crate::status::age_label;
 use crate::tab_bar::{Glyph, glyph};
@@ -25,6 +22,9 @@ use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::MARK_MIN;
 use crate::workspace::Workspace;
+use fuxx_git::graph::{self as git_graph, Commit, Details, Ref, Scope};
+use fuxx_git::graph_layout::{self, Row};
+use fuxx_git::run::run_git;
 
 /// Commits read at a time; "Load more" adds as many.
 pub(crate) const PAGE: usize = 200;
@@ -804,8 +804,7 @@ impl Workspace {
             let details = cx
                 .background_executor()
                 .spawn(async move {
-                    crate::git_branch::find_git()
-                        .and_then(|git| git_graph::details(&git, &root, &at))
+                    fuxx_git::run::find_git().and_then(|git| git_graph::details(&git, &root, &at))
                 })
                 .await;
             this.update(cx, |this, cx| {

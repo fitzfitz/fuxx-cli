@@ -1,5 +1,5 @@
 use super::*;
-use crate::api::{ApiError, Request};
+use fuxx_wire::scripting::{ApiError, Request};
 
 fn rpc(id: u64, method: &str, params: serde_json::Value) -> serde_json::Value {
     serde_json::json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})

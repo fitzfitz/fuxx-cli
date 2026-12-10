@@ -11,8 +11,8 @@ fn a_bar_tip_splits_into_its_two_lines() {
 }
 
 use super::*;
-use crate::branch_sync::Upstream;
 use crate::ui_tokens::contrast;
+use fuxx_git::sync::Upstream;
 
 fn change(path: &str, mark: Mark, counts: Counts) -> Change {
     Change {
@@ -354,8 +354,8 @@ fn the_repo_header_matches_the_git_rows() {
     assert_eq!(REPO_META, GIT_SMALL);
 }
 
-fn commit_at(i: usize, head: bool) -> crate::git_graph::Commit {
-    crate::git_graph::Commit {
+fn commit_at(i: usize, head: bool) -> fuxx_git::graph::Commit {
+    fuxx_git::graph::Commit {
         hash: format!("{i:040}"),
         parents: Vec::new(),
         author: "a".into(),

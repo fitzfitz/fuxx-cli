@@ -8,7 +8,7 @@
 //! prepaint, with the row map, only when their key changes (M11p).
 
 use super::*;
-use crate::row_map::NoteSpan;
+use fuxx_text::row_map::NoteSpan;
 use gpui::{ShapedLine, WrappedLine};
 use std::collections::HashSet;
 

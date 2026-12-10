@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use gpui::{App, Font, Global, WindowAppearance};
 
 use crate::fonts;
-use crate::plugin_store::{self, Folders};
-use crate::plugin_themes::{self, PluginTheme};
 use crate::presets::{self, Preset};
 use crate::restore::RestoreMode;
 use crate::theme::{self, Theme};
 use fuxx_base::config::{self as settings, Entry, choice_from_entries};
+use fuxx_plugins::store::{self as plugin_store, Folders};
+use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
 
 pub struct Appearance {
     pub theme: Theme,
@@ -585,7 +585,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         user_theme_dir: user_dir,
         plugin_folders,
         plugin_themes,
-        plugin_values: crate::plugin_settings::plugin_values(&entries),
+        plugin_values: fuxx_plugins::settings::plugin_values(&entries),
         presets,
         restore,
         scripting,

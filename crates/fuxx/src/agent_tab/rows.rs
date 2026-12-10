@@ -1045,7 +1045,7 @@ impl AgentTab {
     }
 
     /// An edit's diff, coloured as the file tab colours its diff rows.
-    pub(super) fn diff_block(&self, d: &crate::diff_view::Parsed, look: &Look) -> AnyElement {
+    pub(super) fn diff_block(&self, d: &fuxx_text::diff::rows::Parsed, look: &Look) -> AnyElement {
         let c = &look.c;
         let lines: Vec<&str> = d.text.split('\n').collect();
         div()

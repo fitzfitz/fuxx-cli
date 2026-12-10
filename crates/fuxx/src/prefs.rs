@@ -9,8 +9,7 @@ use crate::fonts;
 use crate::theme::{self, BUILTIN_THEMES, Theme};
 use fuxx_base::config::Entry;
 
-/// First list entry: leave the setting out of the file and use the built-in default.
-pub const DEFAULT_CHOICE: &str = "Default";
+pub use fuxx_base::config::DEFAULT_CHOICE;
 
 /// Sort case-insensitively (stable), drop case-variants (first spelling wins) and any `Default`,
 /// then put `DEFAULT_CHOICE` first.

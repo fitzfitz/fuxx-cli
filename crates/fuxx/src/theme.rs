@@ -12,6 +12,8 @@ use crate::ui_tokens::{
 };
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_base::config::{Entry, parse};
+pub use fuxx_text::color::mix;
+use fuxx_text::highlight::CodeColors;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
@@ -74,6 +76,17 @@ pub struct Chrome {
     pub done: Option<Rgb>,
 }
 
+impl Theme {
+    /// The colours file tabs draw code in.
+    pub fn code_colors(&self) -> CodeColors {
+        CodeColors {
+            foreground: self.foreground,
+            background: self.background,
+            palette: self.palette,
+        }
+    }
+}
+
 impl Default for Theme {
     fn default() -> Self {
         Theme {
@@ -86,16 +99,6 @@ impl Default for Theme {
             palette: DEFAULT_PALETTE,
             chrome: Chrome::default(),
         }
-    }
-}
-
-/// Linear blend per channel: `t = 0` gives `a`, `t = 1` gives `b`.
-pub fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let ch = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
-    Rgb {
-        r: ch(a.r, b.r),
-        g: ch(a.g, b.g),
-        b: ch(a.b, b.b),
     }
 }
 
@@ -1175,3 +1178,7 @@ pub(crate) fn every_theme() -> Vec<(&'static str, Theme)> {
 #[cfg(test)]
 #[path = "theme_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "theme_code_tests.rs"]
+mod code_tests;

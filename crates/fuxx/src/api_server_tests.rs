@@ -1,6 +1,6 @@
 use super::*;
-use crate::api::{self, Request};
 use crate::api_client;
+use fuxx_wire::scripting::{self as api, Request};
 
 /// A fresh, empty folder under the system temp dir, with the default (non-private) mode.
 fn temp_dir(name: &str) -> std::path::PathBuf {

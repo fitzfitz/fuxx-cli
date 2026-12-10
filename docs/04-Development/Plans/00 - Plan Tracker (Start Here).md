@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Arch 1 — Groundwork** (architecture cleanup, part 1 of Arch 1–4), built 2026-12-09 on `arch1-groundwork`: the app in `crates/fuxx/` (a virtual workspace), tests beside their code, `cargo xtask size`/`tidy`, the first foundation crate `fuxx-base`. Nothing a user sees changes. [[101 - Milestone Arch 1 - Groundwork]] |
+| **Current milestone** | **Arch 2a — Cores, part 1** (architecture cleanup), built, reviewed and merged 2026-12-10: `fuxx-plugins`, `fuxx-wire`, `fuxx-text`, `fuxx-git` cut out of the app, typed ids in `fuxx-base`, `cargo deny check bans` in the gate. Nothing a user sees changes. [[102 - Milestone Arch 2a - Cores]] |
 | **Status** | Built, reviewed and merged to master 2026-12-09 (`3234a17`, not pushed); the screenshot references refreshed after it (20 scenes differing, all `agent-box`). Last release: v0.14.3. |
-| **▶ Next action** | **Arch 2a** — in progress on `arch2a-cores` (its own session). Then Arch 2b, then **M11bg — Usage ping** (plan [[M11bg Plan - Usage Ping]], written 2026-12-10; refreshed against Arch 2a/2b before building), M11bj (one door: plans, subagents, shells), M11bh–M11bi (Flying fuxx). |
+| **▶ Next action** | **Arch 2b** — `fuxx-term`, `fuxx-agent` (plan to write). Then **M11bg — Usage ping** (plan [[M11bg Plan - Usage Ping]], written 2026-12-10; refreshed against Arch 2a/2b before building), M11bj (one door: plans, subagents, shells), M11bh–M11bi (Flying fuxx). |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-09 |
 

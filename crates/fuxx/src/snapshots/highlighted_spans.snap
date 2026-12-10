@@ -1,0 +1,28 @@
+---
+source: crates/fuxx/src/theme_tests.rs
+expression: "out.join(\"\\n\")"
+---
+default x.rs named [1]
+  0: 0..10 #757575
+  1: 0..2 #b294bb, 2..3 #ffffff, 3..6 #81a2be, 6..10 #ffffff, 10..13 #b294bb, 13..18 #ffffff, 18..21 #b294bb, 21..26 #ffffff, 26..29 #b294bb, 29..32 #ffffff
+  2: 0..4 #ffffff, 4..7 #b294bb, 7..10 #ffffff, 10..11 #b294bb, 11..12 #ffffff, 12..17 #b5bd68, 17..19 #ffffff
+  3: 0..6 #ffffff, 6..7 #b294bb, 7..10 #ffffff, 10..18 #757575
+  4: 0..2 #ffffff
+  5: 0..5 #b294bb, 5..9 #ffffff, 9..11 #b294bb, 11..12 #ffffff, 12..13 #b294bb, 13..14 #ffffff, 14..15 #f0c674, 15..17 #ffffff
+default x.md named [0]
+  0: 0..8 #81a2be
+  1: 0..1 #ffffff
+  2: 0..24 #ffffff
+  3: 0..7 #ffffff
+Dracula x.rs named [1]
+  0: 0..10 #6272a4
+  1: 0..2 #ff79c6, 2..3 #f8f8f2, 3..6 #bd93f9, 6..10 #f8f8f2, 10..13 #ff79c6, 13..18 #f8f8f2, 18..21 #ff79c6, 21..26 #f8f8f2, 26..29 #ff79c6, 29..32 #f8f8f2
+  2: 0..4 #f8f8f2, 4..7 #ff79c6, 7..10 #f8f8f2, 10..11 #ff79c6, 11..12 #f8f8f2, 12..17 #50fa7b, 17..19 #f8f8f2
+  3: 0..6 #f8f8f2, 6..7 #ff79c6, 7..10 #f8f8f2, 10..18 #6272a4
+  4: 0..2 #f8f8f2
+  5: 0..5 #ff79c6, 5..9 #f8f8f2, 9..11 #ff79c6, 11..12 #f8f8f2, 12..13 #ff79c6, 13..14 #f8f8f2, 14..15 #f1fa8c, 15..17 #f8f8f2
+Dracula x.md named [0]
+  0: 0..8 #bd93f9
+  1: 0..1 #f8f8f2
+  2: 0..24 #f8f8f2
+  3: 0..7 #f8f8f2

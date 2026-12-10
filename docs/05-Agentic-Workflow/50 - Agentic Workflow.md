@@ -37,6 +37,8 @@ scenes its change touches.
   `cargo clippy --workspace --all-targets`, `cargo clippy -p fuxx --all-targets --features ui-shots`,
   `cargo fmt --all --check` and `scripts/check-file-size.sh` (since Arch 1, 2026-12-09: the app is `crates/fuxx`,
   the repo root a virtual workspace; before, `cargo test --bin fuxx` and the two clippy runs at the root).
+  Since Arch 2a (2026-12-10) also `cargo deny check bans` (`deny.toml`: GPUI only as a direct dependency of the
+  app and zed's platform crates, so no core crate pulls it in; cargo-deny 0.22.3, `cargo install --locked cargo-deny`).
   `scripts/ui-shots.sh --changed <base>` stays available for looking at one scene while working on it
   (`--png` writes the pictures to `target/ui-shots/`), but it is not part of the task's gate.
 - **Once per milestone, twice:** the full `scripts/ui-shots.sh` right before the whole-branch review, and

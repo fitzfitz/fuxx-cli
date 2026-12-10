@@ -1,0 +1,20 @@
+---
+source: crates/fuxx/src/theme_tests.rs
+expression: "out.join(\"\\n\")"
+---
+#1d1f21 -> #737577
+#cc6666 -> #aa787a
+#b5bd68 -> #919667
+#f0c674 -> #aa905e
+#81a2be -> #8295a5
+#b294bb -> #9c8da3
+#8abeb7 -> #799897
+#c5c8c6 -> #909394
+#666666 -> #737577
+#d54e53 -> #ae696e
+#b9ca4a -> #8c994c
+#e7c547 -> #a69143
+#7aa6da -> #7c95b2
+#c397d8 -> #a18aaf
+#70c0b1 -> #6c9b94
+#eaeaea -> #a6a8aa

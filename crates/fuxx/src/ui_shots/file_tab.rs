@@ -20,9 +20,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/highlight.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx-text/src/highlight.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
@@ -35,9 +36,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/highlight.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
@@ -64,7 +65,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -75,7 +76,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -86,7 +87,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -97,7 +98,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
         ],
     },
@@ -109,8 +110,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
-            "crates/fuxx/src/diff_view.rs",
+            "crates/fuxx-text/src/live_lines.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/md_preview.rs",
         ],
     },
@@ -122,7 +123,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -133,7 +134,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -144,7 +145,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -155,7 +156,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -177,7 +178,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
+            "crates/fuxx-text/src/outline.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -200,9 +201,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
+            "crates/fuxx-text/src/live_lines.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -214,7 +215,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/main.rs",
             "crates/fuxx/src/ui_tokens.rs",
@@ -228,8 +229,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/main.rs",
         ],
     },
@@ -241,8 +242,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -255,7 +256,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/scrollbar.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -267,10 +268,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
-            "crates/fuxx/src/code_outline.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
@@ -283,8 +284,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/main.rs",
             "crates/fuxx/src/palette_items.rs",
         ],
@@ -297,9 +298,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -311,9 +312,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
@@ -326,8 +327,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/row_map.rs",
         ],
     },
     Scene {
@@ -338,8 +339,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/highlight.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -877,7 +878,7 @@ fn file_header_scenes() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: file-tab-header skipped (no git on this Mac)");
         return;
     };
@@ -1287,10 +1288,10 @@ fn file_header_scenes() {
 /// for the real number).
 fn file_view_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, MISSING, REFUSED, TOO_LARGE};
-    use crate::git_status::LineChange;
-    use crate::highlight::Highlighter;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::LineChange;
+    use fuxx_text::highlight::Highlighter;
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1909,7 +1910,7 @@ fn file_view_scenes() {
     // How long colouring a 5,000-line Rust file takes (the loading of the syntaxes apart).
     let theme = shot_theme("Catppuccin Mocha");
     let started = std::time::Instant::now();
-    let h = Highlighter::load(&theme);
+    let h = Highlighter::load(&theme.code_colors());
     let loaded = started.elapsed();
     let text: String = FILE_VIEW_FIXTURE
         .lines()
@@ -2222,14 +2223,14 @@ fn file_diff_fixture() -> String {
 ///   its change scrolled into view, the model Diff); a Files click on view.rs (the same tab,
 ///   Plain).
 fn file_diff_scenes() {
-    use crate::diff_view::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use crate::file_tab::{FileTab, MISSING};
-    use crate::git_status::LineChange;
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::LineChange;
+    use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -2421,7 +2422,7 @@ fn file_diff_scenes() {
         // An unchanged row's colours dimmed (`diff_view::dim`), an added row's not: "pub" is a
         // keyword on both.
         let keyword = fit(theme.palette[5]);
-        let dimmed = crate::diff_view::dim(keyword, theme.background);
+        let dimmed = fuxx_text::diff::rows::dim(keyword, theme.background);
         let ink_in = |row: usize, c: Rgb, by: u8| {
             (0..300).any(|dx| {
                 (-4..=4).any(|dy| {
@@ -2615,7 +2616,7 @@ fn file_diff_scenes() {
             let dir = dir.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 use crate::file_tree::{CAP, FileTree};
-                use crate::git_status::list_dir;
+                use fuxx_git::status::list_dir;
                 cx.set_global(shot_appearance(theme, cx));
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
@@ -2902,12 +2903,12 @@ fn live_record(
     lines: usize,
     changes: &[(
         std::ops::Range<usize>,
-        crate::live_lines::Who,
-        crate::live_lines::Sure,
+        fuxx_text::live_lines::Who,
+        fuxx_text::live_lines::Sure,
         u64,
     )],
-) -> crate::live_lines::LineRecord {
-    use crate::live_lines::{Compared, LineRecord, Mark};
+) -> fuxx_text::live_lines::LineRecord {
+    use fuxx_text::live_lines::{Compared, LineRecord, Mark};
     let mut record = LineRecord::baseline(lines);
     for (block, who, sure, ago) in changes {
         let c = Compared {
@@ -2996,9 +2997,9 @@ fn plain_text_left(cell: f32) -> f32 {
 /// lines, none for the cooled run); the marks' column open (the text 16 pt further right).
 fn file_live_glow_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::live_lines::{Sure, Who};
     use crate::theme::mix;
     use crate::ui_tokens::{TEXT_MIN, ensure_contrast};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -3098,11 +3099,11 @@ fn file_live_glow_scenes() {
 /// aider's (a program fuxx has no colour for) hollow and grey; yours filled teal. Unmarked lines
 /// leave the column empty.
 fn file_live_marks_scenes() {
-    use crate::edit_ledger::agent_mark_for;
-    use crate::live_lines::{Sure, Who};
+    use crate::edit_ledger_global::agent_mark_for;
     use crate::tab_color::TabColor;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -3216,7 +3217,7 @@ fn file_live_marks_scenes() {
 /// unmarked) has the same geometry and the same pixels as the plain file tab beside it (no
 /// record given): no marks' column (the text where it was before M11af), no tint, no words.
 fn file_live_none_scenes() {
-    use crate::live_lines::LineRecord;
+    use fuxx_text::live_lines::LineRecord;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -3289,8 +3290,8 @@ fn file_live_none_scenes() {
 /// yours (3 min ago) "you · 3 min ago"; off the marks, none; on Claude's guessed mark (12 s
 /// ago) "probably claude · 12 s ago (it was working)", drawn under it (shot).
 fn file_live_tooltip_scenes() {
-    use crate::edit_ledger::agent_mark_for;
-    use crate::live_lines::{Sure, Who};
+    use crate::edit_ledger_global::agent_mark_for;
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -3377,7 +3378,7 @@ fn file_live_tooltip_scenes() {
 /// Markdown tab whose lines glow, in Preview: the page untinted.
 fn file_live_modes_scenes() {
     use crate::layout_model::FileMode;
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -3528,13 +3529,13 @@ fn follow_setup(
     change: std::ops::Range<usize>,
     follow: bool,
 ) {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     live_frame(cx, window);
     let record = live_record(
         total,
         &[(
             change,
-            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
             Sure::Exact,
             2,
         )],
@@ -3551,7 +3552,7 @@ fn follow_setup(
 /// pill: "Follow codex" with no fill, then (a click) "Following codex" on the warm accent's
 /// tint; a click turns it back. A file marked only by you has none.
 fn file_follow_pill_scenes() {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -3621,7 +3622,7 @@ fn file_follow_pill_scenes() {
 /// it, its first line `REVEAL_ABOVE` (3) rows from the top; in view already, the view stays;
 /// your change, or Follow off, never moves it.
 fn file_follow_scrolls_scenes() {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -3841,8 +3842,10 @@ fn file_follow_mode_scenes() {
                 lines,
                 &[(
                     800..803,
-                    crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
-                    crate::live_lines::Sure::Exact,
+                    fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for(
+                        "codex",
+                    )),
+                    fuxx_text::live_lines::Sure::Exact,
                     1,
                 )],
             );
@@ -4195,10 +4198,10 @@ fn file_code_guides_scenes() {
 /// run touching a Changed run leaves 2 pt between them (1 pt of each row's tint); the deleted
 /// lines' ▸ is still drawn; a press on any row of a run opens Diff.
 fn file_code_bars_scenes() {
-    use crate::git_status::LineChange;
     use crate::layout_model::FileMode;
     use crate::ui_tokens::code::BAR_WIDTH;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_git::status::LineChange;
     use gpui::{Modifiers, MouseButton};
 
     let path = live_file("bars.rs", LIVE_FIXTURE);
@@ -4392,10 +4395,10 @@ fn fold_fixture() -> String {
 /// change's bar, the warmest glow (just now's) and a mark.
 fn file_code_fold_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::git_status::LineChange;
-    use crate::live_lines::{Sure, Who};
     use crate::theme::mix;
     use crate::ui_tokens::{MARK_MIN, code, ensure_contrast};
+    use fuxx_git::status::LineChange;
+    use fuxx_text::live_lines::{Sure, Who};
 
     let path = live_file("fold.rs", &fold_fixture());
     let dims = size(px(760.0), px(400.0));
@@ -4413,13 +4416,13 @@ fn file_code_fold_scenes() {
                     &[
                         (
                             15..16,
-                            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+                            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
                             Sure::Exact,
                             40,
                         ),
                         (
                             25..26,
-                            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+                            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
                             Sure::Exact,
                             2,
                         ),
@@ -4544,7 +4547,7 @@ fn file_code_fold_scenes() {
 /// fold opens it and stays on; folding turns Follow off; a file with no blocks has no fold column.
 fn file_code_fold_keys_scenes() {
     use crate::file_tab::{FoldAll, UnfoldAll};
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("fold-keys.rs", &fold_fixture());
@@ -4658,7 +4661,7 @@ fn file_code_fold_keys_scenes() {
             // Follow on: an agent's change inside a fold opens it, and Follow stays on.
             cx.update(|cx| tab.update(cx, |t, cx| t.fold_for_shots(&[11], cx)));
             live_frame(cx, window);
-            let codex = Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+            let codex = Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
             let record = live_record(40, &[(19..20, codex, Sure::Exact, 2)]);
             cx.update(|cx| {
                 tab.update(cx, |t, cx| {
@@ -4717,9 +4720,9 @@ fn file_code_fold_keys_scenes() {
 /// faint and ⌥↓ does nothing (no wrap-around); ⌥↑ goes back; a jump ends Follow; plain ↑ / ↓ and
 /// ⌥↓ in the find box change nothing; the buttons click.
 fn file_code_nav_scenes() {
-    use crate::git_status::LineChange;
-    use crate::live_lines::{Sure, Who};
     use crate::ui_tokens::code;
+    use fuxx_git::status::LineChange;
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("nav.rs", &fold_fixture());
@@ -4845,7 +4848,7 @@ fn file_code_nav_scenes() {
         cx.simulate_mouse_up(window, at, MouseButton::Left, none);
         assert_eq!(look(cx).0, Some(20), "{n}: the next button jumps");
         // A jump ends Follow.
-        let codex = Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex = Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(40, &[(30..31, codex, Sure::Exact, 2)]);
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5119,10 +5122,11 @@ fn file_code_sticky_scenes() {
         );
         // A press on it: back to its line, on top and current; Follow off.
         scroll_to(cx, 15);
-        let codex = crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex =
+            fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
-            &[(33..34, codex.clone(), crate::live_lines::Sure::Exact, 2)],
+            &[(33..34, codex.clone(), fuxx_text::live_lines::Sure::Exact, 2)],
         );
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5166,7 +5170,7 @@ fn file_code_sticky_scenes() {
             tab.update(cx, |t, cx| {
                 let record = live_record(
                     STICKY_LINES,
-                    &[(26..27, codex.clone(), crate::live_lines::Sure::Exact, 2)],
+                    &[(26..27, codex.clone(), fuxx_text::live_lines::Sure::Exact, 2)],
                 );
                 t.set_live_for_shot(record, live_now(), Some(true));
                 t.follow_for_shots(cx);
@@ -5427,10 +5431,11 @@ fn file_code_breadcrumb_scenes() {
         });
         // The current line elsewhere (fn small's): the breadcrumb follows the top, not it.
         cx.update(|cx| tab.update(cx, |t, cx| t.set_current_for_shots(Some(40), cx)));
-        let codex = crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex =
+            fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
-            &[(33..34, codex, crate::live_lines::Sure::Exact, 2)],
+            &[(33..34, codex, fuxx_text::live_lines::Sure::Exact, 2)],
         );
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5607,10 +5612,10 @@ fn lane_fixture() -> String {
 /// tick at each match, the current one brighter; the marks are still drawn once the thumb has
 /// faded; a fold above a change moves its mark up; a press on the lane jumps as a track press.
 fn file_code_lane_scenes() {
-    use crate::git_status::LineChange;
     use crate::scrollbar::Axis;
     use crate::theme::mix;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_git::status::LineChange;
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let path = live_file("lane.rs", &lane_fixture());
@@ -5900,11 +5905,11 @@ fn cards_setup(
 /// per card (blue for both, green for added). A new file is one card, `New file · +12`, with
 /// nothing folded.
 fn file_diff_cards_scenes() {
-    use crate::diff_cards::CardKind;
     use crate::theme::mix;
     use crate::ui_tokens::code;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::diff::cards::CardKind;
 
     let (text, unified) = cards_fixture();
     let path = live_file("cards.rs", &text);
@@ -6008,7 +6013,7 @@ fn file_diff_cards_scenes() {
         // Card 0's last row, the ⋯ row, 10 pt, then card 1's title.
         assert_eq!(
             title1,
-            last + lh * 2.0 + px(code::CARD_GAP),
+            last + lh * 2.0 + px(fuxx_text::metrics::CARD_GAP),
             "{n}: 10 pt between the cards"
         );
         assert_eq!(g.scroll.y, title0, "{n}: opened at its first card");
@@ -6430,10 +6435,10 @@ fn x_of_left(g: &crate::file_tab::Geom) -> f32 {
 /// stretch opens it; the lane has one mark per card.
 fn file_diff_cards_fold_scenes() {
     use crate::file_tab::ShowAllUnchanged;
-    use crate::git_status::LineChange;
     use crate::layout_model::FileMode;
-    use crate::row_map::Row;
     use crate::ui_tokens::code;
+    use fuxx_git::status::LineChange;
+    use fuxx_text::row_map::Row;
     use gpui::{Focusable, Modifiers};
 
     let (text, unified) = cards_fixture();
@@ -6833,10 +6838,10 @@ fn side_fixture() -> (String, String) {
 /// row plain on both; each changed word marked on its half; the `⋯` row's words centred across
 /// both halves; a find match on an unchanged line on both halves; the button filled.
 fn file_diff_side_scenes() {
-    use crate::row_map::Row;
     use crate::theme::mix;
     use crate::ui_tokens::code;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_text::row_map::Row;
     use gpui::{Bounds, Focusable};
 
     let (text, unified) = side_fixture();
@@ -7055,7 +7060,7 @@ fn file_diff_side_scenes() {
 /// line); find steps row by row, left before right.
 fn file_diff_side_narrow_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, TIP_SIDE_BY_SIDE, TIP_SIDE_TOO_NARROW};
-    use crate::row_map::{Half, Row};
+    use fuxx_text::row_map::{Half, Row};
     use gpui::{Entity, Focusable, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -7288,8 +7293,8 @@ fn file_diff_side_narrow_scenes() {
         }
     };
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
-        use crate::git_status::LineChange;
         use crate::layout_model::FileMode;
+        use fuxx_git::status::LineChange;
         let (tab, host) = slot.borrow().clone().expect("the tab");
         live_frame(cx, window);
         cx.update(|cx| {

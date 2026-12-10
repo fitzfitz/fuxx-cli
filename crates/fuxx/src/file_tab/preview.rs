@@ -147,7 +147,7 @@ impl FileTab {
         let room = md_preview::row_top(read, &md_preview::Sizes::reader(), row);
         self.preview_list.scroll_to(ListOffset {
             item_ix: row,
-            offset_in_item: px(crate::md_reader::jump_offset(room)),
+            offset_in_item: px(fuxx_text::markdown::reader::jump_offset(room)),
         });
         self.track_due.set(true);
         self.scrolled(cx);
@@ -178,7 +178,7 @@ impl FileTab {
         let view = list.viewport_bounds();
         let top_row = list.logical_scroll_top().item_ix;
         let reach = view.top() + view.size.height * crate::ui_tokens::reader::REACH;
-        let now = crate::md_reader::current_entry(
+        let now = fuxx_text::markdown::reader::current_entry(
             rows,
             list.is_scrolled_to_end() == Some(true),
             |r| r < top_row || list.bounds_for_item(r).is_some_and(|b| b.top() <= reach),
@@ -314,7 +314,7 @@ impl FileTab {
         let read = match &self.parsed {
             Some((v, read)) if *v == version => read.clone(),
             _ => {
-                let (blocks, plan) = crate::md_reader::read(&doc.text);
+                let (blocks, plan) = fuxx_text::markdown::reader::read(&doc.text);
                 let read = Rc::new(md_preview::ReaderDoc { blocks, plan });
                 // A new list (its measuring is by the row count), at the place kept by row,
                 // shifted by the change in front-matter rows (plan-time call 4: adding front
@@ -702,7 +702,7 @@ impl FileTab {
     /// is taken only if the version parsed and the theme are still the ones asked for (else a
     /// newer job has been started). The cache keeps only this version's blocks.
     pub(super) fn colour_code(&mut self, cx: &mut Context<Self>) {
-        use crate::md_reader::{code_runs, fence_lang};
+        use fuxx_text::markdown::reader::{code_runs, fence_lang};
         let Some((version, read)) = self.parsed.clone() else {
             return;
         };
@@ -799,7 +799,7 @@ impl FileTab {
         let Some((_, read)) = &self.parsed else {
             return;
         };
-        let crate::md_reader::RowKind::Block(b) = read.plan.row_kind(row) else {
+        let fuxx_text::markdown::reader::RowKind::Block(b) = read.plan.row_kind(row) else {
             return;
         };
         let Some(Md::Code { text, .. }) = read.blocks.get(b) else {
@@ -826,7 +826,12 @@ impl FileTab {
         };
         let rel = self.git_place.as_ref().map(|p| p.rel.as_path());
         let home = fuxx_base::paths::home();
-        let link = crate::md_reader::heading_link(rel, &self.path, home.as_deref(), &heading.slug);
+        let link = fuxx_text::markdown::reader::heading_link(
+            rel,
+            &self.path,
+            home.as_deref(),
+            &heading.slug,
+        );
         cx.write_to_clipboard(ClipboardItem::new_string(link));
         self.show_copied(md_preview::Copied::Anchor(row), cx);
     }

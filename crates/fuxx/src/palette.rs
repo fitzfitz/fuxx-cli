@@ -37,7 +37,6 @@ use crate::palette_items::{
     Run, SSH_NOTE, Scope, Sources, Step, action_rows, add_agent_rows, compose, more_label,
     palette_step, parse_query, selectable, text_for_scope,
 };
-use crate::palette_match::byte_ranges;
 use crate::preferences::PaletteSetting;
 use crate::sidebar::{MARK_SLOT, tabular};
 use crate::status::Status;
@@ -47,6 +46,7 @@ use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_text::fuzzy::byte_ranges;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);

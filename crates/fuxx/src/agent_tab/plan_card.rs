@@ -13,10 +13,10 @@ use super::card_parts::slim_button;
 use super::{AgentTab, Look, Refocus, on_tab};
 use crate::agent_chat::chat;
 use crate::agent_conversation::Answer;
-use crate::agent_markdown::{Md, Span};
 use crate::icons::{Icon, icon};
 use crate::providers::PlanDraft;
 use crate::terminal_view::hsla;
+use fuxx_text::markdown::{Md, Span};
 
 /// What Enter in the box does while a plan waits: empty, the highlighted answer (auto-accept,
 /// Claude Code's own first choice) unless you are writing a note (`noting`), then nothing; text

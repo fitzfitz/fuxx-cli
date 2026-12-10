@@ -18,7 +18,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/agent_markdown.rs",
+            "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
@@ -33,9 +33,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/mermaid.rs",
+            "crates/fuxx-text/src/markdown/mermaid.rs",
             "crates/fuxx/src/mermaid_render.rs",
-            "crates/fuxx/src/agent_markdown.rs",
+            "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/browser.rs",
         ],
     },
@@ -698,7 +698,7 @@ fn file_tab_md_mermaid_scenes() {
             "{n}: 2 diagrams and 1 error cached, none waiting"
         );
         assert!(
-            bytes > 0 && bytes <= crate::mermaid::CACHE_BYTES,
+            bytes > 0 && bytes <= fuxx_text::markdown::mermaid::CACHE_BYTES,
             "{n}: {bytes} bytes"
         );
         println!("ui-shots: {n}: {bytes} bytes of decoded images cached");
@@ -855,7 +855,7 @@ fn file_tab_md_mermaid_scenes() {
         std::sync::Arc::new(crate::icons::Assets),
     );
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
-    cx.update(|cx| Mermaids::set_limits(2, crate::mermaid::CACHE_BYTES, cx));
+    cx.update(|cx| Mermaids::set_limits(2, fuxx_text::markdown::mermaid::CACHE_BYTES, cx));
     let build = build_for(theme, slot.clone());
     let window = cx
         .open_offscreen_window(dims, move |window, cx| {
@@ -882,7 +882,7 @@ fn file_tab_md_mermaid_scenes() {
         .capture_screenshot(window)
         .expect("painted after images were freed");
     println!("ui-shots: file-tab-md-mermaid-evict: {drawn:?}");
-    let crowded = crate::mermaid::note(crate::mermaid::CROWDED);
+    let crowded = fuxx_text::markdown::mermaid::note(fuxx_text::markdown::mermaid::CROWDED);
     assert_eq!(drawn.0, 1, "evict: one diagram fits ({drawn:?})");
     assert!(
         drawn.1.contains(&crowded),
@@ -900,10 +900,10 @@ fn file_tab_md_mermaid_scenes() {
     let redraws = cx.update(Mermaids::pause_redraws);
     // The store's pause is in real time (the timer in the test clock): wait both out.
     let waited = Instant::now();
-    while waited.elapsed() < crate::mermaid::REDRAW_PAUSE {
+    while waited.elapsed() < fuxx_text::markdown::mermaid::REDRAW_PAUSE {
         NSRunLoop::currentRunLoop().runUntilDate(&NSDate::dateWithTimeIntervalSinceNow(0.1));
     }
-    cx.advance_clock(crate::mermaid::REDRAW_PAUSE + Duration::from_secs(1));
+    cx.advance_clock(fuxx_text::markdown::mermaid::REDRAW_PAUSE + Duration::from_secs(1));
     cx.run_until_parked();
     assert!(
         cx.update(Mermaids::pause_redraws) > redraws,

@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 
 use crate::layout_model::{self, Model, SavedFocus, TabKind};
-use crate::mux_proto::SessionInfo;
 use crate::presets::Preset;
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::split_tree::Node;
 use crate::status::Status;
+use fuxx_wire::daemon::SessionInfo;
 
 /// A session the background service runs now, as its `List` gives it.
 #[derive(Clone, Debug, PartialEq)]

@@ -9,15 +9,15 @@ use std::time::Duration;
 use gpui::{AnyWindowHandle, App, Global, PromptLevel, Window};
 
 use crate::appearance::{self, Appearance};
-use crate::plugin_fetch::{self, Curl, Staged};
-use crate::plugin_manifest::{self, CODE_ALLOWED, Manifest};
-use crate::plugin_settings;
-use crate::plugin_shell;
-use crate::plugin_source::{self, Installed, LINK_HINT, Repo};
-use crate::plugin_store::{self, Folders, Record};
-use crate::plugin_themes;
 use crate::shell_integration;
 use fuxx_base::config as settings;
+use fuxx_plugins::fetch::{self as plugin_fetch, Curl, Staged};
+use fuxx_plugins::manifest::{self as plugin_manifest, CODE_ALLOWED, Manifest};
+use fuxx_plugins::settings as plugin_settings;
+use fuxx_plugins::shell as plugin_shell;
+use fuxx_plugins::source::{self as plugin_source, Installed, LINK_HINT, Repo};
+use fuxx_plugins::store::{self as plugin_store, Folders, Record};
+use fuxx_plugins::themes as plugin_themes;
 
 /// How long after launch fuxx first asks GitHub whether installed plugins have a newer version.
 pub const FIRST_CHECK: Duration = Duration::from_secs(15);
@@ -657,3 +657,7 @@ pub fn set_enabled(id: &str, on: bool, cx: &mut App) {
 #[cfg(test)]
 #[path = "plugins_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "plugins_flow_tests.rs"]
+mod flow_tests;

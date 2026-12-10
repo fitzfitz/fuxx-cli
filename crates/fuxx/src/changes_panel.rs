@@ -30,12 +30,6 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::branch_git::FetchMode;
-use crate::branch_list::Head;
-use crate::branch_sync::{self, Action, Sync, Tone};
-use crate::git_branch::find_git;
-use crate::git_stage::{self, FileWork};
-use crate::git_status::{self, Change, ChangeList, Counts, Mark};
 use crate::layout_model::{FileMode, TabKind};
 use crate::right_sidebar::{
     COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
@@ -49,6 +43,12 @@ use crate::theme::{Theme, UiColors, readable};
 use crate::ui_tokens::TEXT_MIN;
 use crate::ui_tokens::size::{CARD_RADIUS, HAIRLINE};
 use crate::workspace::Workspace;
+use fuxx_git::branch_list::Head;
+use fuxx_git::branches::FetchMode;
+use fuxx_git::run::find_git;
+use fuxx_git::stage::{self as git_stage, FileWork};
+use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
+use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
 
 pub(crate) const NO_CHANGES: &str = "No changes since the last commit.";
 pub(crate) const NO_REPO: &str = "Not a git repository.";

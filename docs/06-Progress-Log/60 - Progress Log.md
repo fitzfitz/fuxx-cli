@@ -14,6 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
+- **Latest (2026-12-10):** **Arch 2a merged to master** (four core crates out; nothing a user sees changes; your
+  checks "all good"); not pushed. Arch 2b next (note 102).
 - **Latest (2026-12-08):** **v0.14.1 released** (run 47957391634, tag `v0.14.1` on `0d0292e`, `fuxx-0.14.1.zip`):
   festive snow, the turn box and the Done card, and the chores since v0.14.0; waiting for your on-screen checks
   (note 100).
@@ -93,6 +95,31 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-10 — Chore: an agent's own turn no longer leaves the tab "Cultivating…"
+
+- **What:** your report (the tab still "Cultivating…" with Stop after the turn ended). Over ACP, a turn Claude Code
+  starts by itself (a background task's or a subagent's hand-back) had no end: no prompt asked for it. `fuxx-acp` now
+  ends it at the `usage_update` the adapter sends at its result. Note 102, "Chore on this branch".
+- **Learned:** this tab runs Claude through `claude-agent-acp`, not the stream-json translator; the adapter tells only
+  `asyncTasks` (JetBrains' extension) clients about such turns.
+- **Blocked:** nothing; it shows in a new build.
+- **Next task:** Arch 2b (your checks passed: "all good"; Arch 2a merged).
+
+### 2026-12-10 — Arch 2a built and reviewed (Cores, part 1)
+
+- **What:** built [[Arch2a Plan - Cores]] on `arch2a-cores`: `fuxx-plugins`, `fuxx-wire`, `fuxx-text` and `fuxx-git`
+  are GPUI-free crates now, each cut (back-edges removed in the app) → moved (`git mv`) → paths; typed ids
+  (`WorkspaceId`, `PaneId`, `TabId`) in `fuxx-base`; `cargo deny check bans` in the gate; the plugin calls under the one
+  capped runner. Wire formats and colours pinned before the moves and unchanged after; tests 3,556 → 3,567, none lost.
+  One Opus review ("ready with fixes"); fixed 23 screenshot scenes naming old source paths. Note
+  [[102 - Milestone Arch 2a - Cores]].
+- **Learned:** `serde_json`'s `preserve_order` reached the moved code only through other crates (the pins caught it
+  with a crate built alone); `shell-cards` scenes show the wall clock, so they drift from their references every
+  minute, on master too; two checkouts of one workspace can't share a `target/`; `git mv` stages renames, so a commit
+  of one file by name still carries them.
+- **Blocked:** nothing; your checks passed ("all good") and it is merged to master (not pushed).
+- **Next task:** Arch 2b (`fuxx-term`, `fuxx-agent`) once 2a is merged.
 
 ### 2026-12-10 — M11bg plan written; M11bg moved after Arch 2b
 

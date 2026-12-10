@@ -2,8 +2,8 @@
 //! section under its heading; an agent command a shared one hides is left out. Pure.
 
 use super::{Shared, hidden};
-use crate::palette_match::fuzzy;
 use crate::providers::{AgentCommand, CommandKind, Provider};
+use fuxx_text::fuzzy::fuzzy;
 
 /// The `/` list's section headings.
 pub const SLASH_HEADINGS: [&str; 4] = ["fuxx", "Commands", "Skills", "Agents"];

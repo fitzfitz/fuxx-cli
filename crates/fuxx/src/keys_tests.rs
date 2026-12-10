@@ -165,3 +165,36 @@ fn mac_line_and_word_shortcuts() {
     assert_eq!(mac_shortcut("up", true, false, false, false), None); // cmd-up scrolls (binding)
     assert_eq!(mac_shortcut("left", false, false, false, false), None);
 }
+
+#[test]
+fn key_names_to_bytes() {
+    assert_eq!(key_bytes("enter", false), Some(b"\r".to_vec()));
+    assert_eq!(key_bytes("ctrl-c", false), Some(vec![3]));
+    assert_eq!(key_bytes("up", false), Some(b"\x1b[A".to_vec()));
+    assert_eq!(key_bytes("up", true), Some(b"\x1bOA".to_vec()));
+    assert_eq!(key_bytes("esc", false), Some(vec![0x1b]));
+    assert_eq!(key_bytes("f5", false), Some(b"\x1b[15~".to_vec()));
+    assert_eq!(key_bytes("nope", false), None);
+}
+
+#[test]
+fn key_table() {
+    let cases: &[(&str, bool, Option<&[u8]>)] = &[
+        ("alt-x", false, Some(b"\x1bx")),
+        ("shift-tab", false, Some(b"\x1b[Z")),
+        ("f1", false, Some(b"\x1bOP")),
+        ("f12", false, Some(b"\x1b[24~")),
+        ("space", false, Some(b" ")),
+        ("tab", false, Some(b"\t")),
+        ("backspace", false, Some(b"\x7f")),
+        ("delete", false, Some(b"\x1b[3~")),
+        ("pageup", false, Some(b"\x1b[5~")),
+        ("home", true, Some(b"\x1bOH")),
+        ("escape", false, Some(b"\x1b")),
+        ("CTRL-C", false, None),
+        ("ctrl-alt-x", false, None),
+    ];
+    for (name, app, want) in cases {
+        assert_eq!(key_bytes(name, *app).as_deref(), *want, "{name}");
+    }
+}

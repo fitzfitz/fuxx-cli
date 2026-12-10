@@ -18,7 +18,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/help_shortcuts.rs",
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
@@ -50,7 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/help_shortcuts.rs",
@@ -66,7 +66,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
@@ -83,7 +83,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -99,7 +99,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
@@ -115,7 +115,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
@@ -131,7 +131,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/palette_files.rs",
@@ -150,7 +150,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/palette_files.rs",
@@ -165,7 +165,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/preferences.rs",
@@ -180,7 +180,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/palette_files.rs",
@@ -196,7 +196,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/palette_match.rs",
+            "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",

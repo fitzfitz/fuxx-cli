@@ -20,7 +20,6 @@ mod agent_lanes;
 mod agent_ledger;
 #[cfg(any(test, feature = "ui-shots"))]
 mod agent_long_chat;
-mod agent_markdown;
 mod agent_phases;
 mod agent_process;
 mod agent_sessions;
@@ -36,9 +35,7 @@ mod agent_top;
 mod agent_turns;
 mod agent_unfold;
 mod agent_view_cache;
-mod api;
 mod api_client;
-mod api_events;
 mod api_server;
 mod app_icon;
 mod app_log;
@@ -46,10 +43,7 @@ mod appearance;
 mod auto_open;
 mod block_view;
 mod blocks;
-mod branch_git;
-mod branch_list;
 mod branch_switcher;
-mod branch_sync;
 mod browser;
 mod browser_history;
 mod browser_js;
@@ -63,7 +57,6 @@ mod chat_select;
 mod chrome_cache;
 mod cli;
 mod code_ask;
-mod code_outline;
 mod colors;
 mod command_name;
 mod commit_line;
@@ -75,11 +68,9 @@ mod daemon;
 mod daemon_client;
 mod daemon_session;
 mod detector;
-mod diff_cards;
-mod diff_view;
 mod drag_gap;
 mod drag_out;
-mod edit_ledger;
+mod edit_ledger_global;
 mod edit_notes;
 mod festive;
 mod file_icons;
@@ -88,12 +79,6 @@ mod file_tree;
 mod files_menu;
 mod folder_picker;
 mod fonts;
-mod git_branch;
-mod git_commit;
-mod git_graph;
-mod git_stage;
-mod git_status;
-mod graph_layout;
 mod graph_panel;
 mod grid;
 mod groups;
@@ -101,7 +86,6 @@ mod help_commands;
 mod help_menu;
 mod help_panel;
 mod help_shortcuts;
-mod highlight;
 mod host_picker;
 mod hover_delay;
 mod icons;
@@ -110,19 +94,14 @@ mod lane_follow;
 mod layout_model;
 mod link_route;
 mod links;
-mod live_lines;
 mod logos;
 mod mark_view;
 mod mcp;
 mod md_preview;
-mod md_reader;
 mod menu_row;
-mod mermaid;
 mod mermaid_render;
 mod mode_memory;
 mod mouse;
-#[allow(dead_code)] // used by the daemon and client from M10a Task 3/4
-mod mux_proto;
 mod name_input;
 mod native_notify;
 mod new_tab_menu;
@@ -132,24 +111,16 @@ mod overlay_panel;
 mod palette;
 mod palette_files;
 mod palette_items;
-mod palette_match;
 mod pane_browser;
 mod pane_tab_menu;
 mod panes;
 mod plan_progress;
-mod plugin_fetch;
-mod plugin_manifest;
-mod plugin_settings;
-mod plugin_shell;
-mod plugin_source;
-mod plugin_store;
-mod plugin_themes;
 mod plugins;
 mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod presets;
-mod private_socket;
+mod process_cwd;
 mod procs;
 mod prompt_history;
 mod providers;
@@ -157,7 +128,6 @@ mod pty;
 mod reduce_motion;
 mod restore;
 mod right_sidebar;
-mod row_map;
 mod scroll_trace;
 mod scrollbar;
 mod session_list;
@@ -206,6 +176,7 @@ mod workspace_api;
 mod workspace_browser;
 mod workspace_command;
 mod workspace_daemon;
+mod workspace_git;
 mod workspace_menu;
 mod workspace_ssh;
 
@@ -1020,7 +991,12 @@ fn run_daemon(command: cli::DaemonCommand) -> i32 {
 const LINK_OPEN_LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// Run one `fuxx <command>` against the running app; returns the exit code.
-fn run_command(command: &str, mut request: api::Request, json: bool, stream: bool) -> i32 {
+fn run_command(
+    command: &str,
+    mut request: fuxx_wire::scripting::Request,
+    json: bool,
+    stream: bool,
+) -> i32 {
     if command == "paste" {
         let mut stdin = std::io::stdin();
         if stdin.is_terminal() {
@@ -1117,7 +1093,8 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
         return None;
     }
-    let Some(path) = fuxx_base::paths::home().map(|home| api_server::socket_path(&home)) else {
+    let Some(path) = fuxx_base::paths::home().map(|home| fuxx_wire::scripting::socket_path(&home))
+    else {
         eprintln!("[fuxx] scripting: $HOME is unset; running without it");
         return None;
     };
@@ -1216,7 +1193,7 @@ fn main() {
             // runs the sessions.
             cx.set_global(appearance::load(cx));
             // The edit ledger (M11af): agents' file edits and working spans.
-            cx.set_global(edit_ledger::Ledger::default());
+            edit_ledger_global::init(cx);
             // The agents' reasons under changed lines (M11ag): filed as edits finish.
             cx.set_global(edit_notes::NoteStore::default());
             // What each agent can say about itself (M11ak): its models, commands and usage.

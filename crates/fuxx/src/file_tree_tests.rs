@@ -1,5 +1,5 @@
 use super::*;
-use crate::git_status::{DirEntry, Mark};
+use fuxx_git::status::{DirEntry, Mark};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;

@@ -1,0 +1,30 @@
+---
+source: crates/fuxx/src/api_events_tests.rs
+expression: "lines.join(\"\\n\")"
+---
+{"id":7,"result":{"ok":true}}
+{"id":null,"error":{"code":"not_found","message":"no session s9"}}
+{"event":"session.opened","ts":1}
+{"event":"session.opened","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"event":"session.opened","session":{"id":"a3","name":"claude"},"ts":1}
+{"event":"session.closed","ts":1}
+{"event":"session.closed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"event":"session.closed","session":{"id":"a3","name":"claude"},"ts":1}
+{"from":"working","to":"waiting","event":"status.changed","ts":1}
+{"from":"working","to":"waiting","event":"status.changed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"from":"working","to":"waiting","event":"status.changed","session":{"id":"a3","name":"claude"},"ts":1}
+{"title":"t","event":"title.changed","ts":1}
+{"title":"t","event":"title.changed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"title":"t","event":"title.changed","session":{"id":"a3","name":"claude"},"ts":1}
+{"title":null,"event":"title.changed","ts":1}
+{"title":null,"event":"title.changed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"title":null,"event":"title.changed","session":{"id":"a3","name":"claude"},"ts":1}
+{"name":"n","event":"session.renamed","ts":1}
+{"name":"n","event":"session.renamed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"name":"n","event":"session.renamed","session":{"id":"a3","name":"claude"},"ts":1}
+{"event":"focus.changed","ts":1}
+{"event":"focus.changed","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"event":"focus.changed","session":{"id":"a3","name":"claude"},"ts":1}
+{"title":"a","body":"b","event":"notification","ts":1}
+{"title":"a","body":"b","event":"notification","session":{"id":"s2","name":"zsh","number":1},"ts":1}
+{"title":"a","body":"b","event":"notification","session":{"id":"a3","name":"claude"},"ts":1}

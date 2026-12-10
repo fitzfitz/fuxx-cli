@@ -14,8 +14,7 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{App, Context, EntityId, Task, Window, prelude::*};
 use serde_json::{Value, json};
 
-use crate::api::{self, ApiError, Request, SessionRef, Target, WaitFor};
-use crate::api_events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
+use crate::agent_conversation::Answer;
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
 use crate::daemon_client::DaemonClient;
@@ -31,6 +30,8 @@ use crate::tab_color::TabColor;
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_daemon::{open_refusal, wait_ended};
 use crate::workspace_ssh::Place;
+use fuxx_wire::events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
+use fuxx_wire::scripting::{self as api, ApiError, Request, SessionRef, Target, WaitFor};
 
 /// How many non-blank lines `session.question` returns.
 const QUESTION_LINES: usize = 12;
@@ -361,7 +362,7 @@ impl Workspace {
                     let slot = &self.agents[&tab];
                     let (subject, status) = (Subject::Agent(slot.id), slot.status);
                     let view = slot.view.clone();
-                    let answer = api::answer_action(text);
+                    let answer = answer_action(text);
                     return view
                         .update(cx, |view, cx| view.answer(answer, cx))
                         .map(|()| json!({}))
@@ -1209,7 +1210,7 @@ fn key_sequence(keys: Option<&Value>, app_cursor: bool) -> Result<Vec<u8>, ApiEr
         let name = name
             .as_str()
             .ok_or_else(|| ApiError::bad_request("keys must be a list of key names"))?;
-        let key = api::key_bytes(name, app_cursor)
+        let key = crate::keys::key_bytes(name, app_cursor)
             .ok_or_else(|| ApiError::bad_request(format!("unknown key \"{name}\"")))?;
         bytes.extend_from_slice(&key);
     }
@@ -1313,6 +1314,19 @@ fn refuse_disconnected(id: u64, disconnected: bool) -> Result<(), ApiError> {
 
 fn not_waiting(id: Subject, status: Status) -> ApiError {
     ApiError::refused(format!("{id} is not waiting (it is {})", status.as_str()))
+}
+
+/// `session.answer`'s text for an agent tab's permission: `y`, `yes` or `allow` (any case,
+/// trimmed) allow it, `always` allows it from now on, and anything else denies it with the text
+/// as the reason (none when blank).
+pub fn answer_action(text: &str) -> Answer {
+    let text = text.trim();
+    match text.to_lowercase().as_str() {
+        "y" | "yes" | "allow" => Answer::Allowed,
+        "always" => Answer::AlwaysAllowed,
+        "" => Answer::Denied(None),
+        _ => Answer::Denied(Some(text.to_string())),
+    }
 }
 
 #[cfg(test)]

@@ -30,7 +30,6 @@ use gpui::{
 };
 
 use crate::adopt::{self, Probe};
-use crate::api_events::{Event, Subject, WaitTable};
 use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
@@ -40,13 +39,11 @@ use crate::daemon_client::{self, DaemonClient};
 use crate::drag_gap::Slides;
 use crate::file_tab::FileTab;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::git_branch::{self, Places};
 use crate::groups::{self, GroupKey};
 use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
 use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
-use crate::mux_proto::{self, Create};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::native_notify::{self, About, PendingShow, Terminal};
 use crate::notification_list::{self, NotificationList};
@@ -80,10 +77,13 @@ use crate::welcome_items::Origin;
 use crate::workspace_agent::AgentSlot;
 use crate::workspace_browser::{AddressBox, Browsers};
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
+use crate::workspace_git::{self, Places};
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
 use fuxx_base::config as settings;
+use fuxx_wire::daemon::{self as mux_proto, Create};
+use fuxx_wire::events::{Event, Subject, WaitTable};
 
 actions!(
     workspace,
@@ -264,7 +264,7 @@ impl Workspace {
             SidebarRow::Workspace(w) => self.named_terminal(w.workspace),
             SidebarRow::Header(_) => None,
         });
-        git_branch::subjects(named, self.right_sidebar.followed)
+        workspace_git::subjects(named, self.right_sidebar.followed)
             .into_iter()
             .filter_map(|id| self.index_of(id))
             .collect()
@@ -1181,7 +1181,10 @@ impl Workspace {
             usage_rows_at: Default::default(),
             usage_hover: Default::default(),
             right_sidebar: RightSidebarState::new(),
-            places: Places::new(fuxx_base::paths::home(), crate::git_branch::this_hostname()),
+            places: Places::new(
+                fuxx_base::paths::home(),
+                crate::workspace_git::this_hostname(),
+            ),
             folders_now: HashMap::new(),
             agents_now: HashMap::new(),
             agents_leaving: HashMap::new(),
@@ -2567,7 +2570,7 @@ impl Workspace {
                 let (reported, _) = view.read(cx).working_folder();
                 let hostname = self.places.hostname.as_deref();
                 if let Some(report) =
-                    reported.filter(|r| crate::git_branch::is_this_mac(&r.host, hostname))
+                    reported.filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
                 {
                     self.folders_now.insert(id, report.path);
                     self.save_soon(cx);
@@ -2655,7 +2658,7 @@ impl Workspace {
     fn ledger_terminal_working(&mut self, index: usize, id: u64, on: bool, cx: &mut Context<Self>) {
         if !on {
             // An open span ends; with none open, nothing happens.
-            crate::edit_ledger::update(cx, |l, now| l.end_working(id, now));
+            crate::edit_ledger_global::update(cx, |l, now| l.end_working(id, now));
             return;
         }
         let ProgramState::Running(program) = self.programs.state(id) else {
@@ -2669,8 +2672,8 @@ impl Workspace {
         let Some(ws) = self.workspace_of(index) else {
             return;
         };
-        let mark = crate::edit_ledger::agent_mark_for(&program);
-        crate::edit_ledger::update(cx, |l, now| l.working(ws, mark, id, true, now));
+        let mark = crate::edit_ledger_global::agent_mark_for(&program);
+        crate::edit_ledger_global::update(cx, |l, now| l.working(ws, mark, id, true, now));
     }
 
     /// Session `index`'s status is now `new`: scripts hear of a change, and with `notify` a
@@ -2936,7 +2939,7 @@ impl Workspace {
             self.model.close_tab(tab);
         }
         // A session gone while working (closed, lost or held) leaves no span open.
-        crate::edit_ledger::update(cx, |l, now| l.end_working(session_id, now));
+        crate::edit_ledger_global::update(cx, |l, now| l.end_working(session_id, now));
         // Dropping the Session drops its view -> TerminalCore -> Pty, which kills the child
         // (Local), or detaches (background service; `close_at` already ended it there).
         self.sessions.remove(index);
@@ -4820,7 +4823,7 @@ fn session_env(
 
 /// Whether an enabled helper plugin runs code (false while the plugins global isn't set).
 fn helper_plugins_on(p: Option<&crate::plugins::Plugins>) -> bool {
-    p.is_some_and(|p| crate::plugin_shell::any_enabled(&p.records))
+    p.is_some_and(|p| fuxx_plugins::shell::any_enabled(&p.records))
 }
 
 /// The installed zsh integration while `command-blocks` is on or a helper plugin that runs code

@@ -14,9 +14,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 
-use crate::api::{ApiError, Request};
 use crate::api_client::{self, ClientError};
 use crate::cli;
+use fuxx_wire::scripting::{ApiError, Request};
 
 /// The MCP versions this server speaks, newest first.
 const PROTOCOL_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18"];

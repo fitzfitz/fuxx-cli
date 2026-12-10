@@ -585,7 +585,7 @@ fn browser_requests_map_to_methods() {
     }
     // One command per method `system.version` lists.
     let methods: Vec<&str> = BROWSER_COMMANDS.iter().map(|(_, m)| *m).collect();
-    assert_eq!(methods, crate::api::BROWSER_METHODS);
+    assert_eq!(methods, fuxx_wire::scripting::BROWSER_METHODS);
 }
 
 #[test]
@@ -819,4 +819,46 @@ fn command_table() {
     }
     let (_, json, _) = call(p(&["send", "x", "--json", "--enter"]));
     assert!(json);
+}
+
+#[test]
+fn events_print_as_the_cli_expects() {
+    use crate::status::Status;
+    use fuxx_wire::events::{Event, EventSession, Subject, event_json};
+    const S4: EventSession = EventSession {
+        subject: Subject::Terminal(4),
+        number: Some(2),
+        name: "api",
+    };
+    let line = |e: Event, s: Option<&EventSession>| {
+        render("events", &event_json(&e, s, 43_263_000), false)
+    };
+    let status = line(
+        Event::StatusChanged {
+            from: Status::Working,
+            to: Status::Waiting,
+        },
+        Some(&S4),
+    );
+    assert!(
+        status.ends_with("  s4 #2 api  working → waiting"),
+        "{status}"
+    );
+    let opened = line(Event::Opened, Some(&S4));
+    assert!(opened.ends_with("  s4 #2 api  session.opened"), "{opened}");
+    let note = line(
+        Event::Notification {
+            title: "build",
+            body: "done",
+        },
+        None,
+    );
+    assert!(note.ends_with("  notification build: done"), "{note}");
+}
+
+#[test]
+fn a_met_wait_prints_its_id() {
+    use fuxx_wire::events::{Outcome, Subject, wait_reply};
+    let met = wait_reply(Outcome::Met(Subject::Terminal(4))).unwrap();
+    assert_eq!(render("wait", &met, false), "s4");
 }

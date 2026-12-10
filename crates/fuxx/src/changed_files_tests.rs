@@ -176,7 +176,7 @@ fn fresh(name: &str) -> PathBuf {
 
 #[test]
 fn facts_in_a_repo() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         return;
     };
     let root = fresh("fuxx-test-changed-facts");
@@ -232,7 +232,7 @@ fn facts_without_git() {
 
 #[test]
 fn facts_without_head() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         return;
     };
     let root = fresh("fuxx-test-changed-nohead");

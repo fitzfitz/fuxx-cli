@@ -11,6 +11,7 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Boundary, Direction, Point};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
+use fuxx_text::markdown::trim_url;
 
 use std::path::{Path, PathBuf};
 
@@ -193,25 +194,6 @@ impl PathFinder {
             start,
             end,
         })
-    }
-}
-
-/// Trim trailing `. , : ; (` and unbalanced `)` (Zed's `sanitize_url_punctuation`).
-pub(crate) fn trim_url(text: &str) -> &str {
-    let mut url = text;
-    loop {
-        let Some(last) = url.chars().last() else {
-            return url;
-        };
-        let strip = match last {
-            '.' | ',' | ':' | ';' | '(' => true,
-            ')' => url.matches(')').count() > url.matches('(').count(),
-            _ => false,
-        };
-        if !strip {
-            return url;
-        }
-        url = &url[..url.len() - last.len_utf8()];
     }
 }
 

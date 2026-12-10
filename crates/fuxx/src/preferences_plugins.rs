@@ -8,15 +8,15 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::plugin_settings::{self, Kind};
-use crate::plugin_source::{Installed, parse_link};
-use crate::plugin_store::Record;
 use crate::plugins::{self, Busy, Plugins};
 use crate::preferences::PreferencesView;
 use crate::preferences::toggle;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
+use fuxx_plugins::settings::{self as plugin_settings, Kind};
+use fuxx_plugins::source::{Installed, parse_link};
+use fuxx_plugins::store::Record;
 
 /// What goes faint in the empty link field.
 pub const FIELD_HINT: &str = "github.com/owner/repo";

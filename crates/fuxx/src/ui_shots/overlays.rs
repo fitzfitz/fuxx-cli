@@ -73,8 +73,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/preferences.rs",
             "crates/fuxx/src/preferences_plugins.rs",
             "crates/fuxx/src/plugins.rs",
-            "crates/fuxx/src/plugin_store.rs",
-            "crates/fuxx/src/plugin_source.rs",
+            "crates/fuxx-plugins/src/store.rs",
+            "crates/fuxx-plugins/src/source.rs",
             "crates/fuxx/src/prefs.rs",
             "crates/fuxx/src/name_input.rs",
         ],
@@ -933,12 +933,12 @@ fn preferences_scenes() {
 /// does switching the second helper off (its On/Off switch is there), and so do changed settings
 /// (the setting rows are there).
 fn preferences_plugins_scene() {
-    use crate::plugin_settings::{Kind, Setting};
-    use crate::plugin_source::Installed;
-    use crate::plugin_store::Record;
     use crate::plugins::Plugins;
     use crate::preferences::Section;
     use fuxx_base::config::Entry;
+    use fuxx_plugins::settings::{Kind, Setting};
+    use fuxx_plugins::source::Installed;
+    use fuxx_plugins::store::Record;
     use std::cell::RefCell;
     use std::rc::Rc;
 

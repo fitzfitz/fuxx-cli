@@ -1,0 +1,15 @@
+//! fuxx's git code (Arch 2a, design 2026-12-09, layer 1): finding and running git with a cap (`run`),
+//! a work tree's status and a file's changes (`status`), staging and committing (`stage`, `commit`),
+//! branches, switching and syncing (`branches`, `branch_list`, `sync`), and the history graph and its
+//! lanes (`graph`, `graph_layout`). GPUI-free; builds on `fuxx-text` for diffs and matching.
+//! Must not: depend on GPUI or on the app.
+
+pub mod branch_list;
+pub mod branches;
+pub mod commit;
+pub mod graph;
+pub mod graph_layout;
+pub mod run;
+pub mod stage;
+pub mod status;
+pub mod sync;

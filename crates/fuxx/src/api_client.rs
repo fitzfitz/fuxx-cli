@@ -8,14 +8,14 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::api::Request;
+use fuxx_wire::scripting::Request;
 
 /// The socket a client talks to: `FUXX_SOCKET` when set and non-empty (inside a fuxx session),
 /// else the one under the home folder.
 pub fn client_socket_path(env_socket: Option<&str>, home: Option<&Path>) -> Option<PathBuf> {
     match env_socket.filter(|s| !s.is_empty()) {
         Some(socket) => Some(PathBuf::from(socket)),
-        None => home.map(crate::api_server::socket_path),
+        None => home.map(fuxx_wire::scripting::socket_path),
     }
 }
 

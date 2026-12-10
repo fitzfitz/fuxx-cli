@@ -1879,8 +1879,8 @@ fn an_edit_diff_parses_as_a_hunk() {
             _ => None,
         })
         .expect("an Edit");
-    let parsed = crate::diff_view::parse_diff(&unified);
-    use crate::diff_view::RowKind;
+    let parsed = fuxx_text::diff::rows::parse_diff(&unified);
+    use fuxx_text::diff::rows::RowKind;
     let kinds: Vec<RowKind> = parsed.rows.iter().map(|r| r.kind).collect();
     assert_eq!(kinds, [RowKind::Removed, RowKind::Added], "{unified}");
     assert_eq!(parsed.text, "alpha\nbeta");

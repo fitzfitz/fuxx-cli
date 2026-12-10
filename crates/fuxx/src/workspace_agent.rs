@@ -26,14 +26,12 @@ use gpui::{
 
 use crate::activity::{ActivityLog, clock_hm};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
-use crate::api_events::Event;
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
-use crate::edit_ledger::{self, agent_mark_for};
+use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
 use crate::groups;
 use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
-use crate::live_lines::AgentMark;
 use crate::notification_list;
 use crate::notifier;
 use crate::presets::{self, Preset};
@@ -45,6 +43,9 @@ use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_text::edit_ledger;
+use fuxx_text::live_lines::AgentMark;
+use fuxx_wire::events::Event;
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
 /// reaped before it gives up (the classic view doesn't open: never two writers).
@@ -967,7 +968,7 @@ impl Workspace {
         if let Some(slot) = self.agents.get(&tab) {
             // Its open edits end as not ok, and it stops working.
             let id = slot.id;
-            edit_ledger::update(cx, |l, now| l.end_agent(id, now));
+            crate::edit_ledger_global::update(cx, |l, now| l.end_agent(id, now));
             if let Some(session) = slot.view.read(cx).resume_id() {
                 crate::agent_sessions::on_closed(&session, cx);
             }
@@ -1235,7 +1236,9 @@ impl Workspace {
             AgentTabEvent::Edit { call, paths } => {
                 if let Some((id, mark)) = self.agent_ledger_who(tab) {
                     let (call, paths) = (format!("a{id}:{call}"), paths.clone());
-                    edit_ledger::update(cx, |l, now| l.edit_started(&call, mark, paths, now));
+                    crate::edit_ledger_global::update(cx, |l, now| {
+                        l.edit_started(&call, mark, paths, now)
+                    });
                 }
             }
             AgentTabEvent::EditNoted { paths, note } => {
@@ -1245,7 +1248,7 @@ impl Workspace {
                 if let Some((id, _)) = self.agent_ledger_who(tab) {
                     let call = format!("a{id}:{call}");
                     let ok = *ok;
-                    edit_ledger::update(cx, |l, now| l.edit_finished(&call, ok, now));
+                    crate::edit_ledger_global::update(cx, |l, now| l.edit_finished(&call, ok, now));
                 }
             }
         }
@@ -1352,7 +1355,9 @@ impl Workspace {
             return;
         }
         let ids = std::mem::take(&mut self.agents_ended);
-        edit_ledger::update(cx, |l, now| ids.iter().for_each(|id| l.end_agent(*id, now)));
+        crate::edit_ledger_global::update(cx, |l, now| {
+            ids.iter().for_each(|id| l.end_agent(*id, now))
+        });
     }
 
     /// Agent tab `tab`'s slot id and the mark the edit ledger knows its agent by.
@@ -1372,7 +1377,7 @@ impl Workspace {
         else {
             return;
         };
-        edit_ledger::update(cx, |l, now| {
+        crate::edit_ledger_global::update(cx, |l, now| {
             l.working(ws, mark, edit_ledger::agent_key(id), on, now)
         });
     }
@@ -2226,10 +2231,10 @@ fn read_for_notes(path: &std::path::Path) -> Option<String> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .ok()?
-        .take(crate::highlight::REFUSE_ABOVE + 1)
+        .take(fuxx_text::highlight::REFUSE_ABOVE + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    if bytes.len() as u64 > crate::highlight::REFUSE_ABOVE {
+    if bytes.len() as u64 > fuxx_text::highlight::REFUSE_ABOVE {
         return None;
     }
     String::from_utf8(bytes).ok()

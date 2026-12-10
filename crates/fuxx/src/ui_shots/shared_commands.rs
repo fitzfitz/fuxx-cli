@@ -30,7 +30,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_lanes.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
-    "crates/fuxx/src/palette_match.rs",
+    "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx/src/shared_commands/mod.rs",
     "crates/fuxx/src/shared_commands/menu.rs",
     "crates/fuxx/src/providers/mod.rs",

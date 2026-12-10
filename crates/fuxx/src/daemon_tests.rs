@@ -1,5 +1,5 @@
 use super::*;
-use crate::mux_proto::{
+use fuxx_wire::daemon::{
     CellPx, Create, Dims, Hello, IncompatibleInfo, PROTO_MAX, PROTO_MIN, ReadText, Resize,
     SessionInfo, encode,
 };

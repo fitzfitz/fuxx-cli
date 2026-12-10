@@ -66,7 +66,7 @@ pub struct Group {
 /// run off the UI thread. A path with nothing there and nothing in git gets no facts; outside a
 /// repo (or without git) a file there is `Modified` with no counts. A new file's `+` is its lines.
 pub fn read_facts(root: &Path, paths: &[PathBuf]) -> HashMap<PathBuf, FileFacts> {
-    let in_git = crate::git_branch::find_git().and_then(|git| git_facts(&git, root, paths));
+    let in_git = fuxx_git::run::find_git().and_then(|git| git_facts(&git, root, paths));
     let (status, counts) = in_git.unwrap_or_default();
     let mut out = HashMap::new();
     for path in paths {
@@ -101,7 +101,7 @@ type Counts = HashMap<PathBuf, (Option<u32>, Option<u32>)>;
 /// Git's word on `paths`: each one's status (`status --porcelain`) and +/− against `HEAD`
 /// (`diff --numstat`; none before the first commit). None: `root` is in no repo.
 fn git_facts(git: &Path, root: &Path, paths: &[PathBuf]) -> Option<(Statuses, Counts)> {
-    use crate::git_branch::run_git;
+    use fuxx_git::run::run_git;
     // Git names paths from the repo's top; `root` is `prefix` below it.
     let prefix = run_git(git, root, &["rev-parse", "--show-prefix"])?;
     let prefix = prefix.trim_end_matches('\n');

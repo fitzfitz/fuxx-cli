@@ -18,7 +18,7 @@ fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
 }
 
 fn uid() -> u32 {
-    crate::private_socket::current_uid()
+    fuxx_wire::private_socket::current_uid()
 }
 
 #[test]

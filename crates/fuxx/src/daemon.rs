@@ -42,16 +42,16 @@ use crate::command_name::Finished;
 use crate::daemon_session::{self, CreateSpec, DaemonSession, FrameReceiver, QUEUE_CAPACITY};
 use crate::grid::TextScope;
 use crate::groups;
-use crate::mux_proto::{
-    self, DaemonInfo, Decoder, Frame, Hello, HelloOk, IncompatibleInfo, PROTO_MAX, PROTO_MIN,
-    PROTO_PROGRAMS, ProtoError, Role, SessionInfo, StopReply,
-};
 use crate::native_notify::{self, Terminal};
 use crate::notifier;
-use crate::private_socket::{self, Slot, SocketGuard};
 use crate::status::Status;
 use crate::terminal::{CellPx, TermDims};
 use crate::theme::{self, Theme};
+use fuxx_wire::daemon::{
+    self as mux_proto, DaemonInfo, Decoder, Frame, Hello, HelloOk, IncompatibleInfo, PROTO_MAX,
+    PROTO_MIN, PROTO_PROGRAMS, ProtoError, Role, SessionInfo, StopReply,
+};
+use fuxx_wire::private_socket::{self, Slot, SocketGuard};
 
 /// With no sessions and no clients for this long, the daemon exits.
 pub const IDLE_EXIT: Duration = Duration::from_secs(60);

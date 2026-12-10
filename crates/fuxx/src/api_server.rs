@@ -7,7 +7,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
-use crate::api::{self, ApiError, Request};
-use crate::private_socket::{self, Slot};
+use fuxx_wire::private_socket::{self, Slot};
+use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// Lines a connection may have waiting to be written before it counts as stuck and is closed.
 const QUEUE: usize = 256;
@@ -26,11 +26,6 @@ const MAX_LINE: u64 = 16 << 20;
 
 /// Live connections at most; more are accepted and closed at once.
 const MAX_CONNECTIONS: usize = 64;
-
-/// `~/Library/Application Support/fuxx/fuxx.sock`.
-pub fn socket_path(home: &Path) -> PathBuf {
-    home.join("Library/Application Support/fuxx/fuxx.sock")
-}
 
 /// A handle to one client connection; clones share it.
 #[derive(Clone)]

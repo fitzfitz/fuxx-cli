@@ -16,7 +16,6 @@ use crate::daemon;
 use crate::daemon_client::{self, DaemonClient};
 use crate::groups;
 use crate::layout_model::Model;
-use crate::mux_proto::{self, Create, Progress, SetMeta};
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
 use crate::ssh_target::SshTarget;
@@ -27,6 +26,7 @@ use crate::theme::Theme;
 use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
 use crate::workspace_ssh::{check_restored, ssh_program, ssh_refusal};
+use fuxx_wire::daemon::{self as mux_proto, Create, Progress, SetMeta};
 
 /// The sidebar notice when persistence is off but `live` sessions still run in a background
 /// service.
@@ -546,7 +546,7 @@ impl Workspace {
         session.command = None;
         // A lost session's agent can't be known to work: its span ends.
         let lost_id = session.id;
-        crate::edit_ledger::update(cx, |l, now| l.end_working(lost_id, now));
+        crate::edit_ledger_global::update(cx, |l, now| l.end_working(lost_id, now));
         // Only a view of the current connection speaks for it: a late one from a connection
         // already replaced (after a reconnect) loses just its own session.
         let current = match &self.service {
@@ -700,7 +700,7 @@ impl Workspace {
         self.browser_titles.clear();
         self.file_tabs.clear();
         let ids: Vec<u64> = self.agents.values().map(|s| s.id).collect();
-        crate::edit_ledger::update(cx, |l, now| {
+        crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));
             terminals.iter().for_each(|id| l.end_working(*id, now));
         });

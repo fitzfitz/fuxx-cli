@@ -4,10 +4,10 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::diff_view::{DiffRow, RowKind};
 use crate::file_tab::{Doc, Pos};
-use crate::md_reader;
-use crate::row_map::Half;
+use fuxx_text::diff::rows::{DiffRow, RowKind};
+use fuxx_text::markdown::reader as md_reader;
+use fuxx_text::row_map::Half;
 
 /// A reference is too long to ask past this many lines ...
 pub const ASK_MAX_LINES: usize = 500;

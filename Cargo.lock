@@ -1992,8 +1992,13 @@ dependencies = [
  "fuxx-acp",
  "fuxx-base",
  "fuxx-codex",
+ "fuxx-git",
+ "fuxx-plugins",
+ "fuxx-text",
+ "fuxx-wire",
  "gpui",
  "gpui_platform",
+ "insta",
  "memchr",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
@@ -2034,6 +2039,46 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fuxx-git"
+version = "0.1.0"
+dependencies = [
+ "fuxx-base",
+ "fuxx-text",
+]
+
+[[package]]
+name = "fuxx-plugins"
+version = "0.1.0"
+dependencies = [
+ "fuxx-base",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-text"
+version = "0.1.0"
+dependencies = [
+ "alacritty_terminal",
+ "fuxx-base",
+ "insta",
+ "serde",
+ "serde_json",
+ "similar 3.2.1",
+ "syntect",
+ "two-face",
+]
+
+[[package]]
+name = "fuxx-wire"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

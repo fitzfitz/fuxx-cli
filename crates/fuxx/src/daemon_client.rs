@@ -27,13 +27,13 @@ use std::time::{Duration, Instant};
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
 use crate::daemon;
-use crate::mux_proto::{
-    self, Create, Decoder, Frame, Hello, HelloOk, PROTO_MAX, PROTO_MIN, PROTO_PROGRAMS, Role,
-    SessionInfo, SetMeta,
-};
 use crate::pty::ShellEnv;
 use crate::terminal::{CellPx, TermDims};
 use crate::theme::Theme;
+use fuxx_wire::daemon::{
+    self as mux_proto, Create, Decoder, Frame, Hello, HelloOk, PROTO_MAX, PROTO_MIN,
+    PROTO_PROGRAMS, Role, SessionInfo, SetMeta,
+};
 
 /// How long `connect_or_spawn` keeps trying after starting the daemon.
 pub const SPAWN_WAIT: Duration = Duration::from_secs(2);
@@ -800,8 +800,8 @@ pub(crate) fn respawnable(e: &io::Error) -> bool {
 pub(crate) mod tests {
     use super::*;
     use crate::daemon::{self, Running};
-    use crate::mux_proto::{CellPx as WireCell, Decoder, Dims, encode};
     use futures::channel::mpsc::TryRecvError;
+    use fuxx_wire::daemon::{CellPx as WireCell, Decoder, Dims, encode};
     use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     use std::path::PathBuf;
@@ -979,7 +979,7 @@ pub(crate) mod tests {
         let path = temp_sock("incompat");
         let fake = fake_daemon(
             &path,
-            Some(Frame::Incompatible(crate::mux_proto::IncompatibleInfo {
+            Some(Frame::Incompatible(fuxx_wire::daemon::IncompatibleInfo {
                 proto_min: 7,
                 proto_max: 9,
             })),

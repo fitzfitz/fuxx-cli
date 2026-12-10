@@ -314,7 +314,7 @@ fn column_link_ids_start_at_base() {
         select: None,
         copied: None,
     };
-    let blocks = crate::agent_markdown::parse(
+    let blocks = fuxx_text::markdown::parse(
         "See [the docs](https://e.x) and [more](https://f.x).\n\n- [a](https://g.x)",
     );
     let _ = column(&blocks, 3, &draw);

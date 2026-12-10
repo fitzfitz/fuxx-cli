@@ -9,8 +9,8 @@ use std::borrow::Cow;
 use crate::agent_activity_checks::{first_line, outcome, strip_ansi};
 use crate::agent_activity_command::{read_command, scope_checks, scope_filter};
 use crate::agent_conversation::Item;
-use crate::diff_view::{RowKind, parse_diff};
 use crate::providers::ToolDetail;
+use fuxx_text::diff::rows::{RowKind, parse_diff};
 
 /// What kind of thing a call does (ACP's `ToolKind`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

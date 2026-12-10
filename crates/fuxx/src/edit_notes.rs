@@ -9,9 +9,9 @@ use std::time::Instant;
 
 use gpui::{BorrowAppContext, Global};
 
-use crate::edit_ledger::KEEP;
-use crate::live_lines::AgentMark;
 use crate::providers::EditText;
+use fuxx_text::edit_ledger::KEEP;
+use fuxx_text::live_lines::AgentMark;
 
 /// A reason is cut at this many characters.
 pub const REASON_MAX: usize = 2000;

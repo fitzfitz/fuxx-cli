@@ -7,10 +7,8 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-/// Text on its background (WCAG AA for normal text).
-pub const TEXT_MIN: f32 = 4.5;
-/// Status marks and focus/accent lines on their background (WCAG non-text contrast).
-pub const MARK_MIN: f32 = 3.0;
+pub use fuxx_text::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, relative_luminance};
+
 /// Plain 1 px separators (the sidebar edge, split dividers, panel borders). Deliberately below
 /// `MARK_MIN`: the spec wants dividers "1 px and quiet", and a 3:1 hairline reads as heavy. Lines
 /// that carry meaning (the accent bar, a divider while hovered or dragged) use `MARK_MIN`.
@@ -22,6 +20,8 @@ pub const SOFT_LINE_MIN: f32 = 1.2;
 /// M11ah (code view upgrade): every size the file tab's code view is drawn with, in points, in
 /// one place so M11al can move them together. Row = the font's line height x `ROW_SCALE`.
 pub mod code {
+    // The diff cards' title and gap heights live with the text code (`metrics`).
+    pub use fuxx_text::metrics::CARD_TITLE;
     pub const ROW_SCALE: f32 = 1.2;
     /// The room above the first line, and left of the numbers.
     pub const TOP_ROOM: f32 = 16.0;
@@ -56,8 +56,6 @@ pub mod code {
     pub const NAV_BUTTON: f32 = 24.0;
     pub const CARD_INSET: f32 = 12.0;
     pub const CARD_BORDER: f32 = 1.0;
-    pub const CARD_GAP: f32 = 10.0;
-    pub const CARD_TITLE: f32 = 30.0;
     pub const UNCHANGED_TEXT: f32 = 12.0;
     pub const WORD_ALPHA: f32 = 0.35;
     pub const WORD_RADIUS: f32 = 2.0;
@@ -177,6 +175,7 @@ pub mod ask {
 /// in one place (agent chat keeps its own, `md_preview::Sizes::CHAT`). The Preview's side and top
 /// padding is `size::TERMINAL_PADDING`.
 pub mod reader {
+    // The front rows and the jump room live with the text code (`metrics`).
     /// Body text, and its line height (a multiple of the size).
     pub const BODY: f32 = 16.0;
     pub const BODY_LINE: f32 = 1.65;
@@ -221,7 +220,6 @@ pub mod reader {
     pub const TABLE_RADIUS: f32 = 4.0;
     /// The front matter's text, and the most key/value rows it shows ("+ N more" for the rest).
     pub const FRONT_TEXT: f32 = 13.0;
-    pub const FRONT_ROWS: usize = 20;
     /// A badge's pill: height, text, padding, and the gap between pills.
     pub const PILL_H: f32 = 20.0;
     pub const PILL_TEXT: f32 = 12.0;
@@ -251,8 +249,6 @@ pub mod reader {
     pub const OUTLINE_PANEL_GAP: f32 = 4.0;
     /// The reading-progress line's height.
     pub const PROGRESS: f32 = 2.0;
-    /// How far under the Preview's top a jumped-to heading's text lands.
-    pub const JUMP_ROOM: f32 = 16.0;
     /// A heading counts as reached once it is this share of the Preview's height from its top.
     pub const REACH: f32 = 0.25;
     /// How long "Copied" shows.
@@ -366,69 +362,6 @@ pub mod text {
     /// 2026-11-22).
     pub const MENU: f32 = 13.0;
     pub const MENU_META: f32 = 11.5;
-}
-
-const BLACK: Rgb = Rgb { r: 0, g: 0, b: 0 };
-const WHITE: Rgb = Rgb {
-    r: 255,
-    g: 255,
-    b: 255,
-};
-
-/// WCAG relative luminance (0 black, 1 white): each sRGB channel linearised, then weighted.
-pub fn relative_luminance(c: Rgb) -> f32 {
-    let lin = |v: u8| {
-        let v = v as f32 / 255.0;
-        if v <= 0.04045 {
-            v / 12.92
-        } else {
-            ((v + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
-}
-
-/// The WCAG 2.x contrast ratio of two colours, from 1 (same) to 21 (black on white).
-pub fn contrast(a: Rgb, b: Rgb) -> f32 {
-    let (la, lb) = (relative_luminance(a), relative_luminance(b));
-    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
-}
-
-/// `fg` if it already has `min` contrast on `bg`; otherwise `fg` mixed toward black or white (so
-/// its hue stays the same) just far enough to reach `min`. When even black and white fall short,
-/// whichever of them contrasts more.
-pub fn ensure_contrast(fg: Rgb, bg: Rgb, min: f32) -> Rgb {
-    if contrast(fg, bg) >= min {
-        return fg;
-    }
-    // Away from the background first; if that end can't reach `min`, the other end may.
-    let (away, back) = if relative_luminance(fg) >= relative_luminance(bg) {
-        (WHITE, BLACK)
-    } else {
-        (BLACK, WHITE)
-    };
-    let target = if contrast(away, bg) >= min {
-        away
-    } else if contrast(back, bg) >= min {
-        back
-    } else if contrast(away, bg) >= contrast(back, bg) {
-        return away;
-    } else {
-        return back;
-    };
-    // Mixing toward black or white scales every channel difference by the same factor, so the
-    // hue is kept. Along the way the contrast only falls below `min` before some point and stays
-    // above it after, so a binary search finds the smallest mix that reaches it.
-    let (mut lo, mut hi) = (0.0, 1.0);
-    for _ in 0..16 {
-        let mid = (lo + hi) / 2.0;
-        if contrast(crate::theme::mix(fg, target, mid), bg) >= min {
-            hi = mid;
-        } else {
-            lo = mid;
-        }
-    }
-    crate::theme::mix(fg, target, hi)
 }
 
 /// Hue in degrees (HSV); none for a grey.

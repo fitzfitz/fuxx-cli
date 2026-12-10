@@ -1146,8 +1146,8 @@ fn ask_diff() {
                     "{n}: side by side is on"
                 );
                 for (half, middle) in [
-                    (crate::row_map::Half::Old, "-    let line_5 = 0;"),
-                    (crate::row_map::Half::New, "+    let line_5 = 5;"),
+                    (fuxx_text::row_map::Half::Old, "-    let line_5 = 0;"),
+                    (fuxx_text::row_map::Half::New, "+    let line_5 = 5;"),
                 ] {
                     cx.update(|cx| tab.update(cx, |t, _| t.set_sel_half_for_shots(Some(half))));
                     select(cx, (3, 0), (6, 3));

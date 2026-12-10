@@ -15,14 +15,8 @@ use crate::split_tree::{self, Axis, Node};
 use crate::status::Status;
 use crate::tab_color::{self, TabColor};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct WorkspaceId(pub u64);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct PaneId(pub u64);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct TabId(pub u64);
+pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
+pub use fuxx_text::row_map::FileMode;
 
 /// What a tab shows: a terminal (by its scripting id, `sN`), a web page, or a file, read-only
 /// (M11g).
@@ -47,16 +41,6 @@ pub enum TabKind {
         model: Option<String>,
         effort: Option<String>,
     },
-}
-
-/// How a file tab shows its file: as it is (with change bars), or as a diff against the last
-/// commit (M11h: Files opens `Plain`, Changes `Diff`; the toolbar toggles it).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FileMode {
-    #[default]
-    Plain,
-    Diff,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -23,17 +23,17 @@ use gpui::{
     SharedString, StyledText, UnderlineStyle, Window, div, img, prelude::*, px, relative,
 };
 
-use crate::agent_markdown::{Align, Md, Span};
 use crate::file_tab::expand_tabs;
-use crate::md_reader::{
-    Badge, BlockLook, Callout, Front, ReaderPlan, RowKind, fence_lang, is_badge_src,
-};
 use crate::tab_bar::{Glyph, ICON, glyph};
 use crate::terminal_view::hsla;
 use crate::theme::{Theme, mix};
 use crate::ui_tokens::reader::TABLE_COL_MIN;
 use crate::ui_tokens::size::TERMINAL_PADDING;
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast};
+use fuxx_text::markdown::reader::{
+    Badge, BlockLook, Callout, Front, ReaderPlan, RowKind, fence_lang, is_badge_src,
+};
+use fuxx_text::markdown::{Align, Md, Span};
 
 /// The sizes a Markdown block is drawn with (M11ai plan-time call 1): agent chat keeps today's
 /// (`CHAT`), the Preview's reader has its own (`reader()`, from `ui_tokens::reader`). Line
@@ -1197,7 +1197,7 @@ const FRONT_RAW: &str = "front matter";
 /// `FRONT_GRID.0` of `FRONT_GRID.1` equal columns, its value in the rest; then `+ N more`
 /// (dim, the full width) for the keys past `FRONT_ROWS`.
 fn front_table(
-    t: &crate::md_reader::FrontTable,
+    t: &fuxx_text::markdown::reader::FrontTable,
     draw: &Draw,
     #[cfg_attr(not(feature = "ui-shots"), allow(unused_variables))] reader: &ReaderDraw,
 ) -> AnyElement {

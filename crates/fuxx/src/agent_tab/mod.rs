@@ -100,14 +100,12 @@ pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
 
 use crate::agent_conversation::{Answer, Conversation, Item};
-use crate::agent_markdown::{Md, link_bare_urls, parse};
 use crate::agent_process::{self, AgentProcess, ProcessEvent};
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
 use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
-use crate::diff_view::{RowKind, parse_diff};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
 use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
@@ -123,6 +121,8 @@ use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
+use fuxx_text::diff::rows::{RowKind, parse_diff};
+use fuxx_text::markdown::{Md, link_bare_urls, parse};
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
 // reach the list, not the caret, only while it is open).
@@ -366,7 +366,7 @@ fn edit_events(
         } => {
             let paths: Vec<PathBuf> = writes
                 .iter()
-                .filter_map(|w| crate::edit_ledger::resolve_write(w, cwd, home))
+                .filter_map(|w| fuxx_text::edit_ledger::resolve_write(w, cwd, home))
                 .collect();
             if paths.is_empty() {
                 return Vec::new();
@@ -5368,8 +5368,8 @@ impl AgentTab {
             let found = cx
                 .background_executor()
                 .spawn(async move {
-                    let git = crate::git_branch::find_git()?;
-                    crate::git_branch::branch_at(&git, &at)
+                    let git = fuxx_git::run::find_git()?;
+                    fuxx_git::run::branch_at(&git, &at)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -7211,7 +7211,7 @@ fn plan_since(cwd: &Path, file: &Path) -> i64 {
 /// The paths with uncommitted changes in `repo`'s repository (from its top), but `plan` itself;
 /// none outside a repo or when git fails. Run off the UI thread.
 fn uncommitted(repo: &Path, plan: &Path) -> Option<Vec<String>> {
-    use crate::git_branch::{find_git, run_git};
+    use fuxx_git::run::{find_git, run_git};
     let git = find_git()?;
     let top = run_git(&git, repo, &["rev-parse", "--show-toplevel"])?;
     let out = run_git(
