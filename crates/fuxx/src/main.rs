@@ -36,9 +36,7 @@ mod agent_top;
 mod agent_turns;
 mod agent_unfold;
 mod agent_view_cache;
-use fuxx_wire::scripting as api;
 mod api_client;
-use fuxx_wire::events as api_events;
 mod api_server;
 mod app_icon;
 mod app_log;
@@ -121,8 +119,6 @@ mod mermaid;
 mod mermaid_render;
 mod mode_memory;
 mod mouse;
-#[allow(dead_code)] // used by the daemon and client from M10a Task 3/4
-use fuxx_wire::daemon as mux_proto;
 mod name_input;
 mod native_notify;
 mod new_tab_menu;
@@ -142,7 +138,6 @@ mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod presets;
-use fuxx_wire::private_socket;
 mod procs;
 mod prompt_history;
 mod providers;
@@ -1013,7 +1008,12 @@ fn run_daemon(command: cli::DaemonCommand) -> i32 {
 const LINK_OPEN_LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// Run one `fuxx <command>` against the running app; returns the exit code.
-fn run_command(command: &str, mut request: api::Request, json: bool, stream: bool) -> i32 {
+fn run_command(
+    command: &str,
+    mut request: fuxx_wire::scripting::Request,
+    json: bool,
+    stream: bool,
+) -> i32 {
     if command == "paste" {
         let mut stdin = std::io::stdin();
         if stdin.is_terminal() {
@@ -1110,7 +1110,8 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
         return None;
     }
-    let Some(path) = fuxx_base::paths::home().map(|home| api::socket_path(&home)) else {
+    let Some(path) = fuxx_base::paths::home().map(|home| fuxx_wire::scripting::socket_path(&home))
+    else {
         eprintln!("[fuxx] scripting: $HOME is unset; running without it");
         return None;
     };

@@ -11,11 +11,11 @@
 
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, Target, parse_target};
 use crate::appearance::OpenLinksIn;
 use crate::layout_model::{Model, PaneId, TabId, TabKind, WorkspaceId};
 use crate::split_tree::Dir;
 use crate::workspace_api::{opt_str, required_str};
+use fuxx_wire::scripting::{ApiError, Target, parse_target};
 
 /// Below this width (points) the pane you clicked in isn't split: the link opens as a tab in it.
 pub const SPLIT_BELOW: f32 = 560.0;

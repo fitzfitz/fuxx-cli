@@ -474,7 +474,7 @@ impl TerminalView {
     }
 
     /// Tell the daemon the session's name, note and progress (Daemon backend; Local: nothing).
-    pub fn set_meta(&self, meta: crate::mux_proto::SetMeta) {
+    pub fn set_meta(&self, meta: fuxx_wire::daemon::SetMeta) {
         self.core.set_meta(meta);
     }
 

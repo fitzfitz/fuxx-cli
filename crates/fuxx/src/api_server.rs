@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
-use crate::api::{self, ApiError, Request};
-use crate::private_socket::{self, Slot};
+use fuxx_wire::private_socket::{self, Slot};
+use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// Lines a connection may have waiting to be written before it counts as stuck and is closed.
 const QUEUE: usize = 256;

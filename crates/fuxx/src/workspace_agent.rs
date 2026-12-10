@@ -26,7 +26,6 @@ use gpui::{
 
 use crate::activity::{ActivityLog, clock_hm};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
-use crate::api_events::Event;
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger::{self, agent_mark_for};
@@ -45,6 +44,7 @@ use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_wire::events::Event;
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
 /// reaped before it gives up (the classic view doesn't open: never two writers).

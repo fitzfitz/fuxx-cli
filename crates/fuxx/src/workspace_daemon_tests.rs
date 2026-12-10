@@ -31,9 +31,9 @@ fn quitting_waits_until_what_the_views_sent_has_reached_the_service() {
     use super::flush_pumps;
     use crate::daemon_client::DaemonClient;
     use crate::daemon_client::tests::{daemon, sh_create};
-    use crate::mux_proto::SetMeta;
     use crate::terminal::TerminalCore;
     use crate::theme::Theme;
+    use fuxx_wire::daemon::SetMeta;
     use std::time::Duration;
     let (_d, path) = daemon("ws-flush");
     let client = DaemonClient::connect(&path).unwrap();

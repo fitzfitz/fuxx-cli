@@ -30,7 +30,6 @@ use gpui::{
 };
 
 use crate::adopt::{self, Probe};
-use crate::api_events::{Event, Subject, WaitTable};
 use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
@@ -46,7 +45,6 @@ use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
 use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
-use crate::mux_proto::{self, Create};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::native_notify::{self, About, PendingShow, Terminal};
 use crate::notification_list::{self, NotificationList};
@@ -84,6 +82,8 @@ use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
 use fuxx_base::config as settings;
+use fuxx_wire::daemon::{self as mux_proto, Create};
+use fuxx_wire::events::{Event, Subject, WaitTable};
 
 actions!(
     workspace,

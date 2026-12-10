@@ -23,7 +23,6 @@ use gpui::{
 use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
-use crate::api::{self, ApiError, Request};
 use crate::api_server::Conn;
 use crate::appearance::Appearance;
 use crate::browser::{
@@ -43,6 +42,7 @@ use crate::theme::Theme;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use crate::workspace_api::{now_ms, opt_str, required_str};
+use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed
 /// windows noticed; more often while a page loads, so the loading line moves smoothly.

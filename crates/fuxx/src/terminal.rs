@@ -37,11 +37,11 @@ use crate::daemon_client::{DaemonClient, SessionStream};
 use crate::detector::{CwdReport, CwdReports, OscDetector};
 use crate::grid::{self, GridSnapshot};
 use crate::links::{Link, LinkFinder, PathFinder};
-use crate::mux_proto::{Frame, SetMeta};
 use crate::pty::{self, Pty};
 use crate::shell_marks::MarkScanner;
 use crate::status::Status;
 use crate::theme::Theme;
+use fuxx_wire::daemon::{Frame, SetMeta};
 
 /// Every terminal's default cursor style: "no program has chosen a shape". Programs can't ask
 /// for a hollow block (`ESC [ n q` gives block, underline or bar), so a Term reporting this
@@ -670,7 +670,7 @@ impl TerminalCore {
     #[cfg(test)]
     pub fn create_daemon(
         client: Arc<DaemonClient>,
-        create: crate::mux_proto::Create,
+        create: fuxx_wire::daemon::Create,
         events: UnboundedSender<TermEvent>,
         theme: Theme,
     ) -> std::io::Result<Self> {
@@ -1425,8 +1425,8 @@ mod tests;
 mod daemon_tests {
     use super::*;
     use crate::daemon_client::tests::{daemon, sh_create, temp_sock};
-    use crate::mux_proto::{self, Decoder, Dims, Frame, encode};
     use futures::channel::mpsc::{UnboundedReceiver, unbounded};
+    use fuxx_wire::daemon::{self as mux_proto, Decoder, Dims, Frame, encode};
     use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     use std::path::Path;
@@ -1639,7 +1639,7 @@ mod daemon_tests {
 
     #[test]
     fn metadata_set_through_the_core_reaches_the_daemon_in_order() {
-        use crate::mux_proto::{Progress, SetMeta};
+        use fuxx_wire::daemon::{Progress, SetMeta};
         let (_d, path) = daemon("t-meta");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();

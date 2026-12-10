@@ -585,7 +585,7 @@ fn browser_requests_map_to_methods() {
     }
     // One command per method `system.version` lists.
     let methods: Vec<&str> = BROWSER_COMMANDS.iter().map(|(_, m)| *m).collect();
-    assert_eq!(methods, crate::api::BROWSER_METHODS);
+    assert_eq!(methods, fuxx_wire::scripting::BROWSER_METHODS);
 }
 
 #[test]
@@ -823,8 +823,8 @@ fn command_table() {
 
 #[test]
 fn events_print_as_the_cli_expects() {
-    use crate::api_events::{Event, EventSession, Subject, event_json};
     use crate::status::Status;
+    use fuxx_wire::events::{Event, EventSession, Subject, event_json};
     const S4: EventSession = EventSession {
         subject: Subject::Terminal(4),
         number: Some(2),
@@ -858,7 +858,7 @@ fn events_print_as_the_cli_expects() {
 
 #[test]
 fn a_met_wait_prints_its_id() {
-    use crate::api_events::{Outcome, Subject, wait_reply};
+    use fuxx_wire::events::{Outcome, Subject, wait_reply};
     let met = wait_reply(Outcome::Met(Subject::Terminal(4))).unwrap();
     assert_eq!(render("wait", &met, false), "s4");
 }

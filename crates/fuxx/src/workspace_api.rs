@@ -15,8 +15,6 @@ use gpui::{App, Context, EntityId, Task, Window, prelude::*};
 use serde_json::{Value, json};
 
 use crate::agent_conversation::Answer;
-use crate::api::{self, ApiError, Request, SessionRef, Target, WaitFor};
-use crate::api_events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
 use crate::daemon_client::DaemonClient;
@@ -32,6 +30,8 @@ use crate::tab_color::TabColor;
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_daemon::{open_refusal, wait_ended};
 use crate::workspace_ssh::Place;
+use fuxx_wire::events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
+use fuxx_wire::scripting::{self as api, ApiError, Request, SessionRef, Target, WaitFor};
 
 /// How many non-blank lines `session.question` returns.
 const QUESTION_LINES: usize = 12;

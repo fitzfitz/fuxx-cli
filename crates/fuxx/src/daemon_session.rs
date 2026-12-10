@@ -35,13 +35,15 @@ use crate::colors;
 use crate::command_name::{Change, CommandMark, CommandRun, Finished};
 use crate::detector::OscDetector;
 use crate::grid::{self, TextScope};
-use crate::mux_proto::{self, Dims, Frame, MAX_FRAME, SessionInfo, SetMeta, Snapshot};
 use crate::pty::{self, Pty};
 use crate::shell_marks::MarkScanner;
 use crate::status::{Status, StatusTracker, TAIL_LINES};
 use crate::terminal::{CellPx, TermDims, query_reply, term_config, window_size};
 use crate::theme::Theme;
 use crate::vt_snapshot;
+use fuxx_wire::daemon::{
+    self as mux_proto, Dims, Frame, MAX_FRAME, SessionInfo, SetMeta, Snapshot,
+};
 
 /// Frames a subscriber may have queued before it is cut off with `Resync`.
 #[allow(dead_code)] // used by the daemon from M10a Task 4
