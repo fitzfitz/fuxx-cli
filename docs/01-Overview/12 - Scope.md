@@ -182,7 +182,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   allows; one shared model, a translator per agent. Not in it: typing to a subagent, agy swarms.
   *(Changed 2026-11-24 by the chores after it: a message to a running Claude subagent goes through Main, which
   passes it on; see "Agent tab chores" below.)* Next, each its own
-  decision: **M11as Agent browser** (fuxx's browser tools in every agent tab) and **M11at Browser testing**. See
+  decision: **M11as Agent browser** (fuxx's browser tools in every agent tab) and **M11at Browser testing** (both
+  folded into "The agentic browser" below, 2026-12-10). See
   [[93 - Milestone 11ar - Subagents]].
 - **Declared plugin settings** (M11au, added 2026-11-22 by you, approving fuxx-completes' suggestion-list design
   §4.4 and §6, "built in a worktree by an agent"): a plugin's `fuxx-plugin.conf` may declare settings
@@ -290,6 +291,15 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   no chains, no circles, at most 10 asks a turn; Stop works both ways. Not in it: terminal sessions, opening a tab to
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
   tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
+- **The agentic browser** (Browser 1–3, after Arch 4b; your words 2026-12-10: "an agentic browser inside fuxx … that
+  can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";
+  "keep it as plugin, when user enables chromium, it downloads the chromium under our plugin"; "all good! Approved"):
+  you point at an element and comment, the agent gets its context (selector, component, source file and line, styles,
+  a cropped screenshot); more agent tools that say what each action caused; an agent cursor and take-over; agent tabs
+  get the browser tools (was M11as); WebKit built in, **Chromium as a plugin** (`fuxx-dev/fuxx-chromium`, offered once;
+  an installed Chrome, else Chrome for Testing for your chip; streamed into the tab), and Playwright tests running in a
+  fuxx tab (was M11at). Not in it: recordings, drawing on a screenshot, a browser subagent, per-site permissions, an
+  everyday browser (bookmarks, extensions). Design `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`.
 
 - **Usage ping** (M11bg, after Arch 2b; your words 2026-12-10: "a lightweight
   telemetry to know if I have users installed or using the app"; "record installs and usage in 1 computer, nothing

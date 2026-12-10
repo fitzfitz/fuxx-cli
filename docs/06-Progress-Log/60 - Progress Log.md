@@ -96,6 +96,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Design: the agentic browser (Browser 1–3, after Arch 4b)
+
+- **What:** your "an agentic browser inside fuxx … get target component, comment on it". Researched Orca, Agentastic
+  and Antigravity from the installed apps (element grab and annotations, design mode with source file and line, agent
+  cursors, Playwright-style tools, recordings, per-site rules); measured Chromium's cost on this Mac (+321 MB installed,
+  +138 MB zipped for Apple Silicon; universal about double) against fuxx's 86 MB / 32 MB. Approved ("all good!
+  Approved"): WebKit built in with an engine boundary; pick and comment, more agent tools, an agent cursor, agent tabs
+  getting the tools; Chromium as a plugin in `fuxx-dev/fuxx-chromium` (an installed Chrome, else Chrome for Testing per
+  chip) so Playwright tests can run in a fuxx tab. A builder check's six questions answered. Placed after Arch 4b.
+  Design `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope and Roadmap updated (M11as, M11at folded in).
+- **Learned:** Playwright attaches to a running browser only over Chrome's DevTools Protocol, never to a WebKit view;
+  WebKit ships with macOS, so it costs fuxx nothing; React 19 needs source maps for an element's file and line.
+- **Blocked:** nothing.
+- **Next task:** Arch 2b (unchanged).
+
 ### 2026-12-10 — Chore: an agent's own turn no longer leaves the tab "Cultivating…"
 
 - **What:** your report (the tab still "Cultivating…" with Stop after the turn ended). Over ACP, a turn Claude Code
