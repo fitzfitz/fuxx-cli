@@ -657,3 +657,7 @@ pub fn set_enabled(id: &str, on: bool, cx: &mut App) {
 #[cfg(test)]
 #[path = "plugins_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "plugins_flow_tests.rs"]
+mod flow_tests;

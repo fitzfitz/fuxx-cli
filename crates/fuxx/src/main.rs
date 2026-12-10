@@ -143,6 +143,8 @@ mod plugin_settings;
 mod plugin_shell;
 mod plugin_source;
 mod plugin_store;
+#[cfg(test)]
+mod plugin_test_support;
 mod plugin_themes;
 mod plugins;
 mod preferences;

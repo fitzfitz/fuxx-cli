@@ -1,22 +1,5 @@
 use super::*;
-use crate::plugin_source::Installed;
-
-fn rec(id: &str, enabled: bool, bin: Option<&str>, zsh: &[&str]) -> Record {
-    Record {
-        id: id.into(),
-        name: id.into(),
-        version: "1".into(),
-        description: None,
-        repo: "o/r".into(),
-        installed: Installed::Tag("v1".into()),
-        themes: Vec::new(),
-        installed_at: 0,
-        enabled,
-        bin: bin.map(String::from),
-        zsh: zsh.iter().map(|s| s.to_string()).collect(),
-        settings: vec![],
-    }
-}
+use crate::plugin_test_support::{rec, value, with_settings};
 
 fn folders() -> Folders {
     Folders {
@@ -135,108 +118,6 @@ fn hostile_paths_are_quoted_and_never_run() {
 }
 
 #[test]
-fn plugins_load_under_odd_zsh_options_and_aliases() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = fuxx_base::test_temp::dir("fuxx-ps-odd");
-    let _ = fs::remove_dir_all(&root);
-    let (plugins, data, si, home) = (
-        root.join("plugins"),
-        root.join("data"),
-        root.join("si"),
-        root.join("home"),
-    );
-    fs::create_dir_all(plugins.join("odd/bin")).unwrap();
-    fs::write(plugins.join("odd/a.zsh"), "SAW=$FUXX_PLUGIN_DIR\n").unwrap();
-    fs::create_dir_all(home.join("sp ace")).unwrap();
-    fs::write(
-            home.join(".zshrc"),
-            format!(
-                "setopt ksh_arrays sh_word_split\nalias export='echo HIJACK'\nPATH=\"{}/sp ace:$PATH\"\n",
-                home.display()
-            ),
-        )
-        .unwrap();
-    let f = Folders { plugins, data };
-    let records = [rec("odd", true, Some("bin"), &["a.zsh"])];
-    crate::shell_integration::install(&si).unwrap();
-    write(&si, &f, &records, &[]).unwrap();
-    let (core, _rx) = spawn(&home, None, &si, true, true);
-    // Short answers, so the terminal's wrapping can't split them.
-    let first = f.plugin("odd").join("bin").display().to_string();
-    let own = f.plugin("odd").display().to_string();
-    run(
-        &core,
-        &format!(
-            "print -r -- \"R[$([[ ${{path[@]:0:1}} == '{first}' ]] && echo first)][$([[ $PATH == */usr/bin* ]] && echo usr)][$([[ $PATH == *'/sp ace:'* ]] && echo spaced)][$([[ $SAW == '{own}' ]] && echo saw)][${{FUXX_PLUGIN_DIR-unset}}]\""
-        ),
-    );
-    let screen = screen_text(&core);
-    assert!(
-        screen.contains("R[first][usr][spaced][saw][unset]"),
-        "screen:\n{screen}"
-    );
-    assert!(!screen.contains("HIJACK"), "screen:\n{screen}");
-    let _ = fs::remove_dir_all(&root);
-}
-
-#[test]
-fn a_broken_plugin_does_not_stop_the_next() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = fuxx_base::test_temp::dir("fuxx-ps-broken");
-    let _ = fs::remove_dir_all(&root);
-    let (plugins, data, si, home) = (
-        root.join("plugins"),
-        root.join("data"),
-        root.join("si"),
-        root.join("home"),
-    );
-    for (id, text) in [
-        ("bad", "${undefined_fuxx_var?boom}\nP1=after\n"),
-        ("good", "P2=two\n"),
-    ] {
-        fs::create_dir_all(plugins.join(id)).unwrap();
-        fs::write(plugins.join(id).join("a.zsh"), text).unwrap();
-    }
-    fs::create_dir_all(&home).unwrap();
-    let f = Folders { plugins, data };
-    let records = [
-        rec("bad", true, None, &["a.zsh"]),
-        rec("good", true, None, &["a.zsh"]),
-    ];
-    crate::shell_integration::install(&si).unwrap();
-    write(&si, &f, &records, &[]).unwrap();
-    let (core, _rx) = spawn(&home, None, &si, true, true);
-    run(&core, "print -r -- \"[$P2][${FUXX_PLUGIN_DIR-unset}]\"");
-    let screen = screen_text(&core);
-    assert!(screen.contains("[two][unset]"), "screen:\n{screen}");
-    let _ = fs::remove_dir_all(&root);
-}
-
-fn with_settings(mut r: Record) -> Record {
-    use crate::plugin_settings::{Kind, Setting};
-    let s = |name: &str, kind, default: &str| Setting {
-        name: name.into(),
-        kind,
-        default: default.into(),
-        label: name.into(),
-    };
-    r.settings = vec![
-        s("list", Kind::Bool, "on"),
-        s("list_empty", Kind::Bool, "on"),
-        s("list_delay", Kind::Number, "3"),
-        s("list_size", Kind::Number, "5"),
-    ];
-    r
-}
-
-fn value(key: &str, value: &str) -> Entry {
-    Entry {
-        key: key.into(),
-        value: value.into(),
-    }
-}
-
-#[test]
 fn script_exports_only_the_changed_settings_and_unsets_them() {
     let records = [with_settings(rec("on", true, None, &["a.zsh"]))];
     let values = [
@@ -279,42 +160,5 @@ fn values_on_disk_are_the_plugin_lines() {
     );
     assert!(values_on_disk(Some(&root.join("none"))).is_empty());
     assert!(values_on_disk(None).is_empty());
-    let _ = fs::remove_dir_all(&root);
-}
-
-#[test]
-fn a_plugin_sees_its_changed_settings_only_while_it_loads() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
-    let root = fuxx_base::test_temp::dir("fuxx-ps-settings");
-    let _ = fs::remove_dir_all(&root);
-    let (plugins, data, si, home) = (
-        root.join("plugins"),
-        root.join("data"),
-        root.join("si"),
-        root.join("home"),
-    );
-    fs::create_dir_all(plugins.join("fc")).unwrap();
-    fs::write(
-            plugins.join("fc/a.zsh"),
-            "SEEN=\"${FUXX_PLUGIN_SETTING_LIST-x}/${FUXX_PLUGIN_SETTING_LIST_DELAY-x}/${FUXX_PLUGIN_SETTING_LIST_SIZE-x}\"\n",
-        )
-        .unwrap();
-    fs::create_dir_all(&home).unwrap();
-    let f = Folders { plugins, data };
-    let records = [with_settings(rec("fc", true, None, &["a.zsh"]))];
-    let values = [
-        value("plugin.fc.list", "off"),
-        value("plugin.fc.list_delay", "1.5"),
-    ];
-    crate::shell_integration::install(&si).unwrap();
-    write(&si, &f, &records, &values).unwrap();
-    let (core, _rx) = spawn(&home, None, &si, true, true);
-    run(
-        &core,
-        "print -r -- \"S[$SEEN][${FUXX_PLUGIN_SETTING_LIST-unset}]\"",
-    );
-    let screen = screen_text(&core);
-    // list_size wasn't changed, so it isn't set; after loading, none is.
-    assert!(screen.contains("S[off/1.5/x][unset]"), "screen:\n{screen}");
     let _ = fs::remove_dir_all(&root);
 }
