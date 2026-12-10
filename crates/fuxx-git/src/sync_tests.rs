@@ -262,14 +262,14 @@ pub(crate) mod repo {
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
-    pub fn temp(name: &str) -> PathBuf {
+    pub(super) fn temp(name: &str) -> PathBuf {
         let dir = fuxx_base::test_temp::dir(&format!("fuxx-branch-sync-{name}"));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
     }
 
-    pub fn git_in(git: &Path, dir: &Path, args: &[&str]) -> String {
+    pub(super) fn git_in(git: &Path, dir: &Path, args: &[&str]) -> String {
         let out = Command::new(git)
             .arg("-C")
             .arg(dir)
@@ -292,7 +292,7 @@ pub(crate) mod repo {
         String::from_utf8_lossy(&out.stdout).into_owned()
     }
 
-    pub fn commit_file(git: &Path, root: &Path, file: &str, text: &str) {
+    pub(super) fn commit_file(git: &Path, root: &Path, file: &str, text: &str) {
         fs::write(root.join(file), text).unwrap();
         git_in(git, root, &["add", "-A"]);
         git_in(git, root, &["commit", "-q", "-m", file]);
@@ -300,7 +300,7 @@ pub(crate) mod repo {
 
     /// A bare `origin.git` with `main`, `work` cloned from it (tracking `main`), and
     /// `other`, a second clone to change origin from.
-    pub fn fixture(name: &str, git: &Path) -> (PathBuf, PathBuf) {
+    pub(super) fn fixture(name: &str, git: &Path) -> (PathBuf, PathBuf) {
         let base = temp(name);
         git_in(
             git,
