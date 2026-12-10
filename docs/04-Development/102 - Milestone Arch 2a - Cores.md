@@ -68,8 +68,8 @@ dimmed colours. All passed untouched after the moves, with each crate built alon
 - Tests that need app code stayed in the app beside it (theme colours, `cli::render`, plugin installs through the
   shell integration, a git end-to-end diff test now in `git_status_tests.rs`).
 - `run_git_outcome` / `_stdin_outcome` / `_checked` / `_checked_all` stayed `pub(crate)`: the app doesn't need them.
-- **Two commits don't build on their own:** `d453399` (it also carries the wire move's staged renames) and `29f263b`
-  (with `--features ui-shots` only; fixed by `9bf2bee`). Rewriting history is blocked in this setup, so they stay.
+- **Two commits don't build on their own:** `e5c649f` (it also carries the wire move's staged renames) and `48fbe5c`
+  (with `--features ui-shots` only; fixed by `3daa9f0`). Rewriting history is blocked in this setup, so they stay.
 - Another session committed its M11bg plan onto this branch (shared folder) and re-made it on master; master was
   merged in with its text kept.
 
@@ -80,7 +80,7 @@ fixes**, nothing critical. It checked each review-focus item (socket path and JS
 the curl cap, branch following) against the old code, and built and tested each core crate alone (52 + 85 + 169 + 105
 tests pass).
 
-Fixed (one wave, `275f353`): **23 screenshot scenes named sources at their old paths**
+Fixed (one wave, `3f19242`): **23 screenshot scenes named sources at their old paths**
 (`every_scene_source_is_a_real_file` was red; `--changed` couldn't match a core file to its scenes).
 
 Minors left (the reviewer's): the frame pin lacks `ExitCode` and `Show`; some headers and comments still use old
