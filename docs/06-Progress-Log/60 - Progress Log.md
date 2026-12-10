@@ -96,6 +96,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Chore: an agent's own turn no longer leaves the tab "Cultivating…"
+
+- **What:** your report (the tab still "Cultivating…" with Stop after the turn ended). Over ACP, a turn Claude Code
+  starts by itself (a background task's or a subagent's hand-back) had no end: no prompt asked for it. `fuxx-acp` now
+  ends it at the `usage_update` the adapter sends at its result. Note 102, "Chore on this branch".
+- **Learned:** this tab runs Claude through `claude-agent-acp`, not the stream-json translator; the adapter tells only
+  `asyncTasks` (JetBrains' extension) clients about such turns.
+- **Blocked:** nothing; it shows in a new build.
+- **Next task:** your three Arch 2a checks, then the merge.
+
 ### 2026-12-10 — Arch 2a built and reviewed (Cores, part 1)
 
 - **What:** built [[Arch2a Plan - Cores]] on `arch2a-cores`: `fuxx-plugins`, `fuxx-wire`, `fuxx-text` and `fuxx-git`

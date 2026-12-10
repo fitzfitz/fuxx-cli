@@ -106,6 +106,27 @@ both master's and this branch's binaries (it drifts with time, on master too). `
    quit, start the new build).
 3. The sidebar follows a branch switch: `git switch` in a terminal, the row shows the new branch within 5 s.
 
+## Chore on this branch: the tab stayed "Cultivating…" after the turn (2026-12-10)
+
+Your words: "are you still working on something? it says cultivating and task list is in progress.. fix this first as
+chores in this branch". The session had ended its turn ("Done · 61:50"), yet the tab kept the "Task 6/6 · Cultivating…"
+row, Stop and "Add a note…".
+
+**Why:** this tab runs Claude through `claude-agent-acp` (ACP). When a background task or a subagent's hand-back comes
+in, Claude Code runs a turn of its own; no `session/prompt` asked for it, so no prompt response ever ends it, and fuxx
+counted Main as working from its first words until your next message. (The adapter reports such turns as tasks only
+to clients that advertise JetBrains' `asyncTasks` extension, which fuxx doesn't.) Found by: the transcript (nothing
+after the reply but the Stop hooks), the process tree (fuxx → `claude-agent-acp` → Claude), recorded streams of a
+background shell and a background subagent, and the adapter's source (0.114.0: a `usage_update` at every turn's
+`result`).
+
+**Fix** (`fuxx-acp`): Main speaking with no prompt open marks a turn of the agent's own; the next `usage_update` ends
+it (`TurnDone`, end of turn). A prompt's own turn still ends only at its response. Tests: `tests/own_turns.rs`
+(red → green, 3). Takes effect in a new build, for the next turn of an agent tab started there.
+
+**The task list** ("5 of 6", Task 6 half done) is right: it reads this note's checklist, and Task 6 waits for your
+checks and the merge.
+
 ## Left for Arch 2b
 
 - `status` → `cli` (`plain_text`), `terminal` ↔ `daemon_client` (with `fuxx-term`); `fuxx-agent`.
