@@ -300,6 +300,21 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Cloudflare Worker (in `fuxx-landing`) stores it in D1, no IPs. Not in it: anything about what the user does in fuxx,
   dashboards, a third-party analytics service. Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
 
+- **Flying fuxx — agent tabs from Telegram** (after Arch 2b; your words 2026-12-10: "I would be able to continue the
+  sessions from my phone like I would be able to continue the chat just like usual"; "telegram first but record
+  discord as next, strip off slack"; "only the agents last outputs is sent as final chat and the action decissions";
+  "approved"): each user's own Telegram bot in a private group with Topics, paired by a one-time code, token in the
+  Keychain, no fuxx server. `/flying-fuxx` (a shared fuxx command) turns remote on/off per agent tab, off by default;
+  one topic per tab, made automatically. Sent by itself: final outputs, errors, permission questions (Allow / Deny
+  only), the agent's questions, finished plans (Approve / Keep planning). On request: `/status`, `/tasks`,
+  `/subagents`, `/land`, `/list`, `/model`, `/mode`; every other `/` command refused. Stale messages (> 10 min, or
+  sent while fuxx wasn't running) dropped; remote off after a restart; the Mac kept from idle sleep while a tab is
+  remote. **This reopens M11ba's "scripts sending to agent tabs" for the phone only, and only for tabs you allowed;
+  scripts still can't.** Not in it: starting tabs from the phone, terminal sessions, live progress, Slack, a fuxx
+  server. Design `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`.
+- **Flying fuxx — Discord** (the milestone after it, your word "record discord as next"): the same core with a Discord
+  adapter (one channel, a thread per tab). Designed when it's next.
+
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
   github sponsor?", "you go!"; purpose changed 2026-12-09: "change the purpose of the funding to only just Buy me a
   coffee to keep upgrading fuxx"): a Payhip pay-what-you-want listing (https://payhip.com/b/k5GcZ, $3 minimum) for

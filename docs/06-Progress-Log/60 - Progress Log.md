@@ -94,6 +94,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Design: Flying fuxx (agent tabs from Telegram)
+
+- **What:** brainstormed and approved ("approved") remote control of agent tabs from your phone: your own Telegram bot
+  in a private group with Topics, `/flying-fuxx` per agent tab (off by default), one topic per tab; only final
+  outputs and decisions pushed (Allow / Deny, questions, plans with Approve / Keep planning); `/status`, `/tasks`,
+  `/subagents`, `/model`, `/mode` on request; other `/` commands refused; stale messages dropped. Approach A
+  (built in, `frankenstein` over fuxx's curl path) over `teloxide` and a separate bridge (OpenACP runs its own agents
+  and can't see fuxx's tabs). A builder check (fresh reviewer) raised six questions; three settled by me, three by
+  you. After Arch 2b; Discord recorded as the milestone after it; Slack dropped. Added to [[12 - Scope]] and
+  [[40 - Roadmap]]; design `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`.
+- **Learned:** Telegram's topics in direct bot chats (Bot API 9.4) are new and carry a fee; group topics are the
+  stable path. `frankenstein`'s blocking trait needs only two request methods, so curl can carry it.
+- **Blocked:** nothing.
+- **Next task:** unchanged — the Arch 2a plan. Open: the usage ping's place in the order.
+
 ### 2026-12-10 — Design: usage ping
 
 - **What:** brainstormed and approved ("cool approved") a usage ping: a random ID per machine and one daily ping

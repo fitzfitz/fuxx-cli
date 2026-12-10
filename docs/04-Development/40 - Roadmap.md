@@ -219,6 +219,14 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Usage ping".
+- **Flying fuxx — agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **after Arch 2b**
+  (it builds on `fuxx-agent`; the Arch parts run with nothing else in flight); number and exact slot your call. Your
+  own Telegram bot, `/flying-fuxx` per agent tab, one topic per tab; final outputs and decisions pushed, `/status`
+  `/tasks` `/subagents` `/model` `/mode` on request. One new crate, `frankenstein`, over fuxx's own curl path. Design
+  `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan written when it's next. Scope: [[12 - Scope]]
+  "Flying fuxx — agent tabs from Telegram".
+- **Flying fuxx — Discord** — ⬜ not started, after Flying fuxx (Telegram). The same core, a Discord adapter; designed
+  when it's next.
 
 ---
 

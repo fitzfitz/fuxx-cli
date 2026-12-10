@@ -1,7 +1,7 @@
 # Usage ping — design
 
-Status: **draft 2026-12-10**, waiting on your approval. Not yet in [[12 - Scope]] or [[40 - Roadmap]]; on approval it
-gets a Scope line, a Roadmap entry (placement is your call) and a milestone number. Small milestone.
+Status: **approved 2026-12-10** ("cool approved"). In [[12 - Scope]] "Usage ping" and [[40 - Roadmap]] (number and
+place in the order not decided yet). Small milestone. The plan is written when it's next.
 
 ## Why
 
