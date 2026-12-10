@@ -1,7 +1,7 @@
 # Flying fuxx (remote agent tabs from Telegram) — design
 
 Status: **approved 2026-12-10** ("approved"). In [[12 - Scope]] "Flying fuxx — agent tabs from Telegram" and
-[[40 - Roadmap]] (**after Arch 2b**; number and exact slot your call). The plan is written when it's next. **Discord is recorded as
+[[40 - Roadmap]] as **M11bh**, right after Arch 2b; Discord is **M11bi**, right after it. The plan is written when it's next. **Discord is recorded as
 the milestone after it** (same core, a Discord adapter). Slack is out (your word: "strip off slack").
 
 ## Why

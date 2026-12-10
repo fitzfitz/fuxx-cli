@@ -94,6 +94,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Order: usage ping first, Flying fuxx after Arch 2b
+
+- **What:** on your "go with your pick": **M11bg — Usage ping** goes next, before Arch 2a (counting only starts once it
+  ships, and the launch posts are drafted); **M11bh — Flying fuxx (Telegram)** right after Arch 2b, before M11bb;
+  **M11bi — Flying fuxx (Discord)** right after M11bh. Order now: M11bg → Arch 2a → Arch 2b → M11bh → M11bi →
+  M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4. Roadmap, Scope, Plan Tracker and both designs updated.
+- **Learned:** nothing new.
+- **Blocked:** nothing.
+- **Next task:** the M11bg plan (usage ping).
+
 ### 2026-12-10 — Design: Flying fuxx (agent tabs from Telegram)
 
 - **What:** brainstormed and approved ("approved") remote control of agent tabs from your phone: your own Telegram bot

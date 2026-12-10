@@ -1,7 +1,7 @@
 # Usage ping — design
 
-Status: **approved 2026-12-10** ("cool approved"). In [[12 - Scope]] "Usage ping" and [[40 - Roadmap]] (number and
-place in the order not decided yet). Small milestone. The plan is written when it's next.
+Status: **approved 2026-12-10** ("cool approved"). In [[12 - Scope]] "Usage ping" and [[40 - Roadmap]] as **M11bg**,
+next, before Arch 2a. Small milestone. The plan is written when it's next.
 
 ## Why
 

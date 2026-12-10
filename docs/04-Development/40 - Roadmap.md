@@ -175,17 +175,18 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   with self-registering features and events between them; nothing a user sees changes (same tests, same screenshot
   fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
-  interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → M11bb–M11be → Arch 3a →
-  Arch 3b → M11bf → Arch 4a → Arch 4b (→ Arch 4c if needed).
+  interleave with the feature milestones in this order: Arch 1 → **M11bg (usage ping)** → Arch 2a → Arch 2b →
+  **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4a → Arch 4b
+  (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick".)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
   `check-file-size.sh` taught renames; `cargo xtask tidy` in report-only mode; `fuxx-base` (ids, paths, the one
   process runner, temp files, config reader); baseline build timings.
-- **Arch 2a / Arch 2b — Cores** — **next** ⬜ not started, after Arch 1. Cut the back-edges into GPUI code and extract the
+- **Arch 2a / Arch 2b — Cores** — ⬜ not started, after M11bg (was next until 2026-12-10). Cut the back-edges into GPUI code and extract the
   GPUI-free crates: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins` (2a); `fuxx-term`, `fuxx-agent` (2b). Big
   files split as they move.
-- **M11bb — Resource manager** — ⬜ not started, design first, after Arch 2b. Added 2026-12-08 by you
+- **M11bb — Resource manager** — ⬜ not started, design first, after M11bi (was "after Arch 2b" until 2026-12-10). Added 2026-12-08 by you
   ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
   left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,
@@ -214,18 +215,18 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **Arch 4a / Arch 4b (/ Arch 4c) — Features out** — ⬜ not started, after M11bf. The six `fuxx-*-ui` crates with
   their `init`, settings, key bindings and screenshot scenes (the agent tab last); `ui_shots/` dissolves into
   per-crate `shots/`; `xtask tidy` turns strict; ARCHITECTURE.md replaces STRUCTURE.md.
-- **Usage ping** — ⬜ not started, design approved 2026-12-10 ("cool approved"); **number and place in the order not
-  decided yet** (your call). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
+- **M11bg — Usage ping** — **next** ⬜ not started, design approved 2026-12-10 ("cool approved"); **before Arch 2a**
+  (your "go with your pick": counting only starts once it ships, so it goes first). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Usage ping".
-- **Flying fuxx — agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **after Arch 2b**
-  (it builds on `fuxx-agent`; the Arch parts run with nothing else in flight); number and exact slot your call. Your
+- **M11bh — Flying fuxx: agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **right
+  after Arch 2b, before M11bb** (it builds on `fuxx-agent`; Arch 3 moves it onto the event bus with everything else). Your
   own Telegram bot, `/flying-fuxx` per agent tab, one topic per tab; final outputs and decisions pushed, `/status`
   `/tasks` `/subagents` `/model` `/mode` on request. One new crate, `frankenstein`, over fuxx's own curl path. Design
   `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan written when it's next. Scope: [[12 - Scope]]
   "Flying fuxx — agent tabs from Telegram".
-- **Flying fuxx — Discord** — ⬜ not started, after Flying fuxx (Telegram). The same core, a Discord adapter; designed
+- **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
 
 ---

@@ -291,7 +291,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
   tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
 
-- **Usage ping** (milestone number and place in the order not decided yet; your words 2026-12-10: "a lightweight
+- **Usage ping** (M11bg, before Arch 2a; your words 2026-12-10: "a lightweight
   telemetry to know if I have users installed or using the app"; "record installs and usage in 1 computer, nothing
   else for now"; "on by default and should we inform user as well of what data that we send?"; "cool approved"):
   a random ID per machine, and once a day on the update check's timer one HTTPS ping (`/usr/bin/curl`) with that ID,
@@ -300,7 +300,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Cloudflare Worker (in `fuxx-landing`) stores it in D1, no IPs. Not in it: anything about what the user does in fuxx,
   dashboards, a third-party analytics service. Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
 
-- **Flying fuxx — agent tabs from Telegram** (after Arch 2b; your words 2026-12-10: "I would be able to continue the
+- **Flying fuxx — agent tabs from Telegram** (M11bh, right after Arch 2b; your words 2026-12-10: "I would be able to continue the
   sessions from my phone like I would be able to continue the chat just like usual"; "telegram first but record
   discord as next, strip off slack"; "only the agents last outputs is sent as final chat and the action decissions";
   "approved"): each user's own Telegram bot in a private group with Topics, paired by a one-time code, token in the
@@ -312,7 +312,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   remote. **This reopens M11ba's "scripts sending to agent tabs" for the phone only, and only for tabs you allowed;
   scripts still can't.** Not in it: starting tabs from the phone, terminal sessions, live progress, Slack, a fuxx
   server. Design `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`.
-- **Flying fuxx — Discord** (the milestone after it, your word "record discord as next"): the same core with a Discord
+- **Flying fuxx — Discord** (M11bi, right after M11bh; your word "record discord as next"): the same core with a Discord
   adapter (one channel, a thread per tab). Designed when it's next.
 
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
