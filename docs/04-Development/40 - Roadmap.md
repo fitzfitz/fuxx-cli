@@ -218,8 +218,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **M11bg — Usage ping** — **next** ⬜ not started, design approved 2026-12-10 ("cool approved"); **before Arch 2a**
   (your "go with your pick": counting only starts once it ships, so it goes first). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
-  Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan written when it's next. Scope:
-  [[12 - Scope]] "Usage ping".
+  Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan [[M11bg Plan - Usage Ping]] (written
+  2026-12-10, 5 tasks, waiting for your review). Scope: [[12 - Scope]] "Usage ping".
 - **M11bh — Flying fuxx: agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **right
   after Arch 2b, before M11bb** (it builds on `fuxx-agent`; Arch 3 moves it onto the event bus with everything else). Your
   own Telegram bot, `/flying-fuxx` per agent tab, one topic per tab; final outputs and decisions pushed, `/status`
