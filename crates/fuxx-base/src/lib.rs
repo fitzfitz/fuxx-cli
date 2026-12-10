@@ -4,6 +4,7 @@
 //! screenshot scenes' scratch folders). Must not: depend on GPUI or on any other fuxx crate.
 
 pub mod config;
+pub mod ids;
 pub mod paths;
 pub mod proc;
 pub mod temp_files;
