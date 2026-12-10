@@ -1080,3 +1080,59 @@ fn the_menus_current_row_stays_readable() {
         assert!(got >= MARK_MIN - 0.01, "{name}: accent on current {got:.2}");
     }
 }
+
+fn hex6(c: Rgb) -> String {
+    format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b)
+}
+
+/// Pins file tabs' syntax colours (Arch 2a): the highlighter's move into its own crate (taking plain
+/// colours instead of a `Theme`) must not change a single span.
+#[test]
+fn highlighted_spans_are_unchanged() {
+    use crate::highlight::Highlighter;
+    let rust = "/// Adds.\nfn add(a: u32, b: u32) -> u32 {\n    let s = \"sum\";\n    a + b // done\n}\nconst N: u8 = 7;\n";
+    let md = "# Title\n\nSome *text* and `code`.\n- item\n";
+    let dracula = every_theme()
+        .into_iter()
+        .find(|(name, _)| *name == "Dracula")
+        .map(|(_, t)| t)
+        .unwrap();
+    let mut out = Vec::new();
+    for (label, theme) in [("default", Theme::default()), ("Dracula", dracula)] {
+        let h = Highlighter::load(&theme);
+        for (path, text) in [("x.rs", rust), ("x.md", md)] {
+            let coloured = h.colour(Path::new(path), text);
+            out.push(format!("{label} {path} named {:?}", coloured.named));
+            for (n, spans) in coloured.spans.iter().enumerate() {
+                let line: Vec<String> = spans
+                    .iter()
+                    .map(|(r, c)| format!("{}..{} {}", r.start, r.end, hex6(*c)))
+                    .collect();
+                out.push(format!("  {n}: {}", line.join(", ")));
+            }
+        }
+    }
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("highlighted_spans", out.join("\n"));
+    });
+}
+
+/// Pins a diff's dimmed (unchanged) row colours (Arch 2a), for the default theme's 16 colours.
+#[test]
+fn dimmed_diff_colours_are_unchanged() {
+    let t = Theme::default();
+    let out: Vec<String> = t
+        .palette
+        .iter()
+        .map(|&c| {
+            format!(
+                "{} -> {}",
+                hex6(c),
+                hex6(crate::diff_view::dim(c, t.background))
+            )
+        })
+        .collect();
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("dimmed_diff_colours", out.join("\n"));
+    });
+}
