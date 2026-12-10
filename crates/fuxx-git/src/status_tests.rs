@@ -1,5 +1,5 @@
 use super::*;
-use crate::git_branch::find_git;
+use crate::run::find_git;
 use std::fs;
 use std::process::Command;
 

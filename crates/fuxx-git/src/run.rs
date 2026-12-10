@@ -82,7 +82,7 @@ pub fn branch_at(git: &Path, dir: &Path) -> Option<String> {
 
 /// `git -C dir args…`'s output, if it succeeded within `GIT_CAP`. git never prompts (no
 /// terminal, `GIT_TERMINAL_PROMPT=0`) and never takes the index lock (`GIT_OPTIONAL_LOCKS=0`).
-pub(crate) fn run_git(git: &Path, dir: &Path, args: &[&str]) -> Option<String> {
+pub fn run_git(git: &Path, dir: &Path, args: &[&str]) -> Option<String> {
     run_git_outcome(git, dir, args).success()
 }
 
@@ -94,7 +94,7 @@ pub(crate) fn run_git_outcome(git: &Path, dir: &Path, args: &[&str]) -> Ran {
 /// `run_git_outcome`, with what git printed as bytes, for output that may not be UTF-8 (a
 /// diff of a Latin-1 file); the caller decodes it. Paths from porcelain/numstat stay on the
 /// strict `run_git`.
-pub(crate) fn run_git_bytes(git: &Path, dir: &Path, args: &[&str]) -> Ran<Vec<u8>> {
+pub fn run_git_bytes(git: &Path, dir: &Path, args: &[&str]) -> Ran<Vec<u8>> {
     run_capped_bytes(git_command(git, dir, args), None, GIT_CAP)
 }
 
@@ -179,5 +179,5 @@ pub(crate) fn run_git_checked_all(
 }
 
 #[cfg(test)]
-#[path = "git_branch_tests.rs"]
+#[path = "run_tests.rs"]
 mod tests;

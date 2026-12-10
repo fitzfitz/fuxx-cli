@@ -2,7 +2,7 @@
 //! card, and its GitHub link. Every read is `run_git` (off the UI thread, capped, never
 //! prompting); `read` and `details` are blocking.
 
-use crate::git_branch::run_git;
+use crate::run::run_git;
 use std::path::Path;
 
 /// Which commits are drawn.
@@ -222,5 +222,5 @@ pub fn details(git: &Path, root: &Path, hash: &str) -> Option<Details> {
 }
 
 #[cfg(test)]
-#[path = "git_graph_tests.rs"]
+#[path = "graph_tests.rs"]
 mod tests;

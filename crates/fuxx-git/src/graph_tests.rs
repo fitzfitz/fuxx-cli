@@ -127,7 +127,7 @@ fn revisions_per_scope() {
 
 #[test]
 fn read_and_details_from_a_real_repo() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("read", &git);

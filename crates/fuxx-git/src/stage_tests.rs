@@ -1,5 +1,5 @@
 use super::*;
-use crate::git_status::{Change, Mark, changes};
+use crate::status::{Change, Mark, changes};
 use std::fs;
 use std::process::Command;
 
@@ -58,7 +58,7 @@ fn p(s: &str) -> PathBuf {
 
 #[test]
 fn stage_then_unstage() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("stage", &git);
@@ -83,7 +83,7 @@ fn stage_then_unstage() {
 
 #[test]
 fn a_deleted_file_stages_and_unstages() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("deleted", &git);
@@ -96,7 +96,7 @@ fn a_deleted_file_stages_and_unstages() {
 
 #[test]
 fn unstage_before_the_first_commit() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = temp("fresh");
@@ -111,7 +111,7 @@ fn unstage_before_the_first_commit() {
 
 #[test]
 fn revert_keeps_the_staged_part() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("revert", &git);
@@ -132,7 +132,7 @@ fn revert_keeps_the_staged_part() {
 
 #[test]
 fn revert_deletes_a_new_file_and_brings_back_a_deleted_one() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("revert-new", &git);
@@ -151,7 +151,7 @@ fn revert_deletes_a_new_file_and_brings_back_a_deleted_one() {
 /// Names git could read as an option or a pattern are files.
 #[test]
 fn paths_with_spaces_a_leading_dash_and_a_star() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let root = repo("odd", &git);

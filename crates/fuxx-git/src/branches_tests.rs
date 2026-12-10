@@ -1,6 +1,6 @@
 use super::*;
 use crate::branch_list::Track;
-use crate::git_branch::find_git;
+use crate::run::find_git;
 use std::fs;
 use std::process::Command;
 

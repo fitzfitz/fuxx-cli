@@ -5,9 +5,9 @@
 //! never an option or a pattern). Revert is the one action that loses work: the panel asks
 //! first (`revert_words`, `revert_all_words`).
 
-use crate::branch_sync::refusal;
-use crate::git_branch::{FETCH_CAP, run_git, run_git_checked_all};
-use crate::git_status::{ChangeList, Counts};
+use crate::run::{FETCH_CAP, run_git, run_git_checked_all};
+use crate::status::{ChangeList, Counts};
+use crate::sync::refusal;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -42,7 +42,7 @@ pub fn verb(work: &FileWork) -> &'static str {
 }
 
 /// `1 file`, `2 files`.
-pub(crate) fn files(n: usize) -> String {
+pub fn files(n: usize) -> String {
     if n == 1 {
         "1 file".to_string()
     } else {
@@ -147,5 +147,5 @@ pub fn run(git: &Path, root: &Path, work: &FileWork) -> Result<(), String> {
 }
 
 #[cfg(test)]
-#[path = "git_stage_tests.rs"]
+#[path = "stage_tests.rs"]
 mod tests;

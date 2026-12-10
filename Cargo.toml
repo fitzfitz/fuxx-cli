@@ -20,6 +20,7 @@ fuxx-base = { path = "crates/fuxx-base" }
 fuxx-plugins = { path = "crates/fuxx-plugins" }
 fuxx-wire = { path = "crates/fuxx-wire" }
 fuxx-text = { path = "crates/fuxx-text" }
+fuxx-git = { path = "crates/fuxx-git" }
 serde = "1.0.228"
 serde_json = "1.0.150"
 thiserror = "2.0.21"

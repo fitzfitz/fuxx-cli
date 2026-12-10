@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::git_branch::{run_git, run_git_bytes};
+use crate::run::{run_git, run_git_bytes};
 use fuxx_base::proc::{Ran, run_capped_streams};
 
 /// The most of the staged diff an agent is sent (✦).
@@ -148,5 +148,5 @@ pub fn is_secret(path: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "git_commit_tests.rs"]
+#[path = "commit_tests.rs"]
 mod tests;

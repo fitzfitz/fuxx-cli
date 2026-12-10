@@ -4,8 +4,8 @@
 //! by the user is never put where git could read it as an option.
 
 use crate::branch_list::{Head, LocalRef, RemoteRef, Target, parse_refs};
-use crate::git_branch::{FETCH_CAP, SWITCH_CAP, run_git, run_git_bytes, run_git_checked};
-use crate::git_status::parse_porcelain;
+use crate::run::{FETCH_CAP, SWITCH_CAP, run_git, run_git_bytes, run_git_checked};
+use crate::status::parse_porcelain;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -300,5 +300,5 @@ fn unmake(
 }
 
 #[cfg(test)]
-#[path = "branch_git_tests.rs"]
+#[path = "branches_tests.rs"]
 mod tests;

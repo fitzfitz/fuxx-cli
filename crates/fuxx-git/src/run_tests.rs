@@ -176,3 +176,32 @@ fn the_branch_is_read_and_a_detached_head_gives_its_short_sha() {
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&outside);
 }
+
+/// The runner stands alone (Arch 2a): it finds git and reads a fresh repo's branch with no
+/// Workspace, no GPUI around it.
+#[test]
+fn run_needs_no_workspace() {
+    let Some(git) = find_git() else {
+        return; // no git on this Mac: nothing to run
+    };
+    let dir = fuxx_base::test_temp::dir("fuxx-git-run-alone");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    assert!(run_git(&git, &dir, &["init", "-q", "-b", "arch"]).is_some());
+    let commit = [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "first",
+    ];
+    assert!(run_git(&git, &dir, &commit).is_some());
+    assert_eq!(branch_at(&git, &dir), Some("arch".to_string()));
+    let _ = std::fs::remove_dir_all(&dir);
+}

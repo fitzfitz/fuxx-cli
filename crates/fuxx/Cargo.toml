@@ -15,6 +15,7 @@ fuxx-base = { workspace = true }
 fuxx-plugins = { workspace = true }
 fuxx-wire = { workspace = true }
 fuxx-text = { workspace = true }
+fuxx-git = { workspace = true }
 # Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
 similar = { workspace = true }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned

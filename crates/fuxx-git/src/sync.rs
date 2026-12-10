@@ -7,9 +7,9 @@
 //! The actions never lose work: Pull is fast-forward only, Push and Publish never force, and
 //! no command takes a typed name (Publish pushes `HEAD`). Git's refusal is the answer.
 
-use crate::branch_git::{FetchMode, fetch};
 use crate::branch_list::{Head, Track, parse_track};
-use crate::git_branch::{FETCH_CAP, SWITCH_CAP, run_git, run_git_checked_all};
+use crate::branches::{FetchMode, fetch};
+use crate::run::{FETCH_CAP, SWITCH_CAP, run_git, run_git_checked_all};
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -365,5 +365,5 @@ pub fn refusal(stderr: &str) -> String {
 }
 
 #[cfg(test)]
-#[path = "branch_sync_tests.rs"]
+#[path = "sync_tests.rs"]
 mod tests;

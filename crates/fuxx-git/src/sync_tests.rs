@@ -321,7 +321,7 @@ pub(crate) mod repo {
 
 #[test]
 fn read_sees_a_real_repo() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, _other) = repo::fixture("read", &git);
@@ -354,7 +354,7 @@ fn read_sees_a_real_repo() {
 /// else `origin/main`).
 #[test]
 fn read_counts_a_local_branch_against_origin_s_default() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("base", &git);
@@ -391,7 +391,7 @@ fn origin_moves(git: &Path, work: &Path, other: &Path) {
 
 #[test]
 fn pull_fast_forwards() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("pull", &git);
@@ -406,7 +406,7 @@ fn pull_fast_forwards() {
 
 #[test]
 fn pull_refuses_to_overwrite_local_changes() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("pull-dirty", &git);
@@ -424,7 +424,7 @@ fn pull_refuses_to_overwrite_local_changes() {
 
 #[test]
 fn pull_refuses_when_diverged() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("pull-diverged", &git);
@@ -437,7 +437,7 @@ fn pull_refuses_when_diverged() {
 
 #[test]
 fn push_sends_a_local_commit() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, _other) = repo::fixture("push", &git);
@@ -449,7 +449,7 @@ fn push_sends_a_local_commit() {
 
 #[test]
 fn publish_makes_the_branch_on_origin() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, _other) = repo::fixture("publish", &git);
@@ -465,7 +465,7 @@ fn publish_makes_the_branch_on_origin() {
 /// still read `main` and its upstream.
 #[test]
 fn a_tag_named_like_the_branch_changes_nothing() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, _other) = repo::fixture("tag", &git);
@@ -480,7 +480,7 @@ fn a_tag_named_like_the_branch_changes_nothing() {
 /// is what the bar says.
 #[test]
 fn pull_without_fetching_first_says_why_it_refused() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("pull-nofetch", &git);
@@ -494,7 +494,7 @@ fn pull_without_fetching_first_says_why_it_refused() {
 /// A rejected push starts with `To …` (review): the bar says it was rejected.
 #[test]
 fn a_rejected_push_says_rejected() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (work, other) = repo::fixture("push-rejected", &git);

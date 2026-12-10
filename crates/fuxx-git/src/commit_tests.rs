@@ -62,7 +62,7 @@ fn last_message(git: &Path, root: &Path) -> String {
 
 #[test]
 fn commit_takes_the_staged_files_only() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("staged", &git);
@@ -79,7 +79,7 @@ fn commit_takes_the_staged_files_only() {
 
 #[test]
 fn a_message_with_quotes_and_a_dash_is_kept() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("quotes", &git);
@@ -92,7 +92,7 @@ fn a_message_with_quotes_and_a_dash_is_kept() {
 
 #[test]
 fn a_failing_hook_returns_its_output() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("hook", &git);
@@ -108,7 +108,7 @@ fn a_failing_hook_returns_its_output() {
 
 #[test]
 fn nothing_staged_is_refused_with_why() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("empty", &git);
@@ -118,7 +118,7 @@ fn nothing_staged_is_refused_with_why() {
 
 #[test]
 fn a_merge_in_progress_is_named() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("merge", &git);
@@ -142,7 +142,7 @@ fn a_merge_in_progress_is_named() {
 /// caught at the commit itself: refused, nothing committed.
 #[test]
 fn a_commit_during_a_merge_is_refused() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("merge-commit", &git);
@@ -167,7 +167,7 @@ fn a_commit_during_a_merge_is_refused() {
 
 #[test]
 fn the_staged_diff_leaves_secrets_out_and_is_capped() {
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = crate::run::find_git() else {
         return;
     };
     let (root, _gone) = repo("diff", &git);

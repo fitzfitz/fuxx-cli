@@ -19,7 +19,7 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use crate::git_branch::{run_git, run_git_bytes, run_git_outcome, run_git_stdin_outcome};
+use crate::run::{run_git, run_git_bytes, run_git_outcome, run_git_stdin_outcome};
 use fuxx_base::proc::Ran;
 use fuxx_text::highlight::{PLAIN_ABOVE, REFUSE_ABOVE, Viewable, classify};
 
@@ -570,5 +570,5 @@ pub fn list_dir(dir: &Path, cap: usize) -> (Vec<DirEntry>, usize) {
 }
 
 #[cfg(test)]
-#[path = "git_status_tests.rs"]
+#[path = "status_tests.rs"]
 mod tests;
