@@ -14,7 +14,6 @@ use gpui::{Bounds, Entity};
 
 use super::branch::settle_until;
 use super::*;
-use crate::edit_ledger;
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
 use crate::file_tab::FileTab;
