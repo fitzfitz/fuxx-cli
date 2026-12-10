@@ -129,6 +129,7 @@ mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod presets;
+mod process_cwd;
 mod procs;
 mod prompt_history;
 mod providers;
@@ -184,6 +185,7 @@ mod workspace_api;
 mod workspace_browser;
 mod workspace_command;
 mod workspace_daemon;
+mod workspace_git;
 mod workspace_menu;
 mod workspace_ssh;
 

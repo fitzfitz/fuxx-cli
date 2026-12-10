@@ -70,10 +70,11 @@ use gpui::{Bounds, Pixels};
 use crate::appearance::Appearance;
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
-use crate::git_branch::{find_git, is_this_mac, process_cwd};
+use crate::git_branch::find_git;
 use crate::git_status::{self, DirEntry, Mark};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::panes;
+use crate::process_cwd::process_cwd;
 use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{self, Slide, Tip};
@@ -86,6 +87,7 @@ use crate::ui_tokens::size::{
     RIGHT_SIDEBAR_MAX_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH, TAB_BAR,
 };
 use crate::workspace::Workspace;
+use crate::workspace_git::is_this_mac;
 
 // Bound in main.rs with the "FileTree" key context (the panel, its filter box included).
 actions!(

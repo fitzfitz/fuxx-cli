@@ -39,7 +39,6 @@ use crate::daemon_client::{self, DaemonClient};
 use crate::drag_gap::Slides;
 use crate::file_tab::FileTab;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::git_branch::{self, Places};
 use crate::groups::{self, GroupKey};
 use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
@@ -78,6 +77,7 @@ use crate::welcome_items::Origin;
 use crate::workspace_agent::AgentSlot;
 use crate::workspace_browser::{AddressBox, Browsers};
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
+use crate::workspace_git::{self, Places};
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
@@ -264,7 +264,7 @@ impl Workspace {
             SidebarRow::Workspace(w) => self.named_terminal(w.workspace),
             SidebarRow::Header(_) => None,
         });
-        git_branch::subjects(named, self.right_sidebar.followed)
+        workspace_git::subjects(named, self.right_sidebar.followed)
             .into_iter()
             .filter_map(|id| self.index_of(id))
             .collect()
@@ -1181,7 +1181,10 @@ impl Workspace {
             usage_rows_at: Default::default(),
             usage_hover: Default::default(),
             right_sidebar: RightSidebarState::new(),
-            places: Places::new(fuxx_base::paths::home(), crate::git_branch::this_hostname()),
+            places: Places::new(
+                fuxx_base::paths::home(),
+                crate::workspace_git::this_hostname(),
+            ),
             folders_now: HashMap::new(),
             agents_now: HashMap::new(),
             agents_leaving: HashMap::new(),
@@ -2567,7 +2570,7 @@ impl Workspace {
                 let (reported, _) = view.read(cx).working_folder();
                 let hostname = self.places.hostname.as_deref();
                 if let Some(report) =
-                    reported.filter(|r| crate::git_branch::is_this_mac(&r.host, hostname))
+                    reported.filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
                 {
                     self.folders_now.insert(id, report.path);
                     self.save_soon(cx);
