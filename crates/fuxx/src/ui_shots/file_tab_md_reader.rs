@@ -1028,7 +1028,8 @@ fn file_tab_md_reader_github_scenes() {
     use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
     use crate::md_reader::{BlockLook, heading_text};
-    use crate::ui_tokens::reader::{BLOCK_GAP, FRONT_ROWS, HEADING_ABOVE, PILL_H};
+    use crate::metrics::FRONT_ROWS;
+    use crate::ui_tokens::reader::{BLOCK_GAP, HEADING_ABOVE, PILL_H};
     use crate::ui_tokens::size::TERMINAL_PADDING;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
@@ -1424,7 +1425,8 @@ fn file_tab_md_reader_anchor_scenes() {
     use crate::layout_model::FileMode;
     use crate::md_preview::Copied;
     use crate::md_reader::{heading_text, jump_offset};
-    use crate::ui_tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE, JUMP_ROOM};
+    use crate::metrics::JUMP_ROOM;
+    use crate::ui_tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE};
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::fmt::Write as _;

@@ -6012,7 +6012,7 @@ fn file_diff_cards_scenes() {
         // Card 0's last row, the ⋯ row, 10 pt, then card 1's title.
         assert_eq!(
             title1,
-            last + lh * 2.0 + px(code::CARD_GAP),
+            last + lh * 2.0 + px(crate::metrics::CARD_GAP),
             "{n}: 10 pt between the cards"
         );
         assert_eq!(g.scroll.y, title0, "{n}: opened at its first card");
