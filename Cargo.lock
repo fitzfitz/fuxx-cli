@@ -1993,6 +1993,7 @@ dependencies = [
  "fuxx-base",
  "fuxx-codex",
  "fuxx-plugins",
+ "fuxx-wire",
  "gpui",
  "gpui_platform",
  "insta",
@@ -2043,6 +2044,15 @@ name = "fuxx-plugins"
 version = "0.1.0"
 dependencies = [
  "fuxx-base",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-wire"
+version = "0.1.0"
+dependencies = [
+ "insta",
  "serde",
  "serde_json",
 ]

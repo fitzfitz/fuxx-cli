@@ -249,5 +249,5 @@ pub fn socket_path(home: &Path) -> PathBuf {
 }
 
 #[cfg(test)]
-#[path = "api_tests.rs"]
+#[path = "scripting_tests.rs"]
 mod tests;

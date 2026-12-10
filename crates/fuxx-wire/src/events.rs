@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, WaitFor, wait_met};
+use crate::scripting::{ApiError, WaitFor, wait_met};
 use crate::status::Status;
 
 /// What an event or a wait is about: a terminal (`sN`) or an agent tab (`aN`, M11aa). The two
@@ -316,5 +316,5 @@ impl<C> WaitTable<C> {
 }
 
 #[cfg(test)]
-#[path = "api_events_tests.rs"]
+#[path = "events_tests.rs"]
 mod tests;

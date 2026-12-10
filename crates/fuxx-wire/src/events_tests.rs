@@ -546,7 +546,7 @@ fn table_reads_each_screen_once_per_pass() {
 /// moves into its own crate.
 #[test]
 fn replies_and_events_json_are_unchanged() {
-    use crate::api::{ApiError, reply};
+    use crate::scripting::{ApiError, reply};
     let mut lines = vec![
         reply(Some(7), Ok(json!({ "ok": true }))),
         reply(None, Err(ApiError::not_found("no session s9"))),

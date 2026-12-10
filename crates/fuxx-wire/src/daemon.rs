@@ -737,5 +737,5 @@ impl Decoder {
 }
 
 #[cfg(test)]
-#[path = "mux_proto_tests.rs"]
+#[path = "daemon_tests.rs"]
 mod tests;
