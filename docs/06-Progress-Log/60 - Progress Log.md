@@ -94,6 +94,24 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Design: one door for plans, subagents and shells (M11bj)
+
+- **What:** traced your "the task step list is always bugging": the Plan popover falls back to guessing from the plan
+  file and commits because almost no agent's own list reaches fuxx — Claude's `TaskCreate`/`TaskUpdate` are
+  ignored on stream-json and ACP `plan_update` is dropped; Gemini's `write_todos` and opencode's `todowrite` are
+  never read; only Codex's `turn/plan/updated` works. Brainstormed and approved ("yes approved") **B, one door
+  inside fuxx** over A (every agent over ACP), the plan file as a labelled fallback, subagents and background shells
+  kept as two models fed by every agent. Compared with Orca (one shared task-list module, one background-task
+  roster) and Agentastic (nothing found). A builder check raised five questions, all settled by me and marked in the
+  design. Slotted right after Arch 2b, before M11bh. Added to [[12 - Scope]], [[40 - Roadmap]] and the Plan Tracker;
+  design `docs/superpowers/specs/2026-12-10-one-door-design.md`.
+- **Learned:** agy's ACP may send plans now (Orca reads `plan` / `plan_update` / `plan_removed` from it; note 95 saw
+  none on 1.5.20, installed is 1.5.26); `claude-agent-acp` sends `plan_update` instead of `plan` once a client
+  advertises the `plan` capability, which fuxx does; agy is outside M11az's session cleanup, so its conversation
+  folders stay after a tab closes.
+- **Blocked:** nothing.
+- **Next task:** unchanged — the M11bg plan (usage ping).
+
 ### 2026-12-10 — Order: usage ping first, Flying fuxx after Arch 2b
 
 - **What:** on your "go with your pick": **M11bg — Usage ping** goes next, before Arch 2a (counting only starts once it

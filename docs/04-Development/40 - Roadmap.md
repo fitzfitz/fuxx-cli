@@ -176,8 +176,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
   interleave with the feature milestones in this order: Arch 1 → **M11bg (usage ping)** → Arch 2a → Arch 2b →
-  **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4a → Arch 4b
-  (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick".)*
+  **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4a → Arch 4b
+  (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick".)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
@@ -221,13 +221,22 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Usage ping".
 - **M11bh — Flying fuxx: agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **right
-  after Arch 2b, before M11bb** (it builds on `fuxx-agent`; Arch 3 moves it onto the event bus with everything else). Your
+  after M11bj (was "right after Arch 2b" until 2026-12-10), before M11bb** (it builds on `fuxx-agent`; Arch 3 moves it onto the event bus with everything else). Your
   own Telegram bot, `/flying-fuxx` per agent tab, one topic per tab; final outputs and decisions pushed, `/status`
   `/tasks` `/subagents` `/model` `/mode` on request. One new crate, `frankenstein`, over fuxx's own curl path. Design
   `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan written when it's next. Scope: [[12 - Scope]]
   "Flying fuxx — agent tabs from Telegram".
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
+- **M11bj — One door: plans, subagents, shells** — ⬜ not started, design approved 2026-12-10 ("yes approved");
+  **right after Arch 2b, before M11bh** (it belongs in the cores Arch 2 extracts, and Flying fuxx's `/tasks` and
+  `/subagents` read what it fixes). Added 2026-12-10 by you: "we want plans, subagents, shell commands in 1 door
+  only". Each agent keeps its wire; its translator feeds one shared shape per thing. Plans: Claude's
+  `TaskCreate`/`TaskUpdate`/`TaskList` and ACP `plan_update`/`plan_removed` read, Gemini's `write_todos` and
+  opencode's `todowrite` read, agy 1.5.26 rechecked; the plan-file guess only as a labelled fallback. Subagents and
+  background shells stay two models, fed by every agent that sends them; ACP and Codex commands through the shared
+  command reader. Recordings first. Design `docs/superpowers/specs/2026-12-10-one-door-design.md`; plan written when
+  it's next. Scope: [[12 - Scope]] "One door: plans, subagents, shells".
 
 ---
 
