@@ -183,7 +183,9 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
   `check-file-size.sh` taught renames; `cargo xtask tidy` in report-only mode; `fuxx-base` (ids, paths, the one
   process runner, temp files, config reader); baseline build timings.
-- **Arch 2a / Arch 2b — Cores** — 🟨 Arch 2a in progress on `arch2a-cores` (2026-12-10); Arch 2b after it. Cut the back-edges into GPUI code and extract the
+- **Arch 2a / Arch 2b — Cores** — 🟨 **Arch 2a built and reviewed 2026-12-10** on `arch2a-cores` (note [[102 - Milestone Arch 2a - Cores]],
+  plan [[Arch2a Plan - Cores]]): `fuxx-plugins`, `fuxx-wire`, `fuxx-text`, `fuxx-git` out, typed ids in `fuxx-base`,
+  cargo-deny in the gate; waiting for your three checks, then the merge. Arch 2b next. Cut the back-edges into GPUI code and extract the
   GPUI-free crates: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins` (2a); `fuxx-term`, `fuxx-agent` (2b). Big
   files split as they move.
 - **M11bb — Resource manager** — ⬜ not started, design first, after M11bi (was "after Arch 2b" until 2026-12-10). Added 2026-12-08 by you

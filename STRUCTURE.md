@@ -16,12 +16,19 @@ fuxx-cli/
 │                         tables only (`--profile debugging` for full debug info)
 ├── crates/fuxx/          Arch 1 · the app (crate `fuxx`; its Cargo.toml has GPUI as a pinned git dependency);
 │                         its sources in crates/fuxx/src/ (below; `src/` at the root until 2026-12-09)
+├── deny.toml            Arch 2a · cargo-deny: GPUI only in the app and zed's platform crates
 ├── Cargo.lock            exact dependency versions, incl. the resolved GPUI commit
 ├── crates/fuxx-acp/      M11av · the ACP client: a GPUI-free, sans-IO workspace crate built into the one binary
 │                         (wire/, session/, event/, profiles/ for Claude, agy, opencode, Gemini and added agents;
 │                         agent_client.rs, the `AgentClient` trait both clients share; tests/ with recorded fixtures)
 ├── crates/fuxx-codex/    M11ax · Codex's `codex app-server` client, GPUI-free and sans-IO, behind `AgentClient`
 │                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures)
+├── crates/fuxx-base/     Arch 1 · the foundation: ids (Arch 2a), paths, the one capped process runner, config, temp files
+├── crates/fuxx-plugins/  Arch 2a · plugins: manifest, source, fetch, store, settings, the zsh loader, plugin themes
+├── crates/fuxx-wire/     Arch 2a · the scripting socket's protocol and events, the daemon's frames, private sockets
+├── crates/fuxx-text/     Arch 2a · syntax colours, colour maths, diffs, the row map, outlines, fuzzy matching, the edit
+│                         ledger, Markdown (agent subset, reader, Mermaid blocks)
+├── crates/fuxx-git/      Arch 2a · the capped git runner, status, staging, commits, branches, sync, the history graph
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used

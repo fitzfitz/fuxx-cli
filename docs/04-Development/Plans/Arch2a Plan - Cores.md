@@ -80,24 +80,24 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
 - Produces: `deny.toml` with only `[bans]`:
   `deny = [{ crate = "gpui", wrappers = ["fuxx", "gpui_platform", …zed's own crates that cargo-deny reports…] }]`.
 
-- [ ] **Step 0: Branches and baseline.** List branches/worktrees, ask the user about deleting the 8 merged ones;
+- [x] **Step 0: Branches and baseline.** List branches/worktrees, ask the user about deleting the 8 merged ones;
   branch `arch2a-cores`. Record into `target/arch2a/`: `cargo test --workspace -- --list --format terse | sort` →
   `tests-before.txt` (and `-p fuxx --features ui-shots` → `tests-before-shots.txt`); `cargo build --timings` →
   `timings-before.html`; warm one-file rebuild times for `touch crates/fuxx/src/status.rs` and
   `touch crates/fuxx/src/highlight.rs`; `scripts/ui-shots.sh` (full) → exactly the 20 known `agent-box` scenes
   differ. The numbers go into the Task 6 note draft.
-- [ ] **Step 1: Write the failing test** `ids_keep_their_number_and_order` in `ids_tests.rs`: `WorkspaceId(3).0 == 3`,
+- [x] **Step 1: Write the failing test** `ids_keep_their_number_and_order` in `ids_tests.rs`: `WorkspaceId(3).0 == 3`,
   `WorkspaceId(3) < WorkspaceId(7)`, `PaneId(1) == PaneId(1)`, a `HashSet<TabId>` given `TabId(2)` twice has len 1.
-- [ ] **Step 2: Run** `cargo test -p fuxx-base ids` → FAIL (module missing).
-- [ ] **Step 3: Move the three structs** (and any impls on them) into `ids.rs`; the re-export in `layout_model`.
-- [ ] **Step 4: Run** `cargo test -p fuxx-base ids` → PASS; the gate (without deny yet).
-- [ ] **Step 5: cargo-deny.** Context7 first (`/embarkstudios/cargo-deny`: a `bans.deny` entry's `wrappers` are the
+- [x] **Step 2: Run** `cargo test -p fuxx-base ids` → FAIL (module missing).
+- [x] **Step 3: Move the three structs** (and any impls on them) into `ids.rs`; the re-export in `layout_model`.
+- [x] **Step 4: Run** `cargo test -p fuxx-base ids` → PASS; the gate (without deny yet).
+- [x] **Step 5: cargo-deny.** Context7 first (`/embarkstudios/cargo-deny`: a `bans.deny` entry's `wrappers` are the
   crates allowed a direct dependency). `cargo install --locked cargo-deny` (its version into the note); write
   `deny.toml`; run `cargo deny check bans`; add to `wrappers` each reported parent that comes from the zed git source,
   nothing else. Proof it bites: temporarily add the gpui git dependency to `crates/fuxx-base/Cargo.toml` →
   `cargo deny check bans` fails naming `fuxx-base`; revert. The gate lines in AGENTS.md and note 50 gain
   `cargo deny check bans`.
-- [ ] **Step 6: Commit** (by name) "Arch 2a Task 1: typed ids in fuxx-base; cargo-deny keeps GPUI out of the cores".
+- [x] **Step 6: Commit** (by name) "Arch 2a Task 1: typed ids in fuxx-base; cargo-deny keeps GPUI out of the cores".
 
 ### Task 2: `fuxx-plugins`
 
@@ -116,21 +116,21 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
   real limit), `pub(crate) const LOCAL_CAP: Duration = Duration::from_secs(30)` (tar, zipinfo, shasum, lipo), and
   `fn curl_args(url: &str, to: Option<&Path>) -> Vec<OsString>` (the arg lists `latest` and `download` pass today).
 
-- [ ] **Step 1: Write the failing test** `curl_cap_outlasts_curl_max_time` in `plugin_fetch_tests.rs`:
+- [x] **Step 1: Write the failing test** `curl_cap_outlasts_curl_max_time` in `plugin_fetch_tests.rs`:
   `CURL_CAP > Duration::from_secs(60)`, and both `curl_args(url, None)` and `curl_args(url, Some(path))` contain
   `"--max-time"` followed by `"60"`.
-- [ ] **Step 2: Run** `cargo test plugin_fetch` → FAIL.
-- [ ] **Step 3: Cut commit:** the six uncapped `.output()` calls (`plugin_fetch.rs` ×5, `plugin_manifest.rs` ×1) go
+- [x] **Step 2: Run** `cargo test plugin_fetch` → FAIL.
+- [x] **Step 3: Cut commit:** the six uncapped `.output()` calls (`plugin_fetch.rs` ×5, `plugin_manifest.rs` ×1) go
   through `fuxx_base::proc::run` with `RunOptions::plain(CURL_CAP)` / `RunOptions::plain(LOCAL_CAP)`;
   `Ran::TimedOut` and `Ran::Failed` map to today's spawn-failure result (`FetchError::Offline`, `None`, `false`).
   `DEFAULT_CHOICE` moves to `fuxx_base::config`. Run → PASS; gate; commit "Arch 2a Task 2a: plugin calls under the
   one runner".
-- [ ] **Step 4: Move commit:** create the crate (deps as the seven files use: `fuxx-base`, `serde`, `serde_json`);
+- [x] **Step 4: Move commit:** create the crate (deps as the seven files use: `fuxx-base`, `serde`, `serde_json`);
   `git mv` the seven files and their tests; `main.rs` swaps each `mod plugin_x;` for `use fuxx_plugins::x as
   plugin_x;`; `pub(crate)` items the app uses become `pub`; fixture paths to `examples/plugins/` become
   `concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/plugins")`. Gate; `cargo tree -p fuxx-plugins | grep -c gpui`
   → 0; commit "Arch 2a Task 2b: fuxx-plugins (move)".
-- [ ] **Step 5: Paths commit:** `crate::plugin_x::` → `fuxx_plugins::x::` everywhere, aliases gone; gate; commit
+- [x] **Step 5: Paths commit:** `crate::plugin_x::` → `fuxx_plugins::x::` everywhere, aliases gone; gate; commit
   "Arch 2a Task 2c: callers use fuxx_plugins paths".
 
 ### Task 3: `fuxx-wire`
@@ -155,22 +155,22 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
   `key_bytes(name: &str, app_cursor: bool) -> Option<Vec<u8>>` (in `keys.rs`, beside `key_to_bytes`; `cli.rs` and
   `workspace_api.rs` call it there); the socket server (`api_server`) and the client (`api_client`).
 
-- [ ] **Step 1: Pin tests first, on today's code** (they move with the files and must pass unchanged after):
+- [x] **Step 1: Pin tests first, on today's code** (they move with the files and must pass unchanged after):
   `socket_path_is_unchanged` (`socket_path(Path::new("/h"))` == `/h/Library/Application Support/fuxx/fuxx.sock`);
   `replies_and_events_json_are_unchanged` (insta snapshots of `reply` for an Ok and an `ApiError`, and of
   `event_json` for every `Event` variant with and without an `EventSession`, `ts = 1`);
   `daemon_frames_encode_as_before` (insta snapshot of `encode` in hex for one value of every `Frame` variant, plus
   `(PROTO_MIN, PROTO_MAX, PROTO_PROGRAMS, MAX_FRAME)`). Accept the snapshots; commit "Arch 2a Task 3a: pin the wire
   formats".
-- [ ] **Step 2: Cut commit:** `answer_action` → `workspace_api.rs`, `key_bytes` → `keys.rs` (their tests follow),
+- [x] **Step 2: Cut commit:** `answer_action` → `workspace_api.rs`, `key_bytes` → `keys.rs` (their tests follow),
   `socket_path` → `api.rs`. `api.rs` now imports from the app only `status::Status`. Gate; commit "Arch 2a Task 3b:
   the scripting protocol stops importing agent and key code".
-- [ ] **Step 3: Move commit:** create the crate (deps: `serde`, `serde_json`; `insta` as a dev-dependency); the
+- [x] **Step 3: Move commit:** create the crate (deps: `serde`, `serde_json`; `insta` as a dev-dependency); the
   `Status` enum lifts into `fuxx-wire/src/status.rs` and `status.rs` re-exports it; `git mv` the four files;
   `main.rs` aliases (`use fuxx_wire::scripting as api;`, `use fuxx_wire::events as api_events;`,
   `use fuxx_wire::daemon as mux_proto;`, `use fuxx_wire::private_socket;`). Gate; the pins pass untouched;
   `cargo tree -p fuxx-wire | grep -c gpui` → 0; commit "Arch 2a Task 3c: fuxx-wire (move)".
-- [ ] **Step 4: Paths commit** as in Task 2 ("Arch 2a Task 3d: callers use fuxx_wire paths").
+- [x] **Step 4: Paths commit** as in Task 2 ("Arch 2a Task 3d: callers use fuxx_wire paths").
 
 ### Task 4: `fuxx-text`
 
@@ -207,21 +207,21 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
   `providers::by_name`). `mermaid_render.rs` stays; `MERMAID_JS` moves to it when parsing doesn't use it, else its
   `include_str!` path gains one `../`.
 
-- [ ] **Step 1: Pin tests first, on today's code:** `highlighted_spans_are_unchanged` (insta snapshot of the spans
+- [x] **Step 1: Pin tests first, on today's code:** `highlighted_spans_are_unchanged` (insta snapshot of the spans
   for a 6-line Rust snippet and a 4-line Markdown snippet under `Theme::default()` and one built-in dark theme);
   `dimmed_diff_colours_are_unchanged` (snapshot of `diff_view`'s dim colour for the 16 palette colours on the
   default background). Commit "Arch 2a Task 4a: pin highlight and diff colours".
-- [ ] **Step 2: Cut commits**, each gated: (a) the `color`, `metrics` and `lines` items gathered in the app and
+- [x] **Step 2: Cut commits**, each gated: (a) the `color`, `metrics` and `lines` items gathered in the app and
   re-exported from their old homes; `highlight` takes `CodeColors` (callers pass `theme.code_colors()`); (b)
   `FileMode` and the diff model move beside `row_map` / `diff_view`, re-exported from `layout_model` /
   `git_status`; `trim_url` moves into `agent_markdown`; (c) `edit_ledger` loses GPUI and `providers` (the app file
   above). After these, the files to move import nothing from the app. Commit "Arch 2a Task 4b: text code stops
   importing app code".
-- [ ] **Step 3: Move commit:** the crate (deps: `fuxx-base`, `syntect`, `similar`, `alacritty_terminal`; the shared
+- [x] **Step 3: Move commit:** the crate (deps: `fuxx-base`, `syntect`, `similar`, `alacritty_terminal`; the shared
   ones into `[workspace.dependencies]`; a `test-support` feature for `mermaid`'s `cfg(any(test, feature =
   "ui-shots"))` items); `git mv`; aliases. Gate; the pins pass untouched; `cargo tree -p fuxx-text | grep -c gpui` →
   0; every moved file ≤ 800 lines of code; commit "Arch 2a Task 4c: fuxx-text (move)".
-- [ ] **Step 4: Paths commit** ("Arch 2a Task 4d: callers use fuxx_text paths").
+- [x] **Step 4: Paths commit** ("Arch 2a Task 4d: callers use fuxx_text paths").
 
 ### Task 5: `fuxx-git`
 
@@ -244,16 +244,16 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
   branch_list, sync}` with today's public items. Dependency direction: `fuxx-git` → `fuxx-text` → `fuxx-base`, never
   back.
 
-- [ ] **Step 1: Write the failing test** `run_needs_no_workspace` in `crates/fuxx-git/src/run_tests.rs`:
+- [x] **Step 1: Write the failing test** `run_needs_no_workspace` in `crates/fuxx-git/src/run_tests.rs`:
   `find_git()` is `Some`; in a `fuxx_base::test_temp::dir` after `git init -b arch`, `branch_at(&git, &dir)` ==
   `Some("arch".into())` (plus `parse_head` / `short_sha` cases moved from `git_branch_tests.rs`).
-- [ ] **Step 2: Run** `cargo test -p fuxx-git` → FAIL (crate missing).
-- [ ] **Step 3: Cut commit:** split `git_branch.rs` as above; gate; commit "Arch 2a Task 5a: the git runner apart
+- [x] **Step 2: Run** `cargo test -p fuxx-git` → FAIL (crate missing).
+- [x] **Step 3: Cut commit:** split `git_branch.rs` as above; gate; commit "Arch 2a Task 5a: the git runner apart
   from the Workspace code".
-- [ ] **Step 4: Move commit:** the crate (deps: `fuxx-base`, `fuxx-text`); `git mv` the nine files; aliases;
+- [x] **Step 4: Move commit:** the crate (deps: `fuxx-base`, `fuxx-text`); `git mv` the nine files; aliases;
   `branch_list` uses `fuxx_text::fuzzy`, `status` uses `fuxx_text::{highlight, diff}`. Run `cargo test -p fuxx-git`
   → PASS; gate; `cargo tree -p fuxx-git | grep -c gpui` → 0; commit "Arch 2a Task 5b: fuxx-git (move)".
-- [ ] **Step 5: Paths commit** ("Arch 2a Task 5c: callers use fuxx_git paths"); then one commit adding the four
+- [x] **Step 5: Paths commit** ("Arch 2a Task 5c: callers use fuxx_git paths"); then one commit adding the four
   paths-commit hashes (Tasks 2c, 3d, 4d, 5c) to `.git-blame-ignore-revs`.
 
 ### Task 6: Measure, review, docs
@@ -264,16 +264,16 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
   `docs/04-Development/Plans/00 - Plan Tracker (Start Here).md`, `docs/06-Progress-Log/60 - Progress Log.md`, this
   plan's checkboxes
 
-- [ ] **Step 1: Proof:** test lists against `target/arch2a/tests-before*.txt` — the same count plus this plan's new
+- [x] **Step 1: Proof:** test lists against `target/arch2a/tests-before*.txt` — the same count plus this plan's new
   tests, every old name present after the module renames; `cargo build --timings` and the warm rebuilds (plus
   `touch crates/fuxx-text/src/highlight.rs`) side by side with the baseline; `cargo xtask tidy` counts before →
   after; `cargo deny check bans` → ok.
-- [ ] **Step 2: Full screenshot run** → only the 20 known `agent-box` scenes differ.
-- [ ] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 (first half) and
+- [x] **Step 2: Full screenshot run** → only the 20 known `agent-box` scenes differ.
+- [x] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 (first half) and
   this plan; one fix wave; re-check; full screenshot run again.
 - [ ] **Step 4: User check on the real app** (Review Focus 1, 2, 5): the `fuxx` CLI's `list` against the running
   app; a daemon session from before survives the upgrade; the sidebar follows a branch switch within 5 s.
-- [ ] **Step 5: Docs:** note 102 (what moved where, the cuts, the cargo-deny version, timings, leftovers for 2b:
+- [x] **Step 5: Docs:** note 102 (what moved where, the cuts, the cargo-deny version, timings, leftovers for 2b:
   `status` → `cli`, `terminal` ↔ `daemon_client`, the remaining uncapped calls and `$HOME` reads by file), Roadmap
   (Arch 2a built, Arch 2b next), Plan Tracker, Progress Log entry.
 - [ ] **Step 6: Merge** `arch2a-cores` into master (push only on the user's word); `scripts/prune-target.sh`; remove
