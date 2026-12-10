@@ -9,7 +9,8 @@ description = "fuxx's plugins (Arch 2a): manifest, source, fetch, store, setting
 [dependencies]
 fuxx-base = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
+# Keys in the order they are written, as the app has always sent and saved them.
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [features]
 # The shared test builders (a fake network, a plugin record), for the app's end-to-end plugin tests.
