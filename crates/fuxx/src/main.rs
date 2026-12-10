@@ -80,6 +80,7 @@ mod diff_view;
 mod drag_gap;
 mod drag_out;
 mod edit_ledger;
+mod edit_ledger_global;
 mod edit_notes;
 mod festive;
 mod file_icons;
@@ -1214,7 +1215,7 @@ fn main() {
             // runs the sessions.
             cx.set_global(appearance::load(cx));
             // The edit ledger (M11af): agents' file edits and working spans.
-            cx.set_global(edit_ledger::Ledger::default());
+            edit_ledger_global::init(cx);
             // The agents' reasons under changed lines (M11ag): filed as edits finish.
             cx.set_global(edit_notes::NoteStore::default());
             // What each agent can say about itself (M11ak): its models, commands and usage.

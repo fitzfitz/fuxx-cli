@@ -14,7 +14,8 @@ use gpui::{Bounds, Entity};
 
 use super::branch::settle_until;
 use super::*;
-use crate::edit_ledger::{self, agent_mark_for};
+use crate::edit_ledger;
+use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
 use crate::file_tab::FileTab;
 use crate::layout_model::FileMode;
@@ -197,7 +198,7 @@ fn light(kind: LightKind, agent: &str, reason: &str) -> Light {
 fn edited(cx: &mut VisualTestAppContext, call: &str, agent: &str, path: &Path) {
     let (call, agent, path) = (call.to_string(), agent_mark_for(agent), path.to_path_buf());
     cx.update(|cx| {
-        edit_ledger::update(cx, |ledger, now| {
+        crate::edit_ledger_global::update(cx, |ledger, now| {
             ledger.edit_started(&call, agent, vec![path], now);
             ledger.edit_finished(&call, true, now);
         })
@@ -645,7 +646,7 @@ fn notes_row() {
                 (f32::from(bar.size.width) - crate::ui_tokens::code::NOTE_BAR).abs() < 0.01,
                 "{n}: 2 pt"
             );
-            let badge = edit_ledger::agent_mark_for("claude")
+            let badge = crate::edit_ledger_global::agent_mark_for("claude")
                 .rgb
                 .expect("claude's colour");
             let claude = crate::ui_tokens::ensure_contrast(
@@ -1287,7 +1288,7 @@ fn claude_change(
             .collect(),
         blocks: std::iter::once(changed).collect(),
     };
-    let who = Who::Agent(edit_ledger::agent_mark_for("claude"));
+    let who = Who::Agent(crate::edit_ledger_global::agent_mark_for("claude"));
     let mark = Mark {
         who,
         sure: Sure::Exact,

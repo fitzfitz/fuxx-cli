@@ -3098,7 +3098,7 @@ fn file_live_glow_scenes() {
 /// aider's (a program fuxx has no colour for) hollow and grey; yours filled teal. Unmarked lines
 /// leave the column empty.
 fn file_live_marks_scenes() {
-    use crate::edit_ledger::agent_mark_for;
+    use crate::edit_ledger_global::agent_mark_for;
     use crate::live_lines::{Sure, Who};
     use crate::tab_color::TabColor;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
@@ -3289,7 +3289,7 @@ fn file_live_none_scenes() {
 /// yours (3 min ago) "you · 3 min ago"; off the marks, none; on Claude's guessed mark (12 s
 /// ago) "probably claude · 12 s ago (it was working)", drawn under it (shot).
 fn file_live_tooltip_scenes() {
-    use crate::edit_ledger::agent_mark_for;
+    use crate::edit_ledger_global::agent_mark_for;
     use crate::live_lines::{Sure, Who};
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
@@ -3534,7 +3534,7 @@ fn follow_setup(
         total,
         &[(
             change,
-            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
             Sure::Exact,
             2,
         )],
@@ -3841,7 +3841,9 @@ fn file_follow_mode_scenes() {
                 lines,
                 &[(
                     800..803,
-                    crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+                    crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for(
+                        "codex",
+                    )),
                     crate::live_lines::Sure::Exact,
                     1,
                 )],
@@ -4413,13 +4415,13 @@ fn file_code_fold_scenes() {
                     &[
                         (
                             15..16,
-                            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+                            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
                             Sure::Exact,
                             40,
                         ),
                         (
                             25..26,
-                            Who::Agent(crate::edit_ledger::agent_mark_for("codex")),
+                            Who::Agent(crate::edit_ledger_global::agent_mark_for("codex")),
                             Sure::Exact,
                             2,
                         ),
@@ -4658,7 +4660,7 @@ fn file_code_fold_keys_scenes() {
             // Follow on: an agent's change inside a fold opens it, and Follow stays on.
             cx.update(|cx| tab.update(cx, |t, cx| t.fold_for_shots(&[11], cx)));
             live_frame(cx, window);
-            let codex = Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+            let codex = Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
             let record = live_record(40, &[(19..20, codex, Sure::Exact, 2)]);
             cx.update(|cx| {
                 tab.update(cx, |t, cx| {
@@ -4845,7 +4847,7 @@ fn file_code_nav_scenes() {
         cx.simulate_mouse_up(window, at, MouseButton::Left, none);
         assert_eq!(look(cx).0, Some(20), "{n}: the next button jumps");
         // A jump ends Follow.
-        let codex = Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex = Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(40, &[(30..31, codex, Sure::Exact, 2)]);
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5119,7 +5121,8 @@ fn file_code_sticky_scenes() {
         );
         // A press on it: back to its line, on top and current; Follow off.
         scroll_to(cx, 15);
-        let codex = crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex =
+            crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
             &[(33..34, codex.clone(), crate::live_lines::Sure::Exact, 2)],
@@ -5427,7 +5430,8 @@ fn file_code_breadcrumb_scenes() {
         });
         // The current line elsewhere (fn small's): the breadcrumb follows the top, not it.
         cx.update(|cx| tab.update(cx, |t, cx| t.set_current_for_shots(Some(40), cx)));
-        let codex = crate::live_lines::Who::Agent(crate::edit_ledger::agent_mark_for("codex"));
+        let codex =
+            crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
             &[(33..34, codex, crate::live_lines::Sure::Exact, 2)],

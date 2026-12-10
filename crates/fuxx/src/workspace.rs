@@ -2655,7 +2655,7 @@ impl Workspace {
     fn ledger_terminal_working(&mut self, index: usize, id: u64, on: bool, cx: &mut Context<Self>) {
         if !on {
             // An open span ends; with none open, nothing happens.
-            crate::edit_ledger::update(cx, |l, now| l.end_working(id, now));
+            crate::edit_ledger_global::update(cx, |l, now| l.end_working(id, now));
             return;
         }
         let ProgramState::Running(program) = self.programs.state(id) else {
@@ -2669,8 +2669,8 @@ impl Workspace {
         let Some(ws) = self.workspace_of(index) else {
             return;
         };
-        let mark = crate::edit_ledger::agent_mark_for(&program);
-        crate::edit_ledger::update(cx, |l, now| l.working(ws, mark, id, true, now));
+        let mark = crate::edit_ledger_global::agent_mark_for(&program);
+        crate::edit_ledger_global::update(cx, |l, now| l.working(ws, mark, id, true, now));
     }
 
     /// Session `index`'s status is now `new`: scripts hear of a change, and with `notify` a
@@ -2936,7 +2936,7 @@ impl Workspace {
             self.model.close_tab(tab);
         }
         // A session gone while working (closed, lost or held) leaves no span open.
-        crate::edit_ledger::update(cx, |l, now| l.end_working(session_id, now));
+        crate::edit_ledger_global::update(cx, |l, now| l.end_working(session_id, now));
         // Dropping the Session drops its view -> TerminalCore -> Pty, which kills the child
         // (Local), or detaches (background service; `close_at` already ended it there).
         self.sessions.remove(index);

@@ -28,7 +28,8 @@ use crate::activity::{ActivityLog, clock_hm};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
-use crate::edit_ledger::{self, agent_mark_for};
+use crate::edit_ledger;
+use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
 use crate::groups;
 use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
@@ -967,7 +968,7 @@ impl Workspace {
         if let Some(slot) = self.agents.get(&tab) {
             // Its open edits end as not ok, and it stops working.
             let id = slot.id;
-            edit_ledger::update(cx, |l, now| l.end_agent(id, now));
+            crate::edit_ledger_global::update(cx, |l, now| l.end_agent(id, now));
             if let Some(session) = slot.view.read(cx).resume_id() {
                 crate::agent_sessions::on_closed(&session, cx);
             }
@@ -1235,7 +1236,9 @@ impl Workspace {
             AgentTabEvent::Edit { call, paths } => {
                 if let Some((id, mark)) = self.agent_ledger_who(tab) {
                     let (call, paths) = (format!("a{id}:{call}"), paths.clone());
-                    edit_ledger::update(cx, |l, now| l.edit_started(&call, mark, paths, now));
+                    crate::edit_ledger_global::update(cx, |l, now| {
+                        l.edit_started(&call, mark, paths, now)
+                    });
                 }
             }
             AgentTabEvent::EditNoted { paths, note } => {
@@ -1245,7 +1248,7 @@ impl Workspace {
                 if let Some((id, _)) = self.agent_ledger_who(tab) {
                     let call = format!("a{id}:{call}");
                     let ok = *ok;
-                    edit_ledger::update(cx, |l, now| l.edit_finished(&call, ok, now));
+                    crate::edit_ledger_global::update(cx, |l, now| l.edit_finished(&call, ok, now));
                 }
             }
         }
@@ -1352,7 +1355,9 @@ impl Workspace {
             return;
         }
         let ids = std::mem::take(&mut self.agents_ended);
-        edit_ledger::update(cx, |l, now| ids.iter().for_each(|id| l.end_agent(*id, now)));
+        crate::edit_ledger_global::update(cx, |l, now| {
+            ids.iter().for_each(|id| l.end_agent(*id, now))
+        });
     }
 
     /// Agent tab `tab`'s slot id and the mark the edit ledger knows its agent by.
@@ -1372,7 +1377,7 @@ impl Workspace {
         else {
             return;
         };
-        edit_ledger::update(cx, |l, now| {
+        crate::edit_ledger_global::update(cx, |l, now| {
             l.working(ws, mark, edit_ledger::agent_key(id), on, now)
         });
     }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::edit_ledger::agent_mark_for;
+use crate::edit_ledger_global::agent_mark_for;
 
 fn placed(id: u64, under: usize) -> Placed {
     Placed {

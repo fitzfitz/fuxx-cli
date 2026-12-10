@@ -136,7 +136,7 @@ use crate::diff_view::{
     BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,
     diff_spans, dim, first_change, reveal_row, sides,
 };
-use crate::edit_ledger::{Ledger, SLACK};
+use crate::edit_ledger::SLACK;
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::git_branch::{GIT_CAP, find_git, run_git};
 use crate::git_status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
@@ -1335,10 +1335,9 @@ fn who_changed(
     since: Instant,
     now: Instant,
 ) -> (Who, Sure, bool) {
-    cx.try_global::<Ledger>()
-        .map_or((Who::You, Sure::Exact, false), |ledger| {
-            ledger.decide(path, ws, since, now)
-        })
+    crate::edit_ledger_global::ledger(cx).map_or((Who::You, Sure::Exact, false), |ledger| {
+        ledger.decide(path, ws, since, now)
+    })
 }
 
 /// What a look at the disk means for the live record (M11af).
@@ -5849,7 +5848,7 @@ impl FileTab {
         let ws = self.live.workspace;
         // A look decided while an edit was open is settled (ruling R10: it may be downgraded);
         // any other may only be revised up by a late finish.
-        let changed = match cx.try_global::<Ledger>() {
+        let changed = match crate::edit_ledger_global::ledger(cx) {
             Some(ledger) if look.open => {
                 let settled = ledger.settle(path, ws, look.since, look.at);
                 self.live.settle(settled)

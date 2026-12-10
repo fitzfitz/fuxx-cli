@@ -4,10 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use gpui::{BorrowAppContext, Global};
-
-use crate::layout_model::WorkspaceId;
-use crate::live_lines::{AgentMark, Sure, Who, letter_of};
+use crate::live_lines::{AgentMark, Sure, Who};
+use fuxx_base::ids::WorkspaceId;
 
 /// How long edits and finished working spans are remembered.
 pub const KEEP: Duration = Duration::from_secs(600);
@@ -37,8 +35,6 @@ pub struct Ledger {
     edits: Vec<Edit>,
     spans: Vec<Span>,
 }
-
-impl Global for Ledger {}
 
 impl Ledger {
     /// `paths` canonical (the caller joins relative ones to the agent's cwd and canonicalizes).
@@ -214,39 +210,6 @@ impl Ledger {
 /// terminal's session id.
 pub fn agent_key(slot: u64) -> u64 {
     (1u64 << 63) | slot
-}
-
-/// Runs `f` on the app's ledger at the present time, then prunes it. A scene that never set the
-/// global gets an empty ledger.
-pub fn update(cx: &mut gpui::App, f: impl FnOnce(&mut Ledger, Instant)) {
-    if !cx.has_global::<Ledger>() {
-        cx.set_global(Ledger::default());
-    }
-    cx.update_global::<Ledger, _>(|ledger, _| {
-        let now = Instant::now();
-        f(ledger, now);
-        ledger.prune(now);
-    });
-}
-
-/// The mark drawn for agent program `name`: a provider fuxx knows has its own colour; any other
-/// agent is drawn grey (`rgb: None`).
-pub fn agent_mark_for(name: &str) -> AgentMark {
-    match crate::providers::by_name(name) {
-        Some(p) => {
-            let info = p.info();
-            AgentMark {
-                name: info.name.into(),
-                letter: letter_of(info.name),
-                rgb: Some(info.badge_rgb),
-            }
-        }
-        None => AgentMark {
-            name: name.into(),
-            letter: letter_of(name),
-            rgb: None,
-        },
-    }
 }
 
 /// The canonical path of a file an agent's tool call writes, as the provider read it: empty is
