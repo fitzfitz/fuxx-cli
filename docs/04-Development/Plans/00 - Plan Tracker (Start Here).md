@@ -21,7 +21,7 @@ below. Every task carries a status indicator, and every step is a checkbox.
 |---|---|
 | **Current milestone** | **Arch 1 — Groundwork** (architecture cleanup, part 1 of Arch 1–4), built 2026-12-09 on `arch1-groundwork`: the app in `crates/fuxx/` (a virtual workspace), tests beside their code, `cargo xtask size`/`tidy`, the first foundation crate `fuxx-base`. Nothing a user sees changes. [[101 - Milestone Arch 1 - Groundwork]] |
 | **Status** | Built, reviewed and merged to master 2026-12-09 (`3234a17`, not pushed); the screenshot references refreshed after it (20 scenes differing, all `agent-box`). Last release: v0.14.3. |
-| **▶ Next action** | The **M11bg — Usage ping** plan (moved ahead of Arch 2a on 2026-12-10, your "go with your pick"); design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`. Then Arch 2a, Arch 2b, M11bj (one door: plans, subagents, shells), M11bh–M11bi (Flying fuxx). |
+| **▶ Next action** | **Arch 2a** — in progress on `arch2a-cores` (its own session). Then Arch 2b, then **M11bg — Usage ping** (plan [[M11bg Plan - Usage Ping]], written 2026-12-10; refreshed against Arch 2a/2b before building), M11bj (one door: plans, subagents, shells), M11bh–M11bi (Flying fuxx). |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-09 |
 

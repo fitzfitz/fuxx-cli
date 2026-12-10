@@ -291,7 +291,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
   tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
 
-- **Usage ping** (M11bg, before Arch 2a; your words 2026-12-10: "a lightweight
+- **Usage ping** (M11bg, after Arch 2b; your words 2026-12-10: "a lightweight
   telemetry to know if I have users installed or using the app"; "record installs and usage in 1 computer, nothing
   else for now"; "on by default and should we inform user as well of what data that we send?"; "cool approved"):
   a random ID per machine, and once a day on the update check's timer one HTTPS ping (`/usr/bin/curl`) with that ID,

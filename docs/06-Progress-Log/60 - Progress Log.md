@@ -94,6 +94,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — M11bg plan written; M11bg moved after Arch 2b
+
+- **What:** wrote [[M11bg Plan - Usage Ping]] (5 tasks: the `fuxx-ping` crate, the app side, the switch / notice /
+  Show sheet, the Worker in fuxx-landing, deploy + end-to-end check + review + docs). Then you pointed out Arch 2a was
+  already being built (`arch2a-cores`), so the earlier "M11bg before Arch 2a" was wrong; on your "after Arch 2b, it can
+  wait" the order is now Arch 2a → Arch 2b → M11bg → M11bj → M11bh → M11bi → M11bb… Roadmap, Scope, Plan Tracker,
+  design and plan updated; the plan gets re-checked against Arch 2a/2b before building.
+- **Learned:** check for a milestone already in flight (branches, an untracked plan) before reordering.
+- **Blocked:** nothing.
+- **Next task:** Arch 2a (its own session).
+
 ### 2026-12-10 — Design: one door for plans, subagents and shells (M11bj)
 
 - **What:** traced your "the task step list is always bugging": the Plan popover falls back to guessing from the plan
