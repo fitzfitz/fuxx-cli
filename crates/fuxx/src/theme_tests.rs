@@ -1099,7 +1099,7 @@ fn highlighted_spans_are_unchanged() {
         .unwrap();
     let mut out = Vec::new();
     for (label, theme) in [("default", Theme::default()), ("Dracula", dracula)] {
-        let h = Highlighter::load(&theme);
+        let h = Highlighter::load(&theme.code_colors());
         for (path, text) in [("x.rs", rust), ("x.md", md)] {
             let coloured = h.colour(Path::new(path), text);
             out.push(format!("{label} {path} named {:?}", coloured.named));

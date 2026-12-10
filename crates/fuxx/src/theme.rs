@@ -6,6 +6,8 @@
 //! `theme` and `config-file` keys are ignored), the user's own values override the theme's, an
 //! empty value resets a key, and `palette = N=COLOR` takes a decimal or `0x`/`0o`/`0b` index.
 
+pub use crate::color::mix;
+use crate::highlight::CodeColors;
 use crate::tab_color::TabColor;
 use crate::ui_tokens::{
     MARK_MIN, QUIET_LINE_MIN, SOFT_LINE_MIN, TEXT_MIN, contrast, ensure_contrast,
@@ -74,6 +76,17 @@ pub struct Chrome {
     pub done: Option<Rgb>,
 }
 
+impl Theme {
+    /// The colours file tabs draw code in.
+    pub fn code_colors(&self) -> CodeColors {
+        CodeColors {
+            foreground: self.foreground,
+            background: self.background,
+            palette: self.palette,
+        }
+    }
+}
+
 impl Default for Theme {
     fn default() -> Self {
         Theme {
@@ -86,16 +99,6 @@ impl Default for Theme {
             palette: DEFAULT_PALETTE,
             chrome: Chrome::default(),
         }
-    }
-}
-
-/// Linear blend per channel: `t = 0` gives `a`, `t = 1` gives `b`.
-pub fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let ch = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
-    Rgb {
-        r: ch(a.r, b.r),
-        g: ch(a.g, b.g),
-        b: ch(a.b, b.b),
     }
 }
 

@@ -1,8 +1,7 @@
 //! Syntax colours for read-only file tabs (M11g): file-size limits and a syntect highlighter whose
 //! theme is built from the fuxx terminal theme, so file colours follow the chosen theme.
 
-use crate::theme::Theme;
-use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+use crate::color::{MARK_MIN, ensure_contrast};
 use alacritty_terminal::vte::ansi::Rgb;
 use std::path::Path;
 use std::str::FromStr;
@@ -37,6 +36,15 @@ pub fn classify(len: u64, head: &[u8]) -> Viewable {
     }
 }
 
+/// The colours code is drawn in (Arch 2a): a theme's foreground, background and 16-colour palette.
+/// The app builds it from its theme (`Theme::code_colors`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CodeColors {
+    pub foreground: Rgb,
+    pub background: Rgb,
+    pub palette: [Rgb; 16],
+}
+
 /// The syntax definitions and the colour theme. Loading the syntaxes takes tens of milliseconds, so
 /// call `load` off the UI thread.
 pub struct Highlighter {
@@ -63,7 +71,7 @@ pub struct Coloured {
 
 impl Highlighter {
     /// Blocking: loads the bundled syntaxes (the `extra_newlines` set, for line-by-line use).
-    pub fn load(theme: &Theme) -> Highlighter {
+    pub fn load(theme: &CodeColors) -> Highlighter {
         Highlighter {
             syntaxes: Arc::new(two_face::syntax::extra_newlines()),
             theme: syntect_theme(theme),
@@ -73,7 +81,7 @@ impl Highlighter {
 
     /// The same syntaxes (shared, not loaded again) in `theme`'s colours. Cheap: for a theme
     /// change while other highlights still use this one.
-    pub fn with_theme(&self, theme: &Theme) -> Highlighter {
+    pub fn with_theme(&self, theme: &CodeColors) -> Highlighter {
         Highlighter {
             syntaxes: self.syntaxes.clone(),
             theme: syntect_theme(theme),
@@ -201,7 +209,7 @@ fn color(c: Rgb) -> Color {
 /// A syntect theme whose colours are the fuxx theme's own: comments bright-black, strings green,
 /// keywords and storage magenta, constants and numbers yellow, functions blue, types cyan, invalid
 /// red, everything else the foreground.
-pub fn syntect_theme(theme: &Theme) -> syntect::highlighting::Theme {
+pub fn syntect_theme(theme: &CodeColors) -> syntect::highlighting::Theme {
     let p = &theme.palette;
     let rules: [(&str, Rgb); 9] = [
         ("comment", p[8]),

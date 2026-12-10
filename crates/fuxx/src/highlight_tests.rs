@@ -1,5 +1,5 @@
 use super::*;
-use crate::theme::{apply, builtin_theme};
+use crate::theme::{Theme, apply, builtin_theme};
 use fuxx_base::config::parse;
 use std::collections::HashSet;
 use syntect::parsing::Scope;
@@ -33,7 +33,7 @@ fn classify_nul_in_head_refuses() {
 #[test]
 fn rust_snippet_has_several_colours_and_covers_every_byte() {
     let theme = named("Catppuccin Mocha");
-    let h = Highlighter::load(&theme);
+    let h = Highlighter::load(&theme.code_colors());
     let text = "// hi\nfn main() {\n    let s = \"x\";\n    let n = 42;\n}\n";
     let lines = h.colour(Path::new("a.rs"), text).spans;
     let mut colours = HashSet::new();
@@ -52,7 +52,7 @@ fn rust_snippet_has_several_colours_and_covers_every_byte() {
 #[test]
 fn unknown_extension_is_one_foreground_span_per_line() {
     let theme = named("Catppuccin Mocha");
-    let h = Highlighter::load(&theme);
+    let h = Highlighter::load(&theme.code_colors());
     let lines = h.colour(Path::new("a.zzzzz"), "one two\nthree\n").spans;
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[0], vec![(0..8, theme.foreground)]);
@@ -61,7 +61,7 @@ fn unknown_extension_is_one_foreground_span_per_line() {
 
 #[test]
 fn empty_file_is_one_empty_line() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     let lines = h.colour(Path::new("a.rs"), "").spans;
     assert_eq!(lines.len(), 1);
     assert!(lines[0].is_empty());
@@ -69,7 +69,7 @@ fn empty_file_is_one_empty_line() {
 
 #[test]
 fn syntax_name_follows_the_highlight_lookup() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     assert_eq!(h.syntax_name(Path::new("a.rs"), ""), "Rust");
     assert_eq!(h.syntax_name(Path::new("Makefile"), ""), "Makefile");
     assert_eq!(
@@ -93,7 +93,7 @@ fn style_fg(st: &syntect::highlighting::Theme, scope: &str) -> Rgb {
 fn strings_and_comments_take_the_fuxx_colours_pushed_to_3_to_1() {
     for name in ["Catppuccin Mocha", "Catppuccin Latte"] {
         let theme = named(name);
-        let st = syntect_theme(&theme);
+        let st = syntect_theme(&theme.code_colors());
         let string = style_fg(&st, "string.quoted.double");
         let comment = style_fg(&st, "comment.line");
         assert_eq!(
@@ -114,7 +114,7 @@ fn strings_and_comments_take_the_fuxx_colours_pushed_to_3_to_1() {
 fn every_rule_colour_reaches_3_to_1_on_the_background() {
     for name in ["Catppuccin Mocha", "Catppuccin Latte"] {
         let theme = named(name);
-        for item in &syntect_theme(&theme).scopes {
+        for item in &syntect_theme(&theme.code_colors()).scopes {
             let c = item.style.foreground.unwrap();
             let rgb = Rgb {
                 r: c.r,
@@ -130,8 +130,8 @@ fn every_rule_colour_reaches_3_to_1_on_the_background() {
 #[test]
 fn with_theme_recolours_and_keeps_the_syntaxes() {
     let (mocha, latte) = (named("Catppuccin Mocha"), named("Catppuccin Latte"));
-    let dark = Highlighter::load(&mocha);
-    let light = dark.with_theme(&latte);
+    let dark = Highlighter::load(&mocha.code_colors());
+    let light = dark.with_theme(&latte.code_colors());
     let text = "let s = \"x\";\n";
     let string = |h: &Highlighter| {
         let lines = h.colour(Path::new("a.rs"), text).spans;
@@ -150,7 +150,7 @@ fn with_theme_recolours_and_keeps_the_syntaxes() {
 
 #[test]
 fn a_file_without_an_extension_is_found_by_name() {
-    let h = Highlighter::load(&named("Catppuccin Mocha"));
+    let h = Highlighter::load(&named("Catppuccin Mocha").code_colors());
     let text = "all:\n\techo hi\n";
     let lines = h.colour(Path::new("Makefile"), text).spans;
     let mut colours = HashSet::new();
@@ -167,7 +167,7 @@ fn a_file_without_an_extension_is_found_by_name() {
 #[test]
 fn the_fence_s_first_word_is_the_language() {
     let theme = named("Catppuccin Mocha");
-    let h = Highlighter::load(&theme);
+    let h = Highlighter::load(&theme.code_colors());
     let keyword = ensure_contrast(theme.palette[5], theme.background, MARK_MIN);
     for lang in ["rust", "RUST", "rs"] {
         let lines = h.highlight_lang(lang, "fn main() {}").expect(lang);
@@ -189,13 +189,13 @@ fn the_fence_s_first_word_is_the_language() {
 
 #[test]
 fn an_unknown_language_is_plain() {
-    let h = Highlighter::load(&named("Catppuccin Mocha"));
+    let h = Highlighter::load(&named("Catppuccin Mocha").code_colors());
     assert!(h.highlight_lang("foo", "fn main() {}").is_none());
 }
 
 #[test]
 fn named_lines_come_with_the_colours() {
-    let h = Highlighter::load(&named("Catppuccin Mocha"));
+    let h = Highlighter::load(&named("Catppuccin Mocha").code_colors());
     let text = "impl S {\n    fn r() {\n        x();\n    }\n}\n";
     let coloured = h.colour(Path::new("a.rs"), text);
     assert_eq!(coloured.named, vec![0, 1]);

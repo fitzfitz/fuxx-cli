@@ -1909,7 +1909,7 @@ fn file_view_scenes() {
     // How long colouring a 5,000-line Rust file takes (the loading of the syntaxes apart).
     let theme = shot_theme("Catppuccin Mocha");
     let started = std::time::Instant::now();
-    let h = Highlighter::load(&theme);
+    let h = Highlighter::load(&theme.code_colors());
     let loaded = started.elapsed();
     let text: String = FILE_VIEW_FIXTURE
         .lines()

@@ -106,6 +106,7 @@
 //! per tab in the saved layout, needs 60 cells per half). All of it changes only in
 //! event handlers and reads, never while drawing, and nothing animates (M11p).
 
+pub(crate) use crate::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
@@ -212,8 +213,6 @@ const TIP_DIFF: &str = "Show the changes since the last commit";
 const SHOW_IN_FINDER: &str = "Show in Finder";
 const FIND_PLACEHOLDER: &str = "Find in file";
 
-/// How many spaces a tab shows as.
-pub const TAB_WIDTH: usize = 4;
 /// How often a tab on screen looks at the disk.
 const POLL: Duration = Duration::from_secs(1);
 /// Every this many looks, git is asked for the change bars again (a commit changes them
@@ -224,9 +223,6 @@ const HEAD: usize = 8 * 1024;
 /// A line longer than this (bytes) is not coloured: syntect crawls on minified lines. The file
 /// shows as plain text, "Too large to colour".
 const COLOUR_LINE_MAX: usize = 20_000;
-/// A line wider than this (cells) is shaped only where it is in sight, and found from its
-/// checkpoints (one every `CHECKPOINT` cells), never scanned from its start each frame.
-pub(crate) const LONG_LINE: usize = 1_000;
 const CHECKPOINT: usize = 256;
 
 // The view's geometry, in points.
@@ -314,11 +310,6 @@ pub fn line_ranges(text: &str) -> Vec<Range<usize>> {
         out.push(0..0);
     }
     out
-}
-
-/// A line as shown: each tab as four spaces.
-pub fn expand_tabs(line: &str) -> String {
-    line.replace('\t', &" ".repeat(TAB_WIDTH))
 }
 
 /// A line's tabs (their byte offsets) and its length, to map between its bytes and its shown
@@ -595,19 +586,6 @@ fn age_units(secs: u64) -> Option<(u64, &'static str)> {
         2_592_000..31_536_000 => (secs / 2_592_000, "mo"),
         _ => (secs / 31_536_000, "y"),
     })
-}
-
-/// `n` with commas between thousands.
-pub(crate) fn thousands(n: usize) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// Byte `col` of `line`, at most its end, back to a character boundary.
@@ -1798,7 +1776,7 @@ impl Highlighters {
     fn get(&mut self, theme: &Theme) -> Option<Arc<Highlighter>> {
         let (h, t) = self.ready.as_mut()?;
         if t != theme {
-            *h = Arc::new(h.with_theme(theme));
+            *h = Arc::new(h.with_theme(&theme.code_colors()));
             *t = *theme;
         }
         Some(h.clone())
@@ -6117,7 +6095,7 @@ impl FileTab {
             cx.spawn(async move |_, cx| {
                 let loaded = cx
                     .background_executor()
-                    .spawn(async move { Highlighter::load(&theme) })
+                    .spawn(async move { Highlighter::load(&theme.code_colors()) })
                     .await;
                 cx.update(|cx| syntaxes_loaded(loaded, theme, cx));
             })
@@ -8900,7 +8878,7 @@ impl FileTab {
 
     pub fn release_syntaxes_for_shots(cx: &mut App) {
         let theme = cx.global::<Appearance>().theme;
-        syntaxes_loaded(Highlighter::load(&theme), theme, cx);
+        syntaxes_loaded(Highlighter::load(&theme.code_colors()), theme, cx);
     }
 
     /// M11ai: each drawn code block's header (its language, its button's word and bounds), by

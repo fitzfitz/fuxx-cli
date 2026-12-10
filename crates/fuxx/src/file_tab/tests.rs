@@ -1358,7 +1358,7 @@ fn a_moved_folders_old_files_keep_their_place_and_old_lines() {
 
 #[test]
 fn a_diff_is_coloured_only_when_both_sides_are_at_most_2_mb() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     let path = Path::new("gone.rs");
     let deleted = |lines: usize| {
         let mut u = format!("@@ -1,{lines} +0,0 @@\n");
@@ -1461,7 +1461,7 @@ fn a_binary_file_on_disk_shows_the_binary_diff_note() {
 
 #[test]
 fn an_unchanged_diff_is_not_coloured_again() {
-    let h = Highlighter::load(&Theme::default());
+    let h = Highlighter::load(&Theme::default().code_colors());
     let path = Path::new("a.rs");
     let diff =
         || FileDiff::Unified("@@ -1,2 +1,2 @@\n let a = 1;\n-let b = 2;\n+let b = 3;\n".into());
