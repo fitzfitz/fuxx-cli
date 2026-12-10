@@ -515,7 +515,7 @@ pub(super) fn files_fixture() -> PathBuf {
 /// map: main.rs and README.md modified, new.rs added, old.rs deleted (so not on the disk).
 fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::FileTree {
     use crate::file_tree::{CAP, FileTree};
-    use crate::git_status::{Mark, list_dir};
+    use fuxx_git::status::{Mark, list_dir};
     use std::collections::HashMap;
 
     let mut tree = FileTree::new(root.to_path_buf(), Some(PathBuf::from("src")));
@@ -558,12 +558,12 @@ fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::File
 /// file tab, which takes the keyboard; Esc in the tree gives the keyboard back to the pane;
 /// with the filter box focused, ⌥⌘\ closes the sidebar and the terminal takes the keyboard.
 fn files_scenes() {
-    use crate::git_status::Mark;
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{
         EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
     };
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
+    use fuxx_git::status::Mark;
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1472,12 +1472,12 @@ fn right_panel_scenes() {
 /// - The same on Changes: the repo card's meta (`N of M staged`) `text_faint`; the STAGED
 ///   heading's words in capitals (`text_faint`) and, at its right, the count's `card_lift` pill.
 fn right_panel_comfortable_scenes() {
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::right_sidebar::{
         EDGE, Panel, SECTION_SIDE, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE,
     };
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use gpui::{Bounds, Modifiers};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;

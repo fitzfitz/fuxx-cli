@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::git_status::{DirEntry, Mark};
+use fuxx_git::status::{DirEntry, Mark};
 
 /// The most entries a folder lists; past them, a `… N more` row.
 pub const CAP: usize = 10_000;

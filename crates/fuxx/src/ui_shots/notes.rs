@@ -717,7 +717,7 @@ fn notes_row() {
             settle(cx, window);
             // ⌥↓ from line 40: the change at line 43 (1-based 43–45 changed).
             let changes = (43..=45)
-                .map(|l| (l, crate::git_status::LineChange::Changed))
+                .map(|l| (l, fuxx_git::status::LineChange::Changed))
                 .collect();
             cx.update(|cx| tab.update(cx, |t, cx| t.set_changes(changes, cx)));
             cx.update(|cx| tab.update(cx, |t, cx| t.set_current_for_shots(Some(39), cx)));

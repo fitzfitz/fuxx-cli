@@ -5368,8 +5368,8 @@ impl AgentTab {
             let found = cx
                 .background_executor()
                 .spawn(async move {
-                    let git = crate::git_branch::find_git()?;
-                    crate::git_branch::branch_at(&git, &at)
+                    let git = fuxx_git::run::find_git()?;
+                    fuxx_git::run::branch_at(&git, &at)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -7211,7 +7211,7 @@ fn plan_since(cwd: &Path, file: &Path) -> i64 {
 /// The paths with uncommitted changes in `repo`'s repository (from its top), but `plan` itself;
 /// none outside a repo or when git fails. Run off the UI thread.
 fn uncommitted(repo: &Path, plan: &Path) -> Option<Vec<String>> {
-    use crate::git_branch::{find_git, run_git};
+    use fuxx_git::run::{find_git, run_git};
     let git = find_git()?;
     let top = run_git(&git, repo, &["rev-parse", "--show-toplevel"])?;
     let out = run_git(

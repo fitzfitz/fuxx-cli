@@ -4462,7 +4462,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
     use crate::workspace::Workspace;
 
     let n = "agent-box-branch-opens-switcher";
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: {n} skipped (no git on this Mac)");
         return;
     };

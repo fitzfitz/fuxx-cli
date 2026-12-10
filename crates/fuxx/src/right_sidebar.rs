@@ -70,8 +70,6 @@ use gpui::{Bounds, Pixels};
 use crate::appearance::Appearance;
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
-use crate::git_branch::find_git;
-use crate::git_status::{self, DirEntry, Mark};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::panes;
 use crate::process_cwd::process_cwd;
@@ -88,6 +86,8 @@ use crate::ui_tokens::size::{
 };
 use crate::workspace::Workspace;
 use crate::workspace_git::is_this_mac;
+use fuxx_git::run::find_git;
+use fuxx_git::status::{self as git_status, DirEntry, Mark};
 
 // Bound in main.rs with the "FileTree" key context (the panel, its filter box included).
 actions!(

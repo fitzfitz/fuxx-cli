@@ -33,9 +33,6 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::branch_git::{self, FetchMode, Snapshot};
-use crate::branch_list::{self, Mark, Row, Target};
-use crate::git_branch::branch_at;
 use crate::help_panel::render_group;
 use crate::host_picker::move_selection;
 use crate::name_input::{NameInput, NameInputEvent};
@@ -49,6 +46,9 @@ use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_base::paths::home_relative;
+use fuxx_git::branch_list::{self, Mark, Row, Target};
+use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
+use fuxx_git::run::branch_at;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);

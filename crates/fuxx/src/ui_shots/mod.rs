@@ -955,8 +955,8 @@ fn switcher_repo() -> crate::branch_switcher::RepoAt {
 /// The branch switcher scenes' repo: on main; local main, feature/rows (↑2 ↓1), spike (local
 /// only) and feature/old, newest first; origin has main, feature/rows and fix-login; one file is
 /// dirty.
-fn switcher_snapshot() -> crate::branch_git::Snapshot {
-    use crate::branch_list::{Head, LocalRef, RemoteRef, Track};
+fn switcher_snapshot() -> fuxx_git::branches::Snapshot {
+    use fuxx_git::branch_list::{Head, LocalRef, RemoteRef, Track};
     let local = |name: &str, upstream: Option<&str>, track: Track, date: i64| LocalRef {
         name: name.into(),
         upstream: upstream.map(String::from),
@@ -967,7 +967,7 @@ fn switcher_snapshot() -> crate::branch_git::Snapshot {
         name: name.into(),
         date,
     };
-    crate::branch_git::Snapshot {
+    fuxx_git::branches::Snapshot {
         root: PathBuf::from(API),
         head: Head::Branch("main".into()),
         local: vec![

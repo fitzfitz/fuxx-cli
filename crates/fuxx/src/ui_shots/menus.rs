@@ -1759,7 +1759,7 @@ fn files_menu_root(slug: &str) -> PathBuf {
 
 fn files_menu_tree(root: &Path) -> crate::file_tree::FileTree {
     use crate::file_tree::{CAP, FileTree};
-    use crate::git_status::{Mark, list_dir};
+    use fuxx_git::status::{Mark, list_dir};
     let mut tree = FileTree::new(root.to_path_buf(), Some(PathBuf::from("src")));
     for rel in tree.wanted() {
         let (entries, more) = list_dir(&root.join(&rel), CAP);

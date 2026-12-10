@@ -130,8 +130,6 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
-use crate::git_branch::{GIT_CAP, find_git, run_git};
-use crate::git_status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
 use crate::layout_model::{FileMode, PaneId, TabId, TabKind, WorkspaceId};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
@@ -150,6 +148,8 @@ use crate::ui_tokens::size::CARD_RADIUS;
 use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
+use fuxx_git::run::{GIT_CAP, find_git, run_git};
+use fuxx_git::status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
 use fuxx_text::diff::cards::{self as diff_cards, CardKind, CardTitle, Grouped};
 use fuxx_text::diff::rows::{
     BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,

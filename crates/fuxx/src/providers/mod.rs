@@ -1223,7 +1223,7 @@ pub fn by_name(name: &str) -> Option<&'static dyn Provider> {
 
 /// The prompt for a commit message from the staged `diff` (M11aq's ✦): one imperative summary
 /// line, the reply nothing but that line; what was left out (secret-looking files) or cut said.
-pub fn commit_message_prompt(diff: &crate::git_commit::StagedDiff) -> String {
+pub fn commit_message_prompt(diff: &fuxx_git::commit::StagedDiff) -> String {
     let mut prompt = String::from(
         "Write a git commit message for the staged changes below. Reply with only the message: \
          one summary line in the imperative mood, at most 72 characters, no quotes, no code \
@@ -1276,7 +1276,7 @@ pub fn on_path(command: &str, path_env: Option<&str>) -> bool {
 #[cfg(test)]
 mod commit_message_tests {
     use super::*;
-    use crate::git_commit::StagedDiff;
+    use fuxx_git::commit::StagedDiff;
 
     #[test]
     fn each_agent_writes_a_message_once_in_text() {

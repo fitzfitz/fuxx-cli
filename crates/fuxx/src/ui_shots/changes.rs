@@ -143,9 +143,9 @@ pub(super) const SCENES: &[Scene] = &[
 /// 40-commit history with branches and merges, 60 frames timed with the GRAPH open and with it
 /// closed, in the same window.
 fn changes_graph_cost() {
-    use crate::git_graph::{Commit, Ref};
-    use crate::git_status::ChangeList;
     use crate::right_sidebar::Panel;
+    use fuxx_git::graph::{Commit, Ref};
+    use fuxx_git::status::ChangeList;
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::{Duration, Instant};
@@ -240,11 +240,11 @@ fn changes_graph_cost() {
 
 fn changes_graph_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
-    use crate::git_graph::{Commit, Details, Ref};
-    use crate::git_status::ChangeList;
     use crate::graph_panel::{GRAPH_DEFAULT, GRAPH_MAX, GRAPH_MIN};
     use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::graph::{Commit, Details, Ref};
+    use fuxx_git::status::ChangeList;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -475,10 +475,10 @@ fn changes_graph_scenes() {
 /// has its own list, docked at the bottom, since 2026-11-20; closed here, so the list has room.)
 fn changes_sticky_scenes() {
     use crate::changes_panel::GIT_ROW as ROW;
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::right_sidebar::Panel;
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -630,10 +630,10 @@ fn changes_sticky_scenes() {
 /// - `changes-staging-dialog`: the revert dialog over the tab, its red Revert button.
 /// - `changes-staging-all`: everything staged: the header's circle filled, no CHANGES divider.
 fn changes_staging_scenes() {
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::right_sidebar::{EDGE, Panel};
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -879,11 +879,11 @@ fn changes_staging_scenes() {
 ///   (Publish), `changes-bar-working` (dimmed, "Pulling 2 commits…"), `changes-bar-failed`
 ///   (git's line in red).
 fn changes_bar_scenes() {
-    use crate::branch_list::Head;
-    use crate::branch_sync::{Action, Sync, Upstream};
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::branch_list::Head;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_git::sync::{Action, Sync, Upstream};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::{Duration, SystemTime};
@@ -1109,11 +1109,11 @@ fn changes_bar_scenes() {
 fn changes_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1235,7 +1235,7 @@ fn changes_scenes() {
         // The header (M11v part 2): the stage-all circle, the repo's name, `0 of 9 staged` at
         // the right (faint), and under them the progress bar's track.
         assert_eq!(totals(&six), (18, 14), "{n}: the totals");
-        assert_eq!(crate::git_stage::staged_summary(&six), (0, 9));
+        assert_eq!(fuxx_git::stage::staged_summary(&six), (0, 9));
         // In the plain header row (the designer's redesign): the line (20), a 5 pt gap and the
         // bar (3) centred; its words on the 12 pt edge.
         let line_top = header_top + (HEADER - 28.0) / 2.0;
@@ -2101,8 +2101,8 @@ fn activity_scenes() {
 /// a stop square in the accent while an agent writes, the field's hint saying so;
 /// `-note`: ✦'s "Couldn't write a message · Try again".
 fn changes_commit_scenes() {
-    use crate::git_status::{Change, ChangeList, Counts, Mark};
     use crate::right_sidebar::Panel;
+    use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use std::cell::RefCell;
     use std::rc::Rc;
 

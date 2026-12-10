@@ -877,7 +877,7 @@ fn file_header_scenes() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    let Some(git) = crate::git_branch::find_git() else {
+    let Some(git) = fuxx_git::run::find_git() else {
         println!("ui-shots: file-tab-header skipped (no git on this Mac)");
         return;
     };
@@ -1287,9 +1287,9 @@ fn file_header_scenes() {
 /// for the real number).
 fn file_view_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, MISSING, REFUSED, TOO_LARGE};
-    use crate::git_status::LineChange;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::LineChange;
     use fuxx_text::highlight::Highlighter;
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::{Cell, RefCell};
@@ -2223,12 +2223,12 @@ fn file_diff_fixture() -> String {
 ///   Plain).
 fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
-    use crate::git_status::LineChange;
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_git::status::LineChange;
     use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::{Cell, RefCell};
@@ -2615,7 +2615,7 @@ fn file_diff_scenes() {
             let dir = dir.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 use crate::file_tree::{CAP, FileTree};
-                use crate::git_status::list_dir;
+                use fuxx_git::status::list_dir;
                 cx.set_global(shot_appearance(theme, cx));
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
@@ -4197,10 +4197,10 @@ fn file_code_guides_scenes() {
 /// run touching a Changed run leaves 2 pt between them (1 pt of each row's tint); the deleted
 /// lines' ▸ is still drawn; a press on any row of a run opens Diff.
 fn file_code_bars_scenes() {
-    use crate::git_status::LineChange;
     use crate::layout_model::FileMode;
     use crate::ui_tokens::code::BAR_WIDTH;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_git::status::LineChange;
     use gpui::{Modifiers, MouseButton};
 
     let path = live_file("bars.rs", LIVE_FIXTURE);
@@ -4394,9 +4394,9 @@ fn fold_fixture() -> String {
 /// change's bar, the warmest glow (just now's) and a mark.
 fn file_code_fold_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::git_status::LineChange;
     use crate::theme::mix;
     use crate::ui_tokens::{MARK_MIN, code, ensure_contrast};
+    use fuxx_git::status::LineChange;
     use fuxx_text::live_lines::{Sure, Who};
 
     let path = live_file("fold.rs", &fold_fixture());
@@ -4719,8 +4719,8 @@ fn file_code_fold_keys_scenes() {
 /// faint and ⌥↓ does nothing (no wrap-around); ⌥↑ goes back; a jump ends Follow; plain ↑ / ↓ and
 /// ⌥↓ in the find box change nothing; the buttons click.
 fn file_code_nav_scenes() {
-    use crate::git_status::LineChange;
     use crate::ui_tokens::code;
+    use fuxx_git::status::LineChange;
     use fuxx_text::live_lines::{Sure, Who};
     use gpui::{Focusable, Modifiers, MouseButton};
 
@@ -5611,10 +5611,10 @@ fn lane_fixture() -> String {
 /// tick at each match, the current one brighter; the marks are still drawn once the thumb has
 /// faded; a fold above a change moves its mark up; a press on the lane jumps as a track press.
 fn file_code_lane_scenes() {
-    use crate::git_status::LineChange;
     use crate::scrollbar::Axis;
     use crate::theme::mix;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_git::status::LineChange;
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let path = live_file("lane.rs", &lane_fixture());
@@ -6434,9 +6434,9 @@ fn x_of_left(g: &crate::file_tab::Geom) -> f32 {
 /// stretch opens it; the lane has one mark per card.
 fn file_diff_cards_fold_scenes() {
     use crate::file_tab::ShowAllUnchanged;
-    use crate::git_status::LineChange;
     use crate::layout_model::FileMode;
     use crate::ui_tokens::code;
+    use fuxx_git::status::LineChange;
     use fuxx_text::row_map::Row;
     use gpui::{Focusable, Modifiers};
 
@@ -7292,8 +7292,8 @@ fn file_diff_side_narrow_scenes() {
         }
     };
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
-        use crate::git_status::LineChange;
         use crate::layout_model::FileMode;
+        use fuxx_git::status::LineChange;
         let (tab, host) = slot.borrow().clone().expect("the tab");
         live_frame(cx, window);
         cx.update(|cx| {

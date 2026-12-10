@@ -1,5 +1,5 @@
 use super::*;
-use crate::branch_list::Mark;
+use fuxx_git::branch_list::Mark;
 
 fn row(name: &str, mark: Mark, origin: bool) -> Row {
     Row {
