@@ -15,6 +15,7 @@ use crate::split_tree::{self, Axis, Node};
 use crate::status::Status;
 use crate::tab_color::{self, TabColor};
 
+pub use crate::row_map::FileMode;
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 
 /// What a tab shows: a terminal (by its scripting id, `sN`), a web page, or a file, read-only
@@ -40,16 +41,6 @@ pub enum TabKind {
         model: Option<String>,
         effort: Option<String>,
     },
-}
-
-/// How a file tab shows its file: as it is (with change bars), or as a diff against the last
-/// commit (M11h: Files opens `Plain`, Changes `Diff`; the toolbar toggles it).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FileMode {
-    #[default]
-    Plain,
-    Diff,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -13,12 +13,12 @@
 //! so the selection, Copy, Ask, the sticky line, the breadcrumb and the change marks step around
 //! them. With no notes the map is what it was.
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
 use crate::git_status::LineChange;
-use crate::layout_model::FileMode;
 
 /// One screen row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -697,6 +697,16 @@ pub fn step_change(
             .copied()
             .find(|&s| s < from.unwrap_or(top)),
     }
+}
+
+/// How a file tab shows its file: as it is (with change bars), or as a diff against the last
+/// commit (M11h: Files opens `Plain`, Changes `Diff`; the toolbar toggles it).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FileMode {
+    #[default]
+    Plain,
+    Diff,
 }
 
 #[cfg(test)]

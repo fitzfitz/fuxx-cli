@@ -6,6 +6,7 @@
 //! so program output can never make fuxx open `file://` or other schemes. Plain-text matching
 //! and punctuation trimming mirror Zed's `crates/terminal/src/alacritty/hyperlinks.rs`.
 
+use crate::agent_markdown::trim_url;
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Boundary, Direction, Point};
@@ -193,25 +194,6 @@ impl PathFinder {
             start,
             end,
         })
-    }
-}
-
-/// Trim trailing `. , : ; (` and unbalanced `)` (Zed's `sanitize_url_punctuation`).
-pub(crate) fn trim_url(text: &str) -> &str {
-    let mut url = text;
-    loop {
-        let Some(last) = url.chars().last() else {
-            return url;
-        };
-        let strip = match last {
-            '.' | ',' | ':' | ';' | '(' => true,
-            ')' => url.matches(')').count() > url.matches('(').count(),
-            _ => false,
-        };
-        if !strip {
-            return url;
-        }
-        url = &url[..url.len() - last.len_utf8()];
     }
 }
 
