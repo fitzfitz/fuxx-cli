@@ -18,6 +18,10 @@ docs.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
 
+**Before building:** M11bg now comes after Arch 2b (your call, 2026-12-10). Arch 2a/2b move code into new crates
+(`fuxx-base` gains typed ids; plugin, git, text, term and agent code move) — re-check every path, name and the two
+helper moves (`civil_date`, `macos_version`) against master before Task 1.
+
 ## Global Constraints
 
 - The ping carries exactly four fields: `id`, `app`, `macos`, `days`. Nothing else, ever (anti-goal).
@@ -247,7 +251,7 @@ Copy, exact:
 
 ### Task 4: the Worker and the site entry (fuxx-landing)
 
-**Files (in `~/Kerja/proj/fuxx-landing`):**
+**Files (in `../fuxx-landing`, the sibling repo):**
 - Create: `workers/usage-ping/wrangler.jsonc`, `workers/usage-ping/migrations/0001_init.sql`,
   `workers/usage-ping/src/validate.ts`, `workers/usage-ping/src/index.ts`, `tests/usage-ping.test.ts`
 - Modify: `src/content/inventory.ts` (group J: `{ id: 'j-usage-ping', group: 'J', text: 'Counts installs with one
