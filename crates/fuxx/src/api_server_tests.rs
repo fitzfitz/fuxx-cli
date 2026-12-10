@@ -210,3 +210,11 @@ fn unreachable_socket_is_exit_3() {
     .unwrap_err();
     assert!(matches!(err, api_client::ClientError::Unreachable(_)));
 }
+
+#[test]
+fn socket_path_is_unchanged() {
+    assert_eq!(
+        socket_path(Path::new("/h")),
+        Path::new("/h/Library/Application Support/fuxx/fuxx.sock")
+    );
+}

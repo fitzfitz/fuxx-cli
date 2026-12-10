@@ -574,3 +574,48 @@ fn table_reads_each_screen_once_per_pass() {
     assert_eq!(reads, 1);
     assert_eq!(finished.len(), 1);
 }
+
+/// Pins the scripting socket's reply and event lines (Arch 2a): they must not change when the protocol
+/// moves into its own crate.
+#[test]
+fn replies_and_events_json_are_unchanged() {
+    use crate::api::{ApiError, reply};
+    let mut lines = vec![
+        reply(Some(7), Ok(json!({ "ok": true }))),
+        reply(None, Err(ApiError::not_found("no session s9"))),
+    ];
+    let events = [
+        Event::Opened,
+        Event::Closed,
+        Event::StatusChanged {
+            from: Status::Working,
+            to: Status::Waiting,
+        },
+        Event::TitleChanged { title: Some("t") },
+        Event::TitleChanged { title: None },
+        Event::Renamed { name: "n" },
+        Event::FocusChanged,
+        Event::Notification {
+            title: "a",
+            body: "b",
+        },
+    ];
+    let terminal = EventSession {
+        subject: Subject::Terminal(2),
+        number: Some(1),
+        name: "zsh",
+    };
+    let agent = EventSession {
+        subject: Subject::Agent(3),
+        number: None,
+        name: "claude",
+    };
+    for event in &events {
+        for session in [None, Some(&terminal), Some(&agent)] {
+            lines.push(event_json(event, session, 1).to_string());
+        }
+    }
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("replies_and_events_json", lines.join("\n"));
+    });
+}

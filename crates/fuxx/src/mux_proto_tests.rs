@@ -522,3 +522,19 @@ fn snapshot_byte_layout_is_pinned() {
     want.extend(b"vt");
     assert_eq!(got, want);
 }
+
+/// Pins the daemon's frame bytes and protocol versions (Arch 2a): a daemon started by the previous fuxx
+/// must still understand this one after the protocol moves into its own crate.
+#[test]
+fn daemon_frames_encode_as_before() {
+    let mut lines = vec![format!(
+        "versions {PROTO_MIN} {PROTO_MAX} {PROTO_PROGRAMS} max_frame {MAX_FRAME}"
+    )];
+    for frame in all_frames() {
+        let hex: String = encode(&frame).iter().map(|b| format!("{b:02x}")).collect();
+        lines.push(hex);
+    }
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("daemon_frames", lines.join("\n"));
+    });
+}
