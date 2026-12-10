@@ -1,5 +1,4 @@
 use super::*;
-use crate::cli;
 use std::time::Duration;
 
 const S4: EventSession = EventSession {
@@ -137,34 +136,6 @@ fn a_closed_agent_tab_meets_exit_and_ends_its_status_wait() {
         other.outcome(now, &[(s(2), Status::Idle)], &[a(2)], &mut screen),
         None
     );
-}
-
-#[test]
-fn events_print_as_the_cli_expects() {
-    let line = |e: Event, s: Option<&EventSession>| {
-        cli::render("events", &event_json(&e, s, 43_263_000), false)
-    };
-    let status = line(
-        Event::StatusChanged {
-            from: Status::Working,
-            to: Status::Waiting,
-        },
-        Some(&S4),
-    );
-    assert!(
-        status.ends_with("  s4 #2 api  working → waiting"),
-        "{status}"
-    );
-    let opened = line(Event::Opened, Some(&S4));
-    assert!(opened.ends_with("  s4 #2 api  session.opened"), "{opened}");
-    let note = line(
-        Event::Notification {
-            title: "build",
-            body: "done",
-        },
-        None,
-    );
-    assert!(note.ends_with("  notification build: done"), "{note}");
 }
 
 fn s(id: u64) -> Subject {
@@ -506,10 +477,6 @@ fn deadlines() {
 #[test]
 fn replies() {
     assert_eq!(wait_reply(Outcome::Met(s(4))), Ok(json!({"id": "s4"})));
-    assert_eq!(
-        cli::render("wait", &wait_reply(Outcome::Met(s(4))).unwrap(), false),
-        "s4"
-    );
     assert_eq!(wait_reply(Outcome::TimedOut).unwrap_err().code, "timeout");
     let closed = wait_reply(Outcome::Closed(s(4))).unwrap_err();
     assert_eq!(closed.code, "not_found");

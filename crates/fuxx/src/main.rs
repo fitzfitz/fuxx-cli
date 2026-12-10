@@ -1110,7 +1110,7 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
         return None;
     }
-    let Some(path) = fuxx_base::paths::home().map(|home| api_server::socket_path(&home)) else {
+    let Some(path) = fuxx_base::paths::home().map(|home| api::socket_path(&home)) else {
         eprintln!("[fuxx] scripting: $HOME is unset; running without it");
         return None;
     };

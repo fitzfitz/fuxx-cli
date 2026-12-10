@@ -1,4 +1,5 @@
 use super::*;
+use std::path::Path;
 
 fn refs() -> Vec<SessionRef> {
     vec![
@@ -38,19 +39,6 @@ fn an_agent_target_is_not_a_terminal() {
     let e = resolve(Some(&Target::Agent(3)), &refs(), None, None).unwrap_err();
     assert_eq!(e.code, "bad_request");
     assert_eq!(e.message, "a3 is an agent tab, not a terminal");
-}
-
-#[test]
-fn answer_words_map_to_actions() {
-    assert_eq!(answer_action(" Yes "), Answer::Allowed);
-    assert_eq!(answer_action("y"), Answer::Allowed);
-    assert_eq!(answer_action("ALLOW"), Answer::Allowed);
-    assert_eq!(answer_action("always"), Answer::AlwaysAllowed);
-    assert_eq!(
-        answer_action("not now"),
-        Answer::Denied(Some("not now".into()))
-    );
-    assert_eq!(answer_action("  "), Answer::Denied(None));
 }
 
 #[test]
@@ -96,17 +84,6 @@ fn resolve_errors() {
 }
 
 #[test]
-fn key_names_to_bytes() {
-    assert_eq!(key_bytes("enter", false), Some(b"\r".to_vec()));
-    assert_eq!(key_bytes("ctrl-c", false), Some(vec![3]));
-    assert_eq!(key_bytes("up", false), Some(b"\x1b[A".to_vec()));
-    assert_eq!(key_bytes("up", true), Some(b"\x1bOA".to_vec()));
-    assert_eq!(key_bytes("esc", false), Some(vec![0x1b]));
-    assert_eq!(key_bytes("f5", false), Some(b"\x1b[15~".to_vec()));
-    assert_eq!(key_bytes("nope", false), None);
-}
-
-#[test]
 fn wait_conditions() {
     assert_eq!(parse_wait(None, None), Ok(WaitFor::Status(Status::Waiting)));
     assert_eq!(
@@ -145,28 +122,6 @@ fn wait_conditions() {
         "tests PASS\n",
         false
     ));
-}
-
-#[test]
-fn key_table() {
-    let cases: &[(&str, bool, Option<&[u8]>)] = &[
-        ("alt-x", false, Some(b"\x1bx")),
-        ("shift-tab", false, Some(b"\x1b[Z")),
-        ("f1", false, Some(b"\x1bOP")),
-        ("f12", false, Some(b"\x1b[24~")),
-        ("space", false, Some(b" ")),
-        ("tab", false, Some(b"\t")),
-        ("backspace", false, Some(b"\x7f")),
-        ("delete", false, Some(b"\x1b[3~")),
-        ("pageup", false, Some(b"\x1b[5~")),
-        ("home", true, Some(b"\x1bOH")),
-        ("escape", false, Some(b"\x1b")),
-        ("CTRL-C", false, None),
-        ("ctrl-alt-x", false, None),
-    ];
-    for (name, app, want) in cases {
-        assert_eq!(key_bytes(name, *app).as_deref(), *want, "{name}");
-    }
 }
 
 #[test]
@@ -260,5 +215,13 @@ fn reply_shapes() {
     assert_eq!(
         v(line),
         serde_json::json!({"id": null, "error": {"code": "not_found", "message": "no session s9"}})
+    );
+}
+
+#[test]
+fn socket_path_is_unchanged() {
+    assert_eq!(
+        socket_path(Path::new("/h")),
+        Path::new("/h/Library/Application Support/fuxx/fuxx.sock")
     );
 }

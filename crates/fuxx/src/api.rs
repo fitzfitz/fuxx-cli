@@ -5,9 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::agent_conversation::Answer;
-use crate::keys::key_to_bytes;
 use crate::status::Status;
+use std::path::{Path, PathBuf};
 
 /// Every method name the protocol accepts.
 pub const METHODS: &[&str] = &[
@@ -211,61 +210,6 @@ pub fn not_a_terminal(n: u64) -> ApiError {
     ApiError::bad_request(format!("a{n} is an agent tab, not a terminal"))
 }
 
-/// `session.answer`'s text for an agent tab's permission: `y`, `yes` or `allow` (any case,
-/// trimmed) allow it, `always` allows it from now on, and anything else denies it with the text
-/// as the reason (none when blank).
-pub fn answer_action(text: &str) -> Answer {
-    let text = text.trim();
-    match text.to_lowercase().as_str() {
-        "y" | "yes" | "allow" => Answer::Allowed,
-        "always" => Answer::AlwaysAllowed,
-        "" => Answer::Denied(None),
-        _ => Answer::Denied(Some(text.to_string())),
-    }
-}
-
-/// Bytes for a key name like `enter`, `ctrl-c`, `alt-left`, `shift-tab`, `f5`.
-pub fn key_bytes(name: &str, app_cursor: bool) -> Option<Vec<u8>> {
-    let (mut ctrl, mut alt, mut shift) = (false, false, false);
-    let mut rest = name;
-    loop {
-        if let Some(r) = rest.strip_prefix("ctrl-") {
-            ctrl = true;
-            rest = r;
-        } else if let Some(r) = rest.strip_prefix("alt-") {
-            alt = true;
-            rest = r;
-        } else if let Some(r) = rest.strip_prefix("shift-") {
-            shift = true;
-            rest = r;
-        } else {
-            break;
-        }
-    }
-    let mut chars = rest.chars();
-    let (key, key_char) = match (chars.next(), chars.next()) {
-        (Some(c), None) => {
-            let shown = if shift {
-                c.to_uppercase().to_string()
-            } else {
-                c.to_string()
-            };
-            (c.to_lowercase().to_string(), Some(shown))
-        }
-        _ => {
-            let lower = rest.to_lowercase();
-            let key = if lower == "esc" {
-                "escape".to_string()
-            } else {
-                lower
-            };
-            let key_char = (key == "space").then(|| " ".to_string());
-            (key, key_char)
-        }
-    };
-    key_to_bytes(&key, key_char.as_deref(), ctrl, alt, shift, app_cursor)
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum WaitFor {
     Status(Status),
@@ -297,6 +241,11 @@ pub fn wait_met(cond: &WaitFor, start: Status, now: Status, screen: &str, exited
         WaitFor::Status(s) => now == *s,
         WaitFor::Text(t) => screen.contains(t.as_str()),
     }
+}
+
+/// `~/Library/Application Support/fuxx/fuxx.sock`.
+pub fn socket_path(home: &Path) -> PathBuf {
+    home.join("Library/Application Support/fuxx/fuxx.sock")
 }
 
 #[cfg(test)]

@@ -215,6 +215,48 @@ pub fn undo_key(
     (key == "z" && cmd && !shift && !alt && !ctrl && prompt_ready).then_some(&b"\x1f"[..])
 }
 
+/// Bytes for a key name like `enter`, `ctrl-c`, `alt-left`, `shift-tab`, `f5`.
+pub fn key_bytes(name: &str, app_cursor: bool) -> Option<Vec<u8>> {
+    let (mut ctrl, mut alt, mut shift) = (false, false, false);
+    let mut rest = name;
+    loop {
+        if let Some(r) = rest.strip_prefix("ctrl-") {
+            ctrl = true;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("alt-") {
+            alt = true;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("shift-") {
+            shift = true;
+            rest = r;
+        } else {
+            break;
+        }
+    }
+    let mut chars = rest.chars();
+    let (key, key_char) = match (chars.next(), chars.next()) {
+        (Some(c), None) => {
+            let shown = if shift {
+                c.to_uppercase().to_string()
+            } else {
+                c.to_string()
+            };
+            (c.to_lowercase().to_string(), Some(shown))
+        }
+        _ => {
+            let lower = rest.to_lowercase();
+            let key = if lower == "esc" {
+                "escape".to_string()
+            } else {
+                lower
+            };
+            let key_char = (key == "space").then(|| " ".to_string());
+            (key, key_char)
+        }
+    };
+    key_to_bytes(&key, key_char.as_deref(), ctrl, alt, shift, app_cursor)
+}
+
 #[cfg(test)]
 #[path = "keys_tests.rs"]
 mod tests;

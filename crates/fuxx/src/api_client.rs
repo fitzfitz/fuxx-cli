@@ -15,7 +15,7 @@ use crate::api::Request;
 pub fn client_socket_path(env_socket: Option<&str>, home: Option<&Path>) -> Option<PathBuf> {
     match env_socket.filter(|s| !s.is_empty()) {
         Some(socket) => Some(PathBuf::from(socket)),
-        None => home.map(crate::api_server::socket_path),
+        None => home.map(crate::api::socket_path),
     }
 }
 

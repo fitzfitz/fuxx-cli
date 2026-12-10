@@ -7,7 +7,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
@@ -26,11 +26,6 @@ const MAX_LINE: u64 = 16 << 20;
 
 /// Live connections at most; more are accepted and closed at once.
 const MAX_CONNECTIONS: usize = 64;
-
-/// `~/Library/Application Support/fuxx/fuxx.sock`.
-pub fn socket_path(home: &Path) -> PathBuf {
-    home.join("Library/Application Support/fuxx/fuxx.sock")
-}
 
 /// A handle to one client connection; clones share it.
 #[derive(Clone)]

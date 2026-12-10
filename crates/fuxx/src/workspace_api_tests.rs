@@ -515,3 +515,16 @@ fn a_new_session_goes_in_a_workspace_a_pane_or_a_tab() {
     );
     assert_eq!(err(new_place(None, false, true)), "of needs split or tab");
 }
+
+#[test]
+fn answer_words_map_to_actions() {
+    assert_eq!(answer_action(" Yes "), Answer::Allowed);
+    assert_eq!(answer_action("y"), Answer::Allowed);
+    assert_eq!(answer_action("ALLOW"), Answer::Allowed);
+    assert_eq!(answer_action("always"), Answer::AlwaysAllowed);
+    assert_eq!(
+        answer_action("not now"),
+        Answer::Denied(Some("not now".into()))
+    );
+    assert_eq!(answer_action("  "), Answer::Denied(None));
+}
