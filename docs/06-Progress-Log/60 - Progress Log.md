@@ -94,6 +94,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Design: usage ping
+
+- **What:** brainstormed and approved ("cool approved") a usage ping: a random ID per machine and one daily ping
+  (fuxx version, macOS version, UTC dates open ≥ 5 s, kept offline up to 30 days) on the update check's timer, to a
+  Cloudflare Worker + D1 of your own; on by default with a one-time notice, a Settings switch and "Show what's sent".
+  Approach A (own Worker) over a hosted analytics service; Aptabase ruled out (its ID resets daily). Added to
+  [[12 - Scope]] and [[40 - Roadmap]]; design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
+- **Learned:** Cloudflare Analytics Engine keeps data 3 months, so the all-time install count needs D1.
+- **Blocked:** nothing.
+- **Next task:** unchanged — the Arch 2a plan. Open: where the usage ping goes in the order; next brainstorm is
+  remote control of sessions from a chat app.
+
 ### 2026-12-09 — Arch 1 merged; the screenshot references refreshed
 
 - **What:** on your "A, merge it and refresh the refs": Arch 1 merged to master (`3234a17`, not pushed); then every

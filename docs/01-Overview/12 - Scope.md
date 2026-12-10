@@ -291,6 +291,15 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
   tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
 
+- **Usage ping** (milestone number and place in the order not decided yet; your words 2026-12-10: "a lightweight
+  telemetry to know if I have users installed or using the app"; "record installs and usage in 1 computer, nothing
+  else for now"; "on by default and should we inform user as well of what data that we send?"; "cool approved"):
+  a random ID per machine, and once a day on the update check's timer one HTTPS ping (`/usr/bin/curl`) with that ID,
+  the fuxx version, the macOS version and the UTC dates fuxx was open ≥ 5 s (kept offline up to 30 days). On by
+  default; a one-time notice, a Settings switch with "Show what's sent", a Telemetry entry on the landing site. A
+  Cloudflare Worker (in `fuxx-landing`) stores it in D1, no IPs. Not in it: anything about what the user does in fuxx,
+  dashboards, a third-party analytics service. Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
+
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
   github sponsor?", "you go!"; purpose changed 2026-12-09: "change the purpose of the funding to only just Buy me a
   coffee to keep upgrading fuxx"): a Payhip pay-what-you-want listing (https://payhip.com/b/k5GcZ, $3 minimum) for

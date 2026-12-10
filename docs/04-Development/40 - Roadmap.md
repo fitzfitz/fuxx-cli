@@ -214,6 +214,11 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 - **Arch 4a / Arch 4b (/ Arch 4c) — Features out** — ⬜ not started, after M11bf. The six `fuxx-*-ui` crates with
   their `init`, settings, key bindings and screenshot scenes (the agent tab last); `ui_shots/` dissolves into
   per-crate `shots/`; `xtask tidy` turns strict; ARCHITECTURE.md replaces STRUCTURE.md.
+- **Usage ping** — ⬜ not started, design approved 2026-12-10 ("cool approved"); **number and place in the order not
+  decided yet** (your call). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
+  to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
+  Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan written when it's next. Scope:
+  [[12 - Scope]] "Usage ping".
 
 ---
 
