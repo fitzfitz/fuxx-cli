@@ -33,7 +33,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
-            "crates/fuxx/src/git_status.rs",
+            "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
-            "crates/fuxx/src/git_status.rs",
+            "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
         ],

@@ -20,9 +20,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/highlight.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx-text/src/highlight.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
@@ -35,9 +36,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/highlight.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
@@ -64,7 +65,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -75,7 +76,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -86,7 +87,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -97,7 +98,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
         ],
     },
@@ -109,8 +110,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
-            "crates/fuxx/src/diff_view.rs",
+            "crates/fuxx-text/src/live_lines.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/md_preview.rs",
         ],
     },
@@ -122,7 +123,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -133,7 +134,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -144,7 +145,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -155,7 +156,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/live_lines.rs",
         ],
     },
     Scene {
@@ -177,7 +178,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
+            "crates/fuxx-text/src/outline.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -200,9 +201,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
-            "crates/fuxx/src/live_lines.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
+            "crates/fuxx-text/src/live_lines.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -214,7 +215,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/main.rs",
             "crates/fuxx/src/ui_tokens.rs",
@@ -228,8 +229,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/main.rs",
         ],
     },
@@ -241,8 +242,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -255,7 +256,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/scrollbar.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -267,10 +268,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
-            "crates/fuxx/src/code_outline.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
+            "crates/fuxx-text/src/outline.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
@@ -283,8 +284,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/main.rs",
             "crates/fuxx/src/palette_items.rs",
         ],
@@ -297,9 +298,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },
@@ -311,9 +312,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/diff_view.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/diff/rows.rs",
+            "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
@@ -326,8 +327,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/diff_cards.rs",
-            "crates/fuxx/src/row_map.rs",
+            "crates/fuxx-text/src/diff/cards.rs",
+            "crates/fuxx-text/src/row_map.rs",
         ],
     },
     Scene {
@@ -338,8 +339,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/code_outline.rs",
-            "crates/fuxx/src/highlight.rs",
+            "crates/fuxx-text/src/outline.rs",
+            "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx/src/ui_tokens.rs",
         ],
     },

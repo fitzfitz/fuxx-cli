@@ -18,7 +18,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/agent_markdown.rs",
+            "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
@@ -33,9 +33,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/mermaid.rs",
+            "crates/fuxx-text/src/markdown/mermaid.rs",
             "crates/fuxx/src/mermaid_render.rs",
-            "crates/fuxx/src/agent_markdown.rs",
+            "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/browser.rs",
         ],
     },

@@ -128,7 +128,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/git_branch.rs",
+            "crates/fuxx/src/workspace_git.rs",
+            "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar.rs",
         ],

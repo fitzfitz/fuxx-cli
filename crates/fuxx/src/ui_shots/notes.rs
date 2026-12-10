@@ -28,10 +28,11 @@ pub(super) const FILE: &str = file!();
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/file_tab/mod.rs",
     "crates/fuxx/src/file_tab/notes.rs",
-    "crates/fuxx/src/row_map.rs",
+    "crates/fuxx-text/src/row_map.rs",
     "crates/fuxx/src/edit_notes.rs",
-    "crates/fuxx/src/live_lines.rs",
-    "crates/fuxx/src/edit_ledger.rs",
+    "crates/fuxx-text/src/live_lines.rs",
+    "crates/fuxx/src/edit_ledger_global.rs",
+    "crates/fuxx-text/src/edit_ledger.rs",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).

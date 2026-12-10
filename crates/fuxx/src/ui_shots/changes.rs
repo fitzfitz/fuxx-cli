@@ -19,8 +19,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/git_stage.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx-git/src/stage.rs",
             "crates/fuxx/src/ssh_target.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -35,9 +35,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/branch_list.rs",
-            "crates/fuxx/src/branch_sync.rs",
-            "crates/fuxx/src/git_status.rs",
+            "crates/fuxx-git/src/branch_list.rs",
+            "crates/fuxx-git/src/sync.rs",
+            "crates/fuxx-git/src/status.rs",
         ],
     },
     Scene {
@@ -49,8 +49,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/git_status.rs",
-            "crates/fuxx/src/git_stage.rs",
+            "crates/fuxx-git/src/status.rs",
+            "crates/fuxx-git/src/stage.rs",
         ],
     },
     Scene {
@@ -61,7 +61,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/commit_line.rs",
-            "crates/fuxx/src/git_commit.rs",
+            "crates/fuxx-git/src/commit.rs",
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/composer.rs",
@@ -76,7 +76,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/graph_panel.rs",
-            "crates/fuxx/src/git_graph.rs",
+            "crates/fuxx-git/src/graph.rs",
             "crates/fuxx/src/changes_panel.rs",
         ],
     },
@@ -89,9 +89,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/graph_panel.rs",
-            "crates/fuxx/src/git_graph.rs",
-            "crates/fuxx/src/graph_layout.rs",
-            "crates/fuxx/src/git_status.rs",
+            "crates/fuxx-git/src/graph.rs",
+            "crates/fuxx-git/src/graph_layout.rs",
+            "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/right_sidebar.rs",
         ],
     },
@@ -104,9 +104,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/graph_panel.rs",
-            "crates/fuxx/src/git_graph.rs",
-            "crates/fuxx/src/graph_layout.rs",
-            "crates/fuxx/src/git_status.rs",
+            "crates/fuxx-git/src/graph.rs",
+            "crates/fuxx-git/src/graph_layout.rs",
+            "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/right_sidebar.rs",
         ],
     },
