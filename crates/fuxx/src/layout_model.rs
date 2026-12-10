@@ -15,8 +15,8 @@ use crate::split_tree::{self, Axis, Node};
 use crate::status::Status;
 use crate::tab_color::{self, TabColor};
 
-pub use crate::row_map::FileMode;
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
+pub use fuxx_text::row_map::FileMode;
 
 /// What a tab shows: a terminal (by its scripting id, `sN`), a web page, or a file, read-only
 /// (M11g).

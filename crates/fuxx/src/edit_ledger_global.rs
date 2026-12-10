@@ -6,8 +6,8 @@ use std::time::Instant;
 
 use gpui::{App, BorrowAppContext, Global};
 
-use crate::edit_ledger::Ledger;
-use crate::live_lines::{AgentMark, letter_of};
+use fuxx_text::edit_ledger::Ledger;
+use fuxx_text::live_lines::{AgentMark, letter_of};
 
 /// The app-wide ledger.
 #[derive(Default)]

@@ -13,15 +13,15 @@
 //! stores and prints precomposed (NFC) names (`core.precomposeunicode`), so a caller comparing
 //! them with on-disk names (which may be decomposed) should normalise both.
 
-pub use crate::diff_model::{FileDiff, LineChange, LineChanges, hunk_counts, parse_hunks};
+pub use fuxx_text::diff::{FileDiff, LineChange, LineChanges, hunk_counts, parse_hunks};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 use crate::git_branch::{run_git, run_git_bytes, run_git_outcome, run_git_stdin_outcome};
-use crate::highlight::{PLAIN_ABOVE, REFUSE_ABOVE, Viewable, classify};
 use fuxx_base::proc::Ran;
+use fuxx_text::highlight::{PLAIN_ABOVE, REFUSE_ABOVE, Viewable, classify};
 
 /// A file's git state, as the tree marks it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

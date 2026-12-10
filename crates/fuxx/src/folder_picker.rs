@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use gpui::Global;
 
-use crate::palette_match::fuzzy;
 use fuxx_base::paths::home_relative;
+use fuxx_text::fuzzy::fuzzy;
 
 /// The most folders Recent keeps.
 pub const RECENT_MAX: usize = 8;

@@ -2,10 +2,10 @@
 //! These need the app's themes, so they live here rather than beside the text code.
 
 use super::*;
-use crate::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast};
-use crate::diff_view::dim;
-use crate::highlight::{Highlighter, syntect_theme};
 use fuxx_base::config::parse;
+use fuxx_text::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast};
+use fuxx_text::diff::rows::dim;
+use fuxx_text::highlight::{Highlighter, syntect_theme};
 use std::collections::HashSet;
 use std::path::Path;
 use syntect::parsing::Scope;

@@ -1288,9 +1288,9 @@ fn file_header_scenes() {
 fn file_view_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, MISSING, REFUSED, TOO_LARGE};
     use crate::git_status::LineChange;
-    use crate::highlight::Highlighter;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::highlight::Highlighter;
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -2222,7 +2222,6 @@ fn file_diff_fixture() -> String {
 ///   its change scrolled into view, the model Diff); a Files click on view.rs (the same tab,
 ///   Plain).
 fn file_diff_scenes() {
-    use crate::diff_view::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use crate::file_tab::{FileTab, MISSING};
     use crate::git_status::LineChange;
     use crate::layout_model::{FileMode, TabKind};
@@ -2230,6 +2229,7 @@ fn file_diff_scenes() {
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -2421,7 +2421,7 @@ fn file_diff_scenes() {
         // An unchanged row's colours dimmed (`diff_view::dim`), an added row's not: "pub" is a
         // keyword on both.
         let keyword = fit(theme.palette[5]);
-        let dimmed = crate::diff_view::dim(keyword, theme.background);
+        let dimmed = fuxx_text::diff::rows::dim(keyword, theme.background);
         let ink_in = |row: usize, c: Rgb, by: u8| {
             (0..300).any(|dx| {
                 (-4..=4).any(|dy| {
@@ -2902,12 +2902,12 @@ fn live_record(
     lines: usize,
     changes: &[(
         std::ops::Range<usize>,
-        crate::live_lines::Who,
-        crate::live_lines::Sure,
+        fuxx_text::live_lines::Who,
+        fuxx_text::live_lines::Sure,
         u64,
     )],
-) -> crate::live_lines::LineRecord {
-    use crate::live_lines::{Compared, LineRecord, Mark};
+) -> fuxx_text::live_lines::LineRecord {
+    use fuxx_text::live_lines::{Compared, LineRecord, Mark};
     let mut record = LineRecord::baseline(lines);
     for (block, who, sure, ago) in changes {
         let c = Compared {
@@ -2996,9 +2996,9 @@ fn plain_text_left(cell: f32) -> f32 {
 /// lines, none for the cooled run); the marks' column open (the text 16 pt further right).
 fn file_live_glow_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::live_lines::{Sure, Who};
     use crate::theme::mix;
     use crate::ui_tokens::{TEXT_MIN, ensure_contrast};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -3099,10 +3099,10 @@ fn file_live_glow_scenes() {
 /// leave the column empty.
 fn file_live_marks_scenes() {
     use crate::edit_ledger_global::agent_mark_for;
-    use crate::live_lines::{Sure, Who};
     use crate::tab_color::TabColor;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -3216,7 +3216,7 @@ fn file_live_marks_scenes() {
 /// unmarked) has the same geometry and the same pixels as the plain file tab beside it (no
 /// record given): no marks' column (the text where it was before M11af), no tint, no words.
 fn file_live_none_scenes() {
-    use crate::live_lines::LineRecord;
+    use fuxx_text::live_lines::LineRecord;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -3290,7 +3290,7 @@ fn file_live_none_scenes() {
 /// ago) "probably claude · 12 s ago (it was working)", drawn under it (shot).
 fn file_live_tooltip_scenes() {
     use crate::edit_ledger_global::agent_mark_for;
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -3377,7 +3377,7 @@ fn file_live_tooltip_scenes() {
 /// Markdown tab whose lines glow, in Preview: the page untinted.
 fn file_live_modes_scenes() {
     use crate::layout_model::FileMode;
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -3528,7 +3528,7 @@ fn follow_setup(
     change: std::ops::Range<usize>,
     follow: bool,
 ) {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     live_frame(cx, window);
     let record = live_record(
         total,
@@ -3551,7 +3551,7 @@ fn follow_setup(
 /// pill: "Follow codex" with no fill, then (a click) "Following codex" on the warm accent's
 /// tint; a click turns it back. A file marked only by you has none.
 fn file_follow_pill_scenes() {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -3621,7 +3621,7 @@ fn file_follow_pill_scenes() {
 /// it, its first line `REVEAL_ABOVE` (3) rows from the top; in view already, the view stays;
 /// your change, or Follow off, never moves it.
 fn file_follow_scrolls_scenes() {
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -3841,10 +3841,10 @@ fn file_follow_mode_scenes() {
                 lines,
                 &[(
                     800..803,
-                    crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for(
+                    fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for(
                         "codex",
                     )),
-                    crate::live_lines::Sure::Exact,
+                    fuxx_text::live_lines::Sure::Exact,
                     1,
                 )],
             );
@@ -4395,9 +4395,9 @@ fn fold_fixture() -> String {
 fn file_code_fold_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
     use crate::git_status::LineChange;
-    use crate::live_lines::{Sure, Who};
     use crate::theme::mix;
     use crate::ui_tokens::{MARK_MIN, code, ensure_contrast};
+    use fuxx_text::live_lines::{Sure, Who};
 
     let path = live_file("fold.rs", &fold_fixture());
     let dims = size(px(760.0), px(400.0));
@@ -4546,7 +4546,7 @@ fn file_code_fold_scenes() {
 /// fold opens it and stays on; folding turns Follow off; a file with no blocks has no fold column.
 fn file_code_fold_keys_scenes() {
     use crate::file_tab::{FoldAll, UnfoldAll};
-    use crate::live_lines::{Sure, Who};
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("fold-keys.rs", &fold_fixture());
@@ -4720,8 +4720,8 @@ fn file_code_fold_keys_scenes() {
 /// ⌥↓ in the find box change nothing; the buttons click.
 fn file_code_nav_scenes() {
     use crate::git_status::LineChange;
-    use crate::live_lines::{Sure, Who};
     use crate::ui_tokens::code;
+    use fuxx_text::live_lines::{Sure, Who};
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("nav.rs", &fold_fixture());
@@ -5122,10 +5122,10 @@ fn file_code_sticky_scenes() {
         // A press on it: back to its line, on top and current; Follow off.
         scroll_to(cx, 15);
         let codex =
-            crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
+            fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
-            &[(33..34, codex.clone(), crate::live_lines::Sure::Exact, 2)],
+            &[(33..34, codex.clone(), fuxx_text::live_lines::Sure::Exact, 2)],
         );
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5169,7 +5169,7 @@ fn file_code_sticky_scenes() {
             tab.update(cx, |t, cx| {
                 let record = live_record(
                     STICKY_LINES,
-                    &[(26..27, codex.clone(), crate::live_lines::Sure::Exact, 2)],
+                    &[(26..27, codex.clone(), fuxx_text::live_lines::Sure::Exact, 2)],
                 );
                 t.set_live_for_shot(record, live_now(), Some(true));
                 t.follow_for_shots(cx);
@@ -5431,10 +5431,10 @@ fn file_code_breadcrumb_scenes() {
         // The current line elsewhere (fn small's): the breadcrumb follows the top, not it.
         cx.update(|cx| tab.update(cx, |t, cx| t.set_current_for_shots(Some(40), cx)));
         let codex =
-            crate::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
+            fuxx_text::live_lines::Who::Agent(crate::edit_ledger_global::agent_mark_for("codex"));
         let record = live_record(
             STICKY_LINES,
-            &[(33..34, codex, crate::live_lines::Sure::Exact, 2)],
+            &[(33..34, codex, fuxx_text::live_lines::Sure::Exact, 2)],
         );
         cx.update(|cx| {
             tab.update(cx, |t, _| {
@@ -5904,11 +5904,11 @@ fn cards_setup(
 /// per card (blue for both, green for added). A new file is one card, `New file · +12`, with
 /// nothing folded.
 fn file_diff_cards_scenes() {
-    use crate::diff_cards::CardKind;
     use crate::theme::mix;
     use crate::ui_tokens::code;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_text::diff::cards::CardKind;
 
     let (text, unified) = cards_fixture();
     let path = live_file("cards.rs", &text);
@@ -6012,7 +6012,7 @@ fn file_diff_cards_scenes() {
         // Card 0's last row, the ⋯ row, 10 pt, then card 1's title.
         assert_eq!(
             title1,
-            last + lh * 2.0 + px(crate::metrics::CARD_GAP),
+            last + lh * 2.0 + px(fuxx_text::metrics::CARD_GAP),
             "{n}: 10 pt between the cards"
         );
         assert_eq!(g.scroll.y, title0, "{n}: opened at its first card");
@@ -6436,8 +6436,8 @@ fn file_diff_cards_fold_scenes() {
     use crate::file_tab::ShowAllUnchanged;
     use crate::git_status::LineChange;
     use crate::layout_model::FileMode;
-    use crate::row_map::Row;
     use crate::ui_tokens::code;
+    use fuxx_text::row_map::Row;
     use gpui::{Focusable, Modifiers};
 
     let (text, unified) = cards_fixture();
@@ -6837,10 +6837,10 @@ fn side_fixture() -> (String, String) {
 /// row plain on both; each changed word marked on its half; the `⋯` row's words centred across
 /// both halves; a find match on an unchanged line on both halves; the button filled.
 fn file_diff_side_scenes() {
-    use crate::row_map::Row;
     use crate::theme::mix;
     use crate::ui_tokens::code;
     use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_text::row_map::Row;
     use gpui::{Bounds, Focusable};
 
     let (text, unified) = side_fixture();
@@ -7059,7 +7059,7 @@ fn file_diff_side_scenes() {
 /// line); find steps row by row, left before right.
 fn file_diff_side_narrow_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, TIP_SIDE_BY_SIDE, TIP_SIDE_TOO_NARROW};
-    use crate::row_map::{Half, Row};
+    use fuxx_text::row_map::{Half, Row};
     use gpui::{Entity, Focusable, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;

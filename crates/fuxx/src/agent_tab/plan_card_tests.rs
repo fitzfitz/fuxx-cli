@@ -1,5 +1,5 @@
 use super::*;
-use crate::agent_markdown::parse;
+use fuxx_text::markdown::parse;
 
 /// Chore 38: Show plan opens the plan's file only when it is one on disk; no file, or one
 /// gone since, gives no link.

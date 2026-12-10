@@ -277,12 +277,12 @@ const SEVENTY: &str = "Clone the repository, run the installer, then open the pr
 ///
 /// Every row is reached by scrolling the list a screen at a time (only rows in sight are drawn).
 fn file_tab_md_reader_column_scenes() {
-    use crate::agent_markdown::Md;
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::md_reader::{BlockLook, RowKind};
     use crate::ui_tokens::reader::{BODY, BODY_LINE, MEASURE, OUTLINE_GAP, OUTLINE_W};
     use crate::ui_tokens::size::TERMINAL_PADDING;
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::{BlockLook, RowKind};
     use gpui::{Bounds, ListOffset, Pixels, SharedString};
     use std::cell::RefCell;
     use std::collections::BTreeMap;
@@ -598,13 +598,13 @@ fn file_tab_md_reader_column_scenes() {
 /// - `file-tab-md-reader-code-copied`: Copy pressed on the `sh` block; shot showing `Copied`.
 fn file_tab_md_reader_code_scenes() {
     use super::branch::settle_until;
-    use crate::agent_markdown::Md;
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
     use crate::md_preview::{Colours, Copied};
-    use crate::md_reader::fence_lang;
     use crate::ui_tokens::reader::COPIED;
     use crate::ui_tokens::{MARK_MIN, TEXT_MIN, ensure_contrast};
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::fence_lang;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -840,11 +840,11 @@ fn file_tab_md_reader_code_scenes() {
 /// edge (mid height), the kind's wash a little right of the bar; and the `[!FOO]` quote is still
 /// a quote: no title, the dim `line` bar at its left edge, no wash. Shot scrolled to the `Note`.
 fn file_tab_md_reader_callout_scenes() {
-    use crate::agent_markdown::Md;
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
-    use crate::md_reader::{BlockLook, Callout};
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::{BlockLook, Callout};
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1023,14 +1023,14 @@ fn file_tab_md_reader_callout_scenes() {
 /// - `file-tab-md-reader-github-raw`: front matter that is not `key: value` lines: a code block
 ///   with a `front matter` header and no Copy.
 fn file_tab_md_reader_github_scenes() {
-    use crate::agent_markdown::Md;
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
-    use crate::md_reader::{BlockLook, heading_text};
-    use crate::metrics::FRONT_ROWS;
     use crate::ui_tokens::reader::{BLOCK_GAP, HEADING_ABOVE, PILL_H};
     use crate::ui_tokens::size::TERMINAL_PADDING;
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::{BlockLook, heading_text};
+    use fuxx_text::metrics::FRONT_ROWS;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::fmt::Write as _;
@@ -1420,13 +1420,13 @@ const ANCHOR_LINKS: &str = "Read it once from the top.\n\n[see Configure](#confi
 ///   (`show_anchor`, before its file is read) shows its Preview with `## Middle` `JUMP_ROOM`
 ///   under the top once parked.
 fn file_tab_md_reader_anchor_scenes() {
-    use crate::agent_markdown::Md;
     use crate::file_tab::{FileTab, FileTabEvent};
     use crate::layout_model::FileMode;
     use crate::md_preview::Copied;
-    use crate::md_reader::{heading_text, jump_offset};
-    use crate::metrics::JUMP_ROOM;
     use crate::ui_tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE};
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::{heading_text, jump_offset};
+    use fuxx_text::metrics::JUMP_ROOM;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::fmt::Write as _;
@@ -1838,14 +1838,14 @@ const OUTLINE_LONG: &str =
 /// - `file-tab-md-reader-outline-none` (1,200 × 700): a title and one section: `None`, and the
 ///   paragraph centred in the whole area.
 fn file_tab_md_reader_outline_scenes() {
-    use crate::agent_markdown::Md;
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::md_reader::{current_entry, jump_offset};
     use crate::ui_tokens::reader::{
         HEADING_ABOVE, OUTLINE_BAR, OUTLINE_GAP, OUTLINE_ROW, OUTLINE_W, REACH,
     };
     use crate::ui_tokens::size::TERMINAL_PADDING;
+    use fuxx_text::markdown::Md;
+    use fuxx_text::markdown::reader::{current_entry, jump_offset};
     use gpui::{ListState, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1903,7 +1903,7 @@ fn file_tab_md_reader_outline_scenes() {
             .find(|(row, _)| {
                 matches!(
                     doc.plan.row_kind(**row),
-                    crate::md_reader::RowKind::Block(i) if matches!(doc.blocks[i], Md::Para(_))
+                    fuxx_text::markdown::reader::RowKind::Block(i) if matches!(doc.blocks[i], Md::Para(_))
                 )
             })
             .unwrap_or_else(|| panic!("{n}: a paragraph is drawn"));
@@ -2302,9 +2302,9 @@ fn reader_task_9_fixtures(name: &str) -> (std::path::PathBuf, std::path::PathBuf
 fn file_tab_md_reader_narrow_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::md_reader::jump_offset;
     use crate::ui_tokens::reader::{HEADING_ABOVE, OUTLINE_BAR, OUTLINE_W};
     use crate::ui_tokens::size::TERMINAL_PADDING;
+    use fuxx_text::markdown::reader::jump_offset;
     use gpui::{Entity, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;

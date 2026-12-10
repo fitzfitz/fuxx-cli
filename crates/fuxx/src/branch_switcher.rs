@@ -1053,7 +1053,7 @@ impl BranchSwitcher {
         self.matches = lines
             .iter()
             .map(|line| match line {
-                Line::Row(i) => crate::palette_match::fuzzy(query, &self.rows[*i].label)
+                Line::Row(i) => fuxx_text::fuzzy::fuzzy(query, &self.rows[*i].label)
                     .map(|m| m.positions)
                     .unwrap_or_default(),
                 Line::OriginHeading | Line::Typed(_) => Vec::new(),

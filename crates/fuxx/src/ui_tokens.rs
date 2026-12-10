@@ -7,7 +7,7 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-pub use crate::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, relative_luminance};
+pub use fuxx_text::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, relative_luminance};
 
 /// Plain 1 px separators (the sidebar edge, split dividers, panel borders). Deliberately below
 /// `MARK_MIN`: the spec wants dividers "1 px and quiet", and a 3:1 hairline reads as heavy. Lines
@@ -21,7 +21,7 @@ pub const SOFT_LINE_MIN: f32 = 1.2;
 /// one place so M11al can move them together. Row = the font's line height x `ROW_SCALE`.
 pub mod code {
     // The diff cards' title and gap heights live with the text code (`metrics`).
-    pub use crate::metrics::CARD_TITLE;
+    pub use fuxx_text::metrics::CARD_TITLE;
     pub const ROW_SCALE: f32 = 1.2;
     /// The room above the first line, and left of the numbers.
     pub const TOP_ROOM: f32 = 16.0;

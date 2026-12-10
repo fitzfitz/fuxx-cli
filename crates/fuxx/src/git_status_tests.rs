@@ -749,7 +749,7 @@ fn head_size_and_repo_root_tell_no_from_no_answer() {
 
 #[test]
 fn file_diff_end_to_end() {
-    use crate::diff_view::{RowKind::*, context_for, parse_diff, sides};
+    use fuxx_text::diff::rows::{RowKind::*, context_for, parse_diff, sides};
     let Some(git) = find_git() else {
         return println!("skipped: no git");
     };

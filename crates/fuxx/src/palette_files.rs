@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 use crate::file_tree::nfc;
 use crate::git_branch::{find_git, run_git_bytes};
 use crate::palette_items::FileHit;
-use crate::palette_match::fuzzy_path;
 use crate::right_sidebar::{back_off, find_root};
 use fuxx_base::proc::Ran;
+use fuxx_text::fuzzy::fuzzy_path;
 
 /// The most files kept from a listing; `Listed::more` counts the rest.
 pub const FILES_CAP: usize = 50_000;

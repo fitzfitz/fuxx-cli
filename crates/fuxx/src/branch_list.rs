@@ -1,7 +1,7 @@
 //! The branch switcher's pure model (note 66 §2-§3): parse `git for-each-ref`, build and filter
 //! the rows, and the copy shown in the modal. No git, no GPUI.
 
-use crate::palette_match;
+use fuxx_text::fuzzy as palette_match;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 

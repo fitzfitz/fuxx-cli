@@ -51,7 +51,7 @@ use objc2_web_kit::{
 };
 
 use crate::browser::{didnt_answer, exception_message, png_bytes, within};
-use crate::mermaid::{self, Asked, CACHE_BYTES, CACHE_SIZE, Key, Outcome, Store};
+use fuxx_text::markdown::mermaid::{self, Asked, CACHE_BYTES, CACHE_SIZE, Key, Outcome, Store};
 
 /// How long one diagram may take (render and snapshot together), and the page's first load.
 pub const RENDER_LIMIT: Duration = Duration::from_secs(5);

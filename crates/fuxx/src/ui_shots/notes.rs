@@ -18,7 +18,7 @@ use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
 use crate::file_tab::FileTab;
 use crate::layout_model::FileMode;
-use crate::row_map::Row;
+use fuxx_text::row_map::Row;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -1277,8 +1277,8 @@ const THIRD: [&str; 3] = [
 fn claude_change(
     total: usize,
     changed: std::ops::Range<usize>,
-) -> (crate::live_lines::LineRecord, std::time::SystemTime) {
-    use crate::live_lines::{Compared, LineRecord, Mark, Sure, Who};
+) -> (fuxx_text::live_lines::LineRecord, std::time::SystemTime) {
+    use fuxx_text::live_lines::{Compared, LineRecord, Mark, Sure, Who};
     let now = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(2_000_000_000);
     let mut record = LineRecord::baseline(total);
     let c = Compared {

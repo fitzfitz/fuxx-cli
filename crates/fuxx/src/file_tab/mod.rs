@@ -106,7 +106,7 @@
 //! per tab in the saved layout, needs 60 cells per half). All of it changes only in
 //! event handlers and reads, never while drawing, and nothing animates (M11p).
 
-pub(crate) use crate::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
+pub(crate) use fuxx_text::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
@@ -127,34 +127,17 @@ use gpui::{
     canvas, deferred, div, fill, list, point, prelude::*, px, quad, size,
 };
 
-use crate::agent_markdown::Md;
 use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
-use crate::code_outline::{self, Outline};
-use crate::diff_cards::{self, CardKind, CardTitle, Grouped};
-use crate::diff_view::{
-    BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,
-    diff_spans, dim, first_change, reveal_row, sides,
-};
-use crate::edit_ledger::SLACK;
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::git_branch::{GIT_CAP, find_git, run_git};
 use crate::git_status::{FileDiff, LineChange, file_diff, head_size, line_changes, repo_root_at};
-use crate::highlight::{Highlighter, PLAIN_ABOVE, REFUSE_ABOVE, Span, Viewable, classify};
 use crate::layout_model::{FileMode, PaneId, TabId, TabKind, WorkspaceId};
-use crate::live_lines::{
-    AgentMark, Compared, LIMIT, LineRecord, Mark, Sure, WARM, Who, age_words, compare,
-    deleted_edges, letter_of,
-};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
-use crate::mermaid::{self, Asked, Key};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::reduce_motion::WindowVisible;
-use crate::row_map::{
-    CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
-};
 use crate::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, glyph};
@@ -167,6 +150,23 @@ use crate::ui_tokens::size::CARD_RADIUS;
 use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
+use fuxx_text::diff::cards::{self as diff_cards, CardKind, CardTitle, Grouped};
+use fuxx_text::diff::rows::{
+    BINARY, DiffRow, NO_CHANGES, NO_REPO, Outcome, Parsed, RowKind, context_for, diff_outcome,
+    diff_spans, dim, first_change, reveal_row, sides,
+};
+use fuxx_text::edit_ledger::SLACK;
+use fuxx_text::highlight::{Highlighter, PLAIN_ABOVE, REFUSE_ABOVE, Span, Viewable, classify};
+use fuxx_text::live_lines::{
+    AgentMark, Compared, LIMIT, LineRecord, Mark, Sure, WARM, Who, age_words, compare,
+    deleted_edges, letter_of,
+};
+use fuxx_text::markdown::Md;
+use fuxx_text::markdown::mermaid::{self, Asked, Key};
+use fuxx_text::outline::{self as code_outline, Outline};
+use fuxx_text::row_map::{
+    CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
+};
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
 // M11ah: ⌥⌘[ / ⌥⌘] fold and unfold the block the current line is in; the palette folds or

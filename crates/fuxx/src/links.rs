@@ -6,12 +6,12 @@
 //! so program output can never make fuxx open `file://` or other schemes. Plain-text matching
 //! and punctuation trimming mirror Zed's `crates/terminal/src/alacritty/hyperlinks.rs`.
 
-use crate::agent_markdown::trim_url;
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Boundary, Direction, Point};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
+use fuxx_text::markdown::trim_url;
 
 use std::path::{Path, PathBuf};
 

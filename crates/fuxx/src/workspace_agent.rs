@@ -28,12 +28,10 @@ use crate::activity::{ActivityLog, clock_hm};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
-use crate::edit_ledger;
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
 use crate::groups;
 use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
-use crate::live_lines::AgentMark;
 use crate::notification_list;
 use crate::notifier;
 use crate::presets::{self, Preset};
@@ -45,6 +43,8 @@ use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_text::edit_ledger;
+use fuxx_text::live_lines::AgentMark;
 use fuxx_wire::events::Event;
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
@@ -2231,10 +2231,10 @@ fn read_for_notes(path: &std::path::Path) -> Option<String> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .ok()?
-        .take(crate::highlight::REFUSE_ABOVE + 1)
+        .take(fuxx_text::highlight::REFUSE_ABOVE + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    if bytes.len() as u64 > crate::highlight::REFUSE_ABOVE {
+    if bytes.len() as u64 > fuxx_text::highlight::REFUSE_ABOVE {
         return None;
     }
     String::from_utf8(bytes).ok()

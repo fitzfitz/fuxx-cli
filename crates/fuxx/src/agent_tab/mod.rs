@@ -100,14 +100,12 @@ pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
 
 use crate::agent_conversation::{Answer, Conversation, Item};
-use crate::agent_markdown::{Md, link_bare_urls, parse};
 use crate::agent_process::{self, AgentProcess, ProcessEvent};
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
 use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
-use crate::diff_view::{RowKind, parse_diff};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
 use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
@@ -123,6 +121,8 @@ use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
+use fuxx_text::diff::rows::{RowKind, parse_diff};
+use fuxx_text::markdown::{Md, link_bare_urls, parse};
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
 // reach the list, not the caret, only while it is open).
@@ -366,7 +366,7 @@ fn edit_events(
         } => {
             let paths: Vec<PathBuf> = writes
                 .iter()
-                .filter_map(|w| crate::edit_ledger::resolve_write(w, cwd, home))
+                .filter_map(|w| fuxx_text::edit_ledger::resolve_write(w, cwd, home))
                 .collect();
             if paths.is_empty() {
                 return Vec::new();

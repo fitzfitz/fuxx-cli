@@ -1089,7 +1089,7 @@ fn hex6(c: Rgb) -> String {
 /// colours instead of a `Theme`) must not change a single span.
 #[test]
 fn highlighted_spans_are_unchanged() {
-    use crate::highlight::Highlighter;
+    use fuxx_text::highlight::Highlighter;
     let rust = "/// Adds.\nfn add(a: u32, b: u32) -> u32 {\n    let s = \"sum\";\n    a + b // done\n}\nconst N: u8 = 7;\n";
     let md = "# Title\n\nSome *text* and `code`.\n- item\n";
     let dracula = every_theme()
@@ -1128,7 +1128,7 @@ fn dimmed_diff_colours_are_unchanged() {
             format!(
                 "{} -> {}",
                 hex6(c),
-                hex6(crate::diff_view::dim(c, t.background))
+                hex6(fuxx_text::diff::rows::dim(c, t.background))
             )
         })
         .collect();

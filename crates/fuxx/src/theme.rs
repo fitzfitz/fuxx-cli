@@ -6,14 +6,14 @@
 //! `theme` and `config-file` keys are ignored), the user's own values override the theme's, an
 //! empty value resets a key, and `palette = N=COLOR` takes a decimal or `0x`/`0o`/`0b` index.
 
-pub use crate::color::mix;
-use crate::highlight::CodeColors;
 use crate::tab_color::TabColor;
 use crate::ui_tokens::{
     MARK_MIN, QUIET_LINE_MIN, SOFT_LINE_MIN, TEXT_MIN, contrast, ensure_contrast,
 };
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_base::config::{Entry, parse};
+pub use fuxx_text::color::mix;
+use fuxx_text::highlight::CodeColors;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
