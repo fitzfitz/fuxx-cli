@@ -6,3 +6,9 @@ c40742c91959a90103d1a76ea08009ef9549b6a4
 5c0669675b4f31aedc47e0b1f5bae2fbb0d55d8a
 # #[path] children into folders
 d3b8ba3ef0bb9a0d283aee108337ede54daff23b
+
+# Arch 2a: callers rewritten to the new core crates' paths (mechanical)
+7b111257fb34ff86f5e3d17b10bb51d1664a16e4
+208514a9593c2c72733281db065428e8b1854f6d
+11520f45420b4baa4d18be3273adb12ffa492a8e
+aa8e899630ac16f5d026825a1e08ac8de5e56168
