@@ -291,6 +291,11 @@ impl RowMap {
         }
     }
 
+    /// Whether there are no rows.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     /// How many rows.
     pub fn len(&self) -> usize {
         match &self.rows {
@@ -523,28 +528,22 @@ impl RowMap {
                 if !layout.shown.get(stretch - 1).copied().unwrap_or(false) {
                     let end = s.rows.end.min(lines);
                     held.push((line..end, rows.len()));
-                    push(
-                        &mut rows,
-                        &mut heights,
-                        Row::Unchanged {
-                            stretch: stretch - 1,
-                        },
-                        row_h,
-                    );
+                    let folded = Row::Unchanged {
+                        stretch: stretch - 1,
+                    };
+                    push(&mut rows, &mut heights, folded, row_h);
                     line = end;
                     continue;
                 }
             }
             first[line] = Some(rows.len());
-            if layout.pairs.is_some() {
-                // Side by side: an unchanged line on both halves.
-                for row in pair_rows((Some(line), Some(line)), widths, columns) {
-                    push(&mut rows, &mut heights, row, row_h);
-                }
-            } else {
-                for row in line_rows(line, widths[line], columns) {
-                    push(&mut rows, &mut heights, row, row_h);
-                }
+            // Side by side: an unchanged line on both halves.
+            let unchanged = match layout.pairs {
+                Some(_) => pair_rows((Some(line), Some(line)), widths, columns).collect::<Vec<_>>(),
+                None => line_rows(line, widths[line], columns).collect(),
+            };
+            for row in unchanged {
+                push(&mut rows, &mut heights, row, row_h);
             }
             notes_after(&mut rows, &mut heights, (Some(line), None));
             line += 1;

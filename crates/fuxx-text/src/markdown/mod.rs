@@ -116,6 +116,26 @@ struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
+    /// A fenced code block opened at line `i` with language `lang` (empty: none): its body up to the
+    /// closing fence (or the end); the next line's index.
+    fn fence(&mut self, lines: &[&'a str], i: usize, lang: &str) -> usize {
+        let mut body: Vec<&str> = Vec::new();
+        let mut at = i + 1;
+        while at < lines.len() {
+            let l = lines[at];
+            at += 1;
+            if l.trim_start().starts_with("```") {
+                break;
+            }
+            body.push(l);
+        }
+        self.out.push(Md::Code {
+            lang: (!lang.is_empty()).then(|| lang.to_string()),
+            text: body.join("\n"),
+        });
+        at
+    }
+
     /// Read the line at `i` (and any after it that belong to the same block); the next one's
     /// index.
     fn line(&mut self, lines: &[&'a str], i: usize) -> usize {
@@ -128,22 +148,7 @@ impl<'a> Parser<'a> {
         }
         if let Some(rest) = trimmed.strip_prefix("```") {
             self.block(indent);
-            let lang = rest.trim();
-            let mut body: Vec<&str> = Vec::new();
-            let mut at = i + 1;
-            while at < lines.len() {
-                let l = lines[at];
-                at += 1;
-                if l.trim_start().starts_with("```") {
-                    break;
-                }
-                body.push(l);
-            }
-            self.out.push(Md::Code {
-                lang: (!lang.is_empty()).then(|| lang.to_string()),
-                text: body.join("\n"),
-            });
-            return at;
+            return self.fence(lines, i, rest.trim());
         }
         if trimmed.starts_with('>') && self.quotes < QUOTE_DEPTH {
             self.block(indent);

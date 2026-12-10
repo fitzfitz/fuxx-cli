@@ -304,6 +304,19 @@ fn diff_rows_have_titles_and_folded_stretches() {
     assert_eq!(map.first_row(3), None, "folded");
     assert_eq!(map.row_holding(3), Some(0), "its stretch's row");
     assert_eq!(map.row_holding(8), Some(2));
+}
+
+#[test]
+fn a_diff_s_cards_are_found_by_row() {
+    let g = two_cards();
+    let widths = vec![1; 38];
+    let layout = DiffLayout {
+        grouped: &g,
+        shown: &[false, false, false],
+        closed: &[false, false],
+        pairs: None,
+    };
+    let map = RowMap::diff(&widths, None, &layout, &[], 10.0);
     assert_eq!(
         (map.title_row(1), map.card_rows(1)),
         (Some(10), Some(10..18))
@@ -319,7 +332,12 @@ fn diff_rows_have_titles_and_folded_stretches() {
         0..0
     );
     assert!(map.hidden_after(14).is_empty(), "no fold pill in a diff");
-    // A shown stretch is its lines; a closed card its title only.
+}
+
+#[test]
+fn a_shown_stretch_is_its_lines_and_a_closed_card_its_title() {
+    let g = two_cards();
+    let widths = vec![1; 38];
     let layout = DiffLayout {
         grouped: &g,
         shown: &[false, true, false],
