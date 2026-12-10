@@ -1,5 +1,5 @@
 use super::*;
-use crate::plugin_test_support::{rec, value, with_settings};
+use crate::test_support::{rec, value, with_settings};
 
 fn folders() -> Folders {
     Folders {

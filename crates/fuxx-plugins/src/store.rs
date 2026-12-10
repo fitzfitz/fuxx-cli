@@ -2,8 +2,8 @@
 //! deletes plugin files. Every delete is built from `Folders` plus a validated id, and
 //! never follows a symlink, so a plugin can't point an uninstall at someone else's files.
 
-use crate::plugin_manifest::{Manifest, valid_id};
-use crate::plugin_source::{Installed, Repo};
+use crate::manifest::{Manifest, valid_id};
+use crate::source::{Installed, Repo};
 use std::path::{Path, PathBuf};
 
 /// The two folders fuxx owns for plugins.
@@ -58,7 +58,7 @@ pub struct Record {
     pub zsh: Vec<String>,
     /// Declared settings, from the manifest (M11au). The values live in fuxx's settings file.
     #[serde(default)]
-    pub settings: Vec<crate::plugin_settings::Setting>,
+    pub settings: Vec<crate::settings::Setting>,
 }
 
 fn on() -> bool {
@@ -99,7 +99,7 @@ fn load_checked(f: &Folders) -> Result<Vec<Record>, Damaged> {
 /// they are neither shown nor exported, and the rest of the plugin still works.
 fn known_settings(mut r: Record) -> Record {
     r.settings
-        .retain(|s| s.kind != crate::plugin_settings::Kind::Unknown);
+        .retain(|s| s.kind != crate::settings::Kind::Unknown);
     r
 }
 
@@ -377,5 +377,5 @@ pub fn launch_cleanup(f: &Folders) {
 }
 
 #[cfg(test)]
-#[path = "plugin_store_tests.rs"]
+#[path = "store_tests.rs"]
 mod tests;

@@ -224,5 +224,5 @@ pub fn is_newer(installed: &Installed, latest: &Installed) -> bool {
 }
 
 #[cfg(test)]
-#[path = "plugin_source_tests.rs"]
+#[path = "source_tests.rs"]
 mod tests;

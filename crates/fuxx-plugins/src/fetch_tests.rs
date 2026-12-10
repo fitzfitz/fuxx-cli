@@ -1,6 +1,6 @@
 use super::*;
-use crate::plugin_manifest::ManifestError;
-use crate::plugin_test_support::{FakeNet, tmp};
+use crate::manifest::ManifestError;
+use crate::test_support::{FakeNet, tmp};
 
 fn conf(extra: &str) -> String {
     format!("format = 1\nid = demo\nname = Demo\nversion = 1.0\n{extra}")

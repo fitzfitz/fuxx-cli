@@ -12,6 +12,7 @@ fuxx-acp = { workspace = true }
 fuxx-codex = { workspace = true }
 # The foundation (Arch 1): paths, the process runner, the config reader, temp-file rules, test scratch.
 fuxx-base = { workspace = true }
+fuxx-plugins = { workspace = true }
 # Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
 similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
@@ -51,6 +52,8 @@ syntect = { version = "5.3", default-features = false, features = ["parsing", "r
 two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
 
 [dev-dependencies]
+# The shared plugin test builders, for the end-to-end plugin tests (Arch 2a).
+fuxx-plugins = { workspace = true, features = ["test-support"] }
 # Property tests for pure helpers (note 50, rule 10; M11aw: account folders stay inside their root).
 proptest = { workspace = true }
 

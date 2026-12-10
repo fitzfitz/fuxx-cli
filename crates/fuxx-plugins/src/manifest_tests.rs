@@ -66,7 +66,7 @@ fn declared_settings_keep_the_manifest_valid() {
     let names: Vec<&str> = m.settings.iter().map(|s| s.name.as_str()).collect();
     // The malformed line is skipped; the plugin still parses.
     assert_eq!(names, ["list", "list_delay"]);
-    assert_eq!(m.settings[1].kind, crate::plugin_settings::Kind::Number);
+    assert_eq!(m.settings[1].kind, crate::settings::Kind::Number);
     assert!(manifest_with("").settings.is_empty());
 }
 
@@ -140,7 +140,7 @@ fn a_bin_needs_a_program_for_this_mac() {
         Ok(())
     );
     // /usr/bin/true holds an x86_64 slice, which is "the other chip" on an arm64 Mac.
-    let other = if crate::plugin_source::chip() == "arm64" {
+    let other = if crate::source::chip() == "arm64" {
         "x86_64"
     } else {
         "arm64"

@@ -1,5 +1,5 @@
 use super::*;
-use crate::plugin_source::Installed;
+use crate::source::Installed;
 
 fn record(id: &str, name: &str, themes: &[&str]) -> Record {
     Record {

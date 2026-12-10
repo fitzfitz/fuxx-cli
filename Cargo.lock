@@ -1992,6 +1992,7 @@ dependencies = [
  "fuxx-acp",
  "fuxx-base",
  "fuxx-codex",
+ "fuxx-plugins",
  "gpui",
  "gpui_platform",
  "memchr",
@@ -2034,6 +2035,15 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fuxx-plugins"
+version = "0.1.0"
+dependencies = [
+ "fuxx-base",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

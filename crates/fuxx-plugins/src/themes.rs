@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use crate::plugin_store::{Folders, Record};
+use crate::store::{Folders, Record};
 use fuxx_base::config as settings;
 
 /// One theme from an installed plugin, as the theme list shows it.
@@ -35,7 +35,7 @@ pub fn list(f: &Folders, records: &[Record], taken: &[String]) -> Vec<PluginThem
             let clash = taken
                 .iter()
                 .map(String::as_str)
-                .chain(std::iter::once(crate::prefs::DEFAULT_CHOICE))
+                .chain(std::iter::once(fuxx_base::config::DEFAULT_CHOICE))
                 .chain(out.iter().map(|t| t.name.as_str()))
                 .any(|n| n.eq_ignore_ascii_case(&plain));
             let name = if clash {
@@ -72,5 +72,5 @@ pub fn config_without_theme(config: &str, removed: &[String]) -> Option<String> 
 }
 
 #[cfg(test)]
-#[path = "plugin_themes_tests.rs"]
+#[path = "themes_tests.rs"]
 mod tests;

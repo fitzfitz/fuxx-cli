@@ -399,7 +399,7 @@ fn an_m11y_record_file_still_reads() {
 
 #[test]
 fn a_setting_kind_from_a_newer_fuxx_is_skipped_not_fatal() {
-    use crate::plugin_settings::Kind;
+    use crate::settings::Kind;
     let (_h, f) = folders("future-kind");
     std::fs::write(
         f.records(),
@@ -423,7 +423,7 @@ fn a_setting_kind_from_a_newer_fuxx_is_skipped_not_fatal() {
 
 #[test]
 fn install_and_update_take_the_declared_settings() {
-    use crate::plugin_settings::{Kind, Setting};
+    use crate::settings::{Kind, Setting};
     let (_h, f) = folders("settings");
     let mut helper = manifest("helper");
     helper.zsh = vec!["a.zsh".into()];

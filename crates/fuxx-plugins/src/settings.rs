@@ -199,5 +199,5 @@ pub fn config_without_plugin(config: &str, id: &str) -> Option<String> {
 }
 
 #[cfg(test)]
-#[path = "plugin_settings_tests.rs"]
+#[path = "settings_tests.rs"]
 mod tests;

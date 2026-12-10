@@ -1,9 +1,9 @@
 //! Test builders shared by the plugin modules' tests and the app's end-to-end plugin tests (Arch 2a):
 //! a fake network, a scratch folder, a plugin record, settings values. Tests only.
 
-use crate::plugin_fetch::{FetchError, MAX_BYTES, Net};
-use crate::plugin_source::Installed;
-use crate::plugin_store::Record;
+use crate::fetch::{FetchError, MAX_BYTES, Net};
+use crate::source::Installed;
+use crate::store::Record;
 use fuxx_base::config::Entry;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -63,7 +63,7 @@ pub fn rec(id: &str, enabled: bool, bin: Option<&str>, zsh: &[&str]) -> Record {
 }
 
 pub fn with_settings(mut r: Record) -> Record {
-    use crate::plugin_settings::{Kind, Setting};
+    use crate::settings::{Kind, Setting};
     let s = |name: &str, kind, default: &str| Setting {
         name: name.into(),
         kind,

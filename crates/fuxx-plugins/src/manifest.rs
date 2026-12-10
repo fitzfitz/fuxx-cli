@@ -29,7 +29,7 @@ pub struct Manifest {
     /// Shell scripts to load.
     pub zsh: Vec<String>,
     /// Declared settings (`setting.<name> = …`, M11au), in file order; malformed lines are left out.
-    pub settings: Vec<crate::plugin_settings::Setting>,
+    pub settings: Vec<crate::settings::Setting>,
 }
 
 impl Manifest {
@@ -136,7 +136,7 @@ pub fn parse(text: &str) -> Result<Manifest, ManifestError> {
         themes: all("theme"),
         bin: last("bin"),
         zsh: all("zsh"),
-        settings: crate::plugin_settings::parse(&entries),
+        settings: crate::settings::parse(&entries),
     })
 }
 
@@ -202,16 +202,16 @@ fn runs_on_this_mac(file: &Path) -> bool {
     if !mach_o {
         return false;
     }
-    let lipo = crate::plugin_fetch::run_capped(
+    let lipo = crate::fetch::run_capped(
         "/usr/bin/lipo",
         vec!["-archs".into(), file.into()],
-        crate::plugin_fetch::LOCAL_CAP,
+        crate::fetch::LOCAL_CAP,
     );
     lipo.is_some_and(|(code, stdout)| {
         code == Some(0)
             && String::from_utf8_lossy(&stdout)
                 .split_whitespace()
-                .any(|a| a == crate::plugin_source::chip())
+                .any(|a| a == crate::source::chip())
     })
 }
 
@@ -258,5 +258,5 @@ pub fn accept(m: &Manifest, code_allowed: bool) -> Result<(), ManifestError> {
 }
 
 #[cfg(test)]
-#[path = "plugin_manifest_tests.rs"]
+#[path = "manifest_tests.rs"]
 mod tests;

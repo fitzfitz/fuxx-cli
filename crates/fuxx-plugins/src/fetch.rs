@@ -2,8 +2,8 @@
 //! network or runs `curl`, `tar`, `ditto` and `shasum`; everything else is pure. The network is
 //! behind `Net` so tests can serve archives from disk.
 
-use crate::plugin_manifest::{self, MANIFEST, Manifest};
-use crate::plugin_source::{self, ArchiveKind, Download, Installed, Repo};
+use crate::manifest::{self as plugin_manifest, MANIFEST, Manifest};
+use crate::source::{self as plugin_source, ArchiveKind, Download, Installed, Repo};
 use fuxx_base::proc::{self, Ran, RunOptions};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -203,8 +203,8 @@ fn has_manifest(dir: &Path) -> bool {
 
 /// Deletes a scratch folder. An archive can hold read-only folders, which `remove_dir_all`
 /// cannot empty, so every folder is made owner-writable first (links are never followed).
-pub(crate) fn remove_work(work: &Path) {
-    crate::plugin_store::open_up(work);
+pub fn remove_work(work: &Path) {
+    crate::store::open_up(work);
     let _ = std::fs::remove_dir_all(work);
 }
 
@@ -342,5 +342,5 @@ fn sha256_of(file: &Path) -> Option<String> {
 }
 
 #[cfg(test)]
-#[path = "plugin_fetch_tests.rs"]
+#[path = "fetch_tests.rs"]
 mod tests;
