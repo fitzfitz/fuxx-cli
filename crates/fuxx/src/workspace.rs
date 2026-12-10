@@ -4820,7 +4820,7 @@ fn session_env(
 
 /// Whether an enabled helper plugin runs code (false while the plugins global isn't set).
 fn helper_plugins_on(p: Option<&crate::plugins::Plugins>) -> bool {
-    p.is_some_and(|p| crate::plugin_shell::any_enabled(&p.records))
+    p.is_some_and(|p| fuxx_plugins::shell::any_enabled(&p.records))
 }
 
 /// The installed zsh integration while `command-blocks` is on or a helper plugin that runs code

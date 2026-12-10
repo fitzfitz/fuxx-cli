@@ -2,18 +2,18 @@
 //! or its themes read by the app. They need app code (`shell_integration`, `appearance`), so they live
 //! here rather than beside the plugin modules.
 
-use crate::plugin_fetch::{FetchError, latest, remove_work, stage};
-use crate::plugin_shell::write;
-use crate::plugin_store::Folders;
-use crate::plugin_test_support::{FakeNet, rec, tmp, value, with_settings};
+use fuxx_plugins::fetch::{FetchError, latest, remove_work, stage};
+use fuxx_plugins::shell::write;
+use fuxx_plugins::store::Folders;
+use fuxx_plugins::test_support::{FakeNet, rec, tmp, value, with_settings};
 use std::fs;
 use std::process::Command;
 
 #[test]
 fn example_plugin_installs_and_uninstalls_cleanly() {
-    use crate::plugin_source::Repo;
-    use crate::plugin_store::{self, Folders};
-    use crate::plugin_themes;
+    use fuxx_plugins::source::Repo;
+    use fuxx_plugins::store::{self as plugin_store, Folders};
+    use fuxx_plugins::themes as plugin_themes;
 
     let dir = tmp("example");
     let wrap = dir.join("src").join("owner-repo-sha");
@@ -54,7 +54,7 @@ fn example_plugin_installs_and_uninstalls_cleanly() {
     let home = dir.join("home");
     let folders = Folders::under(&home);
     let staged = stage(&net, &download, &folders.staging()).unwrap();
-    crate::plugin_manifest::accept(&staged.manifest, false).unwrap();
+    fuxx_plugins::manifest::accept(&staged.manifest, false).unwrap();
     assert_eq!(staged.manifest.id, "sunset-themes");
     let record = plugin_store::commit(
         &folders,
@@ -93,9 +93,9 @@ fn example_plugin_installs_and_uninstalls_cleanly() {
 
 #[test]
 fn helper_plugin_loads_and_uninstalls_cleanly() {
-    use crate::plugin_source::Repo;
-    use crate::plugin_store::{self, Folders};
     use crate::shell_integration::test_zsh::{run, screen_text, spawn};
+    use fuxx_plugins::source::Repo;
+    use fuxx_plugins::store::{self as plugin_store, Folders};
 
     let dir = tmp("helper");
     let wrap = dir.join("src").join("owner-repo-sha");
@@ -136,7 +136,7 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
     let home = dir.join("home");
     let folders = Folders::under(&home);
     let staged = stage(&net, &download, &folders.staging()).unwrap();
-    crate::plugin_manifest::accept(&staged.manifest, true).unwrap();
+    fuxx_plugins::manifest::accept(&staged.manifest, true).unwrap();
     assert_eq!(staged.manifest.id, "hello-helper");
     let record = plugin_store::commit(
         &folders,
@@ -153,7 +153,7 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
     let si = dir.join("si");
     crate::shell_integration::install(&si).unwrap();
     let load = || {
-        crate::plugin_shell::write(&si, &folders, &plugin_store::load(&folders), &[]).unwrap();
+        fuxx_plugins::shell::write(&si, &folders, &plugin_store::load(&folders), &[]).unwrap();
         let (core, _rx) = spawn(&home, None, &si, true, true);
         // Short output: the screen wraps at 80 columns.
         run(
@@ -176,7 +176,7 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
     );
 
     plugin_store::uninstall(&folders, "hello-helper").unwrap();
-    crate::plugin_shell::write(&si, &folders, &plugin_store::load(&folders), &[]).unwrap();
+    fuxx_plugins::shell::write(&si, &folders, &plugin_store::load(&folders), &[]).unwrap();
     let script = std::fs::read_to_string(si.join("zsh/plugins.zsh")).unwrap();
     assert_eq!(script.lines().count(), 1, "only the header: {script}");
     assert!(!folders.plugin("hello-helper").exists());

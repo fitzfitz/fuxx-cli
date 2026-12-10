@@ -301,8 +301,8 @@ fn an_ssh_session_starts_from_the_login_environment() {
 
 #[test]
 fn an_enabled_helper_injects_plugins_even_with_command_blocks_off() {
-    use crate::plugin_source::Installed;
-    let helper = crate::plugin_store::Record {
+    use fuxx_plugins::source::Installed;
+    let helper = fuxx_plugins::store::Record {
         id: "h".into(),
         name: "H".into(),
         version: "1".into(),

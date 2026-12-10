@@ -137,15 +137,6 @@ mod pane_browser;
 mod pane_tab_menu;
 mod panes;
 mod plan_progress;
-use fuxx_plugins::fetch as plugin_fetch;
-use fuxx_plugins::manifest as plugin_manifest;
-use fuxx_plugins::settings as plugin_settings;
-use fuxx_plugins::shell as plugin_shell;
-use fuxx_plugins::source as plugin_source;
-use fuxx_plugins::store as plugin_store;
-#[cfg(test)]
-use fuxx_plugins::test_support as plugin_test_support;
-use fuxx_plugins::themes as plugin_themes;
 mod plugins;
 mod preferences;
 mod preferences_plugins;
