@@ -11,7 +11,7 @@ use similar::{ChangeTag, InlineChangeMode, InlineChangeOptions, TextDiff};
 
 use crate::code_outline::{Outline, part_words};
 use crate::diff_view::{DiffRow, RowKind};
-use crate::file_tab::{LONG_LINE, thousands};
+use crate::lines::{LONG_LINE, thousands};
 
 /// The unchanged lines a card keeps above and below its changes (git's usual context).
 pub const CONTEXT: usize = 3;

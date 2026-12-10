@@ -4,15 +4,15 @@
 //! "On this page" outline. Nothing here draws or touches GPUI, so all of it is tested.
 
 use crate::agent_markdown::{self, Md, Span};
-use crate::ui_tokens::reader::{FRONT_ROWS, JUMP_ROOM};
+use crate::metrics::{FRONT_ROWS, JUMP_ROOM};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::Path;
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::file_tab::{TAB_WIDTH, expand_tabs};
 use crate::highlight::Span as HlSpan;
+use crate::lines::{TAB_WIDTH, expand_tabs};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FrontTable {

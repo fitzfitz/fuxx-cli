@@ -1178,3 +1178,7 @@ pub(crate) fn every_theme() -> Vec<(&'static str, Theme)> {
 #[cfg(test)]
 #[path = "theme_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "theme_code_tests.rs"]
+mod code_tests;

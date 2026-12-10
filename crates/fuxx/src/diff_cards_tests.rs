@@ -335,8 +335,8 @@ fn word_marks_sit_on_char_boundaries() {
 
 #[test]
 fn long_lines_are_not_paired() {
-    let long = format!("let x = {};", "a".repeat(crate::file_tab::LONG_LINE + 10));
-    let new = format!("let y = {};", "a".repeat(crate::file_tab::LONG_LINE + 10));
+    let long = format!("let x = {};", "a".repeat(crate::lines::LONG_LINE + 10));
+    let new = format!("let y = {};", "a".repeat(crate::lines::LONG_LINE + 10));
     let rows = rows_of("ra");
     let g = group(&rows);
     let texts = [long.as_str(), new.as_str()];

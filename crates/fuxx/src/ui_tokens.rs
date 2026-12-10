@@ -20,7 +20,8 @@ pub const SOFT_LINE_MIN: f32 = 1.2;
 /// M11ah (code view upgrade): every size the file tab's code view is drawn with, in points, in
 /// one place so M11al can move them together. Row = the font's line height x `ROW_SCALE`.
 pub mod code {
-    pub use crate::metrics::{CARD_GAP, CARD_TITLE};
+    // The diff cards' title and gap heights live with the text code (`metrics`).
+    pub use crate::metrics::CARD_TITLE;
     pub const ROW_SCALE: f32 = 1.2;
     /// The room above the first line, and left of the numbers.
     pub const TOP_ROOM: f32 = 16.0;
@@ -174,7 +175,7 @@ pub mod ask {
 /// in one place (agent chat keeps its own, `md_preview::Sizes::CHAT`). The Preview's side and top
 /// padding is `size::TERMINAL_PADDING`.
 pub mod reader {
-    pub use crate::metrics::{FRONT_ROWS, JUMP_ROOM};
+    // The front rows and the jump room live with the text code (`metrics`).
     /// Body text, and its line height (a multiple of the size).
     pub const BODY: f32 = 16.0;
     pub const BODY_LINE: f32 = 1.65;

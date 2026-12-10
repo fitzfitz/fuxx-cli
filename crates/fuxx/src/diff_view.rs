@@ -4,10 +4,9 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::git_status::{FileDiff, LineChange};
+use crate::color::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, mix};
+use crate::diff_model::{FileDiff, LineChange};
 use crate::highlight::Span;
-use crate::theme::mix;
-use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast};
 
 /// What a row is: unchanged, added, removed, or the gap between two hunks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

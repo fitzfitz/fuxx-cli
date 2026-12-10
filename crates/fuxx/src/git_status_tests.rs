@@ -746,3 +746,103 @@ fn head_size_and_repo_root_tell_no_from_no_answer() {
     assert_eq!(repo_root_at(&git, &temp("head-size-plain")), Some(None));
     assert_eq!(repo_root_at(Path::new("/no/such/git"), &root), None);
 }
+
+#[test]
+fn file_diff_end_to_end() {
+    use crate::diff_view::{RowKind::*, context_for, parse_diff, sides};
+    let Some(git) = find_git() else {
+        return println!("skipped: no git");
+    };
+    let root = temp("e2e");
+    // No commits yet: all added.
+    git_in(&git, &root, &["init", "-q"]);
+    fs::write(root.join("early.txt"), "x\n").unwrap();
+    assert_eq!(
+        file_diff(&git, &root, Path::new("early.txt"), 3),
+        Some(FileDiff::AllAdded)
+    );
+    let old: String = (1..=20).map(|n| format!("line {n}\n")).collect();
+    fs::write(root.join("a.txt"), &old).unwrap();
+    fs::write(root.join("gone.txt"), "p\nq\n").unwrap();
+    fs::write(root.join("same.txt"), "s\n").unwrap();
+    fs::write(root.join("bin.dat"), b"a\0b\0").unwrap();
+    fs::write(root.join("sp ace*.txt"), "1\n2\n").unwrap();
+    fs::write(root.join("sp ace1.txt"), "other\n").unwrap();
+    git_in(&git, &root, &["add", "-A"]);
+    git_in(&git, &root, &["commit", "-q", "-m", "first"]);
+
+    let new: String = old
+        .replace("line 2\n", "LINE 2\n")
+        .replace("line 15\n", "line 15\nextra\n");
+    fs::write(root.join("a.txt"), &new).unwrap();
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("a.txt"), context_for(20))
+    else {
+        panic!("unified");
+    };
+    let parsed = parse_diff(&u);
+    assert!(!parsed.rows.iter().any(|r| r.kind == Gap));
+    let olds: Vec<_> = parsed.rows.iter().filter_map(|r| r.old).collect();
+    let news: Vec<_> = parsed.rows.iter().filter_map(|r| r.new).collect();
+    assert_eq!(olds, (1..=20).collect::<Vec<_>>());
+    assert_eq!(news, (1..=21).collect::<Vec<_>>());
+    assert_eq!(sides(&parsed), (old.clone(), new.clone()));
+    // The same change with a small context: two hunks and a gap.
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("a.txt"), 1) else {
+        panic!("unified");
+    };
+    assert_eq!(
+        parse_diff(&u).rows.iter().filter(|r| r.kind == Gap).count(),
+        1
+    );
+
+    fs::write(root.join("untracked.txt"), "u\n").unwrap();
+    assert_eq!(
+        file_diff(&git, &root, Path::new("untracked.txt"), 3),
+        Some(FileDiff::AllAdded)
+    );
+    fs::write(root.join("bin.dat"), b"a\0c\0d").unwrap();
+    assert_eq!(
+        file_diff(&git, &root, Path::new("bin.dat"), 3),
+        Some(FileDiff::Binary)
+    );
+    assert_eq!(
+        file_diff(&git, &root, Path::new("same.txt"), 3),
+        Some(FileDiff::Unified(String::new()))
+    );
+    fs::remove_file(root.join("gone.txt")).unwrap();
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("gone.txt"), 2) else {
+        panic!("unified");
+    };
+    let rows = parse_diff(&u).rows;
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|r| r.kind == Removed));
+    // A glob character in a name is literal: only that file's lines.
+    fs::write(root.join("sp ace*.txt"), "1\nTWO\n").unwrap();
+    fs::write(root.join("sp ace1.txt"), "changed\n").unwrap();
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("sp ace*.txt"), 2) else {
+        panic!("unified");
+    };
+    assert_eq!(parse_diff(&u).text, "1\n2\nTWO");
+    // Non-UTF-8 text (Latin-1 \xe9) still gives a diff, with the byte replaced.
+    fs::write(root.join("latin.txt"), b"caf\xe9\nkeep\n").unwrap();
+    git_in(&git, &root, &["add", "latin.txt"]);
+    git_in(&git, &root, &["commit", "-q", "-m", "latin"]);
+    fs::write(root.join("latin.txt"), b"caf\xe9 au lait\nkeep\n").unwrap();
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("latin.txt"), 2) else {
+        panic!("unified");
+    };
+    assert_eq!(parse_diff(&u).rows.len(), 3);
+    // A textconv driver does not change the rows.
+    fs::write(root.join(".gitattributes"), "conv.txt diff=up\n").unwrap();
+    fs::write(root.join("conv.txt"), "abc\n").unwrap();
+    git_in(&git, &root, &["add", "-A"]);
+    git_in(&git, &root, &["commit", "-q", "-m", "conv"]);
+    git_in(&git, &root, &["config", "diff.up.textconv", "tr a-z A-Z <"]);
+    fs::write(root.join("conv.txt"), "abd\n").unwrap();
+    let Some(FileDiff::Unified(u)) = file_diff(&git, &root, Path::new("conv.txt"), 2) else {
+        panic!("unified");
+    };
+    assert_eq!(parse_diff(&u).text, "abc\nabd");
+    // A plain folder.
+    assert_eq!(file_diff(&git, &temp("plain"), Path::new("x"), 3), None);
+}

@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use crate::git_status::LineChange;
+use crate::diff_model::LineChange;
 
 /// One screen row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -454,7 +454,7 @@ impl RowMap {
         notes: &[NoteSpan],
         row_h: f32,
     ) -> RowMap {
-        use crate::ui_tokens::code::{CARD_GAP, CARD_TITLE};
+        use crate::metrics::{CARD_GAP, CARD_TITLE};
         debug_assert!(sorted(notes), "note spans sorted by the row they are under");
         let columns = columns.map(|c| c.max(1));
         let lines = widths.len();

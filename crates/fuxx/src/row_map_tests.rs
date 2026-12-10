@@ -274,7 +274,7 @@ fn two_cards() -> crate::diff_cards::Grouped {
 
 #[test]
 fn diff_rows_have_titles_and_folded_stretches() {
-    use crate::ui_tokens::code::{CARD_GAP, CARD_TITLE};
+    use crate::metrics::{CARD_GAP, CARD_TITLE};
     let g = two_cards();
     let widths = vec![1; 38];
     let layout = DiffLayout {
@@ -366,7 +366,7 @@ fn layout_all(g: &crate::diff_cards::Grouped) -> DiffLayout<'_> {
 /// on the row drawn there.
 #[test]
 fn row_at_finds_rows_below_titles_and_stretches() {
-    use crate::ui_tokens::code::{CARD_GAP, CARD_TITLE};
+    use crate::metrics::{CARD_GAP, CARD_TITLE};
     let g = two_cards();
     let mut widths = vec![1; 38];
     widths[24] = 9; // three rows at 4 columns
