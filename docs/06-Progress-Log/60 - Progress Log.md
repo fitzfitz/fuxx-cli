@@ -96,6 +96,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-10 — Arch 2b plan written (fuxx-term)
+
+- **What:** measured the cores left for phase 2: `fuxx-term` ≈ 12k lines (five files over 800: `terminal` 2,431,
+  `daemon` 1,717, `daemon_client` 1,262, `blocks` 1,190, `daemon_session` 940; back-edges into `theme`, the daemon's
+  banners and sounds, `cli::plain_text`, `agent_detect`, `temp_files`) and `fuxx-agent` ≈ 9.5k lines of providers with
+  back-edges into `agent_tab`, `new_tab_menu`, `workspace_agent`, `logos`. Wrote [[Arch2b Plan - Cores]] for
+  `fuxx-term` only (6 tasks: pins, small cuts, the daemon behind a `DaemonHost` trait, splits, the move, review), with
+  Arch 2a's lessons in its constraints; proposed `fuxx-agent` as Arch 2c.
+- **Blocked:** your OK on the 2b/2c split (the plan's scope note).
+- **Next task:** confirm the split, then Arch 2b Task 1 (next session).
+
 ### 2026-12-10 — Design: the agentic browser (Browser 1–3, after Arch 4b)
 
 - **What:** your "an agentic browser inside fuxx … get target component, comment on it". Researched Orca, Agentastic
