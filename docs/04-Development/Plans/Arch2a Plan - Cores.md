@@ -271,10 +271,10 @@ each crate's contents). Arch 1's leftovers: [[101 - Milestone Arch 1 - Groundwor
 - [x] **Step 2: Full screenshot run** → only the 20 known `agent-box` scenes differ.
 - [x] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 (first half) and
   this plan; one fix wave; re-check; full screenshot run again.
-- [ ] **Step 4: User check on the real app** (Review Focus 1, 2, 5): the `fuxx` CLI's `list` against the running
+- [x] **Step 4: User check on the real app** (Review Focus 1, 2, 5): the `fuxx` CLI's `list` against the running
   app; a daemon session from before survives the upgrade; the sidebar follows a branch switch within 5 s.
 - [x] **Step 5: Docs:** note 102 (what moved where, the cuts, the cargo-deny version, timings, leftovers for 2b:
   `status` → `cli`, `terminal` ↔ `daemon_client`, the remaining uncapped calls and `$HOME` reads by file), Roadmap
   (Arch 2a built, Arch 2b next), Plan Tracker, Progress Log entry.
-- [ ] **Step 6: Merge** `arch2a-cores` into master (push only on the user's word); `scripts/prune-target.sh`; remove
+- [x] **Step 6: Merge** `arch2a-cores` into master (push only on the user's word); `scripts/prune-target.sh`; remove
   `target/arch2a/`.

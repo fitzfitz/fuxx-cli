@@ -4,10 +4,10 @@ tags: [milestone, architecture]
 
 # 102 - Milestone Arch 2a - Cores
 
-**Status:** 🟨 **built and reviewed 2026-12-10 on `arch2a-cores`**; waiting for your three checks on the real app
-(below), then the merge to master (not pushed). Nothing a user sees should change.
+**Status:** ✅ **built, reviewed, checked by you and merged to master 2026-12-10** (not pushed). Nothing a user sees
+changes; it ships with the next release.
 
-Your words: "list down the todos on arch 2a" → "yes, write the plan" → "yes".
+Your words: "list down the todos on arch 2a" → "yes, write the plan" → "yes" → "all good" (the three checks).
 
 - Design: `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 2, first half)
 - Plan: [[Arch2a Plan - Cores]]
@@ -27,7 +27,7 @@ core crate ever pulls GPUI in.
 - [x] Task 3 — `fuxx-wire` (2026-12-10)
 - [x] Task 4 — `fuxx-text` (2026-12-10)
 - [x] Task 5 — `fuxx-git` (2026-12-10)
-- [ ] Task 6 — measure ✅, screenshots ✅, review ✅, fix wave ✅, docs ✅; **your checks**, then the merge
+- [x] Task 6 — measure, screenshots, review, fix wave, docs, your checks ("all good"), merge (2026-12-10)
 
 ## What was built (2026-12-10)
 
@@ -99,7 +99,7 @@ load flake); the second run also had `agent-corner-tabs-needs-you-mocha` (0.011)
 both master's and this branch's binaries (it drifts with time, on master too). `agent-tab-wide` and
 `link-opens-split` fail as before (no references). Giving `shell-cards` a fixed clock is yours to decide.
 
-## Your checks (on the real app, built from `arch2a-cores`)
+## Your checks (on the real app, built from `arch2a-cores`) — passed 2026-12-10 ("all good")
 
 1. The `fuxx` CLI reaches the running app (e.g. `fuxx list`).
 2. A daemon session started by the previous build survives the upgrade (persistent sessions on, open a terminal,
