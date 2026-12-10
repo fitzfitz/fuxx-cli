@@ -34,7 +34,14 @@ fn info() -> SessionInfo {
     }
 }
 
+/// Every frame kind, client frames then daemon frames (the order the pins rely on).
 fn all_frames() -> Vec<Frame> {
+    let mut frames = client_frames();
+    frames.extend(daemon_frames());
+    frames
+}
+
+fn client_frames() -> Vec<Frame> {
     let mut env = BTreeMap::new();
     env.insert("PATH".to_string(), "/usr/bin".to_string());
     vec![
@@ -92,6 +99,11 @@ fn all_frames() -> Vec<Frame> {
             id: 7,
             scope: "screen".into(),
         }),
+    ]
+}
+
+fn daemon_frames() -> Vec<Frame> {
+    vec![
         Frame::HelloOk(HelloOk {
             proto: 1,
             daemon_version: "0.1".into(),

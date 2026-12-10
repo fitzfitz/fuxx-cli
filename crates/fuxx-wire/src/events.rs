@@ -274,6 +274,12 @@ pub struct WaitTable<C> {
     waits: Vec<Wait<C>>,
 }
 
+impl<C> Default for WaitTable<C> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<C> WaitTable<C> {
     pub fn new() -> Self {
         Self { waits: Vec::new() }

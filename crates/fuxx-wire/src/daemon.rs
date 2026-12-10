@@ -340,38 +340,38 @@ pub enum Frame {
 }
 
 mod kind {
-    pub const HELLO: u8 = 0x01;
-    pub const HELLO_OK: u8 = 0x02;
-    pub const INCOMPATIBLE: u8 = 0x03;
-    pub const LIST: u8 = 0x04;
-    pub const SESSIONS: u8 = 0x05;
-    pub const CREATE: u8 = 0x06;
-    pub const CREATED: u8 = 0x07;
-    pub const ATTACH: u8 = 0x08;
-    pub const DETACH: u8 = 0x09;
-    pub const INPUT: u8 = 0x0A;
-    pub const RESIZE: u8 = 0x0B;
-    pub const SET_THEME: u8 = 0x0C;
-    pub const SET_META: u8 = 0x0D;
-    pub const CLOSE: u8 = 0x0E;
-    pub const READ_TEXT: u8 = 0x0F;
-    pub const SNAPSHOT: u8 = 0x10;
-    pub const OUTPUT: u8 = 0x11;
-    pub const STATUS: u8 = 0x12;
-    pub const TITLE: u8 = 0x13;
-    pub const BELL: u8 = 0x14;
-    pub const EXITED: u8 = 0x15;
-    pub const RESYNC: u8 = 0x16;
-    pub const RESIZED: u8 = 0x17;
-    pub const TEXT: u8 = 0x18;
-    pub const INFO: u8 = 0x19;
-    pub const DAEMON_INFO: u8 = 0x1A;
-    pub const STOP: u8 = 0x1B;
-    pub const STOP_REPLY: u8 = 0x1C;
-    pub const ERROR: u8 = 0x1D;
-    pub const WRITE: u8 = 0x1E;
-    pub const EXIT_CODE: u8 = 0x1F;
-    pub const SHOW: u8 = 0x20;
+    pub(crate) const HELLO: u8 = 0x01;
+    pub(crate) const HELLO_OK: u8 = 0x02;
+    pub(crate) const INCOMPATIBLE: u8 = 0x03;
+    pub(crate) const LIST: u8 = 0x04;
+    pub(crate) const SESSIONS: u8 = 0x05;
+    pub(crate) const CREATE: u8 = 0x06;
+    pub(crate) const CREATED: u8 = 0x07;
+    pub(crate) const ATTACH: u8 = 0x08;
+    pub(crate) const DETACH: u8 = 0x09;
+    pub(crate) const INPUT: u8 = 0x0A;
+    pub(crate) const RESIZE: u8 = 0x0B;
+    pub(crate) const SET_THEME: u8 = 0x0C;
+    pub(crate) const SET_META: u8 = 0x0D;
+    pub(crate) const CLOSE: u8 = 0x0E;
+    pub(crate) const READ_TEXT: u8 = 0x0F;
+    pub(crate) const SNAPSHOT: u8 = 0x10;
+    pub(crate) const OUTPUT: u8 = 0x11;
+    pub(crate) const STATUS: u8 = 0x12;
+    pub(crate) const TITLE: u8 = 0x13;
+    pub(crate) const BELL: u8 = 0x14;
+    pub(crate) const EXITED: u8 = 0x15;
+    pub(crate) const RESYNC: u8 = 0x16;
+    pub(crate) const RESIZED: u8 = 0x17;
+    pub(crate) const TEXT: u8 = 0x18;
+    pub(crate) const INFO: u8 = 0x19;
+    pub(crate) const DAEMON_INFO: u8 = 0x1A;
+    pub(crate) const STOP: u8 = 0x1B;
+    pub(crate) const STOP_REPLY: u8 = 0x1C;
+    pub(crate) const ERROR: u8 = 0x1D;
+    pub(crate) const WRITE: u8 = 0x1E;
+    pub(crate) const EXIT_CODE: u8 = 0x1F;
+    pub(crate) const SHOW: u8 = 0x20;
 }
 
 #[derive(Serialize, Deserialize)]
@@ -435,6 +435,32 @@ fn id_only(k: u8, id: u64) -> (u8, Vec<u8>) {
     json(k, &IdOnly { id })
 }
 
+/// A `Snapshot`'s binary payload: id, seq, the metadata's length and JSON, then the VT bytes.
+fn snapshot_payload(s: &Snapshot) -> Vec<u8> {
+    let meta = serde_json::to_vec(&SnapshotMeta {
+        dims: s.dims,
+        title: s.title.clone(),
+    })
+    .expect("snapshot meta serializes");
+    let mut p = Vec::with_capacity(20 + meta.len() + s.vt_bytes.len());
+    p.extend_from_slice(&s.id.to_be_bytes());
+    p.extend_from_slice(&s.seq.to_be_bytes());
+    p.extend_from_slice(&(meta.len() as u32).to_be_bytes());
+    p.extend_from_slice(&meta);
+    p.extend_from_slice(&s.vt_bytes);
+    p
+}
+
+/// An `Output`'s binary payload: id, seq, the notification count, then the bytes.
+fn output_payload(id: u64, seq: u64, notifications: u32, bytes: &[u8]) -> Vec<u8> {
+    let mut p = Vec::with_capacity(20 + bytes.len());
+    p.extend_from_slice(&id.to_be_bytes());
+    p.extend_from_slice(&seq.to_be_bytes());
+    p.extend_from_slice(&notifications.to_be_bytes());
+    p.extend_from_slice(bytes);
+    p
+}
+
 /// Encode one frame, length prefix included.
 ///
 /// Callers keep `Input`, `Output` and `Snapshot` bytes small enough that the frame fits in
@@ -470,33 +496,16 @@ pub fn encode(frame: &Frame) -> Vec<u8> {
         Frame::Incompatible(b) => json(kind::INCOMPATIBLE, b),
         Frame::Sessions(b) => json(kind::SESSIONS, b),
         Frame::Created { id } => id_only(kind::CREATED, *id),
-        Frame::Snapshot(s) => {
-            let meta = serde_json::to_vec(&SnapshotMeta {
-                dims: s.dims,
-                title: s.title.clone(),
-            })
-            .expect("snapshot meta serializes");
-            let mut p = Vec::with_capacity(20 + meta.len() + s.vt_bytes.len());
-            p.extend_from_slice(&s.id.to_be_bytes());
-            p.extend_from_slice(&s.seq.to_be_bytes());
-            p.extend_from_slice(&(meta.len() as u32).to_be_bytes());
-            p.extend_from_slice(&meta);
-            p.extend_from_slice(&s.vt_bytes);
-            (kind::SNAPSHOT, p)
-        }
+        Frame::Snapshot(s) => (kind::SNAPSHOT, snapshot_payload(s)),
         Frame::Output {
             id,
             seq,
             notifications,
             bytes,
-        } => {
-            let mut p = Vec::with_capacity(20 + bytes.len());
-            p.extend_from_slice(&id.to_be_bytes());
-            p.extend_from_slice(&seq.to_be_bytes());
-            p.extend_from_slice(&notifications.to_be_bytes());
-            p.extend_from_slice(bytes);
-            (kind::OUTPUT, p)
-        }
+        } => (
+            kind::OUTPUT,
+            output_payload(*id, *seq, *notifications, bytes),
+        ),
         Frame::Resized(b) => json(kind::RESIZED, b),
         Frame::Status { id, status } => json(
             kind::STATUS,
@@ -558,6 +567,39 @@ fn be_u32(b: &[u8]) -> u32 {
     u32::from_be_bytes(b[..4].try_into().expect("caller checked length"))
 }
 
+/// A `Snapshot` from its binary payload (see `snapshot_payload`).
+fn decode_snapshot(p: &[u8]) -> Result<Frame, ProtoError> {
+    if p.len() < 20 {
+        return Err(ProtoError::Malformed("Snapshot header"));
+    }
+    let meta_len = be_u32(&p[16..]) as usize;
+    let rest = &p[20..];
+    if rest.len() < meta_len {
+        return Err(ProtoError::Malformed("Snapshot metadata"));
+    }
+    let meta: SnapshotMeta = parse(&rest[..meta_len])?;
+    Ok(Frame::Snapshot(Snapshot {
+        id: be_u64(p),
+        seq: be_u64(&p[8..]),
+        dims: meta.dims,
+        title: meta.title,
+        vt_bytes: rest[meta_len..].to_vec(),
+    }))
+}
+
+/// An `Output` from its binary payload (see `output_payload`).
+fn decode_output(p: &[u8]) -> Result<Frame, ProtoError> {
+    if p.len() < 20 {
+        return Err(ProtoError::Malformed("Output header"));
+    }
+    Ok(Frame::Output {
+        id: be_u64(p),
+        seq: be_u64(&p[8..]),
+        notifications: be_u32(&p[16..]),
+        bytes: p[20..].to_vec(),
+    })
+}
+
 fn decode_frame(k: u8, p: &[u8]) -> Result<Frame, ProtoError> {
     Ok(match k {
         kind::HELLO => Frame::Hello(parse(p)?),
@@ -600,35 +642,8 @@ fn decode_frame(k: u8, p: &[u8]) -> Result<Frame, ProtoError> {
             id: parse::<IdOnly>(p)?.id,
         },
         kind::READ_TEXT => Frame::ReadText(parse(p)?),
-        kind::SNAPSHOT => {
-            if p.len() < 20 {
-                return Err(ProtoError::Malformed("Snapshot header"));
-            }
-            let meta_len = be_u32(&p[16..]) as usize;
-            let rest = &p[20..];
-            if rest.len() < meta_len {
-                return Err(ProtoError::Malformed("Snapshot metadata"));
-            }
-            let meta: SnapshotMeta = parse(&rest[..meta_len])?;
-            Frame::Snapshot(Snapshot {
-                id: be_u64(p),
-                seq: be_u64(&p[8..]),
-                dims: meta.dims,
-                title: meta.title,
-                vt_bytes: rest[meta_len..].to_vec(),
-            })
-        }
-        kind::OUTPUT => {
-            if p.len() < 20 {
-                return Err(ProtoError::Malformed("Output header"));
-            }
-            Frame::Output {
-                id: be_u64(p),
-                seq: be_u64(&p[8..]),
-                notifications: be_u32(&p[16..]),
-                bytes: p[20..].to_vec(),
-            }
-        }
+        kind::SNAPSHOT => decode_snapshot(p)?,
+        kind::OUTPUT => decode_output(p)?,
         kind::RESIZED => Frame::Resized(parse(p)?),
         kind::STATUS => {
             let b: StatusBody = parse(p)?;

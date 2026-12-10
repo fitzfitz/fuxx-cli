@@ -120,12 +120,11 @@ pub enum Target {
 
 pub fn parse_target(s: &str) -> Target {
     let digits = |rest: &str| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit());
-    if let Some(rest) = s.strip_prefix('s') {
-        if digits(rest) {
-            if let Ok(id) = rest.parse() {
-                return Target::Id(id);
-            }
-        }
+    if let Some(rest) = s.strip_prefix('s')
+        && digits(rest)
+        && let Ok(id) = rest.parse()
+    {
+        return Target::Id(id);
     }
     if let Some(rest) = s.strip_prefix('a')
         && digits(rest)
@@ -133,12 +132,11 @@ pub fn parse_target(s: &str) -> Target {
     {
         return Target::Agent(id);
     }
-    if let Some(rest) = s.strip_prefix('#') {
-        if digits(rest) {
-            if let Ok(n) = rest.parse() {
-                return Target::Number(n);
-            }
-        }
+    if let Some(rest) = s.strip_prefix('#')
+        && digits(rest)
+        && let Ok(n) = rest.parse()
+    {
+        return Target::Number(n);
     }
     Target::Name(s.to_string())
 }
