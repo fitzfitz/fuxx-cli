@@ -202,17 +202,17 @@ fn runs_on_this_mac(file: &Path) -> bool {
     if !mach_o {
         return false;
     }
-    std::process::Command::new("/usr/bin/lipo")
-        .arg("-archs")
-        .arg(file)
-        .output()
-        .map(|o| {
-            o.status.success()
-                && String::from_utf8_lossy(&o.stdout)
-                    .split_whitespace()
-                    .any(|a| a == crate::plugin_source::chip())
-        })
-        .unwrap_or(false)
+    let lipo = crate::plugin_fetch::run_capped(
+        "/usr/bin/lipo",
+        vec!["-archs".into(), file.into()],
+        crate::plugin_fetch::LOCAL_CAP,
+    );
+    lipo.is_some_and(|(code, stdout)| {
+        code == Some(0)
+            && String::from_utf8_lossy(&stdout)
+                .split_whitespace()
+                .any(|a| a == crate::plugin_source::chip())
+    })
 }
 
 /// At least one file directly in `bin/` must be executable on this Mac. Links and folders

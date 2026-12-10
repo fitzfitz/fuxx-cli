@@ -179,6 +179,9 @@ fn load_file(
     }
 }
 
+/// First list entry: leave the setting out of the file and use the built-in default.
+pub const DEFAULT_CHOICE: &str = "Default";
+
 /// The last valid `key` entry wins: one of `choices`, named by `value` (any case); an empty value
 /// resets to `default`. Returns the setting and a warning per invalid value (the previous value
 /// stays), naming the choices.

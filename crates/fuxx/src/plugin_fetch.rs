@@ -4,8 +4,11 @@
 
 use crate::plugin_manifest::{self, MANIFEST, Manifest};
 use crate::plugin_source::{self, ArchiveKind, Download, Installed, Repo};
+use fuxx_base::proc::{self, Ran, RunOptions};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 
 /// The most a plugin download may weigh: 100 MB.
 pub const MAX_BYTES: u64 = 104_857_600;
@@ -52,49 +55,71 @@ fn answer(succeeded: bool, stdout: &str) -> Result<String, FetchError> {
     }
 }
 
-impl Net for Curl {
-    fn get(&self, url: &str) -> Result<String, FetchError> {
-        let out = Command::new("/usr/bin/curl")
-            .args([
-                "-fsSL",
-                "--max-time",
-                "60",
+/// The cap on a curl call: above curl's own `--max-time 60`, so curl's limit is the one that acts and
+/// the cap only catches a curl that hangs past it.
+pub(crate) const CURL_CAP: Duration = Duration::from_secs(70);
+
+/// The cap on the local tools (`tar -t`, `zipinfo`, `shasum`, `lipo`), which read one file.
+pub(crate) const LOCAL_CAP: Duration = Duration::from_secs(30);
+
+/// curl's arguments: a GET of `url` printing the body, a newline and the HTTP code (`to` None), or
+/// a download into `to` printing the code.
+pub(crate) fn curl_args(url: &str, to: Option<&Path>) -> Vec<OsString> {
+    let mut args: Vec<OsString> = ["-fsSL", "--max-time", "60"].map(OsString::from).into();
+    match to {
+        None => args.extend(
+            [
                 "-H",
                 "Accept: application/vnd.github+json",
                 "-w",
                 "\n%{http_code}",
-                "--url",
-                url,
-            ])
-            .output()
-            .map_err(|_| FetchError::Offline)?;
-        answer(out.status.success(), &String::from_utf8_lossy(&out.stdout))
+            ]
+            .map(OsString::from),
+        ),
+        Some(to) => {
+            args.extend(
+                ["--max-filesize", "104857600", "-w", "%{http_code}", "-o"].map(OsString::from),
+            );
+            args.push(to.into());
+        }
+    }
+    args.extend(["--url", url].map(OsString::from));
+    args
+}
+
+/// Runs `program` with `args` under `cap` (the one runner, `fuxx_base::proc`): its exit code and
+/// stdout, or None when it couldn't start or ran past the cap.
+pub(crate) fn run_capped(
+    program: &str,
+    args: Vec<OsString>,
+    cap: Duration,
+) -> Option<(Option<i32>, Vec<u8>)> {
+    let mut command = Command::new(program);
+    command.args(args);
+    match proc::run(command, None, &RunOptions::plain(cap)) {
+        Ran::Exited(code, (stdout, _)) => Some((code, stdout)),
+        Ran::TimedOut | Ran::Failed => None,
+    }
+}
+
+impl Net for Curl {
+    fn get(&self, url: &str) -> Result<String, FetchError> {
+        let (code, stdout) = run_capped("/usr/bin/curl", curl_args(url, None), CURL_CAP)
+            .ok_or(FetchError::Offline)?;
+        answer(code == Some(0), &String::from_utf8_lossy(&stdout))
     }
 
     fn download(&self, url: &str, to: &Path) -> Result<(), FetchError> {
-        let out = Command::new("/usr/bin/curl")
-            .args([
-                "-fsSL",
-                "--max-time",
-                "60",
-                "--max-filesize",
-                "104857600",
-                "-w",
-                "%{http_code}",
-                "-o",
-            ])
-            .arg(to)
-            .args(["--url", url])
-            .output()
-            .map_err(|_| FetchError::Offline)?;
-        if out.status.success() {
+        let (code, stdout) = run_capped("/usr/bin/curl", curl_args(url, Some(to)), CURL_CAP)
+            .ok_or(FetchError::Offline)?;
+        if code == Some(0) {
             return Ok(());
         }
         // Exit 63 is curl's "maximum file size exceeded".
-        if out.status.code() == Some(63) {
+        if code == Some(63) {
             return Err(FetchError::TooBig);
         }
-        match String::from_utf8_lossy(&out.stdout).trim().parse::<u16>() {
+        match String::from_utf8_lossy(&stdout).trim().parse::<u16>() {
             Ok(code @ 400..=599) => Err(FetchError::Status(code)),
             _ => Err(FetchError::Offline),
         }
@@ -270,21 +295,15 @@ fn too_big_unpacked(archive: &Path, kind: ArchiveKind, cap: u64) -> Result<(), S
 /// What `archive` would unpack to, from its listing (`tar -tvzf`, `zipinfo -t`), without
 /// unpacking it.
 fn unpacked_size(archive: &Path, kind: ArchiveKind) -> Option<u64> {
-    let out = match kind {
-        ArchiveKind::Tarball => Command::new("/usr/bin/tar")
-            .arg("-tvzf")
-            .arg(archive)
-            .output(),
-        ArchiveKind::Zip => Command::new("/usr/bin/zipinfo")
-            .arg("-t")
-            .arg(archive)
-            .output(),
-    }
-    .ok()?;
-    if !out.status.success() {
+    let (program, flag) = match kind {
+        ArchiveKind::Tarball => ("/usr/bin/tar", "-tvzf"),
+        ArchiveKind::Zip => ("/usr/bin/zipinfo", "-t"),
+    };
+    let (code, stdout) = run_capped(program, vec![flag.into(), archive.into()], LOCAL_CAP)?;
+    if code != Some(0) {
         return None;
     }
-    let text = String::from_utf8_lossy(&out.stdout);
+    let text = String::from_utf8_lossy(&stdout);
     match kind {
         ArchiveKind::Tarball => tar_listing_size(&text),
         ArchiveKind::Zip => zipinfo_total(&text),
@@ -313,12 +332,12 @@ fn zipinfo_total(out: &str) -> Option<u64> {
 }
 
 fn sha256_of(file: &Path) -> Option<String> {
-    let out = Command::new("/usr/bin/shasum")
-        .args(["-a", "256"])
-        .arg(file)
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    let (_, stdout) = run_capped(
+        "/usr/bin/shasum",
+        vec!["-a".into(), "256".into(), file.into()],
+        LOCAL_CAP,
+    )?;
+    let text = String::from_utf8_lossy(&stdout).to_string();
     text.split_whitespace().next().map(str::to_string)
 }
 

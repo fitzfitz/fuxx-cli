@@ -643,3 +643,21 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
     assert!(!folders.data_of("hello-helper").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn curl_cap_outlasts_curl_max_time() {
+    use std::ffi::OsString;
+    use std::time::Duration;
+    assert!(CURL_CAP > Duration::from_secs(60));
+    let to = Path::new("/tmp/x.tar.gz");
+    for args in [
+        curl_args("https://e.x", None),
+        curl_args("https://e.x", Some(to)),
+    ] {
+        let at = args
+            .iter()
+            .position(|a| a == "--max-time")
+            .expect("--max-time");
+        assert_eq!(args[at + 1], OsString::from("60"));
+    }
+}
