@@ -1627,7 +1627,7 @@ fn a_stray_saved_zdotdir_is_dropped() {
 // --- The chat view's own prompt (chore after M11ba): `❯ `, no right prompt ---
 
 /// fuxx's prompt as `_fuxx_precmd` leaves it: `❯ ` between the A and B marks.
-const OWN_PS1: &str = "%{\x1b]133;A\x07%}❯ %{\x1b]133;B\x07%}";
+const OWN_PS1: &str = "%{\x1b]133;A\x07%}%{❯%G%} %{\x1b]133;B\x07%}";
 
 #[test]
 fn own_prompt_with_cards() {
@@ -1776,4 +1776,43 @@ fn real_p10k_gives_way_to_fuxxs_prompt() {
             });
         assert!(saved, "cards {cards}: the instant prompt was deleted");
     }
+}
+
+/// Your `nounset` (the line-init hook runs with your options): no error, chat view or not, with
+/// no right prompt set.
+#[test]
+fn line_init_with_your_nounset() {
+    let t = TempDir::new("own-nounset");
+    for cards in ["", "_fuxx_cards=1; "] {
+        let out = zsh_f(
+            &t,
+            &format!(
+                "{cards}_fuxx_precmd; unset RPROMPT RPS1; setopt nounset; _fuxx_line_init; print ok"
+            ),
+        );
+        assert_eq!(String::from_utf8_lossy(&out), "ok\n", "{cards:?}");
+    }
+}
+
+/// In the C locale (fuxx.app opened from the Finder, your files setting no `LANG`) zsh still
+/// counts `❯ ` as two columns: a line typed past the row's end fills the first row to the edge.
+#[test]
+fn own_prompt_is_two_columns_in_the_c_locale() {
+    let t = TempDir::new("own-c-locale");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    t.write("home/.zshrc", "");
+    let mut added = env_for(Path::new("/bin/zsh"), None, true, false, true, Some(&dir));
+    added.push(("LANG".into(), "C".into()));
+    let (core, _rx) = test_zsh::spawn_with("-il", &t.0.join("home"), None, &added);
+    assert!(until(|| core.prompt_ready() && core.cursor_at_input_start()));
+    core.input("x".repeat(100).as_bytes());
+    assert!(
+        until(|| screen_text(&core).matches('x').count() == 100),
+        "{}",
+        screen_text(&core)
+    );
+    let screen = screen_text(&core);
+    let first = screen.lines().find(|l| l.contains('x')).unwrap_or_default();
+    assert_eq!(first.trim_end().chars().count(), 80, "{screen}");
 }

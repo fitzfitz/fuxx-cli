@@ -73,7 +73,9 @@ _fuxx_own_prompt() {
         _fuxx_unloaded=1
         powerlevel10k_plugin_unload
     fi
-    PS1='❯ ' RPROMPT='' RPS1=''
+    # %G: one column, also in the C locale (fuxx.app opened from the Finder has no LANG), where
+    # zsh would count the glyph's three bytes.
+    PS1='%{❯%G%} ' RPROMPT='' RPS1=''
 }
 
 # D with the status, when a command ran. First in precmd_functions, so what the other hooks
@@ -146,11 +148,12 @@ _fuxx_line_init() {
         return 0
     fi
     _fuxx_order
-    local before=$PS1$'\n'$RPROMPT$'\n'$RPS1
+    # (`-`: your nounset, with no right prompt set.)
+    local before=$PS1$'\n'${RPROMPT-}$'\n'${RPS1-}
     # The chat view: fuxx's prompt again, if a hook that ran after it built yours.
     (( ! ${_fuxx_cards:-0} )) || _fuxx_own_prompt
     [[ ${options[promptpercent]} != on ]] || _fuxx_mark_prompt
-    [[ $PS1$'\n'$RPROMPT$'\n'$RPS1 == "$before" ]] || zle .reset-prompt
+    [[ $PS1$'\n'${RPROMPT-}$'\n'${RPS1-} == "$before" ]] || zle .reset-prompt
 }
 
 'builtin' 'typeset' -ga precmd_functions preexec_functions
