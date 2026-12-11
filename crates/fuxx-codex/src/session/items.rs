@@ -26,6 +26,7 @@ pub(super) fn empty_call(id: &str) -> ToolCall {
         content: Vec::new(),
         locations: Vec::new(),
         raw_input: None,
+        input_pending: false,
         parent: None,
     }
 }

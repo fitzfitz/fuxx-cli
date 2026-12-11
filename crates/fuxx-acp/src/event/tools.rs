@@ -15,6 +15,9 @@ pub struct ToolCall {
     pub locations: Vec<PathBuf>,
     /// Its input, pretty-printed JSON; None when the agent gave none.
     pub raw_input: Option<String>,
+    /// The agent announced it before its input (an empty `rawInput`: Claude's, while the model still writes the
+    /// command) and the input hasn't come yet: its title is a placeholder ("Terminal"), not its words.
+    pub input_pending: bool,
     /// The subagent lane it runs in (its child session); None: the main agent's.
     pub parent: Option<SessionId>,
 }
@@ -29,6 +32,7 @@ impl ToolCall {
             content: Vec::new(),
             locations: Vec::new(),
             raw_input: None,
+            input_pending: false,
             parent: None,
         }
     }

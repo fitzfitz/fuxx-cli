@@ -188,11 +188,16 @@ impl WireToolCall {
         if let Some(locations) = self.locations {
             call.locations = locations.into_iter().map(|l| l.path).collect();
         }
-        if let Some(input) = self
-            .raw_input
-            .filter(|v| !v.is_null() && v.as_object().is_none_or(|o| !o.is_empty()))
-        {
-            call.raw_input = serde_json::to_string_pretty(&input).ok();
+        match self.raw_input.filter(|v| !v.is_null()) {
+            // Announced before its input: until the input comes, the title is a placeholder.
+            Some(input) if input.as_object().is_some_and(|o| o.is_empty()) => {
+                call.input_pending = call.raw_input.is_none();
+            }
+            Some(input) => {
+                call.raw_input = serde_json::to_string_pretty(&input).ok();
+                call.input_pending = false;
+            }
+            None => {}
         }
         match self.status.as_deref() {
             Some("completed") => ToolStatus::Completed,

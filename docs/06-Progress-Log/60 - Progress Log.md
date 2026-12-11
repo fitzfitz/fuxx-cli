@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Chore after M11ba: a turn the agent starts by itself folds on its own** (your report:
+- **Latest (2026-12-11):** **Chore after M11ba: a command not written yet says so, not "Terminal"** (Claude's ACP
+  placeholder read as a command); pushed to master (note 100). Live command output: not possible for Claude's
+  commands (its SDK sends none while one runs); background shells could stream, your call.
+- **Before (2026-12-11):** **Chore after M11ba: a turn the agent starts by itself folds on its own** (your report:
   an answer folded under "Working…" when a background task's report started a turn); pushed to master (note 100,
   one on-screen check).
 - **Before (2026-12-10):** **Arch 2a merged to master** (four core crates out; nothing a user sees changes; your
@@ -98,6 +101,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Chore: a command not written yet says so, not "Terminal"
+
+- **What:** your screenshot of a running "execute · Terminal" call with `$ Terminal`. Claude's ACP adapter announces a
+  command before the model writes it (`rawInput: {}`, title "Terminal"); fuxx showed the placeholder as the command.
+  Now `ToolCall::input_pending` makes the row read "Writing the command…" until the command comes, then shows it at
+  once. Tests in `fuxx-acp` and the app; pushed to master (note 100).
+- **Learned:** Claude's SDK gives no output for a running command (only elapsed seconds); only background shells
+  stream (`terminal_output_delta`, a client capability fuxx doesn't declare).
+- **Blocked:** your on-screen check; your call on live output for background shells.
+- **Next task:** the web remote brainstorm (Cloudflare free plan or $5/month), then Arch 2b.
 
 ### 2026-12-11 — Chore: a turn the agent starts by itself folds on its own
 

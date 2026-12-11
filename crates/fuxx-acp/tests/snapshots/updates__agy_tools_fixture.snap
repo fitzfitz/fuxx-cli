@@ -23,6 +23,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),
@@ -42,6 +43,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"CommandLine\": \"ls\",\n  \"WaitMsBeforeAsync\": 5000,\n  \"toolSummary\": \"List directory entries\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),
@@ -96,6 +98,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),
@@ -113,6 +116,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),
@@ -140,6 +144,7 @@ expression: story(events)
                 raw_input: Some(
                     "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
                 ),
+                input_pending: false,
                 parent: None,
             },
             options: [
@@ -176,6 +181,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),
@@ -199,6 +205,7 @@ expression: story(events)
             raw_input: Some(
                 "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
             ),
+            input_pending: false,
             parent: None,
         },
     ),

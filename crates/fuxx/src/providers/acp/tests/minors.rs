@@ -125,3 +125,38 @@ fn an_acp_tab_replays_its_own_history() {
     assert!(by_name("claude+acp").unwrap().replays_history());
     assert!(!by_name("claude").unwrap().replays_history());
 }
+
+/// Your report, 2026-12-11: a command Claude announces before writing it (`rawInput: {}`, "Terminal") read as a
+/// command named `Terminal`. Until its input comes it reads "Writing the command…" with no command; the update that
+/// brings the command (its title only) shows it at once.
+#[test]
+fn a_command_not_written_yet_says_so() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "Terminal", "kind": "execute",
+                   "rawInput": {}, "status": "pending", "content": []}),
+        ),
+    );
+    assert!(
+        events.iter().any(
+            |e| matches!(e, Event::ToolStarted { summary, detail: None, .. }
+            if summary == "Writing the command…")
+        ),
+        "{events:?}"
+    );
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "title": "ls",
+                   "rawInput": {"command": "ls"}}),
+        ),
+    );
+    assert!(
+        matches!(&events[0], Event::ToolChanged { summary: Some(s), detail: Some(crate::providers::ToolDetail::Command(c)), .. }
+            if s == "ls" && c == "ls"),
+        "{events:?}"
+    );
+}

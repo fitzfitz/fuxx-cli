@@ -606,3 +606,35 @@ only a later short message was shown under it.
 1. In a Claude tab, ask for something that starts a background agent (or a background shell) and ends its turn
    before the report comes. When the report arrives and Claude answers it, your turn's answer stays shown, and the
    new turn gets its own "Worked · N steps" line with its answer under it.
+
+## Chore after M11ba: a command not written yet says so, not "Terminal" (2026-12-11)
+
+Your report (a screenshot: a running call "execute · Terminal", its command `$ Terminal`, "Cultivating… · Terminal"),
+then "yess fix it as a chore and push".
+
+- **Cause:** Claude's ACP adapter announces a command before the model has written it: `tool_call` with
+  `rawInput: {}` and the title "Terminal" (recorded in `acp-claude-tools.jsonl`, lines 15–16), then a
+  `tool_call_update` with the command as its title once it's written. fuxx took the placeholder for the command; for
+  a long command (a script being written) it stood for seconds.
+- **Fix:** `fuxx_acp::ToolCall::input_pending`: the call came with an empty `rawInput` and no input since. While it's
+  set, a command's row reads "Writing the command…" with no `$ …` block (`providers/acp/tools.rs::summary`, `detail`);
+  the update that brings the command (its title only) draws the command at once (a command's words changing redraws
+  its detail; a diff still redraws only when its content changes). Keyed on "no input yet", not on the word
+  "Terminal", so any ACP agent that announces early reads the same; Gemini (no `rawInput`) and agy (input at once)
+  are unchanged. opencode's "bash" title with `{"cwd"}` is not this case and is left as it is.
+- **Tests:** `fuxx-acp` `a_call_announced_before_its_input_says_so`, app `a_command_not_written_yet_says_so` (both
+  failed before the fix); the Claude and agy fixture snapshots gain the field (Claude's early calls `true`).
+- **Gate:** tests pass but `ssh_control`'s socket test (this session's long `$TMPDIR`, as before); clippy adds no
+  warning; fmt, sizes, bans ok; the scenes reading the changed files pass except `agent-tab-wide` and
+  `link-opens-split`, which fail the same on master without this change (not looked into here).
+
+**Live output while a command runs (your second ask): not possible for Claude's commands.** Claude's SDK (0.3.333)
+reports a running command only as a progress beat with `elapsed_time_seconds`, no output; the adapter (0.114.0)
+sends a command's output once, with its result, on both paths. Only background shells stream: the adapter sends
+their output as `terminal_output_delta` to a client that declares `_meta.terminal_output_delta`; fuxx doesn't
+declare it today. Not built: it's a feature of its own (your call).
+
+### On-screen check (yours)
+
+1. In a Claude tab on the ACP path, ask for a long command (a script): while Claude writes it, its row reads
+   "Writing the command…" with no `$ Terminal`; once written, the row shows the command.

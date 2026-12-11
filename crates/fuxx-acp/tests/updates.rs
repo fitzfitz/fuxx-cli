@@ -427,3 +427,38 @@ fn load_replay_gives_past_user_messages() {
         .position(|e| matches!(e, AcpEvent::Started { .. }));
     assert!(i.is_some() && i < started, "{events:?}");
 }
+
+/// Your report, 2026-12-11: Claude announces a command before the model has written it (`rawInput: {}`, the title
+/// "Terminal"); the call says its input is still to come until the input arrives. An agent that never sends an input
+/// (Gemini) isn't waiting on one.
+#[test]
+fn a_call_announced_before_its_input_says_so() {
+    let mut c = ready();
+    let early = update(
+        json!({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "Terminal", "kind": "execute",
+               "rawInput": {}, "status": "pending"}),
+    );
+    let (events, _) = feed(&mut c, &early);
+    let AcpEvent::ToolStarted(call) = &events[0] else {
+        panic!("{events:?}")
+    };
+    assert!(call.input_pending, "{call:?}");
+    let input = update(
+        json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "title": "ls",
+               "rawInput": {"command": "ls"}}),
+    );
+    let (events, _) = feed(&mut c, &input);
+    let AcpEvent::ToolUpdated(call) = &events[0] else {
+        panic!("{events:?}")
+    };
+    assert!(!call.input_pending && call.title == "ls", "{call:?}");
+    let gemini = update(
+        json!({"sessionUpdate": "tool_call", "toolCallId": "t2", "title": "pwd", "kind": "execute",
+               "status": "pending"}),
+    );
+    let (events, _) = feed(&mut c, &gemini);
+    let AcpEvent::ToolStarted(call) = &events[0] else {
+        panic!("{events:?}")
+    };
+    assert!(!call.input_pending, "{call:?}");
+}

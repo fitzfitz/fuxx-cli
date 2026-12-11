@@ -2,7 +2,7 @@
 //! again only when it changed), each file it writes named once. Owns: nothing; the adapter's calls and named files.
 
 use super::adapter::AcpTranslator;
-use super::tools::{activity, detail, edit_text, kind_name};
+use super::tools::{activity, detail, edit_text, kind_name, summary};
 use crate::providers::{EditText, Event};
 use fuxx_acp::{ToolCall, ToolContent};
 
@@ -20,7 +20,7 @@ impl AcpTranslator {
             Event::ToolStarted {
                 id: id.clone(),
                 name: kind_name(&call.kind),
-                summary: call.title.clone(),
+                summary: summary(&call),
                 parent: call.parent.as_ref().map(|lane| lane.0.clone()),
                 detail: detail(&call),
                 writes,
@@ -37,14 +37,16 @@ impl AcpTranslator {
 
     pub(super) fn tool_changed(&mut self, call: ToolCall) -> Vec<Event> {
         let (writes, texts) = self.new_writes(&call);
-        // The detail (a whole diff) is drawn again only when the call's content changed.
-        let changed = self
-            .calls
-            .get(&call.id.0)
-            .is_none_or(|old| old.content != call.content);
+        // The detail (a whole diff) is drawn again only when the call's content changed, or a command's words (one
+        // that came after its placeholder).
+        let command = call.kind == fuxx_acp::ToolKind::Execute;
+        let changed = self.calls.get(&call.id.0).is_none_or(|old| {
+            old.content != call.content
+                || (command && (old.title != call.title || old.input_pending != call.input_pending))
+        });
         let event = Event::ToolChanged {
             id: call.id.0.clone(),
-            summary: Some(call.title.clone()),
+            summary: Some(summary(&call)),
             detail: if changed { detail(&call) } else { None },
             writes,
             texts,

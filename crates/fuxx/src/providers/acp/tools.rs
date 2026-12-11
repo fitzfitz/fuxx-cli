@@ -23,7 +23,17 @@ pub(super) fn kind_name(kind: &ToolKind) -> String {
     .to_string()
 }
 
-/// A call's detail: its first file change as a unified diff, else a command's own words.
+/// A call's words on its row: its title; a command the agent hasn't written yet (its input still to come, the title a
+/// placeholder such as Claude's "Terminal") says so instead.
+pub(super) fn summary(call: &ToolCall) -> String {
+    if call.kind == ToolKind::Execute && call.input_pending {
+        return "Writing the command…".into();
+    }
+    call.title.clone()
+}
+
+/// A call's detail: its first file change as a unified diff, else a command's own words (none while it isn't
+/// written yet).
 pub(super) fn detail(call: &ToolCall) -> Option<ToolDetail> {
     let diff = call.content.iter().find_map(|c| match c {
         ToolContent::Diff { path, old, new } => Some(ToolDetail::Diff {
@@ -33,7 +43,7 @@ pub(super) fn detail(call: &ToolCall) -> Option<ToolDetail> {
         _ => None,
     });
     diff.or_else(|| {
-        (call.kind == ToolKind::Execute && !call.title.is_empty())
+        (call.kind == ToolKind::Execute && !call.title.is_empty() && !call.input_pending)
             .then(|| ToolDetail::Command(call.title.clone()))
     })
 }
@@ -111,7 +121,7 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
     Activity {
         kind,
         said: None,
-        derived: call.title.clone(),
+        derived: summary(call),
         touches,
         failed: if ok {
             None
