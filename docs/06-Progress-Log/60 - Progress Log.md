@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **v0.14.4 released** (run 48748338954, tag `v0.14.4` on `2c268a1`, `fuxx-0.14.4.zip`):
+- **Latest (2026-12-11):** **Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a
+  command's own words** (your screenshot of an ACP Claude tab); on branch `worktree-agent-adb576483b500799f`, not
+  merged or pushed (note 100, 4 on-screen items; the stray glyph not reproduced).
+- **Before (2026-12-11):** **v0.14.4 released** (run 48748338954, tag `v0.14.4` on `2c268a1`, `fuxx-0.14.4.zip`):
   Arch 1 and Arch 2a inside, the chores after M11ba since v0.14.3; waiting for your on-screen checks (note 100).
 - **Before (2026-12-11):** **Idea Pool started** ([[Idea Pool]]): Flying fuxx from the web parked with its decisions
   (own Cloudflare relay, free plan first, $5 for users) and research; live output of background shells offered there.
@@ -110,6 +113,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Chores: a subagent's steps in its lane, tracks that fit their card, a command's own words
+
+- **What:** your screenshot of a Claude tab on the ACP path running a foreground subagent. (1) The subagent's 44
+  commands drew in Main too: Main hid a lane's steps only when a call named like the lane was there, and over ACP the
+  Agent call never reaches fuxx (not the link order: a new recording, `acp-claude-subagent.jsonl`, shows it
+  unchanged). Lanes now say no call stands for them (`LaneControls::without_call`). (2) A step's tracks showed 24
+  columns at any width and ran past a narrow card; now as many as fit (`tracks::fit_columns`). (3, 4) Over ACP a
+  command read as its raw shell line on the status line, rows and column tips (the over-wide tooltip); now its
+  description, else fuxx's short form. (5) The glyph under the card: not reproduced. Gate: 3586 tests passed, both
+  clippy runs no new warning, fmt, sizes, bans ok; `--changed` scenes 455 ok, `agent-tab-wide` fails as on master.
+- **Learned:** a raw ACP recording carries the account's email and organisation (`auth/status_update`) and the
+  user's own hook output: trim to the turn before scrubbing.
+- **Blocked:** your on-screen check (note 100, 4 items); merge and push on your word.
+- **Next task:** your checks; Arch 2b.
 
 ### 2026-12-11 — v0.14.4 released
 

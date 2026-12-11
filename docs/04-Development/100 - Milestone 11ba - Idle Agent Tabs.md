@@ -722,3 +722,58 @@ chores". Reading the code, neither held:
 2. A round where the agent edits files with a script (a `python3` heredoc): the card's "N files changed" counts them,
    and its rows list them with +/−.
 
+
+## Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a command's own words (2026-12-11)
+
+Your report (a screenshot of a Claude tab on the ACP path): while Main ran a foreground subagent that ran ~44 Bash
+commands, Main showed "Working for 3m 51s · 2 steps" and under it an activity card "44 actions · 0 files · 3:45 ·
++20 earlier" whose Commands track ran past the card's edge; the "Ran" tooltip ran to the window's edge; a glyph
+showed under the card; the status line read "Cultivating… · G=~/.gemini/antigravity; f=$G/conversations/…".
+
+1. **A subagent's steps showed in Main.** Not the order of the link (checked with a new recording of
+   `claude-agent-acp` 0.114.0, `acp-claude-subagent.jsonl`: the task message still comes before the child's calls,
+   and every child call already reached the app with its lane as its parent). The cause was in the app: Main hid a
+   step only when a call named like its lane was there (`agent_chat::rows_of`, `ViewCache::sync`), as Claude's Task
+   row is in the stream path. Over ACP the Agent call that starts a subagent never reaches fuxx and the lane is the
+   child's session, so no such call ever came and every subagent step stayed in Main as well as in its lane (agy over
+   ACP the same, by the code; the tests use Claude's recordings). Now a lane can say no call stands for it (`LaneControls::without_call`, set by the ACP
+   adapter at its start and at each resume), and `Conversation::steps_leave_main` is the one rule. Main still shows
+   the subagent's running command on its status line, as before (Main's ledger covers its subagents' calls).
+2. **The Commands track ran past the card.** A step showed its latest 24 calls whatever the card's width; in a chat
+   column just wide enough for tracks (about 560–700 pt) they ran out of the card and squeezed the summary to
+   nothing. The card's body is now measured as it lays out, and it shows the latest columns that fit beside the
+   label and an 80 pt summary, in steps of six, at most 24 (`tracks::fit_columns`); "+N earlier" holds the rest.
+3. **The "Ran" tooltip was too wide.** A column's tooltip is the call's words, and over ACP those were Claude's whole
+   command, so a long script wrapped at the 420 pt most. Fixed with 4: it reads the call's description now.
+4. **The status line read a raw shell line.** Over ACP a command's activity took the call's title (the whole
+   command). A written command now takes its input's description when it has one, and fuxx's short readable form
+   of the command otherwise (`read_command`, as the stream providers do), so the rows, the status line and the
+   column tips read "List transcript 43" instead of `G=~/…`.
+5. **The glyph under the card: not reproduced.** The new scene draws the same turn (two folded steps, 44 commands,
+   the last running) at 640 and 1100 pt and nothing shows under the card, before the tracks fix or after (Claude's
+   stream events, not ACP's). It was likely part
+   of 1 (the subagent's other rows drawn in Main) but I couldn't show it; please look for it again.
+
+- **My calls (check them):** the summary's 80 pt and the steps of six are mine; with every column shown ("+N
+  earlier" clicked) the card scrolls sideways as before. A command over ACP without a description reads as fuxx's
+  short form ("Ran ls -la $f"), the same words a Claude command gets on the stream path.
+- **Tests:** `subagent_rows` (the new recording and the older one through a Claude ACP tab: the child's calls are
+  its lane's rows and none of Main's; a resumed lane too), `command_words` (a command reads as its description,
+  else fuxx's short form; one not written yet still says so), `the_columns_shown_fit_the_card`,
+  `a_step_shows_its_latest_columns_or_all`; the view cache's random-edit test now also starts lanes no call stands
+  for. They failed first (Main drew both child calls; the raw line; the missing fit). New scene
+  `agent-tracks-commands-fit` (at 640 pt the latest column now ends inside the card; before, it ended 40 pt past its
+  edge; at 1100 pt the latest 24 as before; the tooltip names the call by its description).
+- **Gate:** `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast` 3586 passed, 0 failed; both clippy runs add no
+  warning; fmt, sizes, bans ok; ui-shots `--changed master` 455 scenes ok, `agent-tab-wide` failed (the box-centring
+  check, one of the two this note records failing on master too).
+
+### On-screen check (yours)
+
+1. In a Claude tab on the ACP path, ask for one foreground subagent that runs a few commands: Main shows no card of
+   the subagent's commands; they're in the subagent's view (its pill), and Main's status line names the running one
+   by its description.
+2. A step with many commands in a narrow window (just wide enough for tracks): every icon stays inside the card, the
+   summary reads, "+N earlier" counts the rest.
+3. Hover a column of such a step: the tooltip is one short line (the call's description), not a whole script.
+4. Look under such a card for the stray glyph you saw; tell me if it's still there.
