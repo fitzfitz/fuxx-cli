@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Chore after M11ba: the chat view uses fuxx's own prompt** (`❯ `, no right prompt,
+- **Latest (2026-12-11):** **Chores after M11ba: the Done card waits for subagents and counts a script's files**;
+  pushed to master (note 100, 2 on-screen items).
+- **Before (2026-12-11):** **Chore after M11ba: the chat view uses fuxx's own prompt** (`❯ `, no right prompt,
   p10k unloaded in that shell only; the composer's first row no longer stops short); pushed to master (note 100,
   4 on-screen items).
 - **Before (2026-12-11):** **Chore after M11ba: a command not written yet says so, not "Terminal"** (Claude's ACP
@@ -104,6 +106,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Chores: the Done card waits for subagents and counts a script's files
+
+- **What:** your question whether the Done card comes only when everything is done and lists every file the round
+  changed. It came when Main stopped, even with a subagent still running; now it waits for the tab's Done (scene
+  `agent-done-card-waits`). It counted only edit-call changes; now a script's file counts when git says it changed,
+  with git's +/− (one rule for the header, rows and popover). Pushed to master (note 100).
+- **Blocked:** your on-screen check (note 100, 2 items).
+- **Next task:** Arch 2b.
 
 ### 2026-12-11 — Chore: the chat view uses fuxx's own prompt
 

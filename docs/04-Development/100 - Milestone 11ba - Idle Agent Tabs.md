@@ -688,3 +688,37 @@ Design: `docs/superpowers/specs/2026-12-11-chat-view-right-prompt-design.md`; pl
 2. Run a few commands: the cards and the composer work as before (completion, ⌃R, autosuggestions).
 3. Open Ghostty or Terminal: your powerlevel10k prompt is unchanged, both sides, and starts as fast as before.
 4. Settings → turn the chat view off, open a new tab: your powerlevel10k prompt is back in fuxx.
+
+## Chores after M11ba: the Done card waits for subagents and counts a script's files (2026-12-11)
+
+Your question on a screenshot of a Done card ("3 files changed +163"): does it appear only when everything is done
+(cultivating and orchestrating), with every file Main and the subagents changed in the round? Then "go ahead make it as
+chores". Reading the code, neither held:
+
+1. **It came when Main stopped.** The card was taken when Main's own status was Done (`note_done_card`,
+   `self.status()`), so a background subagent still running ("Orchestrating…") didn't hold it back. Now it waits for
+   Done as the tab shows it (`shown_status()`: no subagent live). New scene `agent-done-card-waits` (Main done with
+   a subagent running: no card; the subagent ends: the card); it fails with the fix off.
+2. **It counted only the agents' own edit calls.** Main's ledger already covers every subagent's calls, but the
+   header and the card's rows kept only files changed by edit/write calls and the shell commands fuxx reads as edits
+   (`sed -i`, `>`, `tee`, `cp`, `mv`, `rm`). Files a script touched (`python3 - <<EOF …`, the round in your picture:
+   11 files, 3 counted) were left out. Now a script's file counts when git says it changed, with git's +/−
+   (`FileRow::counts_as_changed`, one rule for the header, the card's rows and the status row's popover); a file a
+   script only named (git: unchanged) stays a "script" row, uncounted. Tests:
+   `files_a_script_changed_count_with_gits_counts`, `a_row_counts_as_changed_by_the_turn_or_a_script_git_saw_change`,
+   and `the_picture_groups_src_once` now counts the script's file (3, was 2). They failed first.
+
+- **My calls (check them):** the card's time ("Done · 23:42") is still Main's turn, not until the last subagent ends
+  (changing the turn clock touches the "Worked for" line too); a file a script changed and the round then committed
+  reads unchanged to git, so it isn't counted (as before for those); files changed by programs fuxx can't read
+  (a formatter, a build) aren't counted.
+- **Gate:** `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast` 3578 passed; both clippy runs add no warning; fmt,
+  sizes, bans ok; ui-shots `--changed` 16 scenes ok (all `agent-done-card*` among them).
+
+### On-screen check (yours)
+
+1. Ask Claude for something that starts a background subagent and ends its own turn first: no Done card while
+   "Orchestrating…" shows; it comes when the subagent ends.
+2. A round where the agent edits files with a script (a `python3` heredoc): the card's "N files changed" counts them,
+   and its rows list them with +/−.
+
