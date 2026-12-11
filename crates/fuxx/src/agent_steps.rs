@@ -226,10 +226,16 @@ pub struct Tracks {
 impl Tracks {
     /// The columns shown: the latest `LATEST`, or all.
     pub fn shown_columns(&self, all: bool) -> std::ops::Range<usize> {
+        self.shown_in(all, LATEST)
+    }
+
+    /// The columns shown when `latest` fit the card (`agent_tab::tracks::fit_columns`): the latest that many, or all.
+    pub fn shown_in(&self, all: bool, latest: usize) -> std::ops::Range<usize> {
+        let len = self.columns.len();
         if all {
-            0..self.columns.len()
+            0..len
         } else {
-            self.earlier..self.columns.len()
+            len.saturating_sub(latest)..len
         }
     }
 

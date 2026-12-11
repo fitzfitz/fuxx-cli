@@ -17,10 +17,10 @@ use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
     agent_festive, agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice,
     agent_permission, agent_rewind, agent_sessions, agent_shells, agent_subagents,
-    agent_turn_clicks, agent_turn_edges, agent_turn_end, agent_turn_motion, ask, branch, changes,
-    chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader,
-    menus, naming, native_agents, notes, overlays, palette, panes, payoff, right_sidebar,
-    shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
+    agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end, agent_turn_motion, ask,
+    branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
+    file_tab_md_reader, menus, naming, native_agents, notes, overlays, palette, panes, payoff,
+    right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -60,6 +60,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_lanes::FILE, agent_lanes::SCENES),
     (shared_commands::FILE, shared_commands::SCENES),
     (agent_activity::FILE, agent_activity::SCENES),
+    (agent_tracks_fit::FILE, agent_tracks_fit::SCENES),
     (agent_permission::FILE, agent_permission::SCENES),
     (agent_shells::FILE, agent_shells::SCENES),
     (agent_turn_end::FILE, agent_turn_end::SCENES),
@@ -386,6 +387,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-tracks-earlier",
     "agent-tracks-narrow",
     "agent-tracks-unknown",
+    "agent-tracks-commands-fit",
     "agent-steps-rows",
     "agent-ledger-running",
     "agent-ledger-done",

@@ -217,7 +217,7 @@ pub(super) fn give(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, events
     feed(cx, tab, |t, cx| t.shot_feed(events, cx));
 }
 
-fn tracks(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<Rc<Tracks>> {
+pub(super) fn tracks(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<Rc<Tracks>> {
     cx.read(|cx| tab.read(cx).shot_tracks())
 }
 
@@ -300,14 +300,14 @@ pub(super) struct Turn {
 }
 
 impl Turn {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Turn {
             lines: Vec::new(),
             n: 0,
         }
     }
 
-    fn say(mut self, text: &str) -> Self {
+    pub(super) fn say(mut self, text: &str) -> Self {
         self.n += 1;
         self.lines.push(
             json!({"type": "assistant", "message": {"id": format!("msg_s_{}", self.n),
@@ -318,7 +318,12 @@ impl Turn {
     }
 
     /// A tool call, and its result unless `result` is None (still running).
-    fn call(mut self, name: &str, input: serde_json::Value, result: Option<(&str, bool)>) -> Self {
+    pub(super) fn call(
+        mut self,
+        name: &str,
+        input: serde_json::Value,
+        result: Option<(&str, bool)>,
+    ) -> Self {
         self.n += 1;
         let id = format!("toolu_s_{}", self.n);
         self.lines.push(

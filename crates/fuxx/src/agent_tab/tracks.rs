@@ -29,6 +29,18 @@ pub fn lane_width(cols: usize) -> f32 {
     (cols.div_ceil(LANE_SNAP) * LANE_SNAP) as f32 * chat::TRACK_COL_W
 }
 
+/// The least room a track's summary keeps beside the bead lane.
+pub(super) const SUMMARY_MIN: f32 = 80.0;
+
+/// How many of a step's latest columns its card holds when its body is `body_w` wide (your report, 2026-12-11: 44
+/// commands ran past the card's edge): as many as fit beside the label and `SUMMARY_MIN`, in steps of `LANE_SNAP`,
+/// at least one step and at most `LATEST` ("+N earlier" holds the rest). Not measured yet (`f32::MAX`): `LATEST`.
+pub fn fit_columns(body_w: f32) -> usize {
+    let room = (body_w - chat::TRACK_LABEL_W - SUMMARY_MIN).max(0.0);
+    let cols = (room / chat::TRACK_COL_W).floor() as usize;
+    (cols / LANE_SNAP * LANE_SNAP).clamp(LANE_SNAP, crate::agent_steps::LATEST)
+}
+
 /// Whether the chat column (the tab's width, up to `COLUMN_MAX`) holds tracks; under
 /// `TRACKS_NARROW` a busy step falls back to rows.
 pub fn fits_tracks(bar_width: f32) -> bool {
@@ -182,7 +194,9 @@ impl AgentTab {
         };
         let all_cols = self.tracks_all.contains(&lead);
         let all_files = self.files_all.contains(&lead);
-        let shown = tracks.shown_columns(all_cols);
+        let shown = self.shown_cols(tracks, all_cols);
+        // The columns before the latest that fit ("+M earlier", or "fewer" once all show).
+        let earlier = self.shown_cols(tracks, false).start;
         let beads_w = if all_cols {
             shown.len() as f32 * chat::TRACK_COL_W
         } else {
@@ -265,7 +279,7 @@ impl AgentTab {
                 let at = shown.start + n;
                 let view = look.view.clone();
                 let (step, id) = (lead.clone(), col.id.clone());
-                div()
+                let strip = div()
                     .id(("agent-track-col", at))
                     .absolute()
                     .left(px(column_x(at, shown.start)))
@@ -285,7 +299,13 @@ impl AgentTab {
                         let (step, id) = (step.clone(), id.clone());
                         view.update(cx, |this, cx| this.track_pick(step, at, id, cx))
                             .ok();
-                    })
+                    });
+                // The latest call's column (the scenes check it keeps to the card).
+                if at + 1 == shown.end {
+                    self.marked("tracks-last-col", strip)
+                } else {
+                    strip
+                }
             });
         // The header: the counts, "N failed" in the failure's ink, the time, and "+M earlier"
         // (or "fewer" once every column shows), which toggles the earlier columns.
@@ -293,13 +313,13 @@ impl AgentTab {
             let view = look.view.clone();
             let step = lead.clone();
             let sep = crate::agent_ledger::SEP;
-            let earlier = (tracks.earlier > 0).then(|| {
+            let earlier = (earlier > 0).then(|| {
                 let view = look.view.clone();
                 let step = lead.clone();
                 let words = if all_cols {
                     "fewer".to_string()
                 } else {
-                    format!("+{} earlier", tracks.earlier)
+                    format!("+{earlier} earlier")
                 };
                 self.marked(
                     "tracks-earlier",
@@ -373,7 +393,7 @@ impl AgentTab {
             .when(all_cols, |d| {
                 d.w(px(chat::TRACK_LABEL_W + beads_w + SUMMARY_W))
             })
-            .when(!all_cols, |d| d.w_full())
+            .when(!all_cols, |d| d.w_full().child(self.tracks_probe()))
             .children(strips)
             .child(head)
             .child(self.phase_bands(ix, tracks, &place, c))
@@ -640,6 +660,28 @@ impl AgentTab {
             .into_any_element()
     }
 
+    /// Step `t`'s columns shown: the latest that fit its card as last measured (`fit_columns`), or all.
+    fn shown_cols(&self, t: &Tracks, all: bool) -> Range<usize> {
+        t.shown_in(all, fit_columns(self.tracks_width.get()))
+    }
+
+    /// Measures a step's body as it lays out (every card in the chat is as wide); a width that fits another count of
+    /// columns draws again.
+    fn tracks_probe(&self) -> impl IntoElement {
+        let width = self.tracks_width.clone();
+        gpui::canvas(
+            move |bounds, window, _| {
+                let w = f32::from(bounds.size.width);
+                if fit_columns(width.replace(w)) != fit_columns(w) {
+                    window.refresh();
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full()
+    }
+
     /// The step whose first call is `lead`, as the shown view's rows hold it.
     fn step_tracks(&self, lead: &str) -> Option<Rc<Tracks>> {
         self.pane()
@@ -661,7 +703,7 @@ impl AgentTab {
             return;
         };
         let all = self.tracks_all.contains(&lead);
-        let col = cursor_moved(None, 1, t.shown_columns(all));
+        let col = cursor_moved(None, 1, self.shown_cols(&t, all));
         self.track_cursor = Some(TrackCursor { lead, col });
         self.refocus = Some(Refocus::Tracks);
         cx.notify();
@@ -851,7 +893,7 @@ impl AgentTab {
             return;
         };
         let all = self.tracks_all.contains(&cur.lead);
-        let col = cursor_moved(Some(cur.col), dir, t.shown_columns(all));
+        let col = cursor_moved(Some(cur.col), dir, self.shown_cols(&t, all));
         self.track_cursor = Some(TrackCursor { col, ..cur });
         cx.notify();
     }
@@ -921,6 +963,13 @@ impl AgentTab {
             self.files_all.len(),
             self.track_cursor.as_ref().map(|t| t.col),
         )
+    }
+
+    /// The first step's columns shown (the scenes read it).
+    pub fn shot_shown_columns(&self) -> Option<Range<usize>> {
+        let t = self.shot_tracks().into_iter().next()?;
+        let all = self.tracks_all.contains(&t.columns.first()?.id);
+        Some(self.shown_cols(&t, all))
     }
 }
 

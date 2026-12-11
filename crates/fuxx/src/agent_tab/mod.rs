@@ -1672,6 +1672,8 @@ pub struct AgentTab {
     /// Which chip opened the ledger's popover: its part shows (chore 22).
     pub(crate) ledger_part: Option<crate::agent_status_line::ChipKind>,
     bar_width: Rc<Cell<f32>>,
+    /// A step card's body as last laid out: how many columns its tracks hold (`tracks::fit_columns`).
+    tracks_width: Rc<Cell<f32>>,
     /// Whether the box's placeholder was last set for a tab under `NARROW` (a lane's relay
     /// placeholder is shorter there; the width is known only once laid out).
     placeholder_narrow: bool,
@@ -2561,6 +2563,7 @@ impl AgentTab {
             checks_mark: None,
             ledger_part: None,
             bar_width: Rc::new(Cell::new(f32::MAX)),
+            tracks_width: Rc::new(Cell::new(f32::MAX)),
             placeholder_narrow: false,
             tracks_fit: true,
             tracks_focus: cx.focus_handle(),

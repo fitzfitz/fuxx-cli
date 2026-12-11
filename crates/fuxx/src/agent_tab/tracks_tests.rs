@@ -23,6 +23,41 @@ fn the_lane_snaps_to_six_columns() {
     assert_eq!(lane_width(24), 24.0 * chat::TRACK_COL_W);
 }
 
+/// Your report (2026-12-11): 44 commands ran past the card's edge. The latest columns shown are as many as fit beside
+/// the label and a summary, in steps of six, at most `LATEST`.
+#[test]
+fn the_columns_shown_fit_the_card() {
+    use crate::agent_steps::LATEST;
+    let room = |cols: usize| chat::TRACK_LABEL_W + SUMMARY_MIN + cols as f32 * chat::TRACK_COL_W;
+    assert_eq!(fit_columns(f32::MAX), LATEST, "not measured yet");
+    assert_eq!(fit_columns(room(24) + 400.0), LATEST);
+    assert_eq!(fit_columns(room(24)), 24);
+    assert_eq!(fit_columns(room(24) - 1.0), 18);
+    assert_eq!(fit_columns(room(13)), 12);
+    assert_eq!(fit_columns(100.0), 6, "never fewer than one snap");
+    // Every width tracks are drawn at keeps the lane inside: label, lane, summary.
+    for w in [420.0, 528.0, 600.0, 706.0] {
+        let cols = fit_columns(w);
+        assert!(
+            chat::TRACK_LABEL_W + lane_width(cols) + SUMMARY_MIN <= w || cols == 6,
+            "{w}: {cols}"
+        );
+    }
+}
+
+#[test]
+fn a_step_shows_its_latest_columns_or_all() {
+    use crate::agent_steps::LATEST;
+    use crate::agent_steps::tests::{read, tracks};
+    let items: Vec<_> = (0..44).map(|n| read(&n.to_string(), "src/a.rs")).collect();
+    let t = tracks(&items);
+    assert_eq!(t.shown_in(false, 24), 20..44);
+    assert_eq!(t.shown_in(false, 12), 32..44);
+    assert_eq!(t.shown_in(true, 12), 0..44);
+    assert_eq!(t.shown_in(false, 60), 0..44);
+    assert_eq!(t.shown_columns(false), t.shown_in(false, LATEST));
+}
+
 #[test]
 fn a_click_elsewhere_clears_the_cursor() {
     // The 2026-11-25 chores: "the 'active' border is not removed when I clicked anywhere".
