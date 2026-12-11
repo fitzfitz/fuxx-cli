@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-10):** **Arch 2a merged to master** (four core crates out; nothing a user sees changes; your
+- **Latest (2026-12-11):** **Chore after M11ba: a turn the agent starts by itself folds on its own** (your report:
+  an answer folded under "Working…" when a background task's report started a turn); pushed to master (note 100,
+  one on-screen check).
+- **Before (2026-12-10):** **Arch 2a merged to master** (four core crates out; nothing a user sees changes; your
   checks "all good"); not pushed. Arch 2b next (note 102).
 - **Latest (2026-12-08):** **v0.14.1 released** (run 47957391634, tag `v0.14.1` on `0d0292e`, `fuxx-0.14.1.zip`):
   festive snow, the turn box and the Done card, and the chores since v0.14.0; waiting for your on-screen checks
@@ -95,6 +98,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Chore: a turn the agent starts by itself folds on its own
+
+- **What:** your screenshot: a finished answer inside "Working for 7m 51s · 2 steps". The turn fold began a turn only
+  at your message, so turns Claude started by itself (a background task's report) joined the one before and folded
+  its answer away. Now a turn end marks Main's last words (`Item::Agent::ends_turn`) and the fold starts a new turn
+  after them when the agent goes on by itself. Tests and the `agent-turn-self-started` scene fail with the fix off.
+  Built on master and pushed (note 100).
+- **Learned:** `ssh_control`'s socket tests fail under a long `$TMPDIR` (socket path over `SUN_LEN`), not the code.
+- **Blocked:** your on-screen check (note 100).
+- **Next task:** back to the web remote brainstorm (Cloudflare free plan or $5/month), then Arch 2b.
 
 ### 2026-12-10 — Arch 2b plan written (fuxx-term)
 

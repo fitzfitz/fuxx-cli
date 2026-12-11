@@ -129,6 +129,65 @@ fn status_follows_the_turn() {
     assert_eq!(c.status(), Status::Working);
 }
 
+/// Your report, 2026-12-11: the turn fold needs to know where each of Main's turns ended, so
+/// a turn the agent starts by itself (a background task's report) doesn't join the one before.
+#[test]
+fn a_turn_end_marks_main_s_last_answer_in_it() {
+    let ends = |c: &Conversation| -> Vec<usize> {
+        (0..c.items().len())
+            .filter(|&i| {
+                matches!(
+                    &c.items()[i],
+                    Item::Agent {
+                        ends_turn: true,
+                        ..
+                    }
+                )
+            })
+            .collect()
+    };
+    let turn_done = || Event::TurnDone {
+        ok: true,
+        message: None,
+    };
+    let mut c = Conversation::new();
+    c.you("go".into(), vec![]);
+    c.apply(done("m1", "working on it"));
+    c.apply(tool_started("t1"));
+    c.apply(done("m2", "started a lookup"));
+    // A subagent's words never end Main's turn.
+    c.apply(Event::MessageDone {
+        message: "s1".into(),
+        text: "found it".into(),
+        parent: Some("t1".into()),
+    });
+    c.apply(turn_done());
+    assert_eq!(
+        ends(&c),
+        [3],
+        "Main's last words in the turn, not the subagent's"
+    );
+    // A turn the agent starts by itself: its answer ends it too.
+    c.apply(tool_started("t2"));
+    c.apply(done("m3", "here is the pricing"));
+    c.apply(turn_done());
+    assert_eq!(ends(&c), [3, 6]);
+    // A turn with no words of its own (stopped mid-tool) marks nothing new.
+    c.apply(tool_started("t3"));
+    let before = c.version(6);
+    c.apply(turn_done());
+    assert_eq!(ends(&c), [3, 6]);
+    assert_eq!(
+        c.version(6),
+        before,
+        "an answer already marked isn't touched again"
+    );
+    // Your next message: a turn with no answer looks no further back than it.
+    c.you("again".into(), vec![]);
+    c.apply(turn_done());
+    assert_eq!(ends(&c), [3, 6]);
+}
+
 #[test]
 fn a_notice_is_replaced_in_its_place() {
     let mut c = Conversation::new();

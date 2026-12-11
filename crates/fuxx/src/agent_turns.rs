@@ -14,6 +14,10 @@ pub enum Kind {
     You,
     /// The agent's words in the main conversation.
     Agent,
+    /// The agent's words that ended one of its turns (`Item::Agent::ends_turn`; your report,
+    /// 2026-12-11): when the agent goes on by itself after them (a background task's report
+    /// coming in), not after your message, what follows folds as a turn of its own.
+    Answer,
     /// A tool call's row (or a subagent's), drawn alone or inside a step's card.
     Tool,
     /// A question or permission still waiting on you.
@@ -45,19 +49,27 @@ impl Turn {
     }
 }
 
-/// The turns of a view that fold (`kinds`, row by row): each one after your message that hides at
-/// least one tool row. What it keeps shown starts at its last message from the agent, or earlier
-/// at a card waiting on you; a turn with no message from the agent yet hides nothing.
+/// The turns of a view that fold (`kinds`, row by row): each one after your message (or after an
+/// answer the agent went on from by itself) that hides at least one tool row. What it keeps shown
+/// starts at its last message from the agent, or earlier at a card waiting on you; a turn with no
+/// message from the agent yet hides nothing.
 pub fn turns(kinds: &[Kind]) -> Vec<Turn> {
-    let mut out = Vec::new();
-    let yous: Vec<usize> = (0..kinds.len())
-        .filter(|&k| matches!(kinds[k], Kind::You | Kind::Plan))
+    let starts_turn = |k: usize| matches!(kinds.get(k), Some(Kind::You | Kind::Plan));
+    // Each turn's start: where the turn before it ends, and its own first row. Your message (or
+    // an answered plan) is in neither; an answer ends the turn before.
+    let starts: Vec<(usize, usize)> = (0..kinds.len())
+        .filter_map(|k| match kinds[k] {
+            Kind::You | Kind::Plan => Some((k, k + 1)),
+            Kind::Answer if k + 1 < kinds.len() && !starts_turn(k + 1) => Some((k + 1, k + 1)),
+            _ => None,
+        })
         .collect();
-    for (i, &you) in yous.iter().enumerate() {
-        let end = yous.get(i + 1).copied().unwrap_or(kinds.len());
-        let head = you + 1;
+    let mut out = Vec::new();
+    for (i, &(_, head)) in starts.iter().enumerate() {
+        let end = starts.get(i + 1).map_or(kinds.len(), |s| s.0);
         let body = &kinds[head..end];
-        let Some(last_agent) = body.iter().rposition(|&k| k == Kind::Agent) else {
+        let said = |k: &Kind| matches!(k, Kind::Agent | Kind::Answer);
+        let Some(last_agent) = body.iter().rposition(said) else {
             continue;
         };
         let ask = body.iter().position(|&k| k == Kind::Ask);

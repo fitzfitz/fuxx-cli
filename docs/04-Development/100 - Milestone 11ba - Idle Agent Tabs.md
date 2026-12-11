@@ -575,3 +575,34 @@ Then the README's version (badge and text) to 0.14.3 (it said 0.14.0), and the l
 repo) caught up with 0.14.1–0.14.3: the Done card in "Shows its work", festive snow as a grid card, a coffee link.
 
 No on-screen check: nothing the app shows changed. Check on GitHub: the README's coffee button and badge.
+
+## Chore after M11ba: a turn the agent starts by itself folds on its own (2026-12-11)
+
+Your report (a screenshot of a Claude tab, "the response is showing inside working, is it a bug?"), then "fix the bug
+as a chore and directly push to master". A finished answer sat inside the "Working for 7m 51s · 2 steps" fold, and
+only a later short message was shown under it.
+
+- **Cause:** the turn fold (chore 52, `agent_turns`) started a turn only at your message. Claude also starts turns by
+  itself: a background task's report coming in, or its notice. With no message of yours in between, those turns
+  joined the one before, and the fold kept only the last answer shown, so the earlier answer folded away.
+- **Fix:** when the agent says a turn ended (`TurnDone`), Main's last words since your latest message are marked
+  (`Item::Agent::ends_turn`, kept on the item so a rewind, fork or cancel moves it along). The fold reads them as
+  `Kind::Answer`: when the agent goes on after one by itself (not after your message), what follows is a turn of its
+  own, with its own fold line. The Done card is unchanged (one per message of yours, at its end).
+- **My calls (check them):** a turn the agent starts by itself has no clock, so its line reads "Worked · 1 step" (only
+  your turns are timed); a turn with no words of its own (stopped mid-tool) marks nothing; history restored from
+  before this fix folds as it did.
+- **Tests:** `agent_turns` (a self-started turn folds on its own; an answer before your message or at the end starts
+  nothing) and `agent_conversation` (a turn end marks Main's last words, never a subagent's, never twice). Both fail
+  with the fix off. New scene `agent-turn-self-started` (your turn, a self-started turn with a step, a plain answer:
+  all three answers shown); it fails with the fix off the way your screenshot did.
+- **Gate:** `cargo test --workspace` passes except `ssh_control`'s two socket tests, which fail only under this
+  session's long `$TMPDIR` (socket path over `SUN_LEN`) and pass with `TMPDIR=/tmp/`; both clippy runs add no warning
+  (28 old ones from the current toolchain in other files); fmt, file sizes, `cargo deny check bans` ok; the turn scenes
+  (`agent-turn*`, `agent-done-card*`) pass.
+
+### On-screen check (yours)
+
+1. In a Claude tab, ask for something that starts a background agent (or a background shell) and ends its turn
+   before the report comes. When the report arrives and Claude answers it, your turn's answer stays shown, and the
+   new turn gets its own "Worked · N steps" line with its answer under it.

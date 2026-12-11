@@ -399,6 +399,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-done-card-open",
     "agent-turn-box-short",
     "agent-done-card-run",
+    "agent-turn-self-started",
     "agent-done-card-pair",
     "agent-turn-box-clip",
     "agent-plan-tab",

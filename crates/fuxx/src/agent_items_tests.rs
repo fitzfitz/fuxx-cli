@@ -123,6 +123,7 @@ fn the_indexes_follow_every_change() {
         text: "t".into(),
         done: false,
         parent: Some("a".into()),
+        ends_turn: false,
     });
     assert_eq!(indexed(&items), scan(&items));
     assert!(items.has_tool("s1") && !items.has_tool("p"));

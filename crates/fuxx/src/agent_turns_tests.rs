@@ -101,3 +101,43 @@ fn the_line_says_how_long_and_how_many_steps() {
     assert_eq!(words(4, m(125), true), "Working for 2m 5s · 4 steps");
     assert_eq!(words(1, None, false), "Worked · 1 step");
 }
+
+/// Your report, 2026-12-11: a turn the agent starts by itself (a background task's report
+/// coming in) joined the one before it, which folded that turn's answer away under "Working…".
+/// Each turn the agent ended keeps its answer; what it starts by itself folds on its own.
+#[test]
+fn a_turn_the_agent_starts_itself_folds_on_its_own() {
+    use super::Kind::Answer;
+    let kinds = [
+        You, Tool, Tool, Answer, // your turn, ended by its answer
+        Tool, Tool, Answer, // a turn the agent started itself (two fetches)
+        Answer, // another: a plain answer
+    ];
+    let got: Vec<(usize, usize, usize, usize)> = turns(&kinds)
+        .iter()
+        .map(|t| (t.head, t.tail, t.end, t.steps))
+        .collect();
+    assert_eq!(got, [(1, 3, 4, 1), (4, 6, 7, 1)]);
+    let all = turns(&kinds);
+    assert_eq!(turn_at(&all, 3), None, "your turn's answer stays shown");
+    assert_eq!(turn_at(&all, 7), None, "the plain answer too");
+}
+
+#[test]
+fn an_answer_before_your_message_or_at_the_end_starts_nothing() {
+    use super::Kind::Answer;
+    // The usual turn: its answer is its last row, and your next message starts the next.
+    let kinds = [
+        You, Tool, Agent, Tool, Answer, You, Tool, Agent, Tool, Answer,
+    ];
+    let got: Vec<(usize, usize, usize)> = turns(&kinds)
+        .iter()
+        .map(|t| (t.head, t.tail, t.end))
+        .collect();
+    assert_eq!(got, [(1, 4, 5), (6, 9, 10)]);
+    // An answered plan right after an answer: the plan starts the turn, as before.
+    use super::Kind::Plan;
+    let kinds = [You, Tool, Answer, Plan, Tool, Tool, Agent];
+    let got: Vec<(usize, usize)> = turns(&kinds).iter().map(|t| (t.head, t.end)).collect();
+    assert_eq!(got, [(1, 3), (4, 7)]);
+}

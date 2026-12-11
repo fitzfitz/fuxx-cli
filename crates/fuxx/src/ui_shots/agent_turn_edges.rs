@@ -1,5 +1,6 @@
 //! The turn box and the Done card at their edges (the review of the chore after M11ba,
-//! 2026-12-08): a short turn whose messages wrap, a turn that ends on folded calls.
+//! 2026-12-08): a short turn whose messages wrap, a turn that ends on folded calls; and turns the
+//! agent starts by itself (your report, 2026-12-11).
 
 use gpui::px;
 
@@ -14,6 +15,7 @@ pub(super) const FILE: &str = file!();
 pub(super) const SCENES: &[Scene] = &[
     scene("agent-turn-box-short", agent_turn_box_short),
     scene("agent-done-card-run", agent_done_card_run),
+    scene("agent-turn-self-started", agent_turn_self_started),
 ];
 
 /// The review's finding 1: a short turn whose messages wrap: its box as tall as its rows (none
@@ -98,4 +100,52 @@ fn agent_done_card_run() {
             "{n}: the card under the folded run"
         );
     });
+}
+
+/// Your report, 2026-12-11: after your turn the agent went on by itself twice (a background
+/// task's report, then a notice); each answer stays shown, only the steps fold.
+fn agent_turn_self_started() {
+    shoot(
+        "agent-turn-self-started",
+        (700.0, 900.0),
+        |n, cx, window, tab, _| {
+            feed(cx, tab, |t, cx| t.send("Price the relay".into(), cx));
+            let end = || Event::TurnDone {
+                ok: true,
+                message: None,
+            };
+            let mut events = steps_turn("y", 1);
+            events.push(end());
+            // A turn the agent starts by itself: one step, then its answer; then a plain one.
+            let mut more = steps_turn("b", 1);
+            more.remove(0);
+            if let Some(Event::MessageDone { text, .. }) = more.last_mut() {
+                *text = "Here is the pricing.".into();
+            }
+            events.extend(more);
+            events.push(end());
+            let mut last = steps_turn("c", 0);
+            if let Some(Event::MessageDone { text, .. }) = last.last_mut() {
+                *text = "The lookup is in.".into();
+            }
+            events.extend(last.into_iter().chain([end()]));
+            give(cx, tab, events);
+            for _ in 0..2 {
+                let _ = frame_fresh(cx, window);
+            }
+            let painted = cx.read(|cx| tab.read(cx).shot_text_boxes());
+            let shown = |text: &str| painted.iter().any(|(t, _)| t.contains(text));
+            for answer in [
+                "All parts pass.",
+                "Here is the pricing.",
+                "The lookup is in.",
+            ] {
+                assert!(shown(answer), "{n}: {answer:?} shown ({painted:?})");
+            }
+            assert!(
+                !shown("Step 0: the next part."),
+                "{n}: your turn's steps fold"
+            );
+        },
+    );
 }

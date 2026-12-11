@@ -32,6 +32,9 @@ fn key(you: usize) -> String {
 fn kind_of(item: &Item) -> Kind {
     match item {
         Item::You { .. } => Kind::You,
+        Item::Agent {
+            ends_turn: true, ..
+        } => Kind::Answer,
         Item::Agent { .. } => Kind::Agent,
         Item::Tool { .. } => Kind::Tool,
         Item::Permission { answer: None, .. } | Item::Question { reply: None, .. } => Kind::Ask,

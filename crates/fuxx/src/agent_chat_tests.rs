@@ -32,6 +32,7 @@ fn said(done: bool) -> Item {
         text: "text".into(),
         done,
         parent: None,
+        ends_turn: false,
     }
 }
 

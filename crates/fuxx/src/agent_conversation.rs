@@ -78,6 +78,10 @@ pub enum Item {
         done: bool,
         /// The tool call of the sub-agent that said it; `None` for the main agent.
         parent: Option<String>,
+        /// Main's last words in a turn the agent said it ended (`TurnDone`; your report,
+        /// 2026-12-11): the turn fold starts a new turn after it when the agent goes on by
+        /// itself (a background task's report coming in) rather than after your message.
+        ends_turn: bool,
     },
     Tool {
         id: String,
@@ -349,6 +353,7 @@ impl Conversation {
                         text,
                         done: false,
                         parent,
+                        ends_turn: false,
                     }),
                 }
             }
@@ -368,6 +373,7 @@ impl Conversation {
                     text,
                     done: true,
                     parent,
+                    ends_turn: false,
                 }),
             },
             Event::ToolStarted {
@@ -697,6 +703,7 @@ impl Conversation {
                 self.settle_relays(|_, taken| taken || !ok, RelayState::NotPassed);
                 self.busy = false;
                 self.finished = true;
+                self.mark_turn_end();
                 let stopped = self.compactions.turn_ended();
                 self.compaction_line(stopped);
                 self.settle();
@@ -730,6 +737,31 @@ impl Conversation {
             } => self.model = Some(value),
             Event::Applied { .. } => {}
             Event::Error(text) => self.items.push(Item::Error(text)),
+        }
+    }
+
+    /// Main's last words since your latest message marked as ending the turn the agent just
+    /// ended (`Item::Agent::ends_turn`), unless they are already: a turn with no words of its
+    /// own marks nothing new.
+    fn mark_turn_end(&mut self) {
+        let from = self.latest_you.map_or(0, |you| you + 1);
+        let last = (from..self.items.len())
+            .rev()
+            .find(|&ix| matches!(&self.items[ix], Item::Agent { parent: None, .. }));
+        let Some(ix) = last else {
+            return;
+        };
+        if matches!(
+            &self.items[ix],
+            Item::Agent {
+                ends_turn: true,
+                ..
+            }
+        ) {
+            return;
+        }
+        if let Item::Agent { ends_turn, .. } = &mut *self.items.get_mut(ix) {
+            *ends_turn = true;
         }
     }
 
