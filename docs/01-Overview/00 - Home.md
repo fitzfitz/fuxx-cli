@@ -23,6 +23,7 @@ cmux — but the terminal *you* build, in Rust.
 - [[20 - Architecture Overview]] — how it's built
 - [[30 - Tech Stack]] — GPUI, alacritty_terminal, portable-pty · exact APIs: [[31 - API Fact Sheet (pinned rev)]]
 - [[40 - Roadmap]] — every phase and milestone, M0 → M13 (each with its note; plans in `04-Development/Plans/`)
+- [[Idea Pool]] — ideas talked through and parked: not planned, kept with what was decided and found
 - [[70 - Terminal App Pivot — Vision and Stack]] — the pivot decision record
 - [[50 - Agentic Workflow]] · [[60 - Progress Log]]
 - **Outside the vault (repo root):** `STRUCTURE.md` (repo layout, which milestone adds each file) ·

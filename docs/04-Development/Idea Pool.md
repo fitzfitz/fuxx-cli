@@ -1,0 +1,60 @@
+---
+tags: [development, ideas]
+---
+
+# Idea Pool
+
+Ideas talked through and parked: **not planned, not in [[12 - Scope]], not on the [[40 - Roadmap]]**. Each keeps
+what was decided and found, so picking it up later starts where we stopped. Picking one up means a brainstorm, then
+a Scope change, then a milestone. Newest at the top.
+
+---
+
+## Flying fuxx from the web (parked 2026-12-11)
+
+**The idea:** a third way into Flying fuxx (after Telegram, M11bh, and Discord, M11bi): a web page you open in any
+browser to keep talking to your agent tabs, while the agents keep running on your Mac. Your words: "the website is
+live but the weight pressure is on the user's laptop". **Why:** "my users might not have telegram or discord to
+install so remote is impossible for them". Your call to park it: "we should just drop this for now" (2026-12-11).
+
+**Decided so far:**
+- The same feature set as the Telegram design (final outputs, errors, permission questions, plans to approve,
+  `/status` `/tasks` …): another adapter on the same core, not a bigger remote fuxx.
+- **A relay of your own on Cloudflare** (your pick after weighing Tailscale and "our own tunnel"): the Mac connects
+  out to a Worker + Durable Object; the page is served from Cloudflare; only small messages pass, **encrypted between
+  the Mac and the browser** so the relay can't read them; pairing by a QR code, no accounts. Same-wifi direct path as
+  an extra, like Orca's.
+- **Cloudflare free plan first**, for you alone; **users pay $5** for using the hosted relay. Switch Cloudflare to its
+  $5/month plan once sales come in (the free plan stops for everyone until 00:00 UTC when a daily limit runs out).
+- **Not against "free and open source" or the tips**, if: the app and the relay's code stay open (anyone may host
+  their own relay), the $5 pays for your hosting, tips and the purchase stay two separate Payhip listings, and the
+  README says so plainly. A link inside the app is its own Scope change.
+
+**Still open:** the $5 once (my pick: a key that never expires, the relay checks it) or every month (renewals,
+lapses, a grace period). Whether Payhip can issue licence keys (not checked). Measuring how long a Durable Object
+stays awake per message (decides whether the free plan covers ~200 or ~2,000 users).
+
+**Found (2026-12-11):**
+- **Orca's relay** (orca.dev/docs/mobile): Orca's own servers (`relay.onorca.dev`, regional), sign-in required, the
+  Mac connects out, LAN/Tailscale as a direct path; no end-to-end encryption claimed; a native phone app plus a web
+  client served through the pairing.
+- **Cloudflare** (developers.cloudflare.com pricing and limits pages, updated Nov–Dec 2026): Durable Objects are on
+  the free plan (SQLite-backed): 100,000 requests/day, 13,000 GB-s/day, reset 00:00 UTC. Incoming WebSocket messages
+  bill 20:1, outgoing are free. **With the WebSocket Hibernation API an idle connected socket costs no duration**;
+  without it one always-connected Mac uses ~11,000 GB-s/day. Paid plan: $5/month, 1M DO requests and 400,000 GB-s
+  included, then $0.15/M and $12.50/M GB-s. A relay deploy drops its sockets (fuxx reconnects).
+- **Tailscale** (tailscale.com/kb/1223/funnel): Funnel is free on every plan and needs nothing on the phone, but each
+  user installs Tailscale, makes an account and approves Funnel; beta; unstated bandwidth limits; the Personal plan
+  is non-commercial; the docs contradict themselves on Funnel with the standard Mac app. Set aside: the setup is the
+  same hurdle as installing Telegram.
+- **A general tunnel** (ngrok-style, every request to the Mac): set aside: more traffic, the relay could read it
+  unless encrypted again, and an open tunnel on your domain invites abuse.
+- **Payhip**: 5% per sale plus the card or PayPal fee (about 2.9% + 30¢): about $4.30 kept from $5.
+
+## Live output of background shells (offered 2026-12-11, not decided)
+
+Claude can't show a running command's output: its SDK (0.3.333) reports only the seconds a command has run, and the
+whole output comes with its result. **Background shells are the exception:** Claude's ACP adapter (0.114.0) streams
+their output as `terminal_output_delta` to a client that declares `_meta.terminal_output_delta`; fuxx doesn't
+declare it today. Offered after the "Terminal" chore (note 100); your call whether it becomes a chore or a
+milestone.

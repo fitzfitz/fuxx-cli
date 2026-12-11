@@ -12,6 +12,8 @@ each before the next; record it in [[60 - Progress Log]]. Features referenced he
 > M0–M4b each have a detailed, compile-verified implementation plan with per-task status.
 > **Start at [[00 - Plan Tracker (Start Here)]]**: current position, next action, open decisions.
 
+Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
+
 ## Status legend
 
 `⬜ Not started` · `🟨 In progress` · `✅ Done` · `⛔ Blocked`

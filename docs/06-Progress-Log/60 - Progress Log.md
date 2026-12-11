@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Chores after M11ba: the Done card waits for subagents and counts a script's files**;
+- **Latest (2026-12-11):** **Idea Pool started** ([[Idea Pool]]): Flying fuxx from the web parked with its decisions
+  (own Cloudflare relay, free plan first, $5 for users) and research; live output of background shells offered there.
+- **Before (2026-12-11):** **Chores after M11ba: the Done card waits for subagents and counts a script's files**;
   pushed to master (note 100, 2 on-screen items).
 - **Before (2026-12-11):** **Chore after M11ba: the chat view uses fuxx's own prompt** (`❯ `, no right prompt,
   p10k unloaded in that shell only; the composer's first row no longer stops short); pushed to master (note 100,
@@ -106,6 +108,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Brainstorm parked: Flying fuxx from the web; the Idea Pool
+
+- **What:** brainstormed a web page for Flying fuxx (for users without Telegram or Discord): weighed a hosted relay,
+  Tailscale (Serve/Funnel) and our own tunnel; priced Cloudflare (Durable Objects with WebSocket hibernation) and
+  Orca's relay; chose your own Cloudflare relay, free plan first, $5 for users, compatible with "free and open source"
+  and the tips if kept separate. Then parked it ("we should just drop this for now"). Started [[Idea Pool]] (none
+  existed) with it and the background-shell live-output idea; linked from Home and the Roadmap.
+- **Blocked:** nothing; nothing planned changed.
+- **Next task:** Arch 2b Task 1.
 
 ### 2026-12-11 — Chores: the Done card waits for subagents and counts a script's files
 
