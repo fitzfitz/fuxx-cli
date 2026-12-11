@@ -284,12 +284,16 @@ fn edit(
             message: Some("the turn failed".into()),
         }),
         10 => {
-            // A lane: its call first, or (a third of the time) after it started; nested
-            // under the live lane now and then.
+            // A lane: its call first, or (a third of the time) after it started, or (an ACP
+            // agent's subagent, a sixth) never; nested under the live lane now and then.
             let id = format!("agent{n}");
             let parent = live.clone().filter(|_| seed.next(4) == 0);
-            let before = seed.next(3) == 0;
-            if !before {
+            let (before, without_call) = match seed.next(6) {
+                0 | 1 => (true, false),
+                2 => (false, true),
+                _ => (false, false),
+            };
+            if !before && !without_call {
                 c.apply(tool(&id, parent.as_deref()));
             }
             c.apply(Event::SubagentStarted {
@@ -299,7 +303,10 @@ fn edit(
                 kind: "Explore".into(),
                 task: "look".into(),
                 model: None,
-                controls: LaneControls::default(),
+                controls: LaneControls {
+                    without_call,
+                    ..LaneControls::default()
+                },
             });
             if before {
                 c.apply(delta(&format!("m{n}"), "between"));
@@ -572,7 +579,13 @@ fn incremental_rows_equal_a_full_rebuild_over_random_edits() {
             let cwd = Path::new(CWD);
             let items = c.items();
             main.sync(&c, &View::Main, dirty, fits, cwd);
-            let ids: Vec<&str> = c.lanes().iter().map(|l| l.id.as_str()).collect();
+            // The lanes whose steps leave Main (`rows_of`'s `lanes`).
+            let ids: Vec<&str> = c
+                .lanes()
+                .iter()
+                .filter(|l| c.steps_leave_main(l))
+                .map(|l| l.id.as_str())
+                .collect();
             assert_eq!(
                 main.order,
                 rows_of(items, &View::Main, &ids),

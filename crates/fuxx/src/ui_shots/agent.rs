@@ -1793,6 +1793,7 @@ pub(super) fn agent_chat_latest_prompt() {
                     stop: true,
                     message: true,
                     woken_by_steps: false,
+                    without_call: false,
                 },
             },
         ];

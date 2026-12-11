@@ -3,12 +3,12 @@
 //! call writes named once); fuxx's `Action`s become ACP actions. Owns: the ids fuxx shows for ACP's (asks, options).
 //! Must not: name an agent, or do I/O (the tab writes `take_lines`).
 
-use super::asks::{Ask, Lane};
+use super::asks::{Ask, Lane, lane_controls};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{activity, kind_name, plain_output};
 use crate::providers::{
-    Action, Catalog, Compaction, Event, LaneControls, Past, Start, TodoItem, TodoState, Translator,
+    Action, Catalog, Compaction, Event, Past, Start, TodoItem, TodoState, Translator,
 };
 use fuxx_acp::{
     AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, PlanState,
@@ -338,10 +338,7 @@ impl AcpTranslator {
                 let stop = self.lanes.get(&lane.0).is_some_and(|l| l.cancel);
                 vec![Event::SubagentResumed {
                     id: lane.0,
-                    controls: LaneControls {
-                        stop,
-                        ..LaneControls::default()
-                    },
+                    controls: lane_controls(stop),
                     said: None,
                 }]
             }

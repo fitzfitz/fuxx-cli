@@ -9,23 +9,17 @@ use crate::agent_lanes::View;
 use crate::agent_tool_modal::parent_of;
 pub use crate::ui_tokens::chat;
 
-/// The items drawn as rows in `view`, in order (M11ar): Main's — everything but a lane's steps
-/// (a step whose lane's call is gone stays) — or a lane's own steps. One pass. A relay to a
-/// lane (the lanes chore) is in Main's rows and its lane's: there the last row until it
-/// settles, then where it settled (it never moves after).
+/// The items drawn as rows in `view`, in order (M11ar): Main's — everything but the steps of
+/// `lanes`, the lanes whose steps leave Main (`Conversation::steps_leave_main`: a step whose
+/// lane's call is gone stays) — or a lane's own steps. One pass. A relay to a lane (the lanes
+/// chore) is in Main's rows and its lane's: there the last row until it settles, then where it
+/// settled (it never moves after).
 pub fn rows_of(items: &[Item], view: &View, lanes: &[&str]) -> Vec<usize> {
     #[cfg(test)]
     ROWS_OF_CALLS.with(|n| n.set(n.get() + 1));
-    let tools: std::collections::HashSet<&str> = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Tool { id, .. } => Some(id.as_str()),
-            _ => None,
-        })
-        .collect();
     // A step is its lane's only when that lane exists (a Task whose subagent never became a
     // lane keeps its steps in Main).
-    let lane_of = |p: &str| tools.contains(p) && lanes.contains(&p);
+    let lane_of = |p: &str| lanes.contains(&p);
     let mut rows: Vec<usize> = Vec::new();
     let mut asks: Vec<usize> = Vec::new();
     // A lane's relays: settled ones by where they settled, waiting ones last.

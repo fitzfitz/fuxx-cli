@@ -866,6 +866,7 @@ mod limits;
 mod minors;
 mod native_name;
 mod skills;
+mod subagent_rows;
 
 /// A Native Claude or agy tab reads usage as its terminal twin does (`/usage`, outside any conversation: the same CLI
 /// and login); an agent fuxx runs only the Native way has no usage command.

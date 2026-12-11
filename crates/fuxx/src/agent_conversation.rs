@@ -1268,6 +1268,12 @@ impl Conversation {
         self.items.has_tool(id)
     }
 
+    /// Whether `lane`'s steps leave Main for its own view: the call that started it is there, or no call ever stands
+    /// for it (`LaneControls::without_call`, an ACP agent's subagent).
+    pub fn steps_leave_main(&self, lane: &Lane) -> bool {
+        lane.controls.without_call || self.has_tool(&lane.id)
+    }
+
     /// The running tool calls' indexes, in order.
     pub fn running_tools(&self) -> &std::collections::BTreeSet<usize> {
         self.items.running()

@@ -290,6 +290,7 @@ fn lane_started() -> Vec<Event> {
                 stop: true,
                 message: true,
                 woken_by_steps: false,
+                without_call: false,
             },
         },
     ]

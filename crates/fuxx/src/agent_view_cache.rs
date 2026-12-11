@@ -130,15 +130,16 @@ impl ViewCache {
         cwd: &Path,
     ) -> usize {
         let items = c.items();
-        // Which lanes' calls are there: a lane started before its call takes its steps out of
-        // Main only once the call comes (no new lane, so no new shape).
+        // Which lanes' steps leave Main: a lane started before its call takes its steps out of
+        // Main only once the call comes (no new lane, so no new shape); one no call stands for
+        // (an ACP subagent) from the start.
         let shape = c.shape();
         let lanes = c.lanes();
         let live_changed = self.live.len() != lanes.len()
             || lanes
                 .iter()
                 .zip(&self.live)
-                .any(|(l, &was)| c.has_tool(&l.id) != was);
+                .any(|(l, &was)| c.steps_leave_main(l) != was);
         let sorted = matches!(view, View::Main);
         let full = !self.valid
             || self.fits != fits
@@ -146,7 +147,7 @@ impl ViewCache {
             || live_changed
             || self.sorted != sorted;
         if live_changed {
-            self.live = lanes.iter().map(|l| c.has_tool(&l.id)).collect();
+            self.live = lanes.iter().map(|l| c.steps_leave_main(l)).collect();
         }
         let d = if full {
             0
@@ -177,7 +178,12 @@ impl ViewCache {
                 (kept + same, kept)
             }
             View::Main => {
-                let ids: Vec<&str> = lanes.iter().map(|l| l.id.as_str()).collect();
+                let ids: Vec<&str> = lanes
+                    .iter()
+                    .zip(&self.live)
+                    .filter(|&(_, &live)| live)
+                    .map(|(l, _)| l.id.as_str())
+                    .collect();
                 self.order = rows_of(items, view, &ids);
                 (0, 0)
             }

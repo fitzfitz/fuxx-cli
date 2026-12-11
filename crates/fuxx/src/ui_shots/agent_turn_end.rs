@@ -61,6 +61,7 @@ fn agent_done_card_waits() {
                 stop: true,
                 message: true,
                 woken_by_steps: false,
+                without_call: false,
             },
         });
         let done = Event::TurnDone {

@@ -368,7 +368,8 @@ fn claude_controls_say_message_only_in_the_background() {
         Some(LaneControls {
             stop: true,
             message: true,
-            woken_by_steps: false
+            woken_by_steps: false,
+            without_call: false,
         })
     );
     assert!(CLAUDE.relays_to_subagents());

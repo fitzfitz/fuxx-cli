@@ -537,6 +537,10 @@ pub struct LaneControls {
     /// transcript is the only sign). Claude says a resume itself (`Event::SubagentResumed`):
     /// a late step never reopens its lane.
     pub woken_by_steps: bool,
+    /// No call of Main's stands for it: its steps leave Main from the start (an ACP agent's subagent is a session of
+    /// its own, and the call that started it never reaches fuxx). Else they leave once the call that started it is
+    /// there (Claude's Task row).
+    pub without_call: bool,
 }
 
 /// How a subagent ended.

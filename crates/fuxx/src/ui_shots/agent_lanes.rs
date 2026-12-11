@@ -274,6 +274,7 @@ fn started(id: &str, label: &str) -> Vec<Event> {
                 stop: true,
                 message: true,
                 woken_by_steps: false,
+                without_call: false,
             },
         },
     ]

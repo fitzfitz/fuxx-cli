@@ -619,6 +619,7 @@ fn started(id: &str, label: &str) -> Event {
             stop: true,
             message: true,
             woken_by_steps: false,
+            without_call: false,
         },
     }
 }
@@ -923,6 +924,7 @@ fn a_resume_reopens_any_ended_lane_and_keeps_its_place() {
                 stop: true,
                 message: false,
                 woken_by_steps: false,
+                without_call: false,
             },
             said: Some("Also the docs".into()),
         });

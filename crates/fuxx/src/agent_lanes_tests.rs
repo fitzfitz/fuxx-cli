@@ -76,6 +76,7 @@ fn lane_box_states() {
         stop: true,
         message: true,
         woken_by_steps: false,
+        without_call: false,
     };
     // agy (no relay): a running lane's box talks to Main.
     assert_eq!(lane_box(&bg, false, true, false), LaneBox::ToMain);
@@ -218,6 +219,7 @@ fn a_finished_agy_lane_gets_the_closing_bar() {
         stop: false,
         message: false,
         woken_by_steps: true,
+        without_call: false,
     };
     for status in [
         LaneStatus::Done,

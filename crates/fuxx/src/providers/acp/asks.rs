@@ -19,6 +19,16 @@ pub(super) struct Lane {
     pub(super) shown: bool,
 }
 
+/// An ACP lane's controls, at its start and each resume: stopped alone when the agent says it can be (`cancel`); its
+/// own session, with no call of Main's standing for it.
+pub(super) fn lane_controls(cancel: bool) -> LaneControls {
+    LaneControls {
+        stop: cancel,
+        without_call: true,
+        ..LaneControls::default()
+    }
+}
+
 impl AcpTranslator {
     /// Permission `id`'s request, taken (a question's id names none).
     pub(super) fn permission(&mut self, id: &str) -> Option<RpcId> {
@@ -42,10 +52,7 @@ impl AcpTranslator {
             kind: l.kind.clone(),
             task,
             model: None,
-            controls: LaneControls {
-                stop: l.cancel,
-                ..LaneControls::default()
-            },
+            controls: lane_controls(l.cancel),
         })
     }
 }

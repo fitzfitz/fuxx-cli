@@ -1915,6 +1915,7 @@ impl ClaudeTranslator {
                     stop: true,
                     message: background,
                     woken_by_steps: false,
+                    without_call: false,
                 };
                 // The same task again (the lanes chore): Main's SendMessage resumed it (or it
                 // woke). Its lane goes on; the resuming call's steps are its steps.

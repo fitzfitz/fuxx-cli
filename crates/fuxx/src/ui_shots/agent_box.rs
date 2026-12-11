@@ -5444,6 +5444,7 @@ pub(super) fn agent_box_suggestion_stale() {
                                 stop: true,
                                 message: true,
                                 woken_by_steps: false,
+                                without_call: false,
                             },
                         },
                         Event::SubagentEnded {
