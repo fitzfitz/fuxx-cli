@@ -2,6 +2,7 @@
 //! command), what an edit put in its file, the activity. Pure. Owns: nothing; maps `fuxx_acp`'s tool types.
 
 use crate::agent_activity::{Activity, How, ToolKind as ActivityKind, Touch};
+use crate::agent_activity_command::read_command;
 use crate::providers::{EditText, ToolDetail};
 use fuxx_acp::{ToolCall, ToolContent, ToolKind};
 
@@ -118,10 +119,11 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
                 .collect()
         })
         .unwrap_or_default();
+    let (said, derived) = command_words(call).unwrap_or_else(|| (None, summary(call)));
     Activity {
         kind,
-        said: None,
-        derived: summary(call),
+        said,
+        derived,
         touches,
         failed: if ok {
             None
@@ -130,6 +132,28 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
         },
         ..Activity::default()
     }
+}
+
+/// A written command's words (your report, 2026-12-11: the status line read a raw shell line): the call's own
+/// description when its input has one (Claude's Bash), and fuxx's short readable form of the command (its input's
+/// `command`, else its title), as the stream providers give them. None: not a command, or not written yet.
+fn command_words(call: &ToolCall) -> Option<(Option<String>, String)> {
+    if call.kind != ToolKind::Execute || call.input_pending {
+        return None;
+    }
+    let input: Option<serde_json::Value> = call
+        .raw_input
+        .as_deref()
+        .and_then(|text| serde_json::from_str(text).ok());
+    let field = |key: &str| {
+        input
+            .as_ref()
+            .and_then(|v| v[key].as_str())
+            .filter(|s| !s.trim().is_empty())
+            .map(String::from)
+    };
+    let command = field("command").unwrap_or_else(|| call.title.clone());
+    Some((field("description"), read_command(&command).derived))
 }
 
 /// A command's output as text: one code fence around all of it (Claude's adapter sends ```` ```console ````) taken off.

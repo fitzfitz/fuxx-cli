@@ -860,6 +860,7 @@ fn each_protocol_keeps_its_own_menus() {
 mod agents;
 mod agents_toggle;
 mod answered;
+mod command_words;
 mod compaction;
 mod fresh;
 mod limits;
