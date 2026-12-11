@@ -224,7 +224,8 @@ pub struct Tracks {
 }
 
 impl Tracks {
-    /// The columns shown: the latest `LATEST`, or all.
+    /// The columns shown: the latest `LATEST`, or all (the tests' and scenes' view; the tab fits them to its card).
+    #[cfg(any(test, feature = "ui-shots"))]
     pub fn shown_columns(&self, all: bool) -> std::ops::Range<usize> {
         self.shown_in(all, LATEST)
     }
