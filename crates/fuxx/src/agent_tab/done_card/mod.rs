@@ -7,7 +7,7 @@
 use super::*;
 use crate::agent_ledger::{Ledger, LedgerCache};
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
-use crate::changed_files::{FileFacts, FileRow, How, files_list, total};
+use crate::changed_files::{FileFacts, FileRow, files_list, total};
 
 mod file;
 
@@ -113,9 +113,11 @@ pub(super) fn card_rows(
 
 impl AgentTab {
     /// The latest turn's card, taken (again) when it is Done and the conversation moved since:
-    /// Main's ledger built afresh (whichever view is shown), how long the turn took.
+    /// Main's ledger built afresh (whichever view is shown), how long the turn took. Done as the
+    /// tab shows it: not while a subagent still runs after Main finished (your question: only
+    /// once cultivating and orchestrating are both over).
     pub(super) fn note_done_card(&mut self) {
-        if self.status() != Status::Done {
+        if self.shown_status() != Status::Done {
             return;
         }
         let Some(you) = self.conversation.latest_you() else {
@@ -214,7 +216,7 @@ impl AgentTab {
             .inside
             .into_iter()
             .flat_map(|g| g.rows)
-            .filter(|r| r.how == How::Changed)
+            .filter(FileRow::counts_as_changed)
             .collect();
         (
             Head {

@@ -41,7 +41,51 @@ pub(super) const fn scene(name: &'static str, run: fn()) -> Scene {
 pub(super) const SCENES: &[Scene] = &[
     scene("agent-done-card", agent_done_card),
     scene("agent-turn-box", agent_turn_box),
+    scene("agent-done-card-waits", agent_done_card_waits),
 ];
+
+/// Your question (2026-12-11, "only appears when everything is done"): Main's turn ends while a
+/// background subagent still runs ("Orchestrating…"), so no card yet; once it ends, the card.
+fn agent_done_card_waits() {
+    shoot("agent-done-card-waits", DIMS, |n, cx, window, tab, _| {
+        feed(cx, tab, |t, cx| t.send("Fix the client".into(), cx));
+        let mut events = ledger_turn(false).events();
+        events.push(Event::SubagentStarted {
+            id: "bg".into(),
+            parent: None,
+            label: "Review".into(),
+            kind: "general-purpose".into(),
+            task: "Review".into(),
+            model: None,
+            controls: crate::providers::LaneControls {
+                stop: true,
+                message: true,
+                woken_by_steps: false,
+            },
+        });
+        let done = Event::TurnDone {
+            ok: true,
+            message: None,
+        };
+        give(cx, tab, events.into_iter().chain([done]).collect());
+        let card = |cx: &mut gpui::VisualTestAppContext| {
+            cx.read(|cx| tab.read(cx).shot_forget(&["done-card"]));
+            let _ = frame_fresh(cx, window);
+            cx.read(|cx| tab.read(cx).shot_part_now("done-card"))
+        };
+        assert!(!card(cx), "{n}: no card while the subagent runs");
+        let end = crate::providers::LaneEnd::Done;
+        give(
+            cx,
+            tab,
+            vec![Event::SubagentEnded {
+                id: "bg".into(),
+                end,
+            }],
+        );
+        assert!(card(cx), "{n}: the card once everything is done");
+    });
+}
 
 /// Your picture's card: the turn done, no Done line over the box; at the chat's end "Done · …
 /// · 4 files changed" with a row per file (a click asks for its diff) and Review (the right
