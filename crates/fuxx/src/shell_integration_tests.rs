@@ -1446,18 +1446,10 @@ fn p10k_transient_prompt_without_its_marks_loses_the_blocks() {
     assert!(screen_text(&core).contains("hi"), "{}", screen_text(&core));
 }
 
-/// Against a real powerlevel10k (its folder in `FUXX_TEST_P10K`), with its lean two-line
-/// config, gitstatus off, the folder shortened to its last part (the config's default
-/// looks through every parent of the long temp path, seconds per prompt), and its cache in
-/// the temp folder:
-/// `FUXX_TEST_P10K=/path/to/powerlevel10k cargo test real_p10k -- --ignored`.
-#[test]
-#[ignore = "needs a powerlevel10k install in FUXX_TEST_P10K"]
-fn real_p10k_gets_command_blocks() {
+/// A home whose `.zshrc` loads the real powerlevel10k in `FUXX_TEST_P10K` (see
+/// `real_p10k_gets_command_blocks`), its cache in `t`.
+fn real_p10k_home(t: &TempDir) -> PathBuf {
     let p10k = std::env::var("FUXX_TEST_P10K").expect("FUXX_TEST_P10K");
-    let t = TempDir::new("real-p10k");
-    let dir = t.0.join("si");
-    install(&dir).unwrap();
     let home = t.0.join("home");
     let cache = shell_quote(&t.0.join("cache").display().to_string());
     t.write("home/.zshenv", &format!("export XDG_CACHE_HOME={cache}\n"));
@@ -1475,6 +1467,21 @@ fn real_p10k_gets_command_blocks() {
                  POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true\n"
         ),
     );
+    home
+}
+
+/// Against a real powerlevel10k (its folder in `FUXX_TEST_P10K`), with its lean two-line
+/// config, gitstatus off, the folder shortened to its last part (the config's default
+/// looks through every parent of the long temp path, seconds per prompt), and its cache in
+/// the temp folder:
+/// `FUXX_TEST_P10K=/path/to/powerlevel10k cargo test real_p10k -- --ignored`.
+#[test]
+#[ignore = "needs a powerlevel10k install in FUXX_TEST_P10K"]
+fn real_p10k_gets_command_blocks() {
+    let t = TempDir::new("real-p10k");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    let home = real_p10k_home(&t);
     // Twice: the first start writes the instant prompt, the second starts with it.
     for _ in 0..2 {
         let (core, _rx) = spawn_zsh(&home, None, &dir);
@@ -1615,4 +1622,158 @@ fn a_stray_saved_zdotdir_is_dropped() {
         i,
     );
     assert!(env.set.is_empty() && env.remove.is_empty());
+}
+
+// --- The chat view's own prompt (chore after M11ba): `❯ `, no right prompt ---
+
+/// fuxx's prompt as `_fuxx_precmd` leaves it: `❯ ` between the A and B marks.
+const OWN_PS1: &str = "%{\x1b]133;A\x07%}❯ %{\x1b]133;B\x07%}";
+
+#[test]
+fn own_prompt_with_cards() {
+    let t = TempDir::new("own-prompt");
+    let show = "print -r -- \"[$PS1][$RPROMPT][$RPS1]\"";
+    let out = zsh_f(
+        &t,
+        &format!("_fuxx_cards=1; PS1='long> '; RPROMPT=x; _fuxx_precmd; {show}"),
+    );
+    assert_eq!(String::from_utf8_lossy(&out), format!("[{OWN_PS1}][][]\n"));
+    // Without the flag: yours, marked as before.
+    let out = zsh_f(
+        &t,
+        &format!("PS1='long> '; RPROMPT=x; _fuxx_precmd; {show}"),
+    );
+    let out = String::from_utf8_lossy(&out);
+    assert!(out.contains("long> ") && out.contains("][x]["), "{out}");
+}
+
+#[test]
+fn p10k_is_unloaded_once_with_cards() {
+    let t = TempDir::new("p10k-unload");
+    let out = zsh_f(
+        &t,
+        "p10k() { :; }; typeset -gi n=0; powerlevel10k_plugin_unload() { (( ++n )) }\n\
+         _fuxx_cards=1; _fuxx_precmd; _fuxx_precmd\n\
+         print -r -- \"[$n][${POWERLEVEL9K_TERM_SHELL_INTEGRATION-unset}]\"",
+    );
+    assert_eq!(String::from_utf8_lossy(&out), "[1][unset]\n");
+    // Not while p10k's instant prompt is still up (it would delete its saved copy): at the
+    // next call, once it is done.
+    let out = zsh_f(
+        &t,
+        "p10k() { :; }; typeset -gi n=0; powerlevel10k_plugin_unload() { (( ++n )) }\n\
+         __p9k_instant_prompt_active=1; _fuxx_cards=1; _fuxx_precmd; print -rn -- \"[$n]\"\n\
+         unset __p9k_instant_prompt_active; _fuxx_precmd; print -r -- \"[$n]\"",
+    );
+    assert_eq!(String::from_utf8_lossy(&out), "[0][1]\n");
+    // A p10k without the unload function: no error, the prompt still fuxx's.
+    let out = zsh_f(
+        &t,
+        "p10k() { :; }; _fuxx_cards=1; PS1=x; _fuxx_precmd; print -r -- \"[$PS1]\"",
+    );
+    assert_eq!(String::from_utf8_lossy(&out), format!("[{OWN_PS1}]\n"));
+}
+
+/// A zsh started as fuxx starts it with the chat view on (`cards`) or off.
+fn spawn_cards(
+    home: &Path,
+    dir: &Path,
+    cards: bool,
+) -> (TerminalCore, UnboundedReceiver<TermEvent>) {
+    let added = env_for(Path::new("/bin/zsh"), None, true, false, cards, Some(dir));
+    test_zsh::spawn_with("-il", home, None, &added)
+}
+
+/// The screen's last row with text, trimmed.
+fn last_text_row(core: &TerminalCore) -> String {
+    let screen = screen_text(core);
+    screen
+        .lines()
+        .map(str::trim)
+        .rfind(|l| !l.is_empty())
+        .unwrap_or_default()
+        .to_string()
+}
+
+#[test]
+fn a_theme_that_rebuilds_its_prompt_still_gets_fuxxs() {
+    let t = TempDir::new("own-theme");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    // A theme's precmd hook after fuxx's, building both sides again before every prompt.
+    t.write(
+        "home/.zshrc",
+        "theme() { PS1='%# T> '; RPROMPT='[R]' }\nprecmd_functions+=(theme)\n",
+    );
+    let home = t.0.join("home");
+    let (core, _rx) = spawn_cards(&home, &dir, true);
+    run(&core, "echo one");
+    let blocks = run(&core, "false");
+    assert_eq!(cmds(&blocks), ["echo one", "false"]);
+    assert_eq!(outcomes(&blocks), [Outcome::Ok, Outcome::Failed(1)]);
+    let screen = screen_text(&core);
+    assert!(
+        !screen.contains("T>") && !screen.contains("[R]"),
+        "{screen}"
+    );
+    assert_eq!(last_text_row(&core), "❯");
+    // The chat view off: the theme's prompt, both sides.
+    let (core, _rx) = spawn_cards(&home, &dir, false);
+    run(&core, "echo one");
+    let screen = screen_text(&core);
+    assert!(screen.contains("T>") && screen.contains("[R]"), "{screen}");
+}
+
+#[test]
+fn the_cards_flag_is_not_passed_on() {
+    let t = TempDir::new("own-flag");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    t.write("home/.zshrc", "");
+    let (core, _rx) = spawn_cards(&t.0.join("home"), &dir, true);
+    let blocks = run(&core, "print -r -- ${FUXX_ZSH_CARDS-unset}");
+    assert_eq!(core.block_output(&blocks[0].id).as_deref(), Some("unset"));
+}
+
+/// Against a real powerlevel10k (`FUXX_TEST_P10K`, as `real_p10k_gets_command_blocks`): with
+/// the chat view on, p10k gives way to fuxx's one-line `❯ ` (its lean prompt is two lines) and
+/// blocks still work, twice; p10k's saved instant prompt (written by a start without fuxx, as in
+/// another terminal) stays; the chat view off again has p10k's prompt.
+#[test]
+#[ignore = "needs a powerlevel10k install in FUXX_TEST_P10K"]
+fn real_p10k_gives_way_to_fuxxs_prompt() {
+    let t = TempDir::new("real-p10k-own");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    let home = real_p10k_home(&t);
+    // First as another terminal starts it (no fuxx at all): p10k saves its instant prompt, which
+    // the starts with the chat view on read and must leave.
+    let (other, _rx) = test_zsh::spawn_with("-il", &home, None, &[]);
+    assert!(until(|| screen_text(&other).contains('❯')));
+    std::thread::sleep(Duration::from_millis(500));
+    drop(other);
+    for cards in [true, true, false] {
+        let (core, _rx) = spawn_cards(&home, &dir, cards);
+        run(&core, "echo hi");
+        let blocks = run(&core, "false");
+        assert_eq!(cmds(&blocks), ["echo hi", "false"], "cards {cards}");
+        let rows = if cards { 0 } else { 1 };
+        for b in &blocks {
+            assert_eq!(b.cmd_row.0 - b.prompt_top.0, rows, "cards {cards}: {b:?}");
+        }
+        if cards {
+            assert_eq!(last_text_row(&core), "❯");
+        }
+        // p10k's saved instant prompt is still there (it deletes it when unloaded before it
+        // has finished its instant prompt; the second start is the one that has one).
+        let saved = std::fs::read_dir(t.0.join("cache"))
+            .unwrap()
+            .flatten()
+            .any(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with("p10k-instant-prompt-")
+            });
+        assert!(saved, "cards {cards}: the instant prompt was deleted");
+    }
 }

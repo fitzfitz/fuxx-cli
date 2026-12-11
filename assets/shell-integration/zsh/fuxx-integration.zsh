@@ -14,6 +14,8 @@
 'builtin' 'typeset' -gi _fuxx_running=0
 # 1 once the line-init hook is added (at the first prompt, when the line editor is on).
 'builtin' 'typeset' -gi _fuxx_hooked=0
+# 1 once powerlevel10k is unloaded for the chat view's own prompt (_fuxx_own_prompt).
+'builtin' 'typeset' -gi _fuxx_unloaded=0
 # Where the marks go: the terminal itself, so a redirected or closed stdout (`exec >file`)
 # neither gets them nor loses them. Stdout if /dev/tty can't be opened. Not passed on to
 # programs the shell runs (cloexec).
@@ -58,6 +60,22 @@ _fuxx_mark_prompt() {
     fi
 }
 
+# The chat view's prompt (_fuxx_cards, set by fuxx's .zshenv from FUXX_ZSH_CARDS): `❯ `, the two
+# columns the composer keeps for its own ❯, and no right prompt; the composer shows the folder and
+# branch itself. powerlevel10k is unloaded first, once, with its own unload function (the zsh
+# plugin standard), but not while its instant prompt is up: its own first-prompt hook runs after
+# fuxx's and finishes it, and unloaded before that it deletes the instant prompt it saved (your
+# other terminals' too). The line-init hook unloads it then. Only this shell: your files and other
+# terminals keep your theme.
+_fuxx_own_prompt() {
+    if (( $+functions[powerlevel10k_plugin_unload] && ! _fuxx_unloaded &&
+        ! ${+__p9k_instant_prompt_active} )); then
+        _fuxx_unloaded=1
+        powerlevel10k_plugin_unload
+    fi
+    PS1='❯ ' RPROMPT='' RPS1=''
+}
+
 # D with the status, when a command ran. First in precmd_functions, so what the other hooks
 # print (a timing plugin's line) is not the command's output. $? is read before anything.
 _fuxx_done() {
@@ -87,11 +105,17 @@ _fuxx_precmd() {
     # powerlevel10k builds PS1 again where no hook can mark it (its transient prompt, Ctrl-C,
     # instant prompt): have it put A and B in every prompt it builds, as it does for kitty and
     # Warp. Not if you set this yourself. It reads it at its first prompt, after this hook.
-    (( ! $+functions[p10k] || $+POWERLEVEL9K_TERM_SHELL_INTEGRATION )) ||
+    # Not in the chat view, where it is unloaded (_fuxx_own_prompt).
+    (( ${_fuxx_cards:-0} || ! $+functions[p10k] || $+POWERLEVEL9K_TERM_SHELL_INTEGRATION )) ||
         'builtin' 'typeset' -g POWERLEVEL9K_TERM_SHELL_INTEGRATION=true
+    (( ! ${_fuxx_cards:-0} )) || _fuxx_own_prompt
     # Without prompt_percent, %{ %} would show as text.
     [[ $percent == on ]] || return 0
-    _fuxx_p10k_marks || _fuxx_mark_prompt
+    if (( ${_fuxx_cards:-0} )); then
+        _fuxx_mark_prompt
+    else
+        _fuxx_p10k_marks || _fuxx_mark_prompt
+    fi
     _fuxx_order
     if (( ! _fuxx_hooked )) && [[ $zle_on == on ]]; then
         _fuxx_hooked=1
@@ -117,15 +141,16 @@ _fuxx_p10k_marks() {
 # again, mark it and redraw. No emulate here: the prompt is drawn again with your options
 # (prompt_subst and all).
 _fuxx_line_init() {
-    if _fuxx_p10k_marks; then
+    if (( ! ${_fuxx_cards:-0} )) && _fuxx_p10k_marks; then
         _fuxx_order first
         return 0
     fi
     _fuxx_order
-    [[ ${options[promptpercent]} == on ]] || return 0
-    local before=$PS1
-    _fuxx_mark_prompt
-    [[ $PS1 == "$before" ]] || zle .reset-prompt
+    local before=$PS1$'\n'$RPROMPT$'\n'$RPS1
+    # The chat view: fuxx's prompt again, if a hook that ran after it built yours.
+    (( ! ${_fuxx_cards:-0} )) || _fuxx_own_prompt
+    [[ ${options[promptpercent]} != on ]] || _fuxx_mark_prompt
+    [[ $PS1$'\n'$RPROMPT$'\n'$RPS1 == "$before" ]] || zle .reset-prompt
 }
 
 'builtin' 'typeset' -ga precmd_functions preexec_functions
