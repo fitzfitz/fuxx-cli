@@ -16,7 +16,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **Latest (2026-12-11):** **Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a
   command's own words** (your screenshot of an ACP Claude tab); on branch `worktree-agent-adb576483b500799f`, not
-  merged or pushed (note 100, 4 on-screen items; the stray glyph not reproduced).
+  merged or pushed (note 100, 5 on-screen items; the stray glyph not reproduced; the stray dots are the snow).
 - **Before (2026-12-11):** **v0.14.4 released** (run 48748338954, tag `v0.14.4` on `2c268a1`, `fuxx-0.14.4.zip`):
   Arch 1 and Arch 2a inside, the chores after M11ba since v0.14.3; waiting for your on-screen checks (note 100).
 - **Before (2026-12-11):** **Idea Pool started** ([[Idea Pool]]): Flying fuxx from the web parked with its decisions
@@ -122,11 +122,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   unchanged). Lanes now say no call stands for them (`LaneControls::without_call`). (2) A step's tracks showed 24
   columns at any width and ran past a narrow card; now as many as fit (`tracks::fit_columns`). (3, 4) Over ACP a
   command read as its raw shell line on the status line, rows and column tips (the over-wide tooltip); now its
-  description, else fuxx's short form. (5) The glyph under the card: not reproduced. Gate: 3586 tests passed, both
+  description, else fuxx's short form. (5) The glyph under the card: not reproduced. (6) The four stray dots are the
+  festive snow's flakes (behind the chat, Dec 1–Jan 6, on by default), not the box's sweep; nothing changed. Gate: 3586 tests passed, both
   clippy runs no new warning, fmt, sizes, bans ok; `--changed` scenes 455 ok, `agent-tab-wide` fails as on master.
 - **Learned:** a raw ACP recording carries the account's email and organisation (`auth/status_update`) and the
   user's own hook output: trim to the turn before scrubbing.
-- **Blocked:** your on-screen check (note 100, 4 items); merge and push on your word.
+- **Blocked:** your on-screen check (note 100, 5 items); merge and push on your word.
 - **Next task:** your checks; Arch 2b.
 
 ### 2026-12-11 — v0.14.4 released

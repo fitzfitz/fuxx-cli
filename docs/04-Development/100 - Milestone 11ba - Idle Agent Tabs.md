@@ -723,7 +723,7 @@ chores". Reading the code, neither held:
    and its rows list them with +/−.
 
 
-## Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a command's own words (2026-12-11)
+## Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a command's own words, the stray dots (2026-12-11)
 
 Your report (a screenshot of a Claude tab on the ACP path): while Main ran a foreground subagent that ran ~44 Bash
 commands, Main showed "Working for 3m 51s · 2 steps" and under it an activity card "44 actions · 0 files · 3:45 ·
@@ -754,6 +754,15 @@ showed under the card; the status line read "Cultivating… · G=~/.gemini/antig
    stream events, not ACP's). It was likely part
    of 1 (the subagent's other rows drawn in Main) but I couldn't show it; please look for it again.
 
+6. **The four stray dots (the same screenshot): not a bug, it's the festive snow.** Dec 1 to Jan 6 snow falls behind
+   every agent chat (the chore of 2026-12-08, on by default; your config has no `festive` line). Its flakes are
+   round quads of radius 1–2.2 pt, near-white on a dark page at 45–90 % (`festive/snow.rs`: `RADIUS`, `ALPHA`,
+   `flake_rgb`), anywhere in the chat's pane, behind the rows: one shows through the space between "The" and
+   "docs", others in the empty gaps by the fold line and over the box. The `agent-festive-snow` scene draws exactly
+   such dots. The box's sweep can't make them: its stamps (`stroke_stamps::paint` from `agent_box::paint_sweep`)
+   lie only along the box's rim, plus the glow at the head on the rim, and it runs one lap (1.26 s) after a send.
+   Nothing changed. Settings → Appearance → Festive off (or `festive = off`) removes it; fewer or none while the
+   agent works would be a change to that chore's plan (your call).
 - **My calls (check them):** the summary's 80 pt and the steps of six are mine; with every column shown ("+N
   earlier" clicked) the card scrolls sideways as before. A command over ACP without a description reads as fuxx's
   short form ("Ran ls -la $f"), the same words a Claude command gets on the stream path.
@@ -776,4 +785,6 @@ showed under the card; the status line read "Cultivating… · G=~/.gemini/antig
 2. A step with many commands in a narrow window (just wide enough for tracks): every icon stays inside the card, the
    summary reads, "+N earlier" counts the rest.
 3. Hover a column of such a step: the tooltip is one short line (the call's description), not a whole script.
-4. Look under such a card for the stray glyph you saw; tell me if it's still there.
+4. Look under such a card for the stray glyph you saw; tell me if it's still there (with Festive off, so a
+   snowflake can't pass for it).
+5. Turn Settings → Appearance → Festive off: the four stray dots go (they were snowflakes).
