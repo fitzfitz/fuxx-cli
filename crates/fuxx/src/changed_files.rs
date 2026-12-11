@@ -47,6 +47,15 @@ pub struct FileRow {
     pub minus: Option<u32>,
 }
 
+impl FileRow {
+    /// Whether the turn changed it: its own calls did, or a script did and git says it changed
+    /// (your report: a script's edits went uncounted). The Done card's rows and every total.
+    pub fn counts_as_changed(&self) -> bool {
+        self.how == How::Changed
+            || (self.how == How::Script && self.status != FileStatus::Unchanged)
+    }
+}
+
 /// The popover's files (chore 36): every file the turn touched, under its folder; those in the
 /// tab's folder (the project) apart from those outside it (an agent's logs in /tmp).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -281,22 +290,28 @@ fn plain_rows<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     how: How,
 ) -> impl Iterator<Item = FileRow> + 'a {
-    paths.iter().map(move |p| FileRow {
-        path: p.clone(),
-        name: file_name(p),
-        how,
-        status: facts.get(p).map_or(FileStatus::Unchanged, |f| f.status),
-        plus: None,
-        minus: None,
+    paths.iter().map(move |p| {
+        let fact = facts.get(p);
+        // A script's file: git's counts (it says how much changed); a read file has none.
+        let counts = fact.filter(|_| how == How::Script);
+        FileRow {
+            path: p.clone(),
+            name: file_name(p),
+            how,
+            status: fact.map_or(FileStatus::Unchanged, |f| f.status),
+            plus: counts.and_then(|f| f.plus),
+            minus: counts.and_then(|f| f.minus),
+        }
     })
 }
 
-/// How many files the turn changed, and their +/− summed (unknown counts as 0).
+/// How many files the turn changed, and their +/− summed (unknown counts as 0): its own changes,
+/// and a script's files git says changed (your report: script edits went uncounted).
 pub fn total(groups: &[Group]) -> (usize, u32, u32) {
     groups
         .iter()
         .flat_map(|g| &g.rows)
-        .filter(|r| r.how == How::Changed)
+        .filter(|r| r.counts_as_changed())
         .fold((0, 0, 0), |(n, p, m), r| {
             (n + 1, p + r.plus.unwrap_or(0), m + r.minus.unwrap_or(0))
         })

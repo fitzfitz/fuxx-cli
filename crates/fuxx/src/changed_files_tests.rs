@@ -292,8 +292,8 @@ fn the_picture_groups_src_once() {
     );
     let how: Vec<How> = list.inside[0].rows.iter().map(|r| r.how).collect();
     assert_eq!(how, [How::Script, How::Read, How::Changed]);
-    // Only the changed count.
-    assert_eq!(total(&list.inside).0, 2);
+    // The changed ones count, and the one a script changed (git says M): not the one read.
+    assert_eq!(total(&list.inside).0, 3);
 }
 
 /// Folders sort case-blind (`assets` before `Docs`), the top's first.
@@ -358,4 +358,46 @@ fn a_symlinked_project_folder_still_holds_its_files() {
     // A `..` in the tab's folder.
     let dotted = project_roots(Path::new("/w/x/../my-app"), None);
     assert_eq!(dotted, [PathBuf::from("/w/my-app")]);
+}
+
+/// A script's edits count in the card's "N files changed +N −N" (your report: a round that changed 11 files said 3,
+/// most edited by `python3 - <<EOF` scripts): a file a script touched counts when git says it changed, with git's
+/// +/−; one it only named (git: unchanged) is listed but not counted.
+#[test]
+fn files_a_script_changed_count_with_gits_counts() {
+    let mut l = ledger(&[], &["b.rs", "c.rs"], &[]);
+    l.changed = vec![changed("a.rs", Some(3), None)];
+    let facts: HashMap<PathBuf, FileFacts> = [
+        (p("a.rs"), fact(FileStatus::Modified, Some(9), Some(9))),
+        (p("b.rs"), fact(FileStatus::Modified, Some(5), Some(2))),
+        (p("c.rs"), fact(FileStatus::Unchanged, None, None)),
+    ]
+    .into();
+    let list = files_list(&l, &facts, &[PathBuf::from(CWD)]);
+    assert_eq!(total(&list.inside), (2, 8, 2));
+    let b = list.inside[0]
+        .rows
+        .iter()
+        .find(|r| r.name == "b.rs")
+        .unwrap();
+    assert_eq!((b.how, b.plus, b.minus), (How::Script, Some(5), Some(2)));
+}
+
+/// The card's rows and its header share one rule: changed by the turn, or by a script when git says so.
+#[test]
+fn a_row_counts_as_changed_by_the_turn_or_a_script_git_saw_change() {
+    let row = |how, status| FileRow {
+        path: p("a"),
+        name: "a".into(),
+        how,
+        status,
+        plus: None,
+        minus: None,
+    };
+    assert!(row(How::Changed, FileStatus::Unchanged).counts_as_changed());
+    assert!(row(How::Script, FileStatus::Modified).counts_as_changed());
+    assert!(row(How::Script, FileStatus::Added).counts_as_changed());
+    assert!(row(How::Script, FileStatus::Deleted).counts_as_changed());
+    assert!(!row(How::Script, FileStatus::Unchanged).counts_as_changed());
+    assert!(!row(How::Read, FileStatus::Modified).counts_as_changed());
 }
