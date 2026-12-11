@@ -111,11 +111,11 @@ fn rows_put_you_first_then_running_then_finished_newest_first() {
 #[test]
 fn a_waiting_row_says_needs_you() {
     assert_eq!(
-        row_words("Needs input \u{b7} 1:02", &LaneStatus::Waiting),
-        "Needs you \u{b7} 1:02"
+        row_words("Needs input \u{b7} 1m 2s", &LaneStatus::Waiting),
+        "Needs you \u{b7} 1m 2s"
     );
     assert_eq!(
-        row_words("Running Read \u{b7} 0:12", &LaneStatus::Working),
-        "Running Read \u{b7} 0:12"
+        row_words("Running Read \u{b7} 12s", &LaneStatus::Working),
+        "Running Read \u{b7} 12s"
     );
 }

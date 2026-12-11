@@ -33,7 +33,7 @@ fn working_names_the_running_action_and_its_time() {
     };
     assert_eq!(
         status_line(&s),
-        "Cultivating… · Run the full e2e suite · 0:31"
+        "Cultivating… · Run the full e2e suite · 31s"
     );
 }
 
@@ -52,7 +52,7 @@ fn parallel_actions_say_plus_more() {
     };
     assert_eq!(
         status_line(&s),
-        "Cultivating… · Run the full e2e suite · 0:31 · +2 more"
+        "Cultivating… · Run the full e2e suite · 31s · +2 more"
     );
 }
 
@@ -72,7 +72,7 @@ fn the_line_splits_round_its_action() {
         LineParts {
             lead: "Task 5/6 · Cultivating…".into(),
             action: Some("Run the full e2e suite".into()),
-            tail: Some("0:31 · +2 more".into()),
+            tail: Some("31s · +2 more".into()),
         }
     );
     let asking = LineState {
@@ -93,7 +93,7 @@ fn the_line_splits_round_its_action() {
         took: Some(Duration::from_secs(42)),
         ..state(now)
     };
-    assert_eq!(line_parts(&done).joined(), "Done · 0:42");
+    assert_eq!(line_parts(&done).joined(), "Done · 42s");
     assert_eq!(line_parts(&s).joined(), status_line(&s));
 }
 
@@ -108,7 +108,7 @@ fn a_plan_leads_with_the_task() {
     };
     assert_eq!(
         status_line(&s),
-        "Task 5/6 · Cultivating… · Run the full e2e suite · 0:31"
+        "Task 5/6 · Cultivating… · Run the full e2e suite · 31s"
     );
 }
 
@@ -160,7 +160,7 @@ fn done_says_done_and_the_time() {
         took: Some(Duration::from_secs(42)),
         ..state(Instant::now())
     };
-    assert_eq!(status_line(&s), "Done · 0:42");
+    assert_eq!(status_line(&s), "Done · 42s");
     let untimed = LineState { took: None, ..s };
     assert_eq!(status_line(&untimed), "Done");
 }

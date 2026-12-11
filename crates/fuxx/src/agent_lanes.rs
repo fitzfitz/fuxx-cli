@@ -247,9 +247,9 @@ pub enum Tone {
     Failed,
 }
 
-/// A subagent row's right-side words, led by a verb, and their ink: "Running Read · 0:12"
-/// (under `narrow`, a known tool drops "Running "), "Needs input · 1:02", "14 steps · 2:10",
-/// "Failed · 0:48", "Stopped · 0:48", "Ended · 12 steps".
+/// A subagent row's right-side words, led by a verb, and their ink: "Running Read · 12s"
+/// (under `narrow`, a known tool drops "Running "), "Needs input · 1m 2s", "14 steps · 2m 10s",
+/// "Failed · 48s", "Stopped · 48s", "Ended · 12 steps".
 pub fn lane_row_words(
     status: &LaneStatus,
     last_tool: Option<&str>,
@@ -339,10 +339,9 @@ pub fn steps_label(n: usize) -> String {
     }
 }
 
-/// `1:02`.
+/// `3m 51s`: the turn header's words (`ran_label`), so every time in the chat reads one way.
 pub fn clock(d: std::time::Duration) -> String {
-    let s = d.as_secs();
-    format!("{}:{:02}", s / 60, s % 60)
+    crate::command_name::ran_label(d)
 }
 
 #[cfg(test)]

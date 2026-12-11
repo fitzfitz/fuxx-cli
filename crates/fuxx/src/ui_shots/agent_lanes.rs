@@ -438,11 +438,11 @@ pub(super) fn agent_lanes_states() {
             let dims = gpui::size(px(1100.0), px(STATES_H));
             use crate::agent_lanes::Tone;
             for (state, live, words, tone) in [
-                ("working", true, "Running \u{b7} 0:12", Tone::Dim),
-                ("waiting", true, "Needs input \u{b7} 1:02", Tone::Ask),
-                ("done", false, "No steps \u{b7} 2:10", Tone::Dim),
-                ("failed", false, "Failed \u{b7} 0:48", Tone::Failed),
-                ("stopped", false, "Stopped \u{b7} 0:48", Tone::Dim),
+                ("working", true, "Running \u{b7} 12s", Tone::Dim),
+                ("waiting", true, "Needs input \u{b7} 1m 2s", Tone::Ask),
+                ("done", false, "No steps \u{b7} 2m 10s", Tone::Dim),
+                ("failed", false, "Failed \u{b7} 48s", Tone::Failed),
+                ("stopped", false, "Stopped \u{b7} 48s", Tone::Dim),
                 ("ended", false, "Ended \u{b7} 2 steps", Tone::Dim),
             ] {
                 let row = part(cx, tab, n, &format!("lane-row-{state}"));
@@ -490,7 +490,7 @@ fn colors(cx: &VisualTestAppContext) -> crate::agent_tab::Colors {
 }
 
 /// The subagent row chore's group: Main read a file, started Explore (working, its last tool
-/// Read, 0:12 in) and runs Bash — one tool group of three rows.
+/// Read, 12s in) and runs Bash — one tool group of three rows.
 fn row_group(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
     feed(cx, tab, |t, cx| t.send("Explore the test setup".into(), cx));
     let tool = |id: &str, name: &str, summary: &str| Event::ToolStarted {
@@ -531,7 +531,7 @@ fn row_group(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
 }
 
 /// A subagent's row (the subagent row chore, 2026-11-24): Read, Explore working ("Running Read
-/// · 0:12") and Bash in one group — the robot in `lane_ink` at the mark + 8, the name not in
+/// · 12s") and Bash in one group — the robot in `lane_ink` at the mark + 8, the name not in
 /// `tool_name`, the mark column in line with Bash's, the divider from 30 pt, the row 30 tall.
 pub(super) fn agent_lanes_row() {
     scene_sized("agent-lanes-row", (1100.0, 640.0), |n, cx, window, tab| {
@@ -585,7 +585,7 @@ pub(super) fn agent_lanes_row() {
             t.lane_words(&t.shot_lanes()[0])
         });
         assert!(
-            words.0.starts_with("Running Read \u{b7} 0:1"),
+            words.0.starts_with("Running Read \u{b7} 1") && words.0.ends_with('s'),
             "{n}: {words:?}"
         );
     });
@@ -618,7 +618,8 @@ pub(super) fn agent_lanes_row_tip() {
                 .split_once('\n')
                 .unwrap_or_else(|| panic!("{n}: two lines: {tip:?}"));
             assert!(
-                one.starts_with("Running 0:1")
+                one.starts_with("Running 1")
+                    && one.contains("s \u{b7} Read the test setup")
                     && one.ends_with("Read the test setup \u{b7} you can message it"),
                 "{n}: {one:?}"
             );
@@ -1239,7 +1240,7 @@ fn closing_bar_took(
     });
 }
 
-/// A done lane's closing bar: "Explore finished in 1:33" (its clock frozen there, so the
+/// A done lane's closing bar: "Explore finished in 1m 33s" (its clock frozen there, so the
 /// time display is checked), Ask Main about it, Back to Main ⏎.
 pub(super) fn agent_lanes_closing_bar() {
     closing_bar_took(

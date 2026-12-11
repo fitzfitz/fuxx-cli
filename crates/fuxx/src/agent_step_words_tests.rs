@@ -287,7 +287,7 @@ fn a_column_s_tip_is_its_row_outcome_and_time() {
     let a = check(CheckWhat::Tests, "cargo test cli::", passed(2));
     assert_eq!(
         column_tip(&a, Some(Duration::from_secs(9))),
-        "Ran tests cli:: · 2 passed · 0:09"
+        "Ran tests cli:: · 2 passed · 9s"
     );
     assert_eq!(column_tip(&a, None), "Ran tests cli:: · 2 passed");
 }
@@ -296,7 +296,7 @@ fn a_column_s_tip_is_its_row_outcome_and_time() {
 fn header_counts_failed_calls_and_time_when_known() {
     assert_eq!(
         header(&counts(8, 5), Some(Duration::from_secs(112))),
-        "8 actions · 5 files · 1:52"
+        "8 actions · 5 files · 1m 52s"
     );
     assert_eq!(header(&counts(8, 5), None), "8 actions · 5 files");
     assert_eq!(

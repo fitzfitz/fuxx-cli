@@ -36,7 +36,7 @@ pub(super) struct DoneCard {
     at: usize,
 }
 
-/// The card's header: "Done · 9:02 · 2 files changed +41 −7 · checks passed".
+/// The card's header: "Done · 9m 2s · 2 files changed +41 −7 · checks passed".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Head {
     pub took: Option<std::time::Duration>,
@@ -47,7 +47,7 @@ pub(super) struct Head {
 }
 
 impl Head {
-    /// "Done · 9:02".
+    /// "Done · 9m 2s".
     fn lead(&self) -> String {
         std::iter::once("Done".to_string())
             .chain(self.took.map(crate::agent_lanes::clock))

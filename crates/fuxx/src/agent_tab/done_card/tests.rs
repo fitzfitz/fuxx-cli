@@ -16,10 +16,10 @@ fn head(files: usize, plus: u32, minus: u32, checks: Option<&str>) -> String {
 fn the_head_says_done_files_and_checks() {
     assert_eq!(
         head(2, 41, 7, Some("checks passed")),
-        "Done · 9:02 · 2 files changed +41 \u{2212}7 · checks passed"
+        "Done · 9m 2s · 2 files changed +41 \u{2212}7 · checks passed"
     );
-    assert_eq!(head(1, 3, 0, None), "Done · 9:02 · 1 file changed +3");
-    assert_eq!(head(0, 0, 0, None), "Done · 9:02", "nothing changed");
+    assert_eq!(head(1, 3, 0, None), "Done · 9m 2s · 1 file changed +3");
+    assert_eq!(head(0, 0, 0, None), "Done · 9m 2s", "nothing changed");
 }
 
 /// The checks' words from the status row's chip: passed, ran, or what still fails.

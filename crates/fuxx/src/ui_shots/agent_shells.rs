@@ -197,7 +197,7 @@ fn flush_right(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, n: &str) {
 }
 
 /// Three shells with the plan: `▣ 1/3` in peach on the plan tab's left, the two in one tab
-/// flush right; each running Bash row reads "running in the background · 4:12".
+/// flush right; each running Bash row reads "running in the background · 4m 12s".
 pub(super) fn agent_shells_with_plan() {
     shoot("agent-shells-with-plan", DIMS, |n, cx, window, tab, _| {
         run_shells(cx, tab, 3, &[ended(2, "completed", 0)]);
@@ -244,7 +244,7 @@ pub(super) fn agent_shells_alone() {
 }
 
 /// All three done: the tab its green icon alone (chore 34), kept until your next message; each ending told (the
-/// Workspace's banner when you aren't looking: "Run the test suite · done in 6:40").
+/// Workspace's banner when you aren't looking: "Run the test suite · done in 6m 40s").
 pub(super) fn agent_shells_done() {
     shoot("agent-shells-done", DIMS, |n, cx, window, tab, _| {
         let heard: Rc<RefCell<Vec<String>>> = Rc::default();

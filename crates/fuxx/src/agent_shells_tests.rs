@@ -125,7 +125,7 @@ fn the_chat_row_finds_a_running_shell_by_its_call() {
     assert!(s.running_for_call("call-a").is_none());
     assert_eq!(
         row_words(Duration::from_secs(252)),
-        "running in the background \u{b7} 4:12"
+        "running in the background \u{b7} 4m 12s"
     );
 }
 
@@ -138,7 +138,7 @@ fn banner_words_say_how_it_ended() {
     s.end("c", ShellEnd::Stopped, None, t0 + Duration::from_secs(5));
     assert_eq!(
         banner_words(s.get("a").unwrap()),
-        "Run a \u{b7} done in 6:40"
+        "Run a \u{b7} done in 6m 40s"
     );
     assert_eq!(banner_words(s.get("b").unwrap()), "Run b \u{b7} failed");
     assert_eq!(banner_words(s.get("c").unwrap()), "Run c \u{b7} stopped");

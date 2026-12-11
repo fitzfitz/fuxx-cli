@@ -210,7 +210,7 @@ pub fn row_words(elapsed: Duration) -> String {
     )
 }
 
-/// The banner's text when a shell ends: "Build · done in 6:40" / "Build · failed".
+/// The banner's text when a shell ends: "Build · done in 6m 40s" / "Build · failed".
 pub fn banner_words(shell: &Shell) -> String {
     let how = match shell.ended {
         Some((ShellEnd::Failed, _)) => "failed".to_string(),

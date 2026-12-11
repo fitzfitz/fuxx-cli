@@ -1129,7 +1129,7 @@ impl AgentTab {
             .into_any_element()
     }
 
-    /// A lane's last row once it ended: "✓ Done in 1:42 · 18.2k tokens", "✕ Failed · why",
+    /// A lane's last row once it ended: "✓ Done in 1m 42s · 18.2k tokens", "✕ Failed · why",
     /// "Stopped", "Ended without a report" (the closing bar under it owns Back to Main since
     /// the lanes chore).
     pub(super) fn lane_end_row(&self, look: &Look) -> AnyElement {
@@ -1138,7 +1138,7 @@ impl AgentTab {
         };
         let c = look.c;
         let (word, ink): (String, Rgb) = match &lane.status {
-            // "✓ Done in 1:42 · 18.2k tokens", each part when known.
+            // "✓ Done in 1m 42s · 18.2k tokens", each part when known.
             LaneStatus::Done => (
                 [
                     Some(match self.lane_elapsed(&lane.id) {
@@ -1185,7 +1185,7 @@ impl AgentTab {
     }
 
     /// A resume's row in its lane (the lanes chore): the last run's end as a divider between
-    /// hairlines, "✓ Done in 1:33 · resumed by Main", then what Main said to it ("from Main").
+    /// hairlines, "✓ Done in 1m 33s · resumed by Main", then what Main said to it ("from Main").
     pub(super) fn resumed_row(
         &self,
         lane: &str,
@@ -1338,8 +1338,8 @@ pub(crate) struct Draft {
     pub about: bool,
 }
 
-/// How a lane's run ended, as its divider and the closing bar say it: "Done in 1:33", "Failed",
-/// "Stopped after 0:48", "Ended without a report".
+/// How a lane's run ended, as its divider and the closing bar say it: "Done in 1m 33s", "Failed",
+/// "Stopped after 48s", "Ended without a report".
 pub(crate) fn ended_words(ended: &LaneStatus, took: Option<Duration>) -> String {
     let time = took.map(crate::agent_lanes::clock);
     match (ended, time) {

@@ -28,28 +28,28 @@ fn a_pill_s_tooltip_says_its_state_its_task_and_a_resume() {
     let t = Some(Duration::from_secs(62));
     assert_eq!(
         pill_tip(&l, t, true),
-        "Running 1:02 \u{b7} Read the test setup \u{b7} you can message it"
+        "Running 1m 2s \u{b7} Read the test setup \u{b7} you can message it"
     );
     l.controls.message = false;
     assert_eq!(
         pill_tip(&l, t, true),
-        "Running 1:02 \u{b7} Read the test setup \u{b7} Main is waiting on it"
+        "Running 1m 2s \u{b7} Read the test setup \u{b7} Main is waiting on it"
     );
     assert_eq!(
         pill_tip(&l, t, false),
-        "Running 1:02 \u{b7} Read the test setup",
+        "Running 1m 2s \u{b7} Read the test setup",
         "agy: no message words"
     );
     l.status = LaneStatus::Done;
     let done = Some(Duration::from_secs(93));
     assert_eq!(
         pill_tip(&l, done, true),
-        "Done in 1:33 \u{b7} Read the test setup"
+        "Done in 1m 33s \u{b7} Read the test setup"
     );
     l.runs = 2;
     assert_eq!(
         pill_tip(&l, done, true),
-        "Done in 1:33 \u{b7} Read the test setup \u{b7} resumed"
+        "Done in 1m 33s \u{b7} Read the test setup \u{b7} resumed"
     );
     l.runs = 1;
     l.status = LaneStatus::Failed("no such file".into());
@@ -60,7 +60,7 @@ fn a_pill_s_tooltip_says_its_state_its_task_and_a_resume() {
     l.status = LaneStatus::Stopped;
     assert_eq!(
         pill_tip(&l, Some(Duration::from_secs(48)), true),
-        "Stopped after 0:48 \u{b7} Read the test setup"
+        "Stopped after 48s \u{b7} Read the test setup"
     );
     l.status = LaneStatus::Ended;
     assert_eq!(
@@ -147,11 +147,11 @@ fn the_header_drops_a_kind_that_is_the_label() {
 /// words, the quiet rest, and a tooltip on the words.
 #[test]
 fn the_closing_bar_says_what_became_of_the_lane() {
-    let t = Some("1:33");
+    let t = Some("1m 33s");
     let words = |why: &Bar, time| bar_words(why, "Explore", time);
     assert_eq!(
         words(&Bar::Finished(LaneStatus::Done), t),
-        ("Explore finished".into(), Some(" in 1:33".into()), None)
+        ("Explore finished".into(), Some(" in 1m 33s".into()), None)
     );
     assert_eq!(
         words(&Bar::Finished(LaneStatus::Done), None),
@@ -173,10 +173,10 @@ fn the_closing_bar_says_what_became_of_the_lane() {
         ("Explore failed".into(), None, None)
     );
     assert_eq!(
-        words(&Bar::Finished(LaneStatus::Stopped), Some("0:48")),
+        words(&Bar::Finished(LaneStatus::Stopped), Some("48s")),
         (
             "Explore was stopped".into(),
-            Some(" after 0:48".into()),
+            Some(" after 48s".into()),
             None
         )
     );
@@ -255,8 +255,11 @@ fn elapsed_stops_when_the_lane_ends() {
         "it stops at the end"
     );
     assert_eq!(elapsed(None, None, later), None, "no start: no time");
-    assert_eq!(clock(Duration::from_secs(62)), "1:02");
-    assert_eq!(clock(Duration::from_secs(5)), "0:05");
+    // The turn header's own words (chore: one time format): "3m 51s", not "3:51".
+    assert_eq!(clock(Duration::from_secs(231)), "3m 51s");
+    assert_eq!(clock(Duration::from_secs(62)), "1m 2s");
+    assert_eq!(clock(Duration::from_secs(5)), "5s");
+    assert_eq!(clock(Duration::from_secs(0)), "0s");
 }
 
 #[test]
@@ -399,21 +402,21 @@ fn a_lane_row_says_what_its_subagent_is_doing() {
     let words = lane_row_words;
     assert_eq!(
         words(&LaneStatus::Working, Some("Read"), 3, t(12), false),
-        ("Running Read \u{b7} 0:12".into(), Tone::Dim)
+        ("Running Read \u{b7} 12s".into(), Tone::Dim)
     );
     assert_eq!(
         words(&LaneStatus::Working, Some("Read"), 3, t(12), true),
-        ("Read \u{b7} 0:12".into(), Tone::Dim),
+        ("Read \u{b7} 12s".into(), Tone::Dim),
         "narrow"
     );
     assert_eq!(
         words(&LaneStatus::Working, None, 0, t(12), false),
-        ("Running \u{b7} 0:12".into(), Tone::Dim),
+        ("Running \u{b7} 12s".into(), Tone::Dim),
         "no tool yet"
     );
     assert_eq!(
         words(&LaneStatus::Working, None, 0, t(12), true),
-        ("Running \u{b7} 0:12".into(), Tone::Dim),
+        ("Running \u{b7} 12s".into(), Tone::Dim),
         "narrow, no tool: the verb stays"
     );
     assert_eq!(
@@ -423,11 +426,11 @@ fn a_lane_row_says_what_its_subagent_is_doing() {
     );
     assert_eq!(
         words(&LaneStatus::Waiting, Some("Bash"), 3, t(62), false),
-        ("Needs input \u{b7} 1:02".into(), Tone::Ask)
+        ("Needs input \u{b7} 1m 2s".into(), Tone::Ask)
     );
     assert_eq!(
         words(&LaneStatus::Done, Some("Read"), 14, t(130), false),
-        ("14 steps \u{b7} 2:10".into(), Tone::Dim)
+        ("14 steps \u{b7} 2m 10s".into(), Tone::Dim)
     );
     assert_eq!(
         words(
@@ -437,11 +440,11 @@ fn a_lane_row_says_what_its_subagent_is_doing() {
             t(48),
             false
         ),
-        ("Failed \u{b7} 0:48".into(), Tone::Failed)
+        ("Failed \u{b7} 48s".into(), Tone::Failed)
     );
     assert_eq!(
         words(&LaneStatus::Stopped, None, 3, t(48), false),
-        ("Stopped \u{b7} 0:48".into(), Tone::Dim)
+        ("Stopped \u{b7} 48s".into(), Tone::Dim)
     );
     assert_eq!(
         words(&LaneStatus::Ended, None, 12, t(48), false),
@@ -462,13 +465,13 @@ fn a_lane_row_s_tooltip_names_its_kind_on_a_second_line() {
     let t = Some(Duration::from_secs(12));
     assert_eq!(
         lane_row_tip(&l, t, true, Some("Explore")),
-        "Running 0:12 \u{b7} Read the test setup \u{b7} you can message it\n\
+        "Running 12s \u{b7} Read the test setup \u{b7} you can message it\n\
              Explore subagent \u{b7} click to open its lane"
     );
     for generic in [None, Some(""), Some("  ")] {
         assert_eq!(
             lane_row_tip(&l, t, false, generic),
-            "Running 0:12 \u{b7} Read the test setup\n\
+            "Running 12s \u{b7} Read the test setup\n\
                  Subagent \u{b7} click to open its lane",
             "{generic:?}"
         );
