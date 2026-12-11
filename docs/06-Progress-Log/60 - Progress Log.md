@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Idea Pool started** ([[Idea Pool]]): Flying fuxx from the web parked with its decisions
+- **Latest (2026-12-11):** **v0.14.4 released** (run 48748338954, tag `v0.14.4` on `2c268a1`, `fuxx-0.14.4.zip`):
+  Arch 1 and Arch 2a inside, the chores after M11ba since v0.14.3; waiting for your on-screen checks (note 100).
+- **Before (2026-12-11):** **Idea Pool started** ([[Idea Pool]]): Flying fuxx from the web parked with its decisions
   (own Cloudflare relay, free plan first, $5 for users) and research; live output of background shells offered there.
 - **Before (2026-12-11):** **Chores after M11ba: the Done card waits for subagents and counts a script's files**;
   pushed to master (note 100, 2 on-screen items).
@@ -108,6 +110,22 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — v0.14.4 released
+
+- **What:** your word "now hit it!". Gate on master `d1ae3af`: `cargo test --workspace` 3,578 passed, 0 failed
+  (with `TMPDIR=/tmp/`; under this session's long `$TMPDIR` the known `ssh_control` socket test fails), both clippy
+  runs exit 0 with no new warning, fmt, file sizes and `cargo deny check bans` ok. `chore(release): 0.14.4`
+  (`2c268a1`), tag `v0.14.4`, run 48748338954 (test, both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.4 with `fuxx-0.14.4.zip` (34.6 MB). It carries Arch 1 and
+  Arch 2a (nothing a user sees) and the chores since v0.14.3: a turn the agent starts by itself folds on its own,
+  "Writing the command…" instead of "Terminal", the chat view's own prompt, the Done card waiting for subagents and
+  counting a script's files. README at 0.14.4.
+- **Learned:** the first clippy attempt exited with one error that two fresh runs (after a `touch`) never showed
+  again; not explained. macOS has no `timeout`: wait loops use a `date` deadline.
+- **Blocked:** nothing.
+- **Next task:** your on-screen checks (note 100); later a screenshot chore (`shell-cards` clock, the two scenes with
+  no references, the moving `agent-box` scenes); Arch 2b on your go.
 
 ### 2026-12-11 — Brainstorm parked: Flying fuxx from the web; the Idea Pool
 

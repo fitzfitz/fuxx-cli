@@ -20,10 +20,10 @@ below. Every task carries a status indicator, and every step is a checkbox.
 | | |
 |---|---|
 | **Current milestone** | **Arch 2a — Cores, part 1** (architecture cleanup), built, reviewed and merged 2026-12-10: `fuxx-plugins`, `fuxx-wire`, `fuxx-text`, `fuxx-git` cut out of the app, typed ids in `fuxx-base`, `cargo deny check bans` in the gate. Nothing a user sees changes. [[102 - Milestone Arch 2a - Cores]] |
-| **Status** | Built, reviewed and merged to master 2026-12-09 (`3234a17`, not pushed); the screenshot references refreshed after it (20 scenes differing, all `agent-box`). Last release: v0.14.3. |
+| **Status** | Built, reviewed and merged to master 2026-12-10 and pushed; the screenshot references refreshed after Arch 1 (20 scenes differing, all `agent-box`). **Last release: v0.14.4** (2026-12-11, run 48748338954): Arch 1 and Arch 2a inside, plus the chores after M11ba. Later, a screenshot chore (yours to schedule): `shell-cards` fixed clock, references for `agent-tab-wide` / `link-opens-split`, the moving `agent-box` scenes. |
 | **▶ Next action** | **Arch 2b** — `fuxx-term`: plan [[Arch2b Plan - Cores]] (written 2026-12-10; scope confirmed by you 2026-12-11: `fuxx-agent` moves to an **Arch 2c**), then build it — not started yet, waiting for your go. Then **M11bg — Usage ping** (plan [[M11bg Plan - Usage Ping]], written 2026-12-10; refreshed against Arch 2a/2b before building), M11bj (one door: plans, subagents, shells), M11bh–M11bi (Flying fuxx). |
 | **Blocked on** | Nothing. |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-11 |
 
 ## Legend
 
