@@ -114,6 +114,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-11 — v0.14.5 released
+
+- **What:** your word "go". `chore(release): 0.14.5` (`22e25c4`), tag `v0.14.5`, run 48800343780 (test, both
+  slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.5 with `fuxx-0.14.5.zip` (34.4 MB). It carries the chat
+  chores after M11ba (note 100): a subagent's steps stay in its own view in Claude and agy tabs on the ACP path, a
+  step's command track fits its card, a command reads as its description (status line, rows, column tips), every
+  time in the chat reads "3m 51s". Gate on master before the tag: tests 3586 passed, clippy 28 / 32 as before,
+  fmt, sizes, bans ok, the affected scenes passed (`agent-tab-wide` fails as on master).
+- **Blocked:** your on-screen check (note 100, 6 items) in the installed 0.14.5.
+- **Next task:** your checks; Arch 2b.
+
 ### 2026-12-11 — Chores: a subagent's steps in its lane, tracks that fit their card, a command's own words
 
 - **What:** your screenshot of a Claude tab on the ACP path running a foreground subagent. (1) The subagent's 44
