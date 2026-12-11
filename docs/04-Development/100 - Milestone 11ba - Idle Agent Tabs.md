@@ -763,6 +763,15 @@ showed under the card; the status line read "Cultivating… · G=~/.gemini/antig
    lie only along the box's rim, plus the glow at the head on the rim, and it runs one lap (1.26 s) after a send.
    Nothing changed. Settings → Appearance → Festive off (or `festive = off`) removes it; fewer or none while the
    agent works would be a change to that chore's plan (your call).
+7. **One time format: "3m 51s" (your word, 2026-12-11: "fix #9 and go with 3m 51s").** The same screenshot read
+   "3m 51s" (the turn's header), "3:45" (the activity card) and "0:00" (the status line). Every chat clock but the
+   header's went through `agent_lanes::clock` ("3:51"); it now returns the header's own words
+   (`command_name::ran_label`): "3m 51s", "1m 2s", "45s", "0s", "1h 2m". One change reaches the status line, the
+   card's header and its column tips, a subagent's row, pill, divider and closing bar, the shells tab, popover and
+   banner, and the Done card. Test `elapsed_stops_when_the_lane_ends` failed first ("3:51" for "3m 51s"); 13 tests
+   and 3 lane scenes held the old form and now hold the new one. The status line's 0:00 (a call that had just
+   started, or a clock that didn't turn) wasn't looked into. Gate: tests 3586 passed, 0 failed; clippy 28 / 32
+   warnings, as before; fmt, sizes, bans ok; ui-shots `--changed HEAD` 31 passed.
 - **My calls (check them):** the summary's 80 pt and the steps of six are mine; with every column shown ("+N
   earlier" clicked) the card scrolls sideways as before. A command over ACP without a description reads as fuxx's
   short form ("Ran ls -la $f"), the same words a Claude command gets on the stream path.
@@ -788,3 +797,5 @@ showed under the card; the status line read "Cultivating… · G=~/.gemini/antig
 4. Look under such a card for the stray glyph you saw; tell me if it's still there (with Festive off, so a
    snowflake can't pass for it).
 5. Turn Settings → Appearance → Festive off: the four stray dots go (they were snowflakes).
+6. While an agent works and after it's done: the turn's header, the activity card, the status line, a subagent's row
+   and the Done card all say times one way ("3m 51s", "45s"), none as "3:51".

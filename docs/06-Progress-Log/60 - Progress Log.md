@@ -125,9 +125,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   description, else fuxx's short form. (5) The glyph under the card: not reproduced. (6) The four stray dots are the
   festive snow's flakes (behind the chat, Dec 1–Jan 6, on by default), not the box's sweep; nothing changed. Gate: 3586 tests passed, both
   clippy runs no new warning, fmt, sizes, bans ok; `--changed` scenes 455 ok, `agent-tab-wide` fails as on master.
+  (7) Your word "fix #9 and go with 3m 51s": every chat clock (`agent_lanes::clock`) now reads like the turn's
+  header ("3m 51s", "45s"; `command_name::ran_label`), not "3:51". Tests 3586 passed, clippy 28 / 32 as before,
+  fmt, sizes, bans ok, `--changed HEAD` scenes 31 passed. Merged to master (fast-forward) on your word.
 - **Learned:** a raw ACP recording carries the account's email and organisation (`auth/status_update`) and the
   user's own hook output: trim to the turn before scrubbing.
-- **Blocked:** your on-screen check (note 100, 5 items); merge and push on your word.
+- **Blocked:** your on-screen check (note 100, 6 items); push on your word.
 - **Next task:** your checks; Arch 2b.
 
 ### 2026-12-11 — v0.14.4 released
