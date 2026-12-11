@@ -32,6 +32,9 @@ prompt or the command that is running right now. When a command ends it moves up
    failed command's panel outlined in red; long output folded; Copy and Rerun.
 2. The live box at the bottom: your prompt, or the running command, drawn and typed into exactly as today.
 3. zsh stays whole: completion, ⌃R, autosuggestions, vi mode, your prompt theme, right prompts.
+   *(Changed 2026-12-11, your call, a chore after M11ba (note 100): the prompt theme and right prompts are no longer
+   kept in the card view; fuxx uses its own `❯ ` there and powerlevel10k is unloaded in that shell. Your theme stays in
+   other terminals and with `shell-cards` off.)*
 4. Full-screen programs take the whole pane; the cards come back when they exit.
 5. A setting turns it off: the plain terminal is one switch away.
 

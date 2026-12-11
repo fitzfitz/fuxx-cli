@@ -638,3 +638,53 @@ declare it today. Not built: it's a feature of its own (your call).
 
 1. In a Claude tab on the ACP path, ask for a long command (a script): while Claude writes it, its row reads
    "Writing the command…" with no `$ Terminal`; once written, the row shows the command.
+
+## Chore after M11ba: the chat view uses fuxx's own prompt (2026-12-11)
+
+Your report (a screenshot of a shell tab's composer: the first typed row stops short with a gap on its right, "sometimes
+the 'timer' shows up"), then "do it as a chore", widened after the cause check ("okay, but still do it as a chore").
+Design: `docs/superpowers/specs/2026-12-11-chat-view-right-prompt-design.md`; plan beside it in `plans/`.
+
+- **Cause (checked with a real zsh and your `~/.zshrc`):** the gap is your powerlevel10k **left** prompt. The composer
+  hides that prompt's cells on the first row and draws its own `❯` (2 columns) instead, while the rows under it show
+  every cell, so the first row is short by the left prompt's width less 2. The timer is p10k's right prompt, cut off
+  by a guess (`card_view::crop`) that sometimes misses.
+- **Fix:** with the chat view on (`shell-cards`, with `command-blocks`), fuxx tells the new zsh (`FUXX_ZSH_CARDS=1`,
+  read and unset by fuxx's `.zshenv`), and `fuxx-integration.zsh` sets the prompt to `❯ ` with no right prompt at every
+  prompt (`_fuxx_own_prompt`, from `_fuxx_precmd` and the line-init hook, so a theme rebuilding its prompt later still
+  gives way). powerlevel10k is unloaded in that shell once, with its own `powerlevel10k_plugin_unload`. Your files are
+  never touched; other terminals and fuxx with `shell-cards` off keep your theme. A zsh you start by hand in the tab
+  gets no flag and draws your theme (the composer's crop still handles it, so `card_view.rs` is unchanged).
+- **My calls (check them):**
+  - p10k is unloaded only once its instant prompt is finished (at the line-init hook on the first prompt). Unloaded
+    earlier, p10k deletes the instant prompt it saved, which your other terminals share.
+  - With the chat view on, fuxx no longer sets `POWERLEVEL9K_TERM_SHELL_INTEGRATION`. p10k is unloaded anyway, and
+    that setting is part of p10k's config signature: with it set, p10k throws its saved instant prompt away whenever
+    you switch between fuxx and another terminal (likely what happened before this chore too).
+  - Switching `shell-cards` applies to new tabs; a tab open while you turn it off shows `❯ ` until you open a new one.
+  - Checked against your real config: the first row runs to the edge, and `~/.cache/p10k-instant-prompt-*.zsh`
+    survives a chat-view start. (My first check, before the instant-prompt fix, deleted that file; a plain start
+    wrote it again.)
+- **Tests:** `env_for_cards`; `own_prompt_with_cards`, `p10k_is_unloaded_once_with_cards` (once, not while the instant
+  prompt is up, and a p10k without the unload function); real zsh `a_theme_that_rebuilds_its_prompt_still_gets_fuxxs`,
+  `the_cards_flag_is_not_passed_on`; real p10k (ignored, `FUXX_TEST_P10K`) `real_p10k_gives_way_to_fuxxs_prompt`: a
+  one-line `❯ ` prompt, blocks working, and the saved instant prompt kept. It fails with the flag off, and fails with
+  the instant-prompt guard removed.
+- **Review (one fresh reviewer, whole change):** no critical findings. Fixed: the line-init hook read `RPROMPT`
+  unguarded and failed under your `nounset` with no right prompt (`line_init_with_your_nounset`); `❯` counted as
+  three columns in the C locale (fuxx.app opened from the Finder, your files set no `LANG`), now `%{❯%G%}`
+  (`own_prompt_is_two_columns_in_the_c_locale`). Both tests failed first. **Known limitation:** themes that redraw their prompt
+  asynchronously (pure, spaceship: a callback after the prompt is up) can put theirs back until the next prompt; it
+  was already broken in the composer before this chore, and the line-init hook covers themes that rebuild in precmd.
+- **Gate:** `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast` 3576 passed (`ssh_control`'s socket tests fail only
+  under this session's long `$TMPDIR`, as before); both clippy runs add no warning; fmt, sizes, `cargo deny check bans`
+  ok; ui-shots `--changed` 454 scenes ok except `agent-tab-wide` and `link-opens-split`, the two that fail on master
+  too (previous chore).
+
+### On-screen check (yours)
+
+1. Open a new shell tab (chat view on): the composer reads `❯` and your typing; type past the end of a row: the
+   first row reaches the box's right edge like the rows under it, and no time or `✔` shows on the right.
+2. Run a few commands: the cards and the composer work as before (completion, ⌃R, autosuggestions).
+3. Open Ghostty or Terminal: your powerlevel10k prompt is unchanged, both sides, and starts as fast as before.
+4. Settings → turn the chat view off, open a new tab: your powerlevel10k prompt is back in fuxx.

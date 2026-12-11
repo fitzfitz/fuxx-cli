@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Chore after M11ba: a command not written yet says so, not "Terminal"** (Claude's ACP
+- **Latest (2026-12-11):** **Chore after M11ba: the chat view uses fuxx's own prompt** (`❯ `, no right prompt,
+  p10k unloaded in that shell only; the composer's first row no longer stops short); pushed to master (note 100,
+  4 on-screen items).
+- **Before (2026-12-11):** **Chore after M11ba: a command not written yet says so, not "Terminal"** (Claude's ACP
   placeholder read as a command); pushed to master (note 100). Live command output: not possible for Claude's
   commands (its SDK sends none while one runs); background shells could stream, your call.
 - **Before (2026-12-11):** **Chore after M11ba: a turn the agent starts by itself folds on its own** (your report:
@@ -101,6 +104,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-11 — Chore: the chat view uses fuxx's own prompt
+
+- **What:** your screenshot of the composer's first row stopping short, and p10k's timer showing through. The cause
+  check (a real zsh with your `~/.zshrc`) found the gap is your p10k **left** prompt's width (the composer hides it
+  on the first row only); the timer is its right prompt. Talked through a fuxx-owned text box and a shell of our own
+  (Orca, Agentastic and Antigravity all run your own shell) and set both aside. Now with the chat view on, the new
+  zsh gets `FUXX_ZSH_CARDS=1` and uses `❯ ` with no right prompt; p10k is unloaded there with its own unload function,
+  once its instant prompt is done. Your files and other terminals are untouched. Pushed to master (note 100; note 88's
+  goal 3 amended).
+- **Learned:** p10k deletes its saved instant prompt when it is unloaded before finishing it, and whenever its
+  `POWERLEVEL9K_*` signature changes (fuxx setting `POWERLEVEL9K_TERM_SHELL_INTEGRATION` made fuxx and other
+  terminals keep throwing each other's away).
+- **Blocked:** your on-screen check (note 100, 4 items).
+- **Next task:** Arch 2b.
 
 ### 2026-12-11 — Chore: a command not written yet says so, not "Terminal"
 
