@@ -4773,12 +4773,14 @@ fn scripting_env(
 }
 
 /// The zsh integration a new terminal gets: the installed scripts' folder, and whether its
-/// shell sends the command marks (`command-blocks`, M11l) and loads the helper plugins (M11z).
+/// shell sends the command marks (`command-blocks`, M11l), loads the helper plugins (M11z) and
+/// uses fuxx's own prompt for the chat view (`shell-cards`, chore after M11ba).
 #[derive(Clone, Copy)]
 struct ZshIntegration {
     dir: &'static Path,
     marks: bool,
     plugins: bool,
+    cards: bool,
 }
 
 /// A session's environment: `scripting_env` on fuxx's own, or with `login` (an SSH session's,
@@ -4815,6 +4817,7 @@ fn session_env(
             zdotdir.as_deref(),
             zsh.marks,
             zsh.plugins,
+            zsh.cards,
             Some(zsh.dir),
         );
     }
@@ -4831,6 +4834,7 @@ fn helper_plugins_on(p: Option<&crate::plugins::Plugins>) -> bool {
 /// (read when a terminal is spawned, so a change applies to new terminals only).
 fn zsh_integration(cx: &App) -> Option<ZshIntegration> {
     let marks = cx.global::<Appearance>().command_blocks;
+    let cards = cx.global::<Appearance>().shell_cards;
     // `plugins::init` must have run before the first terminal opens, or this reads no global.
     let plugins = helper_plugins_on(cx.try_global::<crate::plugins::Plugins>());
     if !marks && !plugins {
@@ -4842,6 +4846,7 @@ fn zsh_integration(cx: &App) -> Option<ZshIntegration> {
         dir,
         marks,
         plugins,
+        cards,
     })
 }
 

@@ -124,14 +124,16 @@ pub fn installed() -> Option<&'static Path> {
 
 /// What a new shell's environment gets so zsh reads the integration: `ZDOTDIR=<dir>/zsh`,
 /// `FUXX_ZSH_ZDOTDIR` with yours when fuxx's own environment has one, `FUXX_ZSH_MARKS=1` with
-/// `marks` (`command-blocks`) and `FUXX_ZSH_PLUGINS=1` with `plugins` (a helper plugin that runs
-/// code is on, M11z). Nothing unless `shell`'s file name is exactly `zsh`, the scripts are
+/// `marks` (`command-blocks`), `FUXX_ZSH_PLUGINS=1` with `plugins` (a helper plugin that runs
+/// code is on, M11z) and `FUXX_ZSH_CARDS=1` with `cards` and `marks` (the chat view, `shell-cards`:
+/// fuxx's own prompt). Nothing unless `shell`'s file name is exactly `zsh`, the scripts are
 /// installed (`dir`) and `marks` or `plugins`.
 pub fn env_for(
     shell: &Path,
     user_zdotdir: Option<&OsStr>,
     marks: bool,
     plugins: bool,
+    cards: bool,
     dir: Option<&Path>,
 ) -> Vec<(String, String)> {
     let Some(dir) = dir.filter(|_| marks || plugins) else {
@@ -147,7 +149,11 @@ pub fn env_for(
             yours.to_string_lossy().into_owned(),
         ));
     }
-    for (on, key) in [(marks, "FUXX_ZSH_MARKS"), (plugins, "FUXX_ZSH_PLUGINS")] {
+    for (on, key) in [
+        (marks, "FUXX_ZSH_MARKS"),
+        (plugins, "FUXX_ZSH_PLUGINS"),
+        (marks && cards, "FUXX_ZSH_CARDS"),
+    ] {
         if on {
             env.push((key.to_string(), "1".to_string()));
         }
@@ -156,7 +162,7 @@ pub fn env_for(
 }
 
 /// For your login shell: add to `env` what `env_for` gives for `shell` (fuxx's `$SHELL`) with
-/// `user_zdotdir` (fuxx's own `ZDOTDIR`), `marks`, `plugins` and `integration` (the installed
+/// `user_zdotdir` (fuxx's own `ZDOTDIR`), `marks`, `plugins`, `cards` and `integration` (the installed
 /// folder). When it injects and you have no `ZDOTDIR`, a `FUXX_ZSH_ZDOTDIR` inherited from
 /// elsewhere is removed, or fuxx's `.zshenv` would set `ZDOTDIR` to it.
 pub fn add_login_shell_env(
@@ -165,9 +171,17 @@ pub fn add_login_shell_env(
     user_zdotdir: Option<&OsStr>,
     marks: bool,
     plugins: bool,
+    cards: bool,
     integration: Option<&Path>,
 ) {
-    let added = env_for(Path::new(shell), user_zdotdir, marks, plugins, integration);
+    let added = env_for(
+        Path::new(shell),
+        user_zdotdir,
+        marks,
+        plugins,
+        cards,
+        integration,
+    );
     if added.is_empty() {
         return;
     }
@@ -231,7 +245,7 @@ pub(crate) mod test_zsh {
         plugins: bool,
     ) -> (TerminalCore, UnboundedReceiver<TermEvent>) {
         let zd = user_zdotdir.map(Path::as_os_str);
-        let added = env_for(Path::new("/bin/zsh"), zd, marks, plugins, Some(dir));
+        let added = env_for(Path::new("/bin/zsh"), zd, marks, plugins, false, Some(dir));
         spawn_with(flags, home, user_zdotdir, &added)
     }
 

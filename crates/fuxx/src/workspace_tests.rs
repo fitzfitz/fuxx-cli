@@ -332,6 +332,7 @@ fn an_enabled_helper_injects_plugins_even_with_command_blocks_off() {
             dir: Path::new("/i"),
             marks: false,
             plugins: helper_plugins_on(Some(&p)),
+            cards: false,
         }),
         None,
     );
@@ -377,6 +378,7 @@ fn session_env_injects_only_a_login_shell() {
         dir: Path::new("/i"),
         marks: true,
         plugins: false,
+        cards: false,
     });
     let keys = |env: &crate::pty::ShellEnv| -> Vec<String> {
         env.set.iter().map(|(k, _)| k.clone()).collect()
@@ -395,6 +397,7 @@ fn session_env_injects_only_a_login_shell() {
         Path::new(&shell),
         zdotdir.as_deref(),
         true,
+        false,
         false,
         Some(Path::new("/i")),
     );

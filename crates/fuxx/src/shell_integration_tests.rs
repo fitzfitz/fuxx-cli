@@ -38,27 +38,37 @@ fn env_for_zsh_only() {
     let zsh = Path::new("/bin/zsh");
     let marks = ("FUXX_ZSH_MARKS", "1");
     assert_eq!(
-        env_for(zsh, None, true, false, i),
+        env_for(zsh, None, true, false, false, i),
         kv(&[("ZDOTDIR", "/i/zsh"), marks])
     );
     assert_eq!(
-        env_for(zsh, Some(OsStr::new("/u/zd")), true, false, i),
+        env_for(zsh, Some(OsStr::new("/u/zd")), true, false, false, i),
         kv(&[("ZDOTDIR", "/i/zsh"), ("FUXX_ZSH_ZDOTDIR", "/u/zd"), marks])
     );
     assert_eq!(
-        env_for(Path::new("/opt/homebrew/bin/zsh"), None, true, false, i),
+        env_for(
+            Path::new("/opt/homebrew/bin/zsh"),
+            None,
+            true,
+            false,
+            false,
+            i
+        ),
         kv(&[("ZDOTDIR", "/i/zsh"), marks])
     );
     for other in ["/bin/bash", "/usr/local/bin/fish", "/bin/sh", "/bin/zsh5"] {
         assert_eq!(
-            env_for(Path::new(other), None, true, true, i),
+            env_for(Path::new(other), None, true, true, false, i),
             [],
             "{other}"
         );
     }
-    assert_eq!(env_for(zsh, Some(OsStr::new("/u/zd")), false, false, i), []);
     assert_eq!(
-        env_for(zsh, Some(OsStr::new("/u/zd")), true, true, None),
+        env_for(zsh, Some(OsStr::new("/u/zd")), false, false, false, i),
+        []
+    );
+    assert_eq!(
+        env_for(zsh, Some(OsStr::new("/u/zd")), true, true, false, None),
         []
     );
 }
@@ -71,20 +81,51 @@ fn env_for_flags() {
     let base = [("ZDOTDIR", "/i/zsh"), ("FUXX_ZSH_ZDOTDIR", "/u/zd")];
     let marks = ("FUXX_ZSH_MARKS", "1");
     let plugins = ("FUXX_ZSH_PLUGINS", "1");
-    assert_eq!(env_for(zsh, zd, false, false, i), []);
+    assert_eq!(env_for(zsh, zd, false, false, false, i), []);
     assert_eq!(
-        env_for(zsh, zd, true, false, i),
+        env_for(zsh, zd, true, false, false, i),
         kv(&[base[0], base[1], marks])
     );
     assert_eq!(
-        env_for(zsh, zd, false, true, i),
+        env_for(zsh, zd, false, true, false, i),
         kv(&[base[0], base[1], plugins])
     );
     assert_eq!(
-        env_for(zsh, zd, true, true, i),
+        env_for(zsh, zd, true, true, false, i),
         kv(&[base[0], base[1], marks, plugins])
     );
-    assert_eq!(env_for(zsh, None, false, true, i), kv(&[base[0], plugins]));
+    assert_eq!(
+        env_for(zsh, None, false, true, false, i),
+        kv(&[base[0], plugins])
+    );
+}
+
+/// The chat view's flag (`cards`, chore after M11ba: fuxx's own prompt there): sent last, and
+/// only with the marks (the card view needs both).
+#[test]
+fn env_for_cards() {
+    let i = Some(Path::new("/i"));
+    let zsh = Path::new("/bin/zsh");
+    let marks = ("FUXX_ZSH_MARKS", "1");
+    let plugins = ("FUXX_ZSH_PLUGINS", "1");
+    let cards = ("FUXX_ZSH_CARDS", "1");
+    assert_eq!(
+        env_for(zsh, None, true, false, true, i),
+        kv(&[("ZDOTDIR", "/i/zsh"), marks, cards])
+    );
+    assert_eq!(
+        env_for(zsh, None, true, true, true, i),
+        kv(&[("ZDOTDIR", "/i/zsh"), marks, plugins, cards])
+    );
+    assert_eq!(
+        env_for(zsh, None, false, true, true, i),
+        kv(&[("ZDOTDIR", "/i/zsh"), plugins])
+    );
+    assert_eq!(env_for(zsh, None, false, false, true, i), []);
+    assert_eq!(
+        env_for(Path::new("/bin/bash"), None, true, false, true, i),
+        []
+    );
 }
 
 /// A fresh, empty folder under the system's temp folder, removed when dropped.
@@ -623,7 +664,14 @@ fn the_shims_are_first_on_path_again_after_your_files() {
     );
     let check = "print -r -- \"[$PATH][${precmd_functions[(I)_fuxx_shims_first]}]\"";
     for plugins in [false, true] {
-        let mut added = env_for(Path::new("/bin/zsh"), None, true, plugins, Some(&dir));
+        let mut added = env_for(
+            Path::new("/bin/zsh"),
+            None,
+            true,
+            plugins,
+            false,
+            Some(&dir),
+        );
         added.push(("FUXX_SHIMS".into(), shims.display().to_string()));
         added.push((
             "PATH".into(),
@@ -1013,7 +1061,7 @@ fn a_non_interactive_zsh_ignores_plugin_mode() {
             cmd.env("ZDOTDIR", zd);
         }
         let zdo = yours.map(|zd| zd.as_os_str());
-        for (key, value) in env_for(Path::new("/bin/zsh"), zdo, true, true, Some(&dir)) {
+        for (key, value) in env_for(Path::new("/bin/zsh"), zdo, true, true, false, Some(&dir)) {
             cmd.env(key, value);
         }
         let out = cmd.output().unwrap();
@@ -1495,7 +1543,15 @@ fn a_stray_saved_zdotdir_is_dropped() {
         remove: Vec::new(),
     };
     let i = Some(Path::new("/i"));
-    add_login_shell_env(&mut env, OsStr::new("/bin/zsh"), None, true, false, i);
+    add_login_shell_env(
+        &mut env,
+        OsStr::new("/bin/zsh"),
+        None,
+        true,
+        false,
+        false,
+        i,
+    );
     assert_eq!(
         env.set,
         kv(&[("ZDOTDIR", "/i/zsh"), ("FUXX_ZSH_MARKS", "1")])
@@ -1512,6 +1568,7 @@ fn a_stray_saved_zdotdir_is_dropped() {
         OsStr::new("/bin/zsh"),
         Some(OsStr::new("/u")),
         true,
+        false,
         false,
         i,
     );
@@ -1530,8 +1587,32 @@ fn a_stray_saved_zdotdir_is_dropped() {
         set: Vec::new(),
         remove: Vec::new(),
     };
-    add_login_shell_env(&mut env, OsStr::new("/bin/bash"), None, true, true, i);
-    add_login_shell_env(&mut env, OsStr::new("/bin/zsh"), None, true, true, None);
-    add_login_shell_env(&mut env, OsStr::new("/bin/zsh"), None, false, false, i);
+    add_login_shell_env(
+        &mut env,
+        OsStr::new("/bin/bash"),
+        None,
+        true,
+        true,
+        false,
+        i,
+    );
+    add_login_shell_env(
+        &mut env,
+        OsStr::new("/bin/zsh"),
+        None,
+        true,
+        true,
+        false,
+        None,
+    );
+    add_login_shell_env(
+        &mut env,
+        OsStr::new("/bin/zsh"),
+        None,
+        false,
+        false,
+        false,
+        i,
+    );
     assert!(env.set.is_empty() && env.remove.is_empty());
 }
