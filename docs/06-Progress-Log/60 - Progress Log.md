@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-12):** **Chore after M11ba: one fold per message of yours, its first answer and last words
+- **Latest (2026-12-12):** **Chore after M11ba: no "Finished" banners for old runs when fuxx opens again**
+  (your report: a flood of "— Finished" banners on reopening fuxx; a restored ACP tab's replayed history was told
+  as news); pushed to master (note 100, 2 on-screen items).
+- **Before (2026-12-12):** **Chore after M11ba: one fold per message of yours, its first answer and last words
   shown** (your screenshot of a chat split into "Worked · 1 step" groups; your pick "one fold, first + last
   shown"); pushed to master (note 100, 2 on-screen items).
 - **Before (2026-12-11):** **Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a
@@ -116,6 +119,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-12 — Chore: no "Finished" banners for old runs when fuxx opens again
+
+- **What:** your report: quitting fuxx and opening it again sent many "— Finished" banners about old agent runs.
+  Cause: a restored tab on the ACP path (`claude+native`, `agy+native`) gets its history back from the agent
+  (`session/load`, one `Event::History`), and `on_events` told that batch as news: Idle → Done, live, one banner per
+  tab (no Working before it, so no `QUIET_UNDER` cut). The fuxx log showed no terminal status change at that start.
+  Fix: `agent_tab::news` — a batch carrying a `History` is told with `live: false`, as a stream tab's history.
+  Test `a_replayed_history_is_not_news` (failed first). Gate: `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast`
+  3588 passed, 0 failed; clippy: nothing in the changed files; fmt, sizes, bans ok. No scene (the banner is the OS's).
+- **Blocked:** your on-screen check (note 100, 2 items), in the next release.
+- **Next task:** your checks; Arch 2b.
 
 ### 2026-12-12 — Chore: one fold per message of yours, its first answer and last words shown
 

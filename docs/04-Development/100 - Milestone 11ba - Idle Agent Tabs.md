@@ -830,3 +830,25 @@ accordion", then your pick of three: **"One fold, first + last shown"**.
    background, then a review). After it's done: one "Worked for …" line for your message, Claude's first answer and
    its last words under it, and no "Worked · 1 step" lines between.
 2. Open the line: every step and every waiting line is in the box, in order.
+
+## Chore after M11ba: no "Finished" banners for old runs when fuxx opens again (2026-12-12)
+
+Your report: "I exited fuxx and when I reopen it, I get so many notifications from fuxx on older agent runs" (the
+banners read "— Finished").
+
+- **Cause:** a restored agent tab on the ACP path (`claude+native`, `agy+native`) gets its history from the agent
+  itself (`session/load`), gathered into one `Event::History` when the session starts. That batch went through
+  `on_events` as news (`live: true`), so the tab went Idle → Done as a live change and the M4 rule told it: no
+  Working before it, so no "worked" time and no `QUIET_UNDER` cut, one banner per restored tab (all but the one you
+  look at). A stream tab reads its history itself and already said it with `live: false`; the replay path didn't.
+  The fuxx log shows no terminal status change at that start, so it was the agent tabs only.
+- **Fix:** `agent_tab::news(events)`: a batch that carries a `History` is not news; `on_events` tells its status
+  with `live: false` (no banner, no 🔔 entry, no pop, no Activity entry), as a stream tab's history.
+- **Tests:** `a_replayed_history_is_not_news` (`agent_tab`), failed first. No scene: the banner is the OS's.
+- **Gate:** see the Progress Log entry.
+
+### On-screen check (yours)
+
+1. With a few Claude tabs open on the ACP path (some finished long ago), quit fuxx and open it again: no "Finished"
+   banners and no new 🔔 entries for them.
+2. Send a message in one and look at another tab while it works: its "Finished" banner still comes.
