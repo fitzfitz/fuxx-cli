@@ -844,11 +844,17 @@ banners read "— Finished").
   The fuxx log shows no terminal status change at that start, so it was the agent tabs only.
 - **Fix:** `agent_tab::news(events)`: a batch that carries a `History` is not news; `on_events` tells its status
   with `live: false` (no banner, no 🔔 entry, no pop, no Activity entry), as a stream tab's history.
-- **Tests:** `a_replayed_history_is_not_news` (`agent_tab`), failed first. No scene: the banner is the OS's.
+- **The second gap (your "should we close the gaps?"):** a question agy asked without waiting on it stays open in
+  its history (only you close it), so a restored agy tab said "agy asked a question" again: `AgentTabEvent::Question`
+  had no `live`. It now carries `Status`'s `live`, and `notifier::tells_asked(new, live, looking)` tells only a new,
+  live one. Checked, not changed: terminals (the fuxx log shows no status change while they come back) and a
+  background shell's end (only a live agent says it; a replayed history never does).
+- **Tests:** `a_replayed_history_is_not_news` (`agent_tab`) and `an_asked_question_is_told_only_as_news`
+  (`notifier`), both failed first. No scene: the banner is the OS's.
 - **Gate:** see the Progress Log entry.
 
 ### On-screen check (yours)
 
 1. With a few Claude tabs open on the ACP path (some finished long ago), quit fuxx and open it again: no "Finished"
-   banners and no new 🔔 entries for them.
+   banners and no new 🔔 entries for them; an agy tab with a question you left unanswered doesn't ask it again.
 2. Send a message in one and look at another tab while it works: its "Finished" banner still comes.

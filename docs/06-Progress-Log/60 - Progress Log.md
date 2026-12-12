@@ -127,8 +127,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   (`session/load`, one `Event::History`), and `on_events` told that batch as news: Idle → Done, live, one banner per
   tab (no Working before it, so no `QUIET_UNDER` cut). The fuxx log showed no terminal status change at that start.
   Fix: `agent_tab::news` — a batch carrying a `History` is told with `live: false`, as a stream tab's history.
-  Test `a_replayed_history_is_not_news` (failed first). Gate: `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast`
-  3588 passed, 0 failed; clippy: nothing in the changed files; fmt, sizes, bans ok. No scene (the banner is the OS's).
+  Then your "should we close the gaps?": a restored agy tab's open question was asked again ("agy asked a
+  question"); `AgentTabEvent::Question` now carries `live` and `notifier::tells_asked` tells only a live one.
+  Tests `a_replayed_history_is_not_news`, `an_asked_question_is_told_only_as_news` (failed first). Gate: `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast`
+  3589 passed, 0 failed; clippy: nothing in the changed files; fmt, sizes, bans ok; scenes `agent-question*` 2
+  passed (the banner itself is the OS's: no scene).
 - **Blocked:** your on-screen check (note 100, 2 items), in the next release.
 - **Next task:** your checks; Arch 2b.
 
