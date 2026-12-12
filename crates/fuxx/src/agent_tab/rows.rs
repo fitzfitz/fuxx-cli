@@ -34,11 +34,12 @@ impl AgentTab {
         if role == Some(&crate::agent_steps::Role::Inside) && !open_turn {
             return self.card_alone(k, look);
         }
-        // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing.
+        // Chore 52: a turn folds to one line on its first row; the rows it hides build nothing
+        // (folded, all but the answer it keeps; opened, all: its box draws them).
         let turn = self.turn_fold(k);
         if turn
             .as_ref()
-            .is_some_and(|t| t.turn.head != k && !(t.opened && boxed))
+            .is_some_and(|t| t.turn.head != k && if t.opened { !boxed } else { t.turn.hides(k) })
         {
             return div().into_any_element();
         }

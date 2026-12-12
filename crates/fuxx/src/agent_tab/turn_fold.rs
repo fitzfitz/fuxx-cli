@@ -71,6 +71,10 @@ impl AgentTab {
             marks[t.head + 1..t.tail].fill(Mark::Hidden);
             if opened {
                 opened_turns.push((you, t));
+            } else if let Some(kept) = t.kept {
+                // Your turn's first answer stays shown under the folded line (your pick,
+                // 2026-12-12); opened, its box draws it with the rest.
+                marks[kept] = Mark::Shown;
             }
         }
         let head = pane.head as usize;

@@ -102,8 +102,10 @@ fn agent_done_card_run() {
     });
 }
 
-/// Your report, 2026-12-11: after your turn the agent went on by itself twice (a background
-/// task's report, then a notice); each answer stays shown, only the steps fold.
+/// Your reports, 2026-12-11 and 2026-12-12, then your pick ("one fold, first + last shown"):
+/// after your turn's answer the agent went on by itself twice (a background task's report, then
+/// a notice). One fold for it all: your turn's answer and the last words stay shown, the pause's
+/// words fold with the steps.
 fn agent_turn_self_started() {
     shoot(
         "agent-turn-self-started",
@@ -135,16 +137,18 @@ fn agent_turn_self_started() {
             }
             let painted = cx.read(|cx| tab.read(cx).shot_text_boxes());
             let shown = |text: &str| painted.iter().any(|(t, _)| t.contains(text));
-            for answer in [
-                "All parts pass.",
-                "Here is the pricing.",
-                "The lookup is in.",
-            ] {
+            for answer in ["All parts pass.", "The lookup is in."] {
                 assert!(shown(answer), "{n}: {answer:?} shown ({painted:?})");
             }
+            assert!(!shown("Here is the pricing."), "{n}: a pause's words fold");
             assert!(
                 !shown("Step 0: the next part."),
                 "{n}: your turn's steps fold"
+            );
+            let line = cx.read(|cx| tab.read(cx).shot_turn_line());
+            assert!(
+                line.as_ref().is_some_and(|(w, _)| w.ends_with("2 steps")),
+                "{n}: one fold line for both steps ({line:?})"
             );
         },
     );

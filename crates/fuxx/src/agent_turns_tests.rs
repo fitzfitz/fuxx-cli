@@ -10,7 +10,8 @@ fn a_done_turn_keeps_its_last_message() {
             head: 1,
             tail: 6,
             end: 7,
-            steps: 2
+            steps: 2,
+            kept: None,
         }]
     );
 }
@@ -102,25 +103,47 @@ fn the_line_says_how_long_and_how_many_steps() {
     assert_eq!(words(1, None, false), "Worked · 1 step");
 }
 
-/// Your report, 2026-12-11: a turn the agent starts by itself (a background task's report
-/// coming in) joined the one before it, which folded that turn's answer away under "Working…".
-/// Each turn the agent ended keeps its answer; what it starts by itself folds on its own.
+/// Your reports, 2026-12-11 (an answer folded away when a background task's report came in after
+/// it) and 2026-12-12 (each pause for background work its own "Worked · 1 step", its words shown),
+/// then your pick ("one fold, first + last shown"): everything from your message to your next is
+/// one turn; its first answer and its last words stay shown, a pause's words fold.
 #[test]
-fn a_turn_the_agent_starts_itself_folds_on_its_own() {
+fn pauses_fold_into_your_turn_with_its_first_answer_kept() {
     use super::Kind::Answer;
     let kinds = [
-        You, Tool, Tool, Answer, // your turn, ended by its answer
-        Tool, Tool, Answer, // a turn the agent started itself (two fetches)
-        Answer, // another: a plain answer
+        You, Tool, Tool, Answer, // your turn's answer: kept shown
+        Tool, Answer, // a pause ("still running, I'll go on"): folds
+        Tool, Tool, Answer, // the last words: shown
     ];
-    let got: Vec<(usize, usize, usize, usize)> = turns(&kinds)
-        .iter()
-        .map(|t| (t.head, t.tail, t.end, t.steps))
-        .collect();
-    assert_eq!(got, [(1, 3, 4, 1), (4, 6, 7, 1)]);
     let all = turns(&kinds);
-    assert_eq!(turn_at(&all, 3), None, "your turn's answer stays shown");
-    assert_eq!(turn_at(&all, 7), None, "the plain answer too");
+    let got: Vec<_> = all
+        .iter()
+        .map(|t| (t.head, t.tail, t.end, t.steps, t.kept))
+        .collect();
+    assert_eq!(got, [(1, 8, 9, 3, Some(3))]);
+    let t = &all[0];
+    assert!(!t.hides(3), "your turn's first answer stays shown");
+    assert!(t.hides(5), "a pause's words fold");
+    assert!(t.hides(2) && t.hides(4) && t.hides(7), "the steps fold");
+    assert!(!t.hides(8), "the last words stay shown");
+    assert_eq!(
+        turn_at(&all, 3).map(|t| t.head),
+        Some(1),
+        "still in the turn"
+    );
+}
+
+#[test]
+fn an_answer_straight_after_your_message_stays_above_the_fold() {
+    use super::Kind::Answer;
+    // No step before it, so nothing of your turn folds: what the agent did by itself after it
+    // folds on its own, its last words shown, the pause's words folded.
+    let kinds = [You, Answer, Tool, Answer, Tool, Answer];
+    let got: Vec<_> = turns(&kinds)
+        .iter()
+        .map(|t| (t.head, t.tail, t.end, t.kept))
+        .collect();
+    assert_eq!(got, [(2, 5, 6, None)]);
 }
 
 #[test]

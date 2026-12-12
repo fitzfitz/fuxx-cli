@@ -15,8 +15,9 @@ pub enum Kind {
     /// The agent's words in the main conversation.
     Agent,
     /// The agent's words that ended one of its turns (`Item::Agent::ends_turn`; your report,
-    /// 2026-12-11): when the agent goes on by itself after them (a background task's report
-    /// coming in), not after your message, what follows folds as a turn of its own.
+    /// 2026-12-11): the first one in your turn stays shown when the agent goes on by itself
+    /// after it (a background task's report coming in); later ones (its pauses) fold (your pick,
+    /// 2026-12-12).
     Answer,
     /// A tool call's row (or a subagent's), drawn alone or inside a step's card.
     Tool,
@@ -40,6 +41,9 @@ pub struct Turn {
     pub end: usize,
     /// Its steps: the runs of tool rows in it.
     pub steps: usize,
+    /// A row inside the folding part that stays shown while folded: your turn's first answer,
+    /// when the agent went on by itself after it (your pick, 2026-12-12).
+    pub kept: Option<usize>,
 }
 
 impl Turn {
@@ -47,25 +51,36 @@ impl Turn {
     pub fn folds(&self) -> Range<usize> {
         self.head..self.tail
     }
+
+    /// Whether row `k` is hidden while the turn is folded: in its folding part, not the row it
+    /// keeps.
+    pub fn hides(&self, k: usize) -> bool {
+        self.folds().contains(&k) && self.kept != Some(k)
+    }
 }
 
-/// The turns of a view that fold (`kinds`, row by row): each one after your message (or after an
-/// answer the agent went on from by itself) that hides at least one tool row. What it keeps shown
-/// starts at its last message from the agent, or earlier at a card waiting on you; a turn with no
-/// message from the agent yet hides nothing.
+/// The turns of a view that fold (`kinds`, row by row): each one after your message (or an
+/// answered plan) that hides at least one tool row, up to your next message. What it keeps shown
+/// starts at its last message from the agent, or earlier at a card waiting on you, plus your
+/// turn's first answer when the agent went on by itself after it (`Turn::kept`: your pick,
+/// 2026-12-12, "one fold, first + last shown"); a turn with no message from the agent yet hides
+/// nothing. An answer straight after your message (no step before it) stays above the fold, and
+/// what the agent does by itself after it folds as a turn of its own.
 pub fn turns(kinds: &[Kind]) -> Vec<Turn> {
-    let starts_turn = |k: usize| matches!(kinds.get(k), Some(Kind::You | Kind::Plan));
-    // Each turn's start: where the turn before it ends, and its own first row. Your message (or
-    // an answered plan) is in neither; an answer ends the turn before.
-    let starts: Vec<(usize, usize)> = (0..kinds.len())
+    let opens = |k: usize| matches!(kinds.get(k), Some(Kind::You | Kind::Plan));
+    // Each turn's start: where the turn before it ends, its own first row, and whether it is
+    // yours (after your message or plan). Your message (or plan) is in neither.
+    let starts: Vec<(usize, usize, bool)> = (0..kinds.len())
         .filter_map(|k| match kinds[k] {
-            Kind::You | Kind::Plan => Some((k, k + 1)),
-            Kind::Answer if k + 1 < kinds.len() && !starts_turn(k + 1) => Some((k + 1, k + 1)),
+            Kind::You | Kind::Plan => Some((k, k + 1, true)),
+            Kind::Answer if k > 0 && opens(k - 1) && k + 1 < kinds.len() && !opens(k + 1) => {
+                Some((k + 1, k + 1, false))
+            }
             _ => None,
         })
         .collect();
     let mut out = Vec::new();
-    for (i, &(_, head)) in starts.iter().enumerate() {
+    for (i, &(_, head, yours)) in starts.iter().enumerate() {
         let end = starts.get(i + 1).map_or(kinds.len(), |s| s.0);
         let body = &kinds[head..end];
         let said = |k: &Kind| matches!(k, Kind::Agent | Kind::Answer);
@@ -77,6 +92,12 @@ pub fn turns(kinds: &[Kind]) -> Vec<Turn> {
         if !kinds[head..tail].contains(&Kind::Tool) {
             continue;
         }
+        // Your turn's first answer, when the agent went on by itself after it.
+        let kept = kinds[head..tail]
+            .iter()
+            .position(|&k| k == Kind::Answer)
+            .filter(|&a| yours && a > 0)
+            .map(|a| head + a);
         let steps = body
             .iter()
             .enumerate()
@@ -87,6 +108,7 @@ pub fn turns(kinds: &[Kind]) -> Vec<Turn> {
             tail,
             end,
             steps,
+            kept,
         });
     }
     out
