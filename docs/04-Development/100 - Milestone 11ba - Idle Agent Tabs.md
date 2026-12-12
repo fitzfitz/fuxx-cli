@@ -799,3 +799,34 @@ showed under the card; the status line read "Cultivating… · G=~/.gemini/antig
 5. Turn Settings → Appearance → Festive off: the four stray dots go (they were snowflakes).
 6. While an agent works and after it's done: the turn's header, the activity card, the status line, a subagent's row
    and the Done card all say times one way ("3m 51s", "45s"), none as "3:51".
+
+## Chore after M11ba: one fold per message of yours, its first answer and last words shown (2026-12-12)
+
+Your report (a screenshot of a Claude tab: "Worked for 12m 50s · 20 steps", then ten short lines each under its own
+"Worked · 1 step"), "because our fix before, the chat is bloated with the outputs that should be inside the worked
+accordion", then your pick of three: **"One fold, first + last shown"**.
+
+- **Cause:** the chore "a turn the agent starts by itself folds on its own" (2026-12-11, v0.14.4) started a new turn
+  after every answer the agent ended a turn with. Claude ends a turn each time it waits on background work ("still
+  running, I'll go on when it reports"), so one message of yours became a run of one-step turns, each with its
+  waiting line shown. fuxx can't tell a real answer from a waiting line: both are the words that ended a turn.
+- **Fix:** a turn runs again from your message (or an answered plan) to your next. Folded, it keeps shown its last
+  words (as before) and its **first** answer, when the agent went on by itself after it (`agent_turns::Turn::kept`);
+  the answers between (the pauses) fold with the steps. Opened, the box draws every row as before, the kept answer
+  among them. Your 2026-12-11 case stays fixed: that answer is the turn's first, so it stays shown.
+- **My calls (check them):** an answer straight after your message, with no step before it, stays above the fold
+  as today, and what the agent does by itself after it folds as a turn of its own ("Worked · N steps", no clock),
+  its last words shown; the turn's line is timed again for the whole span ("Worked for 1h 12m"), as before v0.14.4.
+- **Tests:** `pauses_fold_into_your_turn_with_its_first_answer_kept` and
+  `an_answer_straight_after_your_message_stays_above_the_fold` (`agent_turns`) replace
+  `a_turn_the_agent_starts_itself_folds_on_its_own`; both failed first. Scene `agent-turn-self-started` now checks
+  your turn's answer and the last words shown, the pause's words and the steps folded, one line for both steps.
+- **Gate:** see the Progress Log entry. ui-shots `--changed HEAD`: 95 passed; `agent-rewind` and
+  `agent-chat-latest-prompt` "look different" by the same amount on master without this change.
+
+### On-screen check (yours)
+
+1. In a Claude tab, ask for something that waits on a background task or agent more than once (a test run in the
+   background, then a review). After it's done: one "Worked for …" line for your message, Claude's first answer and
+   its last words under it, and no "Worked · 1 step" lines between.
+2. Open the line: every step and every waiting line is in the box, in order.

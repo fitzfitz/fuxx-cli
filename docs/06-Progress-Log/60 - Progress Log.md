@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-11):** **Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a
+- **Latest (2026-12-12):** **Chore after M11ba: one fold per message of yours, its first answer and last words
+  shown** (your screenshot of a chat split into "Worked · 1 step" groups; your pick "one fold, first + last
+  shown"); pushed to master (note 100, 2 on-screen items).
+- **Before (2026-12-11):** **Chores after M11ba: a subagent's steps in its lane, tracks that fit their card, a
   command's own words** (your screenshot of an ACP Claude tab); on branch `worktree-agent-adb576483b500799f`, not
   merged or pushed (note 100, 5 on-screen items; the stray glyph not reproduced; the stray dots are the snow).
 - **Before (2026-12-11):** **v0.14.4 released** (run 48748338954, tag `v0.14.4` on `2c268a1`, `fuxx-0.14.4.zip`):
@@ -113,6 +116,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-12 — Chore: one fold per message of yours, its first answer and last words shown
+
+- **What:** your screenshot: one message of yours split into "Worked · 1 step" groups, each with a short waiting
+  line shown. Cause: v0.14.4's "a turn the agent starts by itself folds on its own" started a new turn after every
+  answer that ended a turn, and Claude ends one each time it waits on background work. Your pick: one fold per
+  message again, its first answer (`Turn::kept`) and last words shown, the pauses folded; your 2026-12-11 case
+  (an answer folded away) stays fixed. Tests `pauses_fold_into_your_turn_with_its_first_answer_kept`,
+  `an_answer_straight_after_your_message_stays_above_the_fold` (failed first); scene `agent-turn-self-started`
+  updated. Gate: `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast` 3587 passed, 0 failed; clippy 28 / 32 as
+  before; fmt, sizes, bans ok; ui-shots `--changed HEAD` 95 passed (`agent-rewind`, `agent-chat-latest-prompt`
+  look different on master too). Pushed with the 2026-12-11 background-shells research commit (`70b677c`).
+- **Blocked:** your on-screen check (note 100, 2 items), in the next release.
+- **Next task:** your checks; Arch 2b.
 
 ### 2026-12-11 — v0.14.5 released
 
