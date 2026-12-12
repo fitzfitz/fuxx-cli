@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-12):** **Chore after M11ba: no "Finished" banners for old runs when fuxx opens again**
+- **Latest (2026-12-12):** **v0.14.6 released** (run 48956604339, tag `v0.14.6` on `b6be95c`, `fuxx-0.14.6.zip`):
+  one fold per message, no "Finished" banners or repeated agy questions on reopening; waiting for your on-screen
+  checks (note 100).
+- **Before (2026-12-12):** **Chore after M11ba: no "Finished" banners for old runs when fuxx opens again**
   (your report: a flood of "— Finished" banners on reopening fuxx; a restored ACP tab's replayed history was told
   as news); pushed to master (note 100, 2 on-screen items).
 - **Before (2026-12-12):** **Chore after M11ba: one fold per message of yours, its first answer and last words
@@ -119,6 +122,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-12 — v0.14.6 released
+
+- **What:** your word "go". `chore(release): 0.14.6` (`b6be95c`), tag `v0.14.6`, run 48956604339 (test, both
+  slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.14.6 with `fuxx-0.14.6.zip` (34.4 MB). It carries the chores
+  after M11ba since v0.14.5 (note 100): one fold per message of yours with its first answer and last words shown; no
+  "Finished" banners for old runs when fuxx opens again; a restored agy tab doesn't ask its open question again.
+  The master run before the tag passed (48956083287).
+- **Blocked:** your on-screen check (note 100, 4 items) in the installed 0.14.6.
+- **Next task:** your checks; Arch 2b.
 
 ### 2026-12-12 — Chore: no "Finished" banners for old runs when fuxx opens again
 
