@@ -107,6 +107,12 @@ pub fn asked_title(who: &str) -> String {
     format!("{who} asked a question")
 }
 
+/// Whether a question the agent asked without waiting on it (agy) is told: a `new` one, `live`
+/// (not one a restored tab's history still holds open, 2026-12-12), while you aren't `looking`.
+pub fn tells_asked(new: bool, live: bool, looking: bool) -> bool {
+    new && live && !looking
+}
+
 /// A notification's text under its title: what a waiting session asks (`question`), or, for a
 /// finished one, what it was doing (`doing`: its terminal's title, part 5) and how long it
 /// worked (`worked`: the Working stretch that just ended). Without those, the plain message.

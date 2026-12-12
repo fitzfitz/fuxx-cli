@@ -1144,14 +1144,17 @@ impl Workspace {
             }
             // Before a `Status` (which notifies); a new question while it already waits (a
             // second permission) has no `Status` after it, so it notifies itself.
-            AgentTabEvent::Question(question) => {
+            AgentTabEvent::Question { question, live } => {
                 let mut asked = None;
+                let looking = self.model.focused_tab() == Some(tab) && self.window_active;
                 if let Some(slot) = self.agents.get_mut(&tab) {
                     let new = question.is_some() && slot.question != *question;
                     slot.question = question.clone();
                     if slot.status == Status::Waiting {
                         cx.notify();
-                    } else if new && slot.view.read(cx).questions_by_message() {
+                    } else if slot.view.read(cx).questions_by_message()
+                        && notifier::tells_asked(new, *live, looking)
+                    {
                         // A question the agent didn't wait on (agy, 2026-11-24): no Waiting
                         // follows, so it notifies itself, under its own title ("agy asked a
                         // question"; the body "agy asked: …").
@@ -1159,8 +1162,7 @@ impl Workspace {
                         asked = question.clone().map(|q| (q, slot.label.to_string(), title));
                     }
                 }
-                let looking = self.model.focused_tab() == Some(tab) && self.window_active;
-                if let Some((question, agent, title)) = asked.filter(|_| !looking) {
+                if let Some((question, agent, title)) = asked {
                     let ws = self.model.locate(tab).map(|(ws, _)| ws);
                     self.notify_agent(
                         tab,

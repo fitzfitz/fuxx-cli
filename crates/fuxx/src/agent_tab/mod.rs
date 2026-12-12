@@ -222,8 +222,12 @@ pub enum AgentTabEvent {
     /// into a resumed tab, and (Task 8, R13) the pause before "Open in classic view" — no
     /// banner, no pop.
     Status { status: Status, live: bool },
-    /// "⟨Label⟩ wants to run: ⟨what⟩" while a permission waits, else None.
-    Question(Option<String>),
+    /// "⟨Label⟩ wants to run: ⟨what⟩" while a permission waits, else None. `live` as `Status`'s:
+    /// a question a restored tab's history holds open is not asked again.
+    Question {
+        question: Option<String>,
+        live: bool,
+    },
     /// The first line of your first message (once).
     Title(String),
     /// The conversation's id: when your first message goes to a new conversation started under
@@ -3634,7 +3638,7 @@ impl AgentTab {
         let question = self.question();
         if question != self.said.question {
             self.said.question = question.clone();
-            cx.emit(AgentTabEvent::Question(question));
+            cx.emit(AgentTabEvent::Question { question, live });
         }
         let status = self.shown_status();
         if self.said.status != Some(status) {

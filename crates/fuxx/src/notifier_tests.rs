@@ -356,3 +356,13 @@ fn messages() {
     assert_eq!(message(Status::Waiting), Some("Needs your input"));
     assert_eq!(message(Status::Working), None);
 }
+
+/// A question the agent asked without waiting (agy) is told once, live, while you look elsewhere:
+/// not one a restored tab still holds open from its history (2026-12-12).
+#[test]
+fn an_asked_question_is_told_only_as_news() {
+    assert!(tells_asked(true, true, false));
+    assert!(!tells_asked(true, false, false), "replayed history");
+    assert!(!tells_asked(false, true, false), "asked already");
+    assert!(!tells_asked(true, true, true), "you are looking at it");
+}
