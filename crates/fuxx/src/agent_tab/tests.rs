@@ -29,6 +29,26 @@ fn with_suggestions_leaves_a_preset_that_names_the_flag() {
     assert_eq!(with_suggestions(joined.clone(), &flags, true), joined);
 }
 
+/// A resume's replay (ACP's `History`, gathered until the session starts) is the past, not news:
+/// the Done it brings makes no "Finished" banner (the flood on reopening fuxx, 2026-12-12).
+#[test]
+fn a_replayed_history_is_not_news() {
+    let started = || Event::Started {
+        conversation: "c".into(),
+        model: None,
+    };
+    let past = vec![Past::You {
+        text: "hi".into(),
+        id: None,
+    }];
+    assert!(!news(&[Event::History(past), started()]));
+    assert!(news(&[started()]), "a fresh start has no history");
+    assert!(news(&[Event::TurnDone {
+        ok: true,
+        message: None,
+    }]));
+}
+
 /// A suggestion is kept only while Main is idle with nothing waiting to go.
 #[test]
 fn keeps_suggestion_only_when_idle() {

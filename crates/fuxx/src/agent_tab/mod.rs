@@ -486,6 +486,13 @@ pub fn rereads_branch(event: &Event) -> bool {
     matches!(event, Event::ToolFinished { .. } | Event::TurnDone { .. })
 }
 
+/// Whether a batch of the agent's `events` is news (`Status`'s `live`): not when it carries a
+/// resume's replay (`History`, ACP's `session/load`): that is the past, as the history a stream tab
+/// reads itself (2026-12-12: every restored tab said "Finished" on reopening fuxx).
+pub fn news(events: &[Event]) -> bool {
+    !events.iter().any(|e| matches!(e, Event::History(_)))
+}
+
 /// A command as one line (chore 23): its first line with words, "…" after it when more lines
 /// follow; and whether there is more to open (more lines, or a line long enough to be cut).
 pub fn command_line(what: &str) -> (String, bool) {
@@ -3407,6 +3414,7 @@ impl AgentTab {
     /// changed told — `Question`, `Status` (after it, so a Waiting banner has its question),
     /// `Title`, `Conversation` — and the tab redrawn.
     fn on_events(&mut self, events: Vec<Event>, cx: &mut Context<Self>) {
+        let live = news(&events);
         let mut turn_ended = false;
         for event in events {
             let home = fuxx_base::paths::home();
@@ -3573,7 +3581,7 @@ impl AgentTab {
         if turn_ended {
             self.settle_waiting(cx);
         }
-        self.after_change(true, cx);
+        self.after_change(live, cx);
     }
 
     /// After the conversation changed: rows, events, placeholder, the elapsed ticker, a redraw.
