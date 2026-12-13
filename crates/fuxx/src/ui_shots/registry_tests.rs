@@ -1,7 +1,15 @@
 use super::*;
 
 /// `src/ui_shots/` files that hold no scenes: the runner and its parts.
-const NOT_AREAS: &[&str] = &["mod", "harness", "teardown", "registry", "args", "changed"];
+const NOT_AREAS: &[&str] = &[
+    "mod",
+    "harness",
+    "teardown",
+    "processes",
+    "registry",
+    "args",
+    "changed",
+];
 
 #[test]
 fn each_area_file_is_repo_relative_and_declares_its_own_scenes() {
