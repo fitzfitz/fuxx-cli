@@ -248,3 +248,14 @@ fn ink_span_works_in_points_at_2x_and_finds_nothing_on_bare_background() {
     // Over the bare background beside the stem: nothing.
     assert_eq!(ink_span(&shot, dims, (12.0, 0.0, 8.0, 2.0), bg, ink), None);
 }
+
+/// A scene's window must be the size it asked for: the screen caps an off-screen window too
+/// (Arch 2c: a 1600 pt window came out 1512 on a 14" MacBook, so `agent-tab-wide` passed or failed
+/// by the machine). Refused with both sizes named.
+#[test]
+fn a_window_the_screen_capped_is_refused() {
+    let asked = size(px(1600.0), px(640.0));
+    assert!(window_size_ok(asked, asked).is_ok());
+    let e = window_size_ok(asked, size(px(1512.0), px(640.0))).unwrap_err();
+    assert!(e.contains("1512") && e.contains("1600"), "{e}");
+}

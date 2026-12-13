@@ -97,6 +97,21 @@ pub fn render_with(
     objc2::rc::autoreleasepool(|_| render_in_pool(theme, size, build, act))
 }
 
+/// Whether the window got the size the scene asked for. The screen caps an off-screen window too,
+/// so a scene sized past it would draw (and pass or fail) by the machine it runs on.
+fn window_size_ok(asked: Size<Pixels>, got: Size<Pixels>) -> Result<(), String> {
+    if got == asked {
+        return Ok(());
+    }
+    Err(format!(
+        "the window is {} × {}, not the {} × {} the scene asked for: this screen caps it; size the scene to fit every Mac screen fuxx runs on",
+        f32::from(got.width),
+        f32::from(got.height),
+        f32::from(asked.width),
+        f32::from(asked.height),
+    ))
+}
+
 fn render_in_pool(
     theme: &Theme,
     size: Size<Pixels>,
@@ -116,6 +131,12 @@ fn render_in_pool(
         .expect("open an off-screen window");
     t = prof::lap(prof::OPEN, t);
     cx.run_until_parked();
+    let got = cx
+        .update_window(window.into(), |_, window, _| window.viewport_size())
+        .expect("the window");
+    if let Err(why) = window_size_ok(size, got) {
+        panic!("{why}");
+    }
     t = prof::lap(prof::SETTLE, t);
     act(&mut cx, window.into());
     cx.run_until_parked();

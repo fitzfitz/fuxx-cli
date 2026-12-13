@@ -1243,7 +1243,9 @@ pub(super) fn agent_tab_done() {
 /// A wide window (your words, 2026-11-22: "put it at center"): the conversation's column and the
 /// box under it centred, and the box as wide as the column (it ran the full width before).
 pub(super) fn agent_tab_wide() {
-    const W: f32 = 1600.0;
+    // Wide (the column is at most 760), and inside every Mac screen fuxx runs on (a 13" Air is
+    // 1440 pt wide): a window the screen caps fails the harness.
+    const W: f32 = 1400.0;
     scene_sized("agent-tab-wide", (W, 640.0), |n, cx, window, tab| {
         let events = decode(include_str!(
             "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
