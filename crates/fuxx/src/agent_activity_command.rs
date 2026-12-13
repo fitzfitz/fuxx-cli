@@ -4,8 +4,8 @@
 
 use crate::agent_activity::{Check, CheckWhat, How, Outcome, ToolKind, Touch, derived_words};
 use crate::agent_ask::cut;
-use crate::agent_detect::{is_assignment, unquote};
 use crate::command_name::{WRAPPERS, past_wrapper, short_form};
+use crate::command_name::{is_assignment, unquote};
 
 /// What a command does, as far as its words tell.
 #[derive(Clone, Debug, PartialEq, Eq)]

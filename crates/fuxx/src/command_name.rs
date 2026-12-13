@@ -8,8 +8,6 @@
 
 use std::time::{Duration, Instant};
 
-use crate::agent_detect::{is_assignment, unquote};
-
 /// The longest program name kept, in characters.
 pub const PROGRAM_CAP: usize = 32;
 /// The longest subcommand word kept, in characters.
@@ -368,6 +366,28 @@ impl CommandRun {
     pub fn started(&self) -> Option<Instant> {
         self.running.as_ref().map(|(_, at)| *at)
     }
+}
+
+/// `NAME=value` with `NAME` of `[A-Za-z_][A-Za-z0-9_]*`.
+pub(crate) fn is_assignment(word: &str) -> bool {
+    let Some((name, _)) = word.split_once('=') else {
+        return false;
+    };
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// One layer of matching `'…'` or `"…"` removed.
+pub(crate) fn unquote(word: &str) -> &str {
+    for q in ['\'', '"'] {
+        if let Some(inner) = word.strip_prefix(q).and_then(|w| w.strip_suffix(q)) {
+            return inner;
+        }
+    }
+    word
 }
 
 #[cfg(test)]

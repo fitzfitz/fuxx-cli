@@ -1,7 +1,8 @@
 //! fuxx's foundation (Arch 1, design 2026-12-09, layer 0): the small GPUI-free pieces every other part
 //! uses. `paths` (your home folder, `~` display), `proc` (the one capped process runner), `config` (the
 //! `key = value` settings file), `temp_files` (the rules for tabs' temp folders), `test_temp` (tests' and
-//! screenshot scenes' scratch folders). Must not: depend on GPUI or on any other fuxx crate.
+//! screenshot scenes' scratch folders), `text` (`plain_text`: text with no control characters). Must not:
+//! depend on GPUI or on any other fuxx crate.
 
 pub mod config;
 pub mod ids;

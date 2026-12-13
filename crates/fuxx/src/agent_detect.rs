@@ -6,6 +6,8 @@ use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
+use crate::command_name::{is_assignment, unquote};
+
 /// What the check found for one preset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Found {
@@ -55,28 +57,6 @@ fn next_word(s: &str) -> Option<(&str, &str)> {
         }
     }
     (quote.is_none() && !s.is_empty()).then_some((s, ""))
-}
-
-/// `NAME=value` with `NAME` of `[A-Za-z_][A-Za-z0-9_]*`.
-pub(crate) fn is_assignment(word: &str) -> bool {
-    let Some((name, _)) = word.split_once('=') else {
-        return false;
-    };
-    let mut chars = name.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
-/// One layer of matching `'…'` or `"…"` removed.
-pub(crate) fn unquote(word: &str) -> &str {
-    for q in ['\'', '"'] {
-        if let Some(inner) = word.strip_prefix(q).and_then(|w| w.strip_suffix(q)) {
-            return inner;
-        }
-    }
-    word
 }
 
 /// Whether `program` is an executable: a name is looked up in the first `PATH_CAP` non-empty
