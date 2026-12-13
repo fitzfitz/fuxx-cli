@@ -57,164 +57,209 @@ pub(super) fn literals(code: &str) -> Vec<String> {
 }
 
 /// `command` cut into segments, heredoc bodies kept apart; None for an unclosed quote.
-#[allow(
-    clippy::too_many_lines,
-    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-)]
 pub(super) fn segments(command: &str) -> Option<Vec<Segment>> {
     let (text, bodies) = cut_heredocs(command);
-    let mut bodies = bodies.into_iter();
-    let mut segs = Vec::new();
-    let mut cur = Segment::default();
-    let mut word = String::new();
-    let mut has_word = false;
-    let mut quote: Option<char> = None;
-    #[derive(Clone, Copy)]
-    enum Next {
-        Out,
-        Heredoc,
-        Skip,
+    Lexer {
+        chars: text.chars().peekable(),
+        bodies: bodies.into_iter(),
+        segs: Vec::new(),
+        cur: Segment::default(),
+        word: String::new(),
+        has_word: false,
+        quote: None,
+        pending: None,
     }
-    let mut pending: Option<Next> = None;
-    let mut finish =
-        |word: &mut String, has_word: &mut bool, cur: &mut Segment, pending: &mut Option<Next>| {
-            if word.is_empty() && !*has_word {
-                return;
+    .run()
+}
+
+/// What the next word is, after a redirect: a file written to, a heredoc's marker, or a word to
+/// skip (an input file, a here-string).
+#[derive(Clone, Copy)]
+enum Next {
+    Out,
+    Heredoc,
+    Skip,
+}
+
+/// Reading a command line a character at a time (`segments`).
+struct Lexer<'a> {
+    chars: std::iter::Peekable<std::str::Chars<'a>>,
+    /// The heredocs' bodies, in order: each `<<` takes the next.
+    bodies: std::vec::IntoIter<String>,
+    segs: Vec<Segment>,
+    /// The segment being read.
+    cur: Segment,
+    /// The word being read, and whether it has started (a quoted empty word counts).
+    word: String,
+    has_word: bool,
+    /// The quote open, if any.
+    quote: Option<char>,
+    /// What the next word is, after a redirect.
+    pending: Option<Next>,
+}
+
+impl Lexer<'_> {
+    fn run(mut self) -> Option<Vec<Segment>> {
+        while let Some(c) = self.chars.next() {
+            if let Some(q) = self.quote {
+                self.quoted(q, c);
+                continue;
             }
-            let w = std::mem::take(word);
-            *has_word = false;
-            match pending.take() {
-                Some(Next::Out) => cur.outs.push(w),
-                Some(Next::Heredoc) => cur.body = bodies.next(),
-                Some(Next::Skip) => {}
-                None => cur.words.push(w),
+            match c {
+                '\'' | '"' => {
+                    self.quote = Some(c);
+                    self.has_word = true;
+                }
+                '\\' => match self.chars.next() {
+                    Some('\n') | None => {}
+                    Some(n) => self.word.push(n),
+                },
+                ' ' | '\t' | '\r' | '(' | ')' => self.finish(),
+                '\n' | ';' => {
+                    self.finish();
+                    self.end(Sep::Then);
+                }
+                '|' => self.pipe(),
+                '&' => self.ampersand(),
+                '>' => self.redirect_out(),
+                '<' => self.redirect_in(),
+                _ => self.word.push(c),
             }
-        };
-    let end = |cur: &mut Segment, segs: &mut Vec<Segment>, sep: Sep| {
-        let mut done = std::mem::take(cur);
+        }
+        if self.quote.is_some() {
+            return None;
+        }
+        self.finish();
+        self.end(Sep::End);
+        // Separators with nothing after them (a closing new line, a trailing `;`) end it.
+        if let Some(last) = self.segs.last_mut()
+            && last.sep == Sep::Then
+        {
+            last.sep = Sep::End;
+        }
+        Some(self.segs)
+    }
+
+    /// `c` inside quote `q`: the quote closes, a `\` in double quotes escapes, the rest is the
+    /// word's.
+    fn quoted(&mut self, q: char, c: char) {
+        if c == q {
+            self.quote = None;
+        } else if q == '"' && c == '\\' {
+            if let Some(n) = self.chars.next() {
+                self.word.push(n);
+            }
+        } else {
+            self.word.push(c);
+        }
+    }
+
+    /// The word ends: it is a redirect's file, a heredoc (its body taken), skipped, or a word.
+    fn finish(&mut self) {
+        if self.word.is_empty() && !self.has_word {
+            return;
+        }
+        let w = std::mem::take(&mut self.word);
+        self.has_word = false;
+        match self.pending.take() {
+            Some(Next::Out) => self.cur.outs.push(w),
+            Some(Next::Heredoc) => self.cur.body = self.bodies.next(),
+            Some(Next::Skip) => {}
+            None => self.cur.words.push(w),
+        }
+    }
+
+    /// The segment ends with `sep` (one with nothing in it is dropped).
+    fn end(&mut self, sep: Sep) {
+        let mut done = std::mem::take(&mut self.cur);
         if !done.words.is_empty() || !done.outs.is_empty() || done.body.is_some() {
             done.sep = sep;
-            segs.push(done);
+            self.segs.push(done);
         }
-    };
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        if let Some(q) = quote {
-            if c == q {
-                quote = None;
-            } else if q == '"' && c == '\\' {
-                if let Some(n) = chars.next() {
-                    word.push(n);
+    }
+
+    /// `|` (a pipe), `||` (then), `|&` (a pipe of both streams).
+    fn pipe(&mut self) {
+        self.finish();
+        let sep = match self.chars.peek() {
+            Some('|') => {
+                self.chars.next();
+                Sep::Then
+            }
+            Some('&') => {
+                self.chars.next();
+                Sep::Pipe
+            }
+            _ => Sep::Pipe,
+        };
+        self.end(sep);
+    }
+
+    /// `&&` (and), `&>` / `&>>` (both streams to a file), `&` (the background).
+    fn ampersand(&mut self) {
+        self.finish();
+        match self.chars.peek() {
+            Some('&') => {
+                self.chars.next();
+                self.end(Sep::And);
+            }
+            Some('>') => {
+                self.chars.next();
+                if self.chars.peek() == Some(&'>') {
+                    self.chars.next();
                 }
+                self.pending = Some(Next::Out);
+            }
+            _ => self.end(Sep::Background),
+        }
+    }
+
+    /// `>`, `>>`, `>|`, an fd's (`2>`): the next word is a file written to; `>&2`, `2>&1` copy a
+    /// stream instead (no file).
+    fn redirect_out(&mut self) {
+        if !self.word.is_empty() && self.word.chars().all(|c| c.is_ascii_digit()) {
+            self.word.clear(); // the fd: `2>`
+        } else {
+            self.finish();
+        }
+        if matches!(self.chars.peek(), Some('>') | Some('|')) {
+            self.chars.next();
+        }
+        while self.chars.peek() == Some(&' ') {
+            self.chars.next();
+        }
+        if self.chars.peek() == Some(&'&') {
+            self.chars.next(); // `>&2`, `2>&1`: a copy of a stream, not a file
+            while self
+                .chars
+                .peek()
+                .is_some_and(|c| c.is_ascii_digit() || *c == '-')
+            {
+                self.chars.next();
+            }
+        } else {
+            self.pending = Some(Next::Out);
+        }
+    }
+
+    /// `<` (an input file), `<<` / `<<-` (a heredoc), `<<<` (a here-string): the next word.
+    fn redirect_in(&mut self) {
+        self.finish();
+        if self.chars.peek() == Some(&'<') {
+            self.chars.next();
+            if self.chars.peek() == Some(&'<') {
+                self.chars.next();
+                self.pending = Some(Next::Skip);
             } else {
-                word.push(c);
-            }
-            continue;
-        }
-        match c {
-            '\'' | '"' => {
-                quote = Some(c);
-                has_word = true;
-            }
-            '\\' => match chars.next() {
-                Some('\n') | None => {}
-                Some(n) => word.push(n),
-            },
-            ' ' | '\t' | '\r' | '(' | ')' => {
-                finish(&mut word, &mut has_word, &mut cur, &mut pending)
-            }
-            '\n' | ';' => {
-                finish(&mut word, &mut has_word, &mut cur, &mut pending);
-                end(&mut cur, &mut segs, Sep::Then);
-            }
-            '|' => {
-                finish(&mut word, &mut has_word, &mut cur, &mut pending);
-                let sep = match chars.peek() {
-                    Some('|') => {
-                        chars.next();
-                        Sep::Then
-                    }
-                    Some('&') => {
-                        chars.next();
-                        Sep::Pipe
-                    }
-                    _ => Sep::Pipe,
-                };
-                end(&mut cur, &mut segs, sep);
-            }
-            '&' => {
-                finish(&mut word, &mut has_word, &mut cur, &mut pending);
-                match chars.peek() {
-                    Some('&') => {
-                        chars.next();
-                        end(&mut cur, &mut segs, Sep::And);
-                    }
-                    Some('>') => {
-                        chars.next();
-                        if chars.peek() == Some(&'>') {
-                            chars.next();
-                        }
-                        pending = Some(Next::Out);
-                    }
-                    _ => end(&mut cur, &mut segs, Sep::Background),
+                if self.chars.peek() == Some(&'-') {
+                    self.chars.next();
                 }
+                self.pending = Some(Next::Heredoc);
             }
-            '>' => {
-                if !word.is_empty() && word.chars().all(|c| c.is_ascii_digit()) {
-                    word.clear(); // the fd: `2>`
-                } else {
-                    finish(&mut word, &mut has_word, &mut cur, &mut pending);
-                }
-                if matches!(chars.peek(), Some('>') | Some('|')) {
-                    chars.next();
-                }
-                while chars.peek() == Some(&' ') {
-                    chars.next();
-                }
-                if chars.peek() == Some(&'&') {
-                    chars.next(); // `>&2`, `2>&1`: a copy of a stream, not a file
-                    while chars
-                        .peek()
-                        .is_some_and(|c| c.is_ascii_digit() || *c == '-')
-                    {
-                        chars.next();
-                    }
-                } else {
-                    pending = Some(Next::Out);
-                }
-            }
-            '<' => {
-                finish(&mut word, &mut has_word, &mut cur, &mut pending);
-                if chars.peek() == Some(&'<') {
-                    chars.next();
-                    if chars.peek() == Some(&'<') {
-                        chars.next();
-                        pending = Some(Next::Skip);
-                    } else {
-                        if chars.peek() == Some(&'-') {
-                            chars.next();
-                        }
-                        pending = Some(Next::Heredoc);
-                    }
-                } else {
-                    pending = Some(Next::Skip);
-                }
-            }
-            _ => word.push(c),
+        } else {
+            self.pending = Some(Next::Skip);
         }
     }
-    if quote.is_some() {
-        return None;
-    }
-    finish(&mut word, &mut has_word, &mut cur, &mut pending);
-    end(&mut cur, &mut segs, Sep::End);
-    // Separators with nothing after them (a closing new line, a trailing `;`) end it.
-    if let Some(last) = segs.last_mut()
-        && last.sep == Sep::Then
-    {
-        last.sep = Sep::End;
-    }
-    Some(segs)
 }
 
 /// `command` without its heredoc bodies, and the bodies in the order their `<<` comes.
