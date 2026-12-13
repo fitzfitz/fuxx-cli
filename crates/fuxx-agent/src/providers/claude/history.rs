@@ -98,21 +98,8 @@ pub(super) fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
 /// them; a `user` line whose content is a string is something you said. Lines Claude adds for
 /// itself (`isMeta`), a sub-agent's own thread (`isSidechain`) and every other kind of line
 /// (attachments, request records, costs) are skipped, as is anything that isn't JSON.
-#[allow(
-    clippy::too_many_lines,
-    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-)]
 pub fn transcript_events(text: &str) -> Vec<Past> {
-    let mut translator = ClaudeTranslator::default();
-    let mut out = Vec::new();
-    // Past subagents (M11ar): each Agent call is a lane, ended by its result.
-    let mut agents: HashSet<String> = HashSet::new();
-    // The lanes chore: each past lane by its agent id (its result names it) and by its label,
-    // so a past relay names its lane.
-    let mut agent_lanes: HashMap<String, String> = HashMap::new();
-    let mut label_lanes: HashMap<String, String> = HashMap::new();
-    // Past questions (batch 3, chore 8), by their call's id: their result is their reply.
-    let mut asked: HashMap<String, Vec<Question>> = HashMap::new();
+    let mut reader = TranscriptReader::default();
     for line in text.lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else {
             continue;
@@ -121,144 +108,176 @@ pub fn transcript_events(text: &str) -> Vec<Past> {
             continue;
         }
         match v["type"].as_str() {
-            Some("user") => {
-                let content = &v["message"]["content"];
-                let results = content
-                    .as_array()
-                    .is_some_and(|a| a.iter().any(|i| i["type"] == "tool_result"));
-                if results {
-                    // A question's result replies to it (what you chose, or skipped); it has no
-                    // tool row to finish. A result that says neither leaves it to expire.
-                    let mut replied: HashSet<String> = HashSet::new();
-                    for r in content.as_array().into_iter().flatten() {
-                        let Some(id) = r["tool_use_id"].as_str() else {
-                            continue;
-                        };
-                        let Some(questions) = asked.remove(id) else {
-                            continue;
-                        };
-                        replied.insert(id.to_string());
-                        let text = result_text(&r["content"]);
-                        let answers = if r["is_error"] == true {
-                            if !text.contains(SKIPPED) {
-                                continue;
-                            }
-                            None
-                        } else {
-                            Some(past_answers(&questions, &text, &v["toolUseResult"]))
-                        };
-                        out.push(Past::Event(Event::QuestionReplied {
-                            id: id.to_string(),
-                            answers,
-                        }));
-                    }
-                    out.extend(
-                        translator
-                            .user(&v)
-                            .into_iter()
-                            .filter(|e| {
-                                !matches!(e, Event::ToolFinished { id, .. }
-                                    if replied.contains(id))
-                            })
-                            .map(Past::Event),
-                    );
-                    for r in content.as_array().into_iter().flatten() {
-                        if let Some(id) = r["tool_use_id"].as_str()
-                            && agents.remove(id)
-                        {
-                            if let Some(agent) =
-                                agent_id_of(&result_text(&r["content"]), &v["toolUseResult"])
-                            {
-                                agent_lanes.insert(agent, id.to_string());
-                            }
-                            let end = if r["is_error"] == true {
-                                LaneEnd::Failed("It failed".into())
-                            } else {
-                                LaneEnd::Done
-                            };
-                            out.push(Past::Event(Event::SubagentEnded {
-                                id: id.to_string(),
-                                end,
-                            }));
-                        }
-                    }
-                } else if let Some(relayed) = said_text(content).as_deref().and_then(relay_parse) {
-                    // A relay (the lanes chore): your words, to its lane; one whose lane isn't
-                    // known is a plain message of yours.
-                    let id = s(&v["uuid"]);
-                    let lane = relayed
-                        .agent
-                        .as_ref()
-                        .and_then(|a| agent_lanes.get(a))
-                        .or_else(|| label_lanes.get(&relayed.label));
-                    out.push(match lane {
-                        Some(to) => Past::Relay {
-                            text: relayed.text,
-                            id,
-                            to: to.clone(),
-                            about: relayed.about,
-                        },
-                        None => Past::You {
-                            text: relayed.text,
-                            id,
-                        },
-                    });
-                } else if let Some(past) = said_text(content)
-                    .as_deref()
-                    .and_then(|t| user_said(t, s(&v["uuid"])))
+            Some("user") => reader.user(&v),
+            Some("assistant") => reader.assistant(&v),
+            _ => {}
+        }
+    }
+    reader.out
+}
+
+/// What reading a transcript keeps between its lines (`transcript_events`).
+#[derive(Default)]
+struct TranscriptReader {
+    /// Decodes the stream's own shapes.
+    translator: ClaudeTranslator,
+    out: Vec<Past>,
+    /// Past subagents (M11ar): each Agent call is a lane, ended by its result.
+    agents: HashSet<String>,
+    /// The lanes chore: each past lane by its agent id (its result names it) and by its label,
+    /// so a past relay names its lane.
+    agent_lanes: HashMap<String, String>,
+    label_lanes: HashMap<String, String>,
+    /// Past questions (batch 3, chore 8), by their call's id: their result is their reply.
+    asked: HashMap<String, Vec<Question>>,
+}
+
+impl TranscriptReader {
+    /// A `user` line: tool results, else a relay of yours to a lane, else something you said.
+    fn user(&mut self, v: &Value) {
+        let content = &v["message"]["content"];
+        let results = content
+            .as_array()
+            .is_some_and(|a| a.iter().any(|i| i["type"] == "tool_result"));
+        if results {
+            self.results(v, content);
+        } else if let Some(relayed) = said_text(content).as_deref().and_then(relay_parse) {
+            // A relay (the lanes chore): your words, to its lane; one whose lane isn't known is a
+            // plain message of yours.
+            let id = s(&v["uuid"]);
+            let lane = relayed
+                .agent
+                .as_ref()
+                .and_then(|a| self.agent_lanes.get(a))
+                .or_else(|| self.label_lanes.get(&relayed.label));
+            self.out.push(match lane {
+                Some(to) => Past::Relay {
+                    text: relayed.text,
+                    id,
+                    to: to.clone(),
+                    about: relayed.about,
+                },
+                None => Past::You {
+                    text: relayed.text,
+                    id,
+                },
+            });
+        } else if let Some(past) = said_text(content)
+            .as_deref()
+            .and_then(|t| user_said(t, s(&v["uuid"])))
+        {
+            self.out.push(past);
+        }
+    }
+
+    /// Tool results: a question's replies it (what you chose, or skipped) and has no tool row to
+    /// finish, a result that says neither leaves it to expire; the rest finish their rows; an
+    /// Agent call's ends its lane.
+    fn results(&mut self, v: &Value, content: &Value) {
+        let mut replied: HashSet<String> = HashSet::new();
+        for r in content.as_array().into_iter().flatten() {
+            let Some(id) = r["tool_use_id"].as_str() else {
+                continue;
+            };
+            let Some(questions) = self.asked.remove(id) else {
+                continue;
+            };
+            replied.insert(id.to_string());
+            let text = result_text(&r["content"]);
+            let answers = if r["is_error"] == true {
+                if !text.contains(SKIPPED) {
+                    continue;
+                }
+                None
+            } else {
+                Some(past_answers(&questions, &text, &v["toolUseResult"]))
+            };
+            self.out.push(Past::Event(Event::QuestionReplied {
+                id: id.to_string(),
+                answers,
+            }));
+        }
+        self.out.extend(
+            self.translator
+                .user(v)
+                .into_iter()
+                .filter(|e| !matches!(e, Event::ToolFinished { id, .. } if replied.contains(id)))
+                .map(Past::Event),
+        );
+        for r in content.as_array().into_iter().flatten() {
+            if let Some(id) = r["tool_use_id"].as_str()
+                && self.agents.remove(id)
+            {
+                if let Some(agent) = agent_id_of(&result_text(&r["content"]), &v["toolUseResult"]) {
+                    self.agent_lanes.insert(agent, id.to_string());
+                }
+                let end = if r["is_error"] == true {
+                    LaneEnd::Failed("It failed".into())
+                } else {
+                    LaneEnd::Done
+                };
+                self.out.push(Past::Event(Event::SubagentEnded {
+                    id: id.to_string(),
+                    end,
+                }));
+            }
+        }
+    }
+
+    /// An `assistant` line: its events, and what its tool uses start (a lane, a relay delivered,
+    /// a question).
+    fn assistant(&mut self, v: &Value) {
+        let events = self.translator.assistant(v);
+        self.out.extend(events.into_iter().map(Past::Event));
+        for b in v["message"]["content"].as_array().into_iter().flatten() {
+            if b["type"] != "tool_use" {
+                continue;
+            }
+            if let Some(id) = b["id"].as_str() {
+                self.tool_use(v, b, id);
+            }
+        }
+    }
+
+    /// Tool use `id` (block `b` of line `v`): an Agent call starts a lane; Main's SendMessage to a
+    /// past lane delivers a relay to it; a question is replayed, never left open (its result
+    /// answers it; the history's settling expires the rest).
+    fn tool_use(&mut self, v: &Value, b: &Value, id: &str) {
+        match b["name"].as_str() {
+            Some("Agent" | "Task") => {
+                self.agents.insert(id.to_string());
+                let lane = past_lane(id, &b["input"]);
+                if let Event::SubagentStarted { label, .. } = &lane {
+                    self.label_lanes.insert(label.clone(), id.to_string());
+                }
+                self.out.push(Past::Event(lane));
+            }
+            Some(SEND_TOOL) if v["parent_tool_use_id"].is_null() => {
+                let to = b["input"]["to"].as_str().unwrap_or_default();
+                if let Some(lane) = self
+                    .agent_lanes
+                    .get(to)
+                    .or_else(|| self.label_lanes.get(to))
                 {
-                    out.push(past);
+                    self.out.push(Past::Event(Event::PassedOn {
+                        call: id.to_string(),
+                        lane: lane.clone(),
+                    }));
                 }
             }
-            Some("assistant") => {
-                out.extend(translator.assistant(&v).into_iter().map(Past::Event));
-                for b in v["message"]["content"].as_array().into_iter().flatten() {
-                    if b["type"] != "tool_use" {
-                        continue;
-                    }
-                    let Some(id) = b["id"].as_str() else {
-                        continue;
-                    };
-                    match b["name"].as_str() {
-                        Some("Agent" | "Task") => {
-                            agents.insert(id.to_string());
-                            let lane = past_lane(id, &b["input"]);
-                            if let Event::SubagentStarted { label, .. } = &lane {
-                                label_lanes.insert(label.clone(), id.to_string());
-                            }
-                            out.push(Past::Event(lane));
-                        }
-                        // Main messaged a past lane: a relay to it was delivered.
-                        Some(SEND_TOOL) if v["parent_tool_use_id"].is_null() => {
-                            let to = b["input"]["to"].as_str().unwrap_or_default();
-                            if let Some(lane) = agent_lanes.get(to).or_else(|| label_lanes.get(to))
-                            {
-                                out.push(Past::Event(Event::PassedOn {
-                                    call: id.to_string(),
-                                    lane: lane.clone(),
-                                }));
-                            }
-                        }
-                        // A past question (batch 3, chore 8): replayed, never left open (its
-                        // result answers it; the history's settling expires the rest).
-                        Some(ASK_TOOL) => {
-                            if let Some(questions) = questions_of(&b["input"]) {
-                                asked.insert(id.to_string(), questions.clone());
-                                out.push(Past::Event(Event::Question {
-                                    id: id.to_string(),
-                                    questions,
-                                    by: None,
-                                }));
-                            }
-                        }
-                        _ => {}
-                    }
+            Some(ASK_TOOL) => {
+                if let Some(questions) = questions_of(&b["input"]) {
+                    self.asked.insert(id.to_string(), questions.clone());
+                    self.out.push(Past::Event(Event::Question {
+                        id: id.to_string(),
+                        questions,
+                        by: None,
+                    }));
                 }
             }
             _ => {}
         }
     }
-    out
 }
 
 /// A `user` line's text: the string, or its text blocks (an image or a pasted block among them
