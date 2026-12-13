@@ -382,6 +382,34 @@ pub fn hue_of(c: Rgb) -> Option<f32> {
     Some(h * 60.0)
 }
 
+/// The fewest degrees a lane's ink stands apart from the accent and the status colours.
+pub const LANE_HUE_MIN: f32 = 25.0;
+
+/// Of `candidates`, the one whose hue is farthest from every one of `avoid` (greys have no
+/// hue: a grey candidate can't win, a grey to avoid doesn't count); none when the best is under
+/// `LANE_HUE_MIN` away.
+pub fn lane_hue(candidates: &[Rgb], avoid: &[Rgb]) -> Option<Rgb> {
+    let apart = |h: f32| {
+        avoid
+            .iter()
+            .filter_map(|&a| hue_of(a))
+            .map(|a| {
+                let d = (h - a).abs() % 360.0;
+                d.min(360.0 - d)
+            })
+            .fold(180.0_f32, f32::min)
+    };
+    candidates
+        .iter()
+        .filter_map(|&c| hue_of(c).map(|h| (c, apart(h))))
+        .filter(|&(_, d)| d >= LANE_HUE_MIN)
+        .fold(None, |best: Option<(Rgb, f32)>, (c, d)| match best {
+            Some((_, bd)) if bd >= d => best,
+            _ => Some((c, d)),
+        })
+        .map(|(c, _)| c)
+}
+
 /// `hue_of`, for tests that check a colour kept its hue. Panics on greys.
 #[cfg(test)]
 pub fn hue(c: Rgb) -> f32 {

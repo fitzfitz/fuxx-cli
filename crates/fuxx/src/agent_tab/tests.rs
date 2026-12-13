@@ -888,7 +888,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
         let p = theme.palette;
         let avoid = [ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done];
         let floors = [c.panel, c.row_hover, c.ask_fill, c.ask_cursor, c.page];
-        match crate::agent_lanes::lane_hue(&[p[4], p[5], p[6]], &avoid) {
+        match crate::ui_tokens::lane_hue(&[p[4], p[5], p[6]], &avoid) {
             Some(_) => {
                 let h = hue_of(c.lane_ink).expect("a hue");
                 for a in avoid.iter().filter_map(|&a| hue_of(a)) {
@@ -896,7 +896,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
                     let d = d.min(360.0 - d);
                     // The floor's nudge may move it a degree.
                     assert!(
-                        d >= crate::agent_lanes::LANE_HUE_MIN - 1.0,
+                        d >= crate::ui_tokens::LANE_HUE_MIN - 1.0,
                         "{name}: {d:.1} degrees"
                     );
                 }

@@ -2,7 +2,6 @@
 //! views. Pure and GPUI-free; the lanes themselves are the conversation's.
 
 use crate::agent_conversation::{Lane, LaneStatus};
-use alacritty_terminal::vte::ansi::Rgb;
 
 /// What the agent tab's chat shows: the main agent's conversation, or one subagent's.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -299,35 +298,6 @@ pub fn lane_row_tip(
         "{}\n{what} \u{b7} click to open its lane",
         pill_tip(lane, time, relays)
     )
-}
-
-/// The fewest degrees a lane's ink stands apart from the accent and the status colours.
-pub const LANE_HUE_MIN: f32 = 25.0;
-
-/// Of `candidates`, the one whose hue is farthest from every one of `avoid` (greys have no
-/// hue: a grey candidate can't win, a grey to avoid doesn't count); none when the best is under
-/// `LANE_HUE_MIN` away.
-pub fn lane_hue(candidates: &[Rgb], avoid: &[Rgb]) -> Option<Rgb> {
-    use crate::ui_tokens::hue_of;
-    let apart = |h: f32| {
-        avoid
-            .iter()
-            .filter_map(|&a| hue_of(a))
-            .map(|a| {
-                let d = (h - a).abs() % 360.0;
-                d.min(360.0 - d)
-            })
-            .fold(180.0_f32, f32::min)
-    };
-    candidates
-        .iter()
-        .filter_map(|&c| hue_of(c).map(|h| (c, apart(h))))
-        .filter(|&(_, d)| d >= LANE_HUE_MIN)
-        .fold(None, |best: Option<(Rgb, f32)>, (c, d)| match best {
-            Some((_, bd)) if bd >= d => best,
-            _ => Some((c, d)),
-        })
-        .map(|(c, _)| c)
 }
 
 /// "1 step", "14 steps".

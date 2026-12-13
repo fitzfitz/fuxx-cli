@@ -1157,7 +1157,7 @@ pub struct Colors {
     pub relay_dim: Rgb,
     /// The subagent row chore (2026-11-24): a live subagent's robot (its row, its lane's
     /// row): of the theme's blue, magenta and cyan the hue farthest from
-    /// the accent and the status colours (`agent_lanes::lane_hue`), else `panel_dim`; held to
+    /// the accent and the status colours (`ui_tokens::lane_hue`), else `panel_dim`; held to
     /// `MARK_MIN` on the rows' fills and the page.
     pub lane_ink: Rgb,
     /// The agent activity chore: an edit's ink in the tracks (its tile and band; orange, the
@@ -1239,7 +1239,7 @@ impl Colors {
         let panel_dim = readable(ui.text_dim, &[ui.panel, row_hover], TEXT_MIN);
         let p = theme.palette;
         let lane_ink = readable(
-            crate::agent_lanes::lane_hue(
+            crate::ui_tokens::lane_hue(
                 &[p[4], p[5], p[6]],
                 &[ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done],
             )
