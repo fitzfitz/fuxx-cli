@@ -34,8 +34,8 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/shared_commands/mod.rs",
     "crates/fuxx/src/shared_commands/menu.rs",
     "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx/src/providers/claude/mod.rs",
+    "crates/fuxx/src/providers/agy/mod.rs",
     "crates/fuxx/src/providers/acp/provider.rs",
 ];
 

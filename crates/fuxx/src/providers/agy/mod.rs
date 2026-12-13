@@ -1178,5 +1178,4 @@ impl Translator for AgyTranslator {
 }
 
 #[cfg(test)]
-#[path = "agy_tests.rs"]
 mod tests;

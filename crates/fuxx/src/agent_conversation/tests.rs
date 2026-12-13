@@ -543,7 +543,7 @@ fn an_agent_starting_up_is_idle_until_something_is_sent() {
 fn replays_the_tools_fixture() {
     let mut t = crate::providers::claude::CLAUDE.translator();
     let mut c = Conversation::new();
-    let text = include_str!("providers/fixtures/claude-tools.jsonl");
+    let text = include_str!("../providers/fixtures/claude-tools.jsonl");
     for e in text.lines().flat_map(|l| t.decode(l)) {
         c.apply(e);
     }
@@ -568,7 +568,7 @@ fn a_queued_second_message_keeps_working_until_its_own_result() {
     c.you("A".into(), vec![]);
     c.you("B".into(), vec![]);
     let mut results = 0;
-    for e in decode(include_str!("providers/fixtures/claude-queue.jsonl")) {
+    for e in decode(include_str!("../providers/fixtures/claude-queue.jsonl")) {
         let is_done = matches!(e, Event::TurnDone { .. });
         c.apply(e);
         if is_done {
@@ -590,7 +590,7 @@ fn an_interrupt_drops_queued_turns_so_status_does_not_stick() {
     c.you("A".into(), vec![]);
     c.you("B".into(), vec![]);
     for e in decode(include_str!(
-        "providers/fixtures/claude-interrupt-text.jsonl"
+        "../providers/fixtures/claude-interrupt-text.jsonl"
     )) {
         c.apply(e);
     }

@@ -1636,5 +1636,4 @@ fn cap_output(output: &str) -> (String, usize) {
 }
 
 #[cfg(test)]
-#[path = "agent_conversation_tests.rs"]
 mod tests;

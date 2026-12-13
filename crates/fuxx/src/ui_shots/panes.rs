@@ -144,8 +144,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/providers/claude.rs",
-            "crates/fuxx/src/providers/agy.rs",
+            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx/src/providers/agy/mod.rs",
         ],
     },
     Scene {

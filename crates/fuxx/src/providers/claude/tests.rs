@@ -8,9 +8,9 @@ fn decode_all(p: &dyn Provider, text: &str) -> Vec<Event> {
 
 // ---- M11ar: subagents ----
 
-const SUBAGENTS: &str = include_str!("fixtures/claude-subagents.jsonl");
-const SUB_STOP: &str = include_str!("fixtures/claude-subagent-stop.jsonl");
-const SUB_ASK: &str = include_str!("fixtures/claude-subagent-ask.jsonl");
+const SUBAGENTS: &str = include_str!("../fixtures/claude-subagents.jsonl");
+const SUB_STOP: &str = include_str!("../fixtures/claude-subagent-stop.jsonl");
+const SUB_ASK: &str = include_str!("../fixtures/claude-subagent-ask.jsonl");
 
 fn started_of(ev: &[Event]) -> Vec<(String, String, String, String, bool)> {
     ev.iter()
@@ -197,7 +197,7 @@ fn a_foreground_lane_ends_with_the_turn() {
 
 // ---- The lanes chore (2026-11-24): resume, relay ----
 
-const SUB_RESUME: &str = include_str!("fixtures/claude-subagent-resume.jsonl");
+const SUB_RESUME: &str = include_str!("../fixtures/claude-subagent-resume.jsonl");
 
 #[test]
 fn the_resume_fixture_says_it_is_synthetic() {
@@ -697,7 +697,7 @@ fn lines_of(text: &str) -> Vec<Value> {
 
 #[test]
 fn text_fixture_streams_then_finishes() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-text.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-text.jsonl"));
     // The tab's own `initialize` answer (a `Catalog`) comes first, then `Started`.
     assert!(matches!(ev.first(), Some(Event::Catalog(_))));
     assert!(ev.iter().any(|e| matches!(e, Event::Started { .. })));
@@ -734,7 +734,7 @@ fn text_fixture_streams_then_finishes() {
 
 #[test]
 fn started_carries_session_and_model() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-text.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-text.jsonl"));
     assert_eq!(
         ev.iter().find(|e| matches!(e, Event::Started { .. })),
         Some(&Event::Started {
@@ -746,7 +746,7 @@ fn started_carries_session_and_model() {
 
 #[test]
 fn tools_fixture_pairs_every_start_with_a_finish() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-tools.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-tools.jsonl"));
     let started: Vec<&str> = ev
         .iter()
         .filter_map(|e| match e {
@@ -781,7 +781,7 @@ fn tools_fixture_pairs_every_start_with_a_finish() {
 
 #[test]
 fn a_hook_blocked_tool_finishes_not_ok() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-tools.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-tools.jsonl"));
     let blocked = ev.iter().find_map(|e| match e {
         Event::ToolFinished {
             id,
@@ -807,7 +807,7 @@ fn a_hook_blocked_tool_finishes_not_ok() {
 fn deny_fixture_maps_the_denial_to_a_failed_tool() {
     let ev = decode_all(
         &CLAUDE,
-        include_str!("fixtures/claude-permission-deny.jsonl"),
+        include_str!("../fixtures/claude-permission-deny.jsonl"),
     );
     assert!(ev.iter().any(|e| matches!(
         e,
@@ -819,7 +819,7 @@ fn deny_fixture_maps_the_denial_to_a_failed_tool() {
 fn write_maps_to_an_all_added_diff() {
     let ev = decode_all(
         &CLAUDE,
-        include_str!("fixtures/claude-permission-allow.jsonl"),
+        include_str!("../fixtures/claude-permission-allow.jsonl"),
     );
     assert!(ev.iter().any(|e| matches!(
         e,
@@ -878,7 +878,7 @@ fn tool_texts_of_edit_multiedit_write_and_notebook() {
 
 #[test]
 fn claude_tools_fixture_edits_carry_their_new_text() {
-    let tools = decode_all(&CLAUDE, include_str!("fixtures/claude-tools.jsonl"));
+    let tools = decode_all(&CLAUDE, include_str!("../fixtures/claude-tools.jsonl"));
     let texts: Vec<Vec<EditText>> = tools
         .iter()
         .filter_map(|e| match e {
@@ -902,7 +902,7 @@ fn edit_tools_name_the_files_they_write() {
             })
             .collect()
     };
-    let tools = decode_all(&CLAUDE, include_str!("fixtures/claude-tools.jsonl"));
+    let tools = decode_all(&CLAUDE, include_str!("../fixtures/claude-tools.jsonl"));
     // The recording carries each Edit twice: once with the input still empty (nothing to
     // name), once whole.
     let edits = writes_of(&tools, "Edit");
@@ -919,7 +919,7 @@ fn edit_tools_name_the_files_they_write() {
     assert!(writes_of(&tools, "Bash").iter().all(|w| w.is_empty()));
     let allow = decode_all(
         &CLAUDE,
-        include_str!("fixtures/claude-permission-allow.jsonl"),
+        include_str!("../fixtures/claude-permission-allow.jsonl"),
     );
     let wrote: Vec<Vec<String>> = writes_of(&allow, "Write")
         .into_iter()
@@ -995,7 +995,7 @@ fn a_subagent_tool_keeps_its_parent() {
 }
 
 fn permission_line() -> (String, Value) {
-    let v = lines_of(include_str!("fixtures/claude-permission-allow.jsonl"))
+    let v = lines_of(include_str!("../fixtures/claude-permission-allow.jsonl"))
         .into_iter()
         .find(|v| v["request"]["subtype"] == "can_use_tool")
         .unwrap();
@@ -1005,7 +1005,7 @@ fn permission_line() -> (String, Value) {
 /// Claude's request to leave plan mode (the 2026-11-25 chores: "We cannot read it"): its
 /// `plan` and `planFilePath`, read into a plan card's draft.
 fn plan_line() -> (String, Value) {
-    let v = lines_of(include_str!("fixtures/claude-set-mode.jsonl"))
+    let v = lines_of(include_str!("../fixtures/claude-set-mode.jsonl"))
         .into_iter()
         .find(|v| v["request"]["tool_name"] == "ExitPlanMode")
         .unwrap();
@@ -1072,7 +1072,7 @@ fn approving_a_plan_with_auto_accept_sets_the_mode() {
 #[test]
 fn approving_a_plan_into_auto_sets_auto() {
     assert_eq!(CLAUDE.plan_into_mode(), Some("auto"));
-    let text = include_str!("fixtures/claude-plan-auto.jsonl");
+    let text = include_str!("../fixtures/claude-plan-auto.jsonl");
     let line = text
         .lines()
         .find(|l| l.contains("can_use_tool") && l.contains("ExitPlanMode"))
@@ -1196,7 +1196,7 @@ fn permission_request_round_trips() {
 
 // ---- Batch 3, chore 8: the agent's question picker ----
 
-const ASK: &str = include_str!("fixtures/claude-ask.jsonl");
+const ASK: &str = include_str!("../fixtures/claude-ask.jsonl");
 
 /// The fixture's `can_use_tool` request for AskUserQuestion, and the request.
 fn ask_line() -> (String, Value) {
@@ -1224,7 +1224,7 @@ fn picked(labels: &[&str], other: Option<&str>) -> QAnswer {
     }
 }
 
-const WITHDRAWN: &str = include_str!("fixtures/claude-withdrawn.jsonl");
+const WITHDRAWN: &str = include_str!("../fixtures/claude-withdrawn.jsonl");
 
 #[test]
 fn the_withdrawn_fixture_says_it_is_synthetic() {
@@ -1683,7 +1683,7 @@ fn an_unknown_permission_id_encodes_nothing() {
 
 #[test]
 fn bash_permission_shows_the_command_and_the_rule() {
-    let v = lines_of(include_str!("fixtures/claude-interrupt.jsonl"))
+    let v = lines_of(include_str!("../fixtures/claude-interrupt.jsonl"))
         .into_iter()
         .find(|v| v["request"]["subtype"] == "can_use_tool")
         .unwrap();
@@ -1733,7 +1733,7 @@ fn a_bash_rule_reads_as_its_command() {
 
 #[test]
 fn history_reads_the_transcript() {
-    let past = transcript_events(include_str!("fixtures/claude-transcript.jsonl"));
+    let past = transcript_events(include_str!("../fixtures/claude-transcript.jsonl"));
     assert_eq!(
         past,
         vec![
@@ -1825,7 +1825,9 @@ fn history_reads_text_blocks_and_command_wrappers() {
 /// Review fix (Minor 1): only "no such conversation" makes a failed resume a new one.
 #[test]
 fn an_unknown_conversation_is_told_by_what_claude_said() {
-    assert!(CLAUDE.unknown_conversation(include_str!("fixtures/claude-bad-resume.jsonl.stderr")));
+    assert!(
+        CLAUDE.unknown_conversation(include_str!("../fixtures/claude-bad-resume.jsonl.stderr"))
+    );
     assert!(!CLAUDE.unknown_conversation("Invalid API key · Please run /login"));
     assert!(!CLAUDE.unknown_conversation(""));
 }
@@ -1869,7 +1871,7 @@ fn a_missing_transcript_is_no_history() {
 /// An edit's diff is one hunk `diff_view::parse_diff` reads (it needs `@@ -a +c @@`).
 #[test]
 fn an_edit_diff_parses_as_a_hunk() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-tools.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-tools.jsonl"));
     let unified = ev
         .iter()
         .find_map(|e| match e {
@@ -2069,7 +2071,7 @@ fn a_failing_hook_is_a_notice_and_a_clean_one_is_silent() {
     assert!(
         matches!(&ev[..], [Event::Notice(m)] if m.contains("PreToolUse:Bash") && m.contains("blocked by policy"))
     );
-    let ok = decode_all(&CLAUDE, include_str!("fixtures/claude-text.jsonl"));
+    let ok = decode_all(&CLAUDE, include_str!("../fixtures/claude-text.jsonl"));
     assert!(!ok.iter().any(|e| matches!(e, Event::Notice(_))));
 }
 
@@ -2086,7 +2088,7 @@ fn permission_denied_is_a_notice() {
 
 #[test]
 fn resume_failure_maps_to_an_error() {
-    let ev = decode_all(&CLAUDE, include_str!("fixtures/claude-bad-resume.jsonl"));
+    let ev = decode_all(&CLAUDE, include_str!("../fixtures/claude-bad-resume.jsonl"));
     assert!(ev.iter().any(|e| matches!(
         e,
         Event::Error(m) if m.contains("No conversation found")
@@ -2098,7 +2100,7 @@ fn resume_failure_maps_to_an_error() {
 fn a_stop_is_a_notice_not_a_diagnostic() {
     let ev = decode_all(
         &CLAUDE,
-        include_str!("fixtures/claude-interrupt-text.jsonl"),
+        include_str!("../fixtures/claude-interrupt-text.jsonl"),
     );
     assert!(ev.contains(&Event::Notice("Stopped".into())));
     assert!(!ev.iter().any(|e| matches!(e, Event::Error(_))));
@@ -2268,7 +2270,7 @@ fn subagent_text_keeps_its_parent() {
 fn interrupt_fixture_ends_in_a_failed_turn() {
     let ev = decode_all(
         &CLAUDE,
-        include_str!("fixtures/claude-interrupt-text.jsonl"),
+        include_str!("../fixtures/claude-interrupt-text.jsonl"),
     );
     assert!(matches!(ev.last(), Some(Event::TurnDone { ok: false, .. })));
 }
@@ -2276,10 +2278,10 @@ fn interrupt_fixture_ends_in_a_failed_turn() {
 #[test]
 fn every_fixture_decodes_without_panic() {
     for text in [
-        include_str!("fixtures/claude-queue.jsonl"),
-        include_str!("fixtures/claude-slash.jsonl"),
-        include_str!("fixtures/claude-resume.jsonl"),
-        include_str!("fixtures/claude-permission-always.jsonl"),
+        include_str!("../fixtures/claude-queue.jsonl"),
+        include_str!("../fixtures/claude-slash.jsonl"),
+        include_str!("../fixtures/claude-resume.jsonl"),
+        include_str!("../fixtures/claude-permission-always.jsonl"),
     ] {
         let ev = decode_all(&CLAUDE, text);
         assert!(matches!(ev.last(), Some(Event::TurnDone { .. })));
@@ -2517,8 +2519,8 @@ fn a_conversation_id_is_a_session_id() {
     assert!(!CLAUDE.is_conversation_id(""));
 }
 
-const SLASH: &str = include_str!("fixtures/claude-slash.jsonl");
-const INITIALIZE: &str = include_str!("fixtures/claude-initialize.jsonl");
+const SLASH: &str = include_str!("../fixtures/claude-slash.jsonl");
+const INITIALIZE: &str = include_str!("../fixtures/claude-initialize.jsonl");
 
 fn the_answer(text: &str) -> String {
     text.lines()
@@ -2661,7 +2663,7 @@ fn claude_modes_are_its_four() {
 
 // ---- Prompt suggestions (a chore after M11ar) ----
 
-const SUGGESTION: &str = include_str!("fixtures/claude-prompt-suggestion.jsonl");
+const SUGGESTION: &str = include_str!("../fixtures/claude-prompt-suggestion.jsonl");
 
 /// Claude's `prompt_suggestion` lines, after each turn's `result`, are the main
 /// conversation's suggestions (their `uuid` and `session_id` ignored).
@@ -2773,7 +2775,7 @@ fn argv_passes_model_effort_and_mode_only_when_chosen() {
     );
 }
 
-const USAGE: &str = include_str!("fixtures/claude-usage.json");
+const USAGE: &str = include_str!("../fixtures/claude-usage.json");
 
 fn usage_json(result: &str) -> String {
     json!({"type": "result", "result": result}).to_string()
@@ -3043,7 +3045,7 @@ fn set_answers_decode_to_applied() {
     t.encode(&Action::SetModel {
         model: "opus".into(),
     });
-    let text = include_str!("fixtures/claude-set-model.jsonl");
+    let text = include_str!("../fixtures/claude-set-model.jsonl");
     let events = text.lines().flat_map(|l| t.decode(l)).collect();
     assert_eq!(
         applied(events),
@@ -3062,7 +3064,7 @@ fn set_answers_decode_to_applied() {
         effort: "medium".into(),
     });
     let text = renamed(
-        include_str!("fixtures/claude-set-effort.jsonl"),
+        include_str!("../fixtures/claude-set-effort.jsonl"),
         &[
             ("fuxx-effort-1", "fuxx-set-1"),
             ("fuxx-settings-2", "fuxx-set-2"),
@@ -3088,7 +3090,7 @@ fn set_answers_decode_to_applied() {
         mode: "acceptEdits".into(),
     });
     let text = renamed(
-        include_str!("fixtures/claude-set-mode.jsonl"),
+        include_str!("../fixtures/claude-set-mode.jsonl"),
         &[("fuxx-mode-1", "fuxx-set-1"), ("fuxx-mode-2", "fuxx-set-2")],
     );
     let events = text.lines().flat_map(|l| t.decode(l)).collect();
@@ -3112,7 +3114,7 @@ fn a_mode_asked_mid_turn_takes_before_the_turn_ends() {
         mode: "auto".into(),
     });
     let text = renamed(
-        include_str!("fixtures/claude-mode-mid-turn.jsonl"),
+        include_str!("../fixtures/claude-mode-mid-turn.jsonl"),
         &[("fuxx-mode-1", "fuxx-set-1")],
     );
     let events: Vec<Event> = text.lines().flat_map(|l| t.decode(l)).collect();
@@ -3135,7 +3137,7 @@ fn the_mode_claude_reports_decodes_to_a_mode_event() {
     // `system/status` and `system/init` carry the mode Claude runs in, also when it changes
     // it itself (a plan approved leaves plan mode), R9.
     let mut t = CLAUDE.translator();
-    let modes: Vec<String> = include_str!("fixtures/claude-set-mode.jsonl")
+    let modes: Vec<String> = include_str!("../fixtures/claude-set-mode.jsonl")
         .lines()
         .flat_map(|l| t.decode(l))
         .filter_map(|e| match e {
@@ -3266,7 +3268,7 @@ fn history_finds_a_moved_conversation() {
     let first_real = std::fs::canonicalize(&first).unwrap();
     let at = transcript_path(&home, &first_real, id);
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    std::fs::write(&at, include_str!("fixtures/claude-transcript.jsonl")).unwrap();
+    std::fs::write(&at, include_str!("../fixtures/claude-transcript.jsonl")).unwrap();
     // The new folder's entry has only an empty `memory/` (as Task 0 found).
     let moved_real = std::fs::canonicalize(&moved).unwrap();
     let new_entry = transcript_path(&home, &moved_real, id);
@@ -3312,7 +3314,7 @@ fn history_reads_only_a_session_id_s_transcript() {
     let entry = transcript_path(&home, &std::fs::canonicalize(&folder).unwrap(), "x");
     std::fs::create_dir_all(entry.parent().unwrap()).unwrap();
     // Where `../escape` from the folder's entry, or from any entry, would lead.
-    let transcript = include_str!("fixtures/claude-transcript.jsonl");
+    let transcript = include_str!("../fixtures/claude-transcript.jsonl");
     std::fs::write(projects.join("escape.jsonl"), transcript).unwrap();
     std::fs::write(home.join(".claude/escape.jsonl"), transcript).unwrap();
     let start = |id: &str| Start {

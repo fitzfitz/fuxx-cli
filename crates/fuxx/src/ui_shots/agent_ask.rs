@@ -30,11 +30,11 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx/src/agent_conversation/mod.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/icons.rs",
     "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx/src/providers/claude/mod.rs",
 ];
 
 const fn visual(name: &'static str, run: fn()) -> Scene {
@@ -55,10 +55,10 @@ const AGY_SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx/src/agent_conversation/mod.rs",
     "crates/fuxx/src/mode_memory.rs",
     "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx/src/providers/agy/mod.rs",
 ];
 
 const fn visual_agy(name: &'static str, run: fn()) -> Scene {
@@ -126,7 +126,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/ask_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/mode_memory.rs",
-            "crates/fuxx/src/providers/agy.rs",
+            "crates/fuxx/src/providers/agy/mod.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],

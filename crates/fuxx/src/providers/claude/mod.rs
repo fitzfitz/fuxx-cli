@@ -2419,7 +2419,6 @@ impl Translator for ClaudeTranslator {
 }
 
 #[cfg(test)]
-#[path = "claude_tests.rs"]
 mod tests;
 
 /// Batch 3, chore 2 (Rewind and Fork, the provider core): message ids, the forked resume, the
@@ -2497,7 +2496,7 @@ mod branch_tests {
 
     #[test]
     fn history_keeps_each_messages_id() {
-        let past = transcript_events(include_str!("fixtures/claude-transcript.jsonl"));
+        let past = transcript_events(include_str!("../fixtures/claude-transcript.jsonl"));
         let yours: Vec<(String, Option<String>)> = past
             .into_iter()
             .filter_map(|p| match p {
@@ -2576,7 +2575,7 @@ mod branch_tests {
         }
         let cwd = home.join("code/my-app");
         std::fs::create_dir_all(&cwd).unwrap();
-        let text = include_str!("fixtures/claude-transcript.jsonl");
+        let text = include_str!("../fixtures/claude-transcript.jsonl");
         write_transcript(&account, &cwd, S, text);
         let dir = account.join(".claude").display().to_string();
         let mut s = start(Some(S), None, None);

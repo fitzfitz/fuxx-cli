@@ -34,7 +34,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx/src/providers/claude/mod.rs",
     "crates/fuxx/src/providers/claude/activity.rs",
     "crates/fuxx/src/providers/fixtures/claude-activity.jsonl",
 ];
@@ -55,7 +55,7 @@ const LEDGER: &[&str] = &[
     "crates/fuxx/src/agent_activity_command.rs",
     "crates/fuxx/src/agent_activity_checks.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx/src/providers/claude/mod.rs",
     "crates/fuxx/src/providers/claude/activity.rs",
 ];
 

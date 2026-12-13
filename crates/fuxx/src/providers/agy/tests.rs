@@ -14,9 +14,9 @@ fn agy_cannot_branch_and_points_edit_at_its_own_rewind() {
 
 // ---- M11ar: subagents ----
 
-const SUBS: &str = include_str!("fixtures/agy-subagents.jsonl");
-const SUB_A: &str = include_str!("fixtures/agy-subagents-transcript-a.jsonl");
-const SUB_B: &str = include_str!("fixtures/agy-subagents-transcript-b.jsonl");
+const SUBS: &str = include_str!("../fixtures/agy-subagents.jsonl");
+const SUB_A: &str = include_str!("../fixtures/agy-subagents-transcript-a.jsonl");
+const SUB_B: &str = include_str!("../fixtures/agy-subagents-transcript-b.jsonl");
 
 /// The parent's stream through one translator; then each lane's transcript through it.
 fn with_transcripts() -> (Box<dyn Translator>, Vec<Event>) {
@@ -299,14 +299,14 @@ fn only_file_uris_are_followed() {
     assert_eq!(followed_path(""), None);
 }
 
-const TEXT: &str = include_str!("fixtures/agy-text.jsonl");
-const TOOLS: &str = include_str!("fixtures/agy-tools.jsonl");
-const RESUME: &str = include_str!("fixtures/agy-resume.jsonl");
+const TEXT: &str = include_str!("../fixtures/agy-text.jsonl");
+const TOOLS: &str = include_str!("../fixtures/agy-tools.jsonl");
+const RESUME: &str = include_str!("../fixtures/agy-resume.jsonl");
 /// The Task 0 recording: the account was out of credits (429 RESOURCE_EXHAUSTED).
-const CREDITS: &str = include_str!("fixtures/agy-credits.jsonl");
+const CREDITS: &str = include_str!("../fixtures/agy-credits.jsonl");
 /// `--conversation 00000000-…`: agy warns on stderr and starts a new conversation.
-const BAD_RESUME: &str = include_str!("fixtures/agy-bad-resume.jsonl");
-const BAD_RESUME_STDERR: &str = include_str!("fixtures/agy-bad-resume.jsonl.stderr");
+const BAD_RESUME: &str = include_str!("../fixtures/agy-bad-resume.jsonl");
+const BAD_RESUME_STDERR: &str = include_str!("../fixtures/agy-bad-resume.jsonl.stderr");
 
 #[test]
 fn agys_image_limit_is_5_mb_of_the_file() {
@@ -667,7 +667,7 @@ fn a_dead_conversation_is_told_by_what_agy_said() {
         "warning: conversation \"6a1c234d-7469-40ef-b093-c74ad8006c28\" not found\n"
     ));
     // Other failures are not a dead conversation.
-    assert!(!AGY.unknown_conversation(include_str!("fixtures/agy-credits.jsonl.stderr")));
+    assert!(!AGY.unknown_conversation(include_str!("../fixtures/agy-credits.jsonl.stderr")));
     assert!(!AGY.unknown_conversation("error: file \"x\" not found"));
     assert!(!AGY.unknown_conversation(""));
     // It goes on in a new conversation, not the one asked for.
@@ -708,8 +708,8 @@ fn agy_chooses_its_own_ids() {
     assert!(!AGY.is_conversation_id("6a1c234d; open -a Calculator"));
 }
 
-const MODELS: &str = include_str!("fixtures/agy-models.txt");
-const HELP: &str = include_str!("fixtures/agy-help.json");
+const MODELS: &str = include_str!("../fixtures/agy-models.txt");
+const HELP: &str = include_str!("../fixtures/agy-help.json");
 
 #[test]
 fn agy_models_group_by_name_with_effort_ids() {
@@ -840,7 +840,7 @@ fn agy_modes_keep_their_names() {
     );
 }
 
-const USAGE: &str = include_str!("fixtures/agy-usage.json");
+const USAGE: &str = include_str!("../fixtures/agy-usage.json");
 
 #[test]
 fn agy_usage_reads_groups_and_buckets() {
@@ -959,8 +959,8 @@ fn bucket_names_drop_remaining() {
 
 // ---- 2026-11-24: agy's skipped questions, answered by a message ----
 
-const ASK: &str = include_str!("fixtures/agy-ask.jsonl");
-const ASK_TRANSCRIPT: &str = include_str!("fixtures/agy-ask-transcript.jsonl");
+const ASK: &str = include_str!("../fixtures/agy-ask.jsonl");
+const ASK_TRANSCRIPT: &str = include_str!("../fixtures/agy-ask-transcript.jsonl");
 const ASK_CONVERSATION: &str = "00000000-0000-0000-0000-000000000000";
 
 /// A translator reading agy's data under `dir`.
