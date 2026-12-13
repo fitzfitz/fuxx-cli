@@ -20,8 +20,8 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
 ];
 
@@ -34,9 +34,9 @@ const LANES_CHORE: &[&str] = &[
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx-agent/src/providers/fixtures/claude-subagent-resume.jsonl",
 ];
 
@@ -82,7 +82,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/agent_tab/lanes_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx-agent/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/agy/",
             "crates/fuxx-agent/src/providers/fixtures/agy-subagents.jsonl",
             "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-a.jsonl",
             "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-b.jsonl",

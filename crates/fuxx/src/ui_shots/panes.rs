@@ -74,6 +74,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             // `providers::all()`: one New ⟨agent⟩ Tab item per provider.
             "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
         ],
     },
     Scene {
@@ -144,8 +145,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx-agent/src/providers/claude/mod.rs",
-            "crates/fuxx-agent/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/",
+            "crates/fuxx-agent/src/providers/agy/",
         ],
     },
     Scene {

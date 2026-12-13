@@ -24,11 +24,12 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/icons.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 pub(super) const SCENES: &[Scene] = &[
@@ -50,9 +51,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/rewind.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
-            "crates/fuxx-agent/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx-agent/src/providers/mod.rs",
-            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -70,7 +72,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
-            "crates/fuxx-agent/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/agy/",
         ],
     },
 ];

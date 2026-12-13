@@ -29,12 +29,12 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
     "crates/fuxx-agent/src/agent_activity.rs",
-    "crates/fuxx-agent/src/agent_activity_command/mod.rs",
+    "crates/fuxx-agent/src/agent_activity_command/",
     "crates/fuxx-agent/src/agent_activity_checks.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx-agent/src/providers/claude/activity.rs",
     "crates/fuxx-agent/src/providers/fixtures/claude-activity.jsonl",
 ];
@@ -52,10 +52,10 @@ const LEDGER: &[&str] = &[
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
     "crates/fuxx-agent/src/agent_activity.rs",
-    "crates/fuxx-agent/src/agent_activity_command/mod.rs",
+    "crates/fuxx-agent/src/agent_activity_command/",
     "crates/fuxx-agent/src/agent_activity_checks.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx-agent/src/providers/claude/activity.rs",
 ];
 

@@ -24,7 +24,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx-agent/src/providers/claude/shells.rs",
 ];
 

@@ -35,6 +35,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace.rs",
             // `providers::all()`: the + menu's badges (sidebar-menu).
             "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
         ],
     },
     Scene {
@@ -87,7 +88,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/ui_tokens.rs",
             "crates/fuxx/src/groups.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
-            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
         ],
     },
     Scene {

@@ -40,10 +40,11 @@ const BOX: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
-    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
     "crates/fuxx-agent/src/providers/fixtures/agy-text.jsonl",
 ];
 
@@ -53,12 +54,13 @@ const LAYOUT: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// The files the attach menu and its chips are made of: the box's, the composer (a paste), the
@@ -67,13 +69,14 @@ const ATTACH: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
-    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
     "crates/fuxx/src/agent_tab/paste.rs",
 ];
 
@@ -82,10 +85,11 @@ const ATTACH: &[&str] = &[
 const PASTE: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx/src/agent_tab/paste.rs",
     "crates/fuxx/src/agent_tab/pills.rs",
     "crates/fuxx/src/browser.rs",
@@ -97,14 +101,15 @@ const FOLDER: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/folder_picker.rs",
     "crates/fuxx/src/name_input.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// The files the model menu is made of: the box's, the catalog it lists, and the providers that
@@ -113,13 +118,14 @@ const MODEL: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
-    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
 ];
 
 /// The files the mode menu is made of: the model menu's (the same menu code and catalog).
@@ -141,7 +147,8 @@ const BRANCH: &[&str] = &[
     "crates/fuxx/src/branch_switcher.rs",
     "crates/fuxx/src/workspace_agent.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
@@ -4568,15 +4575,16 @@ const SLASH: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx/src/palette.rs",
     "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
-    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
 ];
 
 /// A made-up list of commands, skills and sub-agents, with the model that has efforts.
@@ -5263,15 +5271,16 @@ pub(super) fn agent_box_at_sections() {
 const SUGGEST: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx-agent/src/agent_process.rs",
     "crates/fuxx/src/appearance.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/main.rs",
     "crates/fuxx/src/prompt_history.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
-    "crates/fuxx-agent/src/providers/claude/mod.rs",
-    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
     "crates/fuxx-agent/src/providers/fixtures/claude-prompt-suggestion.jsonl",
 ];
 

@@ -22,7 +22,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
     "crates/fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl",
 ];
@@ -48,7 +48,7 @@ const CORNER: &[&str] = &[
     "crates/fuxx/src/agent_tab/shells_view.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/plan_progress.rs",
     "crates/fuxx-agent/src/providers/claude/shells.rs",
     "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",

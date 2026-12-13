@@ -18,7 +18,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/card_parts.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
 ];
 
 const fn scene(name: &'static str, run: fn()) -> Scene {
