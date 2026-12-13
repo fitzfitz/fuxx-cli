@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 104 - Milestone Arch 2c - Agent
 
-**Status:** ✅ **built, reviewed and fixed 2026-12-14, merged to master** (`b237be5`; not pushed: your word). **Waiting for your checks on the
-real app** (below). Nothing a user sees changes except one listed fix (an empty `HOME`) and the plugin unpack cap you
+**Status:** ✅ **built, reviewed and fixed 2026-12-14, merged to master** (`168c2bd`). **Your checks on the real app passed
+2026-12-14** ("all good, push it"). Nothing a user sees changes except one listed fix (an empty `HOME`) and the plugin unpack cap you
 chose.
 
 Your words: "start arch 2c" → "yes go" (2026-12-13); then "ensure to leave no open task for later, fix everything that
@@ -33,7 +33,7 @@ Arch 2a, Arch 2b and this milestone's review was closed at its root, and the scr
 - [x] Task 4 — `fuxx-agent`: move, lints, callers' paths (2026-12-14)
 - [x] Task 5 — measure, screenshots, one review (on a fresh model), fix wave (2026-12-14)
 - [x] Task 6 — every open item closed (below) (2026-12-14)
-- [ ] Your checks on the real app (below)
+- [x] Your checks on the real app (below) (2026-12-14, "all good")
 
 ## What was built
 

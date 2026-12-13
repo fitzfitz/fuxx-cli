@@ -207,7 +207,7 @@ may adjust within the rules):**
   and the branch's binaries within one minute, as in note 102, never a shared `target/` across checkouts).
 - [x] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 and this plan; one fix
   wave; re-check; full screenshot run again.
-- [ ] **Step 4: Your checks on the real app** (waiting, note 103) (Review Focus 2 and 5): a banner from a session while the window is
+- [x] **Step 4: Your checks on the real app** (passed 2026-12-14, note 103) (Review Focus 2 and 5): a banner from a session while the window is
   closed (persistent sessions on); an SSH workspace connects; a session survives quitting and reopening.
 - [x] **Step 5: Docs:** note 103 (what moved where, the cuts, the splits, timings, rulings, leftovers for Arch 2c),
   Roadmap, Plan Tracker, Progress Log.

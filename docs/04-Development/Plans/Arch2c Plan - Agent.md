@@ -265,5 +265,5 @@ test first.
   Roadmap, Plan Tracker, Progress Log.
 - [x] **Step 5: Merge** `arch2c-agent` into master (push only on your word); `scripts/prune-target.sh`; remove
   `target/arch2c/`; delete the branch.
-- [ ] **Step 6: Your checks on the real app** (built from master after the merge): start a Claude agent tab and an agy
+- [x] **Step 6: Your checks on the real app** (passed 2026-12-14) (built from master after the merge): start a Claude agent tab and an agy
   one, send a message each, then quit and reopen fuxx — both resume with their history and their logos.

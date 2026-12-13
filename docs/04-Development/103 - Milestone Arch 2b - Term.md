@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 103 - Milestone Arch 2b - Term
 
-**Status:** ✅ **built and reviewed 2026-12-13, merged to master and pushed 2026-12-13** (`72aebad`). **Waiting for your three checks on
-the real app** (below). Nothing a user sees changes; it ships with the next release.
+**Status:** ✅ **built and reviewed 2026-12-13, merged to master and pushed 2026-12-13** (`72aebad`). **Your three checks on the real
+app passed 2026-12-14** ("all good"). Nothing a user sees changes; it ships with the next release.
 
 Your words: "2c right after 2b, go" (2026-12-13) → "keep going". The scope ("`fuxx-term` only; `fuxx-agent` becomes
 Arch 2c") was yours on 2026-12-11.
@@ -32,7 +32,7 @@ app implements.
 - [x] Task 4 — five big files split in place, history kept (2026-12-13)
 - [x] Task 5 — `fuxx-term`: move, lint clean-up, callers' paths (2026-12-13)
 - [x] Task 6 — measure, screenshots, review, fix wave, docs, merge (2026-12-13)
-- [ ] Your checks on the real app (below)
+- [x] Your checks on the real app (below) (2026-12-14, "all good")
 
 ## What was built (2026-12-13)
 

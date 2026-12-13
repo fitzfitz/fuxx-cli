@@ -14,9 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed and merged to master** (`b237be5`, not pushed yet): the
+- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed and merged to master** (`168c2bd`): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
-  task", 2026-12-14). Waiting for your checks (note 104) and your word on pushing.
+  task", 2026-12-14). Your checks passed for Arch 2c and Arch 2b ("all good, push it").
 - **Before (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
   GPUI-free crate `fuxx-term`; nothing a user sees changes. Waiting for your three checks on the real app (note 103).
   Arch 2c (`fuxx-agent`) next, right after it (your word).
@@ -150,8 +150,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
     passed, 0 failed, 807 same, 0 different.
 - **Measured:** tests 3,603 → 3,626 (none lost); tidy 77 → 72 files over 800; clippy 29 → 0; rebuild of an agent file
   2.3–2.4 s → 2.5–3.1 s.
-- **Merged:** into master (`b237be5`), the branch deleted; not pushed (your word).
-- **Next task:** your checks (note 104), your word on pushing; then M11bg.
+- **Merged:** into master (`168c2bd`), the branch deleted.
+- **Your checks:** Arch 2c's four and Arch 2b's three passed 2026-12-14 ("all good, push it").
+- **Before the push:** the pre-push grep found your home path in two snapshot lines of Task 1's commit (fixed later,
+  but in history). On "scrub, then push" the 61 unpushed commits were rewritten (your home path → `/Users/me/`,
+  filter-branch over origin/master..master): the final tree identical, 0 lines with the path, the same commits and
+  merge; the merge is now `168c2bd`, the paths commit in `.git-blame-ignore-revs` now `37c7d0c`.
+- **Next task:** M11bg (usage ping).
 
 ### 2026-12-13 — Background shells for every agent, folded into M11bj
 
