@@ -1,5 +1,6 @@
 //! The app's own sources make test and scene folders through `fuxx_base::test_temp::dir`
-//! (moved out of test_temp's tests in Arch 1: it scans this crate, not fuxx-base).
+//! (moved out of test_temp's tests in Arch 1: it scans this crate, not fuxx-base), and so does the
+//! terminal core (`crates/fuxx-term`, Arch 2b).
 
 /// Test scratch goes through `dir` so it is removed with the run; these are the only
 /// places that may name the system temp folder.
@@ -18,30 +19,31 @@ fn tests_make_their_folders_in_the_run_folder() {
         "src/workspace.rs",
         "src/ui_shots/agent.rs",
     ];
-    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut stray = Vec::new();
-    let mut stack = vec![src.clone()];
-    while let Some(d) = stack.pop() {
-        for entry in std::fs::read_dir(&d).unwrap().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            let rel = format!("src/{}", path.strip_prefix(&src).unwrap().display());
-            // A file's tests moved beside it (`x_tests.rs`, Arch 1) are allowed with it.
-            let base = rel
-                .strip_suffix("_tests.rs")
-                .map_or_else(|| rel.clone(), |stem| format!("{stem}.rs"));
-            if !rel.ends_with(".rs") || ALLOWED.contains(&base.as_str()) {
-                continue;
-            }
-            let text = std::fs::read_to_string(&path).unwrap();
-            for (i, line) in text.lines().enumerate() {
-                // The app's own pasted-image folder (a scene checks a paste lands there).
-                let pasted = line.contains("PASTED_DIR") || line.contains("\"fuxx-images\"");
-                if line.contains("temp_dir()") && !pasted {
-                    stray.push(format!("{rel}:{}", i + 1));
+    for (label, src) in roots() {
+        let mut stack = vec![src.clone()];
+        while let Some(d) = stack.pop() {
+            for entry in std::fs::read_dir(&d).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                    continue;
+                }
+                let rel = format!("{label}/{}", path.strip_prefix(&src).unwrap().display());
+                // A file's tests moved beside it (`x_tests.rs`, Arch 1) are allowed with it.
+                let base = rel
+                    .strip_suffix("_tests.rs")
+                    .map_or_else(|| rel.clone(), |stem| format!("{stem}.rs"));
+                if !rel.ends_with(".rs") || ALLOWED.contains(&base.as_str()) {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&path).unwrap();
+                for (i, line) in text.lines().enumerate() {
+                    // The app's own pasted-image folder (a scene checks a paste lands there).
+                    let pasted = line.contains("PASTED_DIR") || line.contains("\"fuxx-images\"");
+                    if line.contains("temp_dir()") && !pasted {
+                        stray.push(format!("{rel}:{}", i + 1));
+                    }
                 }
             }
         }
@@ -50,4 +52,25 @@ fn tests_make_their_folders_in_the_run_folder() {
         stray.is_empty(),
         "use fuxx_base::test_temp::dir: {stray:#?}"
     );
+}
+
+/// The source folders scanned, each with the label its paths start with: the app's (`src/…`, as
+/// `ALLOWED` names them) and the terminal core's (Arch 2b: its tests moved there).
+fn roots() -> Vec<(&'static str, std::path::PathBuf)> {
+    let app = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    vec![
+        ("src", app.join("src")),
+        ("fuxx-term/src", app.join("../fuxx-term/src")),
+    ]
+}
+
+/// Arch 2b: the terminal core's tests left the app for `crates/fuxx-term`; the scan follows them.
+#[test]
+fn the_scan_covers_the_terminal_core() {
+    let roots = roots();
+    let term = roots
+        .iter()
+        .find(|(label, _)| *label == "fuxx-term/src")
+        .map(|(_, path)| path.join("pty.rs"));
+    assert!(term.is_some_and(|p| p.is_file()), "{roots:?}");
 }
