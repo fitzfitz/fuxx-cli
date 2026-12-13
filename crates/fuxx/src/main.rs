@@ -951,7 +951,7 @@ fn macos_version() -> Option<String> {
 
 /// Print an error the way every `fuxx` command does and return its exit code.
 fn fail(message: &str, code: i32) -> i32 {
-    eprintln!("fuxx: {}", cli::plain_text(message));
+    eprintln!("fuxx: {}", fuxx_base::text::plain_text(message));
     code
 }
 

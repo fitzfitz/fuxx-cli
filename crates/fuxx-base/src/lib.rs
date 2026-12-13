@@ -9,3 +9,4 @@ pub mod paths;
 pub mod proc;
 pub mod temp_files;
 pub mod test_temp;
+pub mod text;

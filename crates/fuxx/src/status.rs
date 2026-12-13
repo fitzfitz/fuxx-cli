@@ -87,7 +87,7 @@ pub fn waiting_line(tail: &str) -> Option<String> {
 /// A screen line as the question shows it: tabs as spaces, no control characters, and no box
 /// border or spaces at either end.
 fn clean_line(line: &str) -> String {
-    let line = crate::cli::plain_text(&line.replace('\t', " "));
+    let line = fuxx_base::text::plain_text(&line.replace('\t', " "));
     line.trim_matches(|c: char| c.is_whitespace() || ('\u{2500}'..='\u{257f}').contains(&c))
         .to_string()
 }
