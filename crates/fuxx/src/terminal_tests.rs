@@ -836,8 +836,10 @@ fn query_reply_answers_the_three_query_kinds() {
 #[test]
 fn colour_queries_are_answered_from_the_theme() {
     let (tx, mut rx) = unbounded();
-    let mut theme = TermColors::default();
-    theme.background = crate::term_colors::parse_color("#123456").unwrap();
+    let theme = TermColors {
+        background: crate::term_colors::parse_color("#123456").unwrap(),
+        ..TermColors::default()
+    };
     let core = TerminalCore::spawn(
         sh("printf '\\033]11;?\\007'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
