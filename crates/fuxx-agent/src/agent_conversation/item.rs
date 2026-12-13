@@ -165,6 +165,34 @@ pub struct Lane {
     pub runs: u32,
 }
 
+impl Lane {
+    /// A subagent's lane as it starts: working, its first run, nothing counted yet.
+    pub fn started(
+        id: String,
+        parent: Option<String>,
+        label: String,
+        kind: String,
+        task: String,
+        model: Option<String>,
+        controls: LaneControls,
+    ) -> Self {
+        Lane {
+            id,
+            parent,
+            label,
+            kind,
+            task,
+            model,
+            status: LaneStatus::Working,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls,
+            runs: 1,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum LaneStatus {
     Working,
