@@ -55,12 +55,14 @@ fn tests_make_their_folders_in_the_run_folder() {
 }
 
 /// The source folders scanned, each with the label its paths start with: the app's (`src/…`, as
-/// `ALLOWED` names them) and the terminal core's (Arch 2b: its tests moved there).
+/// `ALLOWED` names them), the terminal core's (Arch 2b) and the agent core's (Arch 2c): their tests
+/// moved there.
 fn roots() -> Vec<(&'static str, std::path::PathBuf)> {
     let app = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     vec![
         ("src", app.join("src")),
         ("fuxx-term/src", app.join("../fuxx-term/src")),
+        ("fuxx-agent/src", app.join("../fuxx-agent/src")),
     ]
 }
 
@@ -73,4 +75,15 @@ fn the_scan_covers_the_terminal_core() {
         .find(|(label, _)| *label == "fuxx-term/src")
         .map(|(_, path)| path.join("pty.rs"));
     assert!(term.is_some_and(|p| p.is_file()), "{roots:?}");
+}
+
+/// Arch 2c: the agent core's tests left the app for `crates/fuxx-agent`; the scan follows them too.
+#[test]
+fn the_scan_covers_the_agent_core() {
+    let roots = roots();
+    let agent = roots
+        .iter()
+        .find(|(label, _)| *label == "fuxx-agent/src")
+        .map(|(_, path)| path.join("agent_process.rs"));
+    assert!(agent.is_some_and(|p| p.is_file()), "{roots:?}");
 }
