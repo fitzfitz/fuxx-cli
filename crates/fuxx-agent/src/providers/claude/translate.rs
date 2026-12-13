@@ -319,24 +319,11 @@ impl ClaudeTranslator {
         Some(Event::Compaction { id, state })
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-    )]
+    /// A `system` record: the session's start, its mode and compactions, subagents' starts,
+    /// progress and ends, background shells, denials and failed hooks.
     pub(super) fn system(&mut self, v: &Value) -> Vec<Event> {
         match v["subtype"].as_str() {
-            Some("init") => {
-                self.model = s(&v["model"]);
-                let mut out = vec![Event::Started {
-                    conversation: s(&v["session_id"]).unwrap_or_default(),
-                    model: s(&v["model"]),
-                }];
-                if let Some(skills) = v["skills"].as_array() {
-                    out.push(Event::Skills(skills.iter().filter_map(s).collect()));
-                }
-                out.extend(s(&v["permissionMode"]).map(Event::Mode));
-                out
-            }
+            Some("init") => self.init(v),
             // The mode it runs in, also one it changed to itself (R9); a status without one
             // (`requesting`, …) says nothing.
             Some("status") => {
@@ -349,108 +336,116 @@ impl ClaudeTranslator {
             }
             // Subagents (M11ar): a `local_agent` task is one (a subagent's own Bash is a
             // `local_bash` task: not a lane).
-            Some("task_started") if v["task_type"] == "local_agent" => {
-                let (Some(task), Some(call)) = (s(&v["task_id"]), s(&v["tool_use_id"])) else {
-                    return Vec::new();
-                };
-                let background = v["is_backgrounded"] == true;
-                let controls = LaneControls {
-                    stop: true,
-                    message: background,
-                    woken_by_steps: false,
-                    without_call: false,
-                };
-                // The same task again (the lanes chore): Main's SendMessage resumed it (or it
-                // woke). Its lane goes on; the resuming call's steps are its steps.
-                if let Some(lane) = self.lanes.get(&task).cloned() {
-                    if call != lane {
-                        self.aliases.insert(call.clone(), lane.clone());
-                    }
-                    if background {
-                        self.foreground.remove(&lane);
-                    } else {
-                        self.foreground.insert(lane.clone());
-                    }
-                    // What Main's SendMessage said (else the run's prompt); a wake, under the
-                    // first call's id, says nothing new.
-                    let said = self
-                        .sends
-                        .remove(&call)
-                        .or_else(|| s(&v["prompt"]).filter(|_| call != lane));
-                    return vec![Event::SubagentResumed {
-                        id: lane,
-                        controls,
-                        said,
-                    }];
-                }
-                let lane = call;
-                self.lanes.insert(task.clone(), lane.clone());
-                self.tasks.insert(lane.clone(), task);
-                if !background {
-                    self.foreground.insert(lane.clone());
-                }
-                let kind = s(&v["subagent_type"]).unwrap_or_default();
-                let description = s(&v["description"]).unwrap_or_default();
-                let label = lane_label(&kind, &description);
-                self.names.insert(label.clone(), lane.clone());
-                vec![Event::SubagentStarted {
-                    id: lane,
-                    parent: s(&v["parent_task_id"]).and_then(|p| self.lanes.get(&p).cloned()),
-                    label,
-                    kind,
-                    task: s(&v["prompt"]).unwrap_or(description),
-                    model: None,
-                    controls,
-                }]
-            }
-            Some("task_progress") => match s(&v["task_id"]).and_then(|t| self.lanes.get(&t)) {
-                Some(lane) => vec![Event::SubagentProgress {
-                    id: lane.clone(),
-                    tokens: v["usage"]["total_tokens"].as_u64(),
-                    tools: v["usage"]["tool_uses"].as_u64().map(|n| n as u32),
-                    last_tool: s(&v["last_tool_name"]),
-                }],
-                None => Vec::new(),
-            },
+            Some("task_started") if v["task_type"] == "local_agent" => self.task_started(v),
+            Some("task_progress") => self.task_progress(v).into_iter().collect(),
             // Chore 16: a background shell, held until its call's result names its file.
             Some("task_started") if self.shells.started(v) => Vec::new(),
-            Some("task_notification") => match s(&v["task_id"]).and_then(|t| self.lanes.get(&t)) {
-                Some(lane) => {
-                    self.foreground.remove(lane);
-                    let end = match v["status"].as_str() {
-                        Some("failed") => {
-                            LaneEnd::Failed(s(&v["summary"]).unwrap_or_else(|| "It failed".into()))
-                        }
-                        Some("killed") | Some("stopped") => LaneEnd::Stopped,
-                        _ => LaneEnd::Done,
-                    };
-                    vec![Event::SubagentEnded {
-                        id: lane.clone(),
-                        end,
-                    }]
-                }
-                None => self.shells.ended(v),
-            },
+            Some("task_notification") => self.task_notification(v),
             Some("permission_denied") => s(&v["message"])
                 .or_else(|| s(&v["tool_name"]).map(|t| format!("{t} was denied")))
                 .map(Event::Notice)
                 .into_iter()
                 .collect(),
-            Some("hook_response") => match v["exit_code"].as_i64() {
-                Some(code) if code != 0 => {
-                    let name = v["hook_name"].as_str().unwrap_or("hook");
-                    let why = [&v["stderr"], &v["output"]]
-                        .iter()
-                        .filter_map(|f| f.as_str())
-                        .find(|t| !t.trim().is_empty())
-                        .map(|t| short(t, 120))
-                        .unwrap_or_else(|| format!("exit {code}"));
-                    vec![Event::Notice(format!("{name}: {why}"))]
-                }
-                _ => Vec::new(),
-            },
+            Some("hook_response") => hook_failure(v).into_iter().collect(),
             _ => Vec::new(),
         }
+    }
+
+    /// `init`: the session's id and model, its skills and the mode it starts in.
+    fn init(&mut self, v: &Value) -> Vec<Event> {
+        self.model = s(&v["model"]);
+        let mut out = vec![Event::Started {
+            conversation: s(&v["session_id"]).unwrap_or_default(),
+            model: s(&v["model"]),
+        }];
+        if let Some(skills) = v["skills"].as_array() {
+            out.push(Event::Skills(skills.iter().filter_map(s).collect()));
+        }
+        out.extend(s(&v["permissionMode"]).map(Event::Mode));
+        out
+    }
+
+    /// A subagent's task starts: a new lane, or (the same task again) its lane resumed.
+    fn task_started(&mut self, v: &Value) -> Vec<Event> {
+        let (Some(task), Some(call)) = (s(&v["task_id"]), s(&v["tool_use_id"])) else {
+            return Vec::new();
+        };
+        let background = v["is_backgrounded"] == true;
+        let controls = LaneControls {
+            stop: true,
+            message: background,
+            woken_by_steps: false,
+            without_call: false,
+        };
+        // The same task again (the lanes chore): Main's SendMessage resumed it (or it
+        // woke). Its lane goes on; the resuming call's steps are its steps.
+        if let Some(lane) = self.lanes.get(&task).cloned() {
+            if call != lane {
+                self.aliases.insert(call.clone(), lane.clone());
+            }
+            if background {
+                self.foreground.remove(&lane);
+            } else {
+                self.foreground.insert(lane.clone());
+            }
+            // What Main's SendMessage said (else the run's prompt); a wake, under the
+            // first call's id, says nothing new.
+            let said = self
+                .sends
+                .remove(&call)
+                .or_else(|| s(&v["prompt"]).filter(|_| call != lane));
+            return vec![Event::SubagentResumed {
+                id: lane,
+                controls,
+                said,
+            }];
+        }
+        let lane = call;
+        self.lanes.insert(task.clone(), lane.clone());
+        self.tasks.insert(lane.clone(), task);
+        if !background {
+            self.foreground.insert(lane.clone());
+        }
+        let kind = s(&v["subagent_type"]).unwrap_or_default();
+        let description = s(&v["description"]).unwrap_or_default();
+        let label = lane_label(&kind, &description);
+        self.names.insert(label.clone(), lane.clone());
+        vec![Event::SubagentStarted {
+            id: lane,
+            parent: s(&v["parent_task_id"]).and_then(|p| self.lanes.get(&p).cloned()),
+            label,
+            kind,
+            task: s(&v["prompt"]).unwrap_or(description),
+            model: None,
+            controls,
+        }]
+    }
+
+    /// A subagent's progress: its tokens, tool uses and last tool, when its task is a lane.
+    fn task_progress(&self, v: &Value) -> Option<Event> {
+        let lane = s(&v["task_id"]).and_then(|t| self.lanes.get(&t))?;
+        Some(Event::SubagentProgress {
+            id: lane.clone(),
+            tokens: v["usage"]["total_tokens"].as_u64(),
+            tools: v["usage"]["tool_uses"].as_u64().map(|n| n as u32),
+            last_tool: s(&v["last_tool_name"]),
+        })
+    }
+
+    /// A task ends: a subagent's lane (done, failed or stopped), else a background shell's.
+    fn task_notification(&mut self, v: &Value) -> Vec<Event> {
+        let Some(lane) = s(&v["task_id"]).and_then(|t| self.lanes.get(&t)).cloned() else {
+            return self.shells.ended(v);
+        };
+        self.foreground.remove(&lane);
+        let end = match v["status"].as_str() {
+            Some("failed") => {
+                LaneEnd::Failed(s(&v["summary"]).unwrap_or_else(|| "It failed".into()))
+            }
+            Some("killed") | Some("stopped") => LaneEnd::Stopped,
+            _ => LaneEnd::Done,
+        };
+        vec![Event::SubagentEnded { id: lane, end }]
     }
 
     pub(super) fn stream_event(&self, v: &Value) -> Vec<Event> {
@@ -610,5 +605,22 @@ impl ClaudeTranslator {
         self.pending
             .insert(id, (input, suggestions, s(&req["tool_use_id"])));
         vec![event]
+    }
+}
+
+/// A hook that failed (a nonzero exit): its name and what it said (or its exit code), short.
+fn hook_failure(v: &Value) -> Option<Event> {
+    match v["exit_code"].as_i64() {
+        Some(code) if code != 0 => {
+            let name = v["hook_name"].as_str().unwrap_or("hook");
+            let why = [&v["stderr"], &v["output"]]
+                .iter()
+                .filter_map(|f| f.as_str())
+                .find(|t| !t.trim().is_empty())
+                .map(|t| short(t, 120))
+                .unwrap_or_else(|| format!("exit {code}"));
+            Some(Event::Notice(format!("{name}: {why}")))
+        }
+        _ => None,
     }
 }
