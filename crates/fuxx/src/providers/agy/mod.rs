@@ -10,8 +10,9 @@ use std::path::Path;
 mod activity;
 mod translate;
 
-pub use translate::followed_path;
-use translate::{AgyTranslator, command_output};
+use translate::AgyTranslator;
+#[cfg(test)]
+use translate::{command_output, followed_path};
 
 /// A transcript's tool argument: agy writes each as JSON text (`"\"a.txt\""`); its value.
 fn arg(v: &Value) -> Value {
