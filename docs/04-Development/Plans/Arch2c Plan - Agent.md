@@ -106,12 +106,12 @@ cap and the deferred Arch 2b review minors are not in this set and stay listed.
 - Create: `crates/fuxx/src/providers/pins_tests.rs` (declared from `providers/mod.rs` as `#[cfg(test)] #[path =
   "pins_tests.rs"] mod pins_tests;`), snapshots under `crates/fuxx/src/providers/snapshots/`
 
-- [ ] **Step 0: Branches and baseline.** List branches/worktrees (expect only master); branch `arch2c-agent`. Into
+- [x] **Step 0: Branches and baseline.** List branches/worktrees (expect only master); branch `arch2c-agent`. Into
   `target/arch2c/`: test name lists (`cargo test --workspace -- --list --format terse | sort`, and with
   `-p fuxx --features ui-shots`), warm rebuild times for `touch crates/fuxx/src/providers/claude.rs` and
   `touch crates/fuxx/src/agent_conversation.rs` (`cargo build -p fuxx`), `cargo xtask tidy` counts, the unique clippy
   warning count.
-- [ ] **Step 1: Write the pins** on today's code:
+- [x] **Step 1: Write the pins** on today's code:
   - `fixture_conversations_are_unchanged`: for every `providers/fixtures/*.jsonl` whose name starts with a provider's
     name (`claude-`, `agy-`, …; skip `*.stderr`, `.json`, `.txt` and transcripts a test feeds as history), feed its
     lines through `by_name(prefix).translator()` into a fresh `Conversation` the way `claude_tests.rs`'s
@@ -120,7 +120,7 @@ cap and the deferred Arch 2b review minors are not in this set and stay listed.
   - `provider_launch_lines_are_unchanged`: for each provider in `providers::all()`: its name, `program()`,
     `info().logo`, `argv(&start)` for one fixed `Start` (a cwd `/Users/me/proj`, a model, a resume id, a mode — every
     field set), and `classic_argv("abc123")`; one `assert_debug_snapshot!`.
-- [ ] **Step 2: Run** them → FAIL (no snapshot); accept with `INSTA_UPDATE=always`; run again → PASS. Commit
+- [x] **Step 2: Run** them → FAIL (no snapshot); accept with `INSTA_UPDATE=always`; run again → PASS. Commit
   "Arch 2c Task 1: pin fixture conversations and launch lines".
 
 ### Task 2: Cut the ties; tests that need the app move to the app
@@ -149,12 +149,12 @@ cap and the deferred Arch 2b review minors are not in this set and stay listed.
   - `ui_tokens::{LANE_HUE_MIN, lane_hue}` (moved from `agent_lanes`, beside `hue_of`; `agent_tab` calls it there;
     its tests move to `ui_tokens`' tests). `agent_lanes` no longer uses `alacritty_terminal`.
 
-- [ ] **Step 1: Write the failing tests** `cut_keeps_short_text_and_ends_long_text_in_an_ellipsis` in
+- [x] **Step 1: Write the failing tests** `cut_keeps_short_text_and_ends_long_text_in_an_ellipsis` in
   `crates/fuxx-base/src/text_tests.rs` (`cut("abc", 3) == "abc"`, `cut("abcdef", 4) == "abc…"`) and
   `civil_date_counts_from_1970` in `crates/fuxx-base/src/dates_tests.rs` (today's four asserts:
   `20_768 → (2026, 11, 11)`, `0 → (1970, 1, 1)`, `-1 → (1969, 12, 31)`, `11_016 → (2000, 2, 29)`).
-- [ ] **Step 2: Run** `cargo test -p fuxx-base` → FAIL (missing).
-- [ ] **Step 3: Cut commits**, each gated: (a) `cut` → `fuxx_base::text`; (b) `civil_date` → `fuxx_base::dates`;
+- [x] **Step 2: Run** `cargo test -p fuxx-base` → FAIL (missing).
+- [x] **Step 3: Cut commits**, each gated: (a) `cut` → `fuxx_base::text`; (b) `civil_date` → `fuxx_base::dates`;
   (c) `INSTRUCTION` → `fuxx_base::temp_files`; (d) `Logo` → `providers::logo` + `LogoArt`; (e) `parent_of` →
   `agent_items`; (f) `lane_hue` → `ui_tokens`; (g) the two `$HOME` reads → `fuxx_base::paths::home()` (its own
   commit, the listed exception); (h) **tests that need app code move to the app**, one commit, names unchanged:
@@ -165,7 +165,7 @@ cap and the deferred Arch 2b review minors are not in this set and stay listed.
   `subagent_rows.rs`'s `ViewCache` tests → `agent_view_cache`'s tests. A helper they share from
   `providers/acp/tests/mod.rs` becomes `#[cfg(any(test, feature = "test-support"))] pub` in a non-test module of
   `providers/acp/` (the feature arrives in Task 4; until then `cfg(test)`).
-- [ ] **Step 4: Check:** a walk from `providers` following `crate::x` in non-test code reaches only the 12 modules;
+- [x] **Step 4: Check:** a walk from `providers` following `crate::x` in non-test code reaches only the 12 modules;
   `grep -rn "crate::"` over their test files names only those 12. Run the two tests → PASS; the pins pass untouched;
   gate.
 
@@ -184,11 +184,11 @@ within the rules):**
   `Lane`, `LaneStatus`; `apply.rs`: applying events)
 - `agent_activity_command.rs` (918) → two files (a folder only if three)
 
-- [ ] **Step 1:** for each file: `git mv` it to `<name>/mod.rs` first (history follows; `claude_tests.rs` →
+- [x] **Step 1:** for each file: `git mv` it to `<name>/mod.rs` first (history follows; `claude_tests.rs` →
   `claude/tests.rs`, likewise agy and the conversation), then a pure move of items into the new files, only
   `mod`/`use`/visibility edits; re-exports from the door keep every caller's path. Gate after each; commit
   "Arch 2c Task 3: split <name>" each. Pins untouched.
-- [ ] **Step 2:** `cargo xtask tidy` lists none of these five over 800.
+- [x] **Step 2:** `cargo xtask tidy` lists none of these five over 800.
 
 ### Task 4: `fuxx-agent`
 
@@ -209,19 +209,43 @@ within the rules):**
   Features `test-support = []`, `ui-shots = []`. Depends on `fuxx-base`, `fuxx-term`, `fuxx-text`, `fuxx-git`,
   `fuxx-acp`, `fuxx-codex`, `serde`, `serde_json` (`preserve_order`), `futures`, and whatever else the compiler names.
 
-- [ ] **Step 1: Write the failing tests** `agent_builds_alone` in `crates/fuxx-agent/src/lib_tests.rs` (Claude's
+- [x] **Step 1: Write the failing tests** `agent_builds_alone` in `crates/fuxx-agent/src/lib_tests.rs` (Claude's
   translator fed the smallest Claude text fixture gives a conversation whose last item is an agent reply), and
   `agy_dir_is_scrubbed_for_the_apps_tests` in an app test file (the app's test build asks agy for its Gemini folder
   and gets the one under `/Users/me`; make the asking function `pub` under `test-support` if it is private).
   **Step 2:** `cargo test -p fuxx-agent` → FAIL (no package).
-- [ ] **Step 3: Move commit:** the crate, `git mv` of the list, aliases in `main.rs` (`use fuxx_agent::x;`), the
+- [x] **Step 3: Move commit:** the crate, `git mv` of the list, aliases in `main.rs` (`use fuxx_agent::x;`), the
   `cfg` gates per the Global Constraints, `pub(crate)` → `pub` only where the app needs it. Check `git diff --cached
   --stat`. `cargo test -p fuxx-agent` → PASS (pins included, the crate built alone); both new tests PASS; gate;
   `cargo tree -p fuxx-agent | grep -c gpui` → 0; commit "Arch 2c Task 4a: fuxx-agent (move)".
-- [ ] **Step 4:** clippy-clean the crate under the workspace lints (its own commit, if any).
-- [ ] **Step 5: Paths commit:** callers to `fuxx_agent::…`, aliases gone (mind multi-line `use crate::{…}` imports and
+- [x] **Step 4:** clippy-clean the crate under the workspace lints (its own commit, if any).
+- [x] **Step 5: Paths commit:** callers to `fuxx_agent::…`, aliases gone (mind multi-line `use crate::{…}` imports and
   attribute lines above removed aliases); fixture paths and scene `sources` to the new paths; gate including the
   scene tests; commit "Arch 2c Task 4c: callers use fuxx_agent paths"; its hash into `.git-blame-ignore-revs`.
+
+### Task 6: Close every open item (your word, 2026-12-14)
+
+"Ensure to leave no open task for later, fix everything that are still open … fix the root cause and have it
+scalable." Your answers: the plugin unpack cap is **2 minutes**; the run-loop move (Arch 3) and the agent UI modules
+(Arch 4) **stay in their milestones**. Built after Task 5's Steps 1–2, before its review; each item its own commit,
+test first.
+
+- [x] **6a — Scratch that fits a socket, the same in every shell.** Root cause of the two `ssh_control` failures: tests'
+  and scenes' scratch lives under `$TMPDIR` (fuxx gives each tab a 62-byte one), so socket paths pass macOS's 104 bytes
+  and a scene's drawn path depends on the shell that ran it. `fuxx_base::test_temp` gets one short, fixed root
+  (`/tmp/fuxx-t-<uid>`); test `the_run_folder_leaves_room_for_a_socket` (the run folder ≤ 40 bytes).
+- [x] **6b — The plugin unpack cap:** `tar` / `ditto` through `fuxx_base::proc` with a 2-minute cap; test
+  `a_hung_unpack_is_stopped_at_the_cap` (the cap injected short).
+- [x] **6c — Every remaining uncapped process call** in the app (`updater`, `main`, `agent_tab`, the scene helpers) goes
+  through `fuxx_base::proc`; a tidy check names any new `.output()` outside it.
+- [x] **6d — `$HOME` and `~`:** every direct `HOME` read asks `fuxx_base::paths::home()`; `cli::tildify` gives way to
+  `paths::home_relative`; a tidy check names any new direct read.
+- [x] **6e — No long function left behind an `allow`:** the 8 functions Arch 2c moved and the 3 Arch 2b moved are split
+  by responsibility (the Task 1 pins and their own tests unchanged).
+- [x] **6f — Arch 2b's deferred review items:** no silent default host for the service (`Tuning` asks for one);
+  `frame_queue` private; the stale `allow(dead_code)` notes gone.
+- [x] **6g — The screenshot chore:** `shell-cards` drawn at a fixed clock; references for `agent-tab-wide` and
+  `link-opens-split`; every reference refreshed once the branch is shown to change no picture against master.
 
 ### Task 5: Measure, review, docs
 
@@ -231,13 +255,13 @@ within the rules):**
   `docs/04-Development/Plans/00 - Plan Tracker (Start Here).md`, `docs/06-Progress-Log/60 - Progress Log.md`,
   this plan's boxes
 
-- [ ] **Step 1: Proof:** test names against the baseline (none missing; moved ones mapped; new ones listed); rebuild
+- [x] **Step 1: Proof:** test names against the baseline (none missing; moved ones mapped; new ones listed); rebuild
   times side by side; `cargo xtask tidy` before → after; `cargo deny check bans` → ok.
-- [ ] **Step 2: Full screenshot run** (`scripts/ui-shots.sh`) → against master's binary (built in its own worktree with
+- [x] **Step 2: Full screenshot run** (`scripts/ui-shots.sh`) → against master's binary (built in its own worktree with
   its own `target/`, run within the same minute), only the known noisy scenes differ; any other is explained.
-- [ ] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 and this plan; one fix
+- [x] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 and this plan; one fix
   wave; re-check; full screenshot run again.
-- [ ] **Step 4: Docs:** note 104 (what moved where, the cuts, the splits, timings, rulings, what stays for Arch 4),
+- [x] **Step 4: Docs:** note 104 (what moved where, the cuts, the splits, timings, rulings, what stays for Arch 4),
   Roadmap, Plan Tracker, Progress Log.
 - [ ] **Step 5: Merge** `arch2c-agent` into master (push only on your word); `scripts/prune-target.sh`; remove
   `target/arch2c/`; delete the branch.

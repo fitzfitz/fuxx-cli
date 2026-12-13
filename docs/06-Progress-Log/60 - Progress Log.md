@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
+- **Latest (2026-12-14):** **Arch 2c built, reviewed and fixed** on `arch2c-agent` (not merged or pushed yet): the
+  agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
+  task", 2026-12-14). Waiting for your checks (note 104) and your word on merging and pushing.
+- **Before (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
   GPUI-free crate `fuxx-term`; nothing a user sees changes. Waiting for your three checks on the real app (note 103).
   Arch 2c (`fuxx-agent`) next, right after it (your word).
 - **Before (2026-12-12):** **v0.14.6 released** (run 48956604339, tag `v0.14.6` on `b6be95c`, `fuxx-0.14.6.zip`):
@@ -125,6 +128,29 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — Arch 2c: `fuxx-agent`, and every open item closed
+
+- **What:** your "start arch 2c" → "yes go", then "ensure to leave no open task for later, fix everything that are
+  still open … fix the root cause and have it scalable" (answers: unpack cap 2 minutes; the run-loop move and the agent
+  UI modules stay in Arch 3 / Arch 4). Built on `arch2c-agent` with superpowers:executing-plans:
+  - Tasks 1–4: pins (every recorded stream, every launch line); six ties cut; five files over 800 split; the 11
+    modules moved into `crates/fuxx-agent` (move, lints, callers' paths).
+  - Task 6 (your word), each with a failing test first and a rule that keeps it so: test scratch in a short private
+    base (the `ssh_control` socket failures); the plugin unpack cap; every process wait capped; one home; one clock;
+    no `allow(dead_code)`; the 11 long functions split; 0 clippy warnings and `scripts/gate.sh` with `-D warnings`;
+    the service's host required; `frame_queue` private. `source_scan` (in the app's tests) checks four rules across
+    every crate: processes, home, clock, no real home in any recording.
+  - One review on a fresh model ("with fixes"): pins carried the runner's home → `providers::here_home()`; native
+    agents were told version 0.1.0 → every crate on the workspace version (a test guards it); the minors too. Pinning
+    the native streams exposed per-process card ids (now per tab run, I6) and a real home in a `fuxx-acp` recording
+    (scrubbed).
+  - Screenshots made deterministic at the root (a frozen clock and timezone, settled animations, learned state
+    forgotten per scene, the harness refusing a window the screen capped); references refreshed; two full runs: 456
+    passed, 0 failed, 807 same, 0 different.
+- **Measured:** tests 3,603 → 3,626 (none lost); tidy 77 → 72 files over 800; clippy 29 → 0; rebuild of an agent file
+  2.3–2.4 s → 2.5–3.1 s.
+- **Next task:** your checks (note 104), your word on merging and pushing; then M11bg.
 
 ### 2026-12-13 — Background shells for every agent, folded into M11bj
 

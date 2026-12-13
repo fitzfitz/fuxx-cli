@@ -103,6 +103,12 @@ These rules govern **new code** from M11av on; existing files move only in a mil
 12. **Lints.** New crates carry a `[lints]` table (`unreachable_pub`, `clippy::too_many_lines`,
     `clippy::cognitive_complexity`); the app crate's lints stay as they are until its cleanup. `cargo machete` (unused
     dependencies) runs at each milestone end.
+13. **One door each for the process, home, clock and recordings** (Arch 2c, 2026-12-14). A process fuxx waits on goes
+    through `fuxx_base::proc` (capped); your home folder is read by `fuxx_base::paths::home` and shown with
+    `home_relative`; the time comes from `fuxx_base::clock` (the screenshot scenes freeze it); no recording or snapshot
+    names a real home (`/Users/me`, `/Users/you` stand in). `source_scan` (the app's tests) fails any line in any crate
+    that goes around them, so a new one is caught by the gate, not a later milestone. Every crate takes the app's
+    version (`version.workspace = true`).
 
 ## How a milestone is built (your call, 2026-11-19)
 

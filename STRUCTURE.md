@@ -23,7 +23,9 @@ fuxx-cli/
 │                         agent_client.rs, the `AgentClient` trait both clients share; tests/ with recorded fixtures)
 ├── crates/fuxx-codex/    M11ax · Codex's `codex app-server` client, GPUI-free and sans-IO, behind `AgentClient`
 │                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures)
-├── crates/fuxx-base/     Arch 1 · the foundation: ids (Arch 2a), paths, the one capped process runner, config, temp files
+├── crates/fuxx-base/     Arch 1 · the foundation: ids (Arch 2a), paths (the one home), the one capped process runner
+│                         (run_ok, open, alive), the one clock (Arch 2c: scenes freeze it), config, temp files,
+│                         test scratch (/tmp/fuxx-t-<uid>), text, dates
 ├── crates/fuxx-plugins/  Arch 2a · plugins: manifest, source, fetch, store, settings, the zsh loader, plugin themes
 ├── crates/fuxx-wire/     Arch 2a · the scripting socket's protocol and events, the daemon's frames, private sockets
 ├── crates/fuxx-text/     Arch 2a · syntax colours, colour maths, diffs, the row map, outlines, fuzzy matching, the edit
@@ -35,6 +37,12 @@ fuxx-cli/
 │                         service (daemon/, daemon_session, frame_queue, its client daemon_client/) and SSH; banners
 │                         go through the app's `DaemonHost` (crates/fuxx/src/daemon_host.rs). The src/ list below
 │                         still names these files where they were added.
+├── crates/fuxx-agent/    Arch 2c · the agent core: providers/ (fuxx's event language in event.rs, the Provider and
+│                         Translator traits, claude/, agy/, acp/ for the native agents, logo, answers, fixtures/),
+│                         agent_conversation/ (item, apply, lanes), agent_activity, agent_activity_checks,
+│                         agent_activity_command/ (shell), agent_items, agent_lanes, agent_shells, agent_compaction,
+│                         agent_process, presets, and fixtures/checks. The drawings of the logos stay in the app
+│                         (`logos::LogoArt`). The src/ list below still names these files where they were added.
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
