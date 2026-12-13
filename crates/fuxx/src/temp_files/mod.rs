@@ -19,9 +19,6 @@ pub(crate) use store::{Tidied, size_of};
 use fuxx_base::temp_files::{model, store};
 use model::Why;
 
-/// Given to agents that take extra instructions (Claude, Codex).
-pub(crate) const INSTRUCTION: &str = "For scratch files, use $TMPDIR, not /tmp.";
-
 /// This build's root: none in unit tests (they never touch your folders), a scene's own folder in the screenshots.
 pub(crate) fn root() -> Option<PathBuf> {
     if cfg!(test) {

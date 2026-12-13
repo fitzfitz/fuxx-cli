@@ -225,8 +225,8 @@ impl Provider for Claude {
         // The temp-files chore: the `$TMPDIR` line, after your own appended prompt if you gave one.
         owned.push(("--append-system-prompt", true));
         let appended = match flag_value(&start.extra_args, "--append-system-prompt") {
-            Some(yours) => format!("{yours}\n\n{}", crate::temp_files::INSTRUCTION),
-            None => crate::temp_files::INSTRUCTION.to_string(),
+            Some(yours) => format!("{yours}\n\n{}", fuxx_base::temp_files::INSTRUCTION),
+            None => fuxx_base::temp_files::INSTRUCTION.to_string(),
         };
         a.extend(["--append-system-prompt".to_string(), appended]);
         a.extend(pass_through(&start.extra_args, &owned));

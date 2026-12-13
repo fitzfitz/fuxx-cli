@@ -2334,7 +2334,7 @@ fn argv_appends_the_tmpdir_line() {
         .filter(|&i| a[i] == "--append-system-prompt")
         .collect();
     assert_eq!(at.len(), 1);
-    assert_eq!(a[at[0] + 1], crate::temp_files::INSTRUCTION);
+    assert_eq!(a[at[0] + 1], fuxx_base::temp_files::INSTRUCTION);
 }
 
 /// Your own appended prompt stays; fuxx's line joins it in the one flag.
