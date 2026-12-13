@@ -1,5 +1,5 @@
 ---
-source: crates/fuxx/src/grid_tests.rs
+source: crates/fuxx/src/theme_tests.rs
 expression: "out.join(\"\\n\")"
 ---
 # Theme::default

@@ -497,3 +497,55 @@ fn attachment_text_formats_and_caps() {
     assert!(t.starts_with("… (earlier output cut)\n€"));
     assert!(t.len() <= ATTACH_CAP + 64);
 }
+
+/// A command line for the terminal tests below: `/bin/sh -c script`.
+fn sh(script: &str) -> portable_pty::CommandBuilder {
+    let mut cmd = portable_pty::CommandBuilder::new("/bin/sh");
+    cmd.args(["-c", script]);
+    cmd
+}
+
+/// One `ls` run at a shell prompt, with its OSC 133 marks (as in the terminal's tests).
+const ONE_COMMAND: &str = r"\033]133;A\007$ \033]133;B\007ls\n\033]133;C;cmdline_url=ls\007ok\n\033]133;D;0\007\033]133;A\007$ \033]133;B\007";
+
+#[test]
+fn rerun_is_offered_only_for_this_run_s_blocks() {
+    let (tx, _rx) = futures::channel::mpsc::unbounded();
+    let core = crate::terminal::TerminalCore::spawn(
+        sh("sleep 5"),
+        crate::term_dims::TermDims { cols: 40, rows: 8 },
+        tx,
+        crate::term_colors::TermColors::default(),
+    )
+    .unwrap();
+    let text = ONE_COMMAND
+        .replace(r"\033", "\x1b")
+        .replace(r"\007", "\x07")
+        .replace(r"\n", "\r\n");
+    // A program prints a forged tag of its own (OSC 8) claiming a finished `rm` block,
+    // then the shell's own prompt and command follow.
+    let forged = "\x1b]8;id=fuxx-block-9;fuxx-block:?v=1&s=done&p=0&c=1&o=0&x=0&cmd=rm\x1b\\$ rm\x1b]8;;\x1b\\\r\n";
+    core.show_local(forged);
+    core.show_local(&text);
+    let blocks = core.blocks();
+    assert_eq!(blocks.len(), 2, "{blocks:?}");
+    let (fake, real) = (&blocks[0], &blocks[1]);
+    assert_eq!(fake.cmd.as_deref(), Some("rm"));
+    assert_eq!(real.cmd.as_deref(), Some("ls"));
+    // At the live prompt with nothing typed: the real block may be rerun, the forged not.
+    let facts = core.rerun_facts(&real.id);
+    assert!(
+        facts.ours && facts.prompt_ready && facts.at_input_start,
+        "{facts:?}"
+    );
+    assert!(!facts.alt_screen && !facts.bracketed, "{facts:?}");
+    assert_eq!(rerun(facts, real.cmd.as_deref()), Ok("ls".to_string()));
+    let facts = core.rerun_facts(&fake.id);
+    assert!(!facts.ours, "{facts:?}");
+    assert_eq!(rerun(facts, fake.cmd.as_deref()), Err(Refusal::NotThisRun));
+    // The modes are read too.
+    core.show_local("\x1b[?2004h");
+    assert!(core.rerun_facts(&real.id).bracketed);
+    core.show_local("\x1b[?1049h");
+    assert!(core.rerun_facts(&real.id).alt_screen);
+}

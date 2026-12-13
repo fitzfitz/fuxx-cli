@@ -1167,3 +1167,98 @@ fn term_colors_match_the_theme() {
         assert_eq!(c.selection_text, theme.ui().text, "{name}");
     }
 }
+
+/// A terminal of `cols` x `rows` with `text` printed, for the colour tests below (Arch 2b: they
+/// need the app's themes, so they live here, not with the grid).
+fn term_with_text(
+    cols: usize,
+    rows: usize,
+    text: &str,
+) -> alacritty_terminal::term::Term<alacritty_terminal::event::VoidListener> {
+    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+    let mut term = alacritty_terminal::term::Term::new(
+        alacritty_terminal::term::Config::default(),
+        &crate::term_dims::TermDims { cols, rows },
+        alacritty_terminal::event::VoidListener,
+    );
+    let mut processor: Processor<StdSyncHandler> = Processor::new();
+    processor.advance(&mut term, text.as_bytes());
+    term
+}
+
+/// A simple selection from `from` to `to` (line, column), as a drag makes it.
+fn select(
+    term: &mut alacritty_terminal::term::Term<alacritty_terminal::event::VoidListener>,
+    from: (i32, usize),
+    to: (i32, usize),
+) {
+    use alacritty_terminal::index::{Column, Line, Point, Side};
+    use alacritty_terminal::selection::{Selection, SelectionType};
+    let mut sel = Selection::new(
+        SelectionType::Simple,
+        Point::new(Line(from.0), Column(from.1)),
+        Side::Left,
+    );
+    sel.update(Point::new(Line(to.0), Column(to.1)), Side::Right);
+    term.selection = Some(sel);
+}
+
+/// Batch 3, chore 3: a settled theme's selection is the chrome's wash; selected text keeps
+/// its colour where it reads on it, else it takes the chrome's text colour.
+#[test]
+fn selected_glyphs_keep_their_colour_only_where_it_reads() {
+    let theme = crate::theme::resolve(&[], true, &|_| None);
+    let ui = theme.ui();
+    // White text (reads) then a dim palette colour (palette 8, #666666: it doesn't).
+    let mut term = term_with_text(10, 3, "a\x1b[90mb");
+    select(&mut term, (0, 0), (0, 1));
+    let snap = crate::grid::snapshot(&term, &theme.term_colors());
+    let (a, b) = (&snap.lines[0][0], &snap.lines[0][1]);
+    assert_eq!((a.bg, b.bg), (ui.selection, ui.selection));
+    assert_eq!(a.fg, theme.foreground, "white reads on the wash: kept");
+    assert_eq!(b.fg, ui.text, "grey doesn't: the chrome's text");
+}
+
+/// Arch 2b pin: every cell's colours (foreground/background, as hex) of a small screen — plain
+/// text, the 16 ANSI colours, bold, inverse, dim, a coloured background and a selection over
+/// several of them — under the bare default theme, the default theme as fuxx resolves it and
+/// one built-in light theme. The engine stops taking `Theme`; this must not move.
+#[test]
+fn terminal_cell_colours_are_unchanged() {
+    let hex = |c: alacritty_terminal::vte::ansi::Rgb| format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b);
+    let mut screen = String::from("plain ");
+    for code in 30..=37 {
+        screen += &format!("\x1b[{code}mX");
+    }
+    screen += "\x1b[0m\r\n";
+    for code in 90..=97 {
+        screen += &format!("\x1b[{code}mX");
+    }
+    screen += "\x1b[0m\r\n\x1b[1mB\x1b[0m\x1b[7mI\x1b[0m\x1b[2mD\x1b[0m\x1b[41mr\x1b[0m\r\nend";
+    let mut themes = vec![(
+        "Theme::default",
+        crate::theme::Theme::default().term_colors(),
+    )];
+    themes.extend(
+        crate::theme::every_theme()
+            .into_iter()
+            .filter(|(name, _)| matches!(*name, "default" | "Catppuccin Latte"))
+            .map(|(name, theme)| (name, theme.term_colors())),
+    );
+    let mut out = Vec::new();
+    for (name, theme) in &themes {
+        let mut t = term_with_text(16, 4, &screen);
+        select(&mut t, (1, 0), (2, 4));
+        out.push(format!("# {name}"));
+        for line in &crate::grid::snapshot(&t, theme).lines {
+            let cells: Vec<String> = line
+                .iter()
+                .map(|c| format!("{}:{}/{}", c.ch, hex(c.fg), hex(c.bg)))
+                .collect();
+            out.push(cells.join(" "));
+        }
+    }
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("terminal_cell_colours", out.join("\n"));
+    });
+}

@@ -323,28 +323,6 @@ fn selected_cells_get_the_selection_background() {
     assert_eq!(snap.lines[0][2].bg, TermColors::default().background);
 }
 
-/// Batch 3, chore 3: a settled theme's selection is the chrome's wash; selected text keeps
-/// its colour where it reads on it, else it takes the chrome's text colour.
-#[test]
-fn selected_glyphs_keep_their_colour_only_where_it_reads() {
-    let theme = crate::theme::resolve(&[], true, &|_| None);
-    let ui = theme.ui();
-    // White text (reads) then a dim palette colour (palette 8, #666666: it doesn't).
-    let mut term = term_with(b"a\x1b[90mb");
-    let mut sel = Selection::new(
-        SelectionType::Simple,
-        Point::new(Line(0), Column(0)),
-        Side::Left,
-    );
-    sel.update(Point::new(Line(0), Column(1)), Side::Right);
-    term.selection = Some(sel);
-    let snap = snapshot(&term, &theme.term_colors());
-    let (a, b) = (&snap.lines[0][0], &snap.lines[0][1]);
-    assert_eq!((a.bg, b.bg), (ui.selection, ui.selection));
-    assert_eq!(a.fg, theme.foreground, "white reads on the wash: kept");
-    assert_eq!(b.fg, ui.text, "grey doesn't: the chrome's text");
-}
-
 #[test]
 fn explicit_selection_colors_apply() {
     let selected = |theme: &TermColors| {
@@ -381,55 +359,4 @@ fn underline_cells_marks_the_link() {
     assert!(
         !snap.lines[0][2].underline && snap.lines[0][3].underline && snap.lines[0][7].underline
     );
-}
-
-/// Arch 2b pin: every cell's colours (foreground/background, as hex) of a small screen — plain
-/// text, the 16 ANSI colours, bold, inverse, dim, a coloured background and a selection over
-/// several of them — under the bare default theme, the default theme as fuxx resolves it and
-/// one built-in light theme. The engine stops taking `Theme`; this must not move.
-#[test]
-fn terminal_cell_colours_are_unchanged() {
-    let hex = |c: Rgb| format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b);
-    let mut screen = String::from("plain ");
-    for code in 30..=37 {
-        screen += &format!("\x1b[{code}mX");
-    }
-    screen += "\x1b[0m\r\n";
-    for code in 90..=97 {
-        screen += &format!("\x1b[{code}mX");
-    }
-    screen += "\x1b[0m\r\n\x1b[1mB\x1b[0m\x1b[7mI\x1b[0m\x1b[2mD\x1b[0m\x1b[41mr\x1b[0m\r\nend";
-    let mut themes = vec![(
-        "Theme::default",
-        crate::theme::Theme::default().term_colors(),
-    )];
-    themes.extend(
-        crate::theme::every_theme()
-            .into_iter()
-            .filter(|(name, _)| matches!(*name, "default" | "Catppuccin Latte"))
-            .map(|(name, theme)| (name, theme.term_colors())),
-    );
-    let mut out = Vec::new();
-    for (name, theme) in &themes {
-        let mut t = term(16, 4);
-        feed(&mut t, &screen);
-        let mut sel = Selection::new(
-            SelectionType::Simple,
-            Point::new(Line(1), Column(0)),
-            Side::Left,
-        );
-        sel.update(Point::new(Line(2), Column(4)), Side::Right);
-        t.selection = Some(sel);
-        out.push(format!("# {name}"));
-        for line in &snapshot(&t, theme).lines {
-            let cells: Vec<String> = line
-                .iter()
-                .map(|c| format!("{}:{}/{}", c.ch, hex(c.fg), hex(c.bg)))
-                .collect();
-            out.push(cells.join(" "));
-        }
-    }
-    insta::with_settings!({ prepend_module_to_snapshot => false }, {
-        insta::assert_snapshot!("terminal_cell_colours", out.join("\n"));
-    });
 }

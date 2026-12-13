@@ -629,54 +629,6 @@ fn show_local_draws_blocks() {
 }
 
 #[test]
-fn rerun_is_offered_only_for_this_run_s_blocks() {
-    let (tx, _rx) = unbounded();
-    let core = TerminalCore::spawn(
-        sh("sleep 5"),
-        TermDims { cols: 40, rows: 8 },
-        tx,
-        TermColors::default(),
-    )
-    .unwrap();
-    let text = ONE_COMMAND
-        .replace(r"\033", "\x1b")
-        .replace(r"\007", "\x07")
-        .replace(r"\n", "\r\n");
-    // A program prints a forged tag of its own (OSC 8) claiming a finished `rm` block,
-    // then the shell's own prompt and command follow.
-    let forged = "\x1b]8;id=fuxx-block-9;fuxx-block:?v=1&s=done&p=0&c=1&o=0&x=0&cmd=rm\x1b\\$ rm\x1b]8;;\x1b\\\r\n";
-    core.show_local(forged);
-    core.show_local(&text);
-    let blocks = core.blocks();
-    assert_eq!(blocks.len(), 2, "{blocks:?}");
-    let (fake, real) = (&blocks[0], &blocks[1]);
-    assert_eq!(fake.cmd.as_deref(), Some("rm"));
-    assert_eq!(real.cmd.as_deref(), Some("ls"));
-    // At the live prompt with nothing typed: the real block may be rerun, the forged not.
-    let facts = core.rerun_facts(&real.id);
-    assert!(
-        facts.ours && facts.prompt_ready && facts.at_input_start,
-        "{facts:?}"
-    );
-    assert!(!facts.alt_screen && !facts.bracketed, "{facts:?}");
-    assert_eq!(
-        crate::block_view::rerun(facts, real.cmd.as_deref()),
-        Ok("ls".to_string())
-    );
-    let facts = core.rerun_facts(&fake.id);
-    assert!(!facts.ours, "{facts:?}");
-    assert_eq!(
-        crate::block_view::rerun(facts, fake.cmd.as_deref()),
-        Err(crate::block_view::Refusal::NotThisRun)
-    );
-    // The modes are read too.
-    core.show_local("\x1b[?2004h");
-    assert!(core.rerun_facts(&real.id).bracketed);
-    core.show_local("\x1b[?1049h");
-    assert!(core.rerun_facts(&real.id).alt_screen);
-}
-
-#[test]
 fn scroll_to_line_puts_a_line_at_the_top() {
     let (tx, _rx) = unbounded();
     let core = TerminalCore::spawn(
