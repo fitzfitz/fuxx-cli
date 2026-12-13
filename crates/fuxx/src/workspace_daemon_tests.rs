@@ -31,15 +31,16 @@ fn quitting_waits_until_what_the_views_sent_has_reached_the_service() {
     use super::flush_pumps;
     use crate::daemon_client::DaemonClient;
     use crate::daemon_client::tests::{daemon, sh_create};
+    use crate::term_colors::TermColors;
     use crate::terminal::TerminalCore;
-    use crate::theme::Theme;
     use fuxx_wire::daemon::SetMeta;
     use std::time::Duration;
     let (_d, path) = daemon("ws-flush");
     let client = DaemonClient::connect(&path).unwrap();
     let (tx, _rx) = futures::channel::mpsc::unbounded();
-    let core = TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, Theme::default())
-        .unwrap();
+    let core =
+        TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, TermColors::default())
+            .unwrap();
     let id = core.daemon_id().unwrap();
     let queues = [core.pump_queue().unwrap()];
     for round in 0..10 {
@@ -242,7 +243,12 @@ fn a_fresh_service_knows_the_theme_before_the_first_session_is_created() {
     service_ready(&client, &theme);
     // Same connection, so the daemon handled what came before this Create.
     client.create(sh_create(40, 5)).unwrap();
-    assert_eq!(running.theme(), Some(theme));
+    // The wire carries no `selection_text`: the service draws no selection.
+    let expected = crate::term_colors::TermColors {
+        selection_text: crate::term_colors::TermColors::default().selection_text,
+        ..theme.term_colors()
+    };
+    assert_eq!(running.theme(), Some(expected));
 }
 
 #[test]

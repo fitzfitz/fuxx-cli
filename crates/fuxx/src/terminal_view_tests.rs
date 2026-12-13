@@ -173,7 +173,7 @@ fn the_breath_redraws_only_once_its_hold_is_over() {
 #[test]
 fn a_block_on_a_wide_character_covers_both_halves() {
     let theme = Theme::default();
-    let blank = CellView::blank(&theme);
+    let blank = CellView::blank(&theme.term_colors());
     let wide = CellView {
         ch: '漢',
         wide: true,

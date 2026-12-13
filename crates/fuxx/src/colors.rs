@@ -1,12 +1,12 @@
 //! Resolve `alacritty_terminal` cell colors to concrete RGB.
 //!
 //! `Term::colors()` only holds colors a program overrode (OSC 4/10/11/12) and is otherwise all
-//! `None`, so we supply the palette ourselves, from the `Theme`. Pure, no GPUI types.
+//! `None`, so we supply the palette ourselves, from the `TermColors`. Pure, no GPUI types.
 
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, Rgb};
 
-use crate::theme::Theme;
+use crate::term_colors::TermColors;
 
 /// Alacritty dims colors to 66% brightness.
 const DIM_FACTOR: f32 = 0.66;
@@ -21,7 +21,7 @@ pub fn dim(c: Rgb) -> Rgb {
 }
 
 /// The xterm 256-color table: the theme's 16 palette colors, a 6x6x6 cube, then a 24-step gray ramp.
-pub fn indexed_rgb(i: u8, theme: &Theme) -> Rgb {
+pub fn indexed_rgb(i: u8, theme: &TermColors) -> Rgb {
     match i {
         0..=15 => theme.palette[i as usize],
         16..=231 => {
@@ -43,7 +43,7 @@ pub fn indexed_rgb(i: u8, theme: &Theme) -> Rgb {
 
 /// Default for any index in alacritty's 269-slot color table
 /// (0-255 indexed, 256 fg, 257 bg, 258 cursor, 259-266 dim 0-7, 267 bright fg, 268 dim fg).
-pub fn default_for_index(idx: usize, theme: &Theme) -> Rgb {
+pub fn default_for_index(idx: usize, theme: &TermColors) -> Rgb {
     match idx {
         0..=255 => indexed_rgb(idx as u8, theme),
         256 | 267 => theme.foreground,
@@ -56,11 +56,11 @@ pub fn default_for_index(idx: usize, theme: &Theme) -> Rgb {
 }
 
 /// A program's override wins; otherwise our palette.
-pub fn resolve_index(idx: usize, overrides: &Colors, theme: &Theme) -> Rgb {
+pub fn resolve_index(idx: usize, overrides: &Colors, theme: &TermColors) -> Rgb {
     overrides[idx].unwrap_or_else(|| default_for_index(idx, theme))
 }
 
-pub fn resolve(color: Color, overrides: &Colors, theme: &Theme) -> Rgb {
+pub fn resolve(color: Color, overrides: &Colors, theme: &TermColors) -> Rgb {
     match color {
         Color::Spec(rgb) => rgb,
         Color::Indexed(i) => resolve_index(i as usize, overrides, theme),

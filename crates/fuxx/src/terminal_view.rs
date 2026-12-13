@@ -284,6 +284,8 @@ fn dims_for(area: Bounds<Pixels>, cell_width: Pixels, line_height: Pixels) -> Te
 
 pub struct TerminalView {
     core: TerminalCore,
+    /// The window's theme, as last set (the core holds only its terminal colours, Arch 2b).
+    theme: Theme,
     /// `TerminalCore::cwd_changes` as last heard: output that moves it is a `cd`.
     cwd_seen: u64,
     focus_handle: FocusHandle,
@@ -401,7 +403,7 @@ impl TerminalView {
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
         // 80x24 until the first paint measures the real size and resizes.
-        let theme = cx.global::<Appearance>().theme;
+        let theme = cx.global::<Appearance>().theme.term_colors();
         let core = TerminalCore::spawn(
             pty::command(program.as_deref(), cwd, env),
             TermDims { cols: 80, rows: 24 },
@@ -434,7 +436,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme;
+        let theme = cx.global::<Appearance>().theme.term_colors();
         let core = TerminalCore::attach_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -447,7 +449,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme;
+        let theme = cx.global::<Appearance>().theme.term_colors();
         let core = TerminalCore::adopt_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -644,7 +646,7 @@ impl TerminalView {
     /// The open chip: its label, buttons and where it was laid out.
     #[cfg(feature = "ui-shots")]
     pub fn chip_shot(&self) -> Option<(String, [&'static str; 3], Bounds<Pixels>)> {
-        let chip = self.chip(&self.core.theme().ui())?;
+        let chip = self.chip(&self.theme.ui())?;
         let gutter = self.gutter.borrow();
         let (block, _, _) = gutter.drawn(self.hovered_block.as_deref()?)?;
         let label = block_view::chip_label(block.outcome, block.cmd.as_deref());
@@ -704,7 +706,7 @@ impl TerminalView {
     /// Rerun is (or why not).
     #[cfg(feature = "ui-shots")]
     pub fn chip_buttons_shot(&self) -> Option<ChipButtonsShot> {
-        let chip = self.chip(&self.core.theme().ui())?;
+        let chip = self.chip(&self.theme.ui())?;
         let enabled = block_view::chip_enabled(chip.cmd.is_some(), chip.has_output, chip.rerun);
         Some((self.chip_button_bounds.get(), enabled, chip.rerun))
     }
@@ -712,7 +714,7 @@ impl TerminalView {
     /// Where the open chip's command (the block's drag handle) was laid out.
     #[cfg(feature = "ui-shots")]
     pub fn chip_command_shot(&self) -> Option<Bounds<Pixels>> {
-        self.chip(&self.core.theme().ui())?.cmd?;
+        self.chip(&self.theme.ui())?.cmd?;
         self.chip_command_bounds.get()
     }
 
@@ -1038,7 +1040,8 @@ impl TerminalView {
 
         let appearance = cx.observe_global::<Appearance>(|this, cx| {
             let theme = cx.global::<Appearance>().theme;
-            this.core.set_theme(theme);
+            this.theme = theme;
+            this.core.set_theme(theme.term_colors());
             cx.notify();
         });
 
@@ -1046,6 +1049,7 @@ impl TerminalView {
         Self {
             cwd_seen: core.cwd_changes(),
             core,
+            theme: cx.global::<Appearance>().theme,
             focus_handle,
             tracker: StatusTracker::new(),
             run: CommandRun::default(),
@@ -2348,7 +2352,7 @@ impl Render for TerminalView {
         let focused = self.focus_handle.is_focused(window);
         let key_window = self.key_window(window);
         let appearance = cx.global::<Appearance>();
-        let theme = self.core.theme();
+        let theme = self.theme;
         let ui = theme.ui();
         let blocks_on = appearance.command_blocks;
         // M11ab: what card view needs that's known here; the width is known at prepaint.
@@ -3710,7 +3714,7 @@ fn paint_cards(
     let text_x = f32::from(left) + SURF_PAD_X;
     let rail_x = f32::from(left) - 14.0;
     let dot_dy = SURF_PAD_TOP + HEADER_H / 2.0;
-    let blank = grid::CellView::blank(p.theme);
+    let blank = grid::CellView::blank(&p.theme.term_colors());
     // The rail lives left of the content: the mask takes the padding in. Down and right it
     // reaches the pane's edges, so the composer's shadow falls into the padding with its round
     // corners (the lead designer's review, 2026-11-22: cut at the content it showed square; it

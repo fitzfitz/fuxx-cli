@@ -38,8 +38,8 @@ use crate::grid::{self, TextScope};
 use crate::pty::{self, Pty};
 use crate::shell_marks::MarkScanner;
 use crate::status::{Status, StatusTracker, TAIL_LINES};
+use crate::term_colors::TermColors;
 use crate::terminal::{CellPx, TermDims, query_reply, term_config, window_size};
-use crate::theme::Theme;
 use crate::vt_snapshot;
 use fuxx_wire::daemon::{
     self as mux_proto, Dims, Frame, MAX_FRAME, SessionInfo, SetMeta, Snapshot,
@@ -460,7 +460,7 @@ struct State {
     ended: Option<Finished>,
     status: Status,
     title: Option<String>,
-    theme: Theme,
+    theme: TermColors,
     dims: TermDims,
     cell: CellPx,
     meta: Meta,
@@ -675,7 +675,7 @@ impl DaemonSession {
             ended: None,
             status: Status::Idle,
             title: None,
-            theme: Theme::default(),
+            theme: TermColors::default(),
             dims,
             cell: spec.cell,
             meta: Meta {
@@ -812,7 +812,7 @@ impl DaemonSession {
     }
 
     /// The colours OSC 4/10/11/12 replies use from now on.
-    pub fn set_theme(&self, theme: Theme) {
+    pub fn set_theme(&self, theme: TermColors) {
         self.state.lock().theme = theme;
     }
 

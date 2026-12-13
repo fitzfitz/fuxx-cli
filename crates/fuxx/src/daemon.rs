@@ -45,8 +45,8 @@ use crate::groups;
 use crate::native_notify::{self, Terminal};
 use crate::notifier;
 use crate::status::Status;
+use crate::term_colors::{self, TermColors};
 use crate::terminal::{CellPx, TermDims};
-use crate::theme::{self, Theme};
 use fuxx_wire::daemon::{
     self as mux_proto, DaemonInfo, Decoder, Frame, Hello, HelloOk, IncompatibleInfo, PROTO_MAX,
     PROTO_MIN, PROTO_PROGRAMS, ProtoError, Role, SessionInfo, StopReply,
@@ -274,7 +274,7 @@ fn color_hex(c: Rgb) -> Value {
 
 /// A theme as `SetTheme`'s palette: `#rrggbb` strings; the optional colours may be `null`.
 #[allow(dead_code)] // used by the GUI client from M10a Task 5
-pub fn theme_to_wire(theme: &Theme) -> Value {
+pub fn theme_to_wire(theme: &TermColors) -> Value {
     let optional = |c: Option<Rgb>| c.map_or(Value::Null, color_hex);
     json!({
         "background": color_hex(theme.background),
@@ -289,11 +289,11 @@ pub fn theme_to_wire(theme: &Theme) -> Value {
 
 /// `SetTheme`'s palette as a theme. Absent keys keep the default theme's value; a colour that
 /// doesn't parse, or a palette without exactly 16 colours, refuses the whole thing.
-pub fn theme_from_wire(palette: &Value) -> Option<Theme> {
+pub fn theme_from_wire(palette: &Value) -> Option<TermColors> {
     let empty = Map::new();
     let map = palette.as_object().unwrap_or(&empty);
-    let color = |v: &Value| v.as_str().and_then(theme::parse_color);
-    let mut t = Theme::default();
+    let color = |v: &Value| v.as_str().and_then(term_colors::parse_color);
+    let mut t = TermColors::default();
     for (key, slot) in [
         ("background", &mut t.background),
         ("foreground", &mut t.foreground),
@@ -362,7 +362,7 @@ struct Shared {
     /// The connection allowed to resize (0: none).
     resize_owner: AtomicU64,
     /// The last `SetTheme`.
-    theme: Mutex<Option<Theme>>,
+    theme: Mutex<Option<TermColors>>,
     /// Open connections, counted by `private_socket::accept_loop`.
     live: Arc<AtomicUsize>,
     /// Every open connection's socket, to close them when the daemon exits.
@@ -541,7 +541,7 @@ pub struct Running {
 impl Running {
     /// The last `SetTheme` (tests).
     #[cfg(test)]
-    pub(crate) fn theme(&self) -> Option<Theme> {
+    pub(crate) fn theme(&self) -> Option<TermColors> {
         *lock(&self.shared.theme)
     }
 

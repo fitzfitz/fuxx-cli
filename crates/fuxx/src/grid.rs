@@ -15,8 +15,8 @@ use alacritty_terminal::vte::ansi::{CursorShape, Processor, Rgb, StdSyncHandler}
 
 use crate::blocks::Outcome;
 use crate::colors;
+use crate::term_colors::TermColors;
 use crate::terminal::TermDims;
-use crate::theme::Theme;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CellView {
@@ -33,7 +33,7 @@ pub struct CellView {
 }
 
 impl CellView {
-    pub fn blank(theme: &Theme) -> CellView {
+    pub fn blank(theme: &TermColors) -> CellView {
         CellView {
             ch: ' ',
             fg: theme.foreground,
@@ -198,7 +198,7 @@ fn cell_view(
     point: Point,
     overrides: &Colors,
     selection: Option<SelectionRange>,
-    theme: &Theme,
+    theme: &TermColors,
 ) -> CellView {
     let flags = cell.flags;
     let mut fg = colors::resolve(cell.fg, overrides, theme);
@@ -218,7 +218,7 @@ fn cell_view(
                 // on the selection (batch 3, chore 3), from a table made once per theme.
                 fg = match theme.selection_foreground {
                     Some(selected_fg) => selected_fg,
-                    None => crate::theme::selected_ink(theme, fg),
+                    None => crate::term_colors::selected_ink(theme, fg),
                 };
             }
             // Unset (a theme `resolve` didn't settle): swap the window's colors (as Ghostty
@@ -252,7 +252,7 @@ fn cell_view(
 /// Call while holding the `Term`'s lock.
 pub fn lines_snapshot<L: EventListener>(
     term: &Term<L>,
-    theme: &Theme,
+    theme: &TermColors,
     top: Line,
     bottom: Line,
 ) -> Vec<Vec<CellView>> {
@@ -278,7 +278,7 @@ pub fn lines_snapshot<L: EventListener>(
 }
 
 /// Copy the visible screen out of the `Term` (call while holding its lock, then release it).
-pub fn snapshot<L: EventListener>(term: &Term<L>, theme: &Theme) -> GridSnapshot {
+pub fn snapshot<L: EventListener>(term: &Term<L>, theme: &TermColors) -> GridSnapshot {
     let rows = term.screen_lines();
     let cols = term.columns();
     let content = term.renderable_content();
@@ -325,7 +325,7 @@ pub fn snapshot<L: EventListener>(term: &Term<L>, theme: &Theme) -> GridSnapshot
 /// A screen showing `text` as a program would print it to a `dims` terminal, for previews.
 /// Lines too long for it are cut at its edge, not wrapped; once it is full it scrolls, as a
 /// terminal does.
-pub fn fixed_screen(text: &str, dims: TermDims, theme: &Theme) -> GridSnapshot {
+pub fn fixed_screen(text: &str, dims: TermDims, theme: &TermColors) -> GridSnapshot {
     // Printed on a wide screen and then cropped, so a cut line just stops (with auto-wrap off,
     // a terminal would overprint its last column with the rest of the line).
     let wide = TermDims {

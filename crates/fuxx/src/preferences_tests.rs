@@ -233,7 +233,7 @@ fn preview_screen_is_built_once_per_theme_and_size() {
     let get = |theme: &Theme, dims: TermDims| {
         cache.get(theme, dims, || {
             builds.set(builds.get() + 1);
-            grid::fixed_screen(&preview_text(dims.cols), dims, theme)
+            grid::fixed_screen(&preview_text(dims.cols), dims, &theme.term_colors())
         })
     };
     let first = get(&theme, dims);

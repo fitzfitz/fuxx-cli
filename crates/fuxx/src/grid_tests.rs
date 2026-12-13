@@ -28,7 +28,7 @@ fn feed(term: &mut Term<VoidListener>, text: &str) {
 /// inverse, wide characters).
 #[test]
 fn lines_snapshot_matches_the_viewport() {
-    let theme = Theme::default();
+    let theme = TermColors::default();
     let t = term_with("\x1b[1;31mred\x1b[0m 中\r\n\x1b[7minv\x1b[0m".as_bytes());
     let snap = snapshot(&t, &theme);
     assert_eq!(lines_snapshot(&t, &theme, Line(0), Line(2)), snap.lines);
@@ -36,7 +36,7 @@ fn lines_snapshot_matches_the_viewport() {
 
 #[test]
 fn lines_snapshot_reads_scrollback() {
-    let theme = Theme::default();
+    let theme = TermColors::default();
     let mut t = term(10, 3);
     feed(&mut t, "\x1b[32mfirst\x1b[0m\r\n");
     for i in 0..30 {
@@ -52,7 +52,7 @@ fn lines_snapshot_reads_scrollback() {
 
 #[test]
 fn lines_snapshot_clamps_past_the_grid() {
-    let theme = Theme::default();
+    let theme = TermColors::default();
     let t = term_with(b"a");
     let lines = lines_snapshot(&t, &theme, Line(-50), Line(50));
     assert_eq!(lines.len(), 3, "the screen only: no history yet");
@@ -61,7 +61,7 @@ fn lines_snapshot_clamps_past_the_grid() {
 
 #[test]
 fn fixed_screen_cuts_long_lines_and_uses_the_theme() {
-    let theme = Theme::default();
+    let theme = TermColors::default();
     let text = "\x1b[31mred\x1b[0m and a line far too long\r\nnext";
     let snap = fixed_screen(text, TermDims { cols: 8, rows: 3 }, &theme);
     let row = |r: usize| snap.lines[r].iter().map(|c| c.ch).collect::<String>();
@@ -163,7 +163,7 @@ fn cell(ch: char, fg: Rgb, bg: Rgb) -> CellView {
         ch,
         fg,
         bg,
-        ..CellView::blank(&Theme::default())
+        ..CellView::blank(&TermColors::default())
     }
 }
 
@@ -175,13 +175,13 @@ const RED: Rgb = Rgb {
 
 #[test]
 fn snapshot_copies_text_colors_and_cursor() {
-    let snap = snapshot(&term_with(b"hi\x1b[31mR"), &Theme::default());
+    let snap = snapshot(&term_with(b"hi\x1b[31mR"), &TermColors::default());
     assert_eq!((snap.cols, snap.rows), (10, 3));
     assert_eq!(snap.lines[0][0].ch, 'h');
     assert_eq!(snap.lines[0][1].ch, 'i');
     assert_eq!(snap.lines[0][2].ch, 'R');
     assert_eq!(snap.lines[0][2].fg, RED);
-    assert_eq!(snap.lines[0][0].fg, Theme::default().foreground);
+    assert_eq!(snap.lines[0][0].fg, TermColors::default().foreground);
     assert_eq!(snap.cursor.map(|c| (c.row, c.col)), Some((0, 3)));
 }
 
@@ -189,7 +189,7 @@ fn snapshot_copies_text_colors_and_cursor() {
 fn snapshot_draws_a_tab_cell_as_a_blank() {
     // HT stores '\t' in the blank cell it starts from; shaped as text, CoreText gives it a
     // tab-stop advance and knocks what follows off the grid (`ls -C` columns drift).
-    let snap = snapshot(&term_with(b"ab\tc"), &Theme::default());
+    let snap = snapshot(&term_with(b"ab\tc"), &TermColors::default());
     let row: String = snap.lines[0].iter().map(|c| c.ch).collect();
     assert_eq!(row, "ab      c ");
     let spans = text_spans(&snap.lines[0]);
@@ -199,15 +199,15 @@ fn snapshot_draws_a_tab_cell_as_a_blank() {
 
 #[test]
 fn snapshot_applies_inverse_and_hidden_cursor() {
-    let snap = snapshot(&term_with(b"\x1b[7mX\x1b[?25l"), &Theme::default());
-    assert_eq!(snap.lines[0][0].fg, Theme::default().background);
-    assert_eq!(snap.lines[0][0].bg, Theme::default().foreground);
+    let snap = snapshot(&term_with(b"\x1b[7mX\x1b[?25l"), &TermColors::default());
+    assert_eq!(snap.lines[0][0].fg, TermColors::default().background);
+    assert_eq!(snap.lines[0][0].bg, TermColors::default().foreground);
     assert_eq!(snap.cursor, None);
 }
 
 #[test]
 fn bg_rects_merge_adjacent_same_color() {
-    let d = Theme::default().background;
+    let d = TermColors::default().background;
     let line = [
         cell('a', RED, RED),
         cell('b', RED, RED),
@@ -233,8 +233,8 @@ fn bg_rects_merge_adjacent_same_color() {
 
 #[test]
 fn text_spans_split_on_style_and_skip_leading_blanks() {
-    let d = Theme::default().background;
-    let f = Theme::default().foreground;
+    let d = TermColors::default().background;
+    let f = TermColors::default().foreground;
     let line = [
         cell(' ', f, d),
         cell('l', f, d),
@@ -258,9 +258,9 @@ fn text_spans_split_on_style_and_skip_leading_blanks() {
 
 #[test]
 fn blank_line_has_no_spans_or_rects() {
-    let line = vec![CellView::blank(&Theme::default()); 10];
+    let line = vec![CellView::blank(&TermColors::default()); 10];
     assert!(text_spans(&line).is_empty());
-    assert!(bg_rects(&line, Theme::default().background).is_empty());
+    assert!(bg_rects(&line, TermColors::default().background).is_empty());
 }
 
 #[test]
@@ -283,7 +283,7 @@ fn screen_tail_ignores_scrollback() {
     term.scroll_display(Scroll::Delta(3));
     // The view shows history (l24 at the top)...
     assert_eq!(
-        snapshot(&term, &Theme::default()).lines[0]
+        snapshot(&term, &TermColors::default()).lines[0]
             .iter()
             .map(|c| c.ch)
             .collect::<String>()
@@ -296,7 +296,7 @@ fn screen_tail_ignores_scrollback() {
 
 #[test]
 fn wide_glyph_spacer_is_skipped() {
-    let snap = snapshot(&term_with("界a".as_bytes()), &Theme::default());
+    let snap = snapshot(&term_with("界a".as_bytes()), &TermColors::default());
     assert_eq!(snap.lines[0][0].ch, '界');
     assert!(snap.lines[0][1].spacer);
     let spans = text_spans(&snap.lines[0]);
@@ -314,13 +314,13 @@ fn selected_cells_get_the_selection_background() {
     );
     sel.update(Point::new(Line(0), Column(1)), Side::Right);
     term.selection = Some(sel);
-    let snap = snapshot(&term, &Theme::default());
-    let t = Theme::default();
+    let snap = snapshot(&term, &TermColors::default());
+    let t = TermColors::default();
     // No selection color set: the window's colors swap, so gray text stays readable.
     assert_eq!(snap.lines[0][0].bg, t.foreground);
     assert_eq!(snap.lines[0][0].fg, t.background);
     assert_eq!(snap.lines[0][1].bg, t.foreground);
-    assert_eq!(snap.lines[0][2].bg, Theme::default().background);
+    assert_eq!(snap.lines[0][2].bg, TermColors::default().background);
 }
 
 /// Batch 3, chore 3: a settled theme's selection is the chrome's wash; selected text keeps
@@ -338,7 +338,7 @@ fn selected_glyphs_keep_their_colour_only_where_it_reads() {
     );
     sel.update(Point::new(Line(0), Column(1)), Side::Right);
     term.selection = Some(sel);
-    let snap = snapshot(&term, &theme);
+    let snap = snapshot(&term, &theme.term_colors());
     let (a, b) = (&snap.lines[0][0], &snap.lines[0][1]);
     assert_eq!((a.bg, b.bg), (ui.selection, ui.selection));
     assert_eq!(a.fg, theme.foreground, "white reads on the wash: kept");
@@ -347,7 +347,7 @@ fn selected_glyphs_keep_their_colour_only_where_it_reads() {
 
 #[test]
 fn explicit_selection_colors_apply() {
-    let selected = |theme: &Theme| {
+    let selected = |theme: &TermColors| {
         let mut term = term_with(b"hello");
         let mut sel = Selection::new(
             SelectionType::Simple,
@@ -361,7 +361,7 @@ fn explicit_selection_colors_apply() {
     };
     let x = Rgb { r: 1, g: 2, b: 3 };
     let y = Rgb { r: 4, g: 5, b: 6 };
-    let mut t = Theme::default();
+    let mut t = TermColors::default();
     t.selection_background = Some(x);
     t.selection_foreground = Some(y);
     assert_eq!(selected(&t), (x, y));
@@ -371,7 +371,7 @@ fn explicit_selection_colors_apply() {
 
 #[test]
 fn underline_cells_marks_the_link() {
-    let mut snap = snapshot(&term_with(b"ab https"), &Theme::default());
+    let mut snap = snapshot(&term_with(b"ab https"), &TermColors::default());
     underline_cells(
         &mut snap,
         Point::new(Line(0), Column(3)),
@@ -399,11 +399,15 @@ fn terminal_cell_colours_are_unchanged() {
         screen += &format!("\x1b[{code}mX");
     }
     screen += "\x1b[0m\r\n\x1b[1mB\x1b[0m\x1b[7mI\x1b[0m\x1b[2mD\x1b[0m\x1b[41mr\x1b[0m\r\nend";
-    let mut themes = vec![("Theme::default", Theme::default())];
+    let mut themes = vec![(
+        "Theme::default",
+        crate::theme::Theme::default().term_colors(),
+    )];
     themes.extend(
         crate::theme::every_theme()
             .into_iter()
-            .filter(|(name, _)| matches!(*name, "default" | "Catppuccin Latte")),
+            .filter(|(name, _)| matches!(*name, "default" | "Catppuccin Latte"))
+            .map(|(name, theme)| (name, theme.term_colors())),
     );
     let mut out = Vec::new();
     for (name, theme) in &themes {

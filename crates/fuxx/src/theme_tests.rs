@@ -662,7 +662,7 @@ fn a_selected_glyph_keeps_its_colour_only_where_it_reads() {
         let ui = theme.ui();
         let bg = theme.selection_background.expect("set by resolve");
         for fg in theme.palette.iter().copied().chain([theme.foreground]) {
-            let ink = selected_ink(&theme, fg);
+            let ink = crate::term_colors::selected_ink(&theme.term_colors(), fg);
             if contrast(fg, bg) >= TEXT_MIN {
                 assert_eq!(ink, fg, "{name}: {fg:?} kept");
             } else {
@@ -671,7 +671,11 @@ fn a_selected_glyph_keeps_its_colour_only_where_it_reads() {
         }
         // Any other colour (true colour) by the same rule.
         let odd = mix(bg, theme.foreground, 0.1);
-        assert_eq!(selected_ink(&theme, odd), ui.text, "{name}");
+        assert_eq!(
+            crate::term_colors::selected_ink(&theme.term_colors(), odd),
+            ui.text,
+            "{name}"
+        );
     }
 }
 
@@ -1135,4 +1139,31 @@ fn dimmed_diff_colours_are_unchanged() {
     insta::with_settings!({ prepend_module_to_snapshot => false }, {
         insta::assert_snapshot!("dimmed_diff_colours", out.join("\n"));
     });
+}
+
+/// Arch 2b: the terminal engine draws with `TermColors`, the theme's terminal colours; a selected
+/// glyph that doesn't read on the selection takes the chrome's text colour.
+#[test]
+fn term_colors_match_the_theme() {
+    let mut themes = every_theme();
+    themes.push(("Theme::default", Theme::default()));
+    for (name, theme) in themes {
+        let c = theme.term_colors();
+        assert_eq!(
+            (c.foreground, c.background, c.palette),
+            (theme.foreground, theme.background, theme.palette),
+            "{name}"
+        );
+        assert_eq!(
+            (c.cursor, c.cursor_text),
+            (theme.cursor, theme.cursor_text),
+            "{name}"
+        );
+        assert_eq!(
+            (c.selection_background, c.selection_foreground),
+            (theme.selection_background, theme.selection_foreground),
+            "{name}"
+        );
+        assert_eq!(c.selection_text, theme.ui().text, "{name}");
+    }
 }

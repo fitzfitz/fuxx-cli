@@ -40,7 +40,7 @@ use crate::links::{Link, LinkFinder, PathFinder};
 use crate::pty::{self, Pty};
 use crate::shell_marks::MarkScanner;
 use crate::status::Status;
-use crate::theme::Theme;
+use crate::term_colors::TermColors;
 use fuxx_wire::daemon::{Frame, SetMeta};
 
 /// Every terminal's default cursor style: "no program has chosen a shape". Programs can't ask
@@ -402,7 +402,7 @@ enum Command {
     Write(Vec<u8>),
     Input(Vec<u8>),
     Resize(TermDims, CellPx),
-    SetTheme(Theme),
+    SetTheme(TermColors),
     SetMeta(SetMeta),
     /// End the session (`close`).
     Close,
@@ -456,7 +456,7 @@ pub struct TerminalCore {
     /// File paths in the output (batch 3, chore 6: ⌘-click opens them in a file tab).
     paths: Arc<Mutex<PathFinder>>,
     /// Shared by every clone, so a theme change reaches them all.
-    theme: Arc<Mutex<Theme>>,
+    theme: Arc<Mutex<TermColors>>,
     /// The working folder the program last reported (OSC 7) and the host it named, kept by
     /// the thread that reads its output.
     cwd: Arc<CwdCell>,
@@ -493,7 +493,7 @@ impl TerminalCore {
         cmd: CommandBuilder,
         dims: TermDims,
         events: UnboundedSender<TermEvent>,
-        theme: Theme,
+        theme: TermColors,
     ) -> Result<Self, String> {
         let (pty, reader, writer) = Pty::spawn(cmd, dims)?;
         let listener = Listener {
@@ -552,7 +552,7 @@ impl TerminalCore {
         client: Arc<DaemonClient>,
         id: u64,
         events: UnboundedSender<TermEvent>,
-        theme: Theme,
+        theme: TermColors,
     ) -> std::io::Result<Self> {
         // No size asked for yet, so the pane's first `resize` always goes to the daemon. The
         // replica starts at 80x24 until the snapshot brings the session's size.
@@ -566,7 +566,7 @@ impl TerminalCore {
         client: Arc<DaemonClient>,
         id: u64,
         events: UnboundedSender<TermEvent>,
-        theme: Theme,
+        theme: TermColors,
     ) -> std::io::Result<Self> {
         let asked = (TermDims { cols: 0, rows: 0 }, CellPx::default());
         Self::replica(client, id, asked, events, theme, false)
@@ -591,7 +591,7 @@ impl TerminalCore {
         id: u64,
         asked: (TermDims, CellPx),
         events: UnboundedSender<TermEvent>,
-        theme: Theme,
+        theme: TermColors,
         attach: bool,
     ) -> std::io::Result<Self> {
         let listener = Listener {
@@ -672,7 +672,7 @@ impl TerminalCore {
         client: Arc<DaemonClient>,
         create: fuxx_wire::daemon::Create,
         events: UnboundedSender<TermEvent>,
-        theme: Theme,
+        theme: TermColors,
     ) -> std::io::Result<Self> {
         let dims = TermDims {
             cols: create.dims.cols.into(),
@@ -955,11 +955,11 @@ impl TerminalCore {
         *self.shared.lock().term.mode()
     }
 
-    pub fn theme(&self) -> Theme {
+    pub fn theme(&self) -> TermColors {
         *self.theme.lock().unwrap()
     }
 
-    pub fn set_theme(&self, theme: Theme) {
+    pub fn set_theme(&self, theme: TermColors) {
         *self.theme.lock().unwrap() = theme;
         if let Backend::Daemon(link) = &self.backend {
             link.send(Command::SetTheme(theme));
@@ -1491,7 +1491,7 @@ mod daemon_tests {
             program: Some(program.iter().map(|w| w.to_string()).collect()),
             ..sh_create(40, 5)
         };
-        let _core = TerminalCore::create_daemon(client, create, tx, Theme::default()).unwrap();
+        let _core = TerminalCore::create_daemon(client, create, tx, TermColors::default()).unwrap();
         let mut code = None;
         assert!(wait_event(&mut rx, |e| match e {
             TermEvent::Exited { code: c } => {
@@ -1509,8 +1509,8 @@ mod daemon_tests {
         let (_d, path) = daemon("t-marker");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client, sh_create(40, 5), tx, Theme::default()).unwrap();
+        let core = TerminalCore::create_daemon(client, sh_create(40, 5), tx, TermColors::default())
+            .unwrap();
         let shape = || core.snapshot().cursor.map(|c| c.shape);
         core.input(b"echo READY\r");
         assert!(eventually(|| screen_lines(&core)
@@ -1529,8 +1529,8 @@ mod daemon_tests {
         let (_d, path) = daemon("t-echo");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client, sh_create(40, 5), tx, Theme::default()).unwrap();
+        let core = TerminalCore::create_daemon(client, sh_create(40, 5), tx, TermColors::default())
+            .unwrap();
         assert!(core.daemon_id().is_some());
         core.input(b"echo hi\r");
         assert!(
@@ -1587,7 +1587,8 @@ mod daemon_tests {
             .unwrap()
             .contains("line")));
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client.clone(), id, tx, Theme::default()).unwrap();
+        let core =
+            TerminalCore::attach_daemon(client.clone(), id, tx, TermColors::default()).unwrap();
         let busy = client.read_text(id, "screen").unwrap();
         assert!(!busy.lines().any(|l| l == "DONE"), "attached too late");
         stop.release();
@@ -1619,7 +1620,8 @@ mod daemon_tests {
             .lines()
             .any(|l| l.trim_end() == "MARK")));
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::adopt_daemon(client.clone(), id, tx, Theme::default()).unwrap();
+        let core =
+            TerminalCore::adopt_daemon(client.clone(), id, tx, TermColors::default()).unwrap();
         assert_eq!(core.daemon_id(), Some(id));
         std::thread::sleep(Duration::from_millis(300));
         assert!(!core.is_drawn(), "nothing to read yet");
@@ -1633,7 +1635,7 @@ mod daemon_tests {
         assert!(screen_lines(&core).iter().any(|l| l == "MARK"));
         // One attached from the start never asks again.
         let (tx, _rx) = unbounded();
-        let attached = TerminalCore::attach_daemon(client, id, tx, Theme::default()).unwrap();
+        let attached = TerminalCore::attach_daemon(client, id, tx, TermColors::default()).unwrap();
         assert!(!attached.attach());
     }
 
@@ -1643,9 +1645,13 @@ mod daemon_tests {
         let (_d, path) = daemon("t-meta");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, Theme::default())
-                .unwrap();
+        let core = TerminalCore::create_daemon(
+            client.clone(),
+            sh_create(40, 5),
+            tx,
+            TermColors::default(),
+        )
+        .unwrap();
         let id = core.daemon_id().unwrap();
         let meta = |n: u8| SetMeta {
             id,
@@ -1685,9 +1691,13 @@ mod daemon_tests {
         let (_d, path) = daemon("t-resize");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, Theme::default())
-                .unwrap();
+        let core = TerminalCore::create_daemon(
+            client.clone(),
+            sh_create(40, 5),
+            tx,
+            TermColors::default(),
+        )
+        .unwrap();
         let id = core.daemon_id().unwrap();
         assert!(eventually(|| core.snapshot().cols == 40));
         core.resize(
@@ -1716,8 +1726,8 @@ mod daemon_tests {
         let (_d, path) = daemon("t-events");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client, sh_create(40, 5), tx, Theme::default()).unwrap();
+        let core = TerminalCore::create_daemon(client, sh_create(40, 5), tx, TermColors::default())
+            .unwrap();
         core.input(
             b"printf '\\033]2;mytitle\\007\\033[6n\\033]11;?\\007\\033[14t'; sleep 1; echo x\r",
         );
@@ -1753,8 +1763,8 @@ mod daemon_tests {
         let (_d, path) = daemon("t-mouse");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client, sh_create(40, 5), tx, Theme::default()).unwrap();
+        let core = TerminalCore::create_daemon(client, sh_create(40, 5), tx, TermColors::default())
+            .unwrap();
         // `write` is how the view sends mouse reports and alternate-scroll arrows.
         core.write(b"sleep 0.3; echo MOUSE\r");
         assert!(eventually(|| screen_lines(&core)
@@ -1796,7 +1806,7 @@ mod daemon_tests {
         });
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let (done_tx, done_rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             for i in 0..64 {
@@ -1809,7 +1819,7 @@ mod daemon_tests {
                     },
                     CellPx::default(),
                 );
-                core.set_theme(Theme::default());
+                core.set_theme(TermColors::default());
             }
             drop(core);
             let _ = done_tx.send(());
@@ -1827,7 +1837,8 @@ mod daemon_tests {
         let client = DaemonClient::connect(&path).unwrap();
         let id = client.create(sh_create(100, 30)).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client.clone(), id, tx, Theme::default()).unwrap();
+        let core =
+            TerminalCore::attach_daemon(client.clone(), id, tx, TermColors::default()).unwrap();
         // Whatever the replica started as, the pane's size goes to the daemon.
         core.resize(TermDims { cols: 80, rows: 24 }, CellPx::default());
         assert!(eventually(
@@ -1844,9 +1855,13 @@ mod daemon_tests {
         let (_d, path) = daemon("t-detach");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, Theme::default())
-                .unwrap();
+        let core = TerminalCore::create_daemon(
+            client.clone(),
+            sh_create(40, 5),
+            tx,
+            TermColors::default(),
+        )
+        .unwrap();
         let id = core.daemon_id().unwrap();
         let clone = core.clone();
         drop(core);
@@ -1857,7 +1872,7 @@ mod daemon_tests {
         // And it can be attached again, with what it showed.
         client.input(id, b"echo still-here\r");
         let (tx, _rx) = unbounded();
-        let again = TerminalCore::attach_daemon(client, id, tx, Theme::default()).unwrap();
+        let again = TerminalCore::attach_daemon(client, id, tx, TermColors::default()).unwrap();
         assert!(eventually(|| screen_lines(&again)
             .iter()
             .any(|l| l == "still-here")));
@@ -1988,7 +2003,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let mut seen = Vec::new();
         assert!(wait_event(&mut rx, |e| {
             seen.push(format!("{e:?}"));
@@ -2061,7 +2076,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let _core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let _core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let (mut unknown, mut started) = (false, false);
         assert!(wait_event(&mut rx, |e| {
             match e {
@@ -2095,7 +2110,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let _core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let _core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let mut kinds = Vec::new();
         assert!(wait_event(&mut rx, |e| {
             match e {
@@ -2147,7 +2162,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let cmds = || -> Vec<Option<String>> { core.blocks().into_iter().map(|b| b.cmd).collect() };
         // The prompt before the gap was known; from the gap on it is not, snapshot or not.
         assert!(eventually(|| core
@@ -2209,7 +2224,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         let cmds = || -> Vec<Option<String>> { core.blocks().into_iter().map(|b| b.cmd).collect() };
         let both = vec![Some("ls".to_string()), Some("pwd".to_string())];
         assert!(eventually(|| cmds() == both), "{:?}", cmds());
@@ -2243,7 +2258,7 @@ mod daemon_tests {
         create.env.insert("GO".into(), go.display().to_string());
         let (tx, _rx) = unbounded();
         let replica =
-            TerminalCore::create_daemon(client.clone(), create, tx, Theme::default()).unwrap();
+            TerminalCore::create_daemon(client.clone(), create, tx, TermColors::default()).unwrap();
         assert!(eventually(|| replica.is_drawn()));
         std::fs::write(&go, b"").unwrap();
         assert!(eventually(
@@ -2252,7 +2267,7 @@ mod daemon_tests {
         // The service's tags, as its snapshot brings them to a window that attaches now.
         let id = replica.daemon_id().unwrap();
         let (tx, _rx) = unbounded();
-        let service = TerminalCore::attach_daemon(client, id, tx, Theme::default()).unwrap();
+        let service = TerminalCore::attach_daemon(client, id, tx, TermColors::default()).unwrap();
         assert!(eventually(
             || service.is_drawn() && service.blocks().len() == 2
         ));
@@ -2292,7 +2307,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         assert!(eventually(|| core
             .text(grid::TextScope::All)
             .contains("done")));
@@ -2327,7 +2342,7 @@ mod daemon_tests {
         );
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         assert!(eventually(|| screen_lines(&core)
             .first()
             .is_some_and(|l| l == "bc")));
@@ -2381,7 +2396,7 @@ mod daemon_tests {
         });
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client, 7, tx, Theme::default()).unwrap();
+        let core = TerminalCore::attach_daemon(client, 7, tx, TermColors::default()).unwrap();
         fake.join().unwrap();
         let mut seen = Vec::new();
         assert!(
@@ -2403,7 +2418,8 @@ mod daemon_tests {
         let other = DaemonClient::connect(&path).unwrap();
         let id = client.create(sh_create(40, 5)).unwrap();
         let (tx, _rx) = unbounded();
-        let core = TerminalCore::attach_daemon(client.clone(), id, tx, Theme::default()).unwrap();
+        let core =
+            TerminalCore::attach_daemon(client.clone(), id, tx, TermColors::default()).unwrap();
         assert!(core.uses_client(&client));
         assert!(!core.uses_client(&other));
     }
@@ -2413,9 +2429,13 @@ mod daemon_tests {
         let (_d, path) = daemon("t-close");
         let client = DaemonClient::connect(&path).unwrap();
         let (tx, mut rx) = unbounded();
-        let core =
-            TerminalCore::create_daemon(client.clone(), sh_create(40, 5), tx, Theme::default())
-                .unwrap();
+        let core = TerminalCore::create_daemon(
+            client.clone(),
+            sh_create(40, 5),
+            tx,
+            TermColors::default(),
+        )
+        .unwrap();
         let id = core.daemon_id().unwrap();
         core.close();
         assert!(wait_event(&mut rx, |e| matches!(

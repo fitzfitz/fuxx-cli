@@ -7,8 +7,8 @@ use crate::activity::{ActivityLog, Kind};
 use crate::restore::{Launch, SavedSession};
 use crate::ssh_target::{Effective, SshTarget};
 use crate::status::Status;
+use crate::term_colors::TermColors;
 use crate::terminal::{TermDims, TerminalCore};
-use crate::theme::Theme;
 use alacritty_terminal::term::TermMode;
 use std::time::{Duration, Instant};
 
@@ -282,8 +282,13 @@ fn the_reconnect_line_resets_the_screen_first() {
         "-c",
         "printf 'TOP\\n\\033[?1049h\\033[2;3r\\033[31malt'; sleep 5",
     ]);
-    let core =
-        TerminalCore::spawn(cmd, TermDims { cols: 60, rows: 5 }, tx, Theme::default()).unwrap();
+    let core = TerminalCore::spawn(
+        cmd,
+        TermDims { cols: 60, rows: 5 },
+        tx,
+        TermColors::default(),
+    )
+    .unwrap();
     let screen = |core: &TerminalCore| core.text(crate::grid::TextScope::Screen);
     let start = Instant::now();
     while !screen(&core).contains("alt") && start.elapsed() < Duration::from_secs(5) {
@@ -310,7 +315,7 @@ fn the_reconnect_line_resets_the_screen_first() {
                 .contains("Disconnected")
         })
         .unwrap();
-    assert_eq!(row[0].fg, Theme::default().foreground);
+    assert_eq!(row[0].fg, TermColors::default().foreground);
     // The whole screen scrolls again: enough lines push TOP off.
     core.show_local("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n");
     assert!(!screen(&core).contains("TOP"), "{}", screen(&core));

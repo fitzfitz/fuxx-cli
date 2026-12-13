@@ -851,7 +851,7 @@ fn socket_paths() {
 
 #[test]
 fn theme_round_trips_and_bad_colours_are_refused() {
-    let mut theme = Theme::default();
+    let mut theme = TermColors::default();
     theme.cursor = Some(theme.palette[3]);
     theme.palette[1] = theme.foreground;
     assert_eq!(theme_from_wire(&theme_to_wire(&theme)), Some(theme));
@@ -867,7 +867,7 @@ fn theme_round_trips_and_bad_colours_are_refused() {
     // Absent keys keep the default.
     assert_eq!(
         theme_from_wire(&serde_json::json!({})),
-        Some(Theme::default())
+        Some(TermColors::default())
     );
 }
 

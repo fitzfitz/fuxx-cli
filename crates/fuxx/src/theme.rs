@@ -7,6 +7,10 @@
 //! empty value resets a key, and `palette = N=COLOR` takes a decimal or `0x`/`0o`/`0b` index.
 
 use crate::tab_color::TabColor;
+pub use crate::term_colors::parse_color;
+use crate::term_colors::{
+    DEFAULT_BACKGROUND, DEFAULT_FOREGROUND, DEFAULT_PALETTE, TermColors, hex,
+};
 use crate::ui_tokens::{
     MARK_MIN, QUIET_LINE_MIN, SOFT_LINE_MIN, TEXT_MIN, contrast, ensure_contrast,
 };
@@ -16,35 +20,6 @@ pub use fuxx_text::color::mix;
 use fuxx_text::highlight::CodeColors;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-
-const fn hex(v: u32) -> Rgb {
-    Rgb {
-        r: (v >> 16) as u8,
-        g: (v >> 8) as u8,
-        b: v as u8,
-    }
-}
-
-const DEFAULT_BACKGROUND: Rgb = hex(0x282c34);
-const DEFAULT_FOREGROUND: Rgb = hex(0xffffff);
-const DEFAULT_PALETTE: [Rgb; 16] = [
-    hex(0x1d1f21),
-    hex(0xcc6666),
-    hex(0xb5bd68),
-    hex(0xf0c674),
-    hex(0x81a2be),
-    hex(0xb294bb),
-    hex(0x8abeb7),
-    hex(0xc5c8c6),
-    hex(0x666666),
-    hex(0xd54e53),
-    hex(0xb9ca4a),
-    hex(0xe7c547),
-    hex(0x7aa6da),
-    hex(0xc397d8),
-    hex(0x70c0b1),
-    hex(0xeaeaea),
-];
 
 /// The colors fuxx draws the terminal with. `None` means "derive it from the other colors".
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,6 +52,20 @@ pub struct Chrome {
 }
 
 impl Theme {
+    /// The colours the terminal engine draws with (Arch 2b).
+    pub fn term_colors(&self) -> TermColors {
+        TermColors {
+            foreground: self.foreground,
+            background: self.background,
+            palette: self.palette,
+            cursor: self.cursor,
+            cursor_text: self.cursor_text,
+            selection_background: self.selection_background,
+            selection_foreground: self.selection_foreground,
+            selection_text: self.ui().text,
+        }
+    }
+
     /// The colours file tabs draw code in.
     pub fn code_colors(&self) -> CodeColors {
         CodeColors {
@@ -304,40 +293,6 @@ pub fn selection_wash(base: Rgb, ink: Rgb, surfaces: &[Rgb]) -> Rgb {
         .find(|&w| reads(w) && shows(w))
         .or_else(|| washes.iter().copied().find(|&w| reads(w)))
         .unwrap_or(base)
-}
-
-thread_local! {
-    /// The last theme `selected_ink` saw, and its 16 palette colours and foreground as drawn
-    /// selected (made once per theme, not per frame).
-    static SELECTED_INK: Cell<Option<(Theme, [Rgb; 17])>> = const { Cell::new(None) };
-}
-
-/// The colour a selected glyph of colour `fg` is drawn in on `theme`'s selection: its own where
-/// it reads there (`TEXT_MIN`), else the chrome's text. The palette and the foreground are
-/// looked up from a table made once per theme; any other colour (true colour) is worked out.
-pub fn selected_ink(theme: &Theme, fg: Rgb) -> Rgb {
-    let Some(bg) = theme.selection_background else {
-        return fg;
-    };
-    let pick = |c: Rgb, text: Rgb| if contrast(c, bg) >= TEXT_MIN { c } else { text };
-    let table = SELECTED_INK.with(|cache| match cache.get() {
-        Some((t, table)) if t == *theme => table,
-        _ => {
-            let text = theme.ui().text;
-            let mut table = [text; 17];
-            for (slot, &c) in table.iter_mut().zip(theme.palette.iter()) {
-                *slot = pick(c, text);
-            }
-            table[16] = pick(theme.foreground, text);
-            cache.set(Some((*theme, table)));
-            table
-        }
-    });
-    let known = theme.palette.iter().chain([&theme.foreground]);
-    match known.zip(table).find(|(c, _)| **c == fg) {
-        Some((_, ink)) => ink,
-        None => pick(fg, theme.ui().text),
-    }
 }
 
 /// `fg` moved along its hue (see `ensure_contrast`) until it reaches `min` on every one of `bgs`.
@@ -956,16 +911,6 @@ impl Theme {
         ));
         pairs
     }
-}
-
-/// `#rrggbb` or `rrggbb`, any case. Everything else (names, 3-digit hex) is `None`.
-pub fn parse_color(s: &str) -> Option<Rgb> {
-    let s = s.trim();
-    let s = s.strip_prefix('#').unwrap_or(s);
-    if s.len() != 6 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    u32::from_str_radix(s, 16).ok().map(hex)
 }
 
 /// A palette index: decimal, or with a `0x`/`0o`/`0b` prefix.

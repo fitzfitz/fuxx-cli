@@ -837,7 +837,12 @@ pub fn frame<L: EventListener>(
         let lines = if r.is_empty() {
             Vec::new()
         } else {
-            lines_snapshot(term, theme, top + r.start as i32, top + (r.end as i32 - 1))
+            lines_snapshot(
+                term,
+                &theme.term_colors(),
+                top + r.start as i32,
+                top + (r.end as i32 - 1),
+            )
         };
         Rows {
             y: rows_y + r.start as f32 * line_h,

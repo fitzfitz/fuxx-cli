@@ -824,7 +824,7 @@ pub(crate) fn probe_service(socket: &Path, within: Duration) -> Probe {
 /// Right after connecting, before any session is created: the user's theme, so even the
 /// first sessions of a fresh service answer colour queries with it.
 pub(crate) fn service_ready(client: &DaemonClient, theme: &Theme) {
-    client.set_theme(theme);
+    client.set_theme(&theme.term_colors());
 }
 
 /// The background service's socket (`FUXX_DAEMON_SOCKET`, else under `$HOME`).

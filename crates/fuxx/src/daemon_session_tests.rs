@@ -650,8 +650,8 @@ fn colour_attribute_and_size_queries_are_answered_from_the_last_theme_and_cell()
         height: 17,
     };
     let s = DaemonSession::spawn(ID, spec).unwrap();
-    let mut theme = Theme::default();
-    theme.background = crate::theme::parse_color("#123456").unwrap();
+    let mut theme = TermColors::default();
+    theme.background = crate::term_colors::parse_color("#123456").unwrap();
     s.set_theme(theme);
     let (sub, rx) = subscriber(1, QUEUE_CAPACITY);
     s.attach(sub);

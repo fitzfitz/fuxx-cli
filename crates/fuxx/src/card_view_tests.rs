@@ -682,10 +682,10 @@ fn cells(text: &str, cols: usize) -> Vec<CellView> {
         .chars()
         .map(|ch| CellView {
             ch,
-            ..CellView::blank(&theme)
+            ..CellView::blank(&theme.term_colors())
         })
         .collect();
-    line.resize(cols, CellView::blank(&theme));
+    line.resize(cols, CellView::blank(&theme.term_colors()));
     line
 }
 

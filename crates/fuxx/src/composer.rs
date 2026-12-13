@@ -2042,7 +2042,7 @@ impl Element for ComposerText {
             None
         } else {
             let text = self.input.read(cx).buf.text();
-            let blank = CellView::blank(&theme);
+            let blank = CellView::blank(&theme.term_colors());
             let cells: Vec<Vec<CellView>> = (0..lines.len())
                 .map(|n| {
                     text[rows[first + n].clone()]

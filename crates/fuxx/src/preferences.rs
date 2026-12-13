@@ -1687,7 +1687,7 @@ impl PreferencesView {
                                 grid::fixed_screen(
                                     &preview_text_for(dims.cols, dims.rows),
                                     dims,
-                                    theme,
+                                    &theme.term_colors(),
                                 )
                             })
                         })

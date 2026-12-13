@@ -58,7 +58,7 @@ fn flood_events() -> (TerminalCore, Vec<TermEvent>) {
         sh(FLOOD),
         TermDims { cols: 40, rows: 10 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -195,7 +195,7 @@ fn output_seen_lets_the_next_batch_send() {
         sh("printf one; sleep 0.3; printf two; sleep 0.3; printf three; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     // As the view does: acknowledge each `Output` as it is handled.
@@ -222,7 +222,7 @@ fn command_marks_pass_the_output_gate() {
             sh("printf text; sleep 0.3; printf '\\033]133;C;cmdline_url=sleep%%205\\007\\033]133;D;0\\007'; sleep 5"),
             TermDims { cols: 40, rows: 5 },
             tx,
-            Theme::default(),
+            TermColors::default(),
         )
         .unwrap();
     // No `output_seen`: the gate sends one plain `Output` for all of this.
@@ -252,7 +252,7 @@ fn a_batch_sends_its_command_marks_before_its_output() {
         sh("printf '\\033]133;C;cmdline_url=sleep%%205\\007text\\033]133;D;0\\007'; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     // 'o' output, 's' started, 'e' ended, in arrival order.
@@ -325,7 +325,7 @@ fn marks_survive_batch_boundaries() {
         rows: 10,
     };
     let (tx, _rx) = unbounded();
-    let batched = TerminalCore::spawn(sh("sleep 5"), dims, tx, Theme::default()).unwrap();
+    let batched = TerminalCore::spawn(sh("sleep 5"), dims, tx, TermColors::default()).unwrap();
     let (tx, _rx) = unbounded();
     let mut feed = LocalFeed::new(
         batched.shared.clone(),
@@ -337,7 +337,7 @@ fn marks_survive_batch_boundaries() {
         feed.batch(piece);
     }
     let (tx, _rx) = unbounded();
-    let whole = TerminalCore::spawn(sh("sleep 5"), dims, tx, Theme::default()).unwrap();
+    let whole = TerminalCore::spawn(sh("sleep 5"), dims, tx, TermColors::default()).unwrap();
     whole.show_local(std::str::from_utf8(&stream).unwrap());
 
     // The taggers' ids are seeded per terminal: compare everything else.
@@ -363,7 +363,7 @@ fn dropping_a_terminal_mid_flood_ends_its_threads() {
         sh("yes fuxx-flood"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |e| matches!(e, TermEvent::Output { .. })));
@@ -411,7 +411,7 @@ fn scrolling_moves_the_view_and_input_snaps_back() {
         sh("for i in $(seq 1 40); do echo line$i; done; sleep 2"),
         TermDims { cols: 20, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("line40")));
@@ -430,7 +430,7 @@ fn child_output_reaches_the_screen_and_exit_is_reported() {
         sh("printf 'hello fuxx'"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |e| matches!(e, TermEvent::Exited { .. })));
@@ -467,8 +467,13 @@ fn pty_runs_argv_without_a_shell() {
         Some("xterm-256color")
     );
     let (tx, mut rx) = unbounded();
-    let _core =
-        TerminalCore::spawn(cmd, TermDims { cols: 40, rows: 5 }, tx, Theme::default()).unwrap();
+    let _core = TerminalCore::spawn(
+        cmd,
+        TermDims { cols: 40, rows: 5 },
+        tx,
+        TermColors::default(),
+    )
+    .unwrap();
     assert_eq!(exit_code(&mut rx), Some(Some(255)));
     // One argument as given: a shell would have run `a` and `b`.
     let (tx, mut rx) = unbounded();
@@ -476,7 +481,7 @@ fn pty_runs_argv_without_a_shell() {
         pty::command(Some(&argv(&["/bin/echo", "a;b"])), None, &env),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert_eq!(exit_code(&mut rx), Some(Some(0)));
@@ -487,7 +492,7 @@ fn pty_runs_argv_without_a_shell() {
         pty::command(Some(&argv(&["/bin/sh", "-c", "kill -9 $$"])), None, &env),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert_eq!(exit_code(&mut rx), Some(Some(1)));
@@ -500,7 +505,7 @@ fn first_output_is_when_the_program_first_printed() {
         sh("sleep 1; echo hi; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     // Text fuxx writes into the screen itself is not the program's.
@@ -535,7 +540,7 @@ fn a_local_program_clearing_the_screen_is_counted() {
         sh("printf 'one\\n'; printf '\\033[2J\\033[Hdone'; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("done")));
@@ -550,7 +555,7 @@ fn show_local_writes_to_the_screen_only() {
         sh("stty -echo; echo ready; IFS= read -r l; printf 'got[%s]' \"$l\"; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("ready")));
@@ -584,7 +589,7 @@ fn a_local_shell_s_marks_become_blocks() {
         sh(&format!("printf '{ONE_COMMAND}'; sleep 5")),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(
@@ -605,7 +610,7 @@ fn show_local_draws_blocks() {
         sh("sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     let text = ONE_COMMAND
@@ -630,7 +635,7 @@ fn rerun_is_offered_only_for_this_run_s_blocks() {
         sh("sleep 5"),
         TermDims { cols: 40, rows: 8 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     let text = ONE_COMMAND
@@ -678,7 +683,7 @@ fn scroll_to_line_puts_a_line_at_the_top() {
         sh("sleep 5"),
         TermDims { cols: 20, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     let lines: String = (0..20).map(|i| format!("l{i}\r\n")).collect();
@@ -705,7 +710,7 @@ fn a_plain_shell_exit_has_its_code() {
         pty::command(None, None, &env),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     core.write(b"exit 3\r");
@@ -719,7 +724,7 @@ fn cursor_position_query_produces_a_pty_write_reply() {
         sh("printf '\\033[6n'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(
@@ -735,7 +740,7 @@ fn written_bytes_reach_the_child() {
         sh("read line; printf \"got:$line\""),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     core.write(b"ping\r");
@@ -750,7 +755,7 @@ fn resize_changes_the_grid_and_ignores_zero() {
         sh("sleep 1"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     core.resize(TermDims { cols: 0, rows: 0 }, CellPx::default());
@@ -767,7 +772,7 @@ fn csi_14t_reports_real_pixel_size() {
         sh("sleep 1; printf '\\033[14t'; sleep 1"),
         TermDims { cols: 80, rows: 24 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     core.resize(
@@ -831,8 +836,8 @@ fn query_reply_answers_the_three_query_kinds() {
 #[test]
 fn colour_queries_are_answered_from_the_theme() {
     let (tx, mut rx) = unbounded();
-    let mut theme = Theme::default();
-    theme.background = crate::theme::parse_color("#123456").unwrap();
+    let mut theme = TermColors::default();
+    theme.background = crate::term_colors::parse_color("#123456").unwrap();
     let core = TerminalCore::spawn(
         sh("printf '\\033]11;?\\007'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
@@ -861,7 +866,7 @@ fn extend_without_a_selection_starts_one() {
         sh("printf 'hello world'; sleep 2"),
         TermDims { cols: 20, rows: 3 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("world")));
@@ -877,7 +882,7 @@ fn width_change_clears_selection() {
         sh("printf 'hello'; sleep 2"),
         TermDims { cols: 20, rows: 3 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("hello")));
@@ -925,7 +930,7 @@ fn a_local_terminal_has_the_marker_until_a_program_sets_a_shape() {
         sh("printf 'a'; sleep 0.5; printf '\\033[6 q'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains('a')));
@@ -941,7 +946,7 @@ fn app_cursor_mode_is_visible_to_the_ui() {
         sh("printf '\\033[?1h'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |e| matches!(e, TermEvent::Output { .. })));
@@ -955,7 +960,7 @@ fn notifications_are_counted() {
         sh("printf '\\033]777;notify;fuxx;done\\007'; sleep 1"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |e| matches!(
@@ -972,7 +977,7 @@ fn write_never_blocks_when_the_child_stops_reading() {
         sh("stty raw; sleep 5"),
         TermDims { cols: 40, rows: 5 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     std::thread::sleep(Duration::from_millis(300)); // let `stty raw` run
@@ -996,7 +1001,7 @@ fn selection_text_word_and_input_clears_it() {
         sh("printf 'hello world'; sleep 2"),
         TermDims { cols: 20, rows: 3 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("world")));
@@ -1024,7 +1029,7 @@ fn select_all_takes_the_history_and_the_screen() {
         sh("printf 'one\\ntwo\\nthree\\nfour'; sleep 2"),
         TermDims { cols: 20, rows: 2 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("four")));
@@ -1040,7 +1045,7 @@ fn out_of_range_points_are_clamped_not_panicking() {
         sh("printf 'hello world'; sleep 2"),
         TermDims { cols: 20, rows: 3 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains("world")));
@@ -1061,13 +1066,13 @@ fn set_theme_changes_snapshot_colors() {
         sh("printf 'x'; sleep 1"),
         TermDims { cols: 10, rows: 2 },
         tx,
-        Theme::default(),
+        TermColors::default(),
     )
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains('x')));
     let clone = core.clone();
-    let mut t = Theme::default();
-    t.foreground = crate::theme::parse_color("#123456").unwrap();
+    let mut t = TermColors::default();
+    t.foreground = crate::term_colors::parse_color("#123456").unwrap();
     clone.set_theme(t);
     assert_eq!(core.snapshot().lines[0][0].fg, t.foreground); // every clone sees it
     assert_eq!(core.theme(), t);

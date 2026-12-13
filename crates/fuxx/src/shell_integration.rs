@@ -203,8 +203,8 @@ pub(crate) fn integrated_in(env: &crate::pty::ShellEnv) -> bool {
 pub(crate) mod test_zsh {
     use super::env_for;
     use crate::blocks::{Block, Outcome};
+    use crate::term_colors::TermColors;
     use crate::terminal::{TermDims, TermEvent, TerminalCore};
-    use crate::theme::Theme;
     use futures::channel::mpsc::{UnboundedReceiver, unbounded};
     use portable_pty::CommandBuilder;
     use std::path::Path;
@@ -272,8 +272,13 @@ pub(crate) mod test_zsh {
         }
         cmd.cwd(home);
         let (tx, rx) = unbounded();
-        let core = TerminalCore::spawn(cmd, TermDims { cols: 80, rows: 30 }, tx, Theme::default())
-            .expect("spawn zsh");
+        let core = TerminalCore::spawn(
+            cmd,
+            TermDims { cols: 80, rows: 30 },
+            tx,
+            TermColors::default(),
+        )
+        .expect("spawn zsh");
         (core, rx)
     }
 

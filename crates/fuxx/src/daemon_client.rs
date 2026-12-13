@@ -28,8 +28,8 @@ use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
 use crate::daemon;
 use crate::pty::ShellEnv;
+use crate::term_colors::TermColors;
 use crate::terminal::{CellPx, TermDims};
-use crate::theme::Theme;
 use fuxx_wire::daemon::{
     self as mux_proto, Create, Decoder, Frame, Hello, HelloOk, PROTO_MAX, PROTO_MIN,
     PROTO_PROGRAMS, Role, SessionInfo, SetMeta,
@@ -394,7 +394,7 @@ impl DaemonClient {
     }
 
     /// The colours the daemon answers OSC 4/10/11/12 queries with, for every session.
-    pub fn set_theme(&self, theme: &Theme) {
+    pub fn set_theme(&self, theme: &TermColors) {
         self.send(&Frame::SetTheme {
             palette: daemon::theme_to_wire(theme),
         });

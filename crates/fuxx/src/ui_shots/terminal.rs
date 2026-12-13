@@ -1718,7 +1718,7 @@ fn selection_colors_scene() {
         assert_eq!(band(2, ui.selection), 0, "{n}: row 3 not selected");
         // The grey row's glyphs: `ui.text` where grey doesn't read on the wash, else grey.
         let grey = theme.palette[8];
-        let ink = crate::theme::selected_ink(&theme, grey);
+        let ink = crate::term_colors::selected_ink(&theme.term_colors(), grey);
         let b = row(1);
         let inked: usize = (2..12)
             .map(|k| f32::from(b.top()) + f32::from(b.size.height) * k as f32 / 14.0)
