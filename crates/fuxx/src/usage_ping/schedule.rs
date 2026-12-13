@@ -25,6 +25,12 @@ pub fn today() -> UtcDay {
     UtcDay::from_unix_secs(fuxx_base::clock::now_unix() as i64)
 }
 
+/// The two versions a ping carries: fuxx's and macOS's (`unknown` when `sw_vers` says nothing). Blocks.
+pub fn versions() -> (String, String) {
+    let macos = fuxx_base::os::macos_version().unwrap_or_else(|| "unknown".to_string());
+    (crate::update_release::current().to_string(), macos)
+}
+
 /// fuxx is open `today`.
 pub fn tick_record(dir: &Path, today: UtcDay) {
     let recorded = load_or_create(dir).and_then(|mut state| {
@@ -78,8 +84,8 @@ fn send_once(
     if !state.due(switch_on) {
         return (Sent::Nothing, "nothing to send".to_string());
     }
-    let macos = fuxx_base::os::macos_version().unwrap_or_else(|| "unknown".to_string());
-    let body = state.body(&crate::update_release::current().to_string(), &macos);
+    let (app, macos) = versions();
+    let body = state.body(&app, &macos);
     match send(&body.to_json()) {
         Ok(saved) => {
             let acknowledged = load_or_create(dir).and_then(|mut state| {

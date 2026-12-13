@@ -126,3 +126,69 @@ fn recording_a_day_saves_it() {
     tick_record(&dir, day("2026-12-10"));
     assert_eq!(on_disk(&dir).days, vec![day("2026-12-10")]);
 }
+
+#[test]
+fn the_notice_names_every_field() {
+    use super::notice::{NOTICE_TEXT, NOTICE_TITLE};
+    assert_eq!(NOTICE_TITLE, "fuxx sends an anonymous daily ping");
+    for field in ["random ID", "fuxx version", "macOS version", "days"] {
+        assert!(NOTICE_TEXT.contains(field), "{field}");
+    }
+    assert!(NOTICE_TEXT.contains("Settings › General › Usage ping"));
+}
+
+#[test]
+fn show_reads_the_same_body_as_send() {
+    let dir = folder("ping-preview");
+    let today = day("2026-12-10");
+    let state = seed(&dir, &["2026-12-09", "2026-12-10"], true);
+    let app = crate::update_release::current().to_string();
+    let macos = fuxx_base::os::macos_version().unwrap_or_else(|| "unknown".to_string());
+    let shown = super::host::preview(&dir, today, &app, &macos);
+    assert_eq!(shown, Some(state.body(&app, &macos).to_json()));
+    let sent = Cell::new(String::new());
+    tick_send(&dir, true, today, |json| {
+        sent.set(json.to_string());
+        Err(PingError::Offline)
+    });
+    assert_eq!(shown, Some(sent.take()));
+}
+
+#[test]
+fn nothing_waiting_shows_no_body() {
+    let dir = folder("ping-preview-empty");
+    assert_eq!(
+        super::host::preview(&dir, day("2026-12-10"), "0.14.6", "26.5"),
+        None
+    );
+    assert!(!state_path(&dir).exists(), "Show never makes the file");
+    seed(&dir, &[], true);
+    assert_eq!(
+        super::host::preview(&dir, day("2026-12-10"), "0.14.6", "26.5"),
+        None
+    );
+}
+
+#[test]
+fn turning_off_forgets_days_at_once() {
+    let dir = folder("ping-forget");
+    let before = seed(&dir, &["2026-12-09", "2026-12-10"], true);
+    super::host::forget_days(&dir);
+    let after = on_disk(&dir);
+    assert!(after.days.is_empty());
+    assert_eq!(after.id, before.id);
+}
+
+#[test]
+fn the_notice_is_due_once() {
+    let dir = folder("ping-notice");
+    assert!(
+        !super::host::notice_due(&dir),
+        "no state yet: the record tick makes it first"
+    );
+    seed(&dir, &["2026-12-10"], false);
+    assert!(super::host::notice_due(&dir));
+    super::host::mark_notice_shown(&dir);
+    assert!(!super::host::notice_due(&dir));
+    assert_eq!(on_disk(&dir).days, vec![day("2026-12-10")]);
+}

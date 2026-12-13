@@ -244,3 +244,9 @@ fn no_user_text_says_acp() {
         );
     }
 }
+
+#[test]
+fn usage_ping_line_is_written_only_when_off() {
+    assert!(usage_ping_values(true).is_empty());
+    assert_eq!(usage_ping_values(false), vec!["off".to_string()]);
+}

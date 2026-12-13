@@ -156,6 +156,11 @@ pub fn check_updates_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }
 }
 
+/// `usage-ping` values to write (M11bg): nothing for on (the default, so no line), `off` for off.
+pub fn usage_ping_values(on: bool) -> Vec<String> {
+    if on { vec![] } else { vec!["off".to_string()] }
+}
+
 /// `cursor-style` values to write: nothing for bar (the default, so no line), else its name.
 pub fn cursor_style_values(style: CursorShapeSetting) -> Vec<String> {
     if style == CursorShapeSetting::default() {

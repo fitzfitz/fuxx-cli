@@ -938,6 +938,7 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         agent_sessions_keep: Default::default(),
         browser_keep_data: false,
         check_updates: true,
+        usage_ping: true,
         cursor_style: Default::default(),
         cursor_glide: true,
         cursor_glow: true,

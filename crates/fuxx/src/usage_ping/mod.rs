@@ -1,7 +1,8 @@
 //! The usage ping (M11bg, design 2026-12-10, layer 2): a bundled fuxx records each UTC day it is open and, on the
 //! updater's timing, sends the days waiting (at most 30) with its version, macOS's and a random id. Nothing is
 //! sent before you've seen the notice, and nothing while the switch is off. `host` (the state file, curl),
-//! `schedule` (the record and send ticks). Must not: send anything but `fuxx_ping::PingBody`; run outside the
+//! `schedule` (the record and send ticks), `notice` (the one-time notice, "Show what's sent"), `prefs_row` (its
+//! Settings button). Must not: send anything but `fuxx_ping::PingBody`; run outside the
 //! bundled app (never `cargo run`, tests or the screenshot scenes).
 
 use std::time::Duration;
@@ -9,7 +10,11 @@ use std::time::Duration;
 use gpui::App;
 
 mod host;
+mod notice;
+mod prefs_row;
 mod schedule;
+
+pub use prefs_row::show_button;
 
 /// The first record soon after launch, then hourly (so a Mac left open past midnight records the new day).
 const RECORD_FIRST: Duration = Duration::from_secs(5);
@@ -34,17 +39,39 @@ pub fn start(cx: &mut App) {
             }
         })
         .detach();
-    let timers = executor.clone();
-    executor
-        .spawn(async move {
-            timers.timer(crate::updater::FIRST_CHECK).await;
-            loop {
-                // The switch arrives in Task 3; until then nothing is sent anyway (no notice has been shown).
-                schedule::tick_send(&dir, true, schedule::today(), host::send);
-                timers.timer(crate::updater::EVERY).await;
+    // The switch is read on the main thread each time (turning it off in Settings stops the next send); the
+    // notice, when still due, shows after a send tick, so the first ping goes a tick after you've seen it.
+    cx.spawn(async move |cx| {
+        executor.timer(crate::updater::FIRST_CHECK).await;
+        loop {
+            let on = cx.update(|cx| {
+                cx.try_global::<crate::appearance::Appearance>()
+                    .is_some_and(|a| a.usage_ping)
+            });
+            let tick_dir = dir.clone();
+            let notice = executor
+                .spawn(async move {
+                    schedule::tick_send(&tick_dir, on, schedule::today(), host::send);
+                    on && host::notice_due(&tick_dir)
+                })
+                .await;
+            if notice {
+                let notice_dir = dir.clone();
+                cx.update(|cx| notice::show_notice(notice_dir, cx));
             }
-        })
-        .detach();
+            executor.timer(crate::updater::EVERY).await;
+        }
+    })
+    .detach();
+}
+
+/// The switch went off (Settings): the days waiting are forgotten now, off the UI thread.
+pub fn forget_days(cx: &App) {
+    if let Some(dir) = host::state_dir() {
+        cx.background_executor()
+            .spawn(async move { host::forget_days(&dir) })
+            .detach();
+    }
 }
 
 #[cfg(test)]

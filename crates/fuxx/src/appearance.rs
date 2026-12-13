@@ -63,6 +63,9 @@ pub struct Appearance {
     /// `check-updates = on|off`: whether a bundled fuxx asks GitHub for a newer release at launch
     /// and once a day (default on). Fuxx → Check for Updates… works either way.
     pub check_updates: bool,
+    /// `usage-ping = on|off`: whether a bundled fuxx sends its anonymous daily usage ping (M11bg; default on;
+    /// nothing goes before you have seen the notice).
+    pub usage_ping: bool,
     /// `cursor-style = bar|underline|hollow|block`: the terminal cursor's shape when no program
     /// has chosen one (default bar).
     pub cursor_style: CursorShapeSetting,
@@ -387,6 +390,11 @@ fn check_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "check-updates", true)
 }
 
+/// `usage-ping`, on by default (see `switch_from_entries`).
+fn usage_ping_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
+    switch_from_entries(entries, "usage-ping", true)
+}
+
 /// `cursor-style`, bar by default (see `choice_from_entries`).
 fn cursor_style_from_entries(entries: &[Entry]) -> (CursorShapeSetting, Vec<String>) {
     choice_from_entries(
@@ -531,6 +539,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (agent_protocol, acp_warnings) = fuxx_agent::providers::protocol::from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
+    let (usage_ping, usage_ping_warnings) = usage_ping_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);
     let (cursor_glide, cursor_glide_warnings) = cursor_glide_from_entries(&entries);
     let (cursor_glow, cursor_glow_warnings) = cursor_glow_from_entries(&entries);
@@ -558,6 +567,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&acp_warnings)
         .chain(&keep_data_warnings)
         .chain(&check_updates_warnings)
+        .chain(&usage_ping_warnings)
         .chain(&cursor_style_warnings)
         .chain(&cursor_glide_warnings)
         .chain(&cursor_glow_warnings)
@@ -599,6 +609,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         agent_protocol,
         browser_keep_data,
         check_updates,
+        usage_ping,
         cursor_style,
         cursor_glide,
         cursor_glow,
