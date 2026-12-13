@@ -34,11 +34,55 @@ fn fixture_conversations_are_unchanged() {
         }
         let stem = name.trim_end_matches(".jsonl").to_string();
         insta::with_settings!({ prepend_module_to_snapshot => false }, {
-            insta::assert_debug_snapshot!(stem, (c.items(), c.lanes()));
+            insta::assert_debug_snapshot!(stem, (c.items(), c.lanes(), c.status()));
         });
         pinned += 1;
     }
     assert!(pinned > 40, "only {pinned} fixtures pinned");
+}
+
+/// Every native agent's recording (`fuxx-acp`'s fixtures: what Claude, agy, Gemini and opencode
+/// sent over their protocol) as the conversation its native tab makes of it, and its status.
+#[test]
+fn native_conversations_are_unchanged() {
+    use crate::providers::test_support::{acp_start, acp_translator, decode_lines};
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fuxx-acp/tests/fixtures");
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .expect("fuxx-acp's fixtures")
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.starts_with("acp-") && n.ends_with(".jsonl"))
+        .collect();
+    names.sort();
+    let (mut pinned, mut skipped) = (0, Vec::new());
+    for name in names {
+        let agent = name
+            .trim_start_matches("acp-")
+            .split('-')
+            .next()
+            .unwrap_or("");
+        let id = format!("{agent}+acp");
+        if by_name(&id).is_none() {
+            skipped.push(name);
+            continue;
+        }
+        let text = std::fs::read_to_string(dir.join(&name)).expect("a fixture");
+        let mut t = acp_translator(&id, &acp_start(None));
+        let mut c = Conversation::new();
+        c.you("go".into(), Vec::new());
+        for e in decode_lines(&mut t, &text).0 {
+            c.apply(e);
+        }
+        let stem = format!("native-{}", name.trim_end_matches(".jsonl"));
+        insta::with_settings!({ prepend_module_to_snapshot => false }, {
+            insta::assert_debug_snapshot!(stem, (c.items(), c.lanes(), c.status()));
+        });
+        pinned += 1;
+    }
+    assert!(
+        skipped.is_empty(),
+        "recordings of no native agent: {skipped:?}"
+    );
+    assert!(pinned > 0, "no native recording found");
 }
 
 /// Each agent's command lines: a resumed start, a fresh branched one, and its own terminal UI.

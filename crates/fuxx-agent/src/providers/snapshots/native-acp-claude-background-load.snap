@@ -1,0 +1,59 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01KDDWXd189LzGjc1HjC2FTU",
+            name: "execute",
+            summary: "echo start; sleep 47; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 47; echo done",
+                ),
+            ),
+            output: Some(
+                "Command running in background with ID: bhs87z6xw. Output is being written to: /private/tmp/claude-502/-tmp-fx/f9f50885-de4d-4e12-b6ab-f713f9c49aa4/tasks/bhs87z6xw.output. You will be notified when it completes. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run background test command that prints and sleeps",
+                    ),
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChvAMdAV6FpzoGteuxsnw",
+            text: "started",
+            done: false,
+            parent: None,
+            ends_turn: false,
+        },
+    ],
+    [],
+    Working,
+)

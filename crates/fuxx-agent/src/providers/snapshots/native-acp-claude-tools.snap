@@ -1,0 +1,204 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_012u5YDMvUe4qHHraqCbxahK",
+            name: "execute",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "List files in current directory",
+                    ),
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_013NTcfJERmKJ1zqBZB1DTc7",
+            name: "execute",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "README.md\nmain.rs",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "List files in current directory",
+                    ),
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011CheDZgL7ZoDoVrkEGGnMH",
+            text: "`ls` printed **2 entries**: `README.md` and `main.rs`.\n\nA hook blocked the first try until I said what I was asking for and what the command does. After that, it ran without problems.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "toolu_01ScmqgYKNAwQumT8g1Y8QcQ",
+            name: "edit",
+            summary: "Write /tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/notes.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Write /tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_013fvwxRMiUmoaGWLNBNm2WP",
+            name: "edit",
+            summary: "Write /tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Write /tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.0",
+            tool: "edit",
+            what: "Write /tmp/fx/notes.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/notes.txt\",\n  \"content\": \"hi\\n\"\n}",
+            always: Some(
+                "Yes, allow all edits in fuxx-acp-demo-claude-tools-claude/ during this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011CheDaB6VaerAgBgsUGosh",
+            text: "I created `notes.txt` in this folder. It contains the single line `hi`, ending with a newline.\n\nThe same hook blocked the first try until I stated some facts about the new file. After that, it was created without problems.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

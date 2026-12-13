@@ -1,0 +1,72 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "run_shell_command__call_6613302324987015232",
+            name: "execute",
+            summary: "echo start; sleep 20; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 20; echo done",
+                ),
+            ),
+            output: Some(
+                "Command moved to background (PID: 72301). Output hidden. Press Ctrl+B to view.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.0",
+            tool: "execute",
+            what: "echo start; sleep 20; echo done",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "m2",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

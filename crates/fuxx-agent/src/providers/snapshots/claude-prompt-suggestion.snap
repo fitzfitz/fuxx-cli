@@ -1,6 +1,6 @@
 ---
-source: crates/fuxx/src/providers/pins_tests.rs
-expression: "(c.items(), c.lanes())"
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
 ---
 (
     [
@@ -27,4 +27,5 @@ expression: "(c.items(), c.lanes())"
         },
     ],
     [],
+    Done,
 )

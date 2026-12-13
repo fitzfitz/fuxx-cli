@@ -1,0 +1,66 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01A1fnBCCUzccvodJZ46Yazm",
+            name: "execute",
+            summary: "echo start; sleep 15; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 15; echo done",
+                ),
+            ),
+            output: Some(
+                "Command running in background with ID: b5p2tsny2. Output is being written to: /private/tmp/claude-502/-tmp-fx/79d5fb75-d7ca-4620-9708-77b68c04a176/tasks/b5p2tsny2.output. You will be notified when it completes. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run background test command that prints and sleeps",
+                    ),
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChvBLvwALiNPS1jR8uvJH",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011ChvBN39VbdvknL39qU7Kz",
+            text: "The background command finished with exit code 0. I didn't read its output, since you asked me not to check on it.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

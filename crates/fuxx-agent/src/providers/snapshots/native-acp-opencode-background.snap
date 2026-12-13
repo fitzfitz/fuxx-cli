@@ -1,0 +1,57 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_cf796dcfa17e458db13ece0c",
+            name: "execute",
+            summary: "nohup zsh -c 'echo start; sleep 20; echo done' >/dev/null 2>&1 & disown",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "nohup zsh -c 'echo start; sleep 20; echo done' >/dev/null 2>&1 & disown",
+                ),
+            ),
+            output: Some(
+                "(no output)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_265b7ab90001FjfkktDWiiWwKk",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

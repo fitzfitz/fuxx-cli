@@ -1,0 +1,201 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_018HZH5nRoSy3SPbrZtM46Lv",
+            name: "edit",
+            summary: "Write /tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/notes.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Write /tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_018ahrVUJpexpH4m54NfWQax",
+            name: "execute",
+            summary: "ls -la /tmp/fx; grep -rl \"notes.txt\" /tmp/fx --exclude-dir=.git 2>/dev/null",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls -la /tmp/fx; grep -rl \"notes.txt\" /tmp/fx --exclude-dir=.git 2>/dev/null",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "List folder contents and search for references to notes.txt",
+                    ),
+                    derived: "Searched fx for notes.txt",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01UGeHqeddatWEvpAriaoa6o",
+            name: "execute",
+            summary: "ls -la /tmp/fx; grep -rl \"notes.txt\" /tmp/fx --exclude-dir=.git 2>/dev/null",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls -la /tmp/fx; grep -rl \"notes.txt\" /tmp/fx --exclude-dir=.git 2>/dev/null",
+                ),
+            ),
+            output: Some(
+                "total 16\ndrwxr-xr-x@  5 user  wheel  160 Dec  3 12:12 .\ndrwxrwxrwt  29 root       wheel  928 Dec  3 12:13 ..\ndrwxr-xr-x@ 12 user  wheel  384 Dec  3 12:12 .git\n-rw-r--r--@  1 user  wheel   51 Dec  3 12:12 README.md\n-rw-r--r--@  1 user  wheel   37 Dec  3 12:12 main.rs",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "List folder contents and search for references to notes.txt",
+                    ),
+                    derived: "Searched fx for notes.txt",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_017BPamgoNFNu8T2VB9m1Etm",
+            name: "edit",
+            summary: "Write /tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "User refused permission to run tool",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Write /tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "User refused permission to run tool",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.0",
+            tool: "edit",
+            what: "Write /tmp/fx/notes.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/notes.txt\",\n  \"content\": \"hi\\n\"\n}",
+            always: Some(
+                "Yes, allow all edits in fuxx-acp-demo-claude-deny/ during this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011CheDiaC2WPXwBXp8Qu9k8",
+            text: "I didn't create `notes.txt`. The safety hook asked for some facts first, and I gave them, but then you declined the permission prompt for the write itself. Nothing in the folder changed.\n\nIf you still want the file, approve the write when I retry, or run this yourself:\n\n```sh\necho hi > /private/tmp/fuxx-acp-demo-claude-deny/notes.txt\n```",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

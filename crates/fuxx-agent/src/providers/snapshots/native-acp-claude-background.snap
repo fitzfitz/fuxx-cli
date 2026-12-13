@@ -1,0 +1,66 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01NDpog8Yz72L5mNx87htgen",
+            name: "execute",
+            summary: "echo start; sleep 20; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 20; echo done",
+                ),
+            ),
+            output: Some(
+                "Command running in background with ID: bym61tjyc. Output is being written to: /private/tmp/claude-502/-tmp-fx/1e633631-dd3e-4742-ac0b-773487ca2ca1/tasks/bym61tjyc.output. You will be notified when it completes. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run start/sleep/done command in background",
+                    ),
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChvA9mcuGcbFd8Kfdarg2",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011ChvABEtWWqZvp4Zr2t2vs",
+            text: "The background command finished with exit code 0.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

@@ -1,0 +1,91 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01U2qFSuVBoTKNDgLqbbuwPX",
+            name: "other",
+            summary: "Which greeting should main.rs print?",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Could not present the question to the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Which greeting should main.rs print?",
+                    touches: [],
+                    failed: Some(
+                        "Could not present the question to the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Question {
+            id: "1.0",
+            questions: [
+                Question {
+                    header: "Greeting",
+                    text: "Which greeting should main.rs print?",
+                    options: [
+                        QOption {
+                            label: "Hello, world!",
+                            description: "The classic Rust default greeting.",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Hi there!",
+                            description: "A short, casual greeting.",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Good day!",
+                            description: "A slightly more formal greeting.",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Welcome!",
+                            description: "A welcoming message.",
+                            preview: None,
+                        },
+                    ],
+                    multi: false,
+                },
+            ],
+            reply: Some(
+                Expired,
+            ),
+            by: None,
+        },
+        Agent {
+            message: "msg_011CheDvqco2D1H5zbMiiAHu",
+            text: "I tried to ask with the question tool, but it couldn't show the question to you. This session seems to be non-interactive. Here's the question instead:\n\n**Which greeting should `main.rs` print?**\n\n1. **Hello, world!** (the classic Rust default)\n2. **Hi there!** (short and casual)\n3. **Good day!** (a bit more formal)\n4. **Welcome!** (a welcoming message)\n\nReply with a number, or type your own greeting. I won't change `main.rs` until you answer.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)
