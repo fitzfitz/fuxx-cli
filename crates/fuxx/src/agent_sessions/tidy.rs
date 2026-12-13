@@ -254,9 +254,9 @@ pub(crate) fn date_label(secs: u64, now: u64, utc_offset: i64) -> String {
         1 => return "Yesterday".into(),
         _ => {}
     }
-    let (y, m, d) = crate::activity::civil_date(day);
+    let (y, m, d) = fuxx_base::dates::civil_date(day);
     let month = MONTHS[(m - 1) as usize];
-    if y == crate::activity::civil_date(today).0 {
+    if y == fuxx_base::dates::civil_date(today).0 {
         format!("{month} {d}")
     } else {
         format!("{month} {d}, {y}")

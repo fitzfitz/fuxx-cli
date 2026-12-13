@@ -3,7 +3,7 @@
 //! Pure and generic: providers call it for their Bash / run_command tools.
 
 use crate::agent_activity::{Check, CheckWhat, How, Outcome, ToolKind, Touch, derived_words};
-use crate::agent_ask::cut;
+use fuxx_base::text::cut;
 use fuxx_term::command_name::{WRAPPERS, past_wrapper, short_form};
 use fuxx_term::command_name::{is_assignment, unquote};
 

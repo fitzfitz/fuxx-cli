@@ -238,10 +238,6 @@ fn days_and_their_headings() {
     assert_eq!(local_day(secs, 0), 20_768);
     assert_eq!(local_day(secs, -3600), 20_767);
     assert_eq!(local_day(secs - 3600, 3600), 20_768);
-    assert_eq!(civil_date(20_768), (2026, 11, 11));
-    assert_eq!(civil_date(0), (1970, 1, 1));
-    assert_eq!(civil_date(-1), (1969, 12, 31));
-    assert_eq!(civil_date(11_016), (2000, 2, 29));
     assert_eq!(day_heading(20_768, 20_768), "Today");
     assert_eq!(day_heading(20_767, 20_768), "10 Nov");
     assert_eq!(day_heading(20_768 - 365, 20_768), "11 Nov 2025");

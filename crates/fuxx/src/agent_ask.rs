@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use crate::agent_conversation::Reply;
 use crate::providers::{QAnswer, Question};
+use fuxx_base::text::cut;
 
 /// Keys this soon after the card appears are ignored: what you were typing doesn't answer it.
 pub const GUARD: Duration = Duration::from_millis(250);
@@ -653,17 +654,6 @@ fn cut_words(text: &str, max: usize) -> String {
     }
     let kept: String = text.chars().take(max - 1).collect();
     format!("{}\u{2026}", kept.trim_end())
-}
-
-/// `text` cut to `max` characters, the last an ellipsis (shared: the activity view's titles,
-/// traces and chips).
-pub(crate) fn cut(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
-    }
-    let mut t: String = text.chars().take(max - 1).collect();
-    t.push('…');
-    t
 }
 
 /// `answer` as words: the picks' shown labels and your own, joined by ", ".

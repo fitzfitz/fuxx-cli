@@ -53,7 +53,7 @@ pub fn today() -> (u32, u32) {
         .map_or(0, |d| d.as_millis() as u64);
     let offset = crate::cli::local_utc_offset(ms);
     let day = crate::activity::local_day((ms / 1000) as i64, offset);
-    let (_, month, day) = crate::activity::civil_date(day);
+    let (_, month, day) = fuxx_base::dates::civil_date(day);
     (month, day)
 }
 

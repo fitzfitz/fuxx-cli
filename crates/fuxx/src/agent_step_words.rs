@@ -11,11 +11,11 @@ use crate::agent_activity::{
 };
 use crate::agent_activity_checks::error_code;
 use crate::agent_activity_command::scope_filter;
-use crate::agent_ask::cut;
 use crate::agent_conversation::Item;
 use crate::agent_lanes::clock;
 use crate::agent_steps::check_key;
 use crate::providers::ToolDetail;
+use fuxx_base::text::cut;
 
 /// The longest command trace a readable row keeps, in characters (the row truncates it to its
 /// width; a huge script needn't be carried whole).

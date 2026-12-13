@@ -13,7 +13,7 @@ use gpui::{
     MouseDownEvent, SharedString, anchored, canvas, deferred, div, point, prelude::*, px,
 };
 
-use crate::activity::{civil_date, local_day};
+use crate::activity::local_day;
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
 use crate::right_sidebar::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
 use crate::tab_bar::{Glyph, glyph};
@@ -21,6 +21,7 @@ use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::MARK_MIN;
 use crate::workspace::Workspace;
+use fuxx_base::dates::civil_date;
 use fuxx_git::graph::{self as git_graph, Commit, Details, Ref, Scope};
 use fuxx_git::graph_layout::{self, Row};
 use fuxx_git::run::run_git;

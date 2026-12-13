@@ -25,7 +25,7 @@ fn rollouts(home: &Path, _project: &Path, id: &str) -> Vec<PathBuf> {
     let mut dirs = vec![home.join("archived_sessions")];
     if let Some(day) = v7_day(id) {
         dirs.extend((day - 1..=day + 1).map(|d| {
-            let (y, m, dd) = crate::activity::civil_date(d);
+            let (y, m, dd) = fuxx_base::dates::civil_date(d);
             home.join(format!("sessions/{y:04}/{m:02}/{dd:02}"))
         }));
     }
