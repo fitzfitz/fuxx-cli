@@ -362,10 +362,7 @@ impl Workspace {
             return;
         }
         cx.background_spawn(async move {
-            let _ = std::process::Command::new("/usr/bin/open")
-                .arg("-R")
-                .arg(&path)
-                .status();
+            fuxx_base::proc::open([std::ffi::OsStr::new("-R"), path.as_os_str()]);
         })
         .detach();
     }

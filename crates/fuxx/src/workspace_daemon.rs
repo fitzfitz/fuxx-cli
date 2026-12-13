@@ -481,7 +481,7 @@ impl Workspace {
         // pinned rev) before the app exits, and an agent that ignores SIGTERM must still be
         // killed. It returns as soon as every one is reaped (at once for an agent that obeys
         // SIGTERM; `TERM_GRACE` at most, then SIGKILL).
-        crate::agent_process::end_every_started(crate::agent_process::TERM_GRACE);
+        fuxx_agent::agent_process::end_every_started(fuxx_agent::agent_process::TERM_GRACE);
         cx.background_spawn(async move {
             if client.is_some() {
                 flush_pumps(&queues, client.as_deref(), QUIT_FLUSH);

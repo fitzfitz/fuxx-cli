@@ -97,6 +97,21 @@ pub fn render_with(
     objc2::rc::autoreleasepool(|_| render_in_pool(theme, size, build, act))
 }
 
+/// Whether the window got the size the scene asked for. The screen caps an off-screen window too,
+/// so a scene sized past it would draw (and pass or fail) by the machine it runs on.
+fn window_size_ok(asked: Size<Pixels>, got: Size<Pixels>) -> Result<(), String> {
+    if got == asked {
+        return Ok(());
+    }
+    Err(format!(
+        "the window is {} × {}, not the {} × {} the scene asked for: this screen caps it; size the scene to fit every Mac screen fuxx runs on",
+        f32::from(got.width),
+        f32::from(got.height),
+        f32::from(asked.width),
+        f32::from(asked.height),
+    ))
+}
+
 fn render_in_pool(
     theme: &Theme,
     size: Size<Pixels>,
@@ -116,6 +131,12 @@ fn render_in_pool(
         .expect("open an off-screen window");
     t = prof::lap(prof::OPEN, t);
     cx.run_until_parked();
+    let got = cx
+        .update_window(window.into(), |_, window, _| window.viewport_size())
+        .expect("the window");
+    if let Err(why) = window_size_ok(size, got) {
+        panic!("{why}");
+    }
     t = prof::lap(prof::SETTLE, t);
     act(&mut cx, window.into());
     cx.run_until_parked();
@@ -196,9 +217,20 @@ impl ShotApp {
     }
 }
 
+/// A scene about motion (a flash, a glide, the marks' ticker): its animations run, which the
+/// harness otherwise draws settled (`ShotApp`).
+pub(super) fn with_motion(cx: &mut VisualTestAppContext) {
+    cx.update(|cx| cx.set_reduce_motion(false));
+}
+
 /// An app a scene made itself (no bundled assets, say), closed and hung up as `new`'s is.
 impl From<VisualTestAppContext> for ShotApp {
-    fn from(cx: VisualTestAppContext) -> Self {
+    fn from(mut cx: VisualTestAppContext) -> Self {
+        // Every scene draws its animations settled (GPUI's `with_animation` draws its end while
+        // reduce motion is set): a shot never catches a fade part-way, which real time would make
+        // differ from run to run (Arch 2c: the agent box's menus). A scene about motion turns it
+        // off itself.
+        cx.update(|cx| cx.set_reduce_motion(true));
         Self {
             hang_up: Some(HangUp::new()),
             cx: Some(cx),
@@ -568,7 +600,7 @@ pub fn fingerprint(shot: &Shot) -> Vec<u8> {
         let (top, bottom) = (row * cell, ((row + 1) * cell).min(h));
         for y in top..bottom {
             let line = &shot.rgba[y * w * 4..(y + 1) * w * 4];
-            for (x, p) in line.chunks_exact(4).enumerate() {
+            for (x, p) in line.as_chunks::<4>().0.iter().enumerate() {
                 // Rec. 601 luma, in thousandths.
                 sums[x / cell] += 299 * p[0] as u64 + 587 * p[1] as u64 + 114 * p[2] as u64;
             }

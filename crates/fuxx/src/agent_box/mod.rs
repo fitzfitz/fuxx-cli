@@ -24,14 +24,14 @@ use crate::folder_picker::{
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::palette::name_cell;
 use crate::palette_items::FileHit;
-use crate::providers::{
-    AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
-    Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
-};
 pub use crate::shared_commands::{SlashRow, slash_rows};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
+use fuxx_agent::providers::{
+    AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
+    Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
+};
 use fuxx_text::fuzzy::fuzzy;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
@@ -278,7 +278,7 @@ pub fn chip_model_label(
         return "Model".into();
     };
     let running = catalog.and_then(|catalog| {
-        let names = |m: &&crate::providers::ModelChoice| {
+        let names = |m: &&fuxx_agent::providers::ModelChoice| {
             m.resolves_to.as_deref().unwrap_or(&m.id) == reported || m.id == reported
         };
         let mut matches = catalog.models.iter().filter(names);
@@ -412,13 +412,6 @@ pub const USAGE_FAILED: &str = "Couldn't read usage";
 /// `Usage isn't available for Claude`.
 pub fn usage_unavailable(label: &str) -> String {
     format!("Usage isn't available for {label}")
-}
-
-/// Now, in unix seconds.
-pub fn now_unix() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
 }
 
 /// `Resets in 3d 16h`, `Resets in 2h 5m`, `Resets in 59m`, `Resets now`: the time left, to the
@@ -978,7 +971,12 @@ impl AgentTab {
     fn limit_warning(&self, cx: &App) -> bool {
         self.provider
             .zip(cx.try_global::<Catalogs>())
-            .is_some_and(|(p, catalogs)| limits_warn(catalogs.limits(p.info().name), now_unix()))
+            .is_some_and(|(p, catalogs)| {
+                limits_warn(
+                    catalogs.limits(p.info().name),
+                    fuxx_base::clock::now_unix() as i64,
+                )
+            })
     }
 
     /// `el`, and under `ui-shots` a probe that keeps where it was laid out as `part`.

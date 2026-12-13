@@ -461,7 +461,7 @@ fn scripted_daemon_with_input(
                 Ok(n) => n,
             };
             decoder.push(&buf[..n]);
-            while let Some(frame) = decoder.next() {
+            for frame in decoder.by_ref() {
                 let reply = match frame.unwrap() {
                     Frame::Hello(_) => vec![Frame::HelloOk(mux_proto::HelloOk {
                         proto: 1,
@@ -929,7 +929,7 @@ fn losing_the_daemon_is_not_an_exit() {
         loop {
             let n = s.read(&mut buf).unwrap();
             decoder.push(&buf[..n]);
-            while let Some(frame) = decoder.next() {
+            for frame in decoder.by_ref() {
                 match frame.unwrap() {
                     Frame::Hello(_) => {
                         let ok = Frame::HelloOk(mux_proto::HelloOk {

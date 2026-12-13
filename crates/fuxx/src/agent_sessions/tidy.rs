@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::delete::{delete, files, size};
 use super::model::{Entry, Facts, Why, takes};
-use crate::providers::{DeleteWay, by_name};
 use crate::workspace_agent::{Classic, Holder, conversation_holder};
+use fuxx_agent::providers::{DeleteWay, by_name};
 use fuxx_term::procs::Proc;
 
 /// The agents' order in Settings.
@@ -254,9 +254,9 @@ pub(crate) fn date_label(secs: u64, now: u64, utc_offset: i64) -> String {
         1 => return "Yesterday".into(),
         _ => {}
     }
-    let (y, m, d) = crate::activity::civil_date(day);
+    let (y, m, d) = fuxx_base::dates::civil_date(day);
     let month = MONTHS[(m - 1) as usize];
-    if y == crate::activity::civil_date(today).0 {
+    if y == fuxx_base::dates::civil_date(today).0 {
         format!("{month} {d}")
     } else {
         format!("{month} {d}, {y}")

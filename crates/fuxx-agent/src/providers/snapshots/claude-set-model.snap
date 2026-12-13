@@ -1,0 +1,31 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "msg_011Ch8FceQUNy1QRNbtYnmqE",
+            text: "Hi!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011Ch8Fck5YMeEv3WTUH8R8e",
+            text: "Hi!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

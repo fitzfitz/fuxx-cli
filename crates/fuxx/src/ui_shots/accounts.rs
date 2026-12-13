@@ -18,9 +18,9 @@ use super::{
     sidebar_appearance, slotted,
 };
 use crate::accounts::{AccountId, How, Status, Store};
-use crate::agent_conversation::Item;
 use crate::agent_tab::{AgentTab, AgentTabEvent};
-use crate::providers::{Event, by_name};
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::{Event, by_name};
 
 pub(super) const FILE: &str = file!();
 
@@ -227,7 +227,7 @@ fn welcome_first_run() {
         let over = Rc::new(Cell::new(0));
         let inner = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -240,7 +240,7 @@ fn welcome_first_run() {
         let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
             let ws = slotted(&slot);
             open_welcome_on(cx, window, &ws, Origin::FirstRun { over: over.get() });
-            let found: Vec<Found> = crate::presets::builtins()
+            let found: Vec<Found> = fuxx_agent::presets::builtins()
                 .iter()
                 .map(|p| {
                     if p.command.starts_with("gemini") {
@@ -261,7 +261,7 @@ fn welcome_first_run() {
             ] {
                 assert!(texts.iter().any(|t| t == want), "{n}: {want}: {texts:?}");
             }
-            let gemini = crate::presets::install_command("gemini").expect("gemini's command");
+            let gemini = fuxx_agent::presets::install_command("gemini").expect("gemini's command");
             assert!(
                 texts.iter().any(|t| t == gemini),
                 "{n}: not installed: {texts:?}"
@@ -275,7 +275,7 @@ fn welcome_first_run() {
 
 /// A Native Claude tab whose session fails for want of a login, after the agent offered its own terminal login.
 fn failed_login(n: &str, cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
-    let words = crate::providers::acp::login_hint("claude").expect("Claude's login words");
+    let words = fuxx_agent::providers::acp::login_hint("claude").expect("Claude's login words");
     let offered = ["claude-agent-acp", "--cli", "auth", "login"].map(String::from);
     feed(cx, tab, |t, cx| {
         t.shot_feed(vec![Event::LoginMethods(vec![offered.to_vec()])], cx)

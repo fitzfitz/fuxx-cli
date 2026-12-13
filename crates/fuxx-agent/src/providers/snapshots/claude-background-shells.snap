@@ -1,0 +1,170 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_012seaRxMaqm7LoWrrDuTvaX",
+            name: "Bash",
+            summary: "for i in 1 2 3; do echo step $i; sleep 3; done",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Command(
+                    "for i in 1 2 3; do echo step $i; sleep 3; done",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Print three steps with pauses",
+                    ),
+                    derived: "Ran for …",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01TemeDhovkWgPbSZF6sQprD",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(120)'",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Command running in background with ID: bgx0c802g. Output is…",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(120)'",
+                ),
+            ),
+            output: Some(
+                "Command running in background with ID: bgx0c802g. Output is being written to: /private/tmp/claude-502/-tmp-fx/1bcf2865-482a-4bd6-9e13-f6e08c448d88/tasks/bgx0c802g.output. You will be notified when it completes. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Sleep for two minutes in Python",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "e1762bb2-67d1-495d-bd76-6547ce8a5290",
+            tool: "Bash",
+            what: "python3 -c 'import time; time.sleep(120)'",
+            detail: "",
+            always: Some(
+                "Always allow python3 -c 'import time; time.sleep(120)'",
+            ),
+            about: Some(
+                "Sleep for two minutes in Python",
+            ),
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "toolu_011VXxGjWBqzMsjqBd4Q8ebD",
+            name: "Bash",
+            summary: "for i in 1 2 3; do echo step $i; sleep 3; done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Command running in background with ID: bscwsxv03. Output is…",
+            detail: Some(
+                Command(
+                    "for i in 1 2 3; do echo step $i; sleep 3; done",
+                ),
+            ),
+            output: Some(
+                "Command running in background with ID: bscwsxv03. Output is being written to: /private/tmp/claude-502/-tmp-fx/1bcf2865-482a-4bd6-9e13-f6e08c448d88/tasks/bscwsxv03.output. You will be notified when it completes. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Print three steps with pauses",
+                    ),
+                    derived: "Ran for …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "de1903cb-392b-435b-9447-f56cbf1d3225",
+            tool: "Bash",
+            what: "for i in 1 2 3; do echo step $i; sleep 3; done",
+            detail: "",
+            always: None,
+            about: Some(
+                "Print three steps with pauses",
+            ),
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011ChPoN2fJwHUmTvtmxzjgR",
+            text: "Both are started and running in the background:\n\n- **Step loop** (`bscwsxv03`): prints step 1–3, three seconds apart.\n- **Python sleep** (`bgx0c802g`): runs for 120 seconds.\n\nThey didn't start at the same moment. A hook (GateGuard) blocked the step loop the first time and asked me to state the request and what the command does. I did that and started it again a few seconds after the Python sleep.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011ChPoNgkWpAus5udiEm5W1",
+            text: "Both background tasks have ended:\n\n- **Step loop** (`bscwsxv03`): finished normally (exit code 0).\n- **Python sleep** (`bgx0c802g`): did not run its full 120 seconds. You or the connected app stopped it.\n\nNothing is left running.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

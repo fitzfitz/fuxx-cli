@@ -14,7 +14,7 @@ pub mod daemon;
 pub mod daemon_client;
 pub mod daemon_session;
 pub mod detector;
-pub mod frame_queue;
+mod frame_queue;
 pub mod grid;
 pub mod keys;
 pub mod links;

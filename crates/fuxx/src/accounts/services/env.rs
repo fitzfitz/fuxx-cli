@@ -7,7 +7,7 @@ use std::path::Path;
 /// The environment that starts `agent` on the account in `folder`: its profile's (`AcpProfile::account_env`, Codex's
 /// own), for its stream tabs and its Native tabs alike. Empty for an agent with only its own login.
 pub(crate) fn env_for(agent: &str, folder: &Path) -> Vec<(String, String)> {
-    crate::providers::acp::account_env(agent, folder)
+    fuxx_agent::providers::acp::account_env(agent, folder)
 }
 
 /// Whether `agent` can have accounts besides System: only one its profile can point at a folder.

@@ -15,6 +15,7 @@ license = "MIT OR Apache-2.0"
 # One version per dependency that two or more members use; each member names its own features.
 [workspace.dependencies]
 fuxx-acp = { path = "crates/fuxx-acp" }
+fuxx-agent = { path = "crates/fuxx-agent" }
 fuxx-codex = { path = "crates/fuxx-codex" }
 fuxx-base = { path = "crates/fuxx-base" }
 fuxx-plugins = { path = "crates/fuxx-plugins" }

@@ -33,7 +33,9 @@ fuxx draws its views off screen and checks them in the screenshot scenes
 (`scripts/ui-shots.sh`). Each scene lists the app files it covers, so a task only needs the
 scenes its change touches.
 
-- **Per task: no screenshot scenes** (your call, 2026-11-19). Each task runs `cargo test --workspace`,
+- **Per task: no screenshot scenes** (your call, 2026-11-19). Each task runs **`scripts/gate.sh`** (since Arch 2c,
+  2026-12-14: the whole gate in one command, each step PASS/FAIL, outputs in `target/gate/`, and both clippy runs
+  with `-D warnings`: the workspace has no warning, so a new one fails the task). What it runs: `cargo test --workspace`,
   `cargo clippy --workspace --all-targets`, `cargo clippy -p fuxx --all-targets --features ui-shots`,
   `cargo fmt --all --check` and `scripts/check-file-size.sh` (since Arch 1, 2026-12-09: the app is `crates/fuxx`,
   the repo root a virtual workspace; before, `cargo test --bin fuxx` and the two clippy runs at the root).
@@ -101,6 +103,12 @@ These rules govern **new code** from M11av on; existing files move only in a mil
 12. **Lints.** New crates carry a `[lints]` table (`unreachable_pub`, `clippy::too_many_lines`,
     `clippy::cognitive_complexity`); the app crate's lints stay as they are until its cleanup. `cargo machete` (unused
     dependencies) runs at each milestone end.
+13. **One door each for the process, home, clock and recordings** (Arch 2c, 2026-12-14). A process fuxx waits on goes
+    through `fuxx_base::proc` (capped); your home folder is read by `fuxx_base::paths::home` and shown with
+    `home_relative`; the time comes from `fuxx_base::clock` (the screenshot scenes freeze it); no recording or snapshot
+    names a real home (`/Users/me`, `/Users/you` stand in). `source_scan` (the app's tests) fails any line in any crate
+    that goes around them, so a new one is caught by the gate, not a later milestone. Every crate takes the app's
+    version (`version.workspace = true`).
 
 ## How a milestone is built (your call, 2026-11-19)
 

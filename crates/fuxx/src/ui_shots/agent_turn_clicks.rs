@@ -11,7 +11,7 @@ use super::agent_activity::{CWD, click, give, part, shoot};
 use super::agent_turn_end::{scene, steps_turn};
 use super::agent_turn_motion::wheel;
 use super::{Scene, frame_fresh};
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 

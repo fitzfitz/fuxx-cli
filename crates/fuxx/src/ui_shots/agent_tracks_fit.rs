@@ -16,10 +16,10 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/tracks.rs",
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
-    "crates/fuxx/src/agent_activity.rs",
+    "crates/fuxx-agent/src/agent_activity.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/sidebar_toggle.rs",
-    "crates/fuxx/src/providers/claude/activity.rs",
+    "crates/fuxx-agent/src/providers/claude/activity.rs",
 ];
 
 pub(super) const SCENES: &[Scene] = &[Scene {

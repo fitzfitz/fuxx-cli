@@ -8,7 +8,7 @@ use super::agent::feed;
 use super::agent_activity::{DIMS, click, give, part, shoot};
 use super::agent_turn_end::{scene, steps_turn};
 use super::{Scene, frame_fresh};
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 
@@ -76,7 +76,7 @@ fn agent_done_card_run() {
                 name: "Bash".into(),
                 summary: cmd.clone(),
                 parent: None,
-                detail: Some(crate::providers::ToolDetail::Command(cmd)),
+                detail: Some(fuxx_agent::providers::ToolDetail::Command(cmd)),
                 writes: Vec::new(),
                 texts: Vec::new(),
             });

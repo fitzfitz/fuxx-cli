@@ -20,7 +20,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
@@ -1248,7 +1248,8 @@ impl Workspace {
         if changes.work().is_some() || changes.auto_fetched.as_ref() == Some(&root) {
             return;
         }
-        let due = sync.has_origin && branch_sync::auto_fetch_due(sync.fetched, SystemTime::now());
+        let due =
+            sync.has_origin && branch_sync::auto_fetch_due(sync.fetched, fuxx_base::clock::now());
         changes.auto_fetched = Some(root);
         if due {
             self.run_bar_action(Action::Fetch, FetchMode::Auto, cx);
@@ -1653,7 +1654,7 @@ impl Workspace {
         let (words, tone) = match (working, &changes.error) {
             (Some(text), _) => (text, Tone::Faint),
             (None, Some(error)) => (error.clone(), Tone::Bad),
-            (None, None) => branch_sync::line(sync, SystemTime::now()),
+            (None, None) => branch_sync::line(sync, fuxx_base::clock::now()),
         };
         let (good, warn, bad) = bar_inks(&cx.global::<Appearance>().theme);
         let ink = match tone {

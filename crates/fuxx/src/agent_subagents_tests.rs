@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::LaneControls;
+use fuxx_agent::providers::LaneControls;
 
 fn lane(id: &str, status: LaneStatus) -> Lane {
     Lane {

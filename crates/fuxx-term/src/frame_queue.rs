@@ -2,23 +2,25 @@
 //! queue of frames, its byte budget, and the receiving end its connection drains.
 
 use std::collections::VecDeque;
-use std::sync::mpsc::{RecvError, RecvTimeoutError, TryRecvError};
+use std::sync::mpsc::RecvError;
+#[cfg(test)]
+use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+#[cfg(test)]
 use std::time::{Duration, Instant};
 
 use fuxx_wire::daemon::Frame;
 
 /// Frames a subscriber may have queued before it is cut off with `Resync`.
-#[allow(dead_code)] // used by the daemon from M10a Task 4
-pub const QUEUE_CAPACITY: usize = 1024;
+pub(crate) const QUEUE_CAPACITY: usize = 1024;
 /// Output bytes a subscriber may have queued before it is cut off with `Resync`, whichever
 /// cap comes first. Frames carry up to `pty::BATCH_MAX` (64 KiB), so the frame cap alone would
 /// allow 64 MiB; this keeps the bound the frame cap gave before, when macOS returned about
 /// 1 KiB per PTY read (1024 frames × about 1 KiB ≈ 1 MiB).
-pub const QUEUE_BYTES: usize = 1 << 20;
+pub(crate) const QUEUE_BYTES: usize = 1 << 20;
 
 /// The sending half of one client's queue for one session: bounded, and never blocks.
-pub struct Subscriber {
+pub(crate) struct Subscriber {
     pub(crate) id: u64,
     queue: Arc<Queue>,
 }
@@ -26,7 +28,7 @@ pub struct Subscriber {
 /// The receiving half: the client sends the attach snapshot first, then these frames in order.
 /// It ends (`Disconnected`) once the session lets go: after `detach`, after a `Resync`, or when
 /// the session is dropped.
-pub struct FrameReceiver {
+pub(crate) struct FrameReceiver {
     queue: Arc<Queue>,
 }
 
@@ -71,8 +73,7 @@ pub(crate) fn output_len(frame: &Frame) -> usize {
 
 /// A subscriber queue holding at most `capacity` frames and `QUEUE_BYTES` of output, identified
 /// by `id` (unique per session; attaching again with the same id replaces the old one).
-#[allow(dead_code)] // used by the daemon from M10a Task 4
-pub fn subscriber(id: u64, capacity: usize) -> (Subscriber, FrameReceiver) {
+pub(crate) fn subscriber(id: u64, capacity: usize) -> (Subscriber, FrameReceiver) {
     let queue = Arc::new(Queue {
         capacity: capacity.max(1),
         inner: Mutex::default(),
@@ -88,11 +89,6 @@ pub fn subscriber(id: u64, capacity: usize) -> (Subscriber, FrameReceiver) {
 }
 
 impl Subscriber {
-    #[allow(dead_code)] // used by the daemon from M10a Task 4
-    pub fn id(&self) -> u64 {
-        self.id
-    }
-
     /// Queue `frame`. False when this subscriber is done: its receiver is gone, or the queue was
     /// full (`QUEUE_CAPACITY` frames or `QUEUE_BYTES` of output, whichever first), in which
     /// case the backlog was dropped and replaced by `Resync{session}` (the client re-attaches
@@ -124,9 +120,8 @@ impl Drop for Subscriber {
     }
 }
 
-#[allow(dead_code)] // used by the daemon from M10a Task 4
 impl FrameReceiver {
-    pub fn recv(&self) -> Result<Frame, RecvError> {
+    pub(crate) fn recv(&self) -> Result<Frame, RecvError> {
         let mut q = self.queue.lock();
         loop {
             if let Some(frame) = q.pop() {
@@ -143,7 +138,8 @@ impl FrameReceiver {
         }
     }
 
-    pub fn recv_timeout(&self, timeout: Duration) -> Result<Frame, RecvTimeoutError> {
+    #[cfg(test)]
+    pub(crate) fn recv_timeout(&self, timeout: Duration) -> Result<Frame, RecvTimeoutError> {
         let Some(deadline) = Instant::now().checked_add(timeout) else {
             return self.recv().map_err(|_| RecvTimeoutError::Disconnected);
         };
@@ -168,7 +164,8 @@ impl FrameReceiver {
         }
     }
 
-    pub fn try_recv(&self) -> Result<Frame, TryRecvError> {
+    #[cfg(test)]
+    pub(crate) fn try_recv(&self) -> Result<Frame, TryRecvError> {
         let mut q = self.queue.lock();
         match q.pop() {
             Some(frame) => Ok(frame),

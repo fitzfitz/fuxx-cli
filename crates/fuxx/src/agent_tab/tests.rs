@@ -99,13 +99,13 @@ fn the_modal_moves_only_while_fresh() {
     assert_eq!(modal_motion(false), None, "settled: drawn as it is");
 }
 use crate::code_ask::CodeLines;
-use crate::providers::Picture;
 use crate::ui_tokens::contrast;
+use fuxx_agent::providers::Picture;
 
 #[test]
 fn an_agent_pick_inserts_at_name() {
     use crate::agent_box::AtRow;
-    use crate::providers::{AgentCommand, CommandKind};
+    use fuxx_agent::providers::{AgentCommand, CommandKind};
     let file = FileHit {
         rel: "src/a.rs".into(),
         positions: Vec::new(),
@@ -122,7 +122,7 @@ fn an_agent_pick_inserts_at_name() {
         named("example-agent", CommandKind::Agent),
     ];
     let root = Path::new("/tmp/fx");
-    let claude = crate::providers::by_name("claude").unwrap();
+    let claude = fuxx_agent::providers::by_name("claude").unwrap();
     let insert = |row: AtRow| {
         at_insertion(
             &row,
@@ -214,7 +214,7 @@ fn edit_call(id: &str, parent: Option<&str>) -> Event {
         parent: parent.map(String::from),
         detail: None,
         writes: vec!["a.rs".into()],
-        texts: vec![crate::providers::EditText::Inserted("x".into())],
+        texts: vec![fuxx_agent::providers::EditText::Inserted("x".into())],
     }
 }
 
@@ -258,7 +258,7 @@ fn a_reason_is_the_last_text_before_the_edit() {
     assert_eq!(&*notes[0].reason, "reuse an open tab");
     assert_eq!(
         notes[0].texts,
-        vec![crate::providers::EditText::Inserted("x".into())]
+        vec![fuxx_agent::providers::EditText::Inserted("x".into())]
     );
     assert!(matches!(
         told[told.len() - 2],
@@ -869,7 +869,7 @@ fn a_tool_s_print_changes_with_its_activity() {
     };
     let mut b = a.clone();
     if let Item::Tool { activity, .. } = &mut b {
-        *activity = Some(Box::new(crate::agent_activity::Activity {
+        *activity = Some(Box::new(fuxx_agent::agent_activity::Activity {
             derived: "Read api.rs".into(),
             ..Default::default()
         }));
@@ -888,7 +888,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
         let p = theme.palette;
         let avoid = [ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done];
         let floors = [c.panel, c.row_hover, c.ask_fill, c.ask_cursor, c.page];
-        match crate::agent_lanes::lane_hue(&[p[4], p[5], p[6]], &avoid) {
+        match crate::ui_tokens::lane_hue(&[p[4], p[5], p[6]], &avoid) {
             Some(_) => {
                 let h = hue_of(c.lane_ink).expect("a hue");
                 for a in avoid.iter().filter_map(|&a| hue_of(a)) {
@@ -896,7 +896,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
                     let d = d.min(360.0 - d);
                     // The floor's nudge may move it a degree.
                     assert!(
-                        d >= crate::agent_lanes::LANE_HUE_MIN - 1.0,
+                        d >= crate::ui_tokens::LANE_HUE_MIN - 1.0,
                         "{name}: {d:.1} degrees"
                     );
                 }

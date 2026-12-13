@@ -21,10 +21,10 @@ use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::composer::{Composer, ComposerEvent};
 use crate::icons::{Icon, icon};
-use crate::providers::Provider;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_agent::providers::Provider;
 use fuxx_git::run::find_git;
 
 gpui::actions!(commit_line, [CommitStaged]);
@@ -281,7 +281,7 @@ pub fn message_agent(
     can_run: impl Fn(&str) -> bool,
 ) -> Option<&'static dyn Provider> {
     let writes = |name: &str| {
-        crate::providers::all()
+        fuxx_agent::providers::all()
             .iter()
             .copied()
             .find(|p| p.info().name == name)
@@ -354,11 +354,11 @@ impl Workspace {
                 .background_executor()
                 .spawn(async move {
                     let path = crate::agent_catalog::login_path();
-                    crate::providers::all()
+                    fuxx_agent::providers::all()
                         .iter()
                         .filter(|p| p.message_probe("").is_some())
                         .map(|p| p.info().name)
-                        .filter(|name| crate::providers::on_path(name, path.as_deref()))
+                        .filter(|name| fuxx_agent::providers::on_path(name, path.as_deref()))
                         .collect::<Vec<_>>()
                 })
                 .await;
@@ -482,7 +482,7 @@ impl Workspace {
                     if diff.text.is_empty() {
                         return Err("nothing staged to describe".to_string());
                     }
-                    let prompt = crate::providers::commit_message_prompt(&diff);
+                    let prompt = fuxx_agent::providers::commit_message_prompt(&diff);
                     let probe = provider
                         .message_probe(&prompt)
                         .ok_or("this agent can't write one")?;
@@ -494,7 +494,7 @@ impl Workspace {
                         WRITE_DEADLINE,
                         &stop,
                     )?;
-                    crate::providers::clean_message(&said).ok_or("no message".to_string())
+                    fuxx_agent::providers::clean_message(&said).ok_or("no message".to_string())
                 })
                 .await;
             this.update(cx, |this, cx| {

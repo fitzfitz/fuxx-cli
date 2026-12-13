@@ -4,8 +4,8 @@
 use std::path::Path;
 
 use crate::agent_detect::Found;
-use crate::presets::Preset;
 use crate::restore::{Launch, SavedSession};
+use fuxx_agent::presets::Preset;
 
 pub const TITLE: &str = "Welcome to fuxx";
 pub const SUBTITLE: &str = "A terminal for running AI coding agents.";
@@ -156,7 +156,7 @@ pub fn folder_nudge(folder_is_home: bool, choice: &Choice) -> bool {
 pub fn install_hint(found: Found, preset: &Preset) -> Option<&'static str> {
     let program = preset.command.split_whitespace().next()?;
     (found == Found::No)
-        .then(|| crate::presets::install_command(program))
+        .then(|| fuxx_agent::presets::install_command(program))
         .flatten()
 }
 

@@ -1,0 +1,485 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "write_file__call_7294419719574559174",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "list_directory__call_9071719921339854130",
+            name: "search",
+            summary: ".",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: None,
+                    derived: ".",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m2",
+            text: "I am running a shell command to create the `notes.txt` file containing \"hi\".",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "run_shell_command__call_14727693695549514649",
+            name: "execute",
+            summary: "echo -n \"hi\" > notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo -n \"hi\" > notes.txt",
+                ),
+            ),
+            output: Some(
+                "Tool \"run_shell_command\" was canceled by the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Edited notes.txt",
+                    touches: [],
+                    failed: Some(
+                        "Tool \"run_shell_command\" was canceled by the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.2",
+            tool: "execute",
+            what: "echo -n \"hi\" > notes.txt",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "write_file__call_6362696151957463728",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m3",
+            text: "I am checking the current working directory to ensure correct file paths.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "run_shell_command__call_825881240241827962",
+            name: "execute",
+            summary: "pwd && ls -la",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "pwd && ls -la",
+                ),
+            ),
+            output: Some(
+                "Tool \"run_shell_command\" was canceled by the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran ls -la",
+                    touches: [],
+                    failed: Some(
+                        "Tool \"run_shell_command\" was canceled by the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.5",
+            tool: "execute",
+            what: "pwd && ls -la",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "m5",
+            text: "I am executing a Python command to create `notes.txt` with the text \"hi\".",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "run_shell_command__call_10719606365936889543",
+            name: "execute",
+            summary: "python3 -c 'with open(\"notes.txt\", \"w\") as f: f.write(\"hi\")'",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "python3 -c 'with open(\"notes.txt\", \"w\") as f: f.write(\"hi\")'",
+                ),
+            ),
+            output: Some(
+                "Tool \"run_shell_command\" was canceled by the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran a script on notes.txt",
+                    touches: [],
+                    failed: Some(
+                        "Tool \"run_shell_command\" was canceled by the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.6",
+            tool: "execute",
+            what: "python3 -c 'with open(\"notes.txt\", \"w\") as f: f.write(\"hi\")'",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "read_file__call_3763066938428027290",
+            name: "read",
+            summary: "../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "File not found: /tmp/fx/notes.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "File not found: /tmp/fx/notes.txt",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "read_file__call_16419009085399373712",
+            name: "read",
+            summary: "../.../tmp/fx/calc.py",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "../.../tmp/fx/calc.py",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/calc.py",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "write_file__call_7217074918089925101",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/calc.py",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/calc.py",
+                    unified: "",
+                },
+            ),
+            output: Some(
+                "Tool \"write_file\" was canceled by the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/calc.py",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/calc.py",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Tool \"write_file\" was canceled by the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.8",
+            tool: "edit",
+            what: "Writing to ../.../tmp/fx/calc.py",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "replace__call_9368979325305303722",
+            name: "edit",
+            summary: "../.../tmp/fx/calc.py: def subtract(a, b):... => ...",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/calc.py",
+                    unified: "@@ -2,5 +2,8 @@\n     return a + b\n \n \n+\n def subtract(a, b):\n     return a - b\n+\n+\n",
+                },
+            ),
+            output: Some(
+                "Tool \"replace\" was canceled by the user.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "../.../tmp/fx/calc.py: def subtract(a, b):... => ...",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/calc.py",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Tool \"replace\" was canceled by the user.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.10",
+            tool: "edit",
+            what: "../.../tmp/fx/calc.py: def subtract(a, b):... => ...",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: None,
+            by: None,
+            plan: None,
+        },
+    ],
+    [],
+    Waiting,
+)

@@ -770,8 +770,8 @@ impl AgentTab {
     /// The shown view's turn is still going: Main's tab working, or a lane's own liveness.
     pub(super) fn view_busy(&self) -> bool {
         match &self.view {
-            crate::agent_lanes::View::Main => self.working(),
-            crate::agent_lanes::View::Lane(id) => self
+            fuxx_agent::agent_lanes::View::Main => self.working(),
+            fuxx_agent::agent_lanes::View::Lane(id) => self
                 .conversation
                 .lane(id)
                 .is_some_and(|lane| lane.status.live()),

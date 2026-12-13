@@ -27,7 +27,6 @@ use gpui::{
 use crate::activity::{
     ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title, local_day,
 };
-use crate::cli;
 use crate::layout_model::TabId;
 use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::sidebar::tabular;
@@ -370,7 +369,7 @@ fn activity_header_element(
 /// Seconds east of UTC at `at`, on this Mac.
 fn offset_at(at: SystemTime) -> i64 {
     let ms = at.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
-    cli::local_utc_offset(ms as u64)
+    fuxx_base::clock::utc_offset(ms as u64)
 }
 
 /// What the Activity list's place is kept by (`RightSidebar::activity_key`): whether its subject
@@ -467,7 +466,7 @@ impl Workspace {
 
     /// The timeline's lines (`timeline`), today being this Mac's.
     pub(crate) fn activity_timeline(&self) -> Vec<Item> {
-        let now = SystemTime::now();
+        let now = fuxx_base::clock::now();
         let today = local_day(secs_of(now), offset_at(now));
         self.activity_subject()
             .map_or_else(Vec::new, |s| timeline(s.log(), offset_at, today))

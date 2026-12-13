@@ -224,7 +224,7 @@ fn new_tmux_name(host: &str) -> String {
     use std::hash::BuildHasher;
     // Keyed from the OS's randomness, and new keys for every `RandomState`.
     let random = std::collections::hash_map::RandomState::new()
-        .hash_one((std::time::SystemTime::now(), std::process::id()));
+        .hash_one((fuxx_base::clock::now(), std::process::id()));
     let host: String = ssh_target::tmux_session_name(host)
         .chars()
         .take(25)
@@ -300,7 +300,7 @@ pub(crate) fn ssh_program(target: &SshTarget, recent: Option<&Path>) -> Vec<Stri
         ssh_control::ensure_healthy(&target.host, dir, SSH_CHECK);
     }
     if let Some(path) = recent {
-        let now = std::time::SystemTime::now()
+        let now = fuxx_base::clock::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
         if let Err(err) = ssh_hosts::record_recent(path, target, now) {
@@ -368,7 +368,7 @@ impl Workspace {
             &mut session.activity,
             session.status,
             session.status_since.elapsed(),
-            std::time::SystemTime::now(),
+            fuxx_base::clock::now(),
         );
         // Dropping the held session's view (and with it its timer).
         *session = Session {

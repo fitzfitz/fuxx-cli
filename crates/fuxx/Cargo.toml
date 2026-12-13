@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 # fuxx's ACP client (M11av): a workspace crate, GPUI-free and sans-IO.
 fuxx-acp = { workspace = true }
+fuxx-agent = { workspace = true }
 fuxx-codex = { workspace = true }
 # The foundation (Arch 1): paths, the process runner, the config reader, temp-file rules, test scratch.
 fuxx-base = { workspace = true }
@@ -57,6 +58,8 @@ syntect = { workspace = true }
 two-face = { workspace = true }
 
 [dev-dependencies]
+# The agent core's test helpers and scrubbed agent folders, for the app's tests (Arch 2c).
+fuxx-agent = { workspace = true, features = ["test-support"] }
 # The terminal core's test helpers (a daemon in a temp folder, a quiet host), for the app's tests.
 fuxx-term = { workspace = true, features = ["test-support"] }
 # Mermaid's cache counters, for its tests here (Arch 2a).
@@ -71,7 +74,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

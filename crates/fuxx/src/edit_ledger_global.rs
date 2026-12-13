@@ -41,7 +41,7 @@ pub fn update(cx: &mut gpui::App, f: impl FnOnce(&mut Ledger, Instant)) {
 /// The mark drawn for agent program `name`: a provider fuxx knows has its own colour; any other
 /// agent is drawn grey (`rgb: None`).
 pub fn agent_mark_for(name: &str) -> AgentMark {
-    match crate::providers::by_name(name) {
+    match fuxx_agent::providers::by_name(name) {
         Some(p) => {
             let info = p.info();
             AgentMark {

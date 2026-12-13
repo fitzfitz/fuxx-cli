@@ -94,6 +94,7 @@ mod overlays;
 mod palette;
 mod panes;
 mod payoff;
+mod processes;
 mod registry;
 mod right_sidebar;
 mod shared_commands;
@@ -107,6 +108,7 @@ mod window;
 
 pub use args::{RunOptions, parse_args};
 pub(super) use harness::*;
+use processes::{SCENE_CLOCK_MS, child_run, run_child, run_setup};
 use registry::scenes;
 
 /// How many themes a scene is shot in by default (`--all-themes` shoots every scene in both).
@@ -155,6 +157,7 @@ pub(super) struct Scene {
 pub(super) const SHARED: &[&str] = &[
     "crates/fuxx/src/ui_shots/harness.rs",
     "crates/fuxx/src/ui_shots/teardown.rs",
+    "crates/fuxx/src/ui_shots/processes.rs",
     "crates/fuxx/src/ui_shots/mod.rs",
     "crates/fuxx/src/theme.rs",
     "crates/fuxx/src/ui_tokens.rs",
@@ -352,27 +355,15 @@ pub(super) fn shot_themes() -> &'static [(&'static str, &'static str)] {
 /// to its parent.
 const CHILD_ENV: &str = "FUXX_SHOTS_CHILD";
 
-/// This program re-run on the scenes matching `filter`, as a child (`FUXX_SHOTS_CHILD=1`),
-/// with this run's `--png` and `--all-themes`. The caller adds its own environment.
-pub(super) fn child_run(filter: &str) -> std::process::Command {
-    let exe = std::env::current_exe().expect("this program");
-    let mut command = std::process::Command::new(exe);
-    command.args(["__ui-shots", filter]).env(CHILD_ENV, "1");
-    if options().png {
-        command.arg("--png");
-    }
-    if options().all_themes {
-        command.arg("--all-themes");
-    }
-    command
-}
-
 /// `fuxx __ui-shots [filter] [--png] [--all-themes] [--shard I/N | --serial-only]` (`args` are
 /// those after `__ui-shots`): run the scenes whose name contains `filter` (`selected`), each to
 /// the end even if one fails, then exit (1 if any failed). A failed scene's shots are written to
 /// `target/ui-shots/failed/<scene>/`. `scripts/ui-shots.sh` runs the shards side by side, then
 /// the serial scenes, and prints the run's summary.
 pub fn run(args: &[String]) -> ! {
+    // Every scene sees one time and one timezone, so a picture that shows a time is the same
+    // every run and on every machine (Arch 2c: `shell-cards` drifted every minute).
+    fuxx_base::clock::freeze(SCENE_CLOCK_MS, 0);
     let mut opts = match parse_args(args) {
         Ok(opts) => opts,
         Err(e) => {
@@ -487,6 +478,9 @@ pub fn run(args: &[String]) -> ! {
             name.to_string()
         };
         fuxx_base::test_temp::begin_scene(&key);
+        // Nothing an earlier scene's agents taught the process (Claude's context windows): each
+        // scene draws the same alone or after others (Arch 2c: a corner-tab clock came and went).
+        fuxx_agent::providers::forget_learned();
         let t = Instant::now();
         // A failed check panics (the default hook prints it); the run goes on to the next scene.
         // The pool (drained even then) frees what the scene's own apps (`ShotApp`) autoreleased,
@@ -698,7 +692,7 @@ fn sidebar_workspace(
 /// The appearance for sidebar scenes: the built-in presets, for the + menu.
 fn sidebar_appearance(theme: Theme, cx: &App) -> Appearance {
     Appearance {
-        presets: crate::presets::builtins(),
+        presets: fuxx_agent::presets::builtins(),
         ..shot_appearance(theme, cx)
     }
 }

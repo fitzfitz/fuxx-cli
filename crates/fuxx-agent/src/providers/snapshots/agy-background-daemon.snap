@@ -1,0 +1,53 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "4e9b4703-aa4b-4a7e-ae3c-e93a890a4f0b:2",
+            name: "run_command",
+            summary: "echo start; sleep 25; echo done",
+            parent: None,
+            running: false,
+            ok: None,
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 25; echo done",
+                ),
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "4e9b4703-aa4b-4a7e-ae3c-e93a890a4f0b:3",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

@@ -4,10 +4,10 @@
 
 use std::hash::{Hash, Hasher};
 
-use crate::agent_conversation::Item;
-use crate::agent_lanes::View;
-use crate::agent_tool_modal::parent_of;
 pub use crate::ui_tokens::chat;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_items::parent_of;
+use fuxx_agent::agent_lanes::View;
 
 /// The items drawn as rows in `view`, in order (M11ar): Main's — everything but the steps of
 /// `lanes`, the lanes whose steps leave Main (`Conversation::steps_leave_main`: a step whose

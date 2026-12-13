@@ -241,7 +241,7 @@ impl FileTree {
     /// `toggle` and hands listings in with `relist`, so one closed while it was listed stays
     /// closed.)
     /// `entries` are sorted here (`sort_entries`).
-    #[cfg_attr(not(any(test, feature = "ui-shots")), allow(dead_code))]
+    #[cfg(any(test, feature = "ui-shots"))]
     pub fn expand(&mut self, rel: PathBuf, mut entries: Vec<DirEntry>, more: usize) {
         let rel = key(&rel);
         if !rel.as_os_str().is_empty() && self.expanded.insert(rel.clone()) {

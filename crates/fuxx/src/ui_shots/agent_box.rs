@@ -19,13 +19,13 @@ use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
 };
 use crate::agent_catalog::{Catalogs, Lookup};
-use crate::agent_conversation::Item;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
 use crate::code_ask::{CodeLines, CodeRef};
 use crate::folder_picker::{KnownFolders, PickerRow};
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{
     Catalog, ChangeKind, EffortChoice, Event, LimitState, ModelChoice, Provider, RateLimit, Reset,
     Start, UsageGroup, UsageLimit,
 };
@@ -40,11 +40,12 @@ const BOX: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
-    "crates/fuxx/src/providers/fixtures/agy-text.jsonl",
+    "crates/fuxx-agent/src/agent_conversation/",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
+    "crates/fuxx-agent/src/providers/fixtures/agy-text.jsonl",
 ];
 
 /// The files the box is drawn from: the change files, the composer inside it, the catalog its
@@ -53,12 +54,13 @@ const LAYOUT: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// The files the attach menu and its chips are made of: the box's, the composer (a paste), the
@@ -67,13 +69,14 @@ const ATTACH: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
     "crates/fuxx/src/agent_tab/paste.rs",
 ];
 
@@ -82,10 +85,11 @@ const ATTACH: &[&str] = &[
 const PASTE: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx/src/agent_tab/paste.rs",
     "crates/fuxx/src/agent_tab/pills.rs",
     "crates/fuxx/src/browser.rs",
@@ -97,14 +101,15 @@ const FOLDER: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/folder_picker.rs",
     "crates/fuxx/src/name_input.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// The files the model menu is made of: the box's, the catalog it lists, and the providers that
@@ -113,13 +118,14 @@ const MODEL: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
 ];
 
 /// The files the mode menu is made of: the model menu's (the same menu code and catalog).
@@ -140,8 +146,9 @@ const BRANCH: &[&str] = &[
     "crates/fuxx-git/src/run.rs",
     "crates/fuxx/src/branch_switcher.rs",
     "crates/fuxx/src/workspace_agent.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
@@ -750,7 +757,7 @@ pub(super) fn turn_done() -> Event {
 
 pub(super) fn agy_text() -> Vec<Event> {
     let mut t = AGY.translator();
-    include_str!("../providers/fixtures/agy-text.jsonl")
+    include_str!("../../../fuxx-agent/src/providers/fixtures/agy-text.jsonl")
         .lines()
         .flat_map(|l| t.decode(l))
         .collect()
@@ -1010,6 +1017,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         // With motion on, a typed letter glides the caret over, frame by frame, as in a pane
         // (your words: "it doesnt glow and smooth like terminal tab").
+        super::harness::with_motion(cx);
         cx.update(|cx| {
             cx.update_global::<Appearance, _>(|a, _| {
                 a.animations = true;
@@ -1412,7 +1420,7 @@ pub(super) fn agent_box_restart_keeps_queued_text() {
             // That restart couldn't start: the tab's bad-resume path; the message stays.
             feed(cx, tab, |t, cx| {
                 t.shot_process(
-                    crate::agent_process::ProcessEvent::Exited {
+                    fuxx_agent::agent_process::ProcessEvent::Exited {
                         code: Some(1),
                         stderr_tail: "network down".into(),
                     },
@@ -2476,7 +2484,7 @@ pub(super) fn agent_box_image_chip() {
         assert_eq!(blocks[0]["source"]["media_type"], "image/png", "{n}");
         assert_eq!(
             blocks[0]["source"]["data"],
-            crate::providers::base64(PNG),
+            fuxx_agent::providers::base64(PNG),
             "{n}"
         );
         assert_eq!(
@@ -3995,8 +4003,6 @@ pub(super) fn agent_box_model_effort_composes() {
 
 // ---- View Usage (Task 9) ----
 
-use crate::agent_box::now_unix;
-
 /// A limit read, Claude's way: the agent's own words for when it resets.
 fn claude_limit(name: &str, left_pct: u8, resets: &str) -> UsageLimit {
     UsageLimit::Read {
@@ -4139,7 +4145,7 @@ pub(super) fn agent_box_usage_agy() {
         start(None, Some("example-pro-high")),
         Lookup::Ready(agy_example_catalog()),
         |n, cx, window, tab| {
-            let at = |secs: i64| Some(Reset::At(now_unix() + secs + 30));
+            let at = |secs: i64| Some(Reset::At((fuxx_base::clock::now_unix() as i64) + secs + 30));
             let read = |name: &str, left: u8, resets| UsageLimit::Read {
                 name: name.into(),
                 left_pct: left,
@@ -4328,7 +4334,7 @@ pub(super) fn agent_box_usage_limit_close() {
                     vec![Event::RateLimit(RateLimit {
                         limit: "Current session".into(),
                         state: LimitState::Reached,
-                        resets_at: Some(now_unix() + 3600),
+                        resets_at: Some((fuxx_base::clock::now_unix() as i64) + 3600),
                         used_pct: None,
                     })],
                     cx,
@@ -4569,20 +4575,21 @@ const SLASH: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx/src/palette.rs",
     "crates/fuxx-text/src/fuzzy.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
 ];
 
 /// A made-up list of commands, skills and sub-agents, with the model that has efforts.
 pub(super) fn slash_catalog() -> Catalog {
-    use crate::providers::{AgentCommand, CommandKind};
+    use fuxx_agent::providers::{AgentCommand, CommandKind};
     let item = |name: &str, about: &str, kind: CommandKind| AgentCommand {
         name: name.into(),
         about: about.into(),
@@ -5010,7 +5017,7 @@ pub(super) fn agent_box_slash_usage_opens_menu() {
 
 /// A made-up list for the `@` menu: the commands, two sub-agents and three skills.
 fn at_catalog() -> Catalog {
-    use crate::providers::{AgentCommand, CommandKind};
+    use fuxx_agent::providers::{AgentCommand, CommandKind};
     let item = |name: &str, about: &str, kind: CommandKind| AgentCommand {
         name: name.into(),
         about: about.into(),
@@ -5264,25 +5271,27 @@ pub(super) fn agent_box_at_sections() {
 const SUGGEST: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
-    "crates/fuxx/src/agent_conversation.rs",
-    "crates/fuxx/src/agent_process.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
+    "crates/fuxx-agent/src/agent_process.rs",
     "crates/fuxx/src/appearance.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/main.rs",
     "crates/fuxx/src/prompt_history.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
-    "crates/fuxx/src/providers/fixtures/claude-prompt-suggestion.jsonl",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
+    "crates/fuxx-agent/src/providers/fixtures/claude-prompt-suggestion.jsonl",
 ];
 
 /// Lines `range` of Claude's recorded suggestion turns, decoded: 0..4 is the first turn and
 /// its guess ("go ahead and create it"), 4..7 the second ("and the third step?").
 fn suggestion_turn(range: std::ops::Range<usize>) -> Vec<Event> {
     let mut t = CLAUDE.translator();
-    let lines: Vec<&str> = include_str!("../providers/fixtures/claude-prompt-suggestion.jsonl")
-        .lines()
-        .collect();
+    let lines: Vec<&str> =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/claude-prompt-suggestion.jsonl")
+            .lines()
+            .collect();
     lines[range].iter().flat_map(|l| t.decode(l)).collect()
 }
 
@@ -5408,8 +5417,8 @@ pub(super) fn agent_box_suggestion_tab_takes() {
 /// A guess is only for an idle Main: one that comes while it works is dropped, a message read
 /// (`Taken`) clears it, a lane view and a waiting permission hide it, a restart clears it.
 pub(super) fn agent_box_suggestion_stale() {
-    use crate::agent_lanes::View;
-    use crate::providers::LaneControls;
+    use fuxx_agent::agent_lanes::View;
+    use fuxx_agent::providers::LaneControls;
     box_scene(
         "agent-box-suggestion-stale",
         &CLAUDE,
@@ -5449,7 +5458,7 @@ pub(super) fn agent_box_suggestion_stale() {
                         },
                         Event::SubagentEnded {
                             id: "lane-1".into(),
-                            end: crate::providers::LaneEnd::Done,
+                            end: fuxx_agent::providers::LaneEnd::Done,
                         },
                         Event::ToolFinished {
                             id: "lane-1".into(),
@@ -5517,7 +5526,7 @@ pub(super) fn agent_box_suggestion_stale() {
 /// with neither when it is off (from the next start; its file checkpoints' variable either way,
 /// batch 3 chore 2); a preset that names the flag wins; agy never has them.
 pub(super) fn agent_box_suggestion_flags() {
-    use crate::providers::Provider;
+    use fuxx_agent::providers::Provider;
     let env = || CLAUDE.process_env(true);
     run_scene(
         "agent-box-suggestion-flags",

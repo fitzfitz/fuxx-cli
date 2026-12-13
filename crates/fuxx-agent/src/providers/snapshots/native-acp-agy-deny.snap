@@ -1,0 +1,73 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_10393425856236846693",
+            name: "edit",
+            summary: "File ../../../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "permission check failed for write_file \"/tmp/fx/notes.txt\": user denied permission for write_file(/tmp/fx/notes.txt)\nDo not attempt to circumvent this denial by rephrasing the command, using alternative tools/scripts (e.g. python, sh, curl), or accessing the same target resource. Proceed without performing this action.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "File ../../../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "permission check failed for write_file \"/tmp/fx/notes.txt\": user denied permission for write_file(/tmp/fx/notes.txt)",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.1",
+            tool: "edit",
+            what: "File notes.txt",
+            detail: "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            always: None,
+            about: None,
+            answer: None,
+            by: None,
+            plan: None,
+        },
+    ],
+    [],
+    Waiting,
+)

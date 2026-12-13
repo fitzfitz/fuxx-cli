@@ -1,0 +1,27 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "m1",
+            text: "hello from fuxx",
+            done: false,
+            parent: None,
+            ends_turn: false,
+        },
+        Error(
+            "invalid params: session/new gave no sessionId",
+        ),
+    ],
+    [],
+    Working,
+)

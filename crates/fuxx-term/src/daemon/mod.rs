@@ -112,7 +112,6 @@ pub fn logs_dir(home: &Path) -> PathBuf {
 }
 
 /// `~/Library/Logs/fuxx/daemon.log`: the spawned daemon's stdout and stderr.
-#[allow(dead_code)] // used by the GUI's spawn from M10a Task 5
 pub fn log_path(home: &Path) -> PathBuf {
     logs_dir(home).join("daemon.log")
 }
@@ -130,7 +129,6 @@ fn color_hex(c: Rgb) -> Value {
 }
 
 /// A theme as `SetTheme`'s palette: `#rrggbb` strings; the optional colours may be `null`.
-#[allow(dead_code)] // used by the GUI client from M10a Task 5
 pub fn theme_to_wire(theme: &TermColors) -> Value {
     let optional = |c: Option<Rgb>| c.map_or(Value::Null, color_hex);
     json!({
@@ -186,7 +184,7 @@ pub fn theme_from_wire(palette: &Value) -> Option<TermColors> {
 /// (and differs for each one made), so no extra dependency is needed.
 fn new_instance() -> u64 {
     use std::hash::BuildHasher;
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
@@ -376,7 +374,6 @@ impl Running {
             .banner_clicked(terminal.map(|id| Terminal { run, id }));
     }
 
-    #[allow(dead_code)] // tests; the in-process daemon of M10a Task 5's tests
     pub fn is_finished(&self) -> bool {
         self.tick.as_ref().is_none_or(JoinHandle::is_finished)
     }
@@ -413,8 +410,7 @@ pub fn start(path: &Path, idle_exit: Duration, host: Arc<dyn DaemonHost>) -> io:
         path,
         Tuning {
             idle_exit,
-            host,
-            ..Tuning::default()
+            ..Tuning::new(host)
         },
     )
 }
@@ -427,7 +423,7 @@ pub(crate) fn start_unreaped(path: &Path) -> io::Result<Running> {
         path,
         Tuning {
             reap: false,
-            ..Tuning::default()
+            ..Tuning::new(notify::quiet())
         },
     )
 }
@@ -441,13 +437,15 @@ struct Tuning {
     host: Arc<dyn DaemonHost>,
 }
 
-impl Default for Tuning {
-    fn default() -> Self {
+impl Tuning {
+    /// The usual timings, with `host` for banners and sounds. No default: a service that forgot
+    /// its host would go silent, so every caller names one (a test, `notify::quiet`).
+    fn new(host: Arc<dyn DaemonHost>) -> Self {
         Tuning {
             idle_exit: IDLE_EXIT,
             hello_timeout: HELLO_TIMEOUT,
             reap: true,
-            host: Arc::new(Quiet),
+            host,
         }
     }
 }

@@ -14,7 +14,7 @@ fn the_thinking_line_fades_in_late_and_lands_on_full() {
 }
 
 use super::*;
-use crate::agent_conversation::{Answer, Item};
+use fuxx_agent::agent_conversation::{Answer, Item};
 
 fn you() -> Item {
     Item::You {
@@ -70,7 +70,7 @@ fn question(by: Option<&str>, open: bool) -> Item {
     Item::Question {
         id: "q".into(),
         questions: Vec::new(),
-        reply: (!open).then_some(crate::agent_conversation::Reply::Skipped),
+        reply: (!open).then_some(fuxx_agent::agent_conversation::Reply::Skipped),
         by: by.map(String::from),
     }
 }
@@ -80,7 +80,7 @@ fn question(by: Option<&str>, open: bool) -> Item {
 /// nothing else moves while it waits.
 #[test]
 fn an_open_question_shows_in_every_view_at_the_end() {
-    use crate::agent_lanes::View;
+    use fuxx_agent::agent_lanes::View;
     let lane = View::Lane("agent1".into());
     let items = [
         you(),
@@ -125,7 +125,7 @@ fn an_open_question_shows_in_every_view_at_the_end() {
 
 #[test]
 fn each_view_has_its_own_rows() {
-    use crate::agent_lanes::View;
+    use fuxx_agent::agent_lanes::View;
     let items = [
         you(),
         tool("agent1", None, true),
@@ -364,4 +364,50 @@ fn a_glide_down_starts_within_the_last_stretch_too() {
         5_000.0 - 400.0 * GLIDE_SCREENS
     );
     assert_eq!(glide_from(4_800.0, 5_000.0, 400.0), 4_800.0);
+}
+
+#[test]
+fn a_relay_shows_in_main_and_its_lane() {
+    use fuxx_agent::agent_lanes::View;
+    use fuxx_agent::providers::Event;
+    use fuxx_agent::providers::test_support::{agent_call, started, sub_tool};
+    let mut c = fuxx_agent::agent_conversation::Conversation::new();
+    c.you("go".into(), Vec::new());
+    c.apply(agent_call("t1"));
+    c.apply(started("t1", "Explore"));
+    c.apply(sub_tool("r1", "t1"));
+    c.relay(
+        "Also the docs".into(),
+        Some("u2".into()),
+        "t1".into(),
+        false,
+    );
+    let relay = c.items().len() - 1;
+    c.apply(sub_tool("r2", "t1"));
+    let lanes = ["t1"];
+    let main = rows_of(c.items(), &View::Main, &lanes);
+    assert!(main.contains(&relay), "your bubble in Main");
+    let lane = rows_of(c.items(), &View::Lane("t1".into()), &lanes);
+    assert_eq!(
+        lane.last(),
+        Some(&relay),
+        "last in its lane while undelivered"
+    );
+    assert_eq!(lane.len(), 3, "r1, r2 and the relay, once");
+    c.apply(Event::PassedOn {
+        call: "s1".into(),
+        lane: "t1".into(),
+    });
+    c.apply(sub_tool("r3", "t1"));
+    let lane = rows_of(c.items(), &View::Lane("t1".into()), &lanes);
+    assert_eq!(
+        lane[lane.len() - 2],
+        relay,
+        "delivered: it stays where it was, r3 after it"
+    );
+    // An about message is Main's only.
+    c.relay("What did it find?".into(), None, "t1".into(), true);
+    let about = c.items().len() - 1;
+    let lane = rows_of(c.items(), &View::Lane("t1".into()), &lanes);
+    assert!(!lane.contains(&about));
 }

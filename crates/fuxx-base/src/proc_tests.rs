@@ -117,3 +117,31 @@ fn the_short_forms_keep_their_shapes() {
         Ran::Failed
     );
 }
+
+#[test]
+fn run_ok_says_whether_it_exited_0_within_its_cap() {
+    let cap = Duration::from_secs(5);
+    assert!(run_ok(Command::new("/usr/bin/true"), cap));
+    assert!(!run_ok(Command::new("/usr/bin/false"), cap));
+    assert!(!run_ok(Command::new("/nonexistent/program"), cap));
+    let started = std::time::Instant::now();
+    let mut sleep = Command::new("/bin/sleep");
+    sleep.arg("10");
+    assert!(!run_ok(sleep, Duration::from_millis(200)), "past its cap");
+    assert!(started.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn alive_tells_a_running_process_from_a_gone_one() {
+    assert!(alive(std::process::id() as i32));
+    let mut child = Command::new("/usr/bin/true").spawn().unwrap();
+    child.wait().unwrap();
+    assert!(!alive(child.id() as i32), "exited and reaped");
+}
+
+/// `open` runs under its cap and says whether it worked (a missing file: no; nothing is opened).
+#[test]
+fn open_says_whether_it_worked() {
+    assert_eq!(OPEN_CAP, Duration::from_secs(10));
+    assert!(!open(["-R", "/nonexistent/fuxx-open-test"]));
+}

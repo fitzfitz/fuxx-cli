@@ -886,7 +886,7 @@ fn changes_bar_scenes() {
     use fuxx_git::sync::{Action, Sync, Upstream};
     use std::cell::RefCell;
     use std::rc::Rc;
-    use std::time::{Duration, SystemTime};
+    use std::time::Duration;
 
     let dims = size(px(1100.0), px(560.0));
     let window_right = 1100.0_f32;
@@ -912,13 +912,16 @@ fn changes_bar_scenes() {
         head,
         upstream,
         has_origin,
-        fetched: Some(SystemTime::now() - Duration::from_secs(180)),
+        fetched: Some(fuxx_base::clock::now() - Duration::from_secs(180)),
         base: None,
     };
     let branch = || Head::Branch("fix/hdw-approval-flow".into());
     let track = |ahead, behind| Upstream::Track { ahead, behind };
     // (slug, sync, busy, error, tooltip shown)
-    let states: Vec<(&str, Sync, Option<Action>, Option<String>, bool)> = vec![
+    /// A sync bar's case: its slug, its sync, what's busy, the error shown, whether its tooltip
+    /// shows.
+    type SyncCase = (&'static str, Sync, Option<Action>, Option<String>, bool);
+    let states: Vec<SyncCase> = vec![
         ("even", at(track(0, 0), true, branch()), None, None, false),
         ("behind", at(track(0, 2), true, branch()), None, None, true),
         ("ahead", at(track(1, 0), true, branch()), None, None, false),

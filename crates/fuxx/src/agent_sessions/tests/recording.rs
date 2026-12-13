@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use crate::agent_sessions::store::Record;
 use crate::agent_sessions::{Began, record_started};
-use crate::providers::by_name;
+use fuxx_agent::providers::by_name;
 
 const HOME: &str = "/Users/me";
 

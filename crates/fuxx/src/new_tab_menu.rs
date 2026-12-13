@@ -20,7 +20,6 @@ use crate::layout_model::{PaneId, TabId, TabKind};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::palette_items::Scope;
-use crate::presets::{MAX_PRESETS, Preset};
 use crate::restore::{Launch, SavedSession};
 use crate::scrollbar::{self, Axis as ScrollAxis};
 use crate::sidebar_toggle::Tip;
@@ -29,6 +28,7 @@ use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Overlay, Workspace};
+use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_text::fuzzy::fuzzy;
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
@@ -61,7 +61,7 @@ pub fn plan_like(kind: Option<&TabKind>, local: bool) -> NewTabPlan {
             model,
             effort,
             ..
-        }) if local => match crate::providers::by_name(provider) {
+        }) if local => match fuxx_agent::providers::by_name(provider) {
             Some(p) => NewTabPlan::Agent {
                 provider: p.info().name,
                 cwd: cwd.clone(),
@@ -231,7 +231,7 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
                 meta: (!a.enabled()).then(|| NOT_INSTALLED.to_string()),
                 enabled: a.enabled(),
             };
-            let terminal = crate::providers::acp::runs_in_terminal(&a.name).then(|| {
+            let terminal = fuxx_agent::providers::acp::runs_in_terminal(&a.name).then(|| {
                 row(
                     Item::AgentInTerminal(a.preset),
                     format!("{} in a terminal", a.name),
@@ -1081,7 +1081,7 @@ impl NewTabMenu {
 fn agent_logo(a: &AgentRow, size: f32, cx: &App) -> AnyElement {
     let logo = a
         .provider
-        .and_then(crate::providers::by_name)
+        .and_then(fuxx_agent::providers::by_name)
         .and_then(|p| p.info().logo)
         .and_then(|logo| crate::logos::image(logo, size, cx));
     let mark = match logo {
@@ -1105,7 +1105,7 @@ fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
     if !cx.global::<Appearance>().browser_keep_data || !BrowserHistory::is_loaded(cx) {
         return Vec::new();
     }
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     browser_history::suggest(BrowserHistory::list(cx), query, now)
@@ -1246,7 +1246,7 @@ impl Workspace {
                 .map(|(preset, (p, found))| AgentRow {
                     preset,
                     name: p.name.clone(),
-                    provider: crate::presets::provider_for(p).map(|v| v.info().name),
+                    provider: fuxx_agent::presets::provider_for(p).map(|v| v.info().name),
                     found,
                 })
                 .collect()
@@ -1432,7 +1432,8 @@ impl Workspace {
         let Some(preset) = cx.global::<Appearance>().presets.get(n).cloned() else {
             return;
         };
-        if let Some(provider) = crate::presets::provider_for(&preset).filter(|_| !in_terminal) {
+        if let Some(provider) = fuxx_agent::presets::provider_for(&preset).filter(|_| !in_terminal)
+        {
             self.new_agent_tab(pane, provider.info().name, window, cx);
             return;
         }

@@ -4,9 +4,9 @@
 use super::AgentTab;
 use crate::agent_box::BoxMenu;
 use crate::agent_catalog::Lookup;
-use crate::agent_lanes::View;
-use crate::providers::{Action, CommandKind, Event};
 use crate::shared_commands::{Abilities, CompactRoute, PLAN_MODE, Shared, compact_route, offered};
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::{Action, CommandKind, Event};
 use gpui::{App, Context};
 
 mod steps;

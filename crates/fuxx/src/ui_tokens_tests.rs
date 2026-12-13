@@ -69,3 +69,39 @@ fn ensure_contrast_turns_around_when_one_way_cannot_reach() {
     // Impossible floors give the better of black and white.
     assert_eq!(ensure_contrast(rgb(0x8a8590), bg, 30.0), rgb(0x000000));
 }
+
+/// The lane ink: of blue, magenta and cyan, the hue farthest from the accent and the
+/// status colours; none when the best is under 25 degrees away.
+#[test]
+fn the_lane_ink_stands_apart_from_the_accent_and_the_status_colours() {
+    let expected = [
+        ("Catppuccin Latte", 0x179299),
+        ("Catppuccin Mocha", 0x94e2d5),
+        ("Dracula", 0xff79c6),
+        ("Nord", 0xb48ead),
+        ("Gruvbox Dark", 0x689d6a),
+        ("TokyoNight", 0xbb9af7),
+    ];
+    let themes = crate::theme::every_theme();
+    for (name, want) in expected {
+        let theme = &themes.iter().find(|(n, _)| *n == name).expect(name).1;
+        let ui = theme.ui();
+        let p = theme.palette;
+        let got = lane_hue(
+            &[p[4], p[5], p[6]],
+            &[ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done],
+        );
+        assert_eq!(got, Some(rgb(want)), "{name}");
+    }
+    // Too close to everything: none.
+    let red = rgb(0xff0000);
+    assert_eq!(lane_hue(&[rgb(0xff1000)], &[red]), None, "6 degrees off");
+    assert_eq!(
+        lane_hue(&[rgb(0xff1000), rgb(0x00ffff)], &[red]),
+        Some(rgb(0x00ffff))
+    );
+    // A grey candidate has no hue to stand apart with; grey avoids don't count.
+    let grey = rgb(0x808080);
+    assert_eq!(lane_hue(&[grey], &[red]), None);
+    assert_eq!(lane_hue(&[red], &[grey]), Some(red));
+}

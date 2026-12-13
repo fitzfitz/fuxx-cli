@@ -3,9 +3,9 @@
 //! for the agent box's menus (M11p: a probe starts from a tab opening, a folder change or a menu
 //! opening, never from drawing; there is no timer).
 
-use crate::agent_process::{self, ProcessEvent};
-use crate::providers::{Catalog, CommandKind, Probe, Provider, RateLimit, UsageGroup};
 use futures::channel::mpsc;
+use fuxx_agent::agent_process::{self, ProcessEvent};
+use fuxx_agent::providers::{Catalog, CommandKind, Probe, Provider, RateLimit, UsageGroup};
 use gpui::{App, BorrowAppContext, Global};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -218,13 +218,13 @@ impl Catalogs {
     /// said since (Claude's stream) in place of its limit; with no reading yet, the live windows
     /// alone. None when there is neither.
     pub fn live_usage(&self, agent: &str) -> Option<Vec<UsageGroup>> {
-        self.live_usage_at(agent, crate::agent_box::now_unix())
+        self.live_usage_at(agent, fuxx_base::clock::now_unix() as i64)
     }
 
     /// `live_usage` at `now_unix`: a limit whose reset has passed counts as unused (its last
     /// number is from before the reset; the review's finding 5).
     pub fn live_usage_at(&self, agent: &str, now_unix: i64) -> Option<Vec<UsageGroup>> {
-        use crate::providers::{Reset, UsageLimit};
+        use fuxx_agent::providers::{Reset, UsageLimit};
         let (mut groups, read_at) = match self.usage_ready.get(agent) {
             Some((groups, at)) => (groups.clone(), Some(*at)),
             None => (Vec::new(), None),
@@ -474,7 +474,7 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
 pub fn forget_usage(agent: &str, cx: &mut App) {
     with_catalogs(cx, |c| c.forget_usage(agent));
     let home = fuxx_base::paths::home().unwrap_or_default();
-    if let Some(&provider) = crate::providers::all()
+    if let Some(&provider) = fuxx_agent::providers::all()
         .iter()
         .find(|p| p.info().name == agent)
     {

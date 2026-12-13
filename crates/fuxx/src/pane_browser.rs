@@ -335,7 +335,6 @@ impl PaneWebView {
     }
 
     /// How many key equivalents the web view has handled itself (not passed to GPUI first).
-    #[allow(dead_code)] // the probe's
     pub fn key_equivalents_seen(&self) -> usize {
         self.view.ivars().seen.get()
     }

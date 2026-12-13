@@ -8,7 +8,7 @@ use super::agent::feed;
 use super::agent_activity::{DIMS, chevron_ends, click, give, part, shoot};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::AgentTab;
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
@@ -18,7 +18,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/card_parts.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
 ];
 
 const fn scene(name: &'static str, run: fn()) -> Scene {

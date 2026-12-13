@@ -1,0 +1,125 @@
+//! The agents fuxx runs this way: the twins of Claude and agy (each the stream provider's look with its modes, its
+//! `fuxx_acp` profile and how to install its program), then those it runs only this way (`native_agents`, `added`).
+//! Owns: the twins, and finding an agent by its name.
+
+use super::provider::{AcpProvider, Client, Look};
+use super::{added, native_agents};
+use crate::providers::{ModeChoice, Provider, agy, claude};
+use fuxx_acp::profiles;
+
+/// Claude Code through `claude-agent-acp`; its modes as the adapter names them (Task 0).
+static CLAUDE: AcpProvider = AcpProvider::new(
+    Look::Twin(&claude::CLAUDE),
+    Client::Acp(&profiles::claude::PROFILE),
+    &[
+        ModeChoice {
+            id: "default",
+            label: "Manual",
+            about: "Always ask before making changes",
+        },
+        ModeChoice {
+            id: "acceptEdits",
+            label: "Accept edits",
+            about: "Automatically accept all file edits",
+        },
+        ModeChoice {
+            id: "plan",
+            label: "Plan",
+            about: "Create a plan before making changes",
+        },
+        ModeChoice {
+            id: "auto",
+            label: "Auto",
+            about: "Claude handles permission decisions",
+        },
+        ModeChoice {
+            id: "bypassPermissions",
+            label: "Bypass permissions",
+            about: "Accepts all permissions",
+        },
+    ],
+    || Some("npm install -g @agentclientprotocol/claude-agent-acp"),
+);
+
+/// Antigravity through `agy acp`; its modes as agy names them (Task 0).
+static AGY: AcpProvider = AcpProvider::new(
+    Look::Twin(&agy::AGY),
+    Client::Acp(&profiles::agy::PROFILE),
+    &[
+        ModeChoice {
+            id: "default",
+            label: "Default",
+            about: "Ask before edits and commands, per your permission settings",
+        },
+        ModeChoice {
+            id: "accept-edits",
+            label: "Accept edits",
+            about: "Approve file edits in the workspace without asking",
+        },
+        ModeChoice {
+            id: "auto",
+            label: "Auto",
+            about: "Approve edits and safe commands; ask before irreversible actions",
+        },
+        ModeChoice {
+            id: "plan",
+            label: "Plan",
+            about: "Plan carefully before executing a task",
+        },
+    ],
+    || crate::presets::install_command("agy"),
+);
+
+/// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.
+fn find(agent: &str) -> Option<&'static AcpProvider> {
+    [&CLAUDE, &AGY]
+        .into_iter()
+        .chain(native_agents::ALL)
+        .find(|p| p.agent() == agent)
+        .or_else(|| added::find(agent))
+}
+
+/// The ACP provider of agent `agent`, if fuxx has one.
+pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
+    find(agent).map(|p| p as &'static dyn Provider)
+}
+
+/// The environment that starts `agent` on an account's `folder` (M11aw): what its profile says — the same for its
+/// stream twin, which keeps its login in the same place. Empty: the agent has only its own login.
+pub fn account_env(agent: &str, folder: &std::path::Path) -> Vec<(String, String)> {
+    find(agent)
+        .map(|p| p.client().account_env(folder))
+        .unwrap_or_default()
+}
+
+/// `agent`'s own commands to log in, read its status and log out (M11aw); none known for an agent fuxx doesn't know.
+pub fn account_ways(agent: &str) -> fuxx_acp::AccountWays {
+    find(agent).map_or(fuxx_acp::AccountWays::NONE, |p| p.client().account_ways())
+}
+
+/// The words `agent`'s session fails with when it isn't logged in (M11aw: its tab shows Log in on them).
+pub fn login_hint(agent: &str) -> Option<&'static str> {
+    find(agent).and_then(|p| p.client().login_hint())
+}
+
+/// The agents that can have accounts (M11aw), as their presets name them, with their names on screen: the built-in
+/// ones (an added agent keeps its own login).
+pub fn account_agents() -> Vec<(&'static str, &'static str)> {
+    [&CLAUDE, &AGY]
+        .into_iter()
+        .chain(native_agents::ALL)
+        .map(|p| (p.agent(), p.info().label))
+        .collect()
+}
+
+/// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
+/// command is a server, not a CLI).
+pub fn runs_in_terminal(agent: &str) -> bool {
+    native_only(agent) && added::find(agent).is_none()
+}
+
+/// Whether fuxx runs `agent` only this way (Codex, opencode, Gemini, an added agent): its tabs are Native whatever
+/// the toggle says.
+pub(crate) fn native_only(agent: &str) -> bool {
+    find(agent).is_some_and(AcpProvider::native_only)
+}

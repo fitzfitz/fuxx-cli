@@ -5,7 +5,7 @@
 use gpui::Context;
 
 use super::{AgentTab, AgentTabEvent};
-use crate::agent_conversation::Item;
+use fuxx_agent::agent_conversation::Item;
 
 impl AgentTab {
     /// Whether error row `error` says the tab's agent isn't logged in: the row shows Log in.

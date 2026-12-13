@@ -10,11 +10,11 @@ use super::agent_box::{
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_box::{AtRow, SlashRow};
 use crate::agent_catalog::Lookup;
-use crate::agent_lanes::View;
 use crate::agent_tab::AgentTab;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{
     AgentCommand, Catalog, CommandKind, Event, LaneControls, Provider, by_name,
 };
 
@@ -27,16 +27,17 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/agent_tab/shared/mod.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx/src/shared_commands/mod.rs",
     "crates/fuxx/src/shared_commands/menu.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/agy.rs",
-    "crates/fuxx/src/providers/acp/provider.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/agy/",
+    "crates/fuxx-agent/src/providers/acp/provider.rs",
 ];
 
 macro_rules! scene {

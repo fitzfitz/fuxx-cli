@@ -2,7 +2,9 @@
 //! terminal, its pipes served by threads so a full pipe never stalls it, and is killed at its cap. Two option
 //! sets keep each caller's old behaviour: `RunOptions::git` (its own session, so the cap kills its whole process
 //! group) and `RunOptions::plain` (the caller's session, a retry on "text file busy", a 1 s wait for output after
-//! exit). Must not: run anything on the UI thread's behalf without a cap.
+//! exit). `run_ok` (a command nobody reads: did it work?), `open` (macOS's `open`) and `alive` (does a pid exist)
+//! are its small doors; every process fuxx waits on goes through here (`source_scan` checks). Must not: run
+//! anything on the UI thread's behalf without a cap.
 
 use std::ffi::c_int;
 use std::io::{Read, Write};
@@ -209,6 +211,40 @@ pub fn run_plain(command: &mut Command, cap: Duration) -> Option<(bool, String)>
         Ran::TimedOut | Ran::Failed => None,
     }
 }
+
+/// `run` with `RunOptions::plain` for a command whose output nobody reads (`open`, a banner, a
+/// sound): whether it exited 0 within `cap`.
+pub fn run_ok(command: Command, cap: Duration) -> bool {
+    matches!(
+        run(command, None, &RunOptions::plain(cap)),
+        Ran::Exited(Some(0), _)
+    )
+}
+
+/// How long `open` may take (Finder, an app starting): it returns once the app is asked.
+pub const OPEN_CAP: Duration = Duration::from_secs(10);
+
+/// macOS's `open` with `args` (a file, `-R` to reveal it, `-b` and a bundle id) under `OPEN_CAP`:
+/// whether it worked.
+pub fn open<I, S>(args: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<std::ffi::OsStr>,
+{
+    let mut command = Command::new("/usr/bin/open");
+    command.args(args);
+    run_ok(command, OPEN_CAP)
+}
+
+/// Whether process `pid` exists (one owned by someone else counts).
+pub fn alive(pid: i32) -> bool {
+    // SAFETY: signal 0 only checks that `pid` exists; nothing is sent.
+    let r = unsafe { kill(pid, 0) };
+    r == 0 || std::io::Error::last_os_error().raw_os_error() != Some(ESRCH)
+}
+
+/// "No such process", the same on macOS and Linux.
+const ESRCH: i32 = 3;
 
 /// git's runner: stdout if it exits 0 within `cap`.
 pub fn run_capped(command: Command, cap: Duration) -> Option<String> {

@@ -30,13 +30,13 @@ use crate::name_input::{NameInput, NameInputEvent};
 use crate::plugins;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
-use crate::providers::Protocol;
 use crate::restore::RestoreMode;
 use crate::sounds::{self, SoundKey};
 use crate::terminal_view::{hsla, paint_fixed_screen};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::text;
 use crate::workspace::{CloseSession, Workspace};
+use fuxx_agent::providers::Protocol;
 use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
@@ -1045,7 +1045,7 @@ impl PreferencesView {
     }
 
     /// The section shown.
-    #[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+    #[cfg(feature = "ui-shots")]
     pub(crate) fn section(&self) -> Section {
         self.section
     }

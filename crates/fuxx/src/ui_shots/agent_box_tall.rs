@@ -4,7 +4,7 @@
 
 use super::agent::{decode, feed};
 use super::{Kind, Scene, Themes, frame_fresh};
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 
@@ -60,8 +60,9 @@ fn agent_box_tall() {
                 let (_, view) = cx
                     .read(|cx| ws.read(cx).focused_agent_tab())
                     .expect("the agent tab");
-                let events: Vec<Event> =
-                    decode(include_str!("../providers/fixtures/claude-text.jsonl"));
+                let events: Vec<Event> = decode(include_str!(
+                    "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
+                ));
                 feed(cx, &view, |t, cx| {
                     t.send("Say hello in one word".into(), cx)
                 });

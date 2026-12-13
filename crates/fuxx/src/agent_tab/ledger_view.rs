@@ -289,7 +289,7 @@ impl AgentTab {
 /// A checks row (chore 36): its latest run's mark and words — ✓ "2 passed", ✕ "1 of 3 failed"
 /// (dim for a planned failure, never red), – "ran" when nothing says how it went.
 fn check_row(scope: &Scope) -> (Mark, String) {
-    use crate::agent_activity::{Activity, Check, Outcome};
+    use fuxx_agent::agent_activity::{Activity, Check, Outcome};
     let Some((latest, planned)) = scope.runs.last() else {
         return (Mark::NoVerdict, "ran".into());
     };

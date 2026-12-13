@@ -17,7 +17,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
@@ -50,7 +50,6 @@ use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
 use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
-use crate::presets::Preset;
 use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
@@ -75,6 +74,7 @@ use crate::workspace_git::{self, Places};
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
+use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
 use fuxx_term::command_name::Finished;
 use fuxx_term::daemon_client::{self, DaemonClient};
@@ -573,7 +573,7 @@ macro_rules! overlays {
 
         impl Overlay {
             /// Every overlay.
-            #[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+            #[cfg(feature = "ui-shots")]
             pub(crate) const ALL: &[Overlay] = &[$(Overlay::$variant,)*];
         }
     };
@@ -1007,7 +1007,7 @@ impl Workspace {
                         let seen = crate::agent_catalog::reads_wanted(window_seen, bar_shown);
                         let now = Instant::now();
                         let home = fuxx_base::paths::home().unwrap_or_default();
-                        for &provider in crate::providers::all() {
+                        for &provider in fuxx_agent::providers::all() {
                             let name = provider.info().name;
                             let last = cx
                                 .try_global::<crate::agent_catalog::Catalogs>()
@@ -1597,9 +1597,8 @@ impl Workspace {
             .items()
             .iter()
             .filter_map(|s| match self.programs.state(s.id) {
-                ProgramState::Running(program) => {
-                    crate::presets::agent_for(&program, presets).map(|p| (s.id, p.name.clone()))
-                }
+                ProgramState::Running(program) => fuxx_agent::presets::agent_for(&program, presets)
+                    .map(|p| (s.id, p.name.clone())),
                 _ => None,
             })
             .collect();
@@ -1610,7 +1609,7 @@ impl Workspace {
                 return false;
             };
             procs::stopped_below(table, shell).iter().any(|name| {
-                crate::presets::agent_for(name, presets).is_some_and(|p| p.name == agent)
+                fuxx_agent::presets::agent_for(name, presets).is_some_and(|p| p.name == agent)
             })
         };
         let ended = agents_settled(
@@ -1746,9 +1745,8 @@ impl Workspace {
     ) {
         let opened = match &self.service {
             Service::Off => self.open_local(launch, at, program, window, cx),
-            Service::On(client) => {
-                let client = client.clone();
-                self.open_in_daemon(client, launch, at, program, then, window, cx);
+            Service::On(_) => {
+                self.open_in_daemon(launch, at, program, then, window, cx);
                 return;
             }
             Service::Starting => {
@@ -1819,10 +1817,10 @@ impl Workspace {
         }
     }
 
-    /// A session the background service runs: created there off the UI thread, then shown.
+    /// A session the background service runs: created there off the UI thread, then shown. Only
+    /// while the service is on.
     fn open_in_daemon(
         &mut self,
-        client: Arc<DaemonClient>,
         launch: Launch,
         at: At,
         program: Option<Vec<String>>,
@@ -1830,6 +1828,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let Service::On(client) = &self.service else {
+            return;
+        };
+        let client = client.clone();
         let ssh = launch.saved.ssh.is_some();
         let launched = crate::sidebar::launch_name(program.as_deref());
         let create = self.create_for(&launch, program, cx);
@@ -2668,7 +2670,8 @@ impl Workspace {
             return;
         };
         let is_agent = procs::is_known_agent(&program)
-            || crate::presets::agent_for(&program, &cx.global::<Appearance>().presets).is_some();
+            || fuxx_agent::presets::agent_for(&program, &cx.global::<Appearance>().presets)
+                .is_some();
         if !is_agent {
             return;
         }
@@ -2753,7 +2756,7 @@ impl Workspace {
         if old != new {
             session
                 .activity
-                .status(new, lasted, question.clone(), SystemTime::now());
+                .status(new, lasted, question.clone(), fuxx_base::clock::now());
         }
         if old != new {
             let change = Event::StatusChanged { from: old, to: new };
@@ -2855,7 +2858,9 @@ impl Workspace {
         let Some(session) = self.sessions.get_mut(index) else {
             return;
         };
-        session.activity.note(note.as_deref(), SystemTime::now());
+        session
+            .activity
+            .note(note.as_deref(), fuxx_base::clock::now());
         session.note = note;
         self.push_meta(index, cx);
         cx.notify();
@@ -2873,7 +2878,7 @@ impl Workspace {
         };
         session
             .activity
-            .progress(progress.clone(), SystemTime::now());
+            .progress(progress.clone(), fuxx_base::clock::now());
         session.progress = progress;
         self.push_meta(index, cx);
         cx.notify();

@@ -1,0 +1,270 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "run_shell_command__call_10606547723960791054",
+            name: "execute",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "calc.py",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m2",
+            text: "`ls` printed 1 entry: `calc.py`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "write_file__call_2399983040274069379",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "write_file__call_11142795251947383346",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "run_shell_command__call_12273527331285547357",
+            name: "execute",
+            summary: "pwd",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "pwd",
+                ),
+            ),
+            output: Some(
+                "/tmp/fx",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran pwd",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m3",
+            text: "Ah, the current working directory is `/tmp/fx`, whereas the file path used `/tmp/fx/...` or vice-versa (macOS `/tmp` is a symlink to `/private/tmp`).\nLet's create `notes.txt` using `write_file` with `notes.txt` (relative path).",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "write_file__call_16100560843617513571",
+            name: "edit",
+            summary: "Writing to ../.../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to ../.../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "run_shell_command__call_3718365654396580730",
+            name: "execute",
+            summary: "echo \"hi\" > notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo \"hi\" > notes.txt",
+                ),
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Edited notes.txt",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.6",
+            tool: "execute",
+            what: "echo \"hi\" > notes.txt",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "m4",
+            text: "Created `notes.txt` containing `hi`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

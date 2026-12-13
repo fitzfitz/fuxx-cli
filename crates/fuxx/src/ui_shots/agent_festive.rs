@@ -11,7 +11,7 @@ use super::agent_box::turn_done;
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
 use crate::festive::ShotsDate;
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 

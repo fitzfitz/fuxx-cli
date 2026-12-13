@@ -2,6 +2,7 @@ use super::*;
 use crate::sidebar::FOOTER;
 use crate::sidebar_toggle::{lights_clear, open_button_x};
 use crate::ui_tokens::contrast;
+use crate::ui_tokens::size::STATUS_BAR;
 use crate::ui_tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
 
 /// M11q Task 8: a failed command's message is in the failure colour, held to the text floor

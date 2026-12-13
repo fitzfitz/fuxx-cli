@@ -1,0 +1,66 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "b7612b2d-9935-41b4-99e0-9c9d57d8811c:2",
+            name: "run_command",
+            summary: "echo start; sleep 20; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "start",
+            detail: Some(
+                Command(
+                    "echo start; sleep 20; echo done",
+                ),
+            ),
+            output: Some(
+                "start\ndone",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: Some(
+                        0,
+                    ),
+                },
+            ),
+        },
+        Agent {
+            message: "b7612b2d-9935-41b4-99e0-9c9d57d8811c:3",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: false,
+        },
+        Agent {
+            message: "b7612b2d-9935-41b4-99e0-9c9d57d8811c:5",
+            text: "The background task (`echo start; sleep 20; echo done`) finished after 20s with exit code 0:\n\n```\nstart\ndone\n```\n\nFull log: [task-2.log](file://~/.gemini/antigravity-cli/brain/b7612b2d-9935-41b4-99e0-9c9d57d8811c/.system_generated/tasks/task-2.log)",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

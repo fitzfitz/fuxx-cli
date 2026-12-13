@@ -10,9 +10,7 @@ fn dead_pid() -> i32 {
 #[test]
 fn a_test_folder_is_inside_this_runs_folder() {
     let path = dir("fuxx-test-temp-here");
-    let run = std::env::temp_dir()
-        .join(PARENT)
-        .join(std::process::id().to_string());
+    let run = base().join(std::process::id().to_string());
     assert_eq!(path, run.join("fuxx-test-temp-here"));
     assert!(run.is_dir(), "the run's folder is made on first use");
 }
@@ -80,4 +78,19 @@ fn only_the_process_that_made_a_run_folder_removes_it() {
     assert!(root.exists(), "a forked child leaves it");
     remove_if_owner(&root, 2, 2);
     assert!(!root.exists(), "its own run removes it");
+}
+
+/// A socket a test binds in its scratch fits macOS's 104-byte `sun_path` whatever `$TMPDIR` is
+/// (fuxx gives each tab a long one): the run's folder leaves at least 64 bytes for the names
+/// under it.
+#[test]
+fn the_run_folder_leaves_room_for_a_socket() {
+    let run = run();
+    assert!(
+        run.as_os_str().len() <= 40,
+        "{} is {} bytes",
+        run.display(),
+        run.as_os_str().len()
+    );
+    assert!(!run.starts_with(std::env::temp_dir()), "not under $TMPDIR");
 }

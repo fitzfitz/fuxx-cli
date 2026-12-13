@@ -13,12 +13,12 @@ use serde_json::{Value, json};
 use super::agent::{Slot, build_with, feed, scene_sized, start, tab_of};
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, render_with, shoot_with, shot_theme, shot_themes};
-use crate::agent_conversation::{Item, Reply};
-use crate::agent_process::ProcessEvent;
 use crate::agent_tab::AgentTab;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{Event, Past, Provider, QAnswer, Start};
+use fuxx_agent::agent_conversation::{Item, Reply};
+use fuxx_agent::agent_process::ProcessEvent;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{Event, Past, Provider, QAnswer, Start};
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
@@ -30,11 +30,12 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/icons.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/claude/",
 ];
 
 const fn visual(name: &'static str, run: fn()) -> Scene {
@@ -55,10 +56,11 @@ const AGY_SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/mode_memory.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/agy.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/event.rs",
+    "crates/fuxx-agent/src/providers/agy/",
 ];
 
 const fn visual_agy(name: &'static str, run: fn()) -> Scene {
@@ -126,7 +128,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/ask_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/mode_memory.rs",
-            "crates/fuxx/src/providers/agy.rs",
+            "crates/fuxx-agent/src/providers/agy/",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
@@ -149,7 +151,7 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-const ASK: &str = include_str!("../providers/fixtures/claude-ask.jsonl");
+const ASK: &str = include_str!("../../../fuxx-agent/src/providers/fixtures/claude-ask.jsonl");
 /// The fixture's first question, as `question()` says it (and how many more).
 const ASKS: &str = "Claude asks: Which test runner should I set up? (+2 more)";
 const DIMS: (f32, f32) = (720.0, 700.0);
@@ -640,13 +642,13 @@ pub(super) fn agent_tab_question_lane() {
                 .expect("the lane");
             assert_eq!(
                 lane.status,
-                crate::agent_conversation::LaneStatus::Waiting,
+                fuxx_agent::agent_conversation::LaneStatus::Waiting,
                 "{n}"
             );
             assert_eq!(t.status(), Status::Waiting, "{n}");
         });
         feed(cx, tab, |t, cx| {
-            t.show_view(crate::agent_lanes::View::Lane("toolu_lane".into()), cx)
+            t.show_view(fuxx_agent::agent_lanes::View::Lane("toolu_lane".into()), cx)
         });
         settle_frames(cx, window);
         assert!(
@@ -702,7 +704,7 @@ pub(super) fn agent_tab_question_restored() {
             asked("a4", "toolu_left", &coverage),
         ];
         let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
-        let past = crate::providers::claude::transcript_events(&text);
+        let past = fuxx_agent::providers::claude::transcript_events(&text);
         feed(cx, tab, |t, cx| t.shot_history(past, cx));
         settle_frames(cx, window);
         cx.read(|cx| {
@@ -717,7 +719,7 @@ pub(super) fn agent_tab_question_restored() {
                     _ => None,
                 })
                 .collect();
-            let picked = |labels: &[&str]| crate::providers::QAnswer {
+            let picked = |labels: &[&str]| fuxx_agent::providers::QAnswer {
                 labels: labels.iter().map(|l| l.to_string()).collect(),
                 other: None,
             };
@@ -1296,8 +1298,9 @@ pub(super) fn agent_tab_question_head_clear() {
 
 // ---- 2026-11-24: agy's skipped questions, answered by a message ----
 
-const AGY_ASK: &str = include_str!("../providers/fixtures/agy-ask.jsonl");
-const AGY_ASK_TRANSCRIPT: &str = include_str!("../providers/fixtures/agy-ask-transcript.jsonl");
+const AGY_ASK: &str = include_str!("../../../fuxx-agent/src/providers/fixtures/agy-ask.jsonl");
+const AGY_ASK_TRANSCRIPT: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/agy-ask-transcript.jsonl");
 const AGY_ASKED: &str = "agy asked: Which test runner should code/my-app use?";
 /// The message agy took in the recording.
 const AGY_ANSWER: &str =
@@ -1381,7 +1384,7 @@ fn agy_asks(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
         .map(String::from)
         .collect();
     feed(cx, tab, |t, cx| {
-        t.shot_followed(crate::providers::agy::MAIN_FOLLOW, lines, cx)
+        t.shot_followed(fuxx_agent::providers::agy::MAIN_FOLLOW, lines, cx)
     });
 }
 
@@ -1509,7 +1512,9 @@ pub(super) fn agent_tab_agy_mode_refused() {
             });
         }
         feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
-        for line in include_str!("../providers/fixtures/agy-text.jsonl").lines() {
+        for line in
+            include_str!("../../../fuxx-agent/src/providers/fixtures/agy-text.jsonl").lines()
+        {
             feed(cx, tab, |t, cx| {
                 t.shot_process(ProcessEvent::Line(line.into()), cx)
             });

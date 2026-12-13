@@ -262,7 +262,7 @@ impl Connection {
                 Err(_) => return,
             };
             decoder.push(&buf[..n]);
-            while let Some(result) = decoder.next() {
+            for result in decoder.by_ref() {
                 let keep = match result {
                     Ok(frame) => self.handle(frame),
                     Err(e @ ProtoError::BadLength(_)) => {
@@ -290,10 +290,6 @@ impl Connection {
     }
 
     /// Handle one frame; false closes the connection.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "moved as is in Arch 2b; splitting it is a logic change, not part of the move"
-    )]
     fn handle(&mut self, frame: Frame) -> bool {
         let Some(role) = self.role else {
             return match frame {
@@ -312,15 +308,7 @@ impl Connection {
             }
             Frame::Create(create) => self.create(create),
             Frame::Attach { id } => self.attach(role, id),
-            Frame::Detach { id } => {
-                self.detach(id);
-                // An idle input thread isn't needed until the next input.
-                let idle = lock(&self.inputs).get(&id).is_some_and(|q| q.is_empty());
-                if idle {
-                    self.drop_input(id);
-                }
-                true
-            }
+            Frame::Detach { id } => self.detached(id),
             Frame::Input { id, bytes } => {
                 self.queue_input(id, true, bytes);
                 true
@@ -329,36 +317,8 @@ impl Connection {
                 self.queue_input(id, false, bytes);
                 true
             }
-            Frame::Resize(r) => {
-                let owner = self.shared.resize_owner.load(Ordering::Acquire);
-                if role == Role::Ui
-                    && owner == self.id
-                    && let Some(session) = self.shared.session(r.id)
-                {
-                    let dims = TermDims {
-                        cols: r.cols.into(),
-                        rows: r.rows.into(),
-                    };
-                    let cell = CellPx {
-                        width: r.cell_w,
-                        height: r.cell_h,
-                    };
-                    session.resize(dims, cell);
-                }
-                true
-            }
-            Frame::SetTheme { palette } => match theme_from_wire(&palette) {
-                Some(theme) => {
-                    // Table, then theme: the same order as `Shared::insert`.
-                    let table = lock(&self.shared.sessions);
-                    *lock(&self.shared.theme) = Some(theme);
-                    for session in table.values() {
-                        session.set_theme(theme);
-                    }
-                    true
-                }
-                None => self.error(None, "SetTheme: not a palette"),
-            },
+            Frame::Resize(r) => self.resized(role, &r),
+            Frame::SetTheme { palette } => self.themed(&palette),
             Frame::SetMeta(meta) => {
                 if let Some(session) = self.shared.session(meta.id) {
                     session.set_meta(&meta);
@@ -372,36 +332,84 @@ impl Connection {
                 }
                 true
             }
-            Frame::ReadText(r) => {
-                let Some(scope) = text_scope(&r.scope) else {
-                    let shown: String = r.scope.chars().take(64).collect();
-                    return self.error(Some(r.id), format!("unknown scope {shown:?}"));
-                };
-                match self.shared.session(r.id) {
-                    Some(session) => self.send(&Frame::Text(mux_proto::Text {
-                        id: r.id,
-                        text: session.text(scope),
-                    })),
-                    None => self.error(Some(r.id), format!("no session s{}", r.id)),
-                }
-            }
-            Frame::Info => {
-                // Counted first: no lock may be held across a send, which can wait on a client
-                // that doesn't read.
-                let sessions = lock(&self.shared.sessions).len() as u64;
-                self.send(&Frame::DaemonInfo(DaemonInfo {
-                    pid: std::process::id(),
-                    version: VERSION.into(),
-                    proto: PROTO_MAX,
-                    uptime_secs: self.shared.started.elapsed().as_secs(),
-                    sessions,
-                    instance: Some(self.shared.instance),
-                }))
-            }
+            Frame::ReadText(r) => self.read_text(&r),
+            Frame::Info => self.info(),
             Frame::Stop { force } => self.stop(force),
             // Daemon-to-client kinds, and kinds from a newer client: ignored.
             _ => true,
         }
+    }
+
+    /// Detach from session `id`; an idle input thread isn't needed until the next input.
+    fn detached(&mut self, id: u64) -> bool {
+        self.detach(id);
+        let idle = lock(&self.inputs).get(&id).is_some_and(|q| q.is_empty());
+        if idle {
+            self.drop_input(id);
+        }
+        true
+    }
+
+    /// A resize, taken only from the UI connection that owns the sizes.
+    fn resized(&self, role: Role, r: &mux_proto::Resize) -> bool {
+        let owner = self.shared.resize_owner.load(Ordering::Acquire);
+        if role == Role::Ui
+            && owner == self.id
+            && let Some(session) = self.shared.session(r.id)
+        {
+            let dims = TermDims {
+                cols: r.cols.into(),
+                rows: r.rows.into(),
+            };
+            let cell = CellPx {
+                width: r.cell_w,
+                height: r.cell_h,
+            };
+            session.resize(dims, cell);
+        }
+        true
+    }
+
+    /// A new theme for every session (table, then theme: the same order as `Shared::insert`).
+    fn themed(&self, palette: &serde_json::Value) -> bool {
+        let Some(theme) = theme_from_wire(palette) else {
+            return self.error(None, "SetTheme: not a palette");
+        };
+        let table = lock(&self.shared.sessions);
+        *lock(&self.shared.theme) = Some(theme);
+        for session in table.values() {
+            session.set_theme(theme);
+        }
+        true
+    }
+
+    /// A session's text in a scope (the screen, its scrollback): sent back, or why not.
+    fn read_text(&self, r: &mux_proto::ReadText) -> bool {
+        let Some(scope) = text_scope(&r.scope) else {
+            let shown: String = r.scope.chars().take(64).collect();
+            return self.error(Some(r.id), format!("unknown scope {shown:?}"));
+        };
+        match self.shared.session(r.id) {
+            Some(session) => self.send(&Frame::Text(mux_proto::Text {
+                id: r.id,
+                text: session.text(scope),
+            })),
+            None => self.error(Some(r.id), format!("no session s{}", r.id)),
+        }
+    }
+
+    /// The service's facts. Counted first: no lock may be held across a send, which can wait on a
+    /// client that doesn't read.
+    fn info(&self) -> bool {
+        let sessions = lock(&self.shared.sessions).len() as u64;
+        self.send(&Frame::DaemonInfo(DaemonInfo {
+            pid: std::process::id(),
+            version: VERSION.into(),
+            proto: PROTO_MAX,
+            uptime_secs: self.shared.started.elapsed().as_secs(),
+            sessions,
+            instance: Some(self.shared.instance),
+        }))
     }
 
     /// Pass input to session `id` through this connection's input thread for it (started on

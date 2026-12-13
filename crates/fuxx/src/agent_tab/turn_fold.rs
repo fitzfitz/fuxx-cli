@@ -47,7 +47,7 @@ impl AgentTab {
     /// Main's turns found again (none in a lane's view), and the rows whose place in them
     /// changed laid out again: GPUI's list keeps a row's height until it is spliced.
     pub(super) fn refold(&mut self) {
-        let main = self.view == crate::agent_lanes::View::Main;
+        let main = self.view == fuxx_agent::agent_lanes::View::Main;
         let items = self.conversation.items();
         let Some(pane) = self.panes.get_mut(&self.view) else {
             return;

@@ -2,8 +2,6 @@
 //! marks the view turned into `Change`s, and a command's end mark settles the session's status
 //! and says which command ended and how, once.
 
-use std::time::SystemTime;
-
 use gpui::Context;
 
 use crate::notifier;
@@ -80,7 +78,7 @@ impl Workspace {
             .get_mut(index)
             .filter(|s| s.disconnected.is_none())
         {
-            session.activity.command(fin, SystemTime::now());
+            session.activity.command(fin, fuxx_base::clock::now());
         }
     }
 }

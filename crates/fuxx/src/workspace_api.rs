@@ -7,25 +7,25 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{App, Context, EntityId, Task, Window, prelude::*};
 use serde_json::{Value, json};
 
-use crate::agent_conversation::Answer;
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
 use crate::layout_model::{TabId, TabKind};
 use crate::notification_list::Entry;
-use crate::presets::Preset;
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
 use crate::tab_color::TabColor;
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_daemon::{open_refusal, wait_ended};
 use crate::workspace_ssh::Place;
+use fuxx_agent::agent_conversation::Answer;
+use fuxx_agent::presets::Preset;
 use fuxx_term::daemon_client::DaemonClient;
 use fuxx_term::grid::TextScope;
 use fuxx_term::ssh_target::{SshTarget, validate_host};
@@ -754,7 +754,7 @@ impl Workspace {
                 number: Some(i + 1),
                 name,
             });
-        let line = event_json(event, about.as_ref(), now_ms()).to_string();
+        let line = event_json(event, about.as_ref(), fuxx_base::clock::now_unix_ms()).to_string();
         #[cfg(feature = "ui-shots")]
         self.shot_events.push(line.clone());
         self.send_event(&line);
@@ -775,7 +775,7 @@ impl Workspace {
             number: None,
             name: &name,
         };
-        let line = event_json(event, Some(&about), now_ms()).to_string();
+        let line = event_json(event, Some(&about), fuxx_base::clock::now_unix_ms()).to_string();
         self.send_event(&line);
     }
 
@@ -989,8 +989,8 @@ fn agent_list_entry(e: &AgentListEntry) -> Value {
         "id": format!("a{}", e.id),
         "kind": "agent",
         // The agent, and how fuxx talks to it (M11av: a tab's provider id is `claude` or `claude+acp`).
-        "provider": crate::providers::protocol::split(e.provider).0,
-        "protocol": crate::providers::protocol::split(e.provider).1.value(),
+        "provider": fuxx_agent::providers::protocol::split(e.provider).0,
+        "protocol": fuxx_agent::providers::protocol::split(e.provider).1.value(),
         "name": e.name,
         "status": e.status.as_str(),
         "workspace": e.workspace,
@@ -1281,14 +1281,6 @@ fn subject_screen(id: Subject, terminal: impl FnOnce(u64) -> String) -> String {
         Subject::Terminal(id) => terminal(id),
         Subject::Agent(_) => String::new(),
     }
-}
-
-/// Now, in unix milliseconds (the events' `ts`).
-pub(crate) fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
 }
 
 /// Input, questions and waits need a live session: one whose background service was lost

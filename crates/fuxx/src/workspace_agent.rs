@@ -18,7 +18,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, UNIX_EPOCH};
 
 use gpui::{
     App, Context, Div, Entity, FontWeight, PromptLevel, SharedString, Window, div, prelude::*, px,
@@ -34,13 +34,13 @@ use crate::groups;
 use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
-use crate::presets::{self, Preset};
-use crate::providers::{self, Provider, Start};
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_agent::presets::{self, Preset};
+use fuxx_agent::providers::{self, Provider, Start};
 use fuxx_term::procs::{self, Foreground, Proc};
 use fuxx_term::status::Status;
 use fuxx_text::edit_ledger;
@@ -514,7 +514,7 @@ impl Workspace {
             restored_classic(
                 saved,
                 alive.as_deref(),
-                crate::agent_process::started_pids(),
+                fuxx_agent::agent_process::started_pids(),
             )
         });
         let view = cx.new(|cx| match provider {
@@ -1184,7 +1184,7 @@ impl Workspace {
             // Spec §1.5: an error or a non-zero exit is an Activity note too.
             AgentTabEvent::Failed(why) => {
                 if let Some(slot) = self.agents.get_mut(&tab) {
-                    slot.activity.happened(why, SystemTime::now());
+                    slot.activity.happened(why, fuxx_base::clock::now());
                     cx.notify();
                 }
             }
@@ -1276,10 +1276,10 @@ impl Workspace {
         let Some((slot, agent)) = self.agent_ledger_who(tab) else {
             return;
         };
-        let now = SystemTime::now();
+        let now = fuxx_base::clock::now();
         let ms = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let clock: Arc<str> =
-            clock_hm((ms / 1000) as i64, crate::cli::local_utc_offset(ms as u64)).into();
+            clock_hm((ms / 1000) as i64, fuxx_base::clock::utc_offset(ms as u64)).into();
         let reason_key: Arc<str> = format!("a{slot}:{}", note.reason_id).into();
         let EditNote { reason, texts, .. } = note;
         let light = {
@@ -1472,7 +1472,7 @@ impl Workspace {
         let question = slot.question.clone().filter(|_| new == Status::Waiting);
         if live && old != new {
             slot.activity
-                .status(new, lasted, question.clone(), SystemTime::now());
+                .status(new, lasted, question.clone(), fuxx_base::clock::now());
         }
         let agent = slot.label.to_string();
         // As `set_status` for a terminal: every change is a `status.changed` event (M11aa
@@ -1898,7 +1898,7 @@ impl Workspace {
             self.open_session_then(launch, At::Tab(pane), Some(then), window, cx);
             return;
         }
-        let until = Instant::now() + crate::agent_process::TERM_GRACE + REAP_WAIT;
+        let until = Instant::now() + fuxx_agent::agent_process::TERM_GRACE + REAP_WAIT;
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor()
@@ -1952,7 +1952,7 @@ impl Workspace {
             entry,
             self.model.agent_classic(tab),
             seen,
-            crate::agent_process::started_pids(),
+            fuxx_agent::agent_process::started_pids(),
         )
     }
 

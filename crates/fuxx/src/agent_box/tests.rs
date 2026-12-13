@@ -1,7 +1,7 @@
 use super::*;
-use crate::providers::EffortChoice;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
+use fuxx_agent::providers::EffortChoice;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
 
 #[test]
 fn the_notch_svgs_fit_the_box_its_constants_give() {

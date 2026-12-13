@@ -99,8 +99,6 @@ pub(crate) use rewind::STOPPED_NOTICE;
 pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
 
-use crate::agent_conversation::{Answer, Conversation, Item};
-use crate::agent_process::{self, AgentProcess, ProcessEvent};
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
 use crate::block_view::BlockDrag;
@@ -111,15 +109,17 @@ use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
-use crate::providers::{
-    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
-    TodoState, ToolDetail, Translator,
-};
 use crate::status_mark;
 use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
+use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
+use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
+use fuxx_agent::providers::{
+    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
+    TodoState, ToolDetail, Translator,
+};
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
@@ -540,7 +540,7 @@ pub fn at_query(text: &str, at: usize, cursor: usize) -> Option<&str> {
 pub fn at_insertion(
     row: &AtRow,
     files: &[FileHit],
-    commands: &[crate::providers::AgentCommand],
+    commands: &[fuxx_agent::providers::AgentCommand],
     root: &Path,
     cwd: &Path,
     provider: &dyn Provider,
@@ -554,7 +554,7 @@ pub fn at_insertion(
         AtRow::Named { ix, .. } => {
             let cmd = commands.get(*ix)?;
             Some(match cmd.kind {
-                crate::providers::CommandKind::Skill => {
+                fuxx_agent::providers::CommandKind::Skill => {
                     format!("{} ", provider.skill_text(&cmd.name))
                 }
                 _ => format!("@{} ", cmd.name),
@@ -788,7 +788,7 @@ pub fn clean_old_pasted() {
     clean_pasted(
         &std::env::temp_dir().join(PASTED_DIR),
         day,
-        std::time::SystemTime::now(),
+        fuxx_base::clock::now(),
     );
 }
 
@@ -796,7 +796,8 @@ pub fn clean_old_pasted() {
 /// told a path: `<dir>/<uuid>.<ext>`. Reads and writes a file: call it off the UI thread.
 pub fn write_pasted(dir: &Path, picture: &Picture, ext: &str) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
-    let id = crate::providers::new_uuid().ok_or_else(|| std::io::Error::other("no random id"))?;
+    let id =
+        fuxx_agent::providers::new_uuid().ok_or_else(|| std::io::Error::other("no random id"))?;
     let path = dir.join(format!("{id}.{ext}"));
     std::fs::write(&path, &picture.bytes)?;
     Ok(path)
@@ -1157,7 +1158,7 @@ pub struct Colors {
     pub relay_dim: Rgb,
     /// The subagent row chore (2026-11-24): a live subagent's robot (its row, its lane's
     /// row): of the theme's blue, magenta and cyan the hue farthest from
-    /// the accent and the status colours (`agent_lanes::lane_hue`), else `panel_dim`; held to
+    /// the accent and the status colours (`ui_tokens::lane_hue`), else `panel_dim`; held to
     /// `MARK_MIN` on the rows' fills and the page.
     pub lane_ink: Rgb,
     /// The agent activity chore: an edit's ink in the tracks (its tile and band; orange, the
@@ -1239,7 +1240,7 @@ impl Colors {
         let panel_dim = readable(ui.text_dim, &[ui.panel, row_hover], TEXT_MIN);
         let p = theme.palette;
         let lane_ink = readable(
-            crate::agent_lanes::lane_hue(
+            crate::ui_tokens::lane_hue(
                 &[p[4], p[5], p[6]],
                 &[ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done],
             )
@@ -1531,6 +1532,9 @@ pub struct AgentTab {
     /// The login shell's `PATH`, read once the tab opens.
     path: Option<String>,
     translator: Option<Box<dyn Translator>>,
+    /// The agent processes this tab has started: each new one's translator is told its number,
+    /// so its cards' ids are new (I6).
+    runs: u64,
     process: Option<Arc<AgentProcess>>,
     /// Every process this tab started that isn't reaped yet (an ended one dies within
     /// `TERM_GRACE`): its own, never a holder of its conversation (R13).
@@ -1603,8 +1607,8 @@ pub struct AgentTab {
     /// "loading" until it does, and failed if the process ends first.
     catalog_pending: bool,
     /// Each view's list; `view` is the one shown (M11ar).
-    panes: HashMap<crate::agent_lanes::View, Pane>,
-    pub(crate) view: crate::agent_lanes::View,
+    panes: HashMap<fuxx_agent::agent_lanes::View, Pane>,
+    pub(crate) view: fuxx_agent::agent_lanes::View,
     /// The tool detail modal, open (spec A §B); how many times one opened (its animation's key);
     /// its focus (key context `AgentToolModal`) and body's scroll; the keyboard to move at the
     /// next draw (a click or an action has no window: `render` does it).
@@ -2159,7 +2163,7 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_shells(
         &mut self,
-        f: impl FnOnce(&mut Vec<crate::agent_shells::Shell>),
+        f: impl FnOnce(&mut Vec<fuxx_agent::agent_shells::Shell>),
         cx: &mut Context<Self>,
     ) {
         self.conversation.shot_shells(f);
@@ -2379,7 +2383,7 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_catalog(
         &mut self,
-        found: crate::agent_catalog::Lookup<crate::providers::Catalog>,
+        found: crate::agent_catalog::Lookup<fuxx_agent::providers::Catalog>,
         cx: &mut Context<Self>,
     ) {
         if let Some(provider) = self.provider {
@@ -2448,7 +2452,7 @@ impl AgentTab {
             composer.set_code_pills(true, cx);
             composer
         });
-        let panes = HashMap::from([(crate::agent_lanes::View::Main, Pane::new())]);
+        let panes = HashMap::from([(fuxx_agent::agent_lanes::View::Main, Pane::new())]);
         let subscriptions = vec![
             // The question card's light goes out while the window isn't the key window (the
             // design review of batch 3, chore 8): a change of key window draws it again.
@@ -2501,6 +2505,7 @@ impl AgentTab {
             },
             path: None,
             translator: None,
+            runs: 0,
             process: None,
             started: Vec::new(),
             pump: None,
@@ -2534,7 +2539,7 @@ impl AgentTab {
             temp_dir: None,
             catalog_pending: false,
             panes,
-            view: crate::agent_lanes::View::Main,
+            view: fuxx_agent::agent_lanes::View::Main,
             modal: None,
             modals_opened: 0,
             cleared: 0,
@@ -2670,7 +2675,7 @@ impl AgentTab {
     /// while a subagent still runs after Main finished. `status` stays Main's own (Stop, the
     /// box's notes, sending).
     pub fn shown_status(&self) -> Status {
-        crate::agent_lanes::shown_status(self.status(), self.conversation.lanes())
+        fuxx_agent::agent_lanes::shown_status(self.status(), self.conversation.lanes())
     }
 
     /// "⟨Label⟩ wants to run: ⟨what⟩" while a permission waits; "⟨Label⟩ asks: ⟨question⟩"
@@ -3062,6 +3067,8 @@ impl AgentTab {
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
         let mut translator = provider.translator_for(&start, suggest);
+        self.runs += 1;
+        translator.set_run(self.runs);
         for line in translator.hello() {
             process.send(line);
         }
@@ -3123,12 +3130,12 @@ impl AgentTab {
             while let Some(event) = rx.next().await {
                 // The event and whatever else is already read, as one batch: one row sync for a
                 // burst (the perf chore).
-                let batch = crate::agent_process::drain_ready(
+                let batch = fuxx_agent::agent_process::drain_ready(
                     event,
                     &mut rx,
-                    crate::agent_process::PUMP_BATCH,
+                    fuxx_agent::agent_process::PUMP_BATCH,
                 );
-                let full = batch.len() == crate::agent_process::PUMP_BATCH;
+                let full = batch.len() == fuxx_agent::agent_process::PUMP_BATCH;
                 if this
                     .update(cx, |this, cx| this.on_process_batch(batch, cx))
                     .is_err()
@@ -3223,8 +3230,8 @@ impl AgentTab {
         self.asked.mode.as_deref()
     }
 
-    /// The latest change waiting for the turn to end.
-    #[allow(dead_code)] // read by scenes
+    /// The latest change waiting for the turn to end (the scenes check it).
+    #[cfg(feature = "ui-shots")]
     pub fn waiting_change(&self) -> Option<&Change> {
         self.waiting.last()
     }
@@ -3669,8 +3676,8 @@ impl AgentTab {
     /// Lay out again the rows whose prints changed (the view's cache derives them again from
     /// the lowest item changed: the perf chore), add the new ones at the end, drop any gone.
     fn sync_rows(&mut self) {
-        use crate::agent_lanes::View;
         use crate::agent_view_cache::hash as print;
+        use fuxx_agent::agent_lanes::View;
         self.rows_pending = false;
         let dirty = self.conversation.take_dirty();
         let view = self.view.clone();
@@ -3816,7 +3823,7 @@ impl AgentTab {
     fn pane(&self) -> &Pane {
         self.panes
             .get(&self.view)
-            .or_else(|| self.panes.get(&crate::agent_lanes::View::Main))
+            .or_else(|| self.panes.get(&fuxx_agent::agent_lanes::View::Main))
             .expect("Main's pane is made with the tab")
     }
 
@@ -3933,7 +3940,7 @@ impl AgentTab {
         };
         let ghost = ghost_for(
             self.suggestion.as_deref(),
-            self.view == crate::agent_lanes::View::Main,
+            self.view == fuxx_agent::agent_lanes::View::Main,
             self.conversation.pending_permission().is_some() || self.asking(),
             self.status(),
         );
@@ -3954,8 +3961,8 @@ impl AgentTab {
         // What you send answers any guess.
         self.suggestion = None;
         // The box talks to Main: your message shows there (M11ar).
-        if self.view != crate::agent_lanes::View::Main {
-            self.show_view(crate::agent_lanes::View::Main, cx);
+        if self.view != fuxx_agent::agent_lanes::View::Main {
+            self.show_view(fuxx_agent::agent_lanes::View::Main, cx);
         }
         if self.paused {
             // The Workspace decides (R13): `resume_after_classic`.
@@ -4967,7 +4974,7 @@ impl AgentTab {
         // A step's row inside the modal: it opens in the modal's place.
         let items = self.conversation.items();
         let parent = crate::agent_tool_modal::index_of(items, &id)
-            .and_then(|ix| crate::agent_tool_modal::parent_of(&items[ix]).map(String::from));
+            .and_then(|ix| fuxx_agent::agent_items::parent_of(&items[ix]).map(String::from));
         if let (Some(modal), Some(parent)) = (&self.modal, parent)
             && modal.shown() == Some(parent.as_str())
         {
@@ -5746,9 +5753,8 @@ impl AgentTab {
     /// and the shown tool's detail — its header, then its command, changes, output and steps,
     /// in one scroll. It holds the keyboard (key context `AgentToolModal`: Esc, ↑, ↓).
     fn modal_layer(&mut self, look: &Rc<Look>, cx: &mut Context<Self>) -> AnyElement {
-        use crate::agent_tool_modal::{
-            Right, index_of, modal_width, parent_of as parent_id, right_of,
-        };
+        use crate::agent_tool_modal::{Right, index_of, modal_width, right_of};
+        use fuxx_agent::agent_items::parent_of as parent_id;
         let c = look.c;
         let items = self.conversation.items();
         let Some(modal) = self.modal.as_mut() else {
@@ -5801,7 +5807,7 @@ impl AgentTab {
             (n(RowKind::Added), n(RowKind::Removed))
         });
         let elapsed = self.tool_times.get(id).map_or(String::new(), |(t, _)| {
-            crate::agent_lanes::clock(look.now.saturating_duration_since(*t))
+            fuxx_agent::agent_lanes::clock(look.now.saturating_duration_since(*t))
         });
         let children: Vec<usize> = items
             .iter()
@@ -6286,7 +6292,7 @@ impl AgentTab {
         let now = crate::agent_top::pill(self.worded_status(), stopping, theme);
         match (
             self.status(),
-            crate::agent_lanes::running_word(self.conversation.lanes()),
+            fuxx_agent::agent_lanes::running_word(self.conversation.lanes()),
         ) {
             (Status::Done | Status::Idle, Some(word)) if !stopping => word,
             _ => now.word.to_string(),
@@ -6344,7 +6350,7 @@ impl AgentTab {
             Status::Done => false,
             Status::Idle => self.stopping.is_some(),
         };
-        live && self.view == crate::agent_lanes::View::Main
+        live && self.view == fuxx_agent::agent_lanes::View::Main
     }
 
     /// The project's folders (`changed_files::project_roots`): the tab's folder, and its real
@@ -6490,7 +6496,6 @@ impl AgentTab {
 
     /// The shown view's turn ledger (the scenes read it).
     #[cfg(feature = "ui-shots")]
-    #[allow(dead_code)] // the scenes read the drawn parts (`BoxTexts.ledger`) instead.
     pub fn shot_ledger(&self) -> Option<crate::agent_ledger::Ledger> {
         self.ledger.clone()
     }
@@ -7202,16 +7207,18 @@ fn plan_files_of(ledger: &crate::agent_ledger::Ledger, cwd: &Path) -> Vec<(PathB
 /// When a plan file was first there, in seconds since the epoch: the commit that added it, else
 /// the file's own creation (a new, uncommitted plan). Run off the UI thread.
 fn plan_since(cwd: &Path, file: &Path) -> i64 {
-    let added = std::process::Command::new("git")
-        .arg("-C")
-        .arg(cwd)
-        .args(["log", "--diff-filter=A", "--format=%ct", "--"])
-        .arg(file)
-        .output()
-        .ok()
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
+    use fuxx_git::run::{find_git, run_git};
+    let added = find_git()
+        .zip(file.to_str())
+        .and_then(|(git, file)| {
+            run_git(
+                &git,
+                cwd,
+                &["log", "--diff-filter=A", "--format=%ct", "--", file],
+            )
+        })
+        .and_then(|out| {
+            out.lines()
                 .last()
                 .and_then(|l| l.trim().parse::<i64>().ok())
         });
@@ -7246,21 +7253,21 @@ fn uncommitted(repo: &Path, plan: &Path) -> Option<Vec<String>> {
 /// The branch's latest commits (short hash, time, subject and the paths each changed), for
 /// marking a plan's tasks done; none outside a repo. Run off the UI thread.
 fn recent_commits(cwd: &Path) -> Vec<crate::plan_progress::GitCommit> {
-    let out = std::process::Command::new("git")
-        .arg("-C")
-        .arg(cwd)
-        .args([
-            "log",
-            "-n",
-            "50",
-            "--name-only",
-            "--format=%x1e%h%x09%ct%x09%s",
-        ])
-        .output();
-    let Ok(out) = out else {
-        return Vec::new();
-    };
-    crate::plan_progress::parse_log(&String::from_utf8_lossy(&out.stdout))
+    use fuxx_git::run::{find_git, run_git};
+    let out = find_git().and_then(|git| {
+        run_git(
+            &git,
+            cwd,
+            &[
+                "log",
+                "-n",
+                "50",
+                "--name-only",
+                "--format=%x1e%h%x09%ct%x09%s",
+            ],
+        )
+    });
+    out.map_or_else(Vec::new, |out| crate::plan_progress::parse_log(&out))
 }
 
 #[cfg(test)]

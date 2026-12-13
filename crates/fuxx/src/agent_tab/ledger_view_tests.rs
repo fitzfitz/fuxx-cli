@@ -1,5 +1,5 @@
 use super::*;
-use crate::agent_activity::{CheckWhat, Outcome};
+use fuxx_agent::agent_activity::{CheckWhat, Outcome};
 
 fn scope(runs: &[(Outcome, bool)]) -> Scope {
     Scope {

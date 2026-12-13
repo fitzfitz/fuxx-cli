@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use gpui::{BorrowAppContext, Global};
 
-use crate::providers::EditText;
+use fuxx_agent::providers::EditText;
 use fuxx_text::edit_ledger::KEEP;
 use fuxx_text::live_lines::AgentMark;
 

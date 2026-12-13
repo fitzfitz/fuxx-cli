@@ -1,7 +1,7 @@
 //! The subagents corner tab (chore 19, note 93): `🤖 4/6` beside the shells and plan tabs, and
 //! its popover's list. Pure: the view (`agent_subagents_view`) hands it the lanes.
 
-use crate::agent_conversation::{Lane, LaneStatus};
+use fuxx_agent::agent_conversation::{Lane, LaneStatus};
 
 /// The tab's ink: peach while one runs, green once all finished, red while one needs you.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

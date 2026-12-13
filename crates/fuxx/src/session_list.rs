@@ -39,7 +39,7 @@ impl<T> SessionList<T> {
     }
 
     /// Append and make it active (a new session is where you want to type).
-    #[allow(dead_code)] // tests only; sessions are added with `insert`
+    #[cfg(test)]
     pub fn push(&mut self, item: T) -> usize {
         self.items.push(item);
         let index = self.items.len() - 1;

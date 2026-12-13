@@ -449,3 +449,24 @@ fn curl_cap_outlasts_curl_max_time() {
         assert_eq!(args[at + 1], OsString::from("60"));
     }
 }
+
+/// An unpack that hangs (a huge or crafted archive, a stuck disk) is stopped at its cap and the
+/// install fails saying so, instead of waiting forever (your cap: 2 minutes).
+#[test]
+fn a_hung_unpack_is_stopped_at_the_cap() {
+    assert_eq!(UNPACK_CAP, std::time::Duration::from_secs(120));
+    let started = std::time::Instant::now();
+    let e = run_unpack(
+        "/bin/sleep",
+        vec!["10".into()],
+        std::time::Duration::from_millis(200),
+    )
+    .unwrap_err();
+    assert_eq!(e, UNPACK_TOO_SLOW);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(
+        run_unpack("/usr/bin/false", Vec::new(), UNPACK_CAP).unwrap_err(),
+        CANT_UNPACK
+    );
+    assert!(run_unpack("/usr/bin/true", Vec::new(), UNPACK_CAP).is_ok());
+}

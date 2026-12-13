@@ -73,7 +73,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/icons.rs",
             "crates/fuxx/src/new_tab_menu.rs",
             // `providers::all()`: one New ⟨agent⟩ Tab item per provider.
-            "crates/fuxx/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
         ],
     },
     Scene {
@@ -113,7 +114,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/agent_detect.rs",
             "crates/fuxx/src/logos.rs",
             "crates/fuxx/src/workspace_agent.rs",
@@ -144,8 +145,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/providers/claude.rs",
-            "crates/fuxx/src/providers/agy.rs",
+            "crates/fuxx-agent/src/providers/claude/",
+            "crates/fuxx-agent/src/providers/agy/",
         ],
     },
     Scene {
@@ -481,7 +482,7 @@ fn centre_of(
 ) -> Option<gpui::Point<Pixels>> {
     let scale = shot.width as f32 / f32::from(dims.width);
     let (mut n, mut sx, mut sy) = (0usize, 0usize, 0usize);
-    for (i, p) in shot.rgba.chunks_exact(4).enumerate() {
+    for (i, p) in shot.rgba.as_chunks::<4>().0.iter().enumerate() {
         if p[..3]
             .iter()
             .zip([c.r, c.g, c.b])
@@ -507,7 +508,7 @@ pub(super) fn quiet_line(
     canvas: [u8; 3],
     ui: &crate::theme::UiColors,
 ) -> alacritty_terminal::vte::ansi::Rgb {
-    let half = |c: u8, t: u8| ((u16::from(c) + u16::from(t) + 1) / 2) as u8;
+    let half = |c: u8, t: u8| (u16::from(c) + u16::from(t)).div_ceil(2) as u8;
     alacritty_terminal::vte::ansi::Rgb {
         r: half(canvas[0], ui.text_faint.r),
         g: half(canvas[1], ui.text_faint.g),
@@ -1592,12 +1593,7 @@ fn tab_drag_scenes() {
                     )
                 })
             };
-            let running = |pid: u32| {
-                std::process::Command::new("/bin/kill")
-                    .args(["-0", &pid.to_string()])
-                    .status()
-                    .is_ok_and(|s| s.success())
-            };
+            let running = |pid: u32| fuxx_base::proc::alive(pid as i32);
             // The focused tab's name, and whether its view has GPUI's keyboard.
             let focused = |cx: &mut VisualTestAppContext| -> (String, bool) {
                 cx.update_window(window, |_, window, cx| {
@@ -1915,7 +1911,7 @@ fn tab_drag_scenes() {
 
 /// The pages the suggestions scene remembers.
 fn shot_history() -> Vec<crate::browser_history::Visit> {
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let visit = |url: &str, title: &str, days: u64, visits: u32| crate::browser_history::Visit {
@@ -2956,7 +2952,7 @@ fn new_tab_menu_scene() {
                 .map(|a| {
                     let logo = a
                         .provider
-                        .and_then(crate::providers::by_name)
+                        .and_then(fuxx_agent::providers::by_name)
                         .is_some_and(|p| p.info().logo.is_some());
                     (a.name.clone(), logo, a.enabled())
                 })

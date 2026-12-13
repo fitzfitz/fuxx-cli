@@ -1463,11 +1463,9 @@ fn file_tab_md_reader_anchor_scenes() {
     let other_md = docs.join("other.md");
     std::fs::write(&other_md, other).expect("other.md");
     // A repo, so the copied link is from its top folder (nothing is committed in it).
-    let in_repo = std::process::Command::new("git")
-        .args(["init", "-q"])
-        .current_dir(&dir)
-        .status()
-        .is_ok_and(|s| s.success());
+    let mut init = std::process::Command::new("git");
+    init.args(["init", "-q"]).current_dir(&dir);
+    let in_repo = super::run_setup(init).is_ok();
     if !in_repo {
         println!(
             "ui-shots: file-tab-md-reader-anchors: no git; the copied link's path is not checked"

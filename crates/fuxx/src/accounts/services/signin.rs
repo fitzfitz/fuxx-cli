@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 
 /// `agent`'s own ways to log in (its profile's), the usual one first; none for an agent fuxx doesn't know.
 pub(crate) fn sign_ins(agent: &str) -> &'static [fuxx_acp::SignIn] {
-    crate::providers::acp::account_ways(agent).sign_ins
+    fuxx_agent::providers::acp::account_ways(agent).sign_ins
 }
 
 /// What an added account of `agent` doesn't share with your own login (its profile's words), for the Agents page.
 pub(crate) fn account_note(agent: &str) -> Option<&'static str> {
-    crate::providers::acp::account_ways(agent).note
+    fuxx_agent::providers::acp::account_ways(agent).note
 }
 
 /// The shell line that runs `command` (program first) for `agent`, pointed at the account in `folder` (None: its own
@@ -68,7 +68,7 @@ pub(crate) fn sign_in_launch(
     title: &str,
     home: &Path,
 ) -> crate::restore::Launch {
-    let preset = crate::presets::Preset {
+    let preset = fuxx_agent::presets::Preset {
         name: format!("Log in: {title}"),
         command: sign_in_line(agent, command, folder),
     };
@@ -84,7 +84,7 @@ pub(crate) fn sign_in_launch(
 
 /// Whether `error` (an agent tab's error row) says `agent` isn't logged in: its own login words (M11av) are in it.
 pub(crate) fn needs_login(agent: &str, error: &str) -> bool {
-    crate::providers::acp::login_hint(agent).is_some_and(|hint| error.contains(hint))
+    fuxx_agent::providers::acp::login_hint(agent).is_some_and(|hint| error.contains(hint))
 }
 
 /// What a tab's Log in runs for `agent`: the first login the agent `offered` (ACP terminal auth, its own words), else
@@ -100,7 +100,7 @@ pub(crate) fn login_command(agent: &str, offered: &[Vec<String>]) -> Option<Vec<
 /// The agent that can have accounts whose program `command` (a preset's) runs, by its first word.
 pub(crate) fn agent_of_command(command: &str) -> Option<&'static str> {
     let program = command.split_whitespace().next()?;
-    crate::providers::acp::account_agents()
+    fuxx_agent::providers::acp::account_agents()
         .into_iter()
         .map(|(agent, _)| agent)
         .find(|agent| *agent == program)

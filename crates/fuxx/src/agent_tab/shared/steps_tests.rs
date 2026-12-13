@@ -1,8 +1,8 @@
 //! The shared commands' pure decisions, from the M11ay review's minors (the chore after M11ay).
 
 use super::*;
-use crate::providers::Fresh;
 use crate::shared_commands::CompactRoute;
+use fuxx_agent::providers::Fresh;
 use std::path::Path;
 
 fn at_rest() -> FreshState {
@@ -163,8 +163,8 @@ fn sends_wait_behind_a_fresh_start() {
 #[test]
 fn only_a_held_request_becomes_the_agents_action() {
     use super::{HeldTo, held_request};
-    use crate::providers::Action;
     use crate::shared_commands::Shared;
+    use fuxx_agent::providers::Action;
     assert_eq!(
         held_request(&HeldTo::Shared(Shared::New), Fresh::InPlace, false),
         Some(Action::NewConversation)
@@ -212,7 +212,7 @@ fn a_skill_named_like_a_shared_command_goes_to_the_agent() {
 #[test]
 fn a_fresh_start_that_fails_stops_holding_sends() {
     use super::ends_fresh_wait;
-    use crate::providers::Event;
+    use fuxx_agent::providers::Event;
     assert!(ends_fresh_wait(&Event::Cleared));
     assert!(ends_fresh_wait(&Event::TurnDone {
         ok: false,

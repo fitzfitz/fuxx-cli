@@ -21,8 +21,8 @@ fn dimmed_text_stays_readable_on_every_theme() {
             contrast(d, bg)
         );
         assert!(contrast(d, bg) < contrast(fg, bg), "{name}: not dimmer");
-        for i in 1..=6 {
-            let c = ensure_contrast(theme.palette[i], bg, MARK_MIN);
+        for (i, &ink) in theme.palette.iter().enumerate().take(7).skip(1) {
+            let c = ensure_contrast(ink, bg, MARK_MIN);
             assert!(contrast(dim(c, bg), bg) >= 3.0, "{name}: palette {i}");
         }
     }

@@ -1,0 +1,78 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_18034952359411199125",
+            name: "other",
+            summary: "Run ask_question",
+            parent: None,
+            running: true,
+            ok: None,
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run ask_question",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Question {
+            id: "1.1",
+            questions: [
+                Question {
+                    header: "",
+                    text: "Which greeting should main.rs print?",
+                    options: [
+                        QOption {
+                            label: "(Recommended) Hello, world!",
+                            description: "",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Hi there!",
+                            description: "",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Welcome to Rust!",
+                            description: "",
+                            preview: None,
+                        },
+                    ],
+                    multi: false,
+                },
+            ],
+            reply: None,
+            by: None,
+        },
+        Agent {
+            message: "m2",
+            text: "\nWhich greeting should main.rs print?\n- [1] (Recommended) Hello, world!\n- [2] Hi there!\n- [3] Welcome to Rust!\n",
+            done: false,
+            parent: None,
+            ends_turn: false,
+        },
+    ],
+    [],
+    Waiting,
+)

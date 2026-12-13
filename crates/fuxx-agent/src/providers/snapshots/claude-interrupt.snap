@@ -1,0 +1,113 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01D1sQkbeje5Qbei1wvZP9EL",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(60)'",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(60)'",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Sleep for 60 seconds via Python",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01JDCPLVXVWFx6RRPinGx8wD",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(60)'",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "(Bash completed with no output)",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(60)'",
+                ),
+            ),
+            output: Some(
+                "(Bash completed with no output)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Sleep for 60 seconds via Python",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "a7c6eda8-516e-4d33-aa32-7037e195a9cf",
+            tool: "Bash",
+            what: "python3 -c 'import time; time.sleep(60)'",
+            detail: "",
+            always: Some(
+                "Always allow python3 -c 'import time; time.sleep(60)'",
+            ),
+            about: Some(
+                "Sleep for 60 seconds via Python",
+            ),
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011Cgz56ZqMiA2QUz4oBc51w",
+            text: "Done. The 60-second sleep ran in the foreground and finished without errors. A hook blocked the first attempt until I stated what the request was and what the command does, so I did that and ran it again.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

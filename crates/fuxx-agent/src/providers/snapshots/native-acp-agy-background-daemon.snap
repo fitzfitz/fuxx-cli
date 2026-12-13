@@ -1,0 +1,77 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_3906439827476164008",
+            name: "execute",
+            summary: "echo start; sleep 25; echo done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo start; sleep 25; echo done",
+                ),
+            ),
+            output: Some(
+                "Duration: 25s\nCommand exited with code 0.\n\nCommand output:\nstart\ndone",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran echo …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.1",
+            tool: "execute",
+            what: "echo start; sleep 25; echo done",
+            detail: "{\n  \"CommandLine\": \"echo start; sleep 25; echo done\",\n  \"IsDaemon\": true,\n  \"WaitMsBeforeAsync\": 500,\n  \"toolSummary\": \"Start dev server stand-in\"\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "step-3",
+            text: "started",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "step-5",
+            text: "\n\nThe background dev server stand-in task finished after 25s (exit code 0) with output `start` / `done` ([task-2.log](file://~/.gemini/antigravity-cli/brain/2495b6c2-bb0c-4d1e-8550-95f8401918a7/.system_generated/tasks/task-2.log)).",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

@@ -7,8 +7,8 @@ use futures::channel::oneshot;
 use futures::future::{self, Either};
 
 use super::*;
-use crate::agent_conversation::{Conversation, Cut, Item};
-use crate::providers::{Branch, Branching, FileRewind};
+use fuxx_agent::agent_conversation::{Conversation, Cut, Item};
+use fuxx_agent::providers::{Branch, Branching, FileRewind};
 
 /// The notice a stopped turn leaves (the provider's, and Force stop's).
 pub(crate) const STOPPED_NOTICE: &str = "Stopped";
@@ -895,7 +895,7 @@ impl AgentTab {
     pub(super) fn esc_rewind(&mut self, cx: &mut Context<Self>) -> bool {
         let ready = self.branching().rewind
             && !matches!(self.status(), Status::Working | Status::Waiting)
-            && self.view == crate::agent_lanes::View::Main
+            && self.view == fuxx_agent::agent_lanes::View::Main
             && self.composer.read(cx).text().is_empty()
             && pick_start(self.conversation.items()).is_some();
         if !ready {
@@ -1025,7 +1025,7 @@ impl AgentTab {
     /// the picked message and, after a stop, on the one to rewind.
     pub(super) fn you_actions(&self, ix: usize, item: &Item, look: &Look) -> Option<AnyElement> {
         use crate::agent_chat::chat;
-        if self.view != crate::agent_lanes::View::Main {
+        if self.view != fuxx_agent::agent_lanes::View::Main {
             return None;
         }
         let b = self.branching();

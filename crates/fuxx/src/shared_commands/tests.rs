@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::{AgentCommand, CommandKind};
+use fuxx_agent::providers::{AgentCommand, CommandKind};
 
 fn all_known() -> Abilities {
     Abilities {

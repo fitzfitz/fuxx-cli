@@ -34,7 +34,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/workspace.rs",
             // `providers::all()`: the + menu's badges (sidebar-menu).
-            "crates/fuxx/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
         ],
     },
     Scene {
@@ -86,8 +87,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/ui_tokens.rs",
             "crates/fuxx/src/groups.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
         ],
     },
     Scene {
@@ -1485,7 +1487,7 @@ fn sidebar_quiet_scenes() {
                 // ran an agent: both unnamed.
                 let ended = ws.open_unnamed_shot_session(Some(api), SHELL_TEXT, window, cx);
                 let fresh = ws.open_unnamed_shot_session(Some(api), SHELL_TEXT, window, cx);
-                let claude = crate::presets::builtins()
+                let claude = fuxx_agent::presets::builtins()
                     .into_iter()
                     .find(|p| p.name == "claude")
                     .expect("the claude preset");

@@ -1,0 +1,27 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "msg_011Cgz5a46ESsp5HWuQnccGC",
+            text: "Hello!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Notice(
+            "Conversation compacted · earlier details are kept only as a summary",
+        ),
+    ],
+    [],
+    Done,
+)

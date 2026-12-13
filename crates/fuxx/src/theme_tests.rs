@@ -922,9 +922,11 @@ fn a_dragged_block_tints_its_drop_targets_in_every_theme() {
 
 #[test]
 fn light_themes_get_light_chrome() {
-    let mut plain = Theme::default();
-    plain.background = hex(0xffffff);
-    plain.foreground = hex(0x000000);
+    let plain = Theme {
+        background: hex(0xffffff),
+        foreground: hex(0x000000),
+        ..Theme::default()
+    };
     let (_, latte) = every_theme()
         .into_iter()
         .find(|(name, _)| *name == "Catppuccin Latte")
@@ -995,9 +997,11 @@ fn ui_colors_follow_light_and_dark_themes() {
         );
     }
 
-    let mut light = Theme::default();
-    light.background = hex(0xffffff);
-    light.foreground = hex(0x000000);
+    let light = Theme {
+        background: hex(0xffffff),
+        foreground: hex(0x000000),
+        ..Theme::default()
+    };
     let ui = light.ui();
     assert_ne!(ui.text_dim, light.background);
     let l = luminance(ui.row_active);

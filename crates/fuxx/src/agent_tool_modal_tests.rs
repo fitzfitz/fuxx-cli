@@ -1,6 +1,6 @@
 use super::*;
-use crate::agent_conversation::Item;
-use crate::providers::ToolDetail;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::ToolDetail;
 
 fn tool(id: &str, name: &str, parent: Option<&str>, detail: Option<ToolDetail>) -> Item {
     Item::Tool {

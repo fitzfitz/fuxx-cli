@@ -105,6 +105,9 @@ and the clock-driven `shell-cards` / `shell-cards-select` differ, as in note 102
 
 ## Left for Arch 2c
 
+**All closed in Arch 2c (2026-12-14)**, each at its root: see [[104 - Milestone Arch 2c - Agent]] "The open items
+closed". What follows is the list as it stood.
+
 - `fuxx-agent`: the providers (about 9.5k lines) and their back-edges into `agent_tab`, `new_tab_menu`,
   `workspace_agent`, `logos`.
 - Uncapped process calls still in the app's files, and the plugin unpack cap (from note 102; the cap value is yours).

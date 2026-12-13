@@ -1,0 +1,230 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_013E9SgskbATbhbm6PfpeUYU",
+            name: "Write",
+            summary: "hello.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/hello.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_013JXz5ag1ngMyNcQtEzknD2",
+            name: "Write",
+            summary: "hello.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/hello.txt (file state…",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/hello.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "542724e3-14fd-476b-ad5e-73ad34e25c30",
+            tool: "Write",
+            what: "hello.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/hello.txt\",\n  \"content\": \"hi\"\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011Cgz3G7Gz3JjRazDzwtsXA",
+            text: "I created `hello.txt` with the word \"hi\" in it. A pre-write check hook blocked the first try until I answered its questions, and the second try worked.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "toolu_01ASvjN934XbuWSbzW8BmURY",
+            name: "Write",
+            summary: "hello2.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello2.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/hello2.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello2.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello2.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01Pf5twXFWRqevLxXMhC36Lo",
+            name: "Write",
+            summary: "hello2.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/hello2.txt (file stat…",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello2.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/hello2.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello2.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello2.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011Cgz3Gkoi1gnSayRBtwjg9",
+            text: "I created `hello2.txt` with the word \"hi\" in it. The same pre-write check blocked the first try again, and the second try worked after I answered its questions. It will probably do this for every new file. To turn it off, start the session with `ECC_GATEGUARD=off`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

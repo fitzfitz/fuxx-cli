@@ -6,38 +6,38 @@ use std::time::Duration;
 
 use super::agent::{decode, feed, scene_sized};
 use super::{Kind, Scene, Themes};
-use crate::agent_conversation::LaneStatus;
-use crate::agent_lanes::View;
 use crate::agent_tab::AgentTab;
-use crate::providers::{Event, LaneControls, LaneEnd};
+use fuxx_agent::agent_conversation::LaneStatus;
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::{Event, LaneControls, LaneEnd};
 
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_tab/lane_row.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagents.jsonl",
+    "crates/fuxx-agent/src/agent_conversation/",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
 ];
 
 /// The lanes chore's scenes (resume, relay, the closing bar): the box too.
 const LANES_CHORE: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_tab/lane_row.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/providers/claude.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagent-resume.jsonl",
+    "crates/fuxx-agent/src/providers/claude/",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagent-resume.jsonl",
 ];
 
 pub(super) const SCENES: &[Scene] = &[
@@ -82,10 +82,10 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/agent_tab/lanes_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/providers/agy.rs",
-            "crates/fuxx/src/providers/fixtures/agy-subagents.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-subagents-transcript-a.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-subagents-transcript-b.jsonl",
+            "crates/fuxx-agent/src/providers/agy/",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-a.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-b.jsonl",
         ],
     },
     Scene {
@@ -226,7 +226,8 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-const SUBAGENTS: &str = include_str!("../providers/fixtures/claude-subagents.jsonl");
+const SUBAGENTS: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagents.jsonl");
 
 fn part(
     cx: &VisualTestAppContext,
@@ -355,7 +356,6 @@ pub(super) fn agent_lanes_states() {
         "agent-lanes-states",
         (1100.0, STATES_H),
         |n, cx, window, tab| {
-            still(cx);
             // One cut off in an earlier run (the history has no end for it): Ended.
             let mut ended = started("ended", "Ended");
             for (id, tool) in [("e1", "Read"), ("e2", "Grep")] {
@@ -373,7 +373,7 @@ pub(super) fn agent_lanes_states() {
                 t.shot_history(
                     ended
                         .into_iter()
-                        .map(crate::providers::Past::Event)
+                        .map(fuxx_agent::providers::Past::Event)
                         .collect(),
                     cx,
                 )
@@ -436,7 +436,7 @@ pub(super) fn agent_lanes_states() {
             // waiting row tinted, the words led by a verb.
             let c = colors(cx);
             let dims = gpui::size(px(1100.0), px(STATES_H));
-            use crate::agent_lanes::Tone;
+            use fuxx_agent::agent_lanes::Tone;
             for (state, live, words, tone) in [
                 ("working", true, "Running \u{b7} 12s", Tone::Dim),
                 ("waiting", true, "Needs input \u{b7} 1m 2s", Tone::Ask),
@@ -536,7 +536,6 @@ fn row_group(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
 pub(super) fn agent_lanes_row() {
     scene_sized("agent-lanes-row", (1100.0, 640.0), |n, cx, window, tab| {
         use crate::ui_tokens::chat::{TOOL_DIVIDER_INSET, TOOL_ROW};
-        still(cx);
         row_group(cx, tab);
         let shot = super::frame_fresh(cx, window);
         let dims = gpui::size(px(1100.0), px(640.0));
@@ -598,7 +597,6 @@ pub(super) fn agent_lanes_row_tip() {
         "agent-lanes-row-tip",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             row_group(cx, tab);
             let _ = super::frame_fresh(cx, window);
             let row = part(cx, tab, n, "lane-row-working");
@@ -688,7 +686,8 @@ pub(super) fn agent_lanes_view() {
     });
 }
 
-const SUB_ASK: &str = include_str!("../providers/fixtures/claude-subagent-ask.jsonl");
+const SUB_ASK: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl");
 
 /// A subagent asks while you look at another: the card shows in the shown view (Enter answers
 /// it there), headed by who asks; Main reads "Needs input".
@@ -780,12 +779,15 @@ pub(super) fn agent_lanes_narrow() {
 /// Stop (agy can't stop one alone).
 pub(super) fn agent_lanes_agy() {
     use super::agent::{Slot, build_with, start, tab_of};
-    use crate::agent_process::ProcessEvent;
-    use crate::providers::agy::AGY;
+    use fuxx_agent::agent_process::ProcessEvent;
+    use fuxx_agent::providers::agy::AGY;
     use std::rc::Rc;
-    const SUBS: &str = include_str!("../providers/fixtures/agy-subagents.jsonl");
-    const A: &str = include_str!("../providers/fixtures/agy-subagents-transcript-a.jsonl");
-    const B: &str = include_str!("../providers/fixtures/agy-subagents-transcript-b.jsonl");
+    const SUBS: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents.jsonl");
+    const A: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents-transcript-a.jsonl");
+    const B: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents-transcript-b.jsonl");
     let name = "agent-lanes-agy";
     for &(slug, theme_name) in super::shot_themes() {
         let theme = super::shot_theme(theme_name);
@@ -799,7 +801,6 @@ pub(super) fn agent_lanes_agy() {
             gpui::size(px(1100.0), px(640.0)),
             build_with(&AGY, theme, slot, start()),
             move |cx, window| {
-                still(cx);
                 let tab = tab_of(&keep);
                 feed(cx, &tab, |t, cx| t.send("Read a.txt and b.txt".into(), cx));
                 let lines: Vec<&str> = SUBS.lines().collect();
@@ -833,7 +834,7 @@ pub(super) fn agent_lanes_agy() {
                 // box to Main (the lanes review, fix 1).
                 assert_eq!(
                     mode_of(cx, &tab),
-                    crate::agent_tab::BoxMode::Bar(crate::agent_lanes::Bar::Finished(
+                    crate::agent_tab::BoxMode::Bar(fuxx_agent::agent_lanes::Bar::Finished(
                         LaneStatus::Done
                     )),
                     "{n}"
@@ -907,7 +908,8 @@ pub(super) fn agent_lanes_background() {
 
 // ---- The lanes chore (2026-11-24): resume, relay, the closing bar ----
 
-const SUB_RESUME: &str = include_str!("../providers/fixtures/claude-subagent-resume.jsonl");
+const SUB_RESUME: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagent-resume.jsonl");
 
 /// What the tab wrote to its agent (a scene tab has no process).
 fn written(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
@@ -932,18 +934,13 @@ fn lines_until(
     text: &str,
     stop: impl Fn(&str) -> bool,
 ) {
-    use crate::agent_process::ProcessEvent;
+    use fuxx_agent::agent_process::ProcessEvent;
     for l in text.lines().take_while(|l| !stop(l)) {
         let line = l.to_string();
         feed(cx, tab, |t, cx| {
             t.shot_process(ProcessEvent::Line(line), cx)
         });
     }
-}
-
-/// Still pictures: no fades or flashes mid-shot.
-fn still(cx: &mut VisualTestAppContext) {
-    cx.update(|cx| cx.set_reduce_motion(true));
 }
 
 /// A Claude subagent "Explore" running in the background, Main's turn still going: the
@@ -965,7 +962,6 @@ pub(super) fn agent_lanes_resumed() {
         "agent-lanes-resumed",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             feed(cx, tab, |t, cx| t.send("Explore the test setup".into(), cx));
             lines_until(cx, tab, SUB_RESUME, |_| false);
             let lanes = lanes_of(cx, tab);
@@ -1003,7 +999,6 @@ pub(super) fn agent_lanes_relay() {
         "agent-lanes-relay",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             let lane = View::Lane("toolu_agent1".into());
             feed(cx, tab, |t, cx| t.show_view(lane.clone(), cx));
@@ -1088,19 +1083,19 @@ pub(super) fn agent_lanes_relay() {
             });
             // One held: Main hasn't read it yet.
             relay(cx, "And list what you skipped");
-            let states: Vec<(crate::agent_conversation::RelayState, bool)> = cx.read(|cx| {
+            let states: Vec<(fuxx_agent::agent_conversation::RelayState, bool)> = cx.read(|cx| {
                 tab.read(cx)
                     .shot_items()
                     .iter()
                     .filter_map(|i| match i {
-                        crate::agent_conversation::Item::You {
+                        fuxx_agent::agent_conversation::Item::You {
                             to: Some(r), taken, ..
                         } => Some((r.state.clone(), *taken)),
                         _ => None,
                     })
                     .collect()
             });
-            use crate::agent_conversation::RelayState;
+            use fuxx_agent::agent_conversation::RelayState;
             assert_eq!(
                 states,
                 [
@@ -1123,7 +1118,6 @@ pub(super) fn agent_lanes_relay_narrow() {
         "agent-lanes-relay-narrow",
         (420.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             feed(cx, tab, |t, cx| {
                 t.show_view(View::Lane("toolu_agent1".into()), cx)
@@ -1179,7 +1173,7 @@ fn lane_then(
     if process_ended {
         feed(cx, tab, |t, cx| {
             t.shot_process(
-                crate::agent_process::ProcessEvent::Exited {
+                fuxx_agent::agent_process::ProcessEvent::Exited {
                     code: Some(0),
                     stderr_tail: String::new(),
                 },
@@ -1203,7 +1197,6 @@ fn closing_bar_took(
     took: Option<Duration>,
 ) {
     scene_sized(name, (width, 640.0), move |n, cx, window, tab| {
-        still(cx);
         let _ = super::frame_fresh(cx, window);
         let empty_box = part(cx, tab, n, "box");
         lane_then(cx, tab, end.clone(), ended);
@@ -1293,7 +1286,6 @@ pub(super) fn agent_lanes_bar_typing() {
         "agent-lanes-bar-typing",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             lane_then(cx, tab, Some(LaneEnd::Done), false);
             feed(cx, tab, |t, cx| t.show_view(View::Lane("lane".into()), cx));
             let _ = super::frame_fresh(cx, window);
@@ -1332,7 +1324,6 @@ pub(super) fn agent_lanes_bar_about() {
         "agent-lanes-bar-about",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             lane_then(cx, tab, Some(LaneEnd::Done), false);
             feed(cx, tab, |t, cx| t.show_view(View::Lane("lane".into()), cx));
             let _ = super::frame_fresh(cx, window);
@@ -1364,7 +1355,6 @@ pub(super) fn agent_lanes_finish_mid_draft() {
         "agent-lanes-finish-mid-draft",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             feed(cx, tab, |t, cx| {
                 t.show_view(View::Lane("toolu_agent1".into()), cx)
@@ -1412,13 +1402,12 @@ pub(super) fn agent_lanes_finish_mid_draft() {
 /// A resumed conversation's relays: your words with "→ Explore" (and "About Explore"), Main's
 /// SendMessage as "Passed on to Explore" — never the frame round them.
 pub(super) fn agent_lanes_relay_history() {
-    use crate::providers::claude::{about_frame, relay_frame, transcript_events};
+    use fuxx_agent::providers::claude::{about_frame, relay_frame, transcript_events};
     use serde_json::json;
     scene_sized(
         "agent-lanes-relay-history",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             let lines = [
                 json!({"type":"user","uuid":"u0","message":{"content":"Explore the test setup"}}),
                 json!({"type":"assistant","uuid":"a1","message":{"id":"m1","content":[
@@ -1449,7 +1438,7 @@ pub(super) fn agent_lanes_relay_history() {
             feed(cx, tab, |t, cx| t.shot_history(past, cx));
             let shown_frame = cx.read(|cx| {
                 tab.read(cx).shot_items().iter().any(|i| {
-                    matches!(i, crate::agent_conversation::Item::You { text, .. }
+                    matches!(i, fuxx_agent::agent_conversation::Item::You { text, .. }
                         if text.contains("[fuxx"))
                 })
             });

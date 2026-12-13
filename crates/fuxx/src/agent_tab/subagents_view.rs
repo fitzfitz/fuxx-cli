@@ -12,11 +12,11 @@ use gpui::{
 use super::{AgentTab, Colors, popover};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
-use crate::agent_conversation::{Lane, LaneStatus};
-use crate::agent_lanes::View;
 use crate::agent_subagents::{TabTone, header, order, row_words, tab_tone, tab_words};
 use crate::appearance::Appearance;
 use crate::terminal_view::hsla;
+use fuxx_agent::agent_conversation::{Lane, LaneStatus};
+use fuxx_agent::agent_lanes::View;
 
 /// How many rows show before the list scrolls.
 const MAX_ROWS: usize = 10;

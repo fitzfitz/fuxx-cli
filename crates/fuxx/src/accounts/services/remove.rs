@@ -33,7 +33,7 @@ pub(crate) fn plan_removal(
     if env.is_empty() {
         return None;
     }
-    let sign_out = crate::providers::acp::account_ways(agent)
+    let sign_out = fuxx_agent::providers::acp::account_ways(agent)
         .sign_out
         .map(|words| words.iter().map(|w| w.to_string()).collect());
     Some(Removal {

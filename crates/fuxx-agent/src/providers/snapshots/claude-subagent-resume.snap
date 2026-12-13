@@ -1,0 +1,179 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_agent1",
+            name: "Agent",
+            summary: "Agent",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Async agent launched successfully.",
+            detail: None,
+            output: Some(
+                "Async agent launched successfully.\nagentId: a7c41e2b9d (use SendMessage with to: 'a7c41e2b9d' to continue this agent)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Explore",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_read1",
+            name: "Read",
+            summary: "setup.rs",
+            parent: Some(
+                "toolu_agent1",
+            ),
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "fn setup() {}",
+            detail: None,
+            output: Some(
+                "fn setup() {}",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "Read setup.rs",
+                    touches: [
+                        Touch {
+                            path: "/Users/me/code/my-app/tests/setup.rs",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_send1",
+            name: "SendMessage",
+            summary: "SendMessage",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Agent a7c41e2b9d resumed in the background.",
+            detail: None,
+            output: Some(
+                "Agent a7c41e2b9d resumed in the background.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "SendMessage",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Resumed {
+            lane: "toolu_agent1",
+            ended: Done,
+            said: Some(
+                "Also read the fixtures folder",
+            ),
+            run: 2,
+        },
+        Tool {
+            id: "toolu_grep1",
+            name: "Grep",
+            summary: "fixture",
+            parent: Some(
+                "toolu_agent1",
+            ),
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "tests/fixtures/a.json",
+            detail: None,
+            output: Some(
+                "tests/fixtures/a.json",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: None,
+                    derived: "Searched a.json for fixture",
+                    touches: [
+                        Touch {
+                            path: "tests/fixtures/a.json",
+                            how: Searched {
+                                matches: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+    ],
+    [
+        Lane {
+            id: "toolu_agent1",
+            parent: None,
+            label: "Explore",
+            kind: "Explore",
+            task: "Read the test setup",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: true,
+                message: true,
+                woken_by_steps: false,
+                without_call: false,
+            },
+            runs: 2,
+        },
+    ],
+    Done,
+)

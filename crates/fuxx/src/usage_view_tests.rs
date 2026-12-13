@@ -7,14 +7,14 @@ fn live_windows_show_for_an_agent_without_a_usage_command() {
     let mut catalogs = crate::agent_catalog::Catalogs::default();
     catalogs.note_limit(
         "codex",
-        crate::providers::RateLimit {
+        fuxx_agent::providers::RateLimit {
             limit: "5h".into(),
-            state: crate::providers::LimitState::Fine,
+            state: fuxx_agent::providers::LimitState::Fine,
             resets_at: None,
             used_pct: Some(30),
         },
     );
-    let now = crate::agent_box::now_unix();
+    let now = fuxx_base::clock::now_unix() as i64;
     let rows = agent_rows("codex", Some("Codex"), Some(&catalogs), now, 0);
     let unavailable =
         crate::agent_box::UsageRow::Quiet(crate::agent_box::usage_unavailable("Codex"));

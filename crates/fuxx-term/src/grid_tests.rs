@@ -334,14 +334,16 @@ fn explicit_selection_colors_apply() {
         );
         sel.update(Point::new(Line(0), Column(1)), Side::Right);
         term.selection = Some(sel);
-        let cell = snapshot(&term, theme).lines[0][0].clone();
+        let cell = snapshot(&term, theme).lines[0][0];
         (cell.bg, cell.fg)
     };
     let x = Rgb { r: 1, g: 2, b: 3 };
     let y = Rgb { r: 4, g: 5, b: 6 };
-    let mut t = TermColors::default();
-    t.selection_background = Some(x);
-    t.selection_foreground = Some(y);
+    let mut t = TermColors {
+        selection_background: Some(x),
+        selection_foreground: Some(y),
+        ..TermColors::default()
+    };
     assert_eq!(selected(&t), (x, y));
     t.selection_background = None;
     assert_eq!(selected(&t), (t.foreground, y));

@@ -31,16 +31,8 @@ impl DaemonHost for AppHost {
         let spawned = std::thread::Builder::new()
             .name("fuxx-daemon-open".into())
             .spawn(|| {
-                let opened = std::process::Command::new("/usr/bin/open")
-                    .args(["-b", native_notify::BUNDLE_ID])
-                    .stdin(std::process::Stdio::null())
-                    .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::null())
-                    .status();
-                match opened {
-                    Ok(status) if status.success() => {}
-                    Ok(status) => log(format!("open -b {}: {status}", native_notify::BUNDLE_ID)),
-                    Err(e) => log(format!("open -b {}: {e}", native_notify::BUNDLE_ID)),
+                if !fuxx_base::proc::open(["-b", native_notify::BUNDLE_ID]) {
+                    log(format!("open -b {} failed", native_notify::BUNDLE_ID));
                 }
             });
         if spawned.is_err() {

@@ -152,13 +152,6 @@ fn regenerate(f: Folders, cx: &mut App) {
         .detach();
 }
 
-fn now_unix() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn folders(cx: &App) -> Option<Folders> {
     cx.global::<Appearance>().plugin_folders.clone()
 }
@@ -433,7 +426,7 @@ fn finish_commit(f: Folders, repo: Repo, staged: Staged, done: Done, cx: &mut Ap
             &staged.manifest,
             &repo,
             &staged.installed,
-            now_unix(),
+            fuxx_base::clock::now_unix(),
         );
         plugin_fetch::remove_work(&staged.work);
         done

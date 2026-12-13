@@ -1,4 +1,5 @@
 use super::*;
+use fuxx_agent::providers::protocol::{self, Protocol};
 
 #[test]
 fn theme_choices_merge_sort_and_dedupe() {
@@ -199,4 +200,47 @@ fn cursor_lines_are_written_only_when_not_the_default() {
 fn shell_cards_values_write_only_off() {
     assert!(shell_cards_values(true).is_empty());
     assert_eq!(shell_cards_values(false), ["off"]);
+}
+
+fn entry(key: &str, value: &str) -> fuxx_base::config::Entry {
+    fuxx_base::config::Entry {
+        key: key.into(),
+        value: value.into(),
+    }
+}
+
+/// Terminal Agentic is written out, not left as no line: an old v0.13.17 `= acp` line would otherwise win.
+#[test]
+fn agent_protocol_values_write_the_choice() {
+    assert_eq!(agent_protocol_values(Protocol::Stream), ["terminal"]);
+    assert_eq!(agent_protocol_values(Protocol::Acp), ["native"]);
+}
+
+/// The words a user can see or type for the toggle, its warnings and the client's errors never say "acp" (your
+/// rule, 2026-12-04: it stays in code). Package names and agy's own `agy acp --login` are the agents' words, not ours.
+#[test]
+fn no_user_text_says_acp() {
+    let mut texts: Vec<String> = Vec::new();
+    for p in Protocol::ALL {
+        texts.push(p.label().to_string());
+        texts.push(p.value().to_string());
+        texts.push(protocol::tab_provider("claude", p));
+    }
+    for given in ["acp", "json", ""] {
+        texts.extend(protocol::from_entries(&[entry("agent-protocol.claude", given)]).1);
+        texts.extend(protocol::from_entries(&[entry("agent-protocol", given)]).1);
+    }
+    texts.push(fuxx_acp::AcpError::Version(2).to_string());
+    texts.push(fuxx_acp::RESUME_NOTICE.to_string());
+    texts.extend(
+        agent_protocol_values(Protocol::Acp)
+            .iter()
+            .map(|s| s.to_string()),
+    );
+    for t in &texts {
+        assert!(
+            !t.to_lowercase().contains("acp"),
+            "user text says acp: {t:?}"
+        );
+    }
 }

@@ -21,20 +21,21 @@ pub const GEMINI_SVG: &str = include_str!("../../../assets/logos/gemini.svg");
 pub const OPENCODE_SVG: &str = include_str!("../../../assets/logos/opencode.svg");
 pub const OPENCODE_LIGHT_SVG: &str = include_str!("../../../assets/logos/opencode-light.svg");
 
-/// A provider's logo (`ProviderInfo::logo`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Logo {
-    Claude,
-    Antigravity,
-    Codex,
-    Gemini,
-    OpenCode,
-}
+pub use fuxx_agent::providers::Logo;
 
-impl Logo {
+/// How a provider's logo is drawn: the provider names its mark (`Logo`), the app holds the drawings.
+pub trait LogoArt {
     /// Which drawing of it a theme takes: Codex's text colour (`0xRRGGBB`), opencode's dark (1) or
     /// light (0) mark; 0 for the rest, drawn the same on every theme.
-    pub fn tone(self, theme: &crate::theme::Theme) -> u32 {
+    fn tone(self, theme: &crate::theme::Theme) -> u32;
+    /// Its drawing in `tone`.
+    fn svg(self, tone: u32) -> String;
+    /// Its key in the image cache.
+    fn id(self) -> &'static str;
+}
+
+impl LogoArt for Logo {
+    fn tone(self, theme: &crate::theme::Theme) -> u32 {
         match self {
             Logo::Codex => {
                 let c = theme.foreground;
@@ -45,8 +46,7 @@ impl Logo {
         }
     }
 
-    /// Its drawing in `tone`.
-    pub fn svg(self, tone: u32) -> String {
+    fn svg(self, tone: u32) -> String {
         match self {
             Logo::Claude => CLAUDE_SVG.into(),
             Logo::Antigravity => ANTIGRAVITY_SVG.into(),

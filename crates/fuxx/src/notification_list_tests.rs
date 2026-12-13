@@ -7,7 +7,7 @@ fn entry(start: Instant, n: u64) -> Entry {
         terminal: Some(n),
         title: format!("ws{n}"),
         message: format!("question {n}"),
-        status: Some(if n % 2 == 0 {
+        status: Some(if n.is_multiple_of(2) {
             Status::Done
         } else {
             Status::Waiting

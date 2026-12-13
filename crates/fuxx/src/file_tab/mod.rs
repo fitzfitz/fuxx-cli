@@ -1866,7 +1866,7 @@ pub fn rescroll_into(y: f32, top: usize, from: &RowMap, to: &RowMap, row: usize)
 /// `map`'s rows: on any of a changed line's rows, (its 1-based line, its change); else within
 /// half a row of an edge where lines were deleted, that ▸.
 pub fn bar_at_rows(y: f32, map: &RowMap, changes: &Changes) -> Option<(usize, LineChange)> {
-    if y < 0.0 || map.len() == 0 {
+    if y < 0.0 || map.is_empty() {
         return None;
     }
     let r = map.row_at(y);
@@ -5630,7 +5630,7 @@ impl FileTab {
                         this.ticking = this.wanted(cx);
                         if this.ticking {
                             this.polls = this.polls.wrapping_add(1);
-                            this.refresh_age(SystemTime::now(), cx);
+                            this.refresh_age(fuxx_base::clock::now(), cx);
                             this.refresh_live(cx);
                             this.check_disk(cx);
                             if this.polls.is_multiple_of(CHANGES_EVERY) {
@@ -5677,7 +5677,7 @@ impl FileTab {
             // The same file: only its age may read differently (a tab back on screen).
             Loaded::Unchanged => {
                 self.live_saw(Seen::Unchanged, at, cx);
-                self.refresh_age(SystemTime::now(), cx);
+                self.refresh_age(fuxx_base::clock::now(), cx);
                 return;
             }
             // Each look at the disk that finds something new is a version (a diff asked for an
@@ -5738,7 +5738,7 @@ impl FileTab {
                 if real.is_some() {
                     self.live.real = real;
                 }
-                let when = change_time(SystemTime::now(), stamp.modified);
+                let when = change_time(fuxx_base::clock::now(), stamp.modified);
                 let seen = Seen::Text {
                     doc: &doc,
                     compared,
@@ -5766,7 +5766,7 @@ impl FileTab {
         // M11ai Task 10: a new version: a "Copied" label goes (its row may be another block now;
         // its one-shot timer then finds nothing to clear).
         self.copied = None;
-        self.refresh_age(SystemTime::now(), cx);
+        self.refresh_age(fuxx_base::clock::now(), cx);
         self.keep_selection();
         self.find_again(cx);
         // M11ah: the sticky line and the breadcrumb, for the new text (or none without one).
@@ -5806,7 +5806,7 @@ impl FileTab {
         if let Some(now) = self.live.now {
             return now;
         }
-        SystemTime::now()
+        fuxx_base::clock::now()
     }
 
     /// The revision check (one at a time): 2 s after the look it waits for, a late finish may
@@ -7542,9 +7542,7 @@ impl FileTab {
         };
         cx.background_executor()
             .spawn(async move {
-                let _ = std::process::Command::new("/usr/bin/open")
-                    .args(&args)
-                    .status();
+                fuxx_base::proc::open(&args);
             })
             .detach();
     }

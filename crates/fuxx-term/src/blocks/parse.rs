@@ -35,7 +35,7 @@ pub struct Now {
 impl Now {
     pub fn current() -> Self {
         Now {
-            unix: SystemTime::now()
+            unix: fuxx_base::clock::now()
                 .duration_since(UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs()),
             at: Instant::now(),
@@ -88,7 +88,7 @@ impl Tagger {
     /// never the clock itself, which a local program can learn (the shell's start time) and
     /// macOS keeps to the microsecond.
     pub fn new() -> Self {
-        let nanos = SystemTime::now()
+        let nanos = fuxx_base::clock::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
@@ -215,185 +215,203 @@ impl Tagger {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "moved as is in Arch 2b; splitting it is a logic change, not part of the move"
-    )]
     fn apply<L>(&mut self, term: &mut Term<L>, mark: Mark, now: Now) {
         let cursor = term.grid().cursor.point;
         if !matches!(mark, Mark::Done { .. }) {
             self.d_missed = false;
         }
         match mark {
-            Mark::PromptStart { redraw } => {
-                // The first redraw after a width change that emptied the prompt (your report,
-                // 2026-11-21): a resize between the two pieces of the shell's previous redraw
-                // left its second piece placed for a wider grid, which wrapped and moved the
-                // cursor down. The rows between the emptied prompt's row and the cursor hold
-                // only that piece: they're emptied and the redraw starts back on the prompt's
-                // row (the shell places everything relative to where it starts). At most 4
-                // rows, never across a tag.
-                if let Some(abs) = self.emptied.take() {
-                    let grid = term.grid_mut();
-                    let top = Line((abs - grid.history_size() as i64) as i32);
-                    let rows = cursor.line.0 - top.0;
-                    let clear = top >= grid.topmost_line()
-                        && (1..=4).contains(&rows)
-                        && (top.0..cursor.line.0).all(|l| tag_at(grid, Line(l)).is_none());
-                    if clear {
-                        let blank = Cell::default();
-                        for l in top.0..cursor.line.0 {
-                            grid[Line(l)].reset(&blank);
-                        }
-                        grid.cursor.point.line = top;
-                    }
-                }
-                let cursor = term.grid().cursor.point;
-                // The prompt always starts a hard line. zsh's PROMPT_SP, after output without
-                // a final newline, prints its EOL mark and `cols - 1` spaces, then `\r`: the
-                // spaces soft-wrap the output's row, so without this the prompt and command
-                // row would be a continuation of the output (B would tag the output's row and
-                // the earlier block would swallow the prompt). With the cursor at column 0,
-                // the row above's `WRAPLINE` is cleared. This is the only grid flag fuxx
-                // writes.
-                let grid = term.grid_mut();
-                if cursor.column == Column(0) && cursor.line > grid.topmost_line() {
-                    let last = grid.last_column();
-                    grid[cursor.line - 1i32][last].flags.remove(Flags::WRAPLINE);
-                }
-                self.state = ShellState::Prompt {
-                    lfs: 0,
-                    seq: Seq::Ground,
-                    input_start: None,
-                    redraws: redraw,
-                };
-            }
-            Mark::CommandStart => {
-                let (lfs, redraws) = match self.state {
-                    ShellState::Prompt { lfs, redraws, .. } => (lfs, redraws),
-                    _ => (0, false),
-                };
-                let row = line_start(term.grid(), cursor.line);
-                // A prompt that fills its row leaves the cursor at the margin with the wrap
-                // pending: the typing starts on the next row, at column 0 (your powerlevel10k
-                // prompt in a long folder, 2026-11-22). On the bottom row that row comes by a
-                // scroll, which brings it to this line.
-                let wraps = term.grid().cursor.input_needs_wrap;
-                // The typing's row below the prompt's tag row (it moves with the text).
-                let below = cursor.line.0 - row.0 + i32::from(wraps);
-                let cursor = if wraps {
-                    let bottom = term.grid().bottommost_line();
-                    Point::new((cursor.line + 1i32).min(bottom), Column(0))
-                } else {
-                    cursor
-                };
-                // A B repeated with no redraw in between (a second integration) finds this
-                // prompt's tag and keeps its id. A redraw overwrites column 0, which drops the
-                // old tag, so the redrawn prompt gets a fresh id.
-                let id = match tag_at(term.grid(), row) {
-                    Some(old) if old.state == BlockState::Prompt => old.id,
-                    _ => self.fresh_id(),
-                };
-                let tag = Tag {
-                    id,
-                    state: BlockState::Prompt,
-                    prompt_lines: lfs.min(usize::from(PROMPT_LINES_CAP)) as u8,
-                    cmd_lines: None,
-                    out_lines: None,
-                    exit: None,
-                    cmd: None,
-                    truncated: false,
-                    t0: None,
-                    ms: None,
-                    input: Some((
-                        below.clamp(0, 255) as u8,
-                        cursor.column.0.min(usize::from(u16::MAX)) as u16,
-                    )),
-                };
-                write_tag(term, row, &tag);
-                self.state = ShellState::Prompt {
-                    lfs,
-                    seq: Seq::Ground,
-                    input_start: Some(cursor),
-                    redraws,
-                };
-            }
+            Mark::PromptStart { redraw } => self.prompt_start(term, redraw),
+            Mark::CommandStart => self.command_start(term, cursor),
             Mark::OutputStart { cmd, truncated } => {
-                self.emptied = None;
-                // A second C (another integration) keeps the first one's start.
-                let since = match self.state {
-                    ShellState::Running { since: Some(s) } => s,
-                    _ => now.at,
-                };
-                self.state = ShellState::Running { since: Some(since) };
-                let grid = term.grid();
-                let Some((row, mut tag)) = nearest_tag(grid, cursor.line, C_SCAN_ROWS) else {
-                    return;
-                };
-                match tag.state {
-                    BlockState::Prompt => {
-                        tag.state = BlockState::Running;
-                        tag.cmd_lines = Some(count_lines(grid, row, cursor.line));
-                        tag.cmd = cmd;
-                        tag.truncated = truncated;
-                        tag.t0 = Some(now.unix);
-                    }
-                    // A second C (another integration) only fills a missing command.
-                    BlockState::Running
-                        if tag.cmd.is_none() && !tag.truncated && (cmd.is_some() || truncated) =>
-                    {
-                        tag.cmd = cmd;
-                        tag.truncated = truncated;
-                    }
-                    _ => return,
-                }
-                write_tag(term, row, &tag);
+                self.output_start(term, cursor, cmd, truncated, now)
             }
-            Mark::Done { exit } => {
-                if self.state == ShellState::Unknown && self.d_missed {
-                    return;
+            Mark::Done { exit } => self.done(term, cursor, exit, now),
+        }
+    }
+
+    /// A (the prompt starts): a redraw after a width change cleans up first; the prompt starts a
+    /// hard line.
+    fn prompt_start<L>(&mut self, term: &mut Term<L>, redraw: bool) {
+        let cursor = term.grid().cursor.point;
+        // The first redraw after a width change that emptied the prompt (your report,
+        // 2026-11-21): a resize between the two pieces of the shell's previous redraw
+        // left its second piece placed for a wider grid, which wrapped and moved the
+        // cursor down. The rows between the emptied prompt's row and the cursor hold
+        // only that piece: they're emptied and the redraw starts back on the prompt's
+        // row (the shell places everything relative to where it starts). At most 4
+        // rows, never across a tag.
+        if let Some(abs) = self.emptied.take() {
+            let grid = term.grid_mut();
+            let top = Line((abs - grid.history_size() as i64) as i32);
+            let rows = cursor.line.0 - top.0;
+            let clear = top >= grid.topmost_line()
+                && (1..=4).contains(&rows)
+                && (top.0..cursor.line.0).all(|l| tag_at(grid, Line(l)).is_none());
+            if clear {
+                let blank = Cell::default();
+                for l in top.0..cursor.line.0 {
+                    grid[Line(l)].reset(&blank);
                 }
-                // Right after an A (no B or C yet), a D ends nothing: shells send it before
-                // the prompt starts. Ignored without a scan, so a storm of A + D pairs (which
-                // clear `d_missed`) costs nothing.
-                if matches!(
-                    self.state,
-                    ShellState::Prompt {
-                        input_start: None,
-                        ..
-                    }
-                ) {
-                    return;
-                }
-                let since = match self.state {
-                    ShellState::Running { since } => since,
-                    _ => None,
-                };
-                self.state = ShellState::Unknown;
-                let grid = term.grid();
-                let rows = grid.history_size() + grid.screen_lines();
-                let found = nearest_tag(grid, cursor.line, rows);
-                let Some((row, mut tag)) = found.filter(|(_, t)| t.state == BlockState::Running)
-                else {
-                    self.d_missed = true;
-                    return;
-                };
-                let out_start = lines_down(
-                    grid,
-                    row,
-                    tag.cmd_lines.unwrap_or(1),
-                    grid.bottommost_line(),
-                );
-                // Output ends above the cursor, or on its row when something is printed there
-                // (output without a final newline).
-                let end = cursor.line + i32::from(cursor.column > Column(0));
-                tag.state = BlockState::Done;
-                tag.out_lines = Some(count_lines(grid, out_start, end));
-                tag.exit = exit;
-                tag.ms = since.map(|s| now.at.saturating_duration_since(s).as_millis() as u64);
-                write_tag(term, row, &tag);
+                grid.cursor.point.line = top;
             }
         }
+        let cursor = term.grid().cursor.point;
+        // The prompt always starts a hard line. zsh's PROMPT_SP, after output without
+        // a final newline, prints its EOL mark and `cols - 1` spaces, then `\r`: the
+        // spaces soft-wrap the output's row, so without this the prompt and command
+        // row would be a continuation of the output (B would tag the output's row and
+        // the earlier block would swallow the prompt). With the cursor at column 0,
+        // the row above's `WRAPLINE` is cleared. This is the only grid flag fuxx
+        // writes.
+        let grid = term.grid_mut();
+        if cursor.column == Column(0) && cursor.line > grid.topmost_line() {
+            let last = grid.last_column();
+            grid[cursor.line - 1i32][last].flags.remove(Flags::WRAPLINE);
+        }
+        self.state = ShellState::Prompt {
+            lfs: 0,
+            seq: Seq::Ground,
+            input_start: None,
+            redraws: redraw,
+        };
+    }
+
+    /// B (the command line starts): the prompt's row gets its tag, with where the typing starts.
+    fn command_start<L>(&mut self, term: &mut Term<L>, cursor: Point) {
+        let (lfs, redraws) = match self.state {
+            ShellState::Prompt { lfs, redraws, .. } => (lfs, redraws),
+            _ => (0, false),
+        };
+        let row = line_start(term.grid(), cursor.line);
+        // A prompt that fills its row leaves the cursor at the margin with the wrap
+        // pending: the typing starts on the next row, at column 0 (your powerlevel10k
+        // prompt in a long folder, 2026-11-22). On the bottom row that row comes by a
+        // scroll, which brings it to this line.
+        let wraps = term.grid().cursor.input_needs_wrap;
+        // The typing's row below the prompt's tag row (it moves with the text).
+        let below = cursor.line.0 - row.0 + i32::from(wraps);
+        let cursor = if wraps {
+            let bottom = term.grid().bottommost_line();
+            Point::new((cursor.line + 1i32).min(bottom), Column(0))
+        } else {
+            cursor
+        };
+        // A B repeated with no redraw in between (a second integration) finds this
+        // prompt's tag and keeps its id. A redraw overwrites column 0, which drops the
+        // old tag, so the redrawn prompt gets a fresh id.
+        let id = match tag_at(term.grid(), row) {
+            Some(old) if old.state == BlockState::Prompt => old.id,
+            _ => self.fresh_id(),
+        };
+        let tag = Tag {
+            id,
+            state: BlockState::Prompt,
+            prompt_lines: lfs.min(usize::from(PROMPT_LINES_CAP)) as u8,
+            cmd_lines: None,
+            out_lines: None,
+            exit: None,
+            cmd: None,
+            truncated: false,
+            t0: None,
+            ms: None,
+            input: Some((
+                below.clamp(0, 255) as u8,
+                cursor.column.0.min(usize::from(u16::MAX)) as u16,
+            )),
+        };
+        write_tag(term, row, &tag);
+        self.state = ShellState::Prompt {
+            lfs,
+            seq: Seq::Ground,
+            input_start: Some(cursor),
+            redraws,
+        };
+    }
+
+    /// C (the command runs): its tag goes Running, with its command and start time.
+    fn output_start<L>(
+        &mut self,
+        term: &mut Term<L>,
+        cursor: Point,
+        cmd: Option<String>,
+        truncated: bool,
+        now: Now,
+    ) {
+        self.emptied = None;
+        // A second C (another integration) keeps the first one's start.
+        let since = match self.state {
+            ShellState::Running { since: Some(s) } => s,
+            _ => now.at,
+        };
+        self.state = ShellState::Running { since: Some(since) };
+        let grid = term.grid();
+        let Some((row, mut tag)) = nearest_tag(grid, cursor.line, C_SCAN_ROWS) else {
+            return;
+        };
+        match tag.state {
+            BlockState::Prompt => {
+                tag.state = BlockState::Running;
+                tag.cmd_lines = Some(count_lines(grid, row, cursor.line));
+                tag.cmd = cmd;
+                tag.truncated = truncated;
+                tag.t0 = Some(now.unix);
+            }
+            // A second C (another integration) only fills a missing command.
+            BlockState::Running
+                if tag.cmd.is_none() && !tag.truncated && (cmd.is_some() || truncated) =>
+            {
+                tag.cmd = cmd;
+                tag.truncated = truncated;
+            }
+            _ => return,
+        }
+        write_tag(term, row, &tag);
+    }
+
+    /// D (the command ended): its tag goes Done, with its output's rows, exit code and time.
+    fn done<L>(&mut self, term: &mut Term<L>, cursor: Point, exit: Option<i32>, now: Now) {
+        if self.state == ShellState::Unknown && self.d_missed {
+            return;
+        }
+        // Right after an A (no B or C yet), a D ends nothing: shells send it before
+        // the prompt starts. Ignored without a scan, so a storm of A + D pairs (which
+        // clear `d_missed`) costs nothing.
+        if matches!(
+            self.state,
+            ShellState::Prompt {
+                input_start: None,
+                ..
+            }
+        ) {
+            return;
+        }
+        let since = match self.state {
+            ShellState::Running { since } => since,
+            _ => None,
+        };
+        self.state = ShellState::Unknown;
+        let grid = term.grid();
+        let rows = grid.history_size() + grid.screen_lines();
+        let found = nearest_tag(grid, cursor.line, rows);
+        let Some((row, mut tag)) = found.filter(|(_, t)| t.state == BlockState::Running) else {
+            self.d_missed = true;
+            return;
+        };
+        let out_start = lines_down(
+            grid,
+            row,
+            tag.cmd_lines.unwrap_or(1),
+            grid.bottommost_line(),
+        );
+        // Output ends above the cursor, or on its row when something is printed there
+        // (output without a final newline).
+        let end = cursor.line + i32::from(cursor.column > Column(0));
+        tag.state = BlockState::Done;
+        tag.out_lines = Some(count_lines(grid, out_start, end));
+        tag.exit = exit;
+        tag.ms = since.map(|s| now.at.saturating_duration_since(s).as_millis() as u64);
+        write_tag(term, row, &tag);
     }
 }
 

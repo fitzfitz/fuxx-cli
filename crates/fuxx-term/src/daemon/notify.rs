@@ -35,9 +35,11 @@ pub trait DaemonHost: Send + Sync {
     fn open_fuxx(&self);
 }
 
-/// A host that does nothing: the service started without the app's (tests).
-pub(super) struct Quiet;
+/// A host that does nothing: a service started by a test.
+#[cfg(any(test, feature = "test-support"))]
+struct Quiet;
 
+#[cfg(any(test, feature = "test-support"))]
 impl DaemonHost for Quiet {
     fn banner(&self, _: &str, _: &str, _: Terminal) {}
     fn banner_sound(&self) {}

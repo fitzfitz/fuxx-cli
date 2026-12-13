@@ -42,7 +42,10 @@ fn command_t_in_an_agent_tab_makes_the_same_agent_in_its_folder() {
         assert_eq!(
             plan_like(Some(&agent(provider)), true),
             NewTabPlan::Agent {
-                provider: crate::providers::by_name(provider).unwrap().info().name,
+                provider: fuxx_agent::providers::by_name(provider)
+                    .unwrap()
+                    .info()
+                    .name,
                 cwd: PathBuf::from("/Users/me/code/my-app"),
                 model: Some("opus".into()),
                 effort: Some("high".into()),
@@ -395,4 +398,40 @@ fn found_is_checked_again_only_when_stale_or_changed() {
         found_for(Some(&fresh), &["codex".to_string()]),
         [Found::Checking]
     );
+}
+
+#[test]
+fn a_native_only_preset_offers_run_in_terminal() {
+    let agents = [
+        AgentRow {
+            preset: 0,
+            name: "claude".into(),
+            provider: Some("claude"),
+            found: crate::agent_detect::Found::Yes,
+        },
+        AgentRow {
+            preset: 1,
+            name: "codex".into(),
+            provider: Some("codex"),
+            found: crate::agent_detect::Found::Yes,
+        },
+    ];
+    let lines = results(
+        "c",
+        &Sources {
+            agents: &agents,
+            tabs: &[],
+            history: &[],
+            files: false,
+        },
+    );
+    let rows: Vec<(&Item, &str)> = lines
+        .iter()
+        .filter_map(|l| match l {
+            Line::Row(r) => Some((&r.item, r.label.as_str())),
+            Line::Heading(_) => None,
+        })
+        .collect();
+    assert!(rows.contains(&(&Item::AgentInTerminal(1), "codex in a terminal")));
+    assert!(!rows.iter().any(|(i, _)| **i == Item::AgentInTerminal(0)));
 }

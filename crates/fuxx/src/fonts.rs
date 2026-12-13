@@ -164,10 +164,8 @@ pub fn register_bundled_fonts(installed: &[String]) -> bool {
     // and without having to decode the CFError. The first call's `installed` decides.
     static RESULT: OnceLock<bool> = OnceLock::new();
     *RESULT.get_or_init(|| {
-        // An empty or relative $HOME would write the cache into the current folder.
-        let home = std::env::var_os("HOME")
-            .map(std::path::PathBuf::from)
-            .filter(|h| h.is_absolute());
+        // An empty or relative $HOME (which `home` refuses) would write the cache into the current folder.
+        let home = fuxx_base::paths::home();
         let Some(home) = home else {
             eprintln!(
                 "[fuxx] font: $HOME is unset or not absolute; the bundled fonts are not registered"
@@ -214,7 +212,6 @@ fn install_and_register(dir: &std::path::Path, file: &str, bytes: &[u8]) -> bool
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
-#[link(name = "CoreText", kind = "framework")]
 unsafe extern "C" {
     fn CFURLCreateFromFileSystemRepresentation(
         alloc: *const std::ffi::c_void,
@@ -222,12 +219,16 @@ unsafe extern "C" {
         len: isize,
         is_dir: u8,
     ) -> *const std::ffi::c_void;
+    fn CFRelease(cf: *const std::ffi::c_void);
+}
+
+#[link(name = "CoreText", kind = "framework")]
+unsafe extern "C" {
     fn CTFontManagerRegisterFontsForURL(
         url: *const std::ffi::c_void,
         scope: u32,
         error: *mut *const std::ffi::c_void,
     ) -> u8;
-    fn CFRelease(cf: *const std::ffi::c_void);
 }
 
 /// Register the font file at `path` for this process only (`kCTFontManagerScopeProcess` = 1).

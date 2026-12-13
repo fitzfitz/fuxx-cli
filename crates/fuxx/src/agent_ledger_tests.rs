@@ -1,8 +1,8 @@
 use super::*;
-use crate::agent_activity::{Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch};
-use crate::agent_conversation::Conversation;
-use crate::agent_lanes::View;
-use crate::providers::{Event, LaneControls, Past};
+use fuxx_agent::agent_activity::{Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch};
+use fuxx_agent::agent_conversation::Conversation;
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::{Event, LaneControls, Past};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -145,7 +145,7 @@ fn parallel_subagents_editing_one_file_count_it_once() {
         Some("A"),
         edit("/tmp/fx/code/my-app/src/api.rs", Some(2), Some(1)),
     );
-    let r = crate::agent_activity_command::read_command("sed -i '3s/a/b/' src/api.rs");
+    let r = fuxx_agent::agent_activity_command::read_command("sed -i '3s/a/b/' src/api.rs");
     let sed = Activity {
         kind: r.kind,
         touches: r.touches,
@@ -195,7 +195,7 @@ fn a_failed_edit_is_not_counted_changed() {
 #[test]
 fn script_touched_files_are_listed_apart_and_never_counted() {
     let mut c = turn();
-    let r = crate::agent_activity_command::read_command(
+    let r = fuxx_agent::agent_activity_command::read_command(
         "python3 - <<'EOF'\nsrc = open('src/api_client.rs').read()\nEOF",
     );
     let script = Activity {

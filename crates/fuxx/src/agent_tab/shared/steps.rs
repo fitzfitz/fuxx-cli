@@ -1,8 +1,8 @@
 //! The pure decisions behind the tab's shared commands (M11ay and its chore): what a pick does, how `/new` and
 //! `/compact` go, where a held line goes, which `@` picks become file references. Owns: no tab state.
 
-use crate::providers::{Action, Event, Fresh};
 use crate::shared_commands::{CompactRoute, Shared};
+use fuxx_agent::providers::{Action, Event, Fresh};
 use std::path::{Path, PathBuf};
 
 /// The command a pick names: fuxx's own, or the agent's (as it is written in the box: `command_text`).

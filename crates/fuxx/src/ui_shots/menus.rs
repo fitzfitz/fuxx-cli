@@ -136,8 +136,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/cancel.rs",
             "crates/fuxx/src/agent_tab/rewind.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation.rs",
-            "crates/fuxx/src/providers/claude.rs",
+            "crates/fuxx-agent/src/agent_conversation/",
+            "crates/fuxx-agent/src/providers/claude/",
         ],
     },
     Scene {
@@ -698,6 +698,9 @@ fn agent_beside_shell(
         let my_app = Path::new("/Users/me/code/my-app");
         let id = ws.open_unnamed_shot_session(Some(my_app), super::SHELL_TEXT, window, cx);
         ws.agent_beside(id, "claude", window, cx);
+        // The sidebar hidden: the two panes get the room a link's split needs (`SPLIT_BELOW`)
+        // in a window that fits every Mac screen.
+        ws.toggle_sidebar(window, cx);
     })
 }
 
@@ -708,7 +711,7 @@ fn talk(
     text: &str,
     reply: &str,
 ) {
-    use crate::providers::Event;
+    use fuxx_agent::providers::Event;
     super::agent::feed(cx, view, |t, cx| t.shot_history(Vec::new(), cx));
     super::agent::feed(cx, view, |t, cx| t.send(text.into(), cx));
     let reply = reply.to_string();
@@ -761,7 +764,7 @@ fn context_menu_chat() {
             slug,
             &theme,
             // Wide enough that the agent's pane takes a split for its links.
-            size(px(1600.0), px(640.0)),
+            size(px(1400.0), px(640.0)),
             build,
             move |cx, window| {
                 let ws = slotted(&slot);
@@ -1018,7 +1021,7 @@ fn files_drag_pill() {
             "files-drag-pill",
             slug,
             &theme,
-            size(px(1600.0), px(640.0)),
+            size(px(1400.0), px(640.0)),
             build,
             move |cx, window| {
                 let ws = slotted(&slot);
@@ -1091,9 +1094,9 @@ fn files_drag_pill() {
                             .iter()
                             .rev()
                             .find_map(|i| match i {
-                                crate::agent_conversation::Item::You { attachments, .. } => {
-                                    Some(attachments.clone())
-                                }
+                                fuxx_agent::agent_conversation::Item::You {
+                                    attachments, ..
+                                } => Some(attachments.clone()),
                                 _ => None,
                             })
                     });
@@ -1114,7 +1117,7 @@ fn files_drag_pill() {
                     );
                     // Read and answered (no spinner in the shot).
                     super::agent::feed(cx, &view, |t, cx| {
-                        use crate::providers::Event;
+                        use fuxx_agent::providers::Event;
                         t.shot_feed(
                             vec![
                                 Event::Started {
@@ -1162,7 +1165,7 @@ fn agent_box_finder_drop() {
     let slot: super::agent::Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = super::agent::build_with(
-        &crate::providers::claude::CLAUDE,
+        &fuxx_agent::providers::claude::CLAUDE,
         theme,
         slot,
         super::agent::start(),
@@ -1262,15 +1265,15 @@ fn terminal_drop_paths() {
 /// one already read stays, with a note; a message fuxx still holds (the agent not there yet)
 /// goes before it is ever written.
 fn agent_queued_cancel() {
-    use crate::agent_conversation::Item;
-    use crate::providers::Event;
+    use fuxx_agent::agent_conversation::Item;
+    use fuxx_agent::providers::Event;
     use std::cell::RefCell;
     use std::rc::Rc;
     let theme = shot_theme(shot_themes()[0].1);
     let slot: super::agent::Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = super::agent::build_with(
-        &crate::providers::claude::CLAUDE,
+        &fuxx_agent::providers::claude::CLAUDE,
         theme,
         slot,
         super::agent::start(),
@@ -1426,6 +1429,7 @@ fn link_opens_split() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let build = one_terminal(theme, text, slot.clone());
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+        super::harness::with_motion(cx);
         let n = "link-opens-split";
         let ws = slotted(&slot);
         frames(cx, window);
@@ -1582,6 +1586,7 @@ fn link_auto_open() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let build = one_terminal(theme, text, slot.clone());
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+        super::harness::with_motion(cx);
         let n = "link-auto-open";
         let ws = slotted(&slot);
         frames(cx, window);

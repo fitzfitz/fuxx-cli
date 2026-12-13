@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use gpui::{App, Font, Global, WindowAppearance};
 
 use crate::fonts;
-use crate::presets::{self, Preset};
 use crate::restore::RestoreMode;
 use crate::theme::{self, Theme};
+use fuxx_agent::presets::{self, Preset};
 use fuxx_base::config::{self as settings, Entry, choice_from_entries};
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
@@ -56,7 +56,7 @@ pub struct Appearance {
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
     /// `agent-protocol = terminal | acp`: how new agent tabs talk to their agent (M11av); Terminal Agentic by default.
-    pub agent_protocol: crate::providers::Protocol,
+    pub agent_protocol: fuxx_agent::providers::Protocol,
     /// `browser-keep-data = on|off`: browser windows opened from now on keep cookies, logins and
     /// site data on disk between runs (default off: each run starts from nothing).
     pub browser_keep_data: bool,
@@ -449,7 +449,7 @@ fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
 /// Read fuxx's settings file and build the appearance. Never fails: anything missing or
 /// unreadable falls back to the defaults.
 pub fn load(cx: &App) -> Appearance {
-    load_from(cx, env_path("HOME"), env_path("XDG_CONFIG_HOME"))
+    load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
@@ -518,7 +518,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     );
 
     let (presets, preset_warnings) = presets::from_entries(&entries);
-    crate::providers::acp::set_added(&presets::custom_agents(&entries).0);
+    fuxx_agent::providers::acp::set_added(&presets::custom_agents(&entries).0);
     let (restore, restore_warnings) = RestoreMode::from_entries(&entries);
     let (scripting, scripting_warnings) = scripting_from_entries(&entries);
     let (persistent, persistent_warnings) = persistent_from_entries(&entries);
@@ -528,7 +528,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
     let (festive, festive_warnings) = festive_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
-    let (agent_protocol, acp_warnings) = crate::providers::protocol::from_entries(&entries);
+    let (agent_protocol, acp_warnings) = fuxx_agent::providers::protocol::from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);

@@ -1405,7 +1405,7 @@ impl AgentTab {
     pub(crate) fn open_usage(&mut self, cx: &mut Context<Self>) {
         self.open_menu(BoxMenu::Usage, cx);
         // An agent that says its windows when asked (Codex) reads them now; the others write nothing.
-        self.write(&crate::providers::Action::ReadLimits);
+        self.write(&fuxx_agent::providers::Action::ReadLimits);
         let Some(provider) = self.provider.filter(|p| p.usage_probe().is_some()) else {
             return;
         };
@@ -1428,10 +1428,10 @@ impl AgentTab {
             .usage_probe()
             .is_none()
             .then(|| provider.info().label);
-        let now = std::time::SystemTime::now()
+        let now = fuxx_base::clock::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
-        let offset = crate::cli::local_utc_offset(now as u64 * 1000);
+        let offset = fuxx_base::clock::utc_offset(now as u64 * 1000);
         crate::usage_view::agent_rows(
             provider.info().name,
             available,

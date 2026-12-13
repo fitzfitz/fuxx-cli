@@ -650,17 +650,6 @@ fn str_of<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
     v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty())
 }
 
-/// `/Users/me/w/api` → `~/w/api`, given the home folder.
-fn tildify(path: &str, home: &str) -> String {
-    if home.is_empty() {
-        return path.to_string();
-    }
-    match path.strip_prefix(home) {
-        Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
-        _ => path.to_string(),
-    }
-}
-
 /// One `ls` row: `*` marks the focused session and `+` another one on screen (like `git branch`),
 /// then id, number, status, name, folder, preset, and progress and note when set.
 fn session_line(s: &Value) -> String {
@@ -689,8 +678,9 @@ fn session_line(s: &Value) -> String {
         line.push_str(&format!("  [ssh:{host}]"));
     }
     if let Some(f) = str_of(s, "project") {
-        let home = std::env::var("HOME").unwrap_or_default();
-        line.push_str(&format!("  [{}]", tildify(f, &home)));
+        let home = fuxx_base::paths::home();
+        let shown = fuxx_base::paths::home_relative(std::path::Path::new(f), home.as_deref());
+        line.push_str(&format!("  [{shown}]"));
     }
     if let Some(p) = str_of(s, "preset") {
         line.push_str(&format!("  ({p})"));
@@ -719,43 +709,9 @@ fn clock_hms(ms: u64, utc_offset_secs: i64) -> String {
     format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
-/// macOS `struct tm` (<time.h>).
-#[repr(C)]
-struct Tm {
-    tm_sec: i32,
-    tm_min: i32,
-    tm_hour: i32,
-    tm_mday: i32,
-    tm_mon: i32,
-    tm_year: i32,
-    tm_wday: i32,
-    tm_yday: i32,
-    tm_isdst: i32,
-    tm_gmtoff: std::ffi::c_long,
-    tm_zone: *const std::ffi::c_char,
-}
-
-unsafe extern "C" {
-    fn localtime_r(time: *const i64, out: *mut Tm) -> *mut Tm;
-}
-
-/// The machine's UTC offset at that moment (seconds east), 0 if it can't be read.
-pub(crate) fn local_utc_offset(ms: u64) -> i64 {
-    let t = (ms / 1000) as i64;
-    let mut tm = std::mem::MaybeUninit::<Tm>::zeroed();
-    // SAFETY: `t` and `tm` are valid for the call; localtime_r fills `tm` and returns it
-    // (or null on failure, in which case we don't read it).
-    unsafe {
-        if localtime_r(&t, tm.as_mut_ptr()).is_null() {
-            return 0;
-        }
-        tm.assume_init().tm_gmtoff as i64
-    }
-}
-
 /// `HH:MM:SS` in local time.
 fn clock(ms: u64) -> String {
-    clock_hms(ms, local_utc_offset(ms))
+    clock_hms(ms, fuxx_base::clock::utc_offset(ms))
 }
 
 fn event_line(e: &Value) -> String {

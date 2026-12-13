@@ -12,7 +12,7 @@
 
 use super::*;
 use crate::agent_chat::{FLASH_MS, GLIDE_MS, chat, flash_strength, glide_at, glide_from};
-use crate::agent_lanes::View;
+use fuxx_agent::agent_lanes::View;
 use gpui::{ClickEvent, Div, ListOffset, canvas};
 
 /// The strip: a tool row's height, set in from the chat's top by its first row's gap; what of

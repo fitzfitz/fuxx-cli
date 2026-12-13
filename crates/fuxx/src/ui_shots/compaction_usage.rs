@@ -10,11 +10,11 @@ use super::agent_activity::part;
 use super::agent_box::{open_usage, usage_rows_of};
 use super::{Kind, Scene, Themes};
 use crate::agent_box::UsageRow;
-use crate::agent_compaction::{COMPACTED, COMPACTING};
-use crate::agent_conversation::Item;
-use crate::agent_process::ProcessEvent;
 use crate::agent_tab::AgentTab;
-use crate::providers::by_name;
+use fuxx_agent::agent_compaction::{COMPACTED, COMPACTING};
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_process::ProcessEvent;
+use fuxx_agent::providers::by_name;
 use serde_json::json;
 
 pub(super) const FILE: &str = file!();
@@ -27,8 +27,8 @@ const fn visual(name: &'static str, run: fn()) -> Scene {
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/agent_compaction.rs",
-            "crates/fuxx/src/providers/opencode.rs",
+            "crates/fuxx-agent/src/agent_compaction.rs",
+            "crates/fuxx-agent/src/providers/opencode.rs",
             "crates/fuxx-codex/src/session/mod.rs",
         ],
     }
@@ -120,7 +120,7 @@ fn codex_usage() {
         "codex-usage",
         DIMS,
         |n, cx, window, tab| {
-            let now = crate::agent_box::now_unix();
+            let now = fuxx_base::clock::now_unix() as i64;
             let window_of = |used: u8, mins: u64, at: i64| json!({"usedPercent": used, "windowDurationMins": mins, "resetsAt": at});
             hear(
                 cx,
@@ -162,8 +162,8 @@ fn opencode_usage() {
         "opencode-usage",
         DIMS,
         |n, cx, window, tab| {
-            let read = crate::providers::opencode::read_usage(include_str!(
-                "../providers/fixtures/opencode-stats.txt"
+            let read = fuxx_agent::providers::opencode::read_usage(include_str!(
+                "../../../fuxx-agent/src/providers/fixtures/opencode-stats.txt"
             ));
             feed(cx, tab, |t, cx| {
                 t.shot_usage(

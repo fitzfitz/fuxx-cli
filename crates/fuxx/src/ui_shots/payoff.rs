@@ -12,12 +12,12 @@ use gpui::{AnyWindowHandle, Entity, VisualTestAppContext, px, size};
 use super::agent::agent_workspace;
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
-use crate::agent_conversation::Answer;
 use crate::agent_tab::AgentTab;
 use crate::layout_model::TabId;
-use crate::providers::{Event, ToolDetail};
 use crate::sidebar::SidebarRow;
 use crate::workspace::Workspace;
+use fuxx_agent::agent_conversation::Answer;
+use fuxx_agent::providers::{Event, ToolDetail};
 use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it: `registry::AREAS` pairs it with `SCENES`.
@@ -28,7 +28,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/switcher.rs",
     "crates/fuxx/src/workspace_agent.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx/src/agent_conversation.rs",
+    "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_tab/permission_card.rs",
 ];
 

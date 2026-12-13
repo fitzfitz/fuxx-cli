@@ -1,0 +1,74 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "1072292f-6c6b-4195-a52d-234cee359c54:1",
+            text: "Hi!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "1072292f-6c6b-4195-a52d-234cee359c54:4",
+            text: "Your first message was:\n\n> \"Say hi in one word\"",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "1072292f-6c6b-4195-a52d-234cee359c54:7",
+            name: "write_file",
+            summary: "create_hello_txt_plan.md",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited create_hello_txt_plan.md",
+                    touches: [
+                        Touch {
+                            path: "~/.gemini/antigravity-cli/brain/1072292f-6c6b-4195-a52d-234cee359c54/create_hello_txt_plan.md",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "1072292f-6c6b-4195-a52d-234cee359c54:8",
+            text: "I have created the implementation plan artifact for your review: [create_hello_txt_plan.md](file://~/.gemini/antigravity-cli/brain/1072292f-6c6b-4195-a52d-234cee359c54/create_hello_txt_plan.md).\n\nPlease review and confirm if you would like me to proceed with creating `hello.txt`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

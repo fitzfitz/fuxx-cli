@@ -5,25 +5,16 @@ mod accounts;
 mod activity;
 mod activity_panel;
 mod adopt;
-mod agent_activity;
-mod agent_activity_checks;
-mod agent_activity_command;
 mod agent_ask;
 mod agent_box;
 mod agent_catalog;
 mod agent_chat;
-mod agent_compaction;
-mod agent_conversation;
 mod agent_detect;
-mod agent_items;
-mod agent_lanes;
 mod agent_ledger;
 #[cfg(any(test, feature = "ui-shots"))]
 mod agent_long_chat;
 mod agent_phases;
-mod agent_process;
 mod agent_sessions;
-mod agent_shells;
 mod agent_status_line;
 mod agent_step_words;
 mod agent_steps;
@@ -109,9 +100,7 @@ mod plugins;
 mod preferences;
 mod preferences_plugins;
 mod prefs;
-mod presets;
 mod prompt_history;
-mod providers;
 mod reduce_motion;
 mod restore;
 mod right_sidebar;
@@ -122,6 +111,9 @@ mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
 mod sounds;
+#[cfg(test)]
+#[path = "source_scan_tests.rs"]
+mod source_scan;
 mod split_tree;
 mod status_bar;
 mod status_mark;
@@ -919,12 +911,13 @@ pub(crate) fn menu_action_names() -> Vec<String> {
 /// `sw_vers -productVersion`, trimmed; `None` if it fails or says nothing. Blocks: call it off the
 /// UI thread.
 fn macos_version() -> Option<String> {
-    let out = std::process::Command::new("sw_vers")
-        .arg("-productVersion")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())?;
-    let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let mut sw_vers = std::process::Command::new("sw_vers");
+    sw_vers.arg("-productVersion");
+    let (ok, out) = fuxx_base::proc::run_plain(&mut sw_vers, std::time::Duration::from_secs(5))?;
+    let version = out.trim().to_string();
+    if !ok {
+        return None;
+    }
     (!version.is_empty()).then_some(version)
 }
 
@@ -1063,7 +1056,9 @@ fn run_command(
 }
 
 /// The scripting socket, kept for the app's lifetime; dropping it removes the socket file.
-struct Scripting(#[allow(dead_code)] api_server::ServerGuard);
+struct Scripting {
+    _guard: api_server::ServerGuard,
+}
 
 impl Global for Scripting {}
 
@@ -1087,7 +1082,7 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         }
     };
     eprintln!("[fuxx] scripting: listening on {}", path.display());
-    cx.set_global(Scripting(guard));
+    cx.set_global(Scripting { _guard: guard });
     // GPUI doesn't drop globals on quit; take the guard so the socket file goes away.
     cx.on_app_quit(|cx| {
         drop(cx.remove_global::<Scripting>());

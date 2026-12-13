@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::claude::CLAUDE;
+use fuxx_agent::providers::claude::CLAUDE;
 
 fn tabs(list: &[(u64, bool)]) -> Vec<(TabId, bool)> {
     list.iter().map(|&(id, ok)| (TabId(id), ok)).collect()
@@ -103,7 +103,7 @@ fn a_native_claude_resume_with_equals_holds_it() {
 /// conversation's, and a `claude` naming the same id don't.
 #[test]
 fn a_classic_agy_holds_its_conversation() {
-    use crate::providers::agy::AGY;
+    use fuxx_agent::providers::agy::AGY;
     const ID: &str = "6a1c234d-7469-40ef-b093-c74ad8006c28";
     let classic = AGY.classic_argv(ID).join(" ");
     let table = ps(&format!(
@@ -548,5 +548,45 @@ fn a_working_terminal_beats_a_finished_agent_tab() {
     assert_eq!(
         row_winner(Some((0, Status::Working)), &[(tab, Status::Waiting)]),
         Some(RowWinner::Agent(tab))
+    );
+}
+
+/// A native-only agent (Codex) opens in a shell first, then the agent (moved here from the providers'
+/// tests in Arch 2c: the launch plan is the app's).
+#[test]
+fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
+    let codex = fuxx_agent::presets::Preset {
+        name: "codex".into(),
+        command: "codex".into(),
+    };
+    assert_eq!(launch_plan_for(&codex), LaunchPlan::ShellThenAgent("codex"));
+}
+
+/// The app's tests and scenes never read or show your own agent folders: in the app's test build
+/// every provider sees the fixtures' scrubbed home (Arch 2c: the providers are their own crate, so
+/// the app's tests turn this on through `fuxx-agent/test-support`).
+#[test]
+fn agents_see_the_scrubbed_home_in_the_apps_tests() {
+    const { assert!(fuxx_agent::providers::SCRUBBED_HOME) };
+    assert_eq!(
+        fuxx_agent::providers::here_home(),
+        Some(std::path::PathBuf::from("/Users/me"))
+    );
+}
+
+/// A native agent is told the app's own version when fuxx says hello (`clientInfo`), not the
+/// agent core crate's (Arch 2c review: the move made it 0.1.0).
+#[test]
+fn native_agents_are_told_the_apps_version() {
+    use fuxx_agent::providers::{by_name, test_support::acp_start};
+    let mut t = by_name("claude+acp")
+        .expect("Claude's native twin")
+        .translator_for(&acp_start(None), true);
+    let hello = t.hello();
+    let init: serde_json::Value = serde_json::from_str(&hello[0]).expect("a JSON line");
+    assert_eq!(init["method"], "initialize");
+    assert_eq!(
+        init["params"]["clientInfo"]["version"],
+        env!("CARGO_PKG_VERSION")
     );
 }

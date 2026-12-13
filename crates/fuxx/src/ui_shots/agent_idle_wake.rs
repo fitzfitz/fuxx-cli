@@ -14,11 +14,11 @@ use super::{Kind, Scene, Themes, shoot_with, shot_theme};
 use crate::agent_box::Change;
 use crate::agent_tab::AgentTab;
 use crate::layout_model::TabKind;
-use crate::providers::Event;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
 use crate::shared_commands::Shared;
 use crate::workspace_agent::Holder;
+use fuxx_agent::providers::Event;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();

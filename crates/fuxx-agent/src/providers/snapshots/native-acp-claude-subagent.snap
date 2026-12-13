@@ -1,0 +1,114 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01ACHoXpeWopa8A5DKAZ2GGC",
+            name: "execute",
+            summary: "echo hi",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo hi",
+                ),
+            ),
+            output: Some(
+                "hi",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Print hi",
+                    ),
+                    derived: "Ran echo",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_013shVmjwzASr9AL1MBzHcXg",
+            name: "execute",
+            summary: "echo bye",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "echo bye",
+                ),
+            ),
+            output: Some(
+                "bye",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Print bye",
+                    ),
+                    derived: "Ran echo",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChusukH2neBXis3mkD9nD",
+            text: "The subagent ran `echo hi` and then `echo bye` as two separate Bash calls, and printed:\n\n1. `hi`\n2. `bye`",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [
+        Lane {
+            id: "a140ce01e1a295e34",
+            parent: None,
+            label: "Run echo hi then echo bye",
+            kind: "general-purpose",
+            task: "",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: true,
+                message: false,
+                woken_by_steps: false,
+                without_call: true,
+            },
+            runs: 1,
+        },
+    ],
+    Done,
+)

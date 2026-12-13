@@ -2,7 +2,7 @@
 //! what a typed line names, and which of the agent's own commands they hide. Pure: the tab says what it knows
 //! (`Abilities`) and runs the command. Owns: the shared list, its names and its about-lines.
 
-use crate::providers::{AgentCommand, CommandKind};
+use fuxx_agent::providers::{AgentCommand, CommandKind};
 
 mod menu;
 pub use menu::{SlashRow, command_text, slash_label, slash_rows};

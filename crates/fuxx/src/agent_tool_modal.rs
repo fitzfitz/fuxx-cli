@@ -2,8 +2,9 @@
 //! opens it over the agent tab, instead of the row expanding. Its state is a stack of tool ids
 //! (a sub-agent's step opens inside it, Back returns), walked with ↑/↓ among the level's tools.
 
-use crate::agent_conversation::Item;
-use crate::providers::ToolDetail;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_items::parent_of;
+use fuxx_agent::providers::ToolDetail;
 
 /// The open modal: the tools shown, outermost first (the last is on screen); `opened` keys its
 /// open animation; `follow`: its body sticks to the bottom as a running tool's output grows.
@@ -192,16 +193,6 @@ pub fn shows_output(
 ) -> bool {
     let diff = matches!(detail, Some(ToolDetail::Diff { .. }));
     name != "Read" && output.is_some() && (!diff || ok == Some(false))
-}
-
-/// The tool call an item belongs to (a sub-agent's), if any.
-pub fn parent_of(item: &Item) -> Option<&str> {
-    match item {
-        Item::Agent { parent, .. } | Item::Tool { parent, .. } => parent.as_deref(),
-        // A resume's divider is its lane's (the lanes chore).
-        Item::Resumed { lane, .. } => Some(lane),
-        _ => None,
-    }
 }
 
 /// The openable tools at one level (`parent`: a step's, or the conversation's), in order.

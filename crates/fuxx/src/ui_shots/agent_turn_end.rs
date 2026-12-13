@@ -11,7 +11,7 @@ use super::agent_activity::{CWD, DIMS, click, give, ledger_turn, part, shoot};
 use super::agent_turn_motion::{gesture, wheel};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::AgentTab;
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 
@@ -57,7 +57,7 @@ fn agent_done_card_waits() {
             kind: "general-purpose".into(),
             task: "Review".into(),
             model: None,
-            controls: crate::providers::LaneControls {
+            controls: fuxx_agent::providers::LaneControls {
                 stop: true,
                 message: true,
                 woken_by_steps: false,
@@ -75,7 +75,7 @@ fn agent_done_card_waits() {
             cx.read(|cx| tab.read(cx).shot_part_now("done-card"))
         };
         assert!(!card(cx), "{n}: no card while the subagent runs");
-        let end = crate::providers::LaneEnd::Done;
+        let end = fuxx_agent::providers::LaneEnd::Done;
         give(
             cx,
             tab,
@@ -188,7 +188,7 @@ pub(super) fn steps_turn(tag: &str, steps: usize) -> Vec<Event> {
             name: "Bash".into(),
             summary: cmd.clone(),
             parent: None,
-            detail: Some(crate::providers::ToolDetail::Command(cmd)),
+            detail: Some(fuxx_agent::providers::ToolDetail::Command(cmd)),
             writes: Vec::new(),
             texts: Vec::new(),
         });

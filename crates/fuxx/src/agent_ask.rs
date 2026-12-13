@@ -3,8 +3,10 @@
 
 use std::time::{Duration, Instant};
 
-use crate::agent_conversation::Reply;
-use crate::providers::{QAnswer, Question};
+use fuxx_agent::agent_conversation::Reply;
+pub use fuxx_agent::providers::answers::{answer_message, recommended, shown_label};
+use fuxx_agent::providers::{QAnswer, Question};
+use fuxx_base::text::cut;
 
 /// Keys this soon after the card appears are ignored: what you were typing doesn't answer it.
 pub const GUARD: Duration = Duration::from_millis(250);
@@ -15,7 +17,8 @@ pub const PREVIEW_MAX_LINES: usize = 12;
 /// The summary line's most characters (its row truncates again to its width).
 pub const SUMMARY_CHARS: usize = 140;
 
-/// A key the card takes (key context `AgentAsk`).
+/// A key the card takes (key context `AgentAsk`). Letters aren't among them: they aren't bound in
+/// `AgentAsk`, so the box types them itself.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AskKey {
     /// 1–9: pick that option; one past the options is Other.
@@ -28,10 +31,6 @@ pub enum AskKey {
     Space,
     Enter,
     Tab,
-    /// A letter: the box's (it isn't bound in `AgentAsk`, so the box types it itself); kept so
-    /// the rule is said once, here.
-    #[allow(dead_code)]
-    Letter(char),
     Esc,
 }
 
@@ -217,7 +216,6 @@ impl AskUi {
         match key {
             AskKey::Esc => Effect::Skip,
             AskKey::Tab => Effect::ToBox(None),
-            AskKey::Letter(c) => Effect::ToBox(Some(c)),
             AskKey::Prev => self.step_to(self.step.checked_sub(1)),
             AskKey::Next => self.step_to(Some(self.step + 1)),
             _ if self.on_review() => match key {
@@ -486,41 +484,6 @@ pub fn oldest<T: Copy>(asks: &[(T, Instant)]) -> Option<T> {
     asks.iter().min_by_key(|(_, at)| *at).map(|(t, _)| *t)
 }
 
-/// `label` without its "(Recommended)" mark, when it has one: Claude's " (Recommended)" after
-/// it, or agy's "(Recommended) " before it.
-pub fn recommended(label: &str) -> Option<&str> {
-    label
-        .strip_suffix("(Recommended)")
-        .map(str::trim_end)
-        .or_else(|| label.strip_prefix("(Recommended)").map(str::trim_start))
-        .filter(|l| !l.is_empty())
-}
-
-/// Your answers as the message an agent that `questions_by_message` gets (agy, 2026-11-24;
-/// the line it took in the recording): "My answers to your questions:" and a line per answered
-/// question, "- ⟨its words⟩ → ⟨the labels, your own words⟩", the Recommended mark left out. An
-/// unanswered question is left out; none answered: None (nothing to send).
-pub fn answer_message(questions: &[Question], answers: &[QAnswer]) -> Option<String> {
-    let lines: Vec<String> = questions
-        .iter()
-        .zip(answers)
-        .filter(|(_, a)| !a.is_empty())
-        .map(|(q, a)| {
-            let mut parts: Vec<&str> = a.labels.iter().map(|l| shown_label(l)).collect();
-            if let Some(o) = a.other.as_deref().map(str::trim).filter(|o| !o.is_empty()) {
-                parts.push(o);
-            }
-            format!("- {} \u{2192} {}", q.text.trim(), parts.join(", "))
-        })
-        .collect();
-    (!lines.is_empty()).then(|| format!("My answers to your questions:\n{}", lines.join("\n")))
-}
-
-/// An option's label as the card shows it: without " (Recommended)" (a tag says it instead).
-pub fn shown_label(label: &str) -> &str {
-    recommended(label).unwrap_or(label)
-}
-
 /// How many characters of a question's words stand for a missing header.
 const HEADER_CHARS: usize = 40;
 
@@ -653,17 +616,6 @@ fn cut_words(text: &str, max: usize) -> String {
     }
     let kept: String = text.chars().take(max - 1).collect();
     format!("{}\u{2026}", kept.trim_end())
-}
-
-/// `text` cut to `max` characters, the last an ellipsis (shared: the activity view's titles,
-/// traces and chips).
-pub(crate) fn cut(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
-    }
-    let mut t: String = text.chars().take(max - 1).collect();
-    t.push('…');
-    t
 }
 
 /// `answer` as words: the picks' shown labels and your own, joined by ", ".

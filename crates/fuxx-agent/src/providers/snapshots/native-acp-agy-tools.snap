@@ -1,0 +1,118 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_201766082540142749",
+            name: "execute",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "Created At: 2026-12-03T12:11:07Z\nCompleted At: 2026-12-03T12:11:08Z\nCommand exited with code 0.\n\nCommand output:\nREADME.md\tmain.rs",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: None,
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m1",
+            text: "`ls` printed **2** entries:\n\n- [README.md](file:///tmp/fx/README.md)\n- [main.rs](file:///tmp/fx-agy-tools-agy/main.rs)",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "call_17778464149421703002",
+            name: "edit",
+            summary: "File ../../../tmp/fx/notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "File ../../../tmp/fx/notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.1",
+            tool: "edit",
+            what: "File notes.txt",
+            detail: "{\n  \"Content\": \"hi\\n\",\n  \"Overwrite\": true,\n  \"Path\": \"/tmp/fx/notes.txt\"\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "m2",
+            text: "Created [notes.txt](file:///tmp/fx/notes.txt) containing `hi`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

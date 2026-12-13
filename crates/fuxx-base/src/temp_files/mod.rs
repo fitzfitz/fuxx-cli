@@ -5,5 +5,9 @@
 
 pub mod model;
 pub mod store;
+
+/// Given to agents that take extra instructions (Claude, Codex): their `$TMPDIR` is the tab's folder.
+pub const INSTRUCTION: &str = "For scratch files, use $TMPDIR, not /tmp.";
+
 #[cfg(test)]
 mod tests;

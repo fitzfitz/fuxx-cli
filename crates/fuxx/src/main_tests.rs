@@ -268,10 +268,13 @@ const TERMINAL: &[&str] = &["Workspace", "Terminal"];
 const RENAME_BOX: &[&str] = &["Workspace", "NameInput"];
 const WORKSPACE: &[&str] = &["Workspace"];
 
+/// A key, what it does in a browser tab, and what it does elsewhere.
+type KeyCase = (&'static str, Box<dyn Action>, Box<dyn Action>);
+
 #[test]
 fn browser_keys_act_on_the_page_only_while_a_browser_tab_has_the_focus() {
     let keymap = keymap();
-    let keys: [(&str, Box<dyn Action>, Box<dyn Action>); 7] = [
+    let keys: [KeyCase; 7] = [
         ("cmd-r", Box::new(Reload), Box::new(RenameSession)),
         ("cmd-[", Box::new(GoBack), Box::new(PrevPane)),
         ("cmd-]", Box::new(GoForward), Box::new(NextPane)),

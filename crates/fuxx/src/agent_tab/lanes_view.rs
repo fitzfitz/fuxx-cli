@@ -4,8 +4,8 @@
 
 use super::rows::centred;
 use super::*;
-use crate::agent_conversation::{Lane, LaneStatus};
-use crate::agent_lanes::{Bar, LaneBox, View};
+use fuxx_agent::agent_conversation::{Lane, LaneStatus};
+use fuxx_agent::agent_lanes::{Bar, LaneBox, View};
 
 /// How soon after a draft's lane finished under it an Enter only flashes (the lanes chore: the
 /// designer's 600 ms, as `FLASH_MS`).
@@ -36,7 +36,7 @@ impl AgentTab {
                 let mut tail = crate::lane_follow::Tail::default();
                 loop {
                     let Ok(every) = this.update(cx, |this, _| {
-                        crate::agent_lanes::follow_every(this.conversation.lane(&lane), main)
+                        fuxx_agent::agent_lanes::follow_every(this.conversation.lane(&lane), main)
                     }) else {
                         break;
                     };
@@ -126,7 +126,7 @@ impl AgentTab {
         let relays = self.provider.is_some_and(|p| p.relays_to_subagents());
         let ready = self.lane_ready(cx);
         let draft = self.draft.as_ref().filter(|d| d.lane == lane.id);
-        match crate::agent_lanes::lane_box(lane, relays, ready, self.has_images()) {
+        match fuxx_agent::agent_lanes::lane_box(lane, relays, ready, self.has_images()) {
             LaneBox::ToMain => BoxMode::MainFromLane,
             LaneBox::Relay { .. } if draft.is_some_and(|d| d.about) => {
                 BoxMode::About { live: true }
@@ -397,7 +397,9 @@ impl AgentTab {
         let lane = self.shown_lane()?;
         let narrow = self.bar_width.get() < NARROW;
         let (text_x, controls_x, notch_room) = inset;
-        let time = self.lane_elapsed(&lane.id).map(crate::agent_lanes::clock);
+        let time = self
+            .lane_elapsed(&lane.id)
+            .map(fuxx_agent::agent_lanes::clock);
         let ring = |ink: Rgb| {
             div()
                 .size(px(crate::ui_tokens::chat::TOOL_DOT))
@@ -421,7 +423,8 @@ impl AgentTab {
             Bar::Finished(_) => (mark_slot(ring(c.bar_dim)), c.bar_text),
             Bar::Foreground | Bar::NotReady => (self.lane_mark(lane, c), c.bar_text),
         };
-        let (strong, rest, tip) = crate::agent_lanes::bar_words(why, &lane.label, time.as_deref());
+        let (strong, rest, tip) =
+            fuxx_agent::agent_lanes::bar_words(why, &lane.label, time.as_deref());
         let words = div()
             .flex_1()
             .min_w(px(0.))
@@ -542,7 +545,7 @@ impl AgentTab {
     pub(super) fn relay_chip(
         &self,
         ix: usize,
-        r: &crate::agent_conversation::Relay,
+        r: &fuxx_agent::agent_conversation::Relay,
         look: &Look,
     ) -> AnyElement {
         let c = look.c;
@@ -592,10 +595,10 @@ impl AgentTab {
         &self,
         ix: usize,
         item: &Item,
-        r: &crate::agent_conversation::Relay,
+        r: &fuxx_agent::agent_conversation::Relay,
         look: &Look,
     ) -> AnyElement {
-        use crate::agent_conversation::RelayState;
+        use fuxx_agent::agent_conversation::RelayState;
         let c = look.c;
         let label = self
             .conversation
@@ -826,12 +829,12 @@ impl AgentTab {
     }
 
     pub(super) fn prev_lane(&mut self, _: &PrevLane, _: &mut Window, cx: &mut Context<Self>) {
-        let to = crate::agent_lanes::step(&self.view, self.conversation.lanes(), -1);
+        let to = fuxx_agent::agent_lanes::step(&self.view, self.conversation.lanes(), -1);
         self.show_view(to, cx);
     }
 
     pub(super) fn next_lane(&mut self, _: &NextLane, _: &mut Window, cx: &mut Context<Self>) {
-        let to = crate::agent_lanes::step(&self.view, self.conversation.lanes(), 1);
+        let to = fuxx_agent::agent_lanes::step(&self.view, self.conversation.lanes(), 1);
         self.show_view(to, cx);
     }
 
@@ -854,7 +857,7 @@ impl AgentTab {
                 _ => None,
             })
             .collect();
-        crate::agent_lanes::stamp_ends(&mut self.lane_times, lanes, Instant::now());
+        fuxx_agent::agent_lanes::stamp_ends(&mut self.lane_times, lanes, Instant::now());
         self.lane_marks
             .retain(|id, _| live.iter().any(|(l, _)| l == id));
         for (id, status) in live {
@@ -878,7 +881,7 @@ impl AgentTab {
             Some(&(start, end)) => (Some(start), end),
             None => (None, None),
         };
-        crate::agent_lanes::elapsed(start, end, Instant::now())
+        fuxx_agent::agent_lanes::elapsed(start, end, Instant::now())
     }
 
     /// A lane's status mark: the live arc, a done check, a failed ✕, a stopped ring.
@@ -938,9 +941,10 @@ impl AgentTab {
         let lane = self.shown_lane()?;
         let c = look.c;
         let narrow = self.bar_width.get() < NARROW;
-        let kind = crate::agent_lanes::header_kind(lane);
+        let kind = fuxx_agent::agent_lanes::header_kind(lane);
         let stats = [
-            self.lane_elapsed(&lane.id).map(crate::agent_lanes::clock),
+            self.lane_elapsed(&lane.id)
+                .map(fuxx_agent::agent_lanes::clock),
             lane.tokens
                 .filter(|_| !narrow)
                 .map(|t| format!("{:.1}k tok", t as f32 / 1000.0)),
@@ -960,8 +964,8 @@ impl AgentTab {
         let run_tip = match (lane.runs > 1, self.lane_elapsed(&lane.id), first) {
             (true, Some(now), Some(first)) => Some(format!(
                 "This run {} \u{b7} first run {}",
-                crate::agent_lanes::clock(now),
-                crate::agent_lanes::clock(first)
+                fuxx_agent::agent_lanes::clock(now),
+                fuxx_agent::agent_lanes::clock(first)
             )),
             _ => None,
         };
@@ -1030,7 +1034,7 @@ impl AgentTab {
                                         })
                                     }),
                             )
-                            .when(crate::agent_lanes::shows_stop(lane), |d| {
+                            .when(fuxx_agent::agent_lanes::shows_stop(lane), |d| {
                                 let view = look.view.clone();
                                 let id = lane.id.clone();
                                 d.child(self.marked(
@@ -1142,7 +1146,9 @@ impl AgentTab {
             LaneStatus::Done => (
                 [
                     Some(match self.lane_elapsed(&lane.id) {
-                        Some(d) => format!("\u{2713} Done in {}", crate::agent_lanes::clock(d)),
+                        Some(d) => {
+                            format!("\u{2713} Done in {}", fuxx_agent::agent_lanes::clock(d))
+                        }
                         None => "\u{2713} Done".into(),
                     }),
                     lane.tokens
@@ -1341,7 +1347,7 @@ pub(crate) struct Draft {
 /// How a lane's run ended, as its divider and the closing bar say it: "Done in 1m 33s", "Failed",
 /// "Stopped after 48s", "Ended without a report".
 pub(crate) fn ended_words(ended: &LaneStatus, took: Option<Duration>) -> String {
-    let time = took.map(crate::agent_lanes::clock);
+    let time = took.map(fuxx_agent::agent_lanes::clock);
     match (ended, time) {
         (LaneStatus::Done, Some(t)) => format!("Done in {t}"),
         (LaneStatus::Done, None) => "Done".into(),

@@ -19,7 +19,7 @@ impl SessionsGroup {
     pub(super) fn list(&self, agent: &str, ui: UiColors, cx: &Context<Self>) -> Div {
         let list = entries(cx);
         let now = now();
-        let offset = crate::cli::local_utc_offset(now * 1000);
+        let offset = fuxx_base::clock::utc_offset(now * 1000);
         let groups = list_rows(&list, agent, &open_ids(cx), &self.sizes, now, offset);
         let rows: Vec<&ListRow> = groups.iter().flat_map(|(_, rows)| rows).collect();
         let total: Option<u64> = rows.iter().map(|r| r.size).sum();

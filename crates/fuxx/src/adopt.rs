@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use crate::layout_model::{self, Model, SavedFocus, TabKind};
-use crate::presets::Preset;
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::split_tree::Node;
+use fuxx_agent::presets::Preset;
 use fuxx_term::status::Status;
 use fuxx_wire::daemon::SessionInfo;
 
@@ -30,9 +30,12 @@ pub struct LiveInfo {
 impl LiveInfo {
     /// `None` for a session that has ended (it is reaped soon after).
     pub fn from_list(info: &SessionInfo) -> Option<Self> {
+        if !info.alive {
+            return None;
+        }
         Some(Self {
             id: info.id,
-            name: Some(info.name.clone()).filter(|n| !n.is_empty()),
+            name: (!info.name.is_empty()).then(|| info.name.clone()),
             project: info.project.as_ref().map(PathBuf::from),
             preset: info.preset.clone(),
             title: info.title.clone(),
@@ -43,7 +46,6 @@ impl LiveInfo {
                 .as_ref()
                 .map(|p| (p.percent.min(100), p.label.clone())),
         })
-        .filter(|_| info.alive)
     }
 }
 

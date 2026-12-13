@@ -2,11 +2,16 @@
 
 use std::path::{Path, PathBuf};
 
-/// `$HOME`; unset or empty counts as absent.
+/// `$HOME`; unset, empty or relative counts as absent (`home_from`). The one place fuxx reads it
+/// (`source_scan` checks).
 pub fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
+    home_from(std::env::var_os("HOME"))
+}
+
+/// A `HOME` value as a home folder: none when unset, empty or relative (a cache or config written
+/// there would land in whatever folder fuxx was started from).
+pub fn home_from(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.map(PathBuf::from).filter(|p| p.is_absolute())
 }
 
 /// `path` as a row shows it: under your home folder (`home`) it starts with `~`.

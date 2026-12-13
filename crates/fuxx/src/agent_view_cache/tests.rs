@@ -4,10 +4,10 @@
 
 use super::*;
 use crate::agent_chat::ROWS_OF_CALLS;
-use crate::agent_conversation::Answer;
 use crate::agent_long_chat::{conversation, delta};
 use crate::agent_tab::FINGERPRINTS;
-use crate::providers::{Event, LaneControls, LaneEnd};
+use fuxx_agent::agent_conversation::Answer;
+use fuxx_agent::providers::{Event, LaneControls, LaneEnd};
 
 const CWD: &str = "/tmp/fx/code/my-app";
 
@@ -156,8 +156,8 @@ fn the_tracks_fit_changing_rebuilds() {
 /// A live turn of `calls` finished calls after a short history, in runs of five after a line
 /// of narration, every tenth a check run.
 fn long_turn(calls: usize) -> Conversation {
-    use crate::agent_activity::CheckWhat;
     use crate::agent_steps::tests::{check, failed, passed};
+    use fuxx_agent::agent_activity::CheckWhat;
     let mut c = conversation(300);
     c.you("a long turn".into(), Vec::new());
     for k in 0..calls {
@@ -248,10 +248,10 @@ fn edit(
     lanes: &mut Vec<String>,
     cuts: &mut Vec<Cut>,
 ) {
-    use crate::agent_activity::CheckWhat;
-    use crate::agent_conversation::Reply;
     use crate::agent_steps::tests::{check, failed, passed};
-    use crate::providers::{TodoItem, TodoState};
+    use fuxx_agent::agent_activity::CheckWhat;
+    use fuxx_agent::agent_conversation::Reply;
+    use fuxx_agent::providers::{TodoItem, TodoState};
     let live = lanes.last().cloned();
     let any_lane = (!lanes.is_empty()).then(|| lanes[seed.next(lanes.len())].clone());
     let ask = |seed: &mut Seed| match seed.next(3) {
@@ -510,7 +510,7 @@ fn edit(
     }
 }
 
-use crate::agent_conversation::Cut;
+use fuxx_agent::agent_conversation::Cut;
 
 /// Each item's fingerprint and version.
 fn marks(c: &Conversation) -> Vec<(u64, u64)> {
@@ -799,7 +799,7 @@ fn long_chat_bench() {
     let text = std::fs::read_to_string(&path).expect("the transcript");
     let read = t.elapsed();
     let t = std::time::Instant::now();
-    let past = crate::providers::claude::transcript_events(&text);
+    let past = fuxx_agent::providers::claude::transcript_events(&text);
     let decode = t.elapsed();
     let pasts = past.len();
     let t = std::time::Instant::now();
@@ -816,7 +816,7 @@ fn long_chat_bench() {
     let tools = c
         .items()
         .iter()
-        .filter(|i| matches!(i, crate::agent_conversation::Item::Tool { .. }))
+        .filter(|i| matches!(i, fuxx_agent::agent_conversation::Item::Tool { .. }))
         .count();
     // What the items hold, roughly: each one's printed size, by kind.
     let mut by_kind: std::collections::BTreeMap<String, (usize, usize)> = Default::default();

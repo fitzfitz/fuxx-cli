@@ -280,8 +280,6 @@ pub mod reader {
 
 /// Sizes in pixels, from the M11 plan's Global Constraints.
 pub mod size {
-    #![allow(dead_code)] // drawn with from M11 Task 2 on
-
     /// A sidebar row with its name line only, and one with a second line under it (who and
     /// where, what it waits on, a script's note, or "not live") (M11i: `sidebar::row_height`).
     /// 56 each since M11al (§2.3): every row has line two since M11r.
@@ -340,6 +338,8 @@ pub mod size {
     pub const RIGHT_SIDEBAR_DEFAULT_WIDTH: f32 = 300.0;
     /// The box a status mark is drawn in.
     pub const STATUS_MARK: f32 = 12.0;
+    /// A divider at rest (the scenes draw one; the app's are hairlines).
+    #[cfg(feature = "ui-shots")]
     pub const DIVIDER: f32 = 1.0;
     /// A divider while hovered or dragged (in the accent colour).
     pub const DIVIDER_ACTIVE: f32 = 2.0;
@@ -349,8 +349,6 @@ pub mod size {
 
 /// Text sizes in pixels. Numbers and meta use tabular figures; group headings are in capitals.
 pub mod text {
-    #![allow(dead_code)] // drawn with from M11 Task 2 on
-
     /// Names 14, the line under them 12.5, group headings 12 (M11al §11).
     pub const NAME: f32 = 14.0;
     pub const META: f32 = 12.5;
@@ -380,6 +378,34 @@ pub fn hue_of(c: Rgb) -> Option<f32> {
         (r - g) / d + 4.0
     };
     Some(h * 60.0)
+}
+
+/// The fewest degrees a lane's ink stands apart from the accent and the status colours.
+pub const LANE_HUE_MIN: f32 = 25.0;
+
+/// Of `candidates`, the one whose hue is farthest from every one of `avoid` (greys have no
+/// hue: a grey candidate can't win, a grey to avoid doesn't count); none when the best is under
+/// `LANE_HUE_MIN` away.
+pub fn lane_hue(candidates: &[Rgb], avoid: &[Rgb]) -> Option<Rgb> {
+    let apart = |h: f32| {
+        avoid
+            .iter()
+            .filter_map(|&a| hue_of(a))
+            .map(|a| {
+                let d = (h - a).abs() % 360.0;
+                d.min(360.0 - d)
+            })
+            .fold(180.0_f32, f32::min)
+    };
+    candidates
+        .iter()
+        .filter_map(|&c| hue_of(c).map(|h| (c, apart(h))))
+        .filter(|&(_, d)| d >= LANE_HUE_MIN)
+        .fold(None, |best: Option<(Rgb, f32)>, (c, d)| match best {
+            Some((_, bd)) if bd >= d => best,
+            _ => Some((c, d)),
+        })
+        .map(|(c, _)| c)
 }
 
 /// `hue_of`, for tests that check a colour kept its hue. Panics on greys.

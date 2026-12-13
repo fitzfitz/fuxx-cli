@@ -120,6 +120,11 @@ pub fn cache_dir(home: &Path) -> PathBuf {
 
 /// curl's arguments for fetching `url` into `to`: fail on an HTTP error, follow redirects, 20 s
 /// at most.
+/// How long a banner sound may play before it is stopped (a sound file you chose can be long).
+const PLAY_CAP: std::time::Duration = std::time::Duration::from_secs(60);
+/// How long downloading a sound may take (curl's own `--max-time` is 20 s; this is the backstop).
+const FETCH_CAP: std::time::Duration = std::time::Duration::from_secs(30);
+
 pub fn download_args(url: &str, to: &Path) -> Vec<OsString> {
     vec![
         "-fsSL".into(),
@@ -162,7 +167,7 @@ pub fn afplay_args(file: &Path) -> Vec<OsString> {
 /// behind in the long-lived service (call it off the service's own threads: the banner's thread
 /// is). Silent when nothing is set, the settings can't be read or the file can't play.
 pub fn play_banner_detached() {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    let Some(home) = fuxx_base::paths::home() else {
         return;
     };
     let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
@@ -172,12 +177,9 @@ pub fn play_banner_detached() {
     let Some(file) = banner_file(&entries, &home, &|p: &Path| p.exists()) else {
         return;
     };
-    let _ = std::process::Command::new("/usr/bin/afplay")
-        .args(afplay_args(&file))
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status();
+    let mut afplay = std::process::Command::new("/usr/bin/afplay");
+    afplay.args(afplay_args(&file));
+    fuxx_base::proc::run_ok(afplay, PLAY_CAP);
 }
 
 /// The settings-file lines for a link typed in Settings: none (the line removed) when blank.
@@ -240,7 +242,7 @@ pub fn sync(cx: &mut App) {
         if cx.global::<Sounds>().slots[slot(key)].0 == text {
             continue;
         }
-        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let home = fuxx_base::paths::home();
         let generation = cx.global::<Sounds>().slots[slot(key)].2 + 1;
         let state = match Link::parse(&text, home.as_deref()) {
             None => State::None,
@@ -282,10 +284,14 @@ fn fetch(key: SoundKey, generation: u64, url: String, file: PathBuf, cx: &mut Ap
         let fetched = file
             .parent()
             .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
-            && std::process::Command::new("/usr/bin/curl")
-                .args(download_args(&url, &part))
-                .status()
-                .is_ok_and(|s| s.success())
+            && fuxx_base::proc::run_ok(
+                {
+                    let mut curl = std::process::Command::new("/usr/bin/curl");
+                    curl.args(download_args(&url, &part));
+                    curl
+                },
+                FETCH_CAP,
+            )
             && std::fs::rename(&part, &file).is_ok();
         if !fetched {
             let _ = std::fs::remove_file(&part);

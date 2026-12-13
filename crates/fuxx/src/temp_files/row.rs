@@ -68,9 +68,7 @@ fn open_folder(cx: &mut Context<TempFilesRow>) {
     }
     cx.background_spawn(async move {
         let _ = std::fs::create_dir_all(&root);
-        let _ = std::process::Command::new("/usr/bin/open")
-            .arg(&root)
-            .status();
+        fuxx_base::proc::open([&root]);
     })
     .detach();
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::QOption;
+use fuxx_agent::providers::QOption;
 
 fn option(label: &str, preview: Option<&str>) -> QOption {
     QOption {
@@ -133,7 +133,6 @@ fn tab_and_letters_go_to_the_box_and_a_letter_is_forwarded() {
     let t = later(t0);
     let mut ui = card(t0);
     assert_eq!(ui.key(AskKey::Tab, t), Effect::ToBox(None));
-    assert_eq!(ui.key(AskKey::Letter('p'), t), Effect::ToBox(Some('p')));
     assert_eq!(
         ui.key(AskKey::Digit(3), t),
         Effect::ToBox(None),

@@ -160,7 +160,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation.rs",
+            "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/name_input.rs",
@@ -168,9 +168,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
     Scene {
@@ -184,8 +185,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation.rs",
-            "crates/fuxx/src/agent_process.rs",
+            "crates/fuxx-agent/src/agent_conversation/",
+            "crates/fuxx-agent/src/agent_process.rs",
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/mark_view.rs",
@@ -196,8 +197,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
         ],
     },
     Scene {
@@ -211,14 +213,15 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation.rs",
+            "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/status_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-term/src/status.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/event.rs",
+            "crates/fuxx-agent/src/providers/claude/",
         ],
     },
     Scene {
@@ -421,6 +424,7 @@ fn elsewhere_window_sized(dims: Size<Pixels>) -> (ShotApp, AnyWindowHandle, Enti
 pub(super) fn chrome_status_elsewhere() {
     let n = "chrome-status-elsewhere";
     let (mut cx, window, ws) = elsewhere_window();
+    super::harness::with_motion(&mut cx);
     let mut steps = Steps::new(n, &mut cx, window, &ws);
     let ws = &ws;
     // Each status's age held (`held_step`): live, agent's or tests's turns every second, and
@@ -750,12 +754,12 @@ pub(super) fn chrome_places_programs_ports() {
     };
     let (a, b) = (dir.join("a"), dir.join("b"));
     let git = |args: &[&str]| {
-        let ok = std::process::Command::new("/usr/bin/git")
+        let mut command = std::process::Command::new("/usr/bin/git");
+        command
             .args(["-C", &b.display().to_string()])
             .args(["-c", "user.name=fuxx", "-c", "user.email=fuxx@example.com"])
-            .args(args)
-            .output()
-            .is_ok_and(|o| o.status.success());
+            .args(args);
+        let ok = super::run_setup(command).is_ok();
         assert!(ok, "{n}: git {args:?}");
     };
     git(&["init", "-q", "-b", "m11p-branch"]);
@@ -897,9 +901,9 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         if let Some((shell, table)) = self.shell.get().zip(fuxx_term::procs::ps_table()) {
             for pid in fuxx_term::procs::descendants(&table, shell) {
-                let _ = std::process::Command::new("/bin/kill")
-                    .arg(pid.to_string())
-                    .status();
+                let mut kill = std::process::Command::new("/bin/kill");
+                kill.arg(pid.to_string());
+                let _ = super::run_setup(kill);
             }
         }
         let _ = std::fs::remove_dir_all(&self.dir);
@@ -1412,12 +1416,13 @@ pub(super) fn chrome_agent_tabs() {
     // Its turn ends and it reports its conversation (nothing the chrome shows changes: the
     // id is saved with the tab).
     steps.step(&mut cx, window, "its turn ends", Seen::Maybe, |cx| {
-        let mut t = crate::providers::claude::CLAUDE.translator();
-        use crate::providers::Provider as _;
-        let events: Vec<_> = include_str!("../providers/fixtures/claude-text.jsonl")
-            .lines()
-            .flat_map(|l| t.decode(l))
-            .collect();
+        let mut t = fuxx_agent::providers::claude::CLAUDE.translator();
+        use fuxx_agent::providers::Provider as _;
+        let events: Vec<_> =
+            include_str!("../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl")
+                .lines()
+                .flat_map(|l| t.decode(l))
+                .collect();
         cx.update(|cx| view.update(cx, |t, cx| t.shot_feed(events, cx)));
     });
     let conversation = cx.read(
@@ -1499,8 +1504,8 @@ pub(super) fn chrome_agent_tabs() {
         assert_eq!(t.status(), Status::Done, "{n}");
         assert_eq!(
             t.shot_items().last(),
-            Some(&crate::agent_conversation::Item::Notice(
-                crate::agent_conversation::PAUSED_NOTICE.into()
+            Some(&fuxx_agent::agent_conversation::Item::Notice(
+                fuxx_agent::agent_conversation::PAUSED_NOTICE.into()
             )),
             "{n}"
         );
@@ -1547,7 +1552,7 @@ pub(super) fn chrome_agent_tabs() {
             view.read(cx)
                 .shot_items()
                 .iter()
-                .filter(|i| matches!(i, crate::agent_conversation::Item::You { .. }))
+                .filter(|i| matches!(i, fuxx_agent::agent_conversation::Item::You { .. }))
                 .count()
         })
     };
@@ -1561,7 +1566,7 @@ pub(super) fn chrome_agent_tabs() {
                 "{n}: {why}: the text stays"
             );
             match t.shot_items().last().cloned() {
-                Some(crate::agent_conversation::Item::Notice(text)) => text,
+                Some(fuxx_agent::agent_conversation::Item::Notice(text)) => text,
                 last => panic!("{n}: {why}: a notice, not {last:?}"),
             }
         })
@@ -1648,7 +1653,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         view.update(cx, |t, cx| {
             t.shot_feed(
-                vec![crate::providers::Event::TurnDone {
+                vec![fuxx_agent::providers::Event::TurnDone {
                     ok: true,
                     message: None,
                 }],
@@ -1745,7 +1750,7 @@ pub(super) fn chrome_agent_tabs() {
         assert!(!t.shot_paused(), "{n}: resumed");
         assert!(
             t.shot_items()
-                .contains(&crate::agent_conversation::Item::Notice(
+                .contains(&fuxx_agent::agent_conversation::Item::Notice(
                     crate::workspace_agent::CHECKING_NOTICE.into()
                 )),
             "{n}: the ignored open says why"
@@ -1755,7 +1760,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         view.update(cx, |t, cx| {
             t.shot_feed(
-                vec![crate::providers::Event::TurnDone {
+                vec![fuxx_agent::providers::Event::TurnDone {
                     ok: true,
                     message: None,
                 }],
@@ -1919,7 +1924,7 @@ fn agent_sends(
 fn agent_hears(
     cx: &mut VisualTestAppContext,
     view: &Entity<crate::agent_tab::AgentTab>,
-    events: Vec<crate::providers::Event>,
+    events: Vec<fuxx_agent::providers::Event>,
 ) {
     cx.update(|cx| view.update(cx, |t, cx| t.shot_feed(events, cx)));
 }
@@ -2029,13 +2034,14 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_status() {
-    use crate::agent_conversation::Answer;
     use crate::groups::GroupKey;
-    use crate::providers::Event;
     use crate::sidebar::{SidebarRow, Sub};
+    use fuxx_agent::agent_conversation::Answer;
+    use fuxx_agent::providers::Event;
     let n = "chrome-agent-status";
     let (mut cx, window, ws, (api_tab, api_claude), (agent_tab, agent_claude)) =
         claude_beside_api_and_agent();
+    super::harness::with_motion(&mut cx);
     let ws = &ws;
     let mut steps = Steps::new(n, &mut cx, window, ws);
     // The row agent's Claude is in, as the sidebar shows it.
@@ -2284,7 +2290,7 @@ pub(super) fn chrome_agent_status() {
         "agent's Claude exits with an error",
         Seen::Changes,
         |cx| {
-            use crate::agent_process::ProcessEvent;
+            use fuxx_agent::agent_process::ProcessEvent;
             cx.update(|cx| {
                 agent_claude.update(cx, |t, cx| {
                     t.shot_process(ProcessEvent::Ended { code: Some(1) }, cx);
@@ -2315,7 +2321,7 @@ pub(super) fn chrome_agent_status() {
         "api's Claude can't start",
         Seen::Changes,
         |cx| {
-            use crate::agent_process::ProcessEvent;
+            use fuxx_agent::agent_process::ProcessEvent;
             let why = "No such file or directory".into();
             cx.update(|cx| {
                 api_claude.update(cx, |t, cx| {
@@ -2403,7 +2409,7 @@ pub(super) fn chrome_agent_age() {
     agent_hears(
         &mut cx,
         &agent_claude,
-        vec![crate::providers::Event::TurnDone {
+        vec![fuxx_agent::providers::Event::TurnDone {
             ok: true,
             message: None,
         }],

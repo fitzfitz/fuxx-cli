@@ -7,9 +7,9 @@ fn run_counts_name_the_calls_and_the_subagents() {
     assert_eq!(run_counts(1, 0), "1 action");
     assert_eq!(run_counts(0, 2), "2 subagents");
 }
-use crate::agent_activity::{Activity, CheckWhat, How, Outcome, ToolKind};
 use crate::agent_steps::tests::{CWD, check, failed, passed, read, tool, touching};
-use crate::providers::ToolDetail;
+use fuxx_agent::agent_activity::{Activity, CheckWhat, How, Outcome, ToolKind};
+use fuxx_agent::providers::ToolDetail;
 use std::path::Path;
 use std::time::Duration;
 
