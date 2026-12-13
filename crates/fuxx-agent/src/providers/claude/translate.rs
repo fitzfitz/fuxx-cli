@@ -168,7 +168,7 @@ impl ClaudeTranslator {
     /// model named, the last turn's.
     pub(super) fn known_window(&self) -> Option<u64> {
         match &self.model {
-            Some(m) => WINDOWS.lock().ok()?.get(m).copied(),
+            Some(m) => learned_window(m),
             None => self.window,
         }
     }
@@ -485,8 +485,8 @@ impl ClaudeTranslator {
         }
         if let Some(window) = result_window(v, self.model.as_deref()) {
             self.window = Some(window);
-            if let (Some(model), Ok(mut known)) = (&self.model, WINDOWS.lock()) {
-                known.insert(model.clone(), window);
+            if let Some(model) = &self.model {
+                learn_window(model, window);
             }
         }
         out.push(Event::Usage {

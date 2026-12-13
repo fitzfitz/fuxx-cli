@@ -4,9 +4,47 @@
 use super::*;
 
 /// Context windows learned from finished turns, by model, for every tab: a tab's first turn on a
-/// model another tab already ran is live from its first call.
-pub(super) static WINDOWS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, u64>>> =
+/// model another tab already ran is live from its first call. In test builds each test thread has
+/// its own (tests running side by side can't change each other's); `forget` empties it (each
+/// screenshot scene starts from nothing, whatever ran before it).
+#[cfg(not(any(test, feature = "test-support")))]
+static WINDOWS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, u64>>> =
     std::sync::LazyLock::new(Default::default);
+
+#[cfg(any(test, feature = "test-support"))]
+thread_local! {
+    static WINDOWS: std::cell::RefCell<HashMap<String, u64>> = Default::default();
+}
+
+/// The learned windows, for `f` to read or change.
+fn windows<R>(f: impl FnOnce(&mut HashMap<String, u64>) -> R) -> R {
+    #[cfg(not(any(test, feature = "test-support")))]
+    {
+        let mut known = WINDOWS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        f(&mut known)
+    }
+    #[cfg(any(test, feature = "test-support"))]
+    {
+        WINDOWS.with(|known| f(&mut known.borrow_mut()))
+    }
+}
+
+/// Model `model`'s learned context window.
+pub(super) fn learned_window(model: &str) -> Option<u64> {
+    windows(|known| known.get(model).copied())
+}
+
+/// Model `model`'s context window, learned from a finished turn.
+pub(super) fn learn_window(model: &str, window: u64) {
+    windows(|known| known.insert(model.to_string(), window));
+}
+
+/// Everything learned for every tab, forgotten.
+pub(crate) fn forget() {
+    windows(HashMap::clear);
+}
 
 /// The context window a `result` event reports: the session model's (`model`, from init), else
 /// the largest one reported.

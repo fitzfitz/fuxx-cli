@@ -539,6 +539,9 @@ pub fn run(args: &[String]) -> ! {
             name.to_string()
         };
         fuxx_base::test_temp::begin_scene(&key);
+        // Nothing an earlier scene's agents taught the process (Claude's context windows): each
+        // scene draws the same alone or after others (Arch 2c: a corner-tab clock came and went).
+        fuxx_agent::providers::forget_learned();
         let t = Instant::now();
         // A failed check panics (the default hook prints it); the run goes on to the next scene.
         // The pool (drained even then) frees what the scene's own apps (`ShotApp`) autoreleased,

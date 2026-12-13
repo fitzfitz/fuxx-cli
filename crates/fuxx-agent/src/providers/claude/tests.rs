@@ -2237,6 +2237,23 @@ fn another_tab_on_the_same_model_is_live_from_its_first_call() {
     );
 }
 
+/// What was learned for every tab can be forgotten (each screenshot scene starts from nothing,
+/// whatever ran before it in the process).
+#[test]
+fn forgetting_what_was_learned_starts_every_tab_over() {
+    let mut first = CLAUDE.translator();
+    let init = json!({"type":"system","subtype":"init","session_id":"s","model":"live-d"});
+    first.decode(&init.to_string());
+    first.decode(&sized("live-d", 1_000_000));
+    crate::providers::forget_learned();
+    let mut second = CLAUDE.translator();
+    second.decode(&init.to_string());
+    assert_eq!(
+        live_pct(&mut second, &assistant_usage("live-d", None, 0, 250_000, 0)),
+        None
+    );
+}
+
 /// Synthetic: sub-agent lines carry `parent_tool_use_id` on stream and assistant lines.
 #[test]
 fn subagent_text_keeps_its_parent() {

@@ -629,6 +629,12 @@ pub fn all() -> &'static [&'static dyn Provider] {
     &ALL
 }
 
+/// What the providers learned for every tab (Claude's context windows by model), forgotten: each
+/// screenshot scene starts from nothing, whatever ran before it in the process.
+pub fn forget_learned() {
+    claude::forget_learned();
+}
+
 /// Whether this build stands a scrubbed home in for yours: the crate's own tests, the app's tests
 /// (`test-support`) and the screenshot scenes (`ui-shots`) never read or show your folders.
 pub const SCRUBBED_HOME: bool = cfg!(any(test, feature = "test-support", feature = "ui-shots"));

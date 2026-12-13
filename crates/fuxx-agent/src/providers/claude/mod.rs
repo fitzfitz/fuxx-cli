@@ -16,6 +16,7 @@ mod wire;
 pub use history::*;
 use tools::*;
 use translate::*;
+pub(crate) use usage::forget as forget_learned;
 use usage::*;
 use wire::*;
 #[cfg(test)]
