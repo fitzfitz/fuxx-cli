@@ -77,8 +77,7 @@ impl ClaudeTranslator {
 
     /// A live change's request under `id`, kept as `asked` until its answer.
     pub(super) fn ask(&mut self, id: String, request: Value, asked: Asked) -> String {
-        let line =
-            json!({"type": "control_request", "request_id": id, "request": request}).to_string();
+        let line = control_request(&id, request);
         self.asked.insert(id, asked);
         line
     }

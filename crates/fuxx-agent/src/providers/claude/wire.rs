@@ -132,27 +132,15 @@ impl Translator for ClaudeTranslator {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-    )]
     fn encode(&mut self, action: &Action) -> Vec<String> {
         match action {
             // One subagent alone (M11ar), by its task id.
             Action::StopSubagent { lane } => match self.tasks.get(lane) {
-                Some(task) => vec![
-                    json!({"type": "control_request", "request_id": format!("fuxx-stop-{task}"),
-                    "request": {"subtype": "stop_task", "task_id": task}})
-                    .to_string(),
-                ],
+                Some(task) => vec![stop_task(&format!("fuxx-stop-{task}"), task)],
                 None => Vec::new(),
             },
             // A background shell (chore 16): the same `stop_task`, by its task id.
-            Action::StopShell { id } => vec![
-                json!({"type": "control_request", "request_id": shells::stop_request(id),
-                "request": {"subtype": "stop_task", "task_id": id}})
-                .to_string(),
-            ],
+            Action::StopShell { id } => vec![stop_task(&shells::stop_request(id), id)],
             // Its `@path`s are read from the text (M11ay): `files` add nothing.
             Action::Send {
                 text, images, id, ..
@@ -181,60 +169,17 @@ impl Translator for ClaudeTranslator {
                 let wire = about_frame(label, agent, text, *live);
                 vec![user_line(&wire, &[], id.as_deref())]
             }
-            Action::RewindFiles { message, dry_run } => {
-                self.sets += 1;
-                let rid = format!("fuxx-rewind-{}", self.sets);
-                let mut request = json!({"subtype": "rewind_files", "user_message_id": message});
-                if *dry_run {
-                    request["dry_run"] = json!(true);
-                }
-                self.rewinds
-                    .insert(rid.clone(), (message.clone(), *dry_run));
-                vec![
-                    json!({"type": "control_request", "request_id": rid, "request": request})
-                        .to_string(),
-                ]
-            }
-            Action::CancelQueued { id } => {
-                self.sets += 1;
-                let rid = format!("fuxx-cancel-{}", self.sets);
-                self.cancels.insert(rid.clone(), id.clone());
-                vec![
-                    json!({"type": "control_request", "request_id": rid,
-                    "request": {"subtype": "cancel_async_message", "message_uuid": id}})
-                    .to_string(),
-                ]
-            }
+            Action::RewindFiles { message, dry_run } => self.rewind_files(message, *dry_run),
+            Action::CancelQueued { id } => self.cancel_queued(id),
             // Its usage is its probe's (`usage_probe`).
             Action::ReadLimits => Vec::new(),
-            Action::Interrupt => vec![
-                json!({"type": "control_request", "request_id": "fuxx-stop",
-                "request": {"subtype": "interrupt"}})
-                .to_string(),
-            ],
-            Action::Allow { id } | Action::AlwaysAllow { id } => {
-                let Some((input, suggestions, _)) = self.pending.remove(id) else {
-                    return Vec::new();
-                };
-                let mut response = json!({"behavior": "allow", "updatedInput": input});
-                if matches!(action, Action::AlwaysAllow { .. }) {
-                    response["updatedPermissions"] = suggestions;
-                }
-                vec![control_response(id, response)]
-            }
-            // Chore 26: the allow carries the session's new mode, as Claude Code's own plan
-            // approval does (`updatedPermissions`, destination session).
-            Action::AllowInto { id, mode } => {
-                let Some((input, _, _)) = self.pending.remove(id) else {
-                    return Vec::new();
-                };
-                vec![control_response(
-                    id,
-                    json!({"behavior": "allow", "updatedInput": input,
-                        "updatedPermissions": [{"type": "setMode", "mode": mode,
-                            "destination": "session"}]}),
-                )]
-            }
+            Action::Interrupt => vec![control_request(
+                "fuxx-stop",
+                json!({"subtype": "interrupt"}),
+            )],
+            Action::Allow { id } => self.allow(id, false),
+            Action::AlwaysAllow { id } => self.allow(id, true),
+            Action::AllowInto { id, mode } => self.allow_into(id, mode),
             Action::SetModel { model } => {
                 let id = self.set_id();
                 let request = json!({"subtype": "set_model", "model": model});
@@ -245,24 +190,7 @@ impl Translator for ClaudeTranslator {
                 let request = json!({"subtype": "set_permission_mode", "mode": mode});
                 vec![self.ask(id, request, Asked::Mode(mode.clone()))]
             }
-            // The SDK's `applyFlagSettings`; its answer has no body, so `get_settings`, asked
-            // right after it, reads the effort back (Task 0).
-            Action::SetEffort { effort } => {
-                let (apply_id, read_id) = (self.set_id(), self.set_id());
-                let apply = self.ask(
-                    apply_id,
-                    json!({"subtype": "apply_flag_settings", "settings": {"effortLevel": effort}}),
-                    Asked::Effort {
-                        read_back: read_id.clone(),
-                    },
-                );
-                let read = self.ask(
-                    read_id,
-                    json!({"subtype": "get_settings"}),
-                    Asked::ReadEffort(effort.clone()),
-                );
-                vec![apply, read]
-            }
+            Action::SetEffort { effort } => self.set_effort(effort),
             Action::Answer { id, answers } => match self.asks.remove(id) {
                 Some((rid, input)) => vec![control_response(
                     &rid,
@@ -272,26 +200,116 @@ impl Translator for ClaudeTranslator {
             },
             // Skipping a question (batch 3, chore 8).
             Action::Deny { id, reason } if self.asks.contains_key(id) => {
-                let Some((rid, _)) = self.asks.remove(id) else {
-                    return Vec::new();
-                };
-                let message = reason.as_deref().unwrap_or(SKIPPED);
-                vec![control_response(
-                    &rid,
-                    json!({"behavior": "deny", "message": message}),
-                )]
+                self.skip_question(id, reason.as_deref())
             }
-            Action::Deny { id, reason } => {
-                let Some((_, _, call)) = self.pending.remove(id) else {
-                    return Vec::new();
-                };
-                self.denied.extend(call);
-                let message = activity::deny_message(reason.as_deref());
-                vec![control_response(
-                    id,
-                    json!({"behavior": "deny", "message": message}),
-                )]
-            }
+            Action::Deny { id, reason } => self.deny(id, reason.as_deref()),
         }
     }
+}
+
+impl ClaudeTranslator {
+    /// Put the files back as they were before `message` (batch 3, chore 2), or ask whether it can
+    /// (`dry_run`); the answer is matched to it by its request id.
+    fn rewind_files(&mut self, message: &str, dry_run: bool) -> Vec<String> {
+        self.sets += 1;
+        let rid = format!("fuxx-rewind-{}", self.sets);
+        let mut request = json!({"subtype": "rewind_files", "user_message_id": message});
+        if dry_run {
+            request["dry_run"] = json!(true);
+        }
+        self.rewinds
+            .insert(rid.clone(), (message.to_string(), dry_run));
+        vec![control_request(&rid, request)]
+    }
+
+    /// Take back a queued message not read yet; the answer is matched to it by its request id.
+    fn cancel_queued(&mut self, id: &str) -> Vec<String> {
+        self.sets += 1;
+        let rid = format!("fuxx-cancel-{}", self.sets);
+        self.cancels.insert(rid.clone(), id.to_string());
+        vec![control_request(
+            &rid,
+            json!({"subtype": "cancel_async_message", "message_uuid": id}),
+        )]
+    }
+
+    /// Yes to a permission, `always` with the rules Claude suggested for it.
+    fn allow(&mut self, id: &str, always: bool) -> Vec<String> {
+        let Some((input, suggestions, _)) = self.pending.remove(id) else {
+            return Vec::new();
+        };
+        let mut response = json!({"behavior": "allow", "updatedInput": input});
+        if always {
+            response["updatedPermissions"] = suggestions;
+        }
+        vec![control_response(id, response)]
+    }
+
+    /// Chore 26: the allow carries the session's new mode, as Claude Code's own plan approval
+    /// does (`updatedPermissions`, destination session).
+    fn allow_into(&mut self, id: &str, mode: &str) -> Vec<String> {
+        let Some((input, _, _)) = self.pending.remove(id) else {
+            return Vec::new();
+        };
+        vec![control_response(
+            id,
+            json!({"behavior": "allow", "updatedInput": input,
+                "updatedPermissions": [{"type": "setMode", "mode": mode,
+                    "destination": "session"}]}),
+        )]
+    }
+
+    /// The SDK's `applyFlagSettings`; its answer has no body, so `get_settings`, asked right after
+    /// it, reads the effort back (Task 0).
+    fn set_effort(&mut self, effort: &str) -> Vec<String> {
+        let (apply_id, read_id) = (self.set_id(), self.set_id());
+        let apply = self.ask(
+            apply_id,
+            json!({"subtype": "apply_flag_settings", "settings": {"effortLevel": effort}}),
+            Asked::Effort {
+                read_back: read_id.clone(),
+            },
+        );
+        let read = self.ask(
+            read_id,
+            json!({"subtype": "get_settings"}),
+            Asked::ReadEffort(effort.to_string()),
+        );
+        vec![apply, read]
+    }
+
+    /// A question skipped (batch 3, chore 8): its tool denied, with your reason or the usual one.
+    fn skip_question(&mut self, id: &str, reason: Option<&str>) -> Vec<String> {
+        let Some((rid, _)) = self.asks.remove(id) else {
+            return Vec::new();
+        };
+        let message = reason.unwrap_or(SKIPPED);
+        vec![control_response(
+            &rid,
+            json!({"behavior": "deny", "message": message}),
+        )]
+    }
+
+    /// No to a permission: its call remembered as denied (its row says so).
+    fn deny(&mut self, id: &str, reason: Option<&str>) -> Vec<String> {
+        let Some((_, _, call)) = self.pending.remove(id) else {
+            return Vec::new();
+        };
+        self.denied.extend(call);
+        let message = activity::deny_message(reason);
+        vec![control_response(
+            id,
+            json!({"behavior": "deny", "message": message}),
+        )]
+    }
+}
+
+/// A control request line: `request` under the id its answer will carry.
+pub(super) fn control_request(id: &str, request: Value) -> String {
+    json!({"type": "control_request", "request_id": id, "request": request}).to_string()
+}
+
+/// Stop task `task` (a subagent or a background shell) under request id `id`.
+fn stop_task(id: &str, task: &str) -> String {
+    control_request(id, json!({"subtype": "stop_task", "task_id": task}))
 }

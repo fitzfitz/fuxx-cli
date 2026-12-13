@@ -64,9 +64,7 @@ const INIT_ID: &str = "fuxx-init";
 
 /// The `initialize` request line.
 fn initialize_line() -> String {
-    json!({"type": "control_request", "request_id": INIT_ID,
-        "request": {"subtype": "initialize", "hooks": null}})
-    .to_string()
+    control_request(INIT_ID, json!({"subtype": "initialize", "hooks": null}))
 }
 
 /// Whether `line` is the answer to `initialize`.
