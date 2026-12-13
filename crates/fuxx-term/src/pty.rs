@@ -57,7 +57,7 @@ pub fn command(program: Option<&[String]>, cwd: Option<&Path>, env: &ShellEnv) -
     match cwd {
         Some(dir) => cmd.cwd(dir),
         None => {
-            if let Some(home) = std::env::var_os("HOME") {
+            if let Some(home) = fuxx_base::paths::home() {
                 cmd.cwd(home);
             }
         }

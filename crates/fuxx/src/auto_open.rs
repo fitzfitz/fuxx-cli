@@ -214,7 +214,7 @@ static INSTALLED: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
 /// At startup, before any terminal: write the shims for this program. On failure, one log line,
 /// and terminals start without them (auto-opens go to your default browser, as before).
 pub fn setup() {
-    let home = std::env::var_os("HOME").filter(|h| !h.is_empty());
+    let home = fuxx_base::paths::home();
     let (Some(home), Ok(exe)) = (home, std::env::current_exe()) else {
         eprintln!("[fuxx] auto-open: $HOME or this program's path is unknown; no shims");
         return;

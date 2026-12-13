@@ -91,7 +91,7 @@ fn assemble(all: &[u8], deleted: &[u8], cap: usize) -> Listed {
 /// no loops), and stopped at `max_files` files, `max_depth` folders deep or `max_time`. `more` is
 /// non-zero when files were left out by the file or time cap.
 pub fn walk(root: &Path, max_files: usize, max_depth: usize, max_time: Duration) -> Listed {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = fuxx_base::paths::home();
     walk_with_home(root, home.as_deref(), max_files, max_depth, max_time)
 }
 

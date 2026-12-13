@@ -167,7 +167,7 @@ pub fn afplay_args(file: &Path) -> Vec<OsString> {
 /// behind in the long-lived service (call it off the service's own threads: the banner's thread
 /// is). Silent when nothing is set, the settings can't be read or the file can't play.
 pub fn play_banner_detached() {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    let Some(home) = fuxx_base::paths::home() else {
         return;
     };
     let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
@@ -242,7 +242,7 @@ pub fn sync(cx: &mut App) {
         if cx.global::<Sounds>().slots[slot(key)].0 == text {
             continue;
         }
-        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let home = fuxx_base::paths::home();
         let generation = cx.global::<Sounds>().slots[slot(key)].2 + 1;
         let state = match Link::parse(&text, home.as_deref()) {
             None => State::None,

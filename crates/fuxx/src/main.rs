@@ -100,9 +100,6 @@ mod plugins;
 mod preferences;
 mod preferences_plugins;
 mod prefs;
-#[cfg(test)]
-#[path = "process_scan_tests.rs"]
-mod process_scan;
 mod prompt_history;
 mod reduce_motion;
 mod restore;
@@ -114,6 +111,9 @@ mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
 mod sounds;
+#[cfg(test)]
+#[path = "source_scan_tests.rs"]
+mod source_scan;
 mod split_tree;
 mod status_bar;
 mod status_mark;

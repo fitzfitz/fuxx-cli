@@ -52,9 +52,7 @@ pub(crate) fn run_for_why(argv: &[String], env: &[(String, String)]) -> Result<S
         until: None,
         env: env.to_vec(),
     };
-    let home = std::env::var_os("HOME")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_default();
+    let home = fuxx_base::paths::home().unwrap_or_default();
     let path = crate::agent_catalog::login_path();
     crate::agent_catalog::run_probe(&probe, &home, path.as_deref(), DEADLINE)
 }

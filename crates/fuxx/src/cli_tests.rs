@@ -421,14 +421,6 @@ fn render_text_output() {
 }
 
 #[test]
-fn home_is_shortened_to_tilde() {
-    assert_eq!(tildify("/Users/me/w/api", "/Users/me"), "~/w/api");
-    assert_eq!(tildify("/Users/me", "/Users/me"), "~");
-    assert_eq!(tildify("/Users/mex/w", "/Users/me"), "/Users/mex/w");
-    assert_eq!(tildify("/x/api", ""), "/x/api");
-}
-
-#[test]
 fn clock_uses_the_utc_offset_and_wraps() {
     let ms = 43_263_000u64; // 12:01:03 UTC
     assert_eq!(clock_hms(ms, 0), "12:01:03");

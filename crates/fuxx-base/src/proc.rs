@@ -3,7 +3,7 @@
 //! sets keep each caller's old behaviour: `RunOptions::git` (its own session, so the cap kills its whole process
 //! group) and `RunOptions::plain` (the caller's session, a retry on "text file busy", a 1 s wait for output after
 //! exit). `run_ok` (a command nobody reads: did it work?), `open` (macOS's `open`) and `alive` (does a pid exist)
-//! are its small doors; every process fuxx waits on goes through here (`process_scan` checks). Must not: run
+//! are its small doors; every process fuxx waits on goes through here (`source_scan` checks). Must not: run
 //! anything on the UI thread's behalf without a cap.
 
 use std::ffi::c_int;

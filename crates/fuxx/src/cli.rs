@@ -650,17 +650,6 @@ fn str_of<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
     v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty())
 }
 
-/// `/Users/me/w/api` → `~/w/api`, given the home folder.
-fn tildify(path: &str, home: &str) -> String {
-    if home.is_empty() {
-        return path.to_string();
-    }
-    match path.strip_prefix(home) {
-        Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
-        _ => path.to_string(),
-    }
-}
-
 /// One `ls` row: `*` marks the focused session and `+` another one on screen (like `git branch`),
 /// then id, number, status, name, folder, preset, and progress and note when set.
 fn session_line(s: &Value) -> String {
@@ -689,8 +678,9 @@ fn session_line(s: &Value) -> String {
         line.push_str(&format!("  [ssh:{host}]"));
     }
     if let Some(f) = str_of(s, "project") {
-        let home = std::env::var("HOME").unwrap_or_default();
-        line.push_str(&format!("  [{}]", tildify(f, &home)));
+        let home = fuxx_base::paths::home();
+        let shown = fuxx_base::paths::home_relative(std::path::Path::new(f), home.as_deref());
+        line.push_str(&format!("  [{shown}]"));
     }
     if let Some(p) = str_of(s, "preset") {
         line.push_str(&format!("  ({p})"));

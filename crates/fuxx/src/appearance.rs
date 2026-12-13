@@ -449,7 +449,7 @@ fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
 /// Read fuxx's settings file and build the appearance. Never fails: anything missing or
 /// unreadable falls back to the defaults.
 pub fn load(cx: &App) -> Appearance {
-    load_from(cx, env_path("HOME"), env_path("XDG_CONFIG_HOME"))
+    load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.

@@ -122,9 +122,7 @@ impl Store {
 
 /// Reads the accounts file from fuxx's config folder (`$XDG_CONFIG_HOME/fuxx` or `~/.config/fuxx`), before any tab.
 pub(crate) fn init(cx: &mut App) {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = fuxx_base::paths::home().unwrap_or_default();
     let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     let settings = fuxx_base::config::settings_path(&home, xdg.as_deref());
     let config = settings.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -159,9 +157,7 @@ pub(crate) fn probe(agent: &str, id: &AccountId, cx: &mut App) -> Task<Status> {
     let folder = Accounts::folder(&store.root, agent, id);
     let (agent, id) = (agent.to_string(), id.clone());
     cx.global_mut::<Store>().statuses.begin(&agent, &id);
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = fuxx_base::paths::home().unwrap_or_default();
     cx.spawn(async move |cx| {
         let probe = (agent.clone(), folder);
         let status = cx

@@ -164,10 +164,8 @@ pub fn register_bundled_fonts(installed: &[String]) -> bool {
     // and without having to decode the CFError. The first call's `installed` decides.
     static RESULT: OnceLock<bool> = OnceLock::new();
     *RESULT.get_or_init(|| {
-        // An empty or relative $HOME would write the cache into the current folder.
-        let home = std::env::var_os("HOME")
-            .map(std::path::PathBuf::from)
-            .filter(|h| h.is_absolute());
+        // An empty or relative $HOME (which `home` refuses) would write the cache into the current folder.
+        let home = fuxx_base::paths::home();
         let Some(home) = home else {
             eprintln!(
                 "[fuxx] font: $HOME is unset or not absolute; the bundled fonts are not registered"

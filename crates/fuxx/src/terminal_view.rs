@@ -1628,7 +1628,7 @@ impl TerminalView {
     fn file_under(&self, point: Point) -> Option<(Link, (std::path::PathBuf, Option<usize>))> {
         let link = self.core.path_at(point)?;
         let r = fuxx_term::links::path_ref(&link.url)?;
-        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        let home = fuxx_base::paths::home();
         let path =
             fuxx_term::links::resolve_path(&r.path, self.folder.as_deref(), home.as_deref())?;
         Some((link, (path, r.line)))
