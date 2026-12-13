@@ -114,12 +114,20 @@ fn under(dir: Option<&str>, path: &str) -> String {
 }
 
 /// What reading `command` finds. An unclosed quote or nothing readable is a plain run.
-#[allow(
-    clippy::too_many_lines,
-    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-)]
 pub fn read_command(command: &str) -> Reading {
-    let plain = || Reading {
+    let Some(segments) = segments(command) else {
+        return plain_run(command);
+    };
+    let mut scan = Scan::default();
+    for (si, seg) in segments.iter().enumerate() {
+        scan.segment(si, seg);
+    }
+    scan.reading(command, &segments)
+}
+
+/// A command read as a plain run: its own short form as its words.
+fn plain_run(command: &str) -> Reading {
+    Reading {
         kind: ToolKind::Execute,
         touches: Vec::new(),
         check: None,
@@ -130,195 +138,248 @@ pub fn read_command(command: &str) -> Reading {
             None,
             &short_form(command).unwrap_or_default(),
         ),
-    };
-    let Some(segments) = segments(command) else {
-        return plain();
-    };
-    let mut touches: Vec<Touch> = Vec::new();
-    let mut add = |path: &str, how: How| {
+    }
+}
+
+/// A change whose lines aren't known.
+fn unknown_change() -> How {
+    How::Changed {
+        plus: None,
+        minus: None,
+        at: None,
+    }
+}
+
+/// What reading a command's segments finds so far (`read_command`).
+#[derive(Default)]
+struct Scan {
+    touches: Vec<Touch>,
+    /// Each check: its kind, its scope, the folder a `cd` before it went to, and its segment.
+    checks: Vec<(CheckWhat, String, Option<String>, usize)>,
+    /// The folder a `cd` went to, for the segments after it.
+    dir: Option<String>,
+    deleted: bool,
+    moved: bool,
+    change: bool,
+    script: bool,
+    searched: bool,
+    listed: bool,
+    read: bool,
+    /// The first search's pattern.
+    pattern: String,
+    /// A listing's command, in its words (`ls nope`): what a listing says it ran.
+    listing: Option<String>,
+}
+
+impl Scan {
+    /// `path` touched `how`, once.
+    fn add(&mut self, path: &str, how: How) {
         let t = Touch {
             path: path.to_string(),
             how,
         };
-        if !touches.contains(&t) {
-            touches.push(t);
+        if !self.touches.contains(&t) {
+            self.touches.push(t);
         }
-    };
-    let changed = || How::Changed {
-        plus: None,
-        minus: None,
-        at: None,
-    };
-    // Each check: its kind, its scope, the folder a `cd` before it went to, and its segment.
-    let mut checks: Vec<(CheckWhat, String, Option<String>, usize)> = Vec::new();
-    let mut dir: Option<String> = None;
-    let (mut deleted, mut moved, mut change, mut script) = (false, false, false, false);
-    let (mut searched, mut listed, mut read) = (false, false, false);
-    let mut pattern = String::new();
-    // A listing's command, in its words (`ls nope`): what a listing says it ran.
-    let mut listing: Option<String> = None;
-    for (si, seg) in segments.iter().enumerate() {
-        let here = dir.clone();
+    }
+
+    /// Segment `si`: its `>` targets, then its program (a check, or what it reads and changes).
+    fn segment(&mut self, si: usize, seg: &Segment) {
+        let here = self.dir.clone();
         let at = |p: &str| under(here.as_deref(), p);
         for out in seg.outs.iter().filter(|o| looks_like_path(o)) {
-            add(&at(out), changed());
-            change = true;
+            self.add(&at(out), unknown_change());
+            self.change = true;
         }
         let Some(pi) = program_at(&seg.words) else {
-            continue;
+            return;
         };
         let words = &seg.words[pi..];
         if let Some((what, runner)) = check_of(words) {
-            checks.push((what, scope_of(runner), here.clone(), si));
-            continue;
+            self.checks.push((what, scope_of(runner), here, si));
+            return;
         }
+        self.program(words, seg, here.as_deref());
+    }
+
+    /// A program run in a segment (`words`: it and its arguments), `here` the folder it runs in.
+    fn program(&mut self, words: &[String], seg: &Segment, here: Option<&str>) {
         let program = words[0].rsplit('/').next().unwrap_or_default();
         let args = &words[1..];
-        let paths = || args.iter().filter(|a| looks_like_path(a)).map(|a| at(a));
+        let paths: Vec<String> = args
+            .iter()
+            .filter(|a| looks_like_path(a))
+            .map(|a| under(here, a))
+            .collect();
         match program {
             "cd" => {
-                dir = args
+                self.dir = args
                     .iter()
                     .find(|a| !a.starts_with('-'))
-                    .map(|to| under(here.as_deref(), to));
+                    .map(|to| under(here, to));
             }
             p if READERS.contains(&p) => {
-                read = true;
-                paths().for_each(|a| add(&a, How::Read { lines: None }));
+                self.read = true;
+                paths
+                    .iter()
+                    .for_each(|a| self.add(a, How::Read { lines: None }));
             }
-            "sed" => {
-                let (inplace, script_text, files) = sed_parts(args);
-                let address = script_text.as_deref().map(sed_address).unwrap_or_default();
-                for f in files.iter().map(|f| at(f)) {
-                    if inplace {
-                        change = true;
-                        let at = match address {
-                            Address::Line(n) => Some(n),
-                            _ => None,
-                        };
-                        add(
-                            &f,
-                            How::Changed {
-                                plus: None,
-                                minus: None,
-                                at,
-                            },
-                        );
-                    } else {
-                        read = true;
-                        let lines = match address {
-                            Address::Range(a, b) => Some((a, b)),
-                            Address::Line(n) => Some((n, n)),
-                            Address::None => None,
-                        };
-                        add(&f, How::Read { lines });
-                    }
-                }
-            }
-            p if SEARCHERS.contains(&p) => {
-                searched = true;
-                let (found, files) = search_parts(args);
-                if pattern.is_empty() {
-                    pattern = found.unwrap_or_default();
-                }
-                files
-                    .into_iter()
-                    .for_each(|f| add(&at(f), How::Searched { matches: None }));
-            }
+            "sed" => self.sed(args, here),
+            p if SEARCHERS.contains(&p) => self.search(args, here),
             p if LISTERS.contains(&p) => {
-                listed = true;
-                listing.get_or_insert_with(|| words.join(" "));
+                self.listed = true;
+                self.listing.get_or_insert_with(|| words.join(" "));
             }
             "tee" | "touch" => {
-                paths().for_each(|a| add(&a, changed()));
-                change = true;
+                paths.iter().for_each(|a| self.add(a, unknown_change()));
+                self.change = true;
             }
             "cp" => {
-                if let Some(dest) = paths().next_back() {
-                    add(&dest, changed());
-                    change = true;
+                if let Some(dest) = paths.last() {
+                    self.add(dest, unknown_change());
+                    self.change = true;
                 }
             }
             "rm" => {
-                paths().for_each(|a| add(&a, changed()));
-                deleted = true;
+                paths.iter().for_each(|a| self.add(a, unknown_change()));
+                self.deleted = true;
             }
             "mv" => {
-                paths().for_each(|a| add(&a, changed()));
-                moved = true;
+                paths.iter().for_each(|a| self.add(a, unknown_change()));
+                self.moved = true;
             }
-            p if INTERPRETERS.contains(&p) => {
-                let code = args
-                    .iter()
-                    .position(|a| a == "-c" || a == "-e")
-                    .and_then(|i| args.get(i + 1));
-                for text in seg.body.iter().chain(code) {
-                    script = true;
-                    literals(text)
-                        .iter()
-                        .filter(|l| script_path(l))
-                        .for_each(|l| add(&at(l), How::ScriptTouched));
-                }
-            }
+            p if INTERPRETERS.contains(&p) => self.interpreted(seg, args, here),
             _ => {}
         }
     }
-    let exit_trusted = checks.iter().all(|&(.., si)| {
-        segments[si].sep != Sep::Pipe
-            && segments[si..]
-                .iter()
-                .all(|s| matches!(s.sep, Sep::And | Sep::End))
-    });
-    let check = compound(&checks);
-    let kind = if check.is_some() {
-        ToolKind::Execute
-    } else if deleted {
-        ToolKind::Delete
-    } else if moved {
-        ToolKind::Move
-    } else if change {
-        ToolKind::Edit
-    } else if script {
-        ToolKind::Execute
-    } else if searched || listed {
-        ToolKind::Search
-    } else if read {
-        ToolKind::Read
-    } else {
-        ToolKind::Execute
-    };
-    let probe = check
-        .as_ref()
-        .map(|(what, scope): &(CheckWhat, String)| Check {
-            what: *what,
-            scope: scope.clone(),
-            outcome: Outcome::Unknown,
-        });
-    let derived = match kind {
-        ToolKind::Search if !searched => derived_words(
-            ToolKind::Execute,
-            &[],
-            None,
-            &listing
-                .map(|l| cut(&l, TITLE_WORDS_MAX))
-                .unwrap_or_default(),
-        ),
-        ToolKind::Search => derived_words(kind, &touches, None, &pattern),
-        ToolKind::Execute if check.is_none() && !script => {
-            return Reading {
-                kind,
-                touches,
-                ..plain()
-            };
+
+    /// `sed`: in place, a change (at its line, when its script names one); else a read of its
+    /// lines.
+    fn sed(&mut self, args: &[String], here: Option<&str>) {
+        let (inplace, script_text, files) = sed_parts(args);
+        let address = script_text.as_deref().map(sed_address).unwrap_or_default();
+        for f in files.iter().map(|f| under(here, f)) {
+            if inplace {
+                self.change = true;
+                let at = match address {
+                    Address::Line(n) => Some(n),
+                    _ => None,
+                };
+                self.add(
+                    &f,
+                    How::Changed {
+                        plus: None,
+                        minus: None,
+                        at,
+                    },
+                );
+            } else {
+                self.read = true;
+                let lines = match address {
+                    Address::Range(a, b) => Some((a, b)),
+                    Address::Line(n) => Some((n, n)),
+                    Address::None => None,
+                };
+                self.add(&f, How::Read { lines });
+            }
         }
-        _ => derived_words(kind, &touches, probe.as_ref(), ""),
-    };
-    Reading {
-        kind,
-        touches,
-        check,
-        exit_trusted,
-        derived,
+    }
+
+    /// A search (`rg`, `grep`, `ag`): its pattern (the first one's), and the files it searched.
+    fn search(&mut self, args: &[String], here: Option<&str>) {
+        self.searched = true;
+        let (found, files) = search_parts(args);
+        if self.pattern.is_empty() {
+            self.pattern = found.unwrap_or_default();
+        }
+        for f in files {
+            self.add(&under(here, f), How::Searched { matches: None });
+        }
+    }
+
+    /// An interpreter running a script (a heredoc, `-c` or `-e` code): the paths its string
+    /// literals name.
+    fn interpreted(&mut self, seg: &Segment, args: &[String], here: Option<&str>) {
+        let code = args
+            .iter()
+            .position(|a| a == "-c" || a == "-e")
+            .and_then(|i| args.get(i + 1));
+        for text in seg.body.iter().chain(code) {
+            self.script = true;
+            literals(text)
+                .iter()
+                .filter(|l| script_path(l))
+                .for_each(|l| self.add(&under(here, l), How::ScriptTouched));
+        }
+    }
+
+    /// What the command does most: a check, then a delete, a move, a change, a script, a search
+    /// or listing, a read; else it runs.
+    fn kind(&self, check: bool) -> ToolKind {
+        if check {
+            ToolKind::Execute
+        } else if self.deleted {
+            ToolKind::Delete
+        } else if self.moved {
+            ToolKind::Move
+        } else if self.change {
+            ToolKind::Edit
+        } else if self.script {
+            ToolKind::Execute
+        } else if self.searched || self.listed {
+            ToolKind::Search
+        } else if self.read {
+            ToolKind::Read
+        } else {
+            ToolKind::Execute
+        }
+    }
+
+    /// The reading of the whole command (`segments` its segments): its kind, touches, check,
+    /// whether its exit code is the check's, and its words.
+    fn reading(self, command: &str, segments: &[Segment]) -> Reading {
+        let exit_trusted = self.checks.iter().all(|&(.., si)| {
+            segments[si].sep != Sep::Pipe
+                && segments[si..]
+                    .iter()
+                    .all(|s| matches!(s.sep, Sep::And | Sep::End))
+        });
+        let check = compound(&self.checks);
+        let kind = self.kind(check.is_some());
+        let probe = check
+            .as_ref()
+            .map(|(what, scope): &(CheckWhat, String)| Check {
+                what: *what,
+                scope: scope.clone(),
+                outcome: Outcome::Unknown,
+            });
+        let derived = match kind {
+            ToolKind::Search if !self.searched => derived_words(
+                ToolKind::Execute,
+                &[],
+                None,
+                &self
+                    .listing
+                    .map(|l| cut(&l, TITLE_WORDS_MAX))
+                    .unwrap_or_default(),
+            ),
+            ToolKind::Search => derived_words(kind, &self.touches, None, &self.pattern),
+            ToolKind::Execute if check.is_none() && !self.script => {
+                return Reading {
+                    kind,
+                    touches: self.touches,
+                    ..plain_run(command)
+                };
+            }
+            _ => derived_words(kind, &self.touches, probe.as_ref(), ""),
+        };
+        Reading {
+            kind,
+            touches: self.touches,
+            check,
+            exit_trusted,
+            derived,
+        }
     }
 }
 
