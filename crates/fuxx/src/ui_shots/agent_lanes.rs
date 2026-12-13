@@ -16,28 +16,28 @@ pub(super) const FILE: &str = file!();
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_tab/lane_row.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagents.jsonl",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
 ];
 
 /// The lanes chore's scenes (resume, relay, the closing bar): the box too.
 const LANES_CHORE: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_tab/lane_row.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagent-resume.jsonl",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagent-resume.jsonl",
 ];
 
 pub(super) const SCENES: &[Scene] = &[
@@ -82,10 +82,10 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/agent_tab/lanes_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/providers/agy/mod.rs",
-            "crates/fuxx/src/providers/fixtures/agy-subagents.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-subagents-transcript-a.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-subagents-transcript-b.jsonl",
+            "crates/fuxx-agent/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-a.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-subagents-transcript-b.jsonl",
         ],
     },
     Scene {
@@ -226,7 +226,8 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-const SUBAGENTS: &str = include_str!("../providers/fixtures/claude-subagents.jsonl");
+const SUBAGENTS: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagents.jsonl");
 
 fn part(
     cx: &VisualTestAppContext,
@@ -688,7 +689,8 @@ pub(super) fn agent_lanes_view() {
     });
 }
 
-const SUB_ASK: &str = include_str!("../providers/fixtures/claude-subagent-ask.jsonl");
+const SUB_ASK: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl");
 
 /// A subagent asks while you look at another: the card shows in the shown view (Enter answers
 /// it there), headed by who asks; Main reads "Needs input".
@@ -783,9 +785,12 @@ pub(super) fn agent_lanes_agy() {
     use crate::agent_process::ProcessEvent;
     use crate::providers::agy::AGY;
     use std::rc::Rc;
-    const SUBS: &str = include_str!("../providers/fixtures/agy-subagents.jsonl");
-    const A: &str = include_str!("../providers/fixtures/agy-subagents-transcript-a.jsonl");
-    const B: &str = include_str!("../providers/fixtures/agy-subagents-transcript-b.jsonl");
+    const SUBS: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents.jsonl");
+    const A: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents-transcript-a.jsonl");
+    const B: &str =
+        include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents-transcript-b.jsonl");
     let name = "agent-lanes-agy";
     for &(slug, theme_name) in super::shot_themes() {
         let theme = super::shot_theme(theme_name);
@@ -907,7 +912,8 @@ pub(super) fn agent_lanes_background() {
 
 // ---- The lanes chore (2026-11-24): resume, relay, the closing bar ----
 
-const SUB_RESUME: &str = include_str!("../providers/fixtures/claude-subagent-resume.jsonl");
+const SUB_RESUME: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagent-resume.jsonl");
 
 /// What the tab wrote to its agent (a scene tab has no process).
 fn written(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {

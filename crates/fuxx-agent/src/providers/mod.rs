@@ -574,7 +574,7 @@ fn uuid_shaped(word: &str) -> bool {
 
 /// A random (version 4) UUID, lower-case, from the system's random source; None if it can't
 /// be read.
-pub(crate) fn new_uuid() -> Option<String> {
+pub fn new_uuid() -> Option<String> {
     use std::io::Read;
     let mut b = [0u8; 16];
     std::fs::File::open("/dev/urandom")
@@ -664,7 +664,7 @@ pub fn on_path(command: &str, path_env: Option<&str>) -> bool {
 #[cfg(test)]
 mod commit_message_tests;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 
 #[cfg(test)]

@@ -27,16 +27,16 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/agent_tab/shared/mod.rs",
-    "crates/fuxx/src/agent_lanes.rs",
+    "crates/fuxx-agent/src/agent_lanes.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/overlay_panel.rs",
     "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx/src/shared_commands/mod.rs",
     "crates/fuxx/src/shared_commands/menu.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
-    "crates/fuxx/src/providers/agy/mod.rs",
-    "crates/fuxx/src/providers/acp/provider.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/acp/provider.rs",
 ];
 
 macro_rules! scene {

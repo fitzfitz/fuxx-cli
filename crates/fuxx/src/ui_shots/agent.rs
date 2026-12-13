@@ -48,15 +48,15 @@ const TAB: &[&str] = &[
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_tool_modal.rs",
     "crates/fuxx/src/logos.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx-text/src/markdown/mod.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/md_preview.rs",
     "crates/fuxx-text/src/diff/rows.rs",
     "crates/fuxx/src/file_tab/mod.rs",
     "crates/fuxx/src/palette_files.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
@@ -77,16 +77,16 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/providers/fixtures/claude-tools.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-tools.jsonl",
         ],
     },
     Scene {
@@ -111,11 +111,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_tab/plan_card.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/providers/fixtures/claude-set-mode.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-set-mode.jsonl",
         ],
     },
     Scene {
@@ -126,16 +126,16 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/providers/fixtures/claude-permission-allow.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-permission-allow.jsonl",
         ],
     },
     Scene {
@@ -146,17 +146,17 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
-            "crates/fuxx/src/providers/fixtures/claude-tools.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/claude-tools.jsonl",
         ],
     },
     Scene {
@@ -169,7 +169,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_box/mod.rs",
             "crates/fuxx/src/ui_tokens.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
     Scene {
@@ -180,16 +180,16 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/agent_process.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/agent_process.rs",
         ],
     },
     Scene {
@@ -200,17 +200,17 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/agent_process.rs",
-            "crates/fuxx/src/providers/fixtures/claude-bad-resume.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/agent_process.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-bad-resume.jsonl",
         ],
     },
     Scene {
@@ -233,7 +233,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx/src/agent_tab/lanes_view.rs",
             "crates/fuxx/src/agent_chat.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
         ],
     },
@@ -333,16 +333,16 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/agent_process.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/agent_process.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
@@ -363,16 +363,16 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/agent_process.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/agent_process.rs",
         ],
     },
     Scene {
@@ -383,15 +383,15 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
     },
@@ -403,21 +403,21 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
     Scene {
@@ -430,11 +430,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
         ],
     },
     Scene {
@@ -453,15 +453,15 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx-term/src/blocks/",
@@ -471,7 +471,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
     Scene {
@@ -482,15 +482,15 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
     },
@@ -503,8 +503,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/edit_notes.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
         ],
     },
     Scene {
@@ -515,18 +515,18 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/agy/mod.rs",
-            "crates/fuxx/src/providers/fixtures/agy-text.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-tools.jsonl",
-            "crates/fuxx/src/providers/fixtures/agy-bad-resume.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/agy-text.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-tools.jsonl",
+            "crates/fuxx-agent/src/providers/fixtures/agy-bad-resume.jsonl",
         ],
     },
 ];
@@ -689,7 +689,9 @@ pub(super) fn agent_tab_empty() {
 /// (synthetic: this Claude build has no TodoWrite) and the edit opened to its diff.
 pub(super) fn agent_tab_working() {
     scene("agent-tab-working", |n, cx, _, tab| {
-        let events = decode(include_str!("../providers/fixtures/claude-tools.jsonl"));
+        let events = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-tools.jsonl"
+        ));
         let bash = events
             .iter()
             .position(|e| matches!(e, Event::ToolStarted { name, summary, .. } if name == "Bash" && summary == "ls"))
@@ -749,7 +751,9 @@ pub(super) fn agent_tab_working() {
 pub(super) fn agent_tab_modal() {
     scene("agent-tab-modal", |n, cx, _, tab| {
         cx.update(|cx| cx.set_reduce_motion(true));
-        let events = decode(include_str!("../providers/fixtures/claude-tools.jsonl"));
+        let events = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-tools.jsonl"
+        ));
         feed(cx, tab, |t, cx| t.send("Change alpha to beta".into(), cx));
         play(cx, tab, events);
         let edit = cx.read(|cx| {
@@ -966,7 +970,7 @@ pub(super) fn agent_tab_thinking() {
 pub(super) fn agent_tab_permission() {
     let to_card = |cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>| {
         let events = decode(include_str!(
-            "../providers/fixtures/claude-permission-allow.jsonl"
+            "../../../fuxx-agent/src/providers/fixtures/claude-permission-allow.jsonl"
         ));
         let card = events
             .iter()
@@ -1043,7 +1047,9 @@ pub(super) fn agent_tab_permission() {
 /// empty box approves it with edits accepted; text then Enter keeps it planning with the note.
 pub(super) fn agent_tab_plan() {
     let to_card = |cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>| {
-        let events = decode(include_str!("../providers/fixtures/claude-set-mode.jsonl"));
+        let events = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-set-mode.jsonl"
+        ));
         let card = events
             .iter()
             .position(|e| matches!(e, Event::Permission { plan: Some(_), .. }))
@@ -1210,10 +1216,14 @@ pub(super) fn agent_tab_plan_long() {
 /// A finished turn: the reply, the model and cost chips, the context line.
 pub(super) fn agent_tab_done() {
     scene("agent-tab-done", |n, cx, _, tab| {
-        let events = decode(include_str!("../providers/fixtures/claude-text.jsonl"));
+        let events = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
+        ));
         feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
         feed(cx, tab, |t, cx| t.shot_feed(events, cx));
-        let tools = decode(include_str!("../providers/fixtures/claude-tools.jsonl"));
+        let tools = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-tools.jsonl"
+        ));
         feed(cx, tab, |t, cx| t.send("Now fix notes.txt".into(), cx));
         play(cx, tab, tools);
         cx.read(|cx| {
@@ -1235,7 +1245,9 @@ pub(super) fn agent_tab_done() {
 pub(super) fn agent_tab_wide() {
     const W: f32 = 1600.0;
     scene_sized("agent-tab-wide", (W, 640.0), |n, cx, window, tab| {
-        let events = decode(include_str!("../providers/fixtures/claude-text.jsonl"));
+        let events = decode(include_str!(
+            "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
+        ));
         feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
         feed(cx, tab, |t, cx| t.shot_feed(events, cx));
         let _ = frame_fresh(cx, window);
@@ -1307,14 +1319,18 @@ pub(super) fn agent_tab_agy() {
                 feed(cx, &tab, |t, cx| t.send("Say hello in one word".into(), cx));
                 feed(cx, &tab, |t, cx| {
                     t.shot_feed(
-                        decode(include_str!("../providers/fixtures/agy-text.jsonl")),
+                        decode(include_str!(
+                            "../../../fuxx-agent/src/providers/fixtures/agy-text.jsonl"
+                        )),
                         cx,
                     )
                 });
                 feed(cx, &tab, |t, cx| t.send("Now fix notes.txt".into(), cx));
                 feed(cx, &tab, |t, cx| {
                     t.shot_feed(
-                        decode(include_str!("../providers/fixtures/agy-tools.jsonl")),
+                        decode(include_str!(
+                            "../../../fuxx-agent/src/providers/fixtures/agy-tools.jsonl"
+                        )),
                         cx,
                     )
                 });
@@ -1387,7 +1403,9 @@ fn agy_dead_conversation_and_stop(name: &str, decode: impl Fn(&str) -> Vec<Event
                     "{n}: {items:?}"
                 );
             });
-            let events = decode(include_str!("../providers/fixtures/agy-bad-resume.jsonl"));
+            let events = decode(include_str!(
+                "../../../fuxx-agent/src/providers/fixtures/agy-bad-resume.jsonl"
+            ));
             assert!(
                 matches!(events.first(), Some(Event::Started { conversation, .. }) if conversation != ZERO),
                 "{n}: agy began another conversation"
@@ -1517,7 +1535,7 @@ pub(super) fn agent_tab_bad_resume() {
         move |cx, _| {
             let tab = tab_of(&slot);
             let events = decode(include_str!(
-                "../providers/fixtures/claude-bad-resume.jsonl"
+                "../../../fuxx-agent/src/providers/fixtures/claude-bad-resume.jsonl"
             ));
             // No transcript: the "restored" notice; then the run fails before it starts.
             feed(cx, &tab, |t, cx| t.shot_history(Vec::new(), cx));
@@ -2822,7 +2840,9 @@ pub(super) fn agent_workspace_split() {
                 let (tab, view) = cx
                     .read(|cx| ws.read(cx).focused_agent_tab())
                     .expect("the agent tab is focused, its view made");
-                let events = decode(include_str!("../providers/fixtures/claude-text.jsonl"));
+                let events = decode(include_str!(
+                    "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
+                ));
                 cx.update(|cx| {
                     view.update(cx, |t, cx| {
                         t.send("Say hello in one word".into(), cx);
@@ -3350,7 +3370,9 @@ pub(super) fn agent_tab_attachment() {
 
             // Sent: under your card; the box keeps none. The reply ends the turn (no spinner
             // in the shot), and its age is dated back (no live "0s").
-            let reply = decode(include_str!("../providers/fixtures/claude-text.jsonl"));
+            let reply = decode(include_str!(
+                "../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl"
+            ));
             cx.update(|cx| {
                 view.update(cx, |t, cx| {
                     t.send("Why does this fail?".into(), cx);

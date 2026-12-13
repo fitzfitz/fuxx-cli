@@ -18,7 +18,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/agent_detect.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/help_shortcuts.rs",
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/agent_detect.rs",
             "crates/fuxx/src/reduce_motion.rs",
         ],
@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/layout_model.rs",
@@ -65,7 +65,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/overlay_panel.rs",
         ],
     },
@@ -78,7 +78,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/workspace_daemon.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -95,7 +95,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
         ],
     },
     Scene {
@@ -107,7 +107,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
         ],
     },
     Scene {
@@ -119,7 +119,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
         ],
     },
     Scene {
@@ -131,7 +131,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
-            "crates/fuxx/src/presets.rs",
+            "crates/fuxx-agent/src/presets.rs",
         ],
     },
 ];

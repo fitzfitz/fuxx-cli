@@ -22,7 +22,7 @@ const ERR_LINES: usize = 64;
 /// The longest stderr line sent; a longer one is cut.
 const ERR_LINE_MAX: usize = 1024;
 /// How long a process group gets after SIGTERM before SIGKILL.
-pub(crate) const TERM_GRACE: Duration = Duration::from_secs(2);
+pub const TERM_GRACE: Duration = Duration::from_secs(2);
 
 unsafe extern "C" {
     fn setsid() -> c_int;

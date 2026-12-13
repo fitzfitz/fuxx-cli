@@ -121,8 +121,8 @@ pub fn transcript_path(gemini_dir: &Path, conversation: &str) -> PathBuf {
 
 /// This process's agy data folder (agy inherits fuxx's environment). Tests and scenes never
 /// read your own: a scrubbed home (`/Users/me`, as the fixtures' paths) stands in.
-fn here_gemini_dir() -> Option<PathBuf> {
-    if cfg!(any(test, feature = "ui-shots")) {
+pub fn here_gemini_dir() -> Option<PathBuf> {
+    if cfg!(any(test, feature = "test-support", feature = "ui-shots")) {
         return gemini_dir(None, Some(OsStr::new("/Users/me")));
     }
     gemini_dir(

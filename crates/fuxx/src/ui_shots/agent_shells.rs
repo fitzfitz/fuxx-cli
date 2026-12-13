@@ -18,14 +18,14 @@ use crate::providers::{Event, TodoItem, TodoState};
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/agent_shells.rs",
+    "crates/fuxx-agent/src/agent_shells.rs",
     "crates/fuxx/src/agent_tab/shells_view.rs",
     "crates/fuxx/src/agent_tab/popover.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
-    "crates/fuxx/src/providers/claude/shells.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/shells.rs",
 ];
 
 const fn scene(name: &'static str, run: fn()) -> Scene {

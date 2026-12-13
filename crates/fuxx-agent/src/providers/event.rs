@@ -59,7 +59,7 @@ pub enum Past {
     Event(Event),
 }
 
-#[cfg(any(test, feature = "ui-shots"))]
+#[cfg(any(test, feature = "test-support", feature = "ui-shots"))]
 impl Past {
     /// Something you said, with no id.
     pub fn you(text: impl Into<String>) -> Past {

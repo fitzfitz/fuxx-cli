@@ -22,9 +22,9 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/lanes_view.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagents.jsonl",
-    "crates/fuxx/src/providers/fixtures/claude-subagent-ask.jsonl",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl",
 ];
 
 const fn scene(name: &'static str, run: fn()) -> Scene {
@@ -44,15 +44,15 @@ const CORNER: &[&str] = &[
     "crates/fuxx/src/agent_subagents.rs",
     "crates/fuxx/src/agent_tab/subagents_view.rs",
     "crates/fuxx/src/agent_tab/popover.rs",
-    "crates/fuxx/src/agent_shells.rs",
+    "crates/fuxx-agent/src/agent_shells.rs",
     "crates/fuxx/src/agent_tab/shells_view.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx/src/plan_progress.rs",
-    "crates/fuxx/src/providers/claude/shells.rs",
-    "crates/fuxx/src/providers/fixtures/claude-subagents.jsonl",
-    "crates/fuxx/src/providers/fixtures/claude-subagent-ask.jsonl",
+    "crates/fuxx-agent/src/providers/claude/shells.rs",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagents.jsonl",
+    "crates/fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl",
 ];
 
 const fn corner(name: &'static str, run: fn()) -> Scene {
@@ -77,8 +77,10 @@ pub(super) const SCENES: &[Scene] = &[
     corner("agent-corner-tabs-needs-you", agent_corner_tabs_needs_you),
 ];
 
-const SUBAGENTS: &str = include_str!("../providers/fixtures/claude-subagents.jsonl");
-const SUB_ASK: &str = include_str!("../providers/fixtures/claude-subagent-ask.jsonl");
+const SUBAGENTS: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagents.jsonl");
+const SUB_ASK: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-subagent-ask.jsonl");
 
 /// You asked; Claude's two parallel subagents (the recording) ran, the second still working;
 /// a plan of three tasks, one done.

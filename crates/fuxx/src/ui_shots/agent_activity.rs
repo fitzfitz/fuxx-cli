@@ -28,15 +28,15 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/tracks.rs",
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
-    "crates/fuxx/src/agent_activity.rs",
-    "crates/fuxx/src/agent_activity_command/mod.rs",
-    "crates/fuxx/src/agent_activity_checks.rs",
+    "crates/fuxx-agent/src/agent_activity.rs",
+    "crates/fuxx-agent/src/agent_activity_command/mod.rs",
+    "crates/fuxx-agent/src/agent_activity_checks.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
-    "crates/fuxx/src/providers/claude/activity.rs",
-    "crates/fuxx/src/providers/fixtures/claude-activity.jsonl",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/activity.rs",
+    "crates/fuxx-agent/src/providers/fixtures/claude-activity.jsonl",
 ];
 
 /// The ledger's scenes: the box and its menus too.
@@ -51,12 +51,12 @@ const LEDGER: &[&str] = &[
     "crates/fuxx/src/agent_box/menus.rs",
     "crates/fuxx/src/agent_steps.rs",
     "crates/fuxx/src/agent_step_words.rs",
-    "crates/fuxx/src/agent_activity.rs",
-    "crates/fuxx/src/agent_activity_command/mod.rs",
-    "crates/fuxx/src/agent_activity_checks.rs",
+    "crates/fuxx-agent/src/agent_activity.rs",
+    "crates/fuxx-agent/src/agent_activity_command/mod.rs",
+    "crates/fuxx-agent/src/agent_activity_checks.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
-    "crates/fuxx/src/providers/claude/activity.rs",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/activity.rs",
 ];
 
 const fn scene(name: &'static str, run: fn(), sources: &'static [&'static str]) -> Scene {
@@ -141,7 +141,8 @@ const PLAN: &[&str] = &[
     "crates/fuxx/src/agent_box/menus.rs",
 ];
 
-const ACTIVITY: &str = include_str!("../providers/fixtures/claude-activity.jsonl");
+const ACTIVITY: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/claude-activity.jsonl");
 /// The fixtures' folder: their absolute paths and relative ones name the same files.
 pub(super) const CWD: &str = "/tmp/fx/code/my-app";
 pub(super) const DIMS: (f32, f32) = (1100.0, 720.0);
@@ -368,8 +369,10 @@ impl Turn {
     }
 }
 
-const CARGO_FAILED: &str = include_str!("../fixtures/checks/cargo-test-failed.txt");
-const CARGO_E0425: &str = include_str!("../fixtures/checks/cargo-build-e0425.txt");
+const CARGO_FAILED: &str =
+    include_str!("../../../fuxx-agent/src/fixtures/checks/cargo-test-failed.txt");
+const CARGO_E0425: &str =
+    include_str!("../../../fuxx-agent/src/fixtures/checks/cargo-build-e0425.txt");
 const PASSED_2: &str = "running 2 tests\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n";
 
 fn failed_run(output: &str) -> String {

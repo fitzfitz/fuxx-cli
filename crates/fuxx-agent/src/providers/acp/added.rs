@@ -15,7 +15,7 @@ static ADDED: Mutex<Vec<&'static AcpProvider>> = Mutex::new(Vec::new());
 
 /// The added agents are now `list` (name, command program first), as the settings say: a new command replaces an
 /// agent, a line that went is forgotten.
-pub(crate) fn set(list: &[(String, Vec<String>)]) {
+pub fn set(list: &[(String, Vec<String>)]) {
     let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
     let now = list
         .iter()

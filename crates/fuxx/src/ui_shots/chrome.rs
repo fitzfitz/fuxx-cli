@@ -160,7 +160,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/name_input.rs",
@@ -168,9 +168,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
-            "crates/fuxx/src/providers/fixtures/claude-text.jsonl",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
     Scene {
@@ -184,8 +184,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
-            "crates/fuxx/src/agent_process.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_process.rs",
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/mark_view.rs",
@@ -196,8 +196,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
         ],
     },
     Scene {
@@ -211,14 +211,14 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
-            "crates/fuxx/src/agent_conversation/mod.rs",
+            "crates/fuxx-agent/src/agent_conversation/mod.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/status_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-term/src/status.rs",
-            "crates/fuxx/src/providers/mod.rs",
-            "crates/fuxx/src/providers/claude/mod.rs",
+            "crates/fuxx-agent/src/providers/mod.rs",
+            "crates/fuxx-agent/src/providers/claude/mod.rs",
         ],
     },
     Scene {
@@ -1414,10 +1414,11 @@ pub(super) fn chrome_agent_tabs() {
     steps.step(&mut cx, window, "its turn ends", Seen::Maybe, |cx| {
         let mut t = crate::providers::claude::CLAUDE.translator();
         use crate::providers::Provider as _;
-        let events: Vec<_> = include_str!("../providers/fixtures/claude-text.jsonl")
-            .lines()
-            .flat_map(|l| t.decode(l))
-            .collect();
+        let events: Vec<_> =
+            include_str!("../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl")
+                .lines()
+                .flat_map(|l| t.decode(l))
+                .collect();
         cx.update(|cx| view.update(cx, |t, cx| t.shot_feed(events, cx)));
     });
     let conversation = cx.read(

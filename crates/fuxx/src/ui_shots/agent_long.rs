@@ -18,8 +18,8 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
     "crates/fuxx/src/agent_view_cache.rs",
-    "crates/fuxx/src/agent_items.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_items.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx/src/agent_long_chat.rs",
 ];
 

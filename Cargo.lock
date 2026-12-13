@@ -1990,6 +1990,7 @@ dependencies = [
  "block2 0.6.2",
  "futures",
  "fuxx-acp",
+ "fuxx-agent",
  "fuxx-base",
  "fuxx-codex",
  "fuxx-git",
@@ -2025,6 +2026,23 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fuxx-agent"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "fuxx-acp",
+ "fuxx-base",
+ "fuxx-codex",
+ "fuxx-git",
+ "fuxx-term",
+ "fuxx-text",
+ "insta",
+ "serde",
+ "serde_json",
+ "similar 3.2.1",
 ]
 
 [[package]]

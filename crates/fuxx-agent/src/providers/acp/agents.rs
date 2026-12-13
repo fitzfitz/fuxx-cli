@@ -86,25 +86,25 @@ pub(crate) fn by_name(agent: &str) -> Option<&'static dyn Provider> {
 
 /// The environment that starts `agent` on an account's `folder` (M11aw): what its profile says — the same for its
 /// stream twin, which keeps its login in the same place. Empty: the agent has only its own login.
-pub(crate) fn account_env(agent: &str, folder: &std::path::Path) -> Vec<(String, String)> {
+pub fn account_env(agent: &str, folder: &std::path::Path) -> Vec<(String, String)> {
     find(agent)
         .map(|p| p.client().account_env(folder))
         .unwrap_or_default()
 }
 
 /// `agent`'s own commands to log in, read its status and log out (M11aw); none known for an agent fuxx doesn't know.
-pub(crate) fn account_ways(agent: &str) -> fuxx_acp::AccountWays {
+pub fn account_ways(agent: &str) -> fuxx_acp::AccountWays {
     find(agent).map_or(fuxx_acp::AccountWays::NONE, |p| p.client().account_ways())
 }
 
 /// The words `agent`'s session fails with when it isn't logged in (M11aw: its tab shows Log in on them).
-pub(crate) fn login_hint(agent: &str) -> Option<&'static str> {
+pub fn login_hint(agent: &str) -> Option<&'static str> {
     find(agent).and_then(|p| p.client().login_hint())
 }
 
 /// The agents that can have accounts (M11aw), as their presets name them, with their names on screen: the built-in
 /// ones (an added agent keeps its own login).
-pub(crate) fn account_agents() -> Vec<(&'static str, &'static str)> {
+pub fn account_agents() -> Vec<(&'static str, &'static str)> {
     [&CLAUDE, &AGY]
         .into_iter()
         .chain(native_agents::ALL)
@@ -114,7 +114,7 @@ pub(crate) fn account_agents() -> Vec<(&'static str, &'static str)> {
 
 /// Whether `agent` has a CLI of its own to run in a terminal instead (Codex, opencode, Gemini: an added agent's
 /// command is a server, not a CLI).
-pub(crate) fn runs_in_terminal(agent: &str) -> bool {
+pub fn runs_in_terminal(agent: &str) -> bool {
     native_only(agent) && added::find(agent).is_none()
 }
 

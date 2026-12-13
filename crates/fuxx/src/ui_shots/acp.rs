@@ -12,8 +12,8 @@ use crate::providers::{Action, Event, Start, by_name};
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/providers/acp/adapter.rs",
-    "crates/fuxx/src/providers/acp/drafts.rs",
+    "crates/fuxx-agent/src/providers/acp/adapter.rs",
+    "crates/fuxx-agent/src/providers/acp/drafts.rs",
     "crates/fuxx-acp/src/session/questions.rs",
     "crates/fuxx-acp/src/session/subagents.rs",
 ];

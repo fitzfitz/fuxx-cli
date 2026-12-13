@@ -30,11 +30,11 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/icons.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/claude/mod.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/claude/mod.rs",
 ];
 
 const fn visual(name: &'static str, run: fn()) -> Scene {
@@ -55,10 +55,10 @@ const AGY_SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_chat.rs",
-    "crates/fuxx/src/agent_conversation/mod.rs",
+    "crates/fuxx-agent/src/agent_conversation/mod.rs",
     "crates/fuxx/src/mode_memory.rs",
-    "crates/fuxx/src/providers/mod.rs",
-    "crates/fuxx/src/providers/agy/mod.rs",
+    "crates/fuxx-agent/src/providers/mod.rs",
+    "crates/fuxx-agent/src/providers/agy/mod.rs",
 ];
 
 const fn visual_agy(name: &'static str, run: fn()) -> Scene {
@@ -126,7 +126,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/ask_view.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/mode_memory.rs",
-            "crates/fuxx/src/providers/agy/mod.rs",
+            "crates/fuxx-agent/src/providers/agy/mod.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
@@ -149,7 +149,7 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-const ASK: &str = include_str!("../providers/fixtures/claude-ask.jsonl");
+const ASK: &str = include_str!("../../../fuxx-agent/src/providers/fixtures/claude-ask.jsonl");
 /// The fixture's first question, as `question()` says it (and how many more).
 const ASKS: &str = "Claude asks: Which test runner should I set up? (+2 more)";
 const DIMS: (f32, f32) = (720.0, 700.0);
@@ -1296,8 +1296,9 @@ pub(super) fn agent_tab_question_head_clear() {
 
 // ---- 2026-11-24: agy's skipped questions, answered by a message ----
 
-const AGY_ASK: &str = include_str!("../providers/fixtures/agy-ask.jsonl");
-const AGY_ASK_TRANSCRIPT: &str = include_str!("../providers/fixtures/agy-ask-transcript.jsonl");
+const AGY_ASK: &str = include_str!("../../../fuxx-agent/src/providers/fixtures/agy-ask.jsonl");
+const AGY_ASK_TRANSCRIPT: &str =
+    include_str!("../../../fuxx-agent/src/providers/fixtures/agy-ask-transcript.jsonl");
 const AGY_ASKED: &str = "agy asked: Which test runner should code/my-app use?";
 /// The message agy took in the recording.
 const AGY_ANSWER: &str =
@@ -1509,7 +1510,9 @@ pub(super) fn agent_tab_agy_mode_refused() {
             });
         }
         feed(cx, tab, |t, cx| t.send("Say hello in one word".into(), cx));
-        for line in include_str!("../providers/fixtures/agy-text.jsonl").lines() {
+        for line in
+            include_str!("../../../fuxx-agent/src/providers/fixtures/agy-text.jsonl").lines()
+        {
             feed(cx, tab, |t, cx| {
                 t.shot_process(ProcessEvent::Line(line.into()), cx)
             });

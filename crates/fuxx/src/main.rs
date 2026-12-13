@@ -5,25 +5,16 @@ mod accounts;
 mod activity;
 mod activity_panel;
 mod adopt;
-mod agent_activity;
-mod agent_activity_checks;
-mod agent_activity_command;
 mod agent_ask;
 mod agent_box;
 mod agent_catalog;
 mod agent_chat;
-mod agent_compaction;
-mod agent_conversation;
 mod agent_detect;
-mod agent_items;
-mod agent_lanes;
 mod agent_ledger;
 #[cfg(any(test, feature = "ui-shots"))]
 mod agent_long_chat;
 mod agent_phases;
-mod agent_process;
 mod agent_sessions;
-mod agent_shells;
 mod agent_status_line;
 mod agent_step_words;
 mod agent_steps;
@@ -109,9 +100,7 @@ mod plugins;
 mod preferences;
 mod preferences_plugins;
 mod prefs;
-mod presets;
 mod prompt_history;
-mod providers;
 mod reduce_motion;
 mod restore;
 mod right_sidebar;
@@ -162,6 +151,10 @@ use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
 use futures::channel::mpsc::UnboundedReceiver;
+use fuxx_agent::{
+    agent_activity, agent_activity_checks, agent_activity_command, agent_compaction,
+    agent_conversation, agent_items, agent_lanes, agent_process, agent_shells, presets, providers,
+};
 use fuxx_term::{daemon, pty, shell_integration, stall_watch};
 use gpui::{
     App, Bounds, Global, KeyBinding, Menu, MenuItem, OsAction, PromptLevel, QuitMode,

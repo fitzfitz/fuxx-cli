@@ -27,8 +27,8 @@ const fn visual(name: &'static str, run: fn()) -> Scene {
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/agent_compaction.rs",
-            "crates/fuxx/src/providers/opencode.rs",
+            "crates/fuxx-agent/src/agent_compaction.rs",
+            "crates/fuxx-agent/src/providers/opencode.rs",
             "crates/fuxx-codex/src/session/mod.rs",
         ],
     }
@@ -163,7 +163,7 @@ fn opencode_usage() {
         DIMS,
         |n, cx, window, tab| {
             let read = crate::providers::opencode::read_usage(include_str!(
-                "../providers/fixtures/opencode-stats.txt"
+                "../../../fuxx-agent/src/providers/fixtures/opencode-stats.txt"
             ));
             feed(cx, tab, |t, cx| {
                 t.shot_usage(
