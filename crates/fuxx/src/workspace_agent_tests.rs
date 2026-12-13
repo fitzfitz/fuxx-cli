@@ -573,3 +573,20 @@ fn agents_see_the_scrubbed_home_in_the_apps_tests() {
         Some(std::path::PathBuf::from("/Users/me"))
     );
 }
+
+/// A native agent is told the app's own version when fuxx says hello (`clientInfo`), not the
+/// agent core crate's (Arch 2c review: the move made it 0.1.0).
+#[test]
+fn native_agents_are_told_the_apps_version() {
+    use fuxx_agent::providers::{by_name, test_support::acp_start};
+    let mut t = by_name("claude+acp")
+        .expect("Claude's native twin")
+        .translator_for(&acp_start(None), true);
+    let hello = t.hello();
+    let init: serde_json::Value = serde_json::from_str(&hello[0]).expect("a JSON line");
+    assert_eq!(init["method"], "initialize");
+    assert_eq!(
+        init["params"]["clientInfo"]["version"],
+        env!("CARGO_PKG_VERSION")
+    );
+}

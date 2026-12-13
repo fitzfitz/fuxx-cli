@@ -1,6 +1,7 @@
 [package]
 name = "fuxx-agent"
-version = "0.1.0"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false

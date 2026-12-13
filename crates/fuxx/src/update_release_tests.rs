@@ -588,3 +588,23 @@ fn check_copy() {
     );
     assert_eq!(CHECK_FAILED, "Couldn't check for updates");
 }
+
+/// Every crate of this one binary reports the app's version (`version.workspace = true`): a core
+/// that tells something its own `CARGO_PKG_VERSION` (the daemon's handshake, a native agent's
+/// hello) must say the app's (Arch 2c review: the agent core said 0.1.0).
+#[test]
+fn every_crate_reports_the_apps_version() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut odd = Vec::new();
+    for entry in std::fs::read_dir(&crates).unwrap().flatten() {
+        let manifest = entry.path().join("Cargo.toml");
+        let Ok(text) = std::fs::read_to_string(&manifest) else {
+            continue;
+        };
+        if !text.lines().any(|l| l.trim() == "version.workspace = true") {
+            odd.push(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    odd.sort();
+    assert!(odd.is_empty(), "not on the app's version: {odd:?}");
+}
