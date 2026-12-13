@@ -75,29 +75,6 @@ fn only_the_message_line_is_kept() {
 }
 
 #[test]
-fn no_fixture_names_a_real_home() {
-    // Recordings are scrubbed (`scripts/record-agent-fixture.py`): a home folder shows as
-    // `~` or `/Users/me`, never someone's. The pins' snapshots too (Arch 2c): what a translator
-    // makes of a recording must not carry the home of whoever ran it.
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/providers");
-    let files = ["fixtures", "snapshots"]
-        .iter()
-        .flat_map(|d| std::fs::read_dir(src.join(d)).unwrap());
-    for entry in files {
-        let path = entry.unwrap().path();
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
-        for (i, _) in text.match_indices("/Users/") {
-            let rest = &text[i + "/Users/".len()..];
-            assert!(
-                rest.starts_with("me/") || rest.starts_with("me\"") || rest.starts_with("me "),
-                "{}: a real home folder at byte {i}",
-                path.display()
-            );
-        }
-    }
-}
-
-#[test]
 fn a_program_is_found_on_the_path() {
     assert!(on_path("sh", Some("/usr/bin:/bin")));
     assert!(!on_path("fuxx-no-such-program", Some("/usr/bin:/bin")));

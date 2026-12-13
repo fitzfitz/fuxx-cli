@@ -5,6 +5,9 @@
 //!   blocking `.output()` or `.status()` anywhere else could hang its thread forever.
 //! - Your home folder is read in one place (`fuxx_base::paths::home`, which treats an empty `HOME`
 //!   as unset) and shown as `~` by one helper (`paths::home_relative`).
+//! - No recording or pinned snapshot names someone's home (`/Users/me` or `~` stand in): every
+//!   `fixtures/` and `snapshots/` folder of every crate, so a home split across a stream's chunks
+//!   is still caught in the snapshot that joins them.
 //! - The time is read in one place (`fuxx_base::clock`): the screenshot scenes freeze it, so a
 //!   picture that shows a time is the same every run and on every machine.
 
@@ -108,4 +111,51 @@ fn the_time_is_read_only_through_the_clock() {
         stray.is_empty(),
         "read the time with fuxx_base::clock (scenes freeze it): {stray:#?}"
     );
+}
+
+/// Every file in a `fixtures/` or `snapshots/` folder of any crate, as `<crate>/<path>`.
+fn recordings() -> Vec<(String, std::path::PathBuf)> {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut out = Vec::new();
+    let mut stack = vec![(crates.clone(), false)];
+    while let Some((d, inside)) = stack.pop() {
+        for entry in std::fs::read_dir(&d).unwrap().flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if path.is_dir() {
+                if name != "target" {
+                    stack.push((path, inside || name == "fixtures" || name == "snapshots"));
+                }
+            } else if inside {
+                let rel = path.strip_prefix(&crates).unwrap().display().to_string();
+                out.push((rel, path));
+            }
+        }
+    }
+    out
+}
+
+/// The home folders a recording may name: made-up ones.
+const STAND_INS: &[&str] = &["me", "you"];
+
+/// Recordings are scrubbed (`scripts/record-agent-fixture.py`): a home folder shows as `~` or
+/// a stand-in (`/Users/me`, `/Users/you`), never someone's. Pinned snapshots too: what a translator makes of a recording
+/// must not carry the home of whoever recorded or ran it.
+#[test]
+fn no_recording_names_a_real_home() {
+    let mut found = Vec::new();
+    for (rel, path) in recordings() {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        for (i, _) in text.match_indices("/Users/") {
+            let rest = &text[i + "/Users/".len()..];
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-'))
+                .collect();
+            if !STAND_INS.contains(&name.as_str()) {
+                found.push(format!("{rel} at byte {i}: /Users/{name}"));
+            }
+        }
+    }
+    assert!(found.is_empty(), "a real home folder: {found:#?}");
 }
