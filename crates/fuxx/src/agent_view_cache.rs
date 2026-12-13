@@ -321,3 +321,6 @@ impl ViewCache {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod subagent_rows_tests;

@@ -133,10 +133,6 @@ fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
             "gemini+native"
         );
     }
-    assert_eq!(
-        crate::workspace_agent::launch_plan_for(&preset("codex", "codex")),
-        crate::workspace_agent::LaunchPlan::ShellThenAgent("codex")
-    );
 }
 
 #[test]
@@ -177,41 +173,4 @@ fn a_missing_codex_says_how_to_install_it() {
             .as_deref(),
         Some("`codex` isn't installed. Install it with: `npm install -g @openai/codex`")
     );
-}
-
-#[test]
-fn a_native_only_preset_offers_run_in_terminal() {
-    use crate::new_tab_menu::{AgentRow, Item, Line, Sources, results};
-    let agents = [
-        AgentRow {
-            preset: 0,
-            name: "claude".into(),
-            provider: Some("claude"),
-            found: crate::agent_detect::Found::Yes,
-        },
-        AgentRow {
-            preset: 1,
-            name: "codex".into(),
-            provider: Some("codex"),
-            found: crate::agent_detect::Found::Yes,
-        },
-    ];
-    let lines = results(
-        "c",
-        &Sources {
-            agents: &agents,
-            tabs: &[],
-            history: &[],
-            files: false,
-        },
-    );
-    let rows: Vec<(&Item, &str)> = lines
-        .iter()
-        .filter_map(|l| match l {
-            Line::Row(r) => Some((&r.item, r.label.as_str())),
-            Line::Heading(_) => None,
-        })
-        .collect();
-    assert!(rows.contains(&(&Item::AgentInTerminal(1), "codex in a terminal")));
-    assert!(!rows.iter().any(|(i, _)| **i == Item::AgentInTerminal(0)));
 }

@@ -1189,7 +1189,7 @@ fn agy_answers_questions_by_message() {
     // The card's message, sent as an ordinary turn: the line agy took in the recording.
     let mut t = translator_in("/Users/me/.gemini");
     let (_, questions) = questions_of(&asked_once(&mut t)).remove(0);
-    let text = crate::agent_ask::answer_message(
+    let text = crate::providers::answers::answer_message(
         &questions,
         &[QAnswer {
             labels: vec!["(Recommended) Vitest".into()],

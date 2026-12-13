@@ -3,42 +3,13 @@
 
 use crate::agent_conversation::{Conversation, Item};
 use crate::providers::protocol::{self, Protocol};
+use crate::providers::test_support::{
+    acp_start as start, acp_translator as translator, decode_lines as decode,
+};
 use crate::providers::{Action, Event, Past, Start, Translator, by_name};
 use fuxx_base::config::Entry;
 use serde_json::{Value, json};
 use std::path::PathBuf;
-
-fn start(resume: Option<&str>) -> Start {
-    Start {
-        env: Vec::new(),
-        cwd: PathBuf::from("/tmp/fx"),
-        resume: resume.map(String::from),
-        new_id: None,
-        mode: None,
-        model: None,
-        effort: None,
-        extra_args: Vec::new(),
-        branch: None,
-    }
-}
-
-fn translator(id: &str, start: &Start) -> Box<dyn Translator> {
-    let mut t = by_name(id)
-        .expect("an ACP provider")
-        .translator_for(start, true);
-    t.hello();
-    t
-}
-
-/// Decodes every line; the events, and the lines the translator wants written meanwhile.
-fn decode(t: &mut Box<dyn Translator>, lines: &str) -> (Vec<Event>, Vec<String>) {
-    let (mut events, mut out) = (Vec::new(), Vec::new());
-    for line in lines.lines().filter(|l| !l.trim().is_empty()) {
-        events.extend(t.decode(line));
-        out.extend(t.take_lines());
-    }
-    (events, out)
-}
 
 fn method(line: &str) -> String {
     let v: Value = serde_json::from_str(line).unwrap();
@@ -867,7 +838,6 @@ mod limits;
 mod minors;
 mod native_name;
 mod skills;
-mod subagent_rows;
 
 /// A Native Claude or agy tab reads usage as its terminal twin does (`/usage`, outside any conversation: the same CLI
 /// and login); an agent fuxx runs only the Native way has no usage command.

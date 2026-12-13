@@ -4,6 +4,7 @@
 use std::time::{Duration, Instant};
 
 use crate::agent_conversation::Reply;
+pub use crate::providers::answers::{answer_message, recommended, shown_label};
 use crate::providers::{QAnswer, Question};
 use fuxx_base::text::cut;
 
@@ -485,41 +486,6 @@ pub fn dock_shows(top: Option<f32>, below: bool, bottom: f32, dock_h: f32, laid_
 /// Of the questions waiting (`asks`: whose, and since when), the oldest's.
 pub fn oldest<T: Copy>(asks: &[(T, Instant)]) -> Option<T> {
     asks.iter().min_by_key(|(_, at)| *at).map(|(t, _)| *t)
-}
-
-/// `label` without its "(Recommended)" mark, when it has one: Claude's " (Recommended)" after
-/// it, or agy's "(Recommended) " before it.
-pub fn recommended(label: &str) -> Option<&str> {
-    label
-        .strip_suffix("(Recommended)")
-        .map(str::trim_end)
-        .or_else(|| label.strip_prefix("(Recommended)").map(str::trim_start))
-        .filter(|l| !l.is_empty())
-}
-
-/// Your answers as the message an agent that `questions_by_message` gets (agy, 2026-11-24;
-/// the line it took in the recording): "My answers to your questions:" and a line per answered
-/// question, "- ⟨its words⟩ → ⟨the labels, your own words⟩", the Recommended mark left out. An
-/// unanswered question is left out; none answered: None (nothing to send).
-pub fn answer_message(questions: &[Question], answers: &[QAnswer]) -> Option<String> {
-    let lines: Vec<String> = questions
-        .iter()
-        .zip(answers)
-        .filter(|(_, a)| !a.is_empty())
-        .map(|(q, a)| {
-            let mut parts: Vec<&str> = a.labels.iter().map(|l| shown_label(l)).collect();
-            if let Some(o) = a.other.as_deref().map(str::trim).filter(|o| !o.is_empty()) {
-                parts.push(o);
-            }
-            format!("- {} \u{2192} {}", q.text.trim(), parts.join(", "))
-        })
-        .collect();
-    (!lines.is_empty()).then(|| format!("My answers to your questions:\n{}", lines.join("\n")))
-}
-
-/// An option's label as the card shows it: without " (Recommended)" (a tag says it instead).
-pub fn shown_label(label: &str) -> &str {
-    recommended(label).unwrap_or(label)
 }
 
 /// How many characters of a question's words stand for a missing header.

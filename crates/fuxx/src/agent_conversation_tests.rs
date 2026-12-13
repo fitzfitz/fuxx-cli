@@ -1,4 +1,5 @@
 use super::*;
+use crate::providers::test_support::{agent_call, started, sub_tool};
 use crate::providers::{Provider, TodoState};
 
 fn permission(id: &str) -> Event {
@@ -607,23 +608,6 @@ fn an_interrupt_drops_queued_turns_so_status_does_not_stick() {
     assert_eq!(d.status(), Status::Done);
 }
 
-fn started(id: &str, label: &str) -> Event {
-    Event::SubagentStarted {
-        id: id.into(),
-        parent: None,
-        label: label.into(),
-        kind: "Explore".into(),
-        task: "Find the config loader".into(),
-        model: None,
-        controls: LaneControls {
-            stop: true,
-            message: true,
-            woken_by_steps: false,
-            without_call: false,
-        },
-    }
-}
-
 /// An agy-like lane: woken by its steps.
 fn started_woken(id: &str, label: &str) -> Event {
     match started(id, label) {
@@ -648,18 +632,6 @@ fn started_woken(id: &str, label: &str) -> Event {
             },
         },
         other => other,
-    }
-}
-
-fn sub_tool(id: &str, parent: &str) -> Event {
-    Event::ToolStarted {
-        id: id.into(),
-        name: "Read".into(),
-        summary: "src/cfg.rs".into(),
-        parent: Some(parent.into()),
-        detail: None,
-        writes: Vec::new(),
-        texts: Vec::new(),
     }
 }
 
@@ -1046,50 +1018,6 @@ fn a_relay_not_passed_on_or_too_late_says_so() {
 }
 
 #[test]
-fn a_relay_shows_in_main_and_its_lane() {
-    use crate::agent_lanes::View;
-    let mut c = Conversation::new();
-    c.you("go".into(), Vec::new());
-    c.apply(agent_call("t1"));
-    c.apply(started("t1", "Explore"));
-    c.apply(sub_tool("r1", "t1"));
-    c.relay(
-        "Also the docs".into(),
-        Some("u2".into()),
-        "t1".into(),
-        false,
-    );
-    let relay = c.items().len() - 1;
-    c.apply(sub_tool("r2", "t1"));
-    let lanes = ["t1"];
-    let main = crate::agent_chat::rows_of(c.items(), &View::Main, &lanes);
-    assert!(main.contains(&relay), "your bubble in Main");
-    let lane = crate::agent_chat::rows_of(c.items(), &View::Lane("t1".into()), &lanes);
-    assert_eq!(
-        lane.last(),
-        Some(&relay),
-        "last in its lane while undelivered"
-    );
-    assert_eq!(lane.len(), 3, "r1, r2 and the relay, once");
-    c.apply(Event::PassedOn {
-        call: "s1".into(),
-        lane: "t1".into(),
-    });
-    c.apply(sub_tool("r3", "t1"));
-    let lane = crate::agent_chat::rows_of(c.items(), &View::Lane("t1".into()), &lanes);
-    assert_eq!(
-        lane[lane.len() - 2],
-        relay,
-        "delivered: it stays where it was, r3 after it"
-    );
-    // An about message is Main's only.
-    c.relay("What did it find?".into(), None, "t1".into(), true);
-    let about = c.items().len() - 1;
-    let lane = crate::agent_chat::rows_of(c.items(), &View::Lane("t1".into()), &lanes);
-    assert!(!lane.contains(&about));
-}
-
-#[test]
 fn a_past_relay_is_delivered_or_not_passed() {
     let mut c = Conversation::new();
     c.past(vec![
@@ -1240,18 +1168,6 @@ fn history_messages_are_taken_with_their_ids() {
         &c.items()[0],
         Item::You { text, id: Some(id), taken: true, .. } if text == "old" && id == "h1"
     ));
-}
-
-fn agent_call(id: &str) -> Event {
-    Event::ToolStarted {
-        id: id.into(),
-        name: "Agent".into(),
-        summary: "Explore".into(),
-        parent: None,
-        detail: None,
-        writes: Vec::new(),
-        texts: Vec::new(),
-    }
 }
 
 /// Batch 3, wave 3: a message not yet read can be cancelled: it goes (counted no more:

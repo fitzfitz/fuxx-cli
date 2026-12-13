@@ -550,3 +550,14 @@ fn a_working_terminal_beats_a_finished_agent_tab() {
         Some(RowWinner::Agent(tab))
     );
 }
+
+/// A native-only agent (Codex) opens in a shell first, then the agent (moved here from the providers'
+/// tests in Arch 2c: the launch plan is the app's).
+#[test]
+fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
+    let codex = crate::presets::Preset {
+        name: "codex".into(),
+        command: "codex".into(),
+    };
+    assert_eq!(launch_plan_for(&codex), LaunchPlan::ShellThenAgent("codex"));
+}

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 pub mod acp;
 pub mod agy;
+pub mod answers;
 pub mod claude;
 pub mod codex;
 pub mod gemini;
@@ -1381,6 +1382,9 @@ mod commit_message_tests {
         assert!(!on_path("sh", Some("")), "nowhere to look");
     }
 }
+
+#[cfg(test)]
+pub mod test_support;
 
 #[cfg(test)]
 mod tests;

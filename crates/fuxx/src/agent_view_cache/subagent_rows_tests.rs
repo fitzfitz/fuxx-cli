@@ -3,17 +3,18 @@
 //! (`acp-claude-subagent.jsonl`): the Agent call that starts a subagent never reaches the client, so the lane (the
 //! child's session) has no call of Main's to stand for it.
 
-use super::{decode, start, translator};
 use crate::agent_conversation::{Conversation, Item};
 use crate::agent_lanes::View;
 use crate::agent_view_cache::ViewCache;
 use crate::providers::Translator;
+use crate::providers::test_support::{
+    acp_start as start, acp_translator as translator, decode_lines as decode,
+};
 use std::path::Path;
 
 const CHILD: &str = "a140ce01e1a295e34";
 const MAIN: &str = "970664f1-bb07-481e-8663-a8381e0d6b5b";
-const SUBAGENT: &str =
-    include_str!("../../../../../fuxx-acp/tests/fixtures/acp-claude-subagent.jsonl");
+const SUBAGENT: &str = include_str!("../../../fuxx-acp/tests/fixtures/acp-claude-subagent.jsonl");
 
 /// The recording through a Claude ACP tab, after your message (the tab's translator kept for more lines).
 fn played(lines: &str) -> (Box<dyn Translator>, Conversation) {
@@ -67,16 +68,15 @@ fn a_claude_subagents_steps_are_its_lanes_not_mains() {
 
 #[test]
 fn the_older_recordings_subagent_stays_in_its_lane_too() {
-    let lines: Vec<&str> =
-        include_str!("../../../../../fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
-            .lines()
-            .filter(|l| {
-                l.contains("\"id\":2,")
-                    || l.contains("subagent_update")
-                    || l.contains("session_message")
-                    || l.contains("parentToolUseId")
-            })
-            .collect();
+    let lines: Vec<&str> = include_str!("../../../fuxx-acp/tests/fixtures/acp-claude-rich.jsonl")
+        .lines()
+        .filter(|l| {
+            l.contains("\"id\":2,")
+                || l.contains("subagent_update")
+                || l.contains("session_message")
+                || l.contains("parentToolUseId")
+        })
+        .collect();
     let (_, c) = played(&lines.join("\n"));
     assert_eq!(
         tool_rows(&c, &View::Lane("aeae3593293aede09".into())).len(),

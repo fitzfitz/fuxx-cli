@@ -85,16 +85,3 @@ fn agents_setting_defaults_to_terminal_and_old_lines_warn() {
         ["agent-protocol \"json\": expected terminal or native"]
     );
 }
-
-/// Terminal Agentic is written out, not left as no line: an old v0.13.17 `= acp` line would otherwise win.
-#[test]
-fn agent_protocol_values_write_the_choice() {
-    assert_eq!(
-        crate::prefs::agent_protocol_values(Protocol::Stream),
-        ["terminal"]
-    );
-    assert_eq!(
-        crate::prefs::agent_protocol_values(Protocol::Acp),
-        ["native"]
-    );
-}
