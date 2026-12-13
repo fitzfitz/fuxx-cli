@@ -4967,7 +4967,7 @@ impl AgentTab {
         // A step's row inside the modal: it opens in the modal's place.
         let items = self.conversation.items();
         let parent = crate::agent_tool_modal::index_of(items, &id)
-            .and_then(|ix| crate::agent_tool_modal::parent_of(&items[ix]).map(String::from));
+            .and_then(|ix| crate::agent_items::parent_of(&items[ix]).map(String::from));
         if let (Some(modal), Some(parent)) = (&self.modal, parent)
             && modal.shown() == Some(parent.as_str())
         {
@@ -5746,9 +5746,8 @@ impl AgentTab {
     /// and the shown tool's detail — its header, then its command, changes, output and steps,
     /// in one scroll. It holds the keyboard (key context `AgentToolModal`: Esc, ↑, ↓).
     fn modal_layer(&mut self, look: &Rc<Look>, cx: &mut Context<Self>) -> AnyElement {
-        use crate::agent_tool_modal::{
-            Right, index_of, modal_width, parent_of as parent_id, right_of,
-        };
+        use crate::agent_items::parent_of as parent_id;
+        use crate::agent_tool_modal::{Right, index_of, modal_width, right_of};
         let c = look.c;
         let items = self.conversation.items();
         let Some(modal) = self.modal.as_mut() else {

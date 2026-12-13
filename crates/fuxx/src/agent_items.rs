@@ -9,7 +9,6 @@ use std::collections::{BTreeSet, HashMap};
 use std::ops::{Deref, DerefMut};
 
 use crate::agent_conversation::Item;
-use crate::agent_tool_modal::parent_of;
 
 #[derive(Clone, Default)]
 pub struct Items {
@@ -317,6 +316,16 @@ impl Items {
     /// How many tool calls hang under `parent`.
     pub fn steps(&self, parent: &str) -> usize {
         self.steps.get(parent).copied().unwrap_or(0)
+    }
+}
+
+/// The tool call an item belongs to (a sub-agent's), if any.
+pub fn parent_of(item: &Item) -> Option<&str> {
+    match item {
+        Item::Agent { parent, .. } | Item::Tool { parent, .. } => parent.as_deref(),
+        // A resume's divider is its lane's (the lanes chore).
+        Item::Resumed { lane, .. } => Some(lane),
+        _ => None,
     }
 }
 
