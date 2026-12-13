@@ -1382,3 +1382,6 @@ mod commit_message_tests {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pins_tests;

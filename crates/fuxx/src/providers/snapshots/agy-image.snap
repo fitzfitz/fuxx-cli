@@ -1,0 +1,57 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "cbf28754-891a-4dd9-a17c-d221a2fac8aa:2",
+            name: "read_file",
+            summary: "red.png",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "Read red.png",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/red.png",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "cbf28754-891a-4dd9-a17c-d221a2fac8aa:3",
+            text: "Red",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

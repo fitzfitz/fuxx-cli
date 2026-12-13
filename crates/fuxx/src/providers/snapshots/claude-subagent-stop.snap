@@ -1,0 +1,177 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01RPxB9v8HWfw2jnYNeWeJef",
+            name: "Agent",
+            summary: "Agent",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "[Request interrupted by user for tool use]",
+            detail: None,
+            output: Some(
+                "[Request interrupted by user for tool use]",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run 60-second sleep",
+                    touches: [],
+                    failed: Some(
+                        "[Request interrupted by user for tool use]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01Gv6mJd1P2gUq8CNkHUPKWn",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(60)'",
+            parent: Some(
+                "toolu_01RPxB9v8HWfw2jnYNeWeJef",
+            ),
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(60)'",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run 60-second sleep in foreground",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_012SB45aTnpWjdz1H5T9EEKm",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(60)'",
+            parent: Some(
+                "toolu_01RPxB9v8HWfw2jnYNeWeJef",
+            ),
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "The user doesn't want to proceed with this tool use. The to…",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(60)'",
+                ),
+            ),
+            output: Some(
+                "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.\n\nNote: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider saving that to memory for future sessions.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run 60-second sleep in foreground",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: Some(
+                        "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "5b6a3ff1-ecbb-4dc9-a1ba-ea03edb099ce",
+            tool: "Bash",
+            what: "python3 -c 'import time; time.sleep(60)'",
+            detail: "",
+            always: Some(
+                "Always allow python3 -c 'import time; time.sleep(60)'",
+            ),
+            about: Some(
+                "Run 60-second sleep in foreground",
+            ),
+            answer: Some(
+                Expired,
+            ),
+            by: Some(
+                "toolu_01RPxB9v8HWfw2jnYNeWeJef",
+            ),
+            plan: None,
+        },
+        Agent {
+            message: "msg_011ChJ4L4xshPeanzLjHVfG9",
+            text: "The subagent didn't run. You interrupted the Agent call before it started, so I haven't retried it. The sleep never started, so I can't say done. If you want it run, tell me and I'll launch the subagent again.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [
+        Lane {
+            id: "toolu_01RPxB9v8HWfw2jnYNeWeJef",
+            parent: None,
+            label: "Run 60-second sleep",
+            kind: "general-purpose",
+            task: "Using the Bash tool, run this command in the foreground (do not background it, and do not change it):\n\npython3 -c 'import time; time.sleep(60)'\n\nWhen it finishes, reply with one short line reporting that the sleep completed and the exit status. Do nothing else.",
+            model: None,
+            status: Stopped,
+            tokens: Some(
+                38209,
+            ),
+            tools: Some(
+                2,
+            ),
+            last_tool: Some(
+                "Bash",
+            ),
+            controls: LaneControls {
+                stop: true,
+                message: false,
+                woken_by_steps: false,
+                without_call: false,
+            },
+            runs: 1,
+        },
+    ],
+)

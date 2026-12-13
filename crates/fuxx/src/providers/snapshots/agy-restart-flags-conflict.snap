@@ -1,0 +1,26 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "d6347f16-b1b4-4a71-b66f-d7095d643ac5:1",
+            text: "Hi!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Error(
+            "invalid model selection (--model \"gemini-3.8-flash-medium\" --effort \"low\"): --model gemini-3.8-flash-medium conflicts with --effort=low",
+        ),
+    ],
+    [],
+)

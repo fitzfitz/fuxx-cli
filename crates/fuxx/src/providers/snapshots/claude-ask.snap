@@ -1,0 +1,94 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Question {
+            id: "toolu_ask_1",
+            questions: [
+                Question {
+                    header: "Test runner",
+                    text: "Which test runner should I set up?",
+                    options: [
+                        QOption {
+                            label: "Vitest",
+                            description: "Fast, Vite-native, Jest-compatible API",
+                            preview: Some(
+                                "// vitest.config.ts\nimport { defineConfig } from 'vitest/config'\n\nexport default defineConfig({\n  test: { environment: 'node' },\n})",
+                            ),
+                        },
+                        QOption {
+                            label: "Jest",
+                            description: "The long-standing default",
+                            preview: Some(
+                                "// jest.config.js\nmodule.exports = {\n  testEnvironment: 'node',\n}",
+                            ),
+                        },
+                    ],
+                    multi: false,
+                },
+                Question {
+                    header: "CI checks",
+                    text: "Which checks should run in CI?",
+                    options: [
+                        QOption {
+                            label: "Lint",
+                            description: "eslint on every push",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Type check",
+                            description: "tsc --noEmit",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Unit tests",
+                            description: "The test runner above",
+                            preview: None,
+                        },
+                    ],
+                    multi: true,
+                },
+                Question {
+                    header: "",
+                    text: "Should I add a coverage report?",
+                    options: [
+                        QOption {
+                            label: "Yes",
+                            description: "Adds a coverage step and a badge",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "No",
+                            description: "",
+                            preview: None,
+                        },
+                    ],
+                    multi: false,
+                },
+            ],
+            reply: Some(
+                Answered(
+                    [],
+                ),
+            ),
+            by: None,
+        },
+        Agent {
+            message: "msg_ask_2",
+            text: "Setting up Vitest, with lint and unit tests in CI.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

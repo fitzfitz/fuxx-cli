@@ -1,0 +1,57 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Permission {
+            id: "req-perm-w1",
+            tool: "Bash",
+            what: "npm test",
+            detail: "",
+            always: None,
+            about: Some(
+                "Run the tests",
+            ),
+            answer: Some(
+                Withdrawn,
+            ),
+            by: None,
+            plan: None,
+        },
+        Question {
+            id: "toolu_ask_w1",
+            questions: [
+                Question {
+                    header: "Test runner",
+                    text: "Which test runner should I use?",
+                    options: [
+                        QOption {
+                            label: "Vitest",
+                            description: "Fast, Vite-native",
+                            preview: None,
+                        },
+                        QOption {
+                            label: "Jest",
+                            description: "The common one",
+                            preview: None,
+                        },
+                    ],
+                    multi: false,
+                },
+            ],
+            reply: Some(
+                Expired,
+            ),
+            by: None,
+        },
+    ],
+    [],
+)

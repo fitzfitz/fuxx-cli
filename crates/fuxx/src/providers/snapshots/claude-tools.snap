@@ -1,0 +1,333 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01Pc99PwLNVF2Bojm3Ej991m",
+            name: "Read",
+            summary: "notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "1\talpha",
+            detail: None,
+            output: Some(
+                "1\talpha\n2\t",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "Read notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01K4WPuXdknzAP9dxJkA4stp",
+            name: "Edit",
+            summary: "notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Edit hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -1,1 +1,1 @@\n-alpha\n+beta\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Edit hook error: [Fact-Forcing Gate]\n\nBefore editing /tmp/fx/notes.txt, present these facts:\n\n1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash)\n2. List the public functions/classes affected by this change\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: Some(
+                                    1,
+                                ),
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Edit hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01WGEGf17QCr9v5PAcFYTrDc",
+            name: "Bash",
+            summary: "grep -rl \"notes.txt\" . 2>/dev/null; echo \"---\"; ls -la",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Command(
+                    "grep -rl \"notes.txt\" . 2>/dev/null; echo \"---\"; ls -la",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: Some(
+                        "Search for references to notes.txt and list files",
+                    ),
+                    derived: "Searched for notes.txt",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_015j6h4wnfA8zudu99bPn5sR",
+            name: "Bash",
+            summary: "grep -rl \"notes.txt\" . 2>/dev/null; echo \"---\"; ls -la",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "---",
+            detail: Some(
+                Command(
+                    "grep -rl \"notes.txt\" . 2>/dev/null; echo \"---\"; ls -la",
+                ),
+            ),
+            output: Some(
+                "---\ntotal 8\ndrwx------@     3 user  staff       96 Nov 13 08:12 .\ndrwx------@ 65535 user  staff  2482944 Nov 13 08:12 ..\n-rw-r--r--@     1 user  staff        6 Nov 13 08:12 notes.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: Some(
+                        "Search for references to notes.txt and list files",
+                    ),
+                    derived: "Searched for notes.txt",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01Vz485KTZVsDvDLRkfRLw2a",
+            name: "Edit",
+            summary: "notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "The file /tmp/fx/notes.txt has been updated successfully. (…",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/notes.txt",
+                    unified: "@@ -1,1 +1,1 @@\n-alpha\n+beta\n",
+                },
+            ),
+            output: Some(
+                "The file /tmp/fx/notes.txt has been updated successfully. (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: Some(
+                                    1,
+                                ),
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "5a9d16d0-b0e4-403f-8a89-59afa086590a",
+            tool: "Edit",
+            what: "notes.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/notes.txt\",\n  \"old_string\": \"alpha\",\n  \"new_string\": \"beta\",\n  \"replace_all\": false\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "toolu_01YJ282K37JjRPo1jX3HiXM6",
+            name: "Bash",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "notes.txt",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "notes.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: Some(
+                        "List files in current directory",
+                    ),
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_015mMAamfYCFq2gAhHaZRuac",
+            name: "ToolSearch",
+            summary: "ToolSearch",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "No matching deferred tools found",
+            detail: None,
+            output: Some(
+                "No matching deferred tools found",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ToolSearch",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01EhDYcFFzPGZXKnjbcWPnFk",
+            name: "ToolSearch",
+            summary: "ToolSearch",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ToolSearch",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011Cgz3DBY8qZyKENZpR4pnw",
+            text: "Neither TodoWrite nor a task-list tool is available in this session, so I couldn't do step 4 the way you asked. I searched for one and only got unrelated tools back. The other three steps are complete.\n\n1. **Read:** `notes.txt` contained `alpha`.\n2. **Edit:** I changed `alpha` to `beta`. A safety hook in your setup blocked the edit until I confirmed no other files reference `notes.txt`; then it went through.\n3. **`ls`:** The output was `notes.txt`.\n4. **Todo list:** Not done with a tool. Here are the two items as plain text instead:\n   - [ ] Item 1\n   - [ ] Item 2\n\nIf a todo tool should exist, it may be turned off in this session's settings.\n\nDone.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

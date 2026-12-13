@@ -1,0 +1,30 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Agent {
+            message: "bedb18ce-69c9-42c3-86bc-53512fb5bcba:1",
+            text: "Hi!",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "bedb18ce-69c9-42c3-86bc-53512fb5bcba:4",
+            text: "Your first message was: \"Say hi in one word\"",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

@@ -1,0 +1,119 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01HHQFijrUs9BfmxLnpWLRS9",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(20)'",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(20)'",
+                ),
+            ),
+            output: Some(
+                "PreToolUse:Bash hook error: [Fact-Forcing Gate]\n\nBefore the first Bash command this session, present these facts:\n\n1. The current user request in one sentence\n2. What this specific command verifies or produces\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:bash:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Sleep for 20 seconds via Python",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: Some(
+                        "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_011Zqsh6Ttorkp8nzgGqfu8y",
+            name: "Bash",
+            summary: "python3 -c 'import time; time.sleep(20)'",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "(Bash completed with no output)",
+            detail: Some(
+                Command(
+                    "python3 -c 'import time; time.sleep(20)'",
+                ),
+            ),
+            output: Some(
+                "(Bash completed with no output)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Sleep for 20 seconds via Python",
+                    ),
+                    derived: "Ran a command",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "bfc91c5c-c1b3-4bd6-9e60-d5b48d28dba0",
+            tool: "Bash",
+            what: "python3 -c 'import time; time.sleep(20)'",
+            detail: "",
+            always: Some(
+                "Always allow python3 -c 'import time; time.sleep(20)'",
+            ),
+            about: Some(
+                "Sleep for 20 seconds via Python",
+            ),
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011Cgz5KVSJfDCMDx3Ec1oaj",
+            text: "Done. The 20-second sleep ran in the foreground and finished without errors. The first try was blocked by your pre-command hook until I stated the request and what the command does; the retry went through.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011Cgz5Wsb8JLQufmCeQ1QDP",
+            text: "Hello.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

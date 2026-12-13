@@ -1,0 +1,166 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "72e5eb35-46f6-4788-9c0f-f93c20324da4:2",
+            name: "read_file",
+            summary: "notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "1 lines, 6 bytes",
+            detail: None,
+            output: Some(
+                "1 lines, 6 bytes",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Read,
+                    said: None,
+                    derived: "Read notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "72e5eb35-46f6-4788-9c0f-f93c20324da4:4",
+            name: "edit_file",
+            summary: "notes.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited notes.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "72e5eb35-46f6-4788-9c0f-f93c20324da4:6",
+            name: "run_command",
+            summary: "ls",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "notes.txt",
+            detail: Some(
+                Command(
+                    "ls",
+                ),
+            ),
+            output: Some(
+                "notes.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: None,
+                    derived: "Ran ls",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: Some(
+                        0,
+                    ),
+                },
+            ),
+        },
+        Tool {
+            id: "72e5eb35-46f6-4788-9c0f-f93c20324da4:8",
+            name: "write_file",
+            summary: "task.md",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited task.md",
+                    touches: [
+                        Touch {
+                            path: "~/.gemini/antigravity-cli/brain/72e5eb35-46f6-4788-9c0f-f93c20324da4/task.md",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "72e5eb35-46f6-4788-9c0f-f93c20324da4:9",
+            text: "Done. ([notes.txt](file:///tmp/fx/notes.txt) updated and [task.md](file://~/.gemini/antigravity-cli/brain/72e5eb35-46f6-4788-9c0f-f93c20324da4/task.md) created.)",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

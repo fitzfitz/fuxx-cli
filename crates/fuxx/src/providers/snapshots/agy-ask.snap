@@ -1,0 +1,60 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "00000000-0000-0000-0000-000000000000:2",
+            name: "run_command",
+            summary: "ls -la /tmp/fx /tmp/fx/code/my-app 2>&1",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "ls: /tmp/fx/code/my-app: No such file or directory",
+            detail: Some(
+                Command(
+                    "ls -la /tmp/fx /tmp/fx/code/my-app 2>&1",
+                ),
+            ),
+            output: Some(
+                "ls: /tmp/fx/code/my-app: No such file or directory\n/tmp/fx:\ntotal 0",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Search,
+                    said: None,
+                    derived: "Ran ls -la /tmp/fx /tmp/fx/code/my-app",
+                    touches: [],
+                    failed: Some(
+                        "ls: /tmp/fx/code/my-app: No such file or directory",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: Some(
+                        1,
+                    ),
+                },
+            ),
+        },
+        Agent {
+            message: "00000000-0000-0000-0000-000000000000:6",
+            text: "Done — I asked the multiple-choice question about the test runner for `code/my-app` and stopped as requested.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)

@@ -1,0 +1,286 @@
+---
+source: crates/fuxx/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01LAFVp64t9Rsc1c9qzjhCuz",
+            name: "Write",
+            summary: "create-a-file-named-memoized-parrot.md",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Diff {
+                    path: "~/.claude/plans/create-a-file-named-memoized-parrot.md",
+                    unified: "@@ -1,0 +1,10 @@\n+# Plan: create hello.txt\n+\n+## Context\n+The user asked for a file named `hello.txt` containing the word `hi`, created with the Write tool, and nothing else.\n+\n+## Steps\n+1. Use the Write tool to create `/tmp/fx/hello.txt` with the content `hi`.\n+\n+## Verification\n+None beyond the Write tool's own success result. The user asked for nothing else.\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating ~/.claude/plans/create-a-file-named-memoized-parrot.md, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited create-a-file-named-memoized-parrot.md",
+                    touches: [
+                        Touch {
+                            path: "~/.claude/plans/create-a-file-named-memoized-parrot.md",
+                            how: Changed {
+                                plus: Some(
+                                    10,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_0127CotE1kww5MJc3rqwCXZv",
+            name: "ToolSearch",
+            summary: "ToolSearch",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ToolSearch",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_018E8Jb3HAoChEKzkXnVYgNR",
+            name: "Write",
+            summary: "create-a-file-named-memoized-parrot.md",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: ~/.claude/plans/create-a-file…",
+            detail: Some(
+                Diff {
+                    path: "~/.claude/plans/create-a-file-named-memoized-parrot.md",
+                    unified: "@@ -1,0 +1,10 @@\n+# Plan: create hello.txt\n+\n+## Context\n+The user asked for a file named `hello.txt` containing the word `hi`, created with the Write tool, and nothing else.\n+\n+## Steps\n+1. Use the Write tool to create `/tmp/fx/hello.txt` with the content `hi`.\n+\n+## Verification\n+None beyond the Write tool's own success result. The user asked for nothing else.\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: ~/.claude/plans/create-a-file-named-memoized-parrot.md (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited create-a-file-named-memoized-parrot.md",
+                    touches: [
+                        Touch {
+                            path: "~/.claude/plans/create-a-file-named-memoized-parrot.md",
+                            how: Changed {
+                                plus: Some(
+                                    10,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_019X8YT9qRYf1G2QP7YFPTP1",
+            name: "ExitPlanMode",
+            summary: "ExitPlanMode",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "User has approved your plan. You can now start coding. Star…",
+            detail: None,
+            output: Some(
+                "User has approved your plan. You can now start coding. Start with updating your todo list if applicable\n\nYour plan has been saved to: ~/.claude/plans/create-a-file-named-memoized-parrot.md\nYou can refer back to it if needed during implementation.\n\n## Approved Plan:\n# Plan: create hello.txt\n\n## Context\nThe user asked for a file named `hello.txt` containing the word `hi`, created with the Write tool, and nothing else.\n\n## Steps\n1. Use the Write tool to create `/tmp/fx/hello.txt` with the content `hi`.\n\n## Verification\nNone beyond the Write tool's own success result. The user asked for nothing else.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ExitPlanMode",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "0c646722-2c60-4743-9488-8aa90e679b88",
+            tool: "ExitPlanMode",
+            what: "ExitPlanMode",
+            detail: "{\n  \"plan\": \"# Plan: create hello.txt\\n\\n## Context\\nThe user asked for a file named `hello.txt` containing the word `hi`, created with the Write tool, and nothing else.\\n\\n## Steps\\n1. Use the Write tool to create `/tmp/fx/hello.txt` with the content `hi`.\\n\\n## Verification\\nNone beyond the Write tool's own success result. The user asked for nothing else.\\n\",\n  \"planFilePath\": \"~/.claude/plans/create-a-file-named-memoized-parrot.md\"\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: Some(
+                PlanDraft {
+                    title: "create hello.txt",
+                    markdown: "# Plan: create hello.txt\n\n## Context\nThe user asked for a file named `hello.txt` containing the word `hi`, created with the Write tool, and nothing else.\n\n## Steps\n1. Use the Write tool to create `/tmp/fx/hello.txt` with the content `hi`.\n\n## Verification\nNone beyond the Write tool's own success result. The user asked for nothing else.\n",
+                    file: Some(
+                        "/Users/me/.claude/plans/create-a-file-named-memoized-parrot.md",
+                    ),
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01RBJxnMgdVKALdV6PtENRcn",
+            name: "Write",
+            summary: "hello.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                false,
+            ),
+            result: "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "PreToolUse:Write hook error: [Fact-Forcing Gate]\n\nBefore creating /tmp/fx/hello.txt, present these facts:\n\n1. Name the file(s) and line(s) that will call this new file\n2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)\n3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)\n4. Quote the user's current instruction verbatim\n\nPresent the facts, then retry the same operation.\n\nRecovery: if GateGuard is blocking setup or repair work, run this session with `ECC_GATEGUARD=off` or add `pre:edit-write:gateguard-fact-force` to `ECC_DISABLED_HOOKS`.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: Some(
+                        "PreToolUse:Write hook error: [Fact-Forcing Gate]",
+                    ),
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01NrVvkDkYZMLykR7UbQuioP",
+            name: "Write",
+            summary: "hello.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/hello.txt (file state…",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/hello.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/hello.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited hello.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/hello.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChRAcNy24eT5w1gK7VS99",
+            text: "I created `/tmp/fx/hello.txt` with the Write tool, containing `hi`. A file-write check hook blocked the first try, and the write went through once I answered its questions.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+)
