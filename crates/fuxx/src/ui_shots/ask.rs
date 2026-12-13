@@ -1046,11 +1046,14 @@ fn ask_diff() {
                 let pane = ws.model.focused_pane().expect("a pane");
                 ws.new_agent_tab(pane, "claude", window, cx);
                 ws.open_file_tab(doc.clone(), FileMode::Diff, window, cx);
+                // The sidebar hidden: the diff gets the room side by side needs in a window
+                // that fits every Mac screen.
+                ws.toggle_sidebar(window, cx);
             }
         };
         let n_in = n.clone();
         drive_sized(
-            size(px(1900.0), px(600.0)),
+            size(px(1400.0), px(600.0)),
             name,
             setup,
             move |cx, window, ws| {

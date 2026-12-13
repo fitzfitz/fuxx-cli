@@ -1047,7 +1047,7 @@ fn notes_diff() {
         let (ui, bg) = (theme.ui(), theme.background);
         let wide_lines = std::rc::Rc::new(std::cell::Cell::new(0));
         for (dims, part) in [
-            (size(px(1900.0), px(600.0)), "wide"),
+            (size(px(1400.0), px(600.0)), "wide"),
             (size(px(900.0), px(600.0)), "narrow"),
         ] {
             let n = format!("notes-diff-{part}-{slug}");

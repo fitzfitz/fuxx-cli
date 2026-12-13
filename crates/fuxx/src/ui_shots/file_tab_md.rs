@@ -565,7 +565,7 @@ fn file_tab_md_mermaid_scenes() {
     let readme = dir.join("README.md");
     std::fs::write(&readme, MERMAID_FIXTURE).expect("README.md");
     type TabSlot = Rc<RefCell<Option<gpui::Entity<FileTab>>>>;
-    let dims = size(px(760.0), px(980.0));
+    let dims = size(px(760.0), px(820.0));
     let frame = |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
         cx.update_window(window, |_, window, _| window.refresh())
             .expect("refresh");

@@ -698,6 +698,9 @@ fn agent_beside_shell(
         let my_app = Path::new("/Users/me/code/my-app");
         let id = ws.open_unnamed_shot_session(Some(my_app), super::SHELL_TEXT, window, cx);
         ws.agent_beside(id, "claude", window, cx);
+        // The sidebar hidden: the two panes get the room a link's split needs (`SPLIT_BELOW`)
+        // in a window that fits every Mac screen.
+        ws.toggle_sidebar(window, cx);
     })
 }
 
@@ -761,7 +764,7 @@ fn context_menu_chat() {
             slug,
             &theme,
             // Wide enough that the agent's pane takes a split for its links.
-            size(px(1600.0), px(640.0)),
+            size(px(1400.0), px(640.0)),
             build,
             move |cx, window| {
                 let ws = slotted(&slot);
@@ -1018,7 +1021,7 @@ fn files_drag_pill() {
             "files-drag-pill",
             slug,
             &theme,
-            size(px(1600.0), px(640.0)),
+            size(px(1400.0), px(640.0)),
             build,
             move |cx, window| {
                 let ws = slotted(&slot);
