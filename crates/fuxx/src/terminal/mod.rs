@@ -1392,7 +1392,6 @@ mod clear_equivalence {
 }
 
 #[cfg(test)]
-#[path = "terminal_tests.rs"]
 mod tests;
 
 /// The Daemon backend, against an in-process daemon (or a scripted fake one).
