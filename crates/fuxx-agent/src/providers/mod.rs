@@ -498,6 +498,9 @@ pub trait Provider: Sync {
 pub trait Translator: Send {
     /// Lines written before the first message.
     fn hello(&mut self) -> Vec<String>;
+    /// Which run of its tab this translator serves (1 for the first, then each respawn): the ids
+    /// it gives cards are unique across a tab's runs (I6). Default: nothing to number.
+    fn set_run(&mut self, _run: u64) {}
     /// One stdout line to zero or more events.
     fn decode(&mut self, line: &str) -> Vec<Event>;
     /// One action to the lines to write.

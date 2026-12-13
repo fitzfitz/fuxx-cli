@@ -793,6 +793,9 @@ fn card_ids_differ_between_runs() {
         translator("claude+acp", &start(None)),
         translator("claude+acp", &start(None)),
     );
+    // Numbered as the tab numbers its runs (`AgentTab` counts each process it starts).
+    one.set_run(1);
+    two.set_run(2);
     decode(&mut one, INIT_NEW);
     decode(&mut two, INIT_NEW);
     assert_ne!(id(&mut one), id(&mut two));
@@ -863,4 +866,27 @@ fn which_agents_have_usage() {
         assert!(by_name(id).unwrap().has_usage(), "{id}");
     }
     assert!(!by_name("gemini").unwrap().has_usage());
+}
+
+/// A tab's runs (a respawn after the agent ended) give their cards new ids, so an answer to an
+/// old card never reaches the new process (I6); a translator its tab hasn't numbered is run 1, so
+/// the ids are the same whatever else ran in the process.
+#[test]
+fn each_run_of_a_tab_gives_its_cards_new_ids() {
+    let ask = r#"{"jsonrpc":"2.0","id":"p1","method":"session/request_permission","params":{"sessionId":"s-new","toolCall":{"toolCallId":"t1","title":"Write a.txt","kind":"edit"},"options":[{"optionId":"allow-once","name":"Yes","kind":"allow_once"}]}}"#;
+    let card = |run: Option<u64>| {
+        let mut t = translator("claude+acp", &start(None));
+        if let Some(run) = run {
+            t.set_run(run);
+        }
+        decode(&mut t, INIT_NEW);
+        match decode(&mut t, ask).0.last() {
+            Some(Event::Permission { id, .. }) => id.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(card(None), "1.p1");
+    assert_eq!(card(None), "1.p1", "the same, whatever ran before");
+    assert_eq!(card(Some(2)), "2.p1");
+    assert_ne!(card(Some(1)), card(Some(2)));
 }

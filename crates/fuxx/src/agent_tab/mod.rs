@@ -1532,6 +1532,9 @@ pub struct AgentTab {
     /// The login shell's `PATH`, read once the tab opens.
     path: Option<String>,
     translator: Option<Box<dyn Translator>>,
+    /// The agent processes this tab has started: each new one's translator is told its number,
+    /// so its cards' ids are new (I6).
+    runs: u64,
     process: Option<Arc<AgentProcess>>,
     /// Every process this tab started that isn't reaped yet (an ended one dies within
     /// `TERM_GRACE`): its own, never a holder of its conversation (R13).
@@ -2502,6 +2505,7 @@ impl AgentTab {
             },
             path: None,
             translator: None,
+            runs: 0,
             process: None,
             started: Vec::new(),
             pump: None,
@@ -3063,6 +3067,8 @@ impl AgentTab {
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
         let mut translator = provider.translator_for(&start, suggest);
+        self.runs += 1;
+        translator.set_run(self.runs);
         for line in translator.hello() {
             process.send(line);
         }

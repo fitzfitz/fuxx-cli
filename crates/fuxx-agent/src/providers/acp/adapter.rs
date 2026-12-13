@@ -16,9 +16,6 @@ use fuxx_acp::{
 };
 use std::collections::{HashMap, HashSet};
 
-/// Runs so far, for ids unique across runs (I6).
-static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-
 /// The error row for a line `agent_process` dropped as too long (its id is lost with it).
 const OVERLONG: &str = "The agent sent a message over 8 MB; fuxx dropped it";
 /// The notice when a reply reached the agent's length limit.
@@ -41,7 +38,8 @@ pub(super) struct AcpTranslator {
     /// Each tool call as it stands, and the files it has named.
     pub(super) calls: HashMap<String, ToolCall>,
     pub(super) named: HashMap<String, HashSet<String>>,
-    /// This run's number: the ids fuxx shows are unique across runs of a tab (I6).
+    /// This run's number (`set_run`, 1 until told): the ids fuxx shows are unique across runs of
+    /// a tab (I6).
     pub(super) run: u64,
     /// The session's mode has been said (I3).
     mode_said: bool,
@@ -81,7 +79,7 @@ impl AcpTranslator {
             pending,
             replay: start.resume.is_some().then(Vec::new),
             calls: HashMap::new(),
-            run: RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            run: 1,
             mode_said: false,
             named: HashMap::new(),
             early: Vec::new(),
@@ -352,6 +350,10 @@ impl AcpTranslator {
 }
 
 impl Translator for AcpTranslator {
+    fn set_run(&mut self, run: u64) {
+        self.run = run;
+    }
+
     fn hello(&mut self) -> Vec<String> {
         self.client.hello()
     }
