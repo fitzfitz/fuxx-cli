@@ -1,19 +1,22 @@
 //! Scratch folders for tests and ui-shots scenes. Each lives in this run's own folder,
-//! `$TMPDIR/fuxx-t/<pid>`, which is removed when the run exits; a run that dies (killed,
-//! aborted) leaves its folder for the next run to sweep. The parent name is short because a
-//! Unix socket path is capped at 104 bytes on macOS and some tests bind one in here.
+//! `/tmp/fuxx-t-<uid>/<pid>`, which is removed when the run exits; a run that dies (killed,
+//! aborted) leaves its folder for the next run to sweep. The base is short and fixed, not under
+//! `$TMPDIR`: a Unix socket path is capped at 104 bytes on macOS and some tests bind one in here
+//! (fuxx gives each tab a long `$TMPDIR`), and a scene draws its scratch path, so the picture must
+//! not depend on the shell that ran it. The base is yours alone (mode 0700, checked).
 //!
 //! A ui-shots scene's scratch is its own instead (`begin_scene`): a scene draws its scratch
 //! path (a project's folder in the status bar, a file's header), so a pid in it would change
 //! the picture, and the scene's reference fingerprint, every run. The scene's folder,
-//! `$TMPDIR/fuxx-t/shots/<hash of its name>`, is the same every run and in whichever process
+//! `/tmp/fuxx-t-<uid>/shots/<hash of its name>`, is the same every run and in whichever process
 //! runs the scene.
 
 use std::fs::File;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-/// The folder all runs' folders sit in.
+/// The base's name in `/tmp`, before the user's id.
 const PARENT: &str = "fuxx-t";
 
 /// The folder the scenes' folders (and their lock files) sit in, beside the runs' folders
@@ -32,6 +35,27 @@ static RUN: OnceLock<(PathBuf, u32)> = OnceLock::new();
 unsafe extern "C" {
     fn atexit(f: extern "C" fn()) -> std::os::raw::c_int;
     fn kill(pid: i32, sig: i32) -> std::os::raw::c_int;
+    fn getuid() -> u32;
+}
+
+/// The folder every run's and scene's folder sits in: `/tmp/fuxx-t-<uid>`, made yours alone on
+/// first use. Panics if it is someone else's or open to others (another user made it first).
+fn base() -> PathBuf {
+    // SAFETY: getuid has no preconditions and can't fail.
+    let uid = unsafe { getuid() };
+    let base = PathBuf::from(format!("/tmp/{PARENT}-{uid}"));
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&base)
+        .expect("make the tests' scratch base");
+    let meta = std::fs::metadata(&base).expect("read the tests' scratch base");
+    assert!(
+        meta.uid() == uid && meta.permissions().mode() & 0o077 == 0,
+        "{} must be yours alone (mode 0700)",
+        base.display()
+    );
+    base
 }
 
 /// A path named `name` inside this run's folder (the folder exists; `name` doesn't, yet);
@@ -45,13 +69,13 @@ pub fn dir(name: &str) -> PathBuf {
 }
 
 /// A ui-shots scene starts (the runner, before each): the last scene's folder is removed, and
-/// `dir` gives paths in `$TMPDIR/fuxx-t/shots/<hash of key>` (the same every run) while this
+/// `dir` gives paths in `/tmp/fuxx-t-<uid>/shots/<hash of key>` (the same every run) while this
 /// process holds that folder's lock. Another live process may hold it (a concurrent run, from
 /// another checkout too): then `dir` gives the run's own folder, as for a test.
 pub fn begin_scene(key: &str) {
     let mut scene = SCENE.lock().unwrap_or_else(|e| e.into_inner());
     release(scene.take());
-    *scene = claim(&std::env::temp_dir().join(PARENT).join(SHOTS), key);
+    *scene = claim(&base().join(SHOTS), key);
 }
 
 /// The folder for `key` in `shots`, made empty, and its lock (`<folder>.lock`, never removed,
@@ -96,7 +120,7 @@ fn fnv1a(key: &str) -> u32 {
 /// removal set for exit.
 fn run() -> &'static Path {
     let (root, _) = RUN.get_or_init(|| {
-        let parent = std::env::temp_dir().join(PARENT);
+        let parent = base();
         sweep(&parent);
         let root = parent.join(std::process::id().to_string());
         std::fs::create_dir_all(&root).expect("make the run's test folder");
