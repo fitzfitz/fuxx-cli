@@ -33,7 +33,9 @@ fuxx draws its views off screen and checks them in the screenshot scenes
 (`scripts/ui-shots.sh`). Each scene lists the app files it covers, so a task only needs the
 scenes its change touches.
 
-- **Per task: no screenshot scenes** (your call, 2026-11-19). Each task runs `cargo test --workspace`,
+- **Per task: no screenshot scenes** (your call, 2026-11-19). Each task runs **`scripts/gate.sh`** (since Arch 2c,
+  2026-12-14: the whole gate in one command, each step PASS/FAIL, outputs in `target/gate/`, and both clippy runs
+  with `-D warnings`: the workspace has no warning, so a new one fails the task). What it runs: `cargo test --workspace`,
   `cargo clippy --workspace --all-targets`, `cargo clippy -p fuxx --all-targets --features ui-shots`,
   `cargo fmt --all --check` and `scripts/check-file-size.sh` (since Arch 1, 2026-12-09: the app is `crates/fuxx`,
   the repo root a virtual workspace; before, `cargo test --bin fuxx` and the two clippy runs at the root).
