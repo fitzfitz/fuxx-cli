@@ -2,7 +2,7 @@
 //! Gemini CLI over ACP — each with its modes, its client and how to install it (note 96). Owns: their data.
 
 use super::provider::{AcpProvider, Client, Look, OwnUsage};
-use crate::logos::Logo;
+use crate::providers::Logo;
 use crate::providers::{ModeChoice, ProviderInfo};
 use fuxx_acp::profiles;
 

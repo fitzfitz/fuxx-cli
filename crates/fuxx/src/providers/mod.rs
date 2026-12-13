@@ -10,9 +10,11 @@ pub mod agy;
 pub mod claude;
 pub mod codex;
 pub mod gemini;
+pub mod logo;
 pub mod opencode;
 pub mod protocol;
 
+pub use logo::Logo;
 pub use protocol::Protocol;
 
 /// What fuxx shows and decides about a provider without starting it.
@@ -26,7 +28,7 @@ pub struct ProviderInfo {
     pub who: (&'static str, &'static str),
     pub badge_rgb: u32,
     /// Its logo, drawn in place of the badge (spec B-A); none keeps the letters.
-    pub logo: Option<crate::logos::Logo>,
+    pub logo: Option<Logo>,
     /// Whether a turn can be stopped by asking the agent (`Action::Interrupt`); if not, Stop
     /// offers Force stop (ending the process) at once.
     pub interrupts: bool,

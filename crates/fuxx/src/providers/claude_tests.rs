@@ -672,7 +672,7 @@ fn history_restores_lanes_by_the_live_rule() {
 /// Spec B-A: the tab and the chat draw Claude's logo, not "CC".
 #[test]
 fn claude_and_agy_have_their_logos() {
-    use crate::logos::Logo;
+    use crate::providers::Logo;
     assert_eq!(CLAUDE.info().logo, Some(Logo::Claude));
     assert_eq!(
         crate::providers::agy::AGY.info().logo,

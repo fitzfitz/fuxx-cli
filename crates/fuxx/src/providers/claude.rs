@@ -21,7 +21,7 @@ static INFO: ProviderInfo = ProviderInfo {
     badge: "CC",
     who: ("\u{2733}", "Claude"),
     badge_rgb: 0x7a4a2a,
-    logo: Some(crate::logos::Logo::Claude),
+    logo: Some(super::Logo::Claude),
     interrupts: true,
     modes: &[
         ModeChoice {
