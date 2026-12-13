@@ -1910,7 +1910,7 @@ fn tab_drag_scenes() {
 
 /// The pages the suggestions scene remembers.
 fn shot_history() -> Vec<crate::browser_history::Visit> {
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let visit = |url: &str, title: &str, days: u64, visits: u32| crate::browser_history::Visit {

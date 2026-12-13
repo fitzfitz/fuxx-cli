@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 /// How long `sample` (2 s of samples, then symbols) may take before it is stopped.
 const SAMPLE_CAP: std::time::Duration = std::time::Duration::from_secs(30);
@@ -116,7 +116,7 @@ pub fn start(start: Instant, dir: PathBuf) {
 
 /// `sample` this process for 2 s into `dir/stall-<unix seconds>.txt`, then prune old ones.
 fn sample(dir: &Path) {
-    let secs = SystemTime::now()
+    let secs = fuxx_base::clock::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let file = dir.join(format!("stall-{secs}.txt"));

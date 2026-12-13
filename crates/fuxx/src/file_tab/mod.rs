@@ -5630,7 +5630,7 @@ impl FileTab {
                         this.ticking = this.wanted(cx);
                         if this.ticking {
                             this.polls = this.polls.wrapping_add(1);
-                            this.refresh_age(SystemTime::now(), cx);
+                            this.refresh_age(fuxx_base::clock::now(), cx);
                             this.refresh_live(cx);
                             this.check_disk(cx);
                             if this.polls.is_multiple_of(CHANGES_EVERY) {
@@ -5677,7 +5677,7 @@ impl FileTab {
             // The same file: only its age may read differently (a tab back on screen).
             Loaded::Unchanged => {
                 self.live_saw(Seen::Unchanged, at, cx);
-                self.refresh_age(SystemTime::now(), cx);
+                self.refresh_age(fuxx_base::clock::now(), cx);
                 return;
             }
             // Each look at the disk that finds something new is a version (a diff asked for an
@@ -5738,7 +5738,7 @@ impl FileTab {
                 if real.is_some() {
                     self.live.real = real;
                 }
-                let when = change_time(SystemTime::now(), stamp.modified);
+                let when = change_time(fuxx_base::clock::now(), stamp.modified);
                 let seen = Seen::Text {
                     doc: &doc,
                     compared,
@@ -5766,7 +5766,7 @@ impl FileTab {
         // M11ai Task 10: a new version: a "Copied" label goes (its row may be another block now;
         // its one-shot timer then finds nothing to clear).
         self.copied = None;
-        self.refresh_age(SystemTime::now(), cx);
+        self.refresh_age(fuxx_base::clock::now(), cx);
         self.keep_selection();
         self.find_again(cx);
         // M11ah: the sticky line and the breadcrumb, for the new text (or none without one).
@@ -5806,7 +5806,7 @@ impl FileTab {
         if let Some(now) = self.live.now {
             return now;
         }
-        SystemTime::now()
+        fuxx_base::clock::now()
     }
 
     /// The revision check (one at a time): 2 s after the look it waits for, a late finish may

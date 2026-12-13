@@ -120,7 +120,7 @@ fn codex_usage() {
         "codex-usage",
         DIMS,
         |n, cx, window, tab| {
-            let now = crate::agent_box::now_unix();
+            let now = fuxx_base::clock::now_unix() as i64;
             let window_of = |used: u8, mins: u64, at: i64| json!({"usedPercent": used, "windowDurationMins": mins, "resetsAt": at});
             hear(
                 cx,

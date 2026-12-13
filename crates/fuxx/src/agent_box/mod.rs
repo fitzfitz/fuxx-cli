@@ -414,13 +414,6 @@ pub fn usage_unavailable(label: &str) -> String {
     format!("Usage isn't available for {label}")
 }
 
-/// Now, in unix seconds.
-pub fn now_unix() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
-}
-
 /// `Resets in 3d 16h`, `Resets in 2h 5m`, `Resets in 59m`, `Resets now`: the time left, to the
 /// minute (cut, never rounded up, but at least `1m` while any is left), with the day and hour
 /// parts only when they are not nil (`1d`, `1h`).
@@ -978,7 +971,12 @@ impl AgentTab {
     fn limit_warning(&self, cx: &App) -> bool {
         self.provider
             .zip(cx.try_global::<Catalogs>())
-            .is_some_and(|(p, catalogs)| limits_warn(catalogs.limits(p.info().name), now_unix()))
+            .is_some_and(|(p, catalogs)| {
+                limits_warn(
+                    catalogs.limits(p.info().name),
+                    fuxx_base::clock::now_unix() as i64,
+                )
+            })
     }
 
     /// `el`, and under `ui-shots` a probe that keeps where it was laid out as `part`.

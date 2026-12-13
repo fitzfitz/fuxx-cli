@@ -4,6 +4,7 @@
 //! screenshot scenes' scratch folders), `text` (`plain_text`: text with no control characters; `cut`), `dates` (`civil_date`). Must not:
 //! depend on GPUI or on any other fuxx crate.
 
+pub mod clock;
 pub mod config;
 pub mod dates;
 pub mod ids;

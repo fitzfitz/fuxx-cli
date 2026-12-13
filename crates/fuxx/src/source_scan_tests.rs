@@ -5,6 +5,8 @@
 //!   blocking `.output()` or `.status()` anywhere else could hang its thread forever.
 //! - Your home folder is read in one place (`fuxx_base::paths::home`, which treats an empty `HOME`
 //!   as unset) and shown as `~` by one helper (`paths::home_relative`).
+//! - The time is read in one place (`fuxx_base::clock`): the screenshot scenes freeze it, so a
+//!   picture that shows a time is the same every run and on every machine.
 
 /// Each line of every source but the `allowed` ones where `breaks` holds, as `<crate>/src/<path>:<line>`.
 fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
@@ -89,5 +91,21 @@ fn home_is_read_only_through_paths() {
     assert!(
         stray.is_empty(),
         "read your home folder with fuxx_base::paths::home (and show it with home_relative): {stray:#?}"
+    );
+}
+
+/// A line that reads the wall clock or the machine's timezone itself.
+fn reads_clock(code: &str) -> bool {
+    ["SystemTime::now()", "localtime_r(", "local_utc_offset("]
+        .iter()
+        .any(|read| code.contains(read))
+}
+
+#[test]
+fn the_time_is_read_only_through_the_clock() {
+    let stray = breaking(&["fuxx-base/src/clock.rs"], reads_clock);
+    assert!(
+        stray.is_empty(),
+        "read the time with fuxx_base::clock (scenes freeze it): {stray:#?}"
     );
 }

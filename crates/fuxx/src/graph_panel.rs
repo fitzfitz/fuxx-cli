@@ -5,7 +5,7 @@
 //! refresh, only while it shows and GRAPH is open, and only when a ref moved (`stamp`).
 
 use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
@@ -822,10 +822,10 @@ impl Workspace {
     fn graph_card(&self, commit: &Commit, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let ui = theme.ui();
         let graph = &self.right_sidebar.changes.graph;
-        let now = SystemTime::now()
+        let now = fuxx_base::clock::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
-        let offset = crate::cli::local_utc_offset((now as u64).saturating_mul(1000));
+        let offset = fuxx_base::clock::utc_offset((now as u64).saturating_mul(1000));
         let details = graph
             .details
             .as_ref()

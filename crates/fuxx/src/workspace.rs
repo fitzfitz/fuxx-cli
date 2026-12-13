@@ -17,7 +17,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
@@ -2756,7 +2756,7 @@ impl Workspace {
         if old != new {
             session
                 .activity
-                .status(new, lasted, question.clone(), SystemTime::now());
+                .status(new, lasted, question.clone(), fuxx_base::clock::now());
         }
         if old != new {
             let change = Event::StatusChanged { from: old, to: new };
@@ -2858,7 +2858,9 @@ impl Workspace {
         let Some(session) = self.sessions.get_mut(index) else {
             return;
         };
-        session.activity.note(note.as_deref(), SystemTime::now());
+        session
+            .activity
+            .note(note.as_deref(), fuxx_base::clock::now());
         session.note = note;
         self.push_meta(index, cx);
         cx.notify();
@@ -2876,7 +2878,7 @@ impl Workspace {
         };
         session
             .activity
-            .progress(progress.clone(), SystemTime::now());
+            .progress(progress.clone(), fuxx_base::clock::now());
         session.progress = progress;
         self.push_meta(index, cx);
         cx.notify();

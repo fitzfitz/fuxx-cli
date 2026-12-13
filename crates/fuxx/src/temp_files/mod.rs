@@ -10,7 +10,7 @@ mod tests;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 pub(crate) use model::{Keep, size_label};
 pub(crate) use row::{TempFilesRow, keep_switch};
@@ -38,7 +38,7 @@ pub(crate) fn dir_for(kind: &str) -> Option<PathBuf> {
 /// A tab's folder: `prev` (the one its agent had before restarting) while it is still there, else a new one.
 pub(crate) fn dir_for_tab(prev: Option<&std::path::Path>, kind: &str) -> Option<PathBuf> {
     let root = root()?;
-    store::reuse_or_new(&root, prev, &model::kind_of(kind), SystemTime::now())
+    store::reuse_or_new(&root, prev, &model::kind_of(kind), fuxx_base::clock::now())
         .inspect_err(|e| eprintln!("[fuxx] temp files: {}: {e}", root.display()))
         .ok()
 }
@@ -63,7 +63,7 @@ fn tidy(why: Why) -> Tidied {
     let Some(root) = root() else {
         return Tidied::default();
     };
-    store::tidy(&root, alive, SystemTime::now(), why)
+    store::tidy(&root, alive, fuxx_base::clock::now(), why)
 }
 
 /// Deletes every closed tab's folder. Blocking.

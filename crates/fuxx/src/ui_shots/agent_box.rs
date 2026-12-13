@@ -3995,8 +3995,6 @@ pub(super) fn agent_box_model_effort_composes() {
 
 // ---- View Usage (Task 9) ----
 
-use crate::agent_box::now_unix;
-
 /// A limit read, Claude's way: the agent's own words for when it resets.
 fn claude_limit(name: &str, left_pct: u8, resets: &str) -> UsageLimit {
     UsageLimit::Read {
@@ -4139,7 +4137,7 @@ pub(super) fn agent_box_usage_agy() {
         start(None, Some("example-pro-high")),
         Lookup::Ready(agy_example_catalog()),
         |n, cx, window, tab| {
-            let at = |secs: i64| Some(Reset::At(now_unix() + secs + 30));
+            let at = |secs: i64| Some(Reset::At((fuxx_base::clock::now_unix() as i64) + secs + 30));
             let read = |name: &str, left: u8, resets| UsageLimit::Read {
                 name: name.into(),
                 left_pct: left,
@@ -4328,7 +4326,7 @@ pub(super) fn agent_box_usage_limit_close() {
                     vec![Event::RateLimit(RateLimit {
                         limit: "Current session".into(),
                         state: LimitState::Reached,
-                        resets_at: Some(now_unix() + 3600),
+                        resets_at: Some((fuxx_base::clock::now_unix() as i64) + 3600),
                         used_pct: None,
                     })],
                     cx,

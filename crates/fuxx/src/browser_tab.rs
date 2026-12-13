@@ -602,7 +602,7 @@ impl BrowserTab {
         if typed.is_empty() {
             return Vec::new();
         }
-        let now = std::time::SystemTime::now()
+        let now = fuxx_base::clock::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
         // Only what "Keep history and data" kept: none while it is off.

@@ -660,8 +660,8 @@ impl Workspace {
         let theme = cx.global::<crate::appearance::Appearance>().theme;
         let ink = UsageInk::of(&theme);
         let catalogs = cx.try_global::<Catalogs>();
-        let now_unix = crate::agent_box::now_unix();
-        let offset = crate::cli::local_utc_offset(now_unix as u64 * 1000);
+        let now_unix = fuxx_base::clock::now_unix() as i64;
+        let offset = fuxx_base::clock::utc_offset(now_unix as u64 * 1000);
         let agents = crate::usage_strip::strip_agents(catalogs, now_unix);
         let reading = agents.iter().any(|a| {
             catalogs.is_some_and(|c| matches!(c.usage_last(a.name), Some(Lookup::Loading)))
@@ -972,7 +972,7 @@ impl Workspace {
             .as_deref()
             .map(|f| crate::right_sidebar::root_path_line(f, folder_home, |_| false));
         // The usage strip (M11ap): each agent's logo, percent and reset, measured as drawn.
-        let now_unix = crate::agent_box::now_unix();
+        let now_unix = fuxx_base::clock::now_unix() as i64;
         let agents = crate::usage_strip::strip_agents(
             cx.try_global::<crate::agent_catalog::Catalogs>(),
             now_unix,

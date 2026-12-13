@@ -1105,7 +1105,7 @@ fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
     if !cx.global::<Appearance>().browser_keep_data || !BrowserHistory::is_loaded(cx) {
         return Vec::new();
     }
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     browser_history::suggest(BrowserHistory::list(cx), query, now)

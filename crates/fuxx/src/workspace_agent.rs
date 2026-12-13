@@ -18,7 +18,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, UNIX_EPOCH};
 
 use gpui::{
     App, Context, Div, Entity, FontWeight, PromptLevel, SharedString, Window, div, prelude::*, px,
@@ -1184,7 +1184,7 @@ impl Workspace {
             // Spec §1.5: an error or a non-zero exit is an Activity note too.
             AgentTabEvent::Failed(why) => {
                 if let Some(slot) = self.agents.get_mut(&tab) {
-                    slot.activity.happened(why, SystemTime::now());
+                    slot.activity.happened(why, fuxx_base::clock::now());
                     cx.notify();
                 }
             }
@@ -1276,10 +1276,10 @@ impl Workspace {
         let Some((slot, agent)) = self.agent_ledger_who(tab) else {
             return;
         };
-        let now = SystemTime::now();
+        let now = fuxx_base::clock::now();
         let ms = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let clock: Arc<str> =
-            clock_hm((ms / 1000) as i64, crate::cli::local_utc_offset(ms as u64)).into();
+            clock_hm((ms / 1000) as i64, fuxx_base::clock::utc_offset(ms as u64)).into();
         let reason_key: Arc<str> = format!("a{slot}:{}", note.reason_id).into();
         let EditNote { reason, texts, .. } = note;
         let light = {
@@ -1472,7 +1472,7 @@ impl Workspace {
         let question = slot.question.clone().filter(|_| new == Status::Waiting);
         if live && old != new {
             slot.activity
-                .status(new, lasted, question.clone(), SystemTime::now());
+                .status(new, lasted, question.clone(), fuxx_base::clock::now());
         }
         let agent = slot.label.to_string();
         // As `set_status` for a terminal: every change is a `status.changed` event (M11aa

@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
@@ -754,7 +754,7 @@ impl Workspace {
                 number: Some(i + 1),
                 name,
             });
-        let line = event_json(event, about.as_ref(), now_ms()).to_string();
+        let line = event_json(event, about.as_ref(), fuxx_base::clock::now_unix_ms()).to_string();
         #[cfg(feature = "ui-shots")]
         self.shot_events.push(line.clone());
         self.send_event(&line);
@@ -775,7 +775,7 @@ impl Workspace {
             number: None,
             name: &name,
         };
-        let line = event_json(event, Some(&about), now_ms()).to_string();
+        let line = event_json(event, Some(&about), fuxx_base::clock::now_unix_ms()).to_string();
         self.send_event(&line);
     }
 
@@ -1281,14 +1281,6 @@ fn subject_screen(id: Subject, terminal: impl FnOnce(u64) -> String) -> String {
         Subject::Terminal(id) => terminal(id),
         Subject::Agent(_) => String::new(),
     }
-}
-
-/// Now, in unix milliseconds (the events' `ts`).
-pub(crate) fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
 }
 
 /// Input, questions and waits need a live session: one whose background service was lost

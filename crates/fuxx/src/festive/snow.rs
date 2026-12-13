@@ -48,10 +48,10 @@ pub fn in_season(month: u32, day: u32) -> bool {
 /// Today's (month, day) by the machine's local date. (The screenshots read `date_for_shots` instead.)
 #[cfg(not(feature = "ui-shots"))]
 pub fn today() -> (u32, u32) {
-    let ms = std::time::SystemTime::now()
+    let ms = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64);
-    let offset = crate::cli::local_utc_offset(ms);
+    let offset = fuxx_base::clock::utc_offset(ms);
     let day = crate::activity::local_day((ms / 1000) as i64, offset);
     let (_, month, day) = fuxx_base::dates::civil_date(day);
     (month, day)

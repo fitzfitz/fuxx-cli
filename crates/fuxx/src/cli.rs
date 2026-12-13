@@ -709,43 +709,9 @@ fn clock_hms(ms: u64, utc_offset_secs: i64) -> String {
     format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
-/// macOS `struct tm` (<time.h>).
-#[repr(C)]
-struct Tm {
-    tm_sec: i32,
-    tm_min: i32,
-    tm_hour: i32,
-    tm_mday: i32,
-    tm_mon: i32,
-    tm_year: i32,
-    tm_wday: i32,
-    tm_yday: i32,
-    tm_isdst: i32,
-    tm_gmtoff: std::ffi::c_long,
-    tm_zone: *const std::ffi::c_char,
-}
-
-unsafe extern "C" {
-    fn localtime_r(time: *const i64, out: *mut Tm) -> *mut Tm;
-}
-
-/// The machine's UTC offset at that moment (seconds east), 0 if it can't be read.
-pub(crate) fn local_utc_offset(ms: u64) -> i64 {
-    let t = (ms / 1000) as i64;
-    let mut tm = std::mem::MaybeUninit::<Tm>::zeroed();
-    // SAFETY: `t` and `tm` are valid for the call; localtime_r fills `tm` and returns it
-    // (or null on failure, in which case we don't read it).
-    unsafe {
-        if localtime_r(&t, tm.as_mut_ptr()).is_null() {
-            return 0;
-        }
-        tm.assume_init().tm_gmtoff
-    }
-}
-
 /// `HH:MM:SS` in local time.
 fn clock(ms: u64) -> String {
-    clock_hms(ms, local_utc_offset(ms))
+    clock_hms(ms, fuxx_base::clock::utc_offset(ms))
 }
 
 fn event_line(e: &Value) -> String {

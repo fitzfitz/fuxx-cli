@@ -214,7 +214,7 @@ pub fn this_run() -> u64 {
     use std::hash::BuildHasher;
     static RUN: OnceLock<u64> = OnceLock::new();
     *RUN.get_or_init(|| {
-        let now = std::time::SystemTime::now()
+        let now = fuxx_base::clock::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);

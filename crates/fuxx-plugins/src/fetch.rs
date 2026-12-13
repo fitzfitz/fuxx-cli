@@ -216,7 +216,7 @@ pub fn remove_work(work: &Path) {
 /// Downloads into a fresh folder under `staging`, checks size and checksum, unpacks and reads
 /// the manifest. On any error the scratch folder is removed before returning.
 pub fn stage(net: &dyn Net, d: &Download, staging: &Path) -> Result<Staged, String> {
-    let nanos = std::time::SystemTime::now()
+    let nanos = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|t| t.as_nanos())
         .unwrap_or(0);

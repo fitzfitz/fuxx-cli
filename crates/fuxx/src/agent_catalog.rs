@@ -218,7 +218,7 @@ impl Catalogs {
     /// said since (Claude's stream) in place of its limit; with no reading yet, the live windows
     /// alone. None when there is neither.
     pub fn live_usage(&self, agent: &str) -> Option<Vec<UsageGroup>> {
-        self.live_usage_at(agent, crate::agent_box::now_unix())
+        self.live_usage_at(agent, fuxx_base::clock::now_unix() as i64)
     }
 
     /// `live_usage` at `now_unix`: a limit whose reset has passed counts as unused (its last

@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, UNIX_EPOCH};
 
 use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::sync::FairMutex;
@@ -482,7 +482,7 @@ impl DaemonSession {
         let backlog = Arc::new(AtomicUsize::new(0));
         let to_child = pty::spawn_counted_writer(writer, backlog.clone())?;
         let (events_tx, events) = mpsc::channel();
-        let created_at = SystemTime::now()
+        let created_at = fuxx_base::clock::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
         let state = Arc::new(FairMutex::new(State {

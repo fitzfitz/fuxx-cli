@@ -35,7 +35,7 @@ pub struct Now {
 impl Now {
     pub fn current() -> Self {
         Now {
-            unix: SystemTime::now()
+            unix: fuxx_base::clock::now()
                 .duration_since(UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs()),
             at: Instant::now(),
@@ -88,7 +88,7 @@ impl Tagger {
     /// never the clock itself, which a local program can learn (the shell's start time) and
     /// macOS keeps to the microsecond.
     pub fn new() -> Self {
-        let nanos = SystemTime::now()
+        let nanos = fuxx_base::clock::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);

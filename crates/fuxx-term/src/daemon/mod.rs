@@ -184,7 +184,7 @@ pub fn theme_from_wire(palette: &Value) -> Option<TermColors> {
 /// (and differs for each one made), so no extra dependency is needed.
 fn new_instance() -> u64 {
     use std::hash::BuildHasher;
-    let now = std::time::SystemTime::now()
+    let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);

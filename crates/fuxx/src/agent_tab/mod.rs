@@ -788,7 +788,7 @@ pub fn clean_old_pasted() {
     clean_pasted(
         &std::env::temp_dir().join(PASTED_DIR),
         day,
-        std::time::SystemTime::now(),
+        fuxx_base::clock::now(),
     );
 }
 

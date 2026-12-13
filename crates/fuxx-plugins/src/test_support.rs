@@ -36,7 +36,7 @@ impl Net for FakeNet {
 }
 
 pub fn tmp(tag: &str) -> PathBuf {
-    let nanos = std::time::SystemTime::now()
+    let nanos = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();

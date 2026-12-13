@@ -41,7 +41,7 @@ use crate::terminal_view::hsla;
 use crate::theme::Theme;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
-use crate::workspace_api::{now_ms, opt_str, required_str};
+use crate::workspace_api::{opt_str, required_str};
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed
@@ -1189,8 +1189,13 @@ impl TabPage {
         let png = within(answer, SCRIPT_LIMIT, &self.executor)
             .await
             .map_err(page_error)?;
-        let path =
-            path.unwrap_or_else(|| screenshot_file(&std::env::temp_dir(), self.session, now_ms()));
+        let path = path.unwrap_or_else(|| {
+            screenshot_file(
+                &std::env::temp_dir(),
+                self.session,
+                fuxx_base::clock::now_unix_ms(),
+            )
+        });
         let file = path.clone();
         cx.background_spawn(async move { std::fs::write(file, png) })
             .await

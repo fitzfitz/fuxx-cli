@@ -398,6 +398,9 @@ pub(super) fn run_child(command: std::process::Command) -> bool {
     }
 }
 
+/// The instant every scene's clock stands at: 2026-11-11 09:41:00 UTC.
+pub(super) const SCENE_CLOCK_MS: u64 = 1_794_390_060_000;
+
 /// This program re-run on the scenes matching `filter`, as a child (`FUXX_SHOTS_CHILD=1`),
 /// with this run's `--png` and `--all-themes`. The caller adds its own environment.
 pub(super) fn child_run(filter: &str) -> std::process::Command {
@@ -419,6 +422,9 @@ pub(super) fn child_run(filter: &str) -> std::process::Command {
 /// `target/ui-shots/failed/<scene>/`. `scripts/ui-shots.sh` runs the shards side by side, then
 /// the serial scenes, and prints the run's summary.
 pub fn run(args: &[String]) -> ! {
+    // Every scene sees one time and one timezone, so a picture that shows a time is the same
+    // every run and on every machine (Arch 2c: `shell-cards` drifted every minute).
+    fuxx_base::clock::freeze(SCENE_CLOCK_MS, 0);
     let mut opts = match parse_args(args) {
         Ok(opts) => opts,
         Err(e) => {

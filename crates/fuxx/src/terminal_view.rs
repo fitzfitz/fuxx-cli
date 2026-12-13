@@ -2365,8 +2365,8 @@ impl Render for TerminalView {
         let integrated = self.integrated();
         let alt_screen = self.core.mode().contains(TermMode::ALT_SCREEN);
         let marks_seen = self.marks_seen;
-        let utc_offset = crate::cli::local_utc_offset(
-            std::time::SystemTime::now()
+        let utc_offset = fuxx_base::clock::utc_offset(
+            fuxx_base::clock::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis() as u64),
         );
