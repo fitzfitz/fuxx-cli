@@ -14,7 +14,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed and merged to master** (`168c2bd`): the
+- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
   task", 2026-12-14). Your checks passed for Arch 2c and Arch 2b ("all good, push it").
 - **Before (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
@@ -156,6 +156,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   but in history). On "scrub, then push" the 61 unpushed commits were rewritten (your home path → `/Users/me/`,
   filter-branch over origin/master..master): the final tree identical, 0 lines with the path, the same commits and
   merge; the merge is now `168c2bd`, the paths commit in `.git-blame-ignore-revs` now `37c7d0c`.
+- **Pushed:** `46024892..bec8a1a` (a normal fast-forward; the grep for your home path, work names and time zone clean
+  across all 62 commits first).
 - **Next task:** M11bg (usage ping).
 
 ### 2026-12-13 — Background shells for every agent, folded into M11bj

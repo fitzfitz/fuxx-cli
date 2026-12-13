@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 104 - Milestone Arch 2c - Agent
 
-**Status:** ✅ **built, reviewed and fixed 2026-12-14, merged to master** (`168c2bd`). **Your checks on the real app passed
+**Status:** ✅ **built, reviewed and fixed 2026-12-14, merged to master** (`168c2bd`) **and pushed 2026-12-14** (`bec8a1a`). **Your checks on the real app passed
 2026-12-14** ("all good, push it"). Nothing a user sees changes except one listed fix (an empty `HOME`) and the plugin unpack cap you
 chose.
 
