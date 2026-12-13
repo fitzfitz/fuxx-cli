@@ -2,8 +2,8 @@
 //! updates, newest last, in memory only, the last `MAX`. Pure: the caller passes the time in.
 //! The Activity panel draws it.
 
-use crate::command_name::{Ending, Finished};
-use crate::status::Status;
+use fuxx_term::command_name::{Ending, Finished};
+use fuxx_term::status::Status;
 use std::collections::VecDeque;
 use std::time::{Duration, SystemTime};
 

@@ -43,7 +43,6 @@ use crate::overlay_panel;
 use crate::preferences;
 use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
 use crate::sidebar_toggle::{self, HIT, Tip, band_button};
-use crate::status::{self, Status};
 use crate::status_bar::status_bar_room;
 use crate::status_mark;
 use crate::tab_bar::{Glyph, footer_glyph};
@@ -53,6 +52,7 @@ use crate::theme::UiColors;
 use crate::ui_tokens::size::{CHROME_LINE, STATUS_BAR, TOP_BAND};
 use crate::ui_tokens::{TEXT_MIN, ensure_contrast, text};
 use crate::workspace::{Overlay, Workspace};
+use fuxx_term::status::{self, Status};
 
 /// The footer's controls (New, the 🔔, the gear; the lead designer's spec, 2026-11-22: "make
 /// these mess good"): one 28 pt box each, nothing drawn at rest; the least space between New

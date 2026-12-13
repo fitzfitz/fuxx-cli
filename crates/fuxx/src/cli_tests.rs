@@ -823,7 +823,7 @@ fn command_table() {
 
 #[test]
 fn events_print_as_the_cli_expects() {
-    use crate::status::Status;
+    use fuxx_term::status::Status;
     use fuxx_wire::events::{Event, EventSession, Subject, event_json};
     const S4: EventSession = EventSession {
         subject: Subject::Terminal(4),

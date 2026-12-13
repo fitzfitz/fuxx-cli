@@ -532,7 +532,7 @@ fn start_swap(cache: &Path, app: &Path, new_app: &Path) -> Result<(), String> {
     let text = update_release::swap_script(std::process::id(), app, new_app, "/usr/bin/open");
     std::fs::write(&script, text).map_err(|_| update_release::SWAP_FAILED)?;
     let script = script.to_str().ok_or(update_release::SWAP_FAILED)?;
-    crate::daemon_client::spawn_detached(
+    fuxx_term::daemon_client::spawn_detached(
         Path::new("/bin/sh"),
         &[script],
         Path::new("/dev/null"),

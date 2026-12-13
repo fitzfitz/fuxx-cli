@@ -9,7 +9,6 @@ use std::time::Duration;
 use gpui::{AnyWindowHandle, App, Global, PromptLevel, Window};
 
 use crate::appearance::{self, Appearance};
-use crate::shell_integration;
 use fuxx_base::config as settings;
 use fuxx_plugins::fetch::{self as plugin_fetch, Curl, Staged};
 use fuxx_plugins::manifest::{self as plugin_manifest, CODE_ALLOWED, Manifest};
@@ -18,6 +17,7 @@ use fuxx_plugins::shell as plugin_shell;
 use fuxx_plugins::source::{self as plugin_source, Installed, LINK_HINT, Repo};
 use fuxx_plugins::store::{self as plugin_store, Folders, Record};
 use fuxx_plugins::themes as plugin_themes;
+use fuxx_term::shell_integration;
 
 /// How long after launch fuxx first asks GitHub whether installed plugins have a newer version.
 pub const FIRST_CHECK: Duration = Duration::from_secs(15);

@@ -1,6 +1,6 @@
 use super::*;
-use crate::command_name::Ending;
 use crate::ui_tokens::{MARK_MIN, contrast};
+use fuxx_term::command_name::Ending;
 use std::time::Duration;
 
 /// The designer's redesign: one rhythm across the panels, Activity's header the Files
@@ -113,7 +113,7 @@ fn rows_are_newest_first_with_local_times_details_and_tips() {
 
 #[test]
 fn a_command_row_is_marked_by_its_ending() {
-    use crate::command_name::Finished;
+    use fuxx_term::command_name::Finished;
     let t = |s: u64| UNIX_EPOCH + Duration::from_secs(s);
     let mut log = ActivityLog::default();
     let mut ran = |ending, secs, at| {

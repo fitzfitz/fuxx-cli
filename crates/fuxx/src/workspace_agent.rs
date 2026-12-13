@@ -35,14 +35,14 @@ use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
 use crate::presets::{self, Preset};
-use crate::procs::{self, Foreground, Proc};
 use crate::providers::{self, Provider, Start};
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
-use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_term::procs::{self, Foreground, Proc};
+use fuxx_term::status::Status;
 use fuxx_text::edit_ledger;
 use fuxx_text::live_lines::AgentMark;
 use fuxx_wire::events::Event;
@@ -1480,7 +1480,7 @@ impl Workspace {
         if old != new {
             self.emit_agent(&Event::StatusChanged { from: old, to: new }, tab);
         }
-        if live && crate::status::should_notify(old, new, looking, window_active) {
+        if live && fuxx_term::status::should_notify(old, new, looking, window_active) {
             self.notify_agent(
                 tab,
                 ws,
@@ -1514,7 +1514,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some((message, body)) = title
-            .or(crate::status::message(new))
+            .or(fuxx_term::status::message(new))
             .zip(notifier::body(new, question, worked, doing))
         else {
             return;

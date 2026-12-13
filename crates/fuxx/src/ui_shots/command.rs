@@ -148,7 +148,7 @@ fn command_reaches_workspace() {
             let i = ws.sessions.position(|s| s.label() == "api").expect("api");
             // A reconnect's drop is not news: the hold posts no banner and no sound.
             ws.sessions.get_mut(i).expect("opened").reconnected = true;
-            ws.sessions.get_mut(i).expect("opened").ssh = Some(crate::ssh_target::SshTarget {
+            ws.sessions.get_mut(i).expect("opened").ssh = Some(fuxx_term::ssh_target::SshTarget {
                 host: "devbox".into(),
                 tmux: false,
                 tmux_name: None,
@@ -274,8 +274,8 @@ fn prints(
 /// The end mark's Done is told with a banner however short the run (Task 7): kept in
 /// `shot_banners`, never posted (`Workspace::post_banner`). Panics unless all of that holds.
 fn command_settles() {
-    use crate::grid::TextScope;
     use crate::sidebar::SidebarRow;
+    use fuxx_term::grid::TextScope;
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Instant;
@@ -346,7 +346,7 @@ fn command_settles() {
             "{n}: the end mark settles it at once"
         );
         assert!(
-            working_since.elapsed() < crate::status::IDLE_AFTER,
+            working_since.elapsed() < fuxx_term::status::IDLE_AFTER,
             "{n}: Done before the silence guess could say so"
         );
         let row = cx
@@ -800,7 +800,7 @@ fn told(
 ///
 /// Panics unless all of that holds.
 fn command_banner() {
-    use crate::command_name::{Change, Ending, Finished};
+    use fuxx_term::command_name::{Change, Ending, Finished};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::{Duration, Instant};
@@ -852,7 +852,7 @@ fn command_banner() {
         };
         // What `ps` last saw running in it (frozen in the scenes).
         let program =
-            |cx: &mut VisualTestAppContext, name: &str, state: crate::procs::ProgramState| {
+            |cx: &mut VisualTestAppContext, name: &str, state: fuxx_term::procs::ProgramState| {
                 let i = index(cx, name);
                 cx.update(|cx| {
                     ws.update(cx, |ws, _| {
@@ -923,7 +923,11 @@ fn command_banner() {
         starts(cx, BACK, Some("sleep 8; true"));
         assert_eq!(told(cx), nothing, "{n}: a start tells nothing");
         // A child `ps` saw last: an ending's subtitle names no program (it has exited).
-        program(cx, BACK, crate::procs::ProgramState::Running("node".into()));
+        program(
+            cx,
+            BACK,
+            fuxx_term::procs::ProgramState::Running("node".into()),
+        );
         ends(cx, BACK, Some(0), 8);
         assert_eq!(
             told(cx),
@@ -938,7 +942,7 @@ fn command_banner() {
             "{n}: one banner, one entry, one event for the ending"
         );
         assert_eq!(status(cx, BACK), Status::Done, "{n}: and it is Done");
-        program(cx, BACK, crate::procs::ProgramState::Prompt);
+        program(cx, BACK, fuxx_term::procs::ProgramState::Prompt);
         reports(cx, BACK, Status::Done);
         assert_eq!(told(cx), nothing, "{n}: its tracker's own Done is no news");
         // Marks again with no keystroke (forged, or a program's): this Done had its ending told.
@@ -1225,8 +1229,8 @@ fn command_banner() {
 ///
 /// Panics unless all of that holds.
 fn command_bell_failed() {
-    use crate::command_name::{Change, Ending, Finished};
     use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_term::command_name::{Change, Ending, Finished};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Duration;

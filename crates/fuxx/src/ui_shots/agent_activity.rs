@@ -20,7 +20,7 @@ use crate::agent_steps::{Glyph, Tracks};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
 use crate::providers::claude::CLAUDE;
 use crate::providers::{Event, Start};
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
 

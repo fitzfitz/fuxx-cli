@@ -12,20 +12,20 @@ use gpui::{Context, Window, prelude::*};
 
 use crate::adopt::{self, LiveInfo, Placement, Probe, Slot};
 use crate::appearance::Appearance;
-use crate::daemon;
-use crate::daemon_client::{self, DaemonClient};
 use crate::groups;
 use crate::layout_model::Model;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
-use crate::ssh_target::SshTarget;
-use crate::status::Status;
-use crate::terminal::PumpQueue;
 use crate::terminal_view::TerminalView;
 use crate::theme::Theme;
 use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
 use crate::workspace_ssh::{check_restored, ssh_program, ssh_refusal};
+use fuxx_term::daemon;
+use fuxx_term::daemon_client::{self, DaemonClient};
+use fuxx_term::ssh_target::SshTarget;
+use fuxx_term::status::Status;
+use fuxx_term::terminal::PumpQueue;
 use fuxx_wire::daemon::{self as mux_proto, Create, Progress, SetMeta};
 
 /// The sidebar notice when persistence is off but `live` sessions still run in a background

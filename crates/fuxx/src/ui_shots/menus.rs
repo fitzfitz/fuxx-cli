@@ -1434,7 +1434,7 @@ fn link_opens_split() {
         // long path, which wraps, is the last line, so the rows before it are the screen's).
         let click = |cx: &mut VisualTestAppContext, needle: &str| {
             let view = terminal(cx, &ws);
-            let screen = cx.read(|cx| view.read(cx).text(crate::grid::TextScope::Screen));
+            let screen = cx.read(|cx| view.read(cx).text(fuxx_term::grid::TextScope::Screen));
             let (row, col) = screen
                 .lines()
                 .enumerate()

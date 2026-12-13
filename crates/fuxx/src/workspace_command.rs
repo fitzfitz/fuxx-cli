@@ -6,10 +6,10 @@ use std::time::SystemTime;
 
 use gpui::Context;
 
-use crate::command_name::{Change, Finished};
 use crate::notifier;
-use crate::status::Status;
 use crate::workspace::Workspace;
+use fuxx_term::command_name::{Change, Finished};
+use fuxx_term::status::Status;
 
 impl Workspace {
     /// Session `index`'s command changed. An end mark is told (`end_command`). A held

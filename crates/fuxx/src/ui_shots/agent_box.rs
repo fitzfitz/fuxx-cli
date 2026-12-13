@@ -29,7 +29,7 @@ use crate::providers::{
     Catalog, ChangeKind, EffortChoice, Event, LimitState, ModelChoice, Provider, RateLimit, Reset,
     Start, UsageGroup, UsageLimit,
 };
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it: `registry::AREAS` pairs it with `SCENES`.
 pub(super) const FILE: &str = file!();

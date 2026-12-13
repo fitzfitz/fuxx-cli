@@ -290,7 +290,7 @@ fn a_lane_that_stopped_without_an_event_stops_its_clock() {
 #[test]
 fn subagents_still_running_keep_the_tab_working() {
     // Your report (2026-11-22): "it says done … but in reality there are subagents running".
-    use crate::status::Status;
+    use fuxx_term::status::Status;
     let running = lane("a", "A");
     let mut done = lane("b", "B");
     done.status = LaneStatus::Done;

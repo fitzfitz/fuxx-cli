@@ -16,12 +16,12 @@ use gpui::{
 use crate::groups::GroupKey;
 use crate::layout_model::{self, TabId, WorkspaceId};
 use crate::overlay_panel;
-use crate::status::Status;
 use crate::tab_color::TabColor;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_term::status::Status;
 
 // Bound in main.rs with the "TabMenu" key context.
 actions!(tab_menu, [Dismiss]);

@@ -5,9 +5,9 @@
 use alacritty_terminal::index::Line;
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::blocks::Outcome;
-use crate::grid::BlockView;
 use crate::theme::UiColors;
+use fuxx_term::blocks::Outcome;
+use fuxx_term::grid::BlockView;
 
 /// A block's bar: its width, its width while hovered or chosen, and its corner radius.
 pub const GUTTER_BAR: f32 = 2.0;
@@ -293,7 +293,7 @@ pub fn rerun_text(
 /// What a double-click on a folder in Files types into the terminal (2026-11-10, your call):
 /// `cd -- '<folder>'` and Return, the folder single-quoted (a `'` in it closed, escaped and
 /// reopened), only at an empty prompt, as Rerun (`rerun_text`'s rules).
-pub fn cd_bytes(folder: &str, facts: crate::blocks::RerunFacts) -> Result<Vec<u8>, Refusal> {
+pub fn cd_bytes(folder: &str, facts: fuxx_term::blocks::RerunFacts) -> Result<Vec<u8>, Refusal> {
     let quoted = format!("'{}'", folder.replace('\'', r"'\''"));
     let cmd = rerun_text(
         Some(&format!("cd -- {quoted}")),
@@ -309,7 +309,7 @@ pub fn cd_bytes(folder: &str, facts: crate::blocks::RerunFacts) -> Result<Vec<u8
 }
 
 /// `rerun_text` for a block this terminal's tagger may not have written.
-pub fn rerun(facts: crate::blocks::RerunFacts, cmd: Option<&str>) -> Result<String, Refusal> {
+pub fn rerun(facts: fuxx_term::blocks::RerunFacts, cmd: Option<&str>) -> Result<String, Refusal> {
     if !facts.ours {
         return Err(Refusal::NotThisRun);
     }
@@ -325,11 +325,11 @@ pub fn rerun(facts: crate::blocks::RerunFacts, cmd: Option<&str>) -> Result<Stri
 /// The bytes Rerun sends for `cmd`: `rerun`'s text, pasted bracketed exactly when the facts
 /// that allowed it said the shell asked for bracketed paste (the mode is read once).
 pub fn rerun_bytes(
-    facts: crate::blocks::RerunFacts,
+    facts: fuxx_term::blocks::RerunFacts,
     cmd: Option<&str>,
 ) -> Result<Vec<u8>, Refusal> {
     let text = rerun(facts, cmd)?;
-    Ok(crate::keys::paste_bytes(&text, facts.bracketed))
+    Ok(fuxx_term::keys::paste_bytes(&text, facts.bracketed))
 }
 
 /// Which of the chip's three buttons (Copy command, Copy output, Rerun) are enabled: Copy
@@ -371,7 +371,7 @@ pub struct BlockDrag {
     pub id: String,
     pub command: Option<String>,
     pub outcome: Outcome,
-    pub core: crate::terminal::TerminalCore,
+    pub core: fuxx_term::terminal::TerminalCore,
 }
 
 /// Without its terminal (which has no `Debug`).

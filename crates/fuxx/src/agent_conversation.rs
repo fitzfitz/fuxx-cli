@@ -5,7 +5,7 @@ use crate::agent_activity::{Activity, announces_failure};
 use crate::providers::{
     Event, LaneControls, LaneEnd, Past, QAnswer, Question, TodoItem, ToolDetail,
 };
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 pub const OUTPUT_KEEP_LINES: usize = 2_000;
 pub const OUTPUT_KEEP_BYTES: usize = 256 * 1024;

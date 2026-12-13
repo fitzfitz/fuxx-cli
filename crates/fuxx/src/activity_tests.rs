@@ -1,5 +1,5 @@
 use super::*;
-use crate::command_name::{Ending, Finished};
+use fuxx_term::command_name::{Ending, Finished};
 use std::time::UNIX_EPOCH;
 
 fn t(s: u64) -> SystemTime {

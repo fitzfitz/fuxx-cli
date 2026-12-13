@@ -12,8 +12,8 @@ use crate::accounts::AccountId;
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
-use crate::status::Status;
 use crate::tab_color::{self, TabColor};
+use fuxx_term::status::Status;
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;

@@ -3,7 +3,7 @@ use crate::groups::{self, GroupKey};
 use crate::layout_model::{SavedPane, SavedTab, SavedWorkspace, TabKind};
 use crate::presets::builtins;
 use crate::split_tree::Axis;
-use crate::ssh_target::SshTarget;
+use fuxx_term::ssh_target::SshTarget;
 use fuxx_wire::daemon::{Dims, Progress};
 
 fn s(name: &str, id: Option<u64>) -> SavedSession {

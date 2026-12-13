@@ -23,7 +23,7 @@ use crate::agent_process::ProcessEvent;
 use crate::agent_tab::{AgentTab, BAD_RESUME_NOTICE};
 use crate::providers::claude::CLAUDE;
 use crate::providers::{Event, Past, Provider, Start, TodoItem, TodoState};
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -2866,7 +2866,7 @@ pub(super) fn agent_workspace_split() {
                     // The status bar follows the focused agent tab (your report, 2026-11-22:
                     // "it doesn't follow the active tab status"): its status and its folder.
                     let agent = ws.agents[&tab].status;
-                    assert_ne!(agent, crate::status::Status::Idle, "{n}: it has news");
+                    assert_ne!(agent, fuxx_term::status::Status::Idle, "{n}: it has news");
                     let facts = ws.status_bar_facts().expect("the bar says something");
                     assert_eq!(facts.status, agent, "{n}: the bar says the agent's status");
                     assert_eq!(
@@ -3257,7 +3257,7 @@ fn drag_block(
 ///   stays paused and starts nothing.
 pub(super) fn agent_tab_attachment() {
     use crate::block_view::{BlockDrag, attachment_text};
-    use crate::blocks::Outcome;
+    use fuxx_term::blocks::Outcome;
     use gpui::Modifiers;
     let n = "agent-tab-attachment";
     let dims = size(px(1100.0), px(640.0));

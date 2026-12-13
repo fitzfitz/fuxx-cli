@@ -194,7 +194,7 @@ fn default_name() {
                     let s = s.expect("both opened");
                     (ws.terminal_label(s.id).to_string(), s.label().to_string())
                 };
-                let default = crate::session_name::DEFAULT_NAME.to_string();
+                let default = fuxx_term::session_name::DEFAULT_NAME.to_string();
                 assert_eq!(
                     named(true),
                     (default.clone(), default.clone()),
@@ -260,8 +260,8 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
 
     use crate::browser_tab::BarState;
     use crate::layout_model::TabKind;
-    use crate::procs::ProgramState::{Prompt, Running};
     use crate::workspace::At;
+    use fuxx_term::procs::ProgramState::{Prompt, Running};
 
     let mut ws = Workspace::for_shots(window, cx);
     ws.sidebar.hint_dismissed = true;
@@ -322,7 +322,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     }
     for id in [devbox, row_devbox] {
         let i = ws.index_of(id).expect("opened");
-        ws.sessions.get_mut(i).expect("opened").ssh = Some(crate::ssh_target::SshTarget {
+        ws.sessions.get_mut(i).expect("opened").ssh = Some(fuxx_term::ssh_target::SshTarget {
             host: "devbox".into(),
             tmux: false,
             tmux_name: None,
@@ -370,9 +370,9 @@ fn names() {
 
     use gpui::KeyBinding;
 
-    use crate::session_name::DEFAULT_NAME;
     use crate::sidebar::SidebarRow;
     use crate::workspace::window_title;
+    use fuxx_term::session_name::DEFAULT_NAME;
 
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -560,7 +560,7 @@ fn programs_lookup(
     ws: &gpui::Entity<Workspace>,
     states: &[(u64, bool)],
 ) {
-    use crate::procs::Proc;
+    use fuxx_term::procs::Proc;
     let proc = |pid: u32, pgid: u32, tpgid: u32, args: &str| Proc {
         pid,
         ppid: 1,
@@ -781,7 +781,7 @@ fn renames() {
                     "{m}: Enter closed the box"
                 );
             };
-            let default = crate::session_name::DEFAULT_NAME;
+            let default = fuxx_term::session_name::DEFAULT_NAME;
             for (id, running, typed, ws_clicked, ws_keyed) in [
                 (ids.prompt, false, "my-shell", "shell-work", "shell-2"),
                 (ids.running, true, "my-agent", "agent-work", "agent-2"),

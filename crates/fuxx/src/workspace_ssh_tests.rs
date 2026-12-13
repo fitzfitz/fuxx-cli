@@ -5,12 +5,12 @@ use super::{
 };
 use crate::activity::{ActivityLog, Kind};
 use crate::restore::{Launch, SavedSession};
-use crate::ssh_target::{Effective, SshTarget};
-use crate::status::Status;
-use crate::term_colors::TermColors;
-use crate::term_dims::TermDims;
-use crate::terminal::TerminalCore;
 use alacritty_terminal::term::TermMode;
+use fuxx_term::ssh_target::{Effective, SshTarget};
+use fuxx_term::status::Status;
+use fuxx_term::term_colors::TermColors;
+use fuxx_term::term_dims::TermDims;
+use fuxx_term::terminal::TerminalCore;
 use std::time::{Duration, Instant};
 
 /// A reconnect rebuilds the session Idle: a log that last said otherwise records the real
@@ -290,7 +290,7 @@ fn the_reconnect_line_resets_the_screen_first() {
         TermColors::default(),
     )
     .unwrap();
-    let screen = |core: &TerminalCore| core.text(crate::grid::TextScope::Screen);
+    let screen = |core: &TerminalCore| core.text(fuxx_term::grid::TextScope::Screen);
     let start = Instant::now();
     while !screen(&core).contains("alt") && start.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(10));

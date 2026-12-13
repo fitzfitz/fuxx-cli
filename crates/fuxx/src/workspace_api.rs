@@ -17,19 +17,19 @@ use serde_json::{Value, json};
 use crate::agent_conversation::Answer;
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
-use crate::daemon_client::DaemonClient;
-use crate::grid::TextScope;
 use crate::layout_model::{TabId, TabKind};
 use crate::notification_list::Entry;
 use crate::presets::Preset;
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
-use crate::ssh_target::{SshTarget, validate_host};
-use crate::status::Status;
 use crate::tab_color::TabColor;
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_daemon::{open_refusal, wait_ended};
 use crate::workspace_ssh::Place;
+use fuxx_term::daemon_client::DaemonClient;
+use fuxx_term::grid::TextScope;
+use fuxx_term::ssh_target::{SshTarget, validate_host};
+use fuxx_term::status::Status;
 use fuxx_wire::events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
 use fuxx_wire::scripting::{self as api, ApiError, Request, SessionRef, Target, WaitFor};
 
@@ -1210,7 +1210,7 @@ fn key_sequence(keys: Option<&Value>, app_cursor: bool) -> Result<Vec<u8>, ApiEr
         let name = name
             .as_str()
             .ok_or_else(|| ApiError::bad_request("keys must be a list of key names"))?;
-        let key = crate::keys::key_bytes(name, app_cursor)
+        let key = fuxx_term::keys::key_bytes(name, app_cursor)
             .ok_or_else(|| ApiError::bad_request(format!("unknown key \"{name}\"")))?;
         bytes.extend_from_slice(&key);
     }

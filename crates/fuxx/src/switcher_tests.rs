@@ -1,6 +1,6 @@
 use super::{Needing, next_needing, next_needing_you};
 use crate::layout_model::TabId;
-use crate::status::Status;
+use fuxx_term::status::Status;
 use std::time::{Duration, Instant};
 
 /// A session that has been `status` for `secs` seconds.

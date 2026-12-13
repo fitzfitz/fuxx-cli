@@ -41,7 +41,6 @@ use crate::restore::{Launch, SavedSession};
 use crate::sidebar::AGENT_MARK;
 use crate::sidebar_toggle::Tip;
 use crate::split_tree::Axis;
-use crate::status::{self, Status};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::MARK_MIN;
@@ -49,6 +48,7 @@ use crate::ui_tokens::size::{CARD_INSET, HAIRLINE, TAB_BAR, TABS_LEFT};
 use crate::ui_tokens::text;
 use crate::workspace::{At, Renaming, Workspace};
 use crate::workspace_ssh::Place;
+use fuxx_term::status::{self, Status};
 
 /// A tab's width: it shrinks from the most toward the least as tabs are added, then the row
 /// scrolls.

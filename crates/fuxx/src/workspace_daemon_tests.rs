@@ -6,8 +6,8 @@ use crate::restore::RestoreMode;
 
 #[test]
 fn the_same_service_is_known_by_its_instance_not_its_pid() {
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::daemon;
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::daemon;
     let (_a, a_path) = daemon("ws-same-a");
     let (_b, b_path) = daemon("ws-same-b");
     let a = DaemonClient::connect(&a_path).unwrap();
@@ -29,10 +29,10 @@ fn the_same_service_is_known_by_its_instance_not_its_pid() {
 #[test]
 fn quitting_waits_until_what_the_views_sent_has_reached_the_service() {
     use super::flush_pumps;
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::{daemon, sh_create};
-    use crate::term_colors::TermColors;
-    use crate::terminal::TerminalCore;
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::{daemon, sh_create};
+    use fuxx_term::term_colors::TermColors;
+    use fuxx_term::terminal::TerminalCore;
     use fuxx_wire::daemon::SetMeta;
     use std::time::Duration;
     let (_d, path) = daemon("ws-flush");
@@ -74,8 +74,8 @@ fn a_failed_list_shows_nothing_restarts_nothing_and_holds_the_file() {
 
 #[test]
 fn sessions_are_numbered_by_the_service_that_runs_them_or_by_this_run() {
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::daemon;
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::daemon;
     // Run by this fuxx itself: numbered by this run.
     assert_eq!(numbering_run(&Service::Off, 5), Some(5));
     // Not known while connecting.
@@ -104,8 +104,8 @@ fn sessions_are_numbered_by_the_service_that_runs_them_or_by_this_run() {
 
 #[test]
 fn new_sessions_wait_for_the_service_and_its_restore() {
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::daemon;
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::daemon;
     assert_eq!(open_refusal(&Service::Off, false), None);
     // A Local restore opens its sessions itself, synchronously.
     assert_eq!(open_refusal(&Service::Off, true), None);
@@ -129,8 +129,8 @@ fn new_sessions_wait_for_the_service_and_its_restore() {
 
 #[test]
 fn waiting_for_a_closed_session_to_be_gone() {
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::{daemon, sh_create};
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::{daemon, sh_create};
     use std::time::{Duration, Instant};
     let (_d, path) = daemon("ws-ended");
     let client = DaemonClient::connect(&path).unwrap();
@@ -161,10 +161,10 @@ fn the_leftover_notice_counts_sessions_and_names_both_ways_out() {
 fn starting_without_the_service_leaves_its_live_sessions_to_it() {
     use super::probe_service;
     use crate::adopt::{Probe, without_service};
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::{daemon, sh_create, temp_sock};
     use crate::restore::{SavedSession, SavedState, VERSION};
     use crate::split_tree::Node;
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::{daemon, sh_create, temp_sock};
     use std::time::{Duration, Instant};
     let (_d, path) = daemon("ws-probe");
     let client = DaemonClient::connect(&path).unwrap();
@@ -217,7 +217,7 @@ fn starting_without_the_service_leaves_its_live_sessions_to_it() {
 fn a_service_that_does_not_answer_in_time_is_no_answer() {
     use super::probe_service;
     use crate::adopt::Probe;
-    use crate::daemon_client::test_support::temp_sock;
+    use fuxx_term::daemon_client::test_support::temp_sock;
     use std::time::{Duration, Instant};
     // Listening, but never says HelloOk.
     let path = temp_sock("ws-probe-mute");
@@ -233,9 +233,9 @@ fn a_service_that_does_not_answer_in_time_is_no_answer() {
 #[test]
 fn a_fresh_service_knows_the_theme_before_the_first_session_is_created() {
     use super::service_ready;
-    use crate::daemon_client::DaemonClient;
-    use crate::daemon_client::test_support::{daemon, sh_create};
     use crate::theme::{Theme, parse_color};
+    use fuxx_term::daemon_client::DaemonClient;
+    use fuxx_term::daemon_client::test_support::{daemon, sh_create};
     let (running, path) = daemon("ws-theme");
     let client = DaemonClient::connect(&path).unwrap();
     let mut theme = Theme::default();
@@ -244,8 +244,8 @@ fn a_fresh_service_knows_the_theme_before_the_first_session_is_created() {
     // Same connection, so the daemon handled what came before this Create.
     client.create(sh_create(40, 5)).unwrap();
     // The wire carries no `selection_text`: the service draws no selection.
-    let expected = crate::term_colors::TermColors {
-        selection_text: crate::term_colors::TermColors::default().selection_text,
+    let expected = fuxx_term::term_colors::TermColors {
+        selection_text: fuxx_term::term_colors::TermColors::default().selection_text,
         ..theme.term_colors()
     };
     assert_eq!(running.theme(), Some(expected));

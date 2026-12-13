@@ -35,11 +35,9 @@ use crate::layout_model::{Model, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
-use crate::procs::ProgramState;
 use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{Tip, open_button_at};
-use crate::status::{self, Status};
 use crate::status_mark;
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
 use crate::tab_color::TabColor;
@@ -59,6 +57,8 @@ use crate::ui_tokens::text;
 use crate::workspace::{POP_SHOWN, Renaming, Session, Workspace};
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
+use fuxx_term::procs::ProgramState;
+use fuxx_term::status::{self, Status};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from

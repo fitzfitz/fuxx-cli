@@ -57,8 +57,8 @@ pub fn stamp_ends(
 /// What the tab shows (its mark, the sidebar, the status pill): Main's status — but Working
 /// while a subagent still runs after Main finished (your words, 2026-11-22: "it says done …
 /// but in reality there are subagents running under the hood").
-pub fn shown_status(main: crate::status::Status, lanes: &[Lane]) -> crate::status::Status {
-    use crate::status::Status;
+pub fn shown_status(main: fuxx_term::status::Status, lanes: &[Lane]) -> fuxx_term::status::Status {
+    use fuxx_term::status::Status;
     match main {
         Status::Done | Status::Idle if lanes.iter().any(|l| l.status.live()) => Status::Working,
         other => other,
@@ -341,7 +341,7 @@ pub fn steps_label(n: usize) -> String {
 
 /// `3m 51s`: the turn header's words (`ran_label`), so every time in the chat reads one way.
 pub fn clock(d: std::time::Duration) -> String {
-    crate::command_name::ran_label(d)
+    fuxx_term::command_name::ran_label(d)
 }
 
 #[cfg(test)]

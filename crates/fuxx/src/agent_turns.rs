@@ -142,7 +142,7 @@ pub fn words(steps: usize, took: Option<Duration>, live: bool) -> String {
     let sep = crate::agent_ledger::SEP;
     let verb = if live { "Working" } else { "Worked" };
     let lead = match took {
-        Some(d) => format!("{verb} for {}", crate::command_name::ran_label(d)),
+        Some(d) => format!("{verb} for {}", fuxx_term::command_name::ran_label(d)),
         None => verb.to_string(),
     };
     format!("{lead}{sep}{}", crate::agent_lanes::steps_label(steps))

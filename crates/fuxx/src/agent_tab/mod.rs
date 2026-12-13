@@ -115,12 +115,12 @@ use crate::providers::{
     Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
     TodoState, ToolDetail, Translator,
 };
-use crate::status::Status;
 use crate::status_mark;
 use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
+use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
 
@@ -2121,7 +2121,7 @@ impl AgentTab {
                             // writer (R13).
                             let holder = match &start.resume {
                                 Some(id) => crate::workspace_agent::conversation_holder(
-                                    crate::procs::ps_table().as_deref(),
+                                    fuxx_term::procs::ps_table().as_deref(),
                                     provider,
                                     id,
                                     &[],

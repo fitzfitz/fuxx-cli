@@ -1,5 +1,5 @@
 use super::*;
-use crate::procs::Proc;
+use fuxx_term::procs::Proc;
 
 /// Review focus 3: a model picked and a message typed mid-turn — when the turn ends the change
 /// is applied first, then the held message goes to the agent as it now is.

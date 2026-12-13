@@ -27,10 +27,8 @@ use gpui::{
     MouseDownEvent, SharedString, StyledText, TextStyle, Window, div, prelude::*, px,
 };
 
-use crate::procs::ProgramState;
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
-use crate::status::{Status, age_label};
 use crate::status_mark;
 use crate::tab_bar::{Glyph, glyph};
 use crate::terminal_view::hsla;
@@ -38,6 +36,8 @@ use crate::theme::UiColors;
 use crate::ui_tokens::size::{STATUS_BAR, STATUS_MARK};
 use crate::updater;
 use crate::workspace::Workspace;
+use fuxx_term::procs::ProgramState;
+use fuxx_term::status::{Status, age_label};
 
 /// How often the followed terminal's listening ports are looked up again, at most.
 pub const PORTS_REFRESH: Duration = Duration::from_secs(5);

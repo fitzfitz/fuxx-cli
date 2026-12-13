@@ -34,8 +34,6 @@ use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
 use crate::browser_tab::BrowserTab;
-use crate::command_name::Finished;
-use crate::daemon_client::{self, DaemonClient};
 use crate::drag_gap::Slides;
 use crate::file_tab::FileTab;
 use crate::folder_picker::{KnownFolders, RecentFolders};
@@ -53,8 +51,6 @@ use crate::palette_items::{Recent, Scope};
 use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
 use crate::presets::Preset;
-use crate::procs::{self, Foreground, Proc, ProgramState, Stable};
-use crate::pty::ShellEnv;
 use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
@@ -64,8 +60,6 @@ use crate::sidebar::{
 };
 use crate::sidebar_toggle::{self, Slide};
 use crate::split_tree::{Axis, Dir, Node, Rect};
-use crate::ssh_target::SshTarget;
-use crate::status::{self, Status};
 use crate::status_bar::Ports;
 use crate::status_mark;
 use crate::tab_bar::TabGrab;
@@ -82,6 +76,12 @@ use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
 use fuxx_base::config as settings;
+use fuxx_term::command_name::Finished;
+use fuxx_term::daemon_client::{self, DaemonClient};
+use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
+use fuxx_term::pty::ShellEnv;
+use fuxx_term::ssh_target::SshTarget;
+use fuxx_term::status::{self, Status};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
 
@@ -643,7 +643,7 @@ impl Session {
     /// Your name, else the program's own title, else the command running at its prompt (its
     /// short form), else the preset's name, else ╭∩╮.
     pub fn label(&self) -> SharedString {
-        crate::session_name::auto_name(
+        fuxx_term::session_name::auto_name(
             self.name.as_deref(),
             self.title.as_deref(),
             self.command.as_deref(),
@@ -766,7 +766,7 @@ pub struct Workspace {
     /// The scenes' `ps` table for the conversation-holder check (none: run `ps`; `Some(None)`:
     /// `ps` failed).
     #[cfg(feature = "ui-shots")]
-    pub(crate) shot_ps: Option<Option<Vec<crate::procs::Proc>>>,
+    pub(crate) shot_ps: Option<Option<Vec<fuxx_term::procs::Proc>>>,
     /// The scenes never start an agent: agent tabs are made with no process (R12).
     #[cfg(feature = "ui-shots")]
     pub(crate) agents_offline: bool,
@@ -2238,7 +2238,10 @@ impl Workspace {
             .items()
             .iter()
             .find(|s| s.id == id)
-            .map_or_else(|| crate::session_name::DEFAULT_NAME.into(), Session::label)
+            .map_or_else(
+                || fuxx_term::session_name::DEFAULT_NAME.into(),
+                Session::label,
+            )
     }
 
     /// A row's tooltip (`sidebar::row_tip`): its name and, under it, the program's own title
@@ -2274,7 +2277,7 @@ impl Workspace {
     /// name, else "Browser".
     pub(crate) fn workspace_label(&self, ws: WorkspaceId) -> SharedString {
         let Some(w) = self.model.workspace(ws) else {
-            return crate::session_name::DEFAULT_NAME.into();
+            return fuxx_term::session_name::DEFAULT_NAME.into();
         };
         if let Some(name) = w.name.as_deref().filter(|n| !n.trim().is_empty()) {
             return name.to_string().into();
@@ -2756,7 +2759,7 @@ impl Workspace {
             let change = Event::StatusChanged { from: old, to: new };
             self.emit(&change, Some(index));
         }
-        if notify && crate::status::should_notify(old, new, is_active, window_active) {
+        if notify && fuxx_term::status::should_notify(old, new, is_active, window_active) {
             // Part 5: what the agent was doing (its terminal's title); M11q: the command that
             // runs there.
             let session = &self.sessions.items()[index];
@@ -4811,7 +4814,7 @@ fn session_env(
         // The shell `pty::command` starts for no program; `$SHELL` unset: no integration.
         let shell = std::env::var_os("SHELL").unwrap_or_default();
         let zdotdir = std::env::var_os("ZDOTDIR");
-        crate::shell_integration::add_login_shell_env(
+        fuxx_term::shell_integration::add_login_shell_env(
             &mut env,
             &shell,
             zdotdir.as_deref(),
@@ -4840,8 +4843,8 @@ fn zsh_integration(cx: &App) -> Option<ZshIntegration> {
     if !marks && !plugins {
         return None;
     }
-    let dir = crate::shell_integration::installed()
-        .filter(|dir| crate::shell_integration::usable(dir))?;
+    let dir = fuxx_term::shell_integration::installed()
+        .filter(|dir| fuxx_term::shell_integration::usable(dir))?;
     Some(ZshIntegration {
         dir,
         marks,

@@ -2,8 +2,8 @@
 //! `notifier` (native from the app bundle, else `osascript`), the banner sound, clicks heard
 //! through `native_notify`, and opening fuxx with `open -b`.
 
-use crate::daemon::{DaemonHost, Terminal};
 use crate::native_notify::{self, About};
+use fuxx_term::daemon::{DaemonHost, Terminal};
 
 /// What `fuxx daemon run` gives the service.
 pub struct AppHost;

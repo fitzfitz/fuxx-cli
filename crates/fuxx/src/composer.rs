@@ -25,12 +25,12 @@ use gpui::{
 
 use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
 use crate::cursor_look::{self, Frames, PaintShape};
-use crate::grid::{CellView, CursorView, GridSnapshot};
 use crate::name_input::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
-use crate::status::Status;
 use crate::terminal_view::CellMetrics;
 use crate::terminal_view::hsla;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
+use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
+use fuxx_term::status::Status;
 
 /// Rows shown before the box scrolls.
 const MAX_ROWS: usize = 8;

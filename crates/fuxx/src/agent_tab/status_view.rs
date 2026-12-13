@@ -15,9 +15,9 @@ use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
 use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
-use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
+use fuxx_term::status::Status;
 
 impl AgentTab {
     /// The status row, while the status line shows (`status_line_shown`).

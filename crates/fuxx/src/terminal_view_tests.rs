@@ -18,8 +18,8 @@ use super::{
     CursorMotion, GridLayout, Screen, breath_redraw, breath_sleep, cursor_cells, inset,
     is_typed_text,
 };
-use crate::grid::CellView;
 use crate::theme::Theme;
+use fuxx_term::grid::CellView;
 
 /// The main screen of an 80x24 terminal, not scrolled back, never cleared.
 const MAIN: Screen = Screen {
@@ -216,7 +216,7 @@ fn only_typed_text_sparks() {
 #[test]
 fn only_a_real_mark_or_a_tag_makes_a_session_card_capable() {
     use super::integration_after;
-    use crate::command_name::CommandMark;
+    use fuxx_term::command_name::CommandMark;
     assert_eq!(
         integration_after(&CommandMark::Unknown, None, || false),
         None

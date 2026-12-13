@@ -6,9 +6,9 @@ use std::collections::{HashMap, HashSet};
 
 use super::delete::{delete, files, size};
 use super::model::{Entry, Facts, Why, takes};
-use crate::procs::Proc;
 use crate::providers::{DeleteWay, by_name};
 use crate::workspace_agent::{Classic, Holder, conversation_holder};
+use fuxx_term::procs::Proc;
 
 /// The agents' order in Settings.
 const ORDER: [&str; 4] = ["claude", "codex", "gemini", "opencode"];
@@ -116,7 +116,7 @@ pub(crate) fn plan(
     ids: Option<&[String]>,
     open: &HashSet<String>,
 ) -> (Vec<String>, Option<u64>) {
-    let table = crate::procs::ps_table();
+    let table = fuxx_term::procs::ps_table();
     let facts = |e: &Entry| facts_of(table.as_deref(), open, e);
     let taken = chosen(entries, why, only, ids, facts, super::now());
     let size = taken.iter().map(|e| size(e)).sum::<Option<u64>>();
@@ -140,7 +140,7 @@ pub(crate) fn take(
     ids: Option<&[String]>,
     open: &HashSet<String>,
 ) -> Tidied {
-    let table = crate::procs::ps_table();
+    let table = fuxx_term::procs::ps_table();
     let facts = |e: &Entry| facts_of(table.as_deref(), open, e);
     let mut tidied = Tidied::default();
     for entry in chosen(entries, why, only, ids, facts, super::now()) {

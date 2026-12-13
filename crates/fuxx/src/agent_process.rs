@@ -365,7 +365,7 @@ fn run(
         }
     };
     pid.store(child.id() as i32, Ordering::SeqCst);
-    crate::pty::claim_temp(tmpdir.as_deref().map(std::ffi::OsStr::new), child.id());
+    fuxx_term::pty::claim_temp(tmpdir.as_deref().map(std::ffi::OsStr::new), child.id());
     if killed.load(Ordering::SeqCst) {
         terminate_group(child.id() as i32, done.clone());
     }

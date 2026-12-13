@@ -28,19 +28,19 @@ use crate::activity::{
     ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title, local_day,
 };
 use crate::cli;
-use crate::command_name::Ending;
 use crate::layout_model::TabId;
-use crate::procs::ProgramState;
 use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
-use crate::status::Status;
 use crate::status_bar;
 use crate::terminal_view::hsla;
 use crate::theme::{UiColors, mix, readable};
 use crate::ui_tokens::TEXT_MIN;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_agent::AgentSlot;
+use fuxx_term::command_name::Ending;
+use fuxx_term::procs::ProgramState;
+use fuxx_term::status::Status;
 
 /// The Activity header's height (part 4): the name and its status pill, a hairline under it.
 /// The panels' one 36 since the designer's redesign (was 42, beside the Files panel's 54).

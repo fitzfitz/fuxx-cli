@@ -825,8 +825,8 @@ fn ask_bar_agy() {
 /// file tab was told its agent, then an SSH session opened beside it (the bar follows).
 fn ask_bar_ssh() {
     use crate::restore::{Launch, SavedSession};
-    use crate::ssh_target::SshTarget;
     use crate::workspace::At;
+    use fuxx_term::ssh_target::SshTarget;
     let (root, doc) = scratch_doc();
     let ssh_launch = || Launch {
         saved: SavedSession {

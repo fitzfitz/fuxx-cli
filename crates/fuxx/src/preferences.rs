@@ -26,7 +26,6 @@ use gpui::{
 
 use crate::appearance::{self, Appearance, CursorFun, CursorShapeSetting, OpenLinksIn};
 use crate::fonts;
-use crate::grid::{self, GridSnapshot};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::plugins;
 use crate::preferences_plugins;
@@ -34,13 +33,14 @@ use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::providers::Protocol;
 use crate::restore::RestoreMode;
 use crate::sounds::{self, SoundKey};
-use crate::term_dims::TermDims;
 use crate::terminal_view::{hsla, paint_fixed_screen};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::text;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
+use fuxx_term::grid::{self, GridSnapshot};
+use fuxx_term::term_dims::TermDims;
 
 /// The panel (M11x): this size, or the window less `PANEL_MARGIN` each side when it's smaller.
 const PANEL_WIDTH: f32 = 880.0;

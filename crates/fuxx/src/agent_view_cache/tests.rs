@@ -593,7 +593,7 @@ fn incremental_rows_equal_a_full_rebuild_over_random_edits() {
             );
             assert_eq!(
                 main.thinking,
-                shows_thinking(c.status() == crate::status::Status::Working, items),
+                shows_thinking(c.status() == fuxx_term::status::Status::Working, items),
                 "{what}: Main's thinking"
             );
             assert_eq!(

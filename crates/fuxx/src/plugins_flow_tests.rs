@@ -93,9 +93,9 @@ fn example_plugin_installs_and_uninstalls_cleanly() {
 
 #[test]
 fn helper_plugin_loads_and_uninstalls_cleanly() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
     use fuxx_plugins::source::Repo;
     use fuxx_plugins::store::{self as plugin_store, Folders};
+    use fuxx_term::shell_integration::test_zsh::{run, screen_text, spawn};
 
     let dir = tmp("helper");
     let wrap = dir.join("src").join("owner-repo-sha");
@@ -151,7 +151,7 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
     assert!(record.runs_code());
 
     let si = dir.join("si");
-    crate::shell_integration::install(&si).unwrap();
+    fuxx_term::shell_integration::install(&si).unwrap();
     let load = || {
         fuxx_plugins::shell::write(&si, &folders, &plugin_store::load(&folders), &[]).unwrap();
         let (core, _rx) = spawn(&home, None, &si, true, true);
@@ -186,7 +186,7 @@ fn helper_plugin_loads_and_uninstalls_cleanly() {
 
 #[test]
 fn plugins_load_under_odd_zsh_options_and_aliases() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
+    use fuxx_term::shell_integration::test_zsh::{run, screen_text, spawn};
     let root = fuxx_base::test_temp::dir("fuxx-ps-odd");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
@@ -208,7 +208,7 @@ fn plugins_load_under_odd_zsh_options_and_aliases() {
         .unwrap();
     let f = Folders { plugins, data };
     let records = [rec("odd", true, Some("bin"), &["a.zsh"])];
-    crate::shell_integration::install(&si).unwrap();
+    fuxx_term::shell_integration::install(&si).unwrap();
     write(&si, &f, &records, &[]).unwrap();
     let (core, _rx) = spawn(&home, None, &si, true, true);
     // Short answers, so the terminal's wrapping can't split them.
@@ -231,7 +231,7 @@ fn plugins_load_under_odd_zsh_options_and_aliases() {
 
 #[test]
 fn a_broken_plugin_does_not_stop_the_next() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
+    use fuxx_term::shell_integration::test_zsh::{run, screen_text, spawn};
     let root = fuxx_base::test_temp::dir("fuxx-ps-broken");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
@@ -253,7 +253,7 @@ fn a_broken_plugin_does_not_stop_the_next() {
         rec("bad", true, None, &["a.zsh"]),
         rec("good", true, None, &["a.zsh"]),
     ];
-    crate::shell_integration::install(&si).unwrap();
+    fuxx_term::shell_integration::install(&si).unwrap();
     write(&si, &f, &records, &[]).unwrap();
     let (core, _rx) = spawn(&home, None, &si, true, true);
     run(&core, "print -r -- \"[$P2][${FUXX_PLUGIN_DIR-unset}]\"");
@@ -264,7 +264,7 @@ fn a_broken_plugin_does_not_stop_the_next() {
 
 #[test]
 fn a_plugin_sees_its_changed_settings_only_while_it_loads() {
-    use crate::shell_integration::test_zsh::{run, screen_text, spawn};
+    use fuxx_term::shell_integration::test_zsh::{run, screen_text, spawn};
     let root = fuxx_base::test_temp::dir("fuxx-ps-settings");
     let _ = fs::remove_dir_all(&root);
     let (plugins, data, si, home) = (
@@ -286,7 +286,7 @@ fn a_plugin_sees_its_changed_settings_only_while_it_loads() {
         value("plugin.fc.list", "off"),
         value("plugin.fc.list_delay", "1.5"),
     ];
-    crate::shell_integration::install(&si).unwrap();
+    fuxx_term::shell_integration::install(&si).unwrap();
     write(&si, &f, &records, &values).unwrap();
     let (core, _rx) = spawn(&home, None, &si, true, true);
     run(

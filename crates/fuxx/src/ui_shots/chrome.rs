@@ -20,11 +20,11 @@ use gpui::{
 };
 
 use super::*;
-use crate::command_name::{Change, Ending, Finished};
 use crate::split_tree::Axis;
-use crate::status::Status;
 use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
+use fuxx_term::command_name::{Change, Ending, Finished};
+use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -732,8 +732,8 @@ pub(super) fn chrome_notifications() {
 /// Panics unless each is found and, after each, the window shows what a full redraw does, and
 /// it changed.
 pub(super) fn chrome_places_programs_ports() {
-    use crate::procs::ProgramState;
     use crate::workspace::{At, PROGRAMS_REFRESH};
+    use fuxx_term::procs::ProgramState;
 
     let n = "chrome-places-programs-ports";
     let dir = fuxx_base::test_temp::dir(&format!("fuxx-{n}"));
@@ -895,8 +895,8 @@ struct Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        if let Some((shell, table)) = self.shell.get().zip(crate::procs::ps_table()) {
-            for pid in crate::procs::descendants(&table, shell) {
+        if let Some((shell, table)) = self.shell.get().zip(fuxx_term::procs::ps_table()) {
+            for pid in fuxx_term::procs::descendants(&table, shell) {
                 let _ = std::process::Command::new("/bin/kill")
                     .arg(pid.to_string())
                     .status();
@@ -1147,7 +1147,7 @@ pub(super) fn chrome_drag_cancel() {
             let started = Instant::now();
             while !cx.read(|cx| {
                 view.read(cx)
-                    .text(crate::grid::TextScope::Screen)
+                    .text(fuxx_term::grid::TextScope::Screen)
                     .contains("^[")
             }) {
                 assert!(
@@ -1539,7 +1539,7 @@ pub(super) fn chrome_agent_tabs() {
         cx.run_until_parked();
     };
     // What holds the conversation, as one `ps` would say (the scene's tables: `shot_ps`).
-    let set_ps = |cx: &mut VisualTestAppContext, table: Option<Vec<crate::procs::Proc>>| {
+    let set_ps = |cx: &mut VisualTestAppContext, table: Option<Vec<fuxx_term::procs::Proc>>| {
         cx.update(|cx| ws.update(cx, |ws, _| ws.shot_ps = Some(table)));
     };
     let you = |cx: &VisualTestAppContext| {
@@ -1588,7 +1588,7 @@ pub(super) fn chrome_agent_tabs() {
     });
     let id = conversation.clone().expect("its conversation");
     let holder = format!("  4242     1  4242  4242 S+   claude --resume {id}\n");
-    set_ps(&mut cx, Some(crate::procs::parse_ps(&holder)));
+    set_ps(&mut cx, Some(fuxx_term::procs::parse_ps(&holder)));
     send_again(&mut cx);
     let text = held(&cx, "a claude --resume holds it");
     assert!(text.contains("still running"), "{n}: {text}");
@@ -1774,7 +1774,7 @@ pub(super) fn chrome_agent_tabs() {
             ws.classic_of.remove(&tab);
             assert!(ws.model.set_agent_classic(tab, Some(classic)));
             let npm = "  4242     1  4242  4242 S+   claude\n";
-            ws.shot_ps = Some(Some(crate::procs::parse_ps(npm)));
+            ws.shot_ps = Some(Some(fuxx_term::procs::parse_ps(npm)));
         })
     });
     let tabs_before = classic_tabs(&cx);
@@ -2007,7 +2007,8 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
             .filter(|a| a.status != Status::Idle)
             .map(|a| (a.label.to_string(), a.since));
         for (name, since) in terminals.chain(agents) {
-            let label = |at: Instant| crate::status::age_label(at.saturating_duration_since(since));
+            let label =
+                |at: Instant| fuxx_term::status::age_label(at.saturating_duration_since(since));
             assert_eq!(
                 label(now),
                 label(later),
@@ -2896,7 +2897,7 @@ pub(super) fn chrome_bars_and_edges() {
                         terminal,
                         title: "api".into(),
                         message: "Done".into(),
-                        status: Some(crate::status::Status::Done),
+                        status: Some(fuxx_term::status::Status::Done),
                         failed: false,
                         at: Instant::now(),
                     });
@@ -3075,8 +3076,8 @@ pub(super) fn chrome_sidebar_header_mark() {
 /// does, and it changed.
 pub(super) fn chrome_row_sources() {
     use crate::restore::{Launch, SavedSession};
-    use crate::ssh_target::SshTarget;
     use crate::workspace::{At, FocusPaneRight};
+    use fuxx_term::ssh_target::SshTarget;
 
     let n = "chrome-row-sources";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {

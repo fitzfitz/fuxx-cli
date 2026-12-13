@@ -53,7 +53,7 @@ pub(crate) fn tmpdir_value(dir: &std::path::Path) -> String {
 
 /// The running processes (zombies aside); none when `ps` fails, so nothing is deleted.
 fn alive() -> Option<HashSet<u32>> {
-    crate::procs::ps_table().map(|table| {
+    fuxx_term::procs::ps_table().map(|table| {
         table
             .iter()
             .filter(|p| !p.is_zombie())

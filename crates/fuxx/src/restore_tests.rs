@@ -2,7 +2,7 @@ use super::*;
 use crate::layout_model::{SavedPane, SavedTab, SavedWorkspace, TabKind};
 use crate::presets::builtins;
 use crate::split_tree::Axis;
-use crate::ssh_target::SshTarget;
+use fuxx_term::ssh_target::SshTarget;
 
 /// A version-2 file of two workspaces: "build" shows saved session 0 (a terminal), "docs"
 /// a page; "build" was focused.

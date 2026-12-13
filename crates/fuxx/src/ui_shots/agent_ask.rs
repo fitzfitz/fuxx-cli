@@ -19,7 +19,7 @@ use crate::agent_tab::AgentTab;
 use crate::providers::agy::AGY;
 use crate::providers::claude::CLAUDE;
 use crate::providers::{Event, Past, Provider, QAnswer, Start};
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
 

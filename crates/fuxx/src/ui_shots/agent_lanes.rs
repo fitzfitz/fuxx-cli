@@ -709,7 +709,7 @@ pub(super) fn agent_lanes_ask() {
         assert_eq!(lanes[0].2, LaneStatus::Waiting, "{n}: the asking lane");
         assert_eq!(
             cx.read(|cx| tab.read(cx).status()),
-            crate::status::Status::Waiting,
+            fuxx_term::status::Status::Waiting,
             "{n}: Main needs input"
         );
         feed(cx, tab, |t, cx| t.show_view(View::Lane("other".into()), cx));
@@ -859,7 +859,7 @@ pub(super) fn agent_lanes_agy() {
 /// reality there are subagents running"): the tab shows Working and the pill "1 subagent
 /// running" until it ends; then Done.
 pub(super) fn agent_lanes_background() {
-    use crate::status::Status;
+    use fuxx_term::status::Status;
     scene_sized(
         "agent-lanes-background",
         (1100.0, 640.0),

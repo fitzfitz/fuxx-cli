@@ -17,8 +17,8 @@ use crate::agent_tab::AgentTab;
 use crate::layout_model::TabId;
 use crate::providers::{Event, ToolDetail};
 use crate::sidebar::SidebarRow;
-use crate::status::Status;
 use crate::workspace::Workspace;
+use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it: `registry::AREAS` pairs it with `SCENES`.
 pub(super) const FILE: &str = file!();

@@ -72,7 +72,6 @@ use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::panes;
-use crate::process_cwd::process_cwd;
 use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{self, Slide, Tip};
@@ -88,6 +87,7 @@ use crate::workspace::Workspace;
 use crate::workspace_git::is_this_mac;
 use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status, DirEntry, Mark};
+use fuxx_term::process_cwd::process_cwd;
 
 // Bound in main.rs with the "FileTree" key context (the panel, its filter box included).
 actions!(

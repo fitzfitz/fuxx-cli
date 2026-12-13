@@ -17,8 +17,8 @@ use crate::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_w
 use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
 use crate::providers::{Action, ShellEnd};
-use crate::status::Status;
 use crate::terminal_view::hsla;
+use fuxx_term::status::Status;
 
 /// The popover's width (a row carries a command and an output line).
 pub(crate) const SHELLS_WIDTH: f32 = 400.0;

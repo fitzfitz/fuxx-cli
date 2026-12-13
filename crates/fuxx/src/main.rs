@@ -162,6 +162,7 @@ use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
 use futures::channel::mpsc::UnboundedReceiver;
+use fuxx_term::{daemon, pty, shell_integration, stall_watch};
 use gpui::{
     App, Bounds, Global, KeyBinding, Menu, MenuItem, OsAction, PromptLevel, QuitMode,
     TitlebarOptions, WindowBounds, WindowOptions, actions, point, prelude::*, px, size,
@@ -1393,10 +1394,3 @@ fn quit_title(keep_running: usize) -> String {
 #[cfg(test)]
 #[path = "main_tests.rs"]
 mod tests;
-// Arch 2b: the terminal core is its own crate; these keep `crate::x` paths until the paths commit.
-use fuxx_term::{
-    blocks, colors, command_name, daemon, daemon_client, daemon_session, detector, frame_queue,
-    grid, keys, links, mouse, process_cwd, procs, pty, session_name, shell_integration,
-    shell_marks, ssh_control, ssh_hosts, ssh_target, stall_watch, status, term_colors, term_dims,
-    terminal, vt_snapshot,
-};

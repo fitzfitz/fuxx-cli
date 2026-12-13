@@ -287,7 +287,7 @@ impl Workspace {
             }
             (MenuAction::OpenInBrowser(url), _) => {
                 // Only the schemes a link may have (`links::allowed`): opened by the OS.
-                if crate::links::allowed(&url) {
+                if fuxx_term::links::allowed(&url) {
                     self.open_url_outside(&url, cx);
                 }
             }

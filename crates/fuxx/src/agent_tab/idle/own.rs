@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use crate::procs::Proc;
+use fuxx_term::procs::Proc;
 
 /// The processes under `root` (by parent, all the way down, or still in its process group —
 /// the sleep ends the whole group) still running that weren't there once the agent had started

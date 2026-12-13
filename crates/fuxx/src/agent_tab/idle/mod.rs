@@ -208,7 +208,7 @@ impl AgentTab {
             cx.background_executor().timer(IDLE_AFTER).await;
             let table = cx
                 .background_executor()
-                .spawn(async { crate::procs::ps_table() })
+                .spawn(async { fuxx_term::procs::ps_table() })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.idle.timer = None;
@@ -244,7 +244,7 @@ impl AgentTab {
             cx.background_executor().timer(SETTLE).await;
             let table = cx
                 .background_executor()
-                .spawn(async { crate::procs::ps_table() })
+                .spawn(async { fuxx_term::procs::ps_table() })
                 .await;
             let _ = this.update(cx, |this, _| {
                 this.idle.reading = None;

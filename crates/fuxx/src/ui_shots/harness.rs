@@ -17,11 +17,11 @@ use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::restore::RestoreMode;
-use crate::status::Status;
 use crate::terminal_view::hsla;
 use crate::theme::{self, Theme, UiColors};
 use crate::workspace::Workspace;
 use fuxx_base::config as settings;
+use fuxx_term::status::Status;
 
 /// The two themes every scene is shot in: (file slug, built-in theme name).
 pub const SHOT_THEMES: [(&str, &str); 2] =
@@ -1173,7 +1173,7 @@ impl Steps {
         let now = Instant::now();
         self.busy_sinces(cx)
             .into_iter()
-            .map(|(_, since)| crate::status::age_label(now.saturating_duration_since(since)))
+            .map(|(_, since)| fuxx_term::status::age_label(now.saturating_duration_since(since)))
             .collect()
     }
 

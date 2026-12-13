@@ -23,8 +23,8 @@ use gpui::{Context, Entity, IntoElement, Pixels, Render, Subscription, Window};
 
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
-use crate::status::Status;
 use crate::status_mark;
+use fuxx_term::status::Status;
 
 /// The status marks' shared clock: 0 to 1 over a beat (see `status_mark`).
 pub struct MarkClock {

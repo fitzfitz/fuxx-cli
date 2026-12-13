@@ -1,6 +1,6 @@
 #[test]
 fn a_folder_double_clicked_in_files_is_a_cd_at_an_empty_prompt_only() {
-    use crate::blocks::RerunFacts;
+    use fuxx_term::blocks::RerunFacts;
     let ready = RerunFacts {
         ours: false,
         prompt_ready: true,
@@ -356,7 +356,7 @@ fn rerun_refusals() {
 
 #[test]
 fn rerun_needs_a_block_from_this_run() {
-    use crate::blocks::RerunFacts;
+    use fuxx_term::blocks::RerunFacts;
     let ready = RerunFacts {
         ours: true,
         prompt_ready: true,
@@ -444,7 +444,7 @@ fn an_empty_copy_leaves_the_clipboard() {
 
 #[test]
 fn rerun_bytes_are_what_was_checked() {
-    use crate::blocks::RerunFacts;
+    use fuxx_term::blocks::RerunFacts;
     let facts = |bracketed| RerunFacts {
         ours: true,
         prompt_ready: true,
@@ -511,11 +511,11 @@ const ONE_COMMAND: &str = r"\033]133;A\007$ \033]133;B\007ls\n\033]133;C;cmdline
 #[test]
 fn rerun_is_offered_only_for_this_run_s_blocks() {
     let (tx, _rx) = futures::channel::mpsc::unbounded();
-    let core = crate::terminal::TerminalCore::spawn(
+    let core = fuxx_term::terminal::TerminalCore::spawn(
         sh("sleep 5"),
-        crate::term_dims::TermDims { cols: 40, rows: 8 },
+        fuxx_term::term_dims::TermDims { cols: 40, rows: 8 },
         tx,
-        crate::term_colors::TermColors::default(),
+        fuxx_term::term_colors::TermColors::default(),
     )
     .unwrap();
     let text = ONE_COMMAND

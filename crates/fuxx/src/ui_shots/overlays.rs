@@ -559,8 +559,8 @@ fn help_scenes() {
 /// The picker is given made-up recent hosts and no config hosts, so no `ssh -G` runs and
 /// `~/.ssh` is not read. Panics unless the box opened is the one asked for.
 fn panel_scenes() {
-    use crate::ssh_hosts::Recent;
-    use crate::ssh_target::SshTarget;
+    use fuxx_term::ssh_hosts::Recent;
+    use fuxx_term::ssh_target::SshTarget;
     use gpui::Focusable;
     use std::cell::RefCell;
     use std::rc::Rc;

@@ -1,7 +1,7 @@
 //! Project groups, session names and ordering. Pure and GPUI-free, so the rules are unit-tested.
 
-use crate::session_name::DEFAULT_NAME;
-use crate::status::Status;
+use fuxx_term::session_name::DEFAULT_NAME;
+use fuxx_term::status::Status;
 use std::path::{Path, PathBuf};
 
 /// A workspace's name while its terminal has only the default one (2026-11-10, your call).

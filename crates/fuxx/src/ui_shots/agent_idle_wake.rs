@@ -18,8 +18,8 @@ use crate::providers::Event;
 use crate::providers::agy::AGY;
 use crate::providers::claude::CLAUDE;
 use crate::shared_commands::Shared;
-use crate::status::Status;
 use crate::workspace_agent::Holder;
+use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
 

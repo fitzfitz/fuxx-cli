@@ -7,15 +7,15 @@
 //! empty value resets a key, and `palette = N=COLOR` takes a decimal or `0x`/`0o`/`0b` index.
 
 use crate::tab_color::TabColor;
-pub use crate::term_colors::parse_color;
-use crate::term_colors::{
-    DEFAULT_BACKGROUND, DEFAULT_FOREGROUND, DEFAULT_PALETTE, TermColors, hex,
-};
 use crate::ui_tokens::{
     MARK_MIN, QUIET_LINE_MIN, SOFT_LINE_MIN, TEXT_MIN, contrast, ensure_contrast,
 };
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_base::config::{Entry, parse};
+pub use fuxx_term::term_colors::parse_color;
+use fuxx_term::term_colors::{
+    DEFAULT_BACKGROUND, DEFAULT_FOREGROUND, DEFAULT_PALETTE, TermColors, hex,
+};
 pub use fuxx_text::color::mix;
 use fuxx_text::highlight::CodeColors;
 use std::cell::Cell;

@@ -6,7 +6,7 @@ use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use crate::command_name::{is_assignment, unquote};
+use fuxx_term::command_name::{is_assignment, unquote};
 
 /// What the check found for one preset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

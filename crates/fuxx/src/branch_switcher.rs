@@ -38,7 +38,6 @@ use crate::host_picker::move_selection;
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
-use crate::procs::ProgramState;
 use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
 use crate::terminal_view::hsla;
@@ -49,6 +48,7 @@ use fuxx_base::paths::home_relative;
 use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_git::run::branch_at;
+use fuxx_term::procs::ProgramState;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);

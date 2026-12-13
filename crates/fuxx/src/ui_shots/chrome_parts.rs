@@ -1253,9 +1253,9 @@ fn chrome_folder_polled() {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
-    use crate::process_cwd::process_cwd;
     use crate::sidebar::SidebarRow;
     use crate::workspace_git::{CHECK, REFRESH};
+    use fuxx_term::process_cwd::process_cwd;
 
     let n = "chrome-folder-polled";
     let dir = fuxx_base::test_temp::dir(&format!("fuxx-{n}"));

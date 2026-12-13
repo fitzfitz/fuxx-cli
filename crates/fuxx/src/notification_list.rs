@@ -11,7 +11,7 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 /// How many notifications the list keeps.
 pub const MAX: usize = 50;

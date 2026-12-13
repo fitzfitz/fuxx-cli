@@ -1190,7 +1190,7 @@ fn changes_scenes() {
                     if ssh {
                         let i = ws.sessions.position(|s| s.label() == "api").expect("api");
                         ws.sessions.get_mut(i).expect("opened").ssh =
-                            Some(crate::ssh_target::SshTarget {
+                            Some(fuxx_term::ssh_target::SshTarget {
                                 host: "devbox".into(),
                                 tmux: false,
                                 tmux_name: None,
@@ -1525,10 +1525,10 @@ fn activity_scenes() {
     use crate::activity_panel::{DOT, EVENT_BELOW, RAIL, TITLE_LINE};
     use crate::activity_panel::{NO_ACTIVITY, NO_TERMINAL, RowMark};
     use crate::changes_panel::GIT_ROW as ROW;
-    use crate::command_name::{Change, Ending, Finished};
     use crate::right_sidebar::HEADER;
     use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
+    use fuxx_term::command_name::{Change, Ending, Finished};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::{Duration, Instant};

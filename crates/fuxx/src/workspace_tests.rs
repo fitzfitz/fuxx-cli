@@ -106,9 +106,9 @@ use super::{
     starts_window_move, window_title, with_temp,
 };
 use crate::presets::Preset;
-use crate::procs::{ProgramState, parse_ps};
-use crate::pty::apply_env;
 use crate::restore::SavedSession;
+use fuxx_term::procs::{ProgramState, parse_ps};
+use fuxx_term::pty::apply_env;
 use gpui::MouseButton;
 use portable_pty::CommandBuilder;
 use std::collections::BTreeMap;
@@ -380,7 +380,7 @@ fn session_env_injects_only_a_login_shell() {
         plugins: false,
         cards: false,
     });
-    let keys = |env: &crate::pty::ShellEnv| -> Vec<String> {
+    let keys = |env: &fuxx_term::pty::ShellEnv| -> Vec<String> {
         env.set.iter().map(|(k, _)| k.clone()).collect()
     };
     // Not a login shell (SSH's `ssh`, a program): nothing added.
@@ -393,7 +393,7 @@ fn session_env_injects_only_a_login_shell() {
     let login = session_env(Some(ours), Some(4), None, None, true, i, None);
     let shell = std::env::var_os("SHELL").unwrap_or_default();
     let zdotdir = std::env::var_os("ZDOTDIR");
-    let added = crate::shell_integration::env_for(
+    let added = fuxx_term::shell_integration::env_for(
         Path::new(&shell),
         zdotdir.as_deref(),
         true,

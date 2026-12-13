@@ -662,7 +662,7 @@ fn a_selected_glyph_keeps_its_colour_only_where_it_reads() {
         let ui = theme.ui();
         let bg = theme.selection_background.expect("set by resolve");
         for fg in theme.palette.iter().copied().chain([theme.foreground]) {
-            let ink = crate::term_colors::selected_ink(&theme.term_colors(), fg);
+            let ink = fuxx_term::term_colors::selected_ink(&theme.term_colors(), fg);
             if contrast(fg, bg) >= TEXT_MIN {
                 assert_eq!(ink, fg, "{name}: {fg:?} kept");
             } else {
@@ -672,7 +672,7 @@ fn a_selected_glyph_keeps_its_colour_only_where_it_reads() {
         // Any other colour (true colour) by the same rule.
         let odd = mix(bg, theme.foreground, 0.1);
         assert_eq!(
-            crate::term_colors::selected_ink(&theme.term_colors(), odd),
+            fuxx_term::term_colors::selected_ink(&theme.term_colors(), odd),
             ui.text,
             "{name}"
         );
@@ -1178,7 +1178,7 @@ fn term_with_text(
     use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
     let mut term = alacritty_terminal::term::Term::new(
         alacritty_terminal::term::Config::default(),
-        &crate::term_dims::TermDims { cols, rows },
+        &fuxx_term::term_dims::TermDims { cols, rows },
         alacritty_terminal::event::VoidListener,
     );
     let mut processor: Processor<StdSyncHandler> = Processor::new();
@@ -1212,7 +1212,7 @@ fn selected_glyphs_keep_their_colour_only_where_it_reads() {
     // White text (reads) then a dim palette colour (palette 8, #666666: it doesn't).
     let mut term = term_with_text(10, 3, "a\x1b[90mb");
     select(&mut term, (0, 0), (0, 1));
-    let snap = crate::grid::snapshot(&term, &theme.term_colors());
+    let snap = fuxx_term::grid::snapshot(&term, &theme.term_colors());
     let (a, b) = (&snap.lines[0][0], &snap.lines[0][1]);
     assert_eq!((a.bg, b.bg), (ui.selection, ui.selection));
     assert_eq!(a.fg, theme.foreground, "white reads on the wash: kept");
@@ -1250,7 +1250,7 @@ fn terminal_cell_colours_are_unchanged() {
         let mut t = term_with_text(16, 4, &screen);
         select(&mut t, (1, 0), (2, 4));
         out.push(format!("# {name}"));
-        for line in &crate::grid::snapshot(&t, theme).lines {
+        for line in &fuxx_term::grid::snapshot(&t, theme).lines {
             let cells: Vec<String> = line
                 .iter()
                 .map(|c| format!("{}:{}/{}", c.ch, hex(c.fg), hex(c.bg)))

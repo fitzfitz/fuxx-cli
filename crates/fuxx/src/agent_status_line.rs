@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use crate::agent_lanes::clock;
 use crate::agent_ledger::{Ledger, Running, SEP};
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 /// What the line is made from.
 #[derive(Clone, Debug)]

@@ -404,7 +404,7 @@ impl CursorRig {
                 let mut appearance = shot_appearance(theme, cx);
                 tweak(&mut appearance);
                 cx.set_global(appearance);
-                let quiet = crate::pty::ShellEnv {
+                let quiet = fuxx_term::pty::ShellEnv {
                     base: None,
                     set: Vec::new(),
                     remove: Vec::new(),
@@ -783,7 +783,7 @@ fn cursor_scenes() {
             // Output that leaves the cursor where it was: cat echoes `a`, then its erase
             // (`\b \b`), so only the `Output` itself can end the rest.
             wait_for(&mut rig, |v| {
-                v.text(crate::grid::TextScope::Screen).contains("$ x")
+                v.text(fuxx_term::grid::TextScope::Screen).contains("$ x")
             });
             rig.write("\x1b[2;3H\x1b[K");
             rig.frame();
@@ -1156,7 +1156,7 @@ fn first_change(
 /// acknowledging `Output` (`output_seen`): the parser's gate then sends no further `Output`
 /// and the screen stays on an early frame until a keystroke.
 fn cursor_flood_scene() {
-    use crate::grid::TextScope;
+    use fuxx_term::grid::TextScope;
     use std::cell::Cell;
     use std::rc::Rc;
     use std::time::{Duration, Instant};
@@ -1377,7 +1377,7 @@ fn command_blocks_scene() {
                 );
             }
             if !still {
-                use crate::grid::TextScope;
+                use fuxx_term::grid::TextScope;
                 // A program printing on the prompt's row (`cat` echoes what it is sent)
                 // doesn't move the block: the chip stays open.
                 rig.read(|v| v.write_to_program(b"z"));
@@ -1529,7 +1529,7 @@ fn command_blocks_scene() {
                 // few rows, block 2 still on it.
                 rig.read(|v| v.write_to_program(b"\r\r\r"));
                 wait_for(&mut rig, |v| v.hovered_block().is_none());
-                let screen = rig.read(|v| v.text(crate::grid::TextScope::Screen));
+                let screen = rig.read(|v| v.text(fuxx_term::grid::TextScope::Screen));
                 assert!(
                     screen.contains("$ false") && !screen.starts_with("$ echo hi"),
                     "{n}: scrolled, block 2 still shown: {screen:?}"
@@ -1599,9 +1599,9 @@ fn cards_rig(theme: Theme, text: &str, dims: Size<Pixels>) -> CursorRig {
 }
 
 /// The terminal's size for `dims` in today's view (the pane less its padding).
-fn plain_dims(dims: Size<Pixels>, (cell_w, line_h): (f32, f32)) -> crate::term_dims::TermDims {
+fn plain_dims(dims: Size<Pixels>, (cell_w, line_h): (f32, f32)) -> fuxx_term::term_dims::TermDims {
     let (pad_x, pad_y) = crate::ui_tokens::size::TERMINAL_PADDING;
-    crate::term_dims::TermDims {
+    fuxx_term::term_dims::TermDims {
         cols: (((f32::from(dims.width) - 2.0 * pad_x) / cell_w).floor() as usize).max(2),
         rows: (((f32::from(dims.height) - 2.0 * pad_y) / line_h).floor() as usize).max(1),
     }
@@ -1718,7 +1718,7 @@ fn selection_colors_scene() {
         assert_eq!(band(2, ui.selection), 0, "{n}: row 3 not selected");
         // The grey row's glyphs: `ui.text` where grey doesn't read on the wash, else grey.
         let grey = theme.palette[8];
-        let ink = crate::term_colors::selected_ink(&theme.term_colors(), grey);
+        let ink = fuxx_term::term_colors::selected_ink(&theme.term_colors(), grey);
         let b = row(1);
         let inked: usize = (2..12)
             .map(|k| f32::from(b.top()) + f32::from(b.size.height) * k as f32 / 14.0)
@@ -2267,7 +2267,7 @@ fn command_blocks_rprompt_scene() {
             rig.write(&format!("\x1b7\x1b[5;{}H{run}\x1b8", start + 1));
             let before = rig.frame();
             assert!(
-                rig.read(|v| v.text(crate::grid::TextScope::Screen))
+                rig.read(|v| v.text(fuxx_term::grid::TextScope::Screen))
                     .contains(&format!("$ false{}{run}", " ".repeat(start - 7))),
                 "{n}: the run is on the command row"
             );
@@ -2645,7 +2645,7 @@ fn command_blocks_copy_scene() {
 /// dimmed, its tooltip says why, and pressing it changes nothing.
 fn command_blocks_rerun_scene() {
     use crate::block_view::Refusal;
-    use crate::grid::TextScope;
+    use fuxx_term::grid::TextScope;
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);

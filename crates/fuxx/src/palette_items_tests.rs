@@ -90,7 +90,7 @@ fn palette_recent_keeps_the_last_twenty_newest_first() {
 
 use crate::help_shortcuts::{Describe, binding_pairs, describe};
 use crate::preferences::palette_settings;
-use crate::status::Status;
+use fuxx_term::status::Status;
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 

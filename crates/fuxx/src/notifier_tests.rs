@@ -1,5 +1,5 @@
 use super::*;
-use crate::command_name::Ending;
+use fuxx_term::command_name::Ending;
 
 /// Part 5: the banner names the workspace as fuxx does, says where and who in its subtitle,
 /// and what the agent was doing in its body.

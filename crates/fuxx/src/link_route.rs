@@ -109,7 +109,7 @@ pub fn caller_tab(
 /// (`links::allowed`), or (chore 35) a local page a program opened by itself (`open page.html`).
 /// Output a terminal shows never opens a `file://`.
 pub fn may_open(url: &str, origin: LinkFrom) -> bool {
-    crate::links::allowed(url)
+    fuxx_term::links::allowed(url)
         || (origin == LinkFrom::AutoOpen && crate::browser_url::is_local_page(url))
 }
 

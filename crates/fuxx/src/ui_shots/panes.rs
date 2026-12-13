@@ -1314,9 +1314,9 @@ pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHand
 /// view, a drop elsewhere or Esc changes nothing, and a moved terminal keeps its `sN`, view,
 /// screen, status and running program, with the keyboard.
 fn tab_drag_scenes() {
-    use crate::grid::TextScope;
     use crate::layout_model::{PaneId, TabDrop, TabKind, WorkspaceId};
     use crate::pane_browser::page_hidden;
+    use fuxx_term::grid::TextScope;
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;

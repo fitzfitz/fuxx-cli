@@ -18,7 +18,7 @@ use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
 use crate::agent_box::Change;
 use crate::providers::Event;
 use crate::providers::agy::AGY;
-use crate::status::Status;
+use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
 

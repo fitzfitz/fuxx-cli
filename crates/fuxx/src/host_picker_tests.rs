@@ -1,5 +1,5 @@
 use super::{PickerRow, chosen_target, filter_rows, move_selection, tmux_for};
-use crate::ssh_target::SshTarget;
+use fuxx_term::ssh_target::SshTarget;
 
 fn host(name: &str, tmux: bool) -> SshTarget {
     SshTarget {

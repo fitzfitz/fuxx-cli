@@ -141,7 +141,7 @@ pub fn post(
     }
 }
 
-pub use crate::daemon::Terminal;
+pub use fuxx_term::daemon::Terminal;
 
 /// What a banner is about, for its click: a terminal, or an agent tab (the opens fixed,
 /// 2026-11-23: before, an agent's banner named nothing and its click went to the oldest

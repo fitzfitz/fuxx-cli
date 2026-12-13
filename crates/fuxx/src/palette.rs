@@ -39,13 +39,13 @@ use crate::palette_items::{
 };
 use crate::preferences::PaletteSetting;
 use crate::sidebar::{MARK_SLOT, tabular};
-use crate::status::Status;
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::tab_bar::{Glyph, glyph};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.

@@ -33,21 +33,21 @@ use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
-use crate::blocks::{Block, Outcome};
-use crate::command_name::{Change, CommandMark, CommandRun};
 use crate::cursor_look::{self, Frames, Glide, PaintShape, Spark};
-use crate::daemon_client::DaemonClient;
-use crate::grid::{self, GridSnapshot, TextScope};
-use crate::keys;
-use crate::links::Link;
-use crate::mouse::{self, Button, Mods, MouseAction, ScrollAccumulator};
-use crate::pty;
 use crate::sidebar_toggle::Tip;
-use crate::status::{Status, StatusTracker, TAIL_LINES};
-use crate::term_dims::{CellPx, TermDims};
-use crate::terminal::{TermEvent, TerminalCore};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::size as ui_size;
+use fuxx_term::blocks::{Block, Outcome};
+use fuxx_term::command_name::{Change, CommandMark, CommandRun};
+use fuxx_term::daemon_client::DaemonClient;
+use fuxx_term::grid::{self, GridSnapshot, TextScope};
+use fuxx_term::keys;
+use fuxx_term::links::Link;
+use fuxx_term::mouse::{self, Button, Mods, MouseAction, ScrollAccumulator};
+use fuxx_term::pty;
+use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
+use fuxx_term::term_dims::{CellPx, TermDims};
+use fuxx_term::terminal::{TermEvent, TerminalCore};
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
 // so these win over the byte mapping. The command-block actions (M11l): ⇧⌘↑ / ⇧⌘↓ / ⇧⌘C; Copy
@@ -415,7 +415,7 @@ impl TerminalView {
             // The shell reads this as typed-ahead input once it is up.
             core.write(format!("{cmd}\r").as_bytes());
         }
-        let integrated = crate::shell_integration::integrated_in(env);
+        let integrated = fuxx_term::shell_integration::integrated_in(env);
         Ok(cx.new(|cx| {
             let mut view = Self::new(core, rx, cx);
             view.integration = Some(integrated);
@@ -472,7 +472,7 @@ impl TerminalView {
     }
 
     /// The Daemon backend's queue to the daemon (to let it go out before quitting).
-    pub fn pump_queue(&self) -> Option<crate::terminal::PumpQueue> {
+    pub fn pump_queue(&self) -> Option<fuxx_term::terminal::PumpQueue> {
         self.core.pump_queue()
     }
 
@@ -593,7 +593,7 @@ impl TerminalView {
     }
 
     #[cfg(feature = "ui-shots")]
-    pub fn shot_cards(&self) -> (bool, crate::term_dims::TermDims, (f32, f32)) {
+    pub fn shot_cards(&self) -> (bool, fuxx_term::term_dims::TermDims, (f32, f32)) {
         (self.cards_on.get(), self.core.dims(), self.card_cell.get())
     }
 
@@ -971,7 +971,7 @@ impl TerminalView {
 
     /// Where the program works: the folder it last reported (OSC 7), and its process id (a
     /// local terminal's; see `TerminalCore`).
-    pub fn working_folder(&self) -> (Option<crate::detector::CwdReport>, Option<u32>) {
+    pub fn working_folder(&self) -> (Option<fuxx_term::detector::CwdReport>, Option<u32>) {
         (self.core.reported_cwd(), self.core.pid())
     }
 
@@ -1108,7 +1108,7 @@ impl TerminalView {
         // mark, or at its snapshot a tag already in its grid (final review #2).
         let core = self.core.clone();
         self.integration = integration_after(&mark, self.integration, || {
-            core.read_term(|term, _| !crate::blocks::segments(term).is_empty())
+            core.read_term(|term, _| !fuxx_term::blocks::segments(term).is_empty())
         });
         self.marks_seen += 1;
         let now = Instant::now();
@@ -1627,9 +1627,10 @@ impl TerminalView {
     /// against this terminal's folder; whether it exists is not checked here.
     fn file_under(&self, point: Point) -> Option<(Link, (std::path::PathBuf, Option<usize>))> {
         let link = self.core.path_at(point)?;
-        let r = crate::links::path_ref(&link.url)?;
+        let r = fuxx_term::links::path_ref(&link.url)?;
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        let path = crate::links::resolve_path(&r.path, self.folder.as_deref(), home.as_deref())?;
+        let path =
+            fuxx_term::links::resolve_path(&r.path, self.folder.as_deref(), home.as_deref())?;
         Some((link, (path, r.line)))
     }
 
@@ -1931,7 +1932,10 @@ impl TerminalView {
         };
         // The running command first: its dot the composer's one colour.
         let running = self.run.started().map(|at| {
-            let short = self.run.running().unwrap_or(crate::command_name::NO_SHORT);
+            let short = self
+                .run
+                .running()
+                .unwrap_or(fuxx_term::command_name::NO_SHORT);
             let words = crate::card_view::running_words(short, at.elapsed());
             let words = words.trim_start_matches("\u{25cf} ").to_string();
             pill()
@@ -3770,7 +3774,7 @@ fn paint_cards(
                     // in the accent when chosen.
                     let dot = match outcome {
                         _ if *failed => p.ui.block_failed,
-                        crate::blocks::Outcome::Ok => p.ui.ring_done,
+                        fuxx_term::blocks::Outcome::Ok => p.ui.ring_done,
                         _ => p.ui.text_faint,
                     };
                     if chosen {

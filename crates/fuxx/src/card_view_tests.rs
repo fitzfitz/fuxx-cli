@@ -52,8 +52,8 @@ fn card_mode_needs_all_four() {
     assert!(card_mode(true, true, false, CARD_MIN_WIDTH));
 }
 
-use crate::blocks::{Block, Outcome, Segment};
 use alacritty_terminal::index::Line;
+use fuxx_term::blocks::{Block, Outcome, Segment};
 
 /// A command's segment: its prompt on `top`, its command row the next, output rows `out`.
 fn command(id: &str, top: i32, out: Option<(i32, i32)>, outcome: Outcome) -> Segment {
@@ -275,11 +275,11 @@ fn card_dims_are_the_box_inside() {
 
 // M11ab Task 5: the cache, the layout, the rows a paint reads.
 
-use crate::blocks::{Tagger, advance, tag_id_at};
-use crate::shell_marks::MarkScanner;
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+use fuxx_term::blocks::{Tagger, advance, tag_id_at};
+use fuxx_term::shell_marks::MarkScanner;
 
 /// A 20 x 6 terminal with `history` lines of scrollback, fed through `advance`.
 struct Sh {
@@ -293,7 +293,7 @@ impl Sh {
     fn new(history: usize) -> Self {
         let config = Config {
             scrolling_history: history,
-            ..crate::terminal::term_config()
+            ..fuxx_term::terminal::term_config()
         };
         Sh {
             term: Term::new(config, &TermDims { cols: 20, rows: 6 }, VoidListener),

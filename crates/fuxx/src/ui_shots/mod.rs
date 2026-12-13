@@ -40,14 +40,14 @@ use gpui_platform::current_platform;
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::procs::ProgramState;
 use crate::split_tree::Axis;
-use crate::status::Status;
 use crate::status_mark::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
 use crate::terminal_view::hsla;
 use crate::theme::{self, Theme, UiColors};
 use crate::ui_tokens::{self, contrast};
 use crate::workspace::{Overlay, Workspace};
+use fuxx_term::procs::ProgramState;
+use fuxx_term::status::Status;
 
 mod accounts;
 mod acp;
@@ -882,7 +882,7 @@ fn switcher_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Works
     let mut ws = sidebar_workspace(&SWITCHER_EIGHT, None, 3, &[], window, cx);
     ws.sidebar.hint_dismissed = true;
     for i in [6, 7] {
-        ws.sessions.get_mut(i).expect("opened").ssh = Some(crate::ssh_target::SshTarget {
+        ws.sessions.get_mut(i).expect("opened").ssh = Some(fuxx_term::ssh_target::SshTarget {
             host: "build-box".into(),
             tmux: false,
             tmux_name: None,

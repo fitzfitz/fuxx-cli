@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::layout_model::{self, Model, SavedWorkspace};
 use crate::presets::Preset;
 use crate::split_tree::Node;
-use crate::ssh_target::SshTarget;
 use crate::tab_color::{self, TabColor};
 use fuxx_base::config::Entry;
+use fuxx_term::ssh_target::SshTarget;
 
 /// How much of the last run comes back at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
