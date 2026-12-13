@@ -22,6 +22,8 @@ pub const MAX_UNPACKED: u64 = 524_288_000;
 pub const UNPACKS_TOO_BIG: &str = "This plugin unpacks to over 500 MB, so fuxx won't install it.";
 
 const CANT_UNPACK: &str = "fuxx couldn't unpack this plugin.";
+/// What an unpack still running at `UNPACK_CAP` says (it was stopped).
+const UNPACK_TOO_SLOW: &str = "Unpacking this plugin took over 2 minutes, so fuxx stopped it.";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum FetchError {
@@ -61,6 +63,9 @@ pub(crate) const CURL_CAP: Duration = Duration::from_secs(70);
 
 /// The cap on the local tools (`tar -t`, `zipinfo`, `shasum`, `lipo`), which read one file.
 pub(crate) const LOCAL_CAP: Duration = Duration::from_secs(30);
+/// How long unpacking a download (up to `MAX_UNPACKED`) may take before it is stopped (your call,
+/// 2026-12-14: ample for 500 MB on any Mac's disk; a hung unpack fails in reasonable time).
+pub(crate) const UNPACK_CAP: Duration = Duration::from_secs(120);
 
 /// curl's arguments: a GET of `url` printing the body, a newline and the HTTP code (`to` None), or
 /// a download into `to` printing the code.
@@ -257,22 +262,8 @@ fn stage_in(
         }
     }
     too_big_unpacked(&archive, d.kind, MAX_UNPACKED)?;
-    let ok = match d.kind {
-        ArchiveKind::Tarball => Command::new("/usr/bin/tar")
-            .arg("-xzf")
-            .arg(&archive)
-            .arg("-C")
-            .arg(unpacked)
-            .status(),
-        ArchiveKind::Zip => Command::new("/usr/bin/ditto")
-            .args(["-x", "-k"])
-            .arg(&archive)
-            .arg(unpacked)
-            .status(),
-    };
-    if !ok.map(|s| s.success()).unwrap_or(false) {
-        return Err(CANT_UNPACK.into());
-    }
+    let (program, args) = unpack_command(d.kind, &archive, unpacked);
+    run_unpack(program, args, UNPACK_CAP)?;
     let root = find_plugin_root(unpacked)
         .ok_or_else(|| format!("This repo isn't a fuxx plugin (it has no {MANIFEST})."))?;
     let text = std::fs::read_to_string(root.join(MANIFEST))
@@ -280,6 +271,32 @@ fn stage_in(
     let manifest = plugin_manifest::parse(&text).map_err(|e| e.message())?;
     plugin_manifest::check_files(&root, &manifest).map_err(|e| e.message())?;
     Ok((root, manifest))
+}
+
+/// The program and arguments that unpack `archive` (of `kind`) into `to`.
+fn unpack_command(kind: ArchiveKind, archive: &Path, to: &Path) -> (&'static str, Vec<OsString>) {
+    match kind {
+        ArchiveKind::Tarball => (
+            "/usr/bin/tar",
+            vec!["-xzf".into(), archive.into(), "-C".into(), to.into()],
+        ),
+        ArchiveKind::Zip => (
+            "/usr/bin/ditto",
+            vec!["-x".into(), "-k".into(), archive.into(), to.into()],
+        ),
+    }
+}
+
+/// Runs an unpack under `cap` (the one runner): Ok when it exits 0; `UNPACK_TOO_SLOW` when it was
+/// still running at the cap (and was stopped); `CANT_UNPACK` otherwise.
+fn run_unpack(program: &str, args: Vec<OsString>, cap: Duration) -> Result<(), String> {
+    let mut command = Command::new(program);
+    command.args(args);
+    match proc::run(command, None, &RunOptions::plain(cap)) {
+        Ran::Exited(Some(0), _) => Ok(()),
+        Ran::TimedOut => Err(UNPACK_TOO_SLOW.into()),
+        Ran::Exited(..) | Ran::Failed => Err(CANT_UNPACK.into()),
+    }
 }
 
 /// Refuse an archive whose listed contents add up to more than `cap` bytes; one that can't be
