@@ -1733,5 +1733,4 @@ pub fn stop_command(path: &Path, force: bool) -> i32 {
 }
 
 #[cfg(test)]
-#[path = "daemon_tests.rs"]
 mod tests;
