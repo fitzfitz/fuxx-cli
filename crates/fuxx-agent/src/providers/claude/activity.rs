@@ -94,72 +94,16 @@ fn lines_in(text: Option<&str>) -> u32 {
 }
 
 /// What a call does, from its input alone.
-#[allow(
-    clippy::too_many_lines,
-    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-)]
 pub(super) fn activity_at_start(name: &str, input: &Value) -> Activity {
     let text = |k: &str| input[k].as_str().unwrap_or("");
-    let path = text("file_path").to_string();
-    let changed = |plus: Option<u32>, minus: Option<u32>| How::Changed {
-        plus,
-        minus,
-        at: None,
-    };
-    let make = |kind: ToolKind, touches: Vec<Touch>, object: &str| Activity {
-        derived: derived_words(kind, &touches, None, object),
-        kind,
-        touches,
-        ..Default::default()
-    };
-    let one = |how: How| {
-        vec![Touch {
-            path: path.clone(),
-            how,
-        }]
-    };
     match name {
         "Read" => {
-            let (offset, limit) = (input["offset"].as_u64(), input["limit"].as_u64());
-            let lines = match (offset, limit) {
-                (Some(o), Some(l)) if l > 0 => Some((o as u32, (o + l - 1) as u32)),
-                (None, Some(l)) if l > 0 => Some((1, l as u32)),
-                _ => None,
+            let how = How::Read {
+                lines: read_range(input),
             };
-            make(ToolKind::Read, one(How::Read { lines }), "")
+            called(ToolKind::Read, touch_on(text("file_path"), how), "")
         }
-        "Edit" => make(
-            ToolKind::Edit,
-            one(changed(
-                Some(lines_in(input["new_string"].as_str())),
-                Some(lines_in(input["old_string"].as_str())),
-            )),
-            "",
-        ),
-        "MultiEdit" => {
-            let edits = input["edits"]
-                .as_array()
-                .map(Vec::as_slice)
-                .unwrap_or_default();
-            let sum = |k: &str| edits.iter().map(|e| lines_in(e[k].as_str())).sum();
-            make(
-                ToolKind::Edit,
-                one(changed(Some(sum("new_string")), Some(sum("old_string")))),
-                "",
-            )
-        }
-        "Write" => make(
-            ToolKind::Edit,
-            one(changed(Some(lines_in(input["content"].as_str())), None)),
-            "",
-        ),
-        "NotebookEdit" => {
-            let touches = vec![Touch {
-                path: text("notebook_path").to_string(),
-                how: changed(None, None),
-            }];
-            make(ToolKind::Edit, touches, "")
-        }
+        "Edit" | "MultiEdit" | "Write" | "NotebookEdit" => edit_activity(name, input),
         "Grep" => {
             let touches = Some(text("path"))
                 .filter(|p| looks_like_path(p))
@@ -169,43 +113,112 @@ pub(super) fn activity_at_start(name: &str, input: &Value) -> Activity {
                 })
                 .into_iter()
                 .collect();
-            make(ToolKind::Search, touches, text("pattern"))
+            called(ToolKind::Search, touches, text("pattern"))
         }
         "Glob" => Activity {
             kind: ToolKind::Search,
             derived: format!("Listed {}", text("pattern")),
             ..Default::default()
         },
-        "WebFetch" => make(ToolKind::Fetch, Vec::new(), text("url")),
+        "WebFetch" => called(ToolKind::Fetch, Vec::new(), text("url")),
         "WebSearch" => Activity {
             kind: ToolKind::Fetch,
             derived: format!("Searched the web for {}", text("query")),
             ..Default::default()
         },
-        "Bash" => {
-            let r = read_command(text("command"));
-            Activity {
-                kind: r.kind,
-                said: input["description"]
-                    .as_str()
-                    .filter(|d| !d.trim().is_empty())
-                    .map(String::from),
-                derived: r.derived,
-                touches: r.touches,
-                check: r.check.map(|(what, scope)| Check {
-                    what,
-                    scope,
-                    outcome: Outcome::Unknown,
-                }),
-                ..Default::default()
-            }
-        }
+        "Bash" => bash_activity(input),
         // Task / Agent / SendMessage are lane and "passed on" rows; anything else is named.
-        _ => make(
+        _ => called(
             ToolKind::Other,
             Vec::new(),
             input["description"].as_str().unwrap_or(name),
         ),
+    }
+}
+
+/// An activity of `kind` touching `touches`, its words derived (`object`: what it acted on).
+fn called(kind: ToolKind, touches: Vec<Touch>, object: &str) -> Activity {
+    Activity {
+        derived: derived_words(kind, &touches, None, object),
+        kind,
+        touches,
+        ..Default::default()
+    }
+}
+
+/// One file touched `how`.
+fn touch_on(path: &str, how: How) -> Vec<Touch> {
+    vec![Touch {
+        path: path.to_string(),
+        how,
+    }]
+}
+
+/// A change of `plus` lines in and `minus` out (none: not known).
+fn changed_lines(plus: Option<u32>, minus: Option<u32>) -> How {
+    How::Changed {
+        plus,
+        minus,
+        at: None,
+    }
+}
+
+/// A Read's lines, first to last: from its `offset` and `limit` (no limit: the whole file).
+fn read_range(input: &Value) -> Option<(u32, u32)> {
+    match (input["offset"].as_u64(), input["limit"].as_u64()) {
+        (Some(o), Some(l)) if l > 0 => Some((o as u32, (o + l - 1) as u32)),
+        (None, Some(l)) if l > 0 => Some((1, l as u32)),
+        _ => None,
+    }
+}
+
+/// An edit (Edit, MultiEdit, Write, NotebookEdit): its file and the lines in and out.
+fn edit_activity(name: &str, input: &Value) -> Activity {
+    let path = input["file_path"].as_str().unwrap_or("");
+    let lines = |k: &str| lines_in(input[k].as_str());
+    let touches = match name {
+        "Edit" => touch_on(
+            path,
+            changed_lines(Some(lines("new_string")), Some(lines("old_string"))),
+        ),
+        "MultiEdit" => {
+            let edits = input["edits"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let sum = |k: &str| edits.iter().map(|e| lines_in(e[k].as_str())).sum();
+            touch_on(
+                path,
+                changed_lines(Some(sum("new_string")), Some(sum("old_string"))),
+            )
+        }
+        "Write" => touch_on(path, changed_lines(Some(lines("content")), None)),
+        _ => touch_on(
+            input["notebook_path"].as_str().unwrap_or(""),
+            changed_lines(None, None),
+        ),
+    };
+    called(ToolKind::Edit, touches, "")
+}
+
+/// A Bash call: what its command reads, changes or checks (`read_command`), and its description
+/// as the agent's own words.
+fn bash_activity(input: &Value) -> Activity {
+    let r = read_command(input["command"].as_str().unwrap_or(""));
+    Activity {
+        kind: r.kind,
+        said: input["description"]
+            .as_str()
+            .filter(|d| !d.trim().is_empty())
+            .map(String::from),
+        derived: r.derived,
+        touches: r.touches,
+        check: r.check.map(|(what, scope)| Check {
+            what,
+            scope,
+            outcome: Outcome::Unknown,
+        }),
+        ..Default::default()
     }
 }
 
