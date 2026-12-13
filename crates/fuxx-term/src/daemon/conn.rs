@@ -262,7 +262,7 @@ impl Connection {
                 Err(_) => return,
             };
             decoder.push(&buf[..n]);
-            while let Some(result) = decoder.next() {
+            for result in decoder.by_ref() {
                 let keep = match result {
                     Ok(frame) => self.handle(frame),
                     Err(e @ ProtoError::BadLength(_)) => {

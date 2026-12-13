@@ -140,14 +140,14 @@ impl ExitWaiter {
     }
 }
 
+/// A spawned child's pty, with its output to read and its input to write.
+pub type Spawned = (Pty, Box<dyn Read + Send>, Box<dyn Write + Send>);
+
 impl Pty {
     /// Spawn `cmd`; returns the handle plus the output reader and the input writer, each for a
     /// dedicated thread. Keep the writer for the whole session: dropping portable-pty's writer
     /// sends EOF (^D) to the child.
-    pub fn spawn(
-        cmd: CommandBuilder,
-        dims: TermDims,
-    ) -> Result<(Pty, Box<dyn Read + Send>, Box<dyn Write + Send>), String> {
+    pub fn spawn(cmd: CommandBuilder, dims: TermDims) -> Result<Spawned, String> {
         let pair = native_pty_system()
             .openpty(pty_size(dims, CellPx::default()))
             .map_err(|e| e.to_string())?;

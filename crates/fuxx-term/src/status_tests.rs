@@ -109,7 +109,7 @@ fn starts_idle_and_ignores_startup_output() {
     let mut t = StatusTracker::new();
     t.on_output(t0, 0);
     assert_eq!(t.status(), Status::Idle);
-    assert_eq!(t.tick(t0 + ms(5000), || String::new()), None);
+    assert_eq!(t.tick(t0 + ms(5000), String::new), None);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn output_after_a_notification_does_not_flip_back_to_working_until_input() {
     let t0 = Instant::now();
     let mut t = typed_at(t0);
     t.on_output(t0 + ms(400), 1);
-    t.tick(t0 + ms(450), || String::new());
+    t.tick(t0 + ms(450), String::new);
     t.on_output(t0 + ms(600), 0);
     assert_eq!(t.status(), Status::Done);
     t.on_input(t0 + ms(2000));

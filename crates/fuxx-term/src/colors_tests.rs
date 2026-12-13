@@ -79,8 +79,10 @@ fn spec_colors_pass_through_and_overrides_win() {
 
 #[test]
 fn named_colors_and_palette_follow_the_theme() {
-    let mut t = TermColors::default();
-    t.background = hex(0x000000);
+    let mut t = TermColors {
+        background: hex(0x000000),
+        ..TermColors::default()
+    };
     t.palette[1] = hex(0xff0000);
     let none = Colors::default();
     assert_eq!(

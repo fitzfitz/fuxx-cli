@@ -132,7 +132,7 @@ pub(super) fn write_loop(stream: &UnixStream, frames: &Receiver<Vec<u8>>) {
 pub(super) fn read_loop(stream: &UnixStream, mut decoder: Decoder, routes: &Mutex<Routes>) {
     let mut buf = vec![0u8; 64 * 1024];
     'read: loop {
-        while let Some(result) = decoder.next() {
+        for result in decoder.by_ref() {
             match result {
                 Ok(frame) => route(routes, frame),
                 Err(e @ mux_proto::ProtoError::BadLength(_)) => {

@@ -1025,8 +1025,10 @@ fn set_theme_changes_snapshot_colors() {
     .unwrap();
     assert!(wait_for(&mut rx, |_| screen_text(&core).contains('x')));
     let clone = core.clone();
-    let mut t = TermColors::default();
-    t.foreground = crate::term_colors::parse_color("#123456").unwrap();
+    let t = TermColors {
+        foreground: crate::term_colors::parse_color("#123456").unwrap(),
+        ..TermColors::default()
+    };
     clone.set_theme(t);
     assert_eq!(core.snapshot().lines[0][0].fg, t.foreground); // every clone sees it
     assert_eq!(core.theme(), t);
