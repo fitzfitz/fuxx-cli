@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 103 - Milestone Arch 2b - Term
 
-**Status:** ✅ **built and reviewed 2026-12-13, merged to master** (not pushed). **Waiting for your three checks on
+**Status:** ✅ **built and reviewed 2026-12-13, merged to master and pushed 2026-12-13** (`72aebad`). **Waiting for your three checks on
 the real app** (below). Nothing a user sees changes; it ships with the next release.
 
 Your words: "2c right after 2b, go" (2026-12-13) → "keep going". The scope ("`fuxx-term` only; `fuxx-agent` becomes

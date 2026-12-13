@@ -14,7 +14,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-13):** **Arch 2b built, reviewed and merged to master** (not pushed): the terminal core is its own
+- **Latest (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
   GPUI-free crate `fuxx-term`; nothing a user sees changes. Waiting for your three checks on the real app (note 103).
   Arch 2c (`fuxx-agent`) next, right after it (your word).
 - **Before (2026-12-12):** **v0.14.6 released** (run 48956604339, tag `v0.14.6` on `b6be95c`, `fuxx-0.14.6.zip`):
