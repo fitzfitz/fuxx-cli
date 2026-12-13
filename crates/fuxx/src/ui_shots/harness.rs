@@ -217,9 +217,20 @@ impl ShotApp {
     }
 }
 
+/// A scene about motion (a flash, a glide, the marks' ticker): its animations run, which the
+/// harness otherwise draws settled (`ShotApp`).
+pub(super) fn with_motion(cx: &mut VisualTestAppContext) {
+    cx.update(|cx| cx.set_reduce_motion(false));
+}
+
 /// An app a scene made itself (no bundled assets, say), closed and hung up as `new`'s is.
 impl From<VisualTestAppContext> for ShotApp {
-    fn from(cx: VisualTestAppContext) -> Self {
+    fn from(mut cx: VisualTestAppContext) -> Self {
+        // Every scene draws its animations settled (GPUI's `with_animation` draws its end while
+        // reduce motion is set): a shot never catches a fade part-way, which real time would make
+        // differ from run to run (Arch 2c: the agent box's menus). A scene about motion turns it
+        // off itself.
+        cx.update(|cx| cx.set_reduce_motion(true));
         Self {
             hang_up: Some(HangUp::new()),
             cx: Some(cx),

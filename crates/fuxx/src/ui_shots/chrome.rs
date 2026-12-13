@@ -421,6 +421,7 @@ fn elsewhere_window_sized(dims: Size<Pixels>) -> (ShotApp, AnyWindowHandle, Enti
 pub(super) fn chrome_status_elsewhere() {
     let n = "chrome-status-elsewhere";
     let (mut cx, window, ws) = elsewhere_window();
+    super::harness::with_motion(&mut cx);
     let mut steps = Steps::new(n, &mut cx, window, &ws);
     let ws = &ws;
     // Each status's age held (`held_step`): live, agent's or tests's turns every second, and
@@ -2037,6 +2038,7 @@ pub(super) fn chrome_agent_status() {
     let n = "chrome-agent-status";
     let (mut cx, window, ws, (api_tab, api_claude), (agent_tab, agent_claude)) =
         claude_beside_api_and_agent();
+    super::harness::with_motion(&mut cx);
     let ws = &ws;
     let mut steps = Steps::new(n, &mut cx, window, ws);
     // The row agent's Claude is in, as the sidebar shows it.

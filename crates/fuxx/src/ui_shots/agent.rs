@@ -750,7 +750,6 @@ pub(super) fn agent_tab_working() {
 /// state): the scrim under the top bar, the header, the diff in its well.
 pub(super) fn agent_tab_modal() {
     scene("agent-tab-modal", |n, cx, _, tab| {
-        cx.update(|cx| cx.set_reduce_motion(true));
         let events = decode(include_str!(
             "../../../fuxx-agent/src/providers/fixtures/claude-tools.jsonl"
         ));
@@ -920,7 +919,6 @@ pub(super) fn agent_tab_modal_guard() {
 /// context meter in its critical band (92 %).
 pub(super) fn agent_tab_bar() {
     scene("agent-tab-bar", |n, cx, _, tab| {
-        cx.update(|cx| cx.set_reduce_motion(true));
         let turn = |text: &str, pct: u8, usd: f64| {
             vec![
                 Event::MessageDone {
@@ -950,7 +948,6 @@ pub(super) fn agent_tab_bar() {
 /// off: the fade's end).
 pub(super) fn agent_tab_thinking() {
     scene("agent-tab-thinking", |n, cx, _, tab| {
-        cx.update(|cx| cx.set_reduce_motion(true));
         feed(cx, tab, |t, cx| t.send("Find the flaky test".into(), cx));
         play(
             cx,

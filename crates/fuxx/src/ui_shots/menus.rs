@@ -1429,6 +1429,7 @@ fn link_opens_split() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let build = one_terminal(theme, text, slot.clone());
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+        super::harness::with_motion(cx);
         let n = "link-opens-split";
         let ws = slotted(&slot);
         frames(cx, window);
@@ -1585,6 +1586,7 @@ fn link_auto_open() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let build = one_terminal(theme, text, slot.clone());
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+        super::harness::with_motion(cx);
         let n = "link-auto-open";
         let ws = slotted(&slot);
         frames(cx, window);

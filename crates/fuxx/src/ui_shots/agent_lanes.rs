@@ -356,7 +356,6 @@ pub(super) fn agent_lanes_states() {
         "agent-lanes-states",
         (1100.0, STATES_H),
         |n, cx, window, tab| {
-            still(cx);
             // One cut off in an earlier run (the history has no end for it): Ended.
             let mut ended = started("ended", "Ended");
             for (id, tool) in [("e1", "Read"), ("e2", "Grep")] {
@@ -537,7 +536,6 @@ fn row_group(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
 pub(super) fn agent_lanes_row() {
     scene_sized("agent-lanes-row", (1100.0, 640.0), |n, cx, window, tab| {
         use crate::ui_tokens::chat::{TOOL_DIVIDER_INSET, TOOL_ROW};
-        still(cx);
         row_group(cx, tab);
         let shot = super::frame_fresh(cx, window);
         let dims = gpui::size(px(1100.0), px(640.0));
@@ -599,7 +597,6 @@ pub(super) fn agent_lanes_row_tip() {
         "agent-lanes-row-tip",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             row_group(cx, tab);
             let _ = super::frame_fresh(cx, window);
             let row = part(cx, tab, n, "lane-row-working");
@@ -804,7 +801,6 @@ pub(super) fn agent_lanes_agy() {
             gpui::size(px(1100.0), px(640.0)),
             build_with(&AGY, theme, slot, start()),
             move |cx, window| {
-                still(cx);
                 let tab = tab_of(&keep);
                 feed(cx, &tab, |t, cx| t.send("Read a.txt and b.txt".into(), cx));
                 let lines: Vec<&str> = SUBS.lines().collect();
@@ -947,11 +943,6 @@ fn lines_until(
     }
 }
 
-/// Still pictures: no fades or flashes mid-shot.
-fn still(cx: &mut VisualTestAppContext) {
-    cx.update(|cx| cx.set_reduce_motion(true));
-}
-
 /// A Claude subagent "Explore" running in the background, Main's turn still going: the
 /// resume fixture up to its first report, through the tab's translator.
 fn explore_running(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
@@ -971,7 +962,6 @@ pub(super) fn agent_lanes_resumed() {
         "agent-lanes-resumed",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             feed(cx, tab, |t, cx| t.send("Explore the test setup".into(), cx));
             lines_until(cx, tab, SUB_RESUME, |_| false);
             let lanes = lanes_of(cx, tab);
@@ -1009,7 +999,6 @@ pub(super) fn agent_lanes_relay() {
         "agent-lanes-relay",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             let lane = View::Lane("toolu_agent1".into());
             feed(cx, tab, |t, cx| t.show_view(lane.clone(), cx));
@@ -1129,7 +1118,6 @@ pub(super) fn agent_lanes_relay_narrow() {
         "agent-lanes-relay-narrow",
         (420.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             feed(cx, tab, |t, cx| {
                 t.show_view(View::Lane("toolu_agent1".into()), cx)
@@ -1209,7 +1197,6 @@ fn closing_bar_took(
     took: Option<Duration>,
 ) {
     scene_sized(name, (width, 640.0), move |n, cx, window, tab| {
-        still(cx);
         let _ = super::frame_fresh(cx, window);
         let empty_box = part(cx, tab, n, "box");
         lane_then(cx, tab, end.clone(), ended);
@@ -1299,7 +1286,6 @@ pub(super) fn agent_lanes_bar_typing() {
         "agent-lanes-bar-typing",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             lane_then(cx, tab, Some(LaneEnd::Done), false);
             feed(cx, tab, |t, cx| t.show_view(View::Lane("lane".into()), cx));
             let _ = super::frame_fresh(cx, window);
@@ -1338,7 +1324,6 @@ pub(super) fn agent_lanes_bar_about() {
         "agent-lanes-bar-about",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             lane_then(cx, tab, Some(LaneEnd::Done), false);
             feed(cx, tab, |t, cx| t.show_view(View::Lane("lane".into()), cx));
             let _ = super::frame_fresh(cx, window);
@@ -1370,7 +1355,6 @@ pub(super) fn agent_lanes_finish_mid_draft() {
         "agent-lanes-finish-mid-draft",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             explore_running(cx, tab);
             feed(cx, tab, |t, cx| {
                 t.show_view(View::Lane("toolu_agent1".into()), cx)
@@ -1424,7 +1408,6 @@ pub(super) fn agent_lanes_relay_history() {
         "agent-lanes-relay-history",
         (1100.0, 640.0),
         |n, cx, window, tab| {
-            still(cx);
             let lines = [
                 json!({"type":"user","uuid":"u0","message":{"content":"Explore the test setup"}}),
                 json!({"type":"assistant","uuid":"a1","message":{"id":"m1","content":[

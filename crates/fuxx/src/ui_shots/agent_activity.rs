@@ -203,7 +203,6 @@ pub(super) fn shoot(
                 tab.into()
             },
             move |cx, window| {
-                cx.update(|cx| cx.set_reduce_motion(true));
                 let tab = tab_of(&keep);
                 act(&n, cx, window, &tab, &told);
                 keep.borrow_mut().take();

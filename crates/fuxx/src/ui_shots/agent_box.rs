@@ -1010,6 +1010,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         // With motion on, a typed letter glides the caret over, frame by frame, as in a pane
         // (your words: "it doesnt glow and smooth like terminal tab").
+        super::harness::with_motion(cx);
         cx.update(|cx| {
             cx.update_global::<Appearance, _>(|a, _| {
                 a.animations = true;
