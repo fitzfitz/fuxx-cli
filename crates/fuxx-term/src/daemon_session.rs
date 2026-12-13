@@ -179,7 +179,6 @@ impl SequenceTail {
 }
 
 /// What a session is started with (`mux_proto::Create`, in the daemon's types).
-#[allow(dead_code)] // used by the daemon from M10a Task 4
 #[derive(Debug, Clone)]
 pub struct CreateSpec {
     /// The program and its arguments; `None` runs the login shell from `env`'s `SHELL`.
@@ -461,7 +460,6 @@ fn wire_dims(dims: TermDims) -> Dims {
 }
 
 /// One session. Dropping it kills the child, like `close`.
-#[allow(dead_code)] // used by the daemon from M10a Task 4
 pub struct DaemonSession {
     id: u64,
     state: Arc<FairMutex<State>>,
@@ -469,7 +467,6 @@ pub struct DaemonSession {
     backlog: Arc<AtomicUsize>,
 }
 
-#[allow(dead_code)] // used by the daemon from M10a Task 4
 impl DaemonSession {
     /// Start `spec`'s program on a new PTY, as session `id`.
     pub fn spawn(id: u64, spec: CreateSpec) -> io::Result<Self> {
@@ -560,7 +557,7 @@ impl DaemonSession {
     /// Snapshot the Term and subscribe `sub`, under one lock: the snapshot is at `seq` N and
     /// `sub` gets every frame from N+1. Send the snapshot before anything from the receiver.
     /// Over `MAX_FRAME`, the oldest history lines are left out of the snapshot.
-    pub fn attach(&self, sub: Subscriber) -> Snapshot {
+    pub(crate) fn attach(&self, sub: Subscriber) -> Snapshot {
         let mut s = self.state.lock();
         if s.sync_deadline().is_some() {
             s.flush_sync(Instant::now());

@@ -602,7 +602,7 @@ fn attaching_to_an_ended_session_still_listed_says_exited() {
         &path,
         Tuning {
             reap: false,
-            ..Tuning::default()
+            ..Tuning::new(quiet())
         },
     )
     .unwrap();
@@ -653,7 +653,7 @@ fn daemon_reports_the_exit_code_before_exited() {
         &path,
         Tuning {
             reap: false,
-            ..Tuning::default()
+            ..Tuning::new(quiet())
         },
     )
     .unwrap();
@@ -1196,7 +1196,7 @@ fn no_hello_in_time_closes_the_connection_and_frees_idle_exit() {
             idle_exit: Duration::from_millis(200),
             hello_timeout: Duration::from_millis(300),
             reap: true,
-            ..Tuning::default()
+            ..Tuning::new(quiet())
         },
     );
     let mut silent = UnixStream::connect(&path).unwrap();
