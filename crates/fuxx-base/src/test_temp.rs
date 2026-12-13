@@ -12,6 +12,8 @@
 //! runs the scene.
 
 use std::fs::File;
+
+use crate::proc::alive;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -34,7 +36,6 @@ static RUN: OnceLock<(PathBuf, u32)> = OnceLock::new();
 
 unsafe extern "C" {
     fn atexit(f: extern "C" fn()) -> std::os::raw::c_int;
-    fn kill(pid: i32, sig: i32) -> std::os::raw::c_int;
     fn getuid() -> u32;
 }
 
@@ -163,16 +164,6 @@ fn sweep(parent: &Path) {
         }
     }
 }
-
-/// Whether process `pid` exists (one owned by someone else counts).
-fn alive(pid: i32) -> bool {
-    // SAFETY: signal 0 only checks that `pid` exists; nothing is sent.
-    let r = unsafe { kill(pid, 0) };
-    r == 0 || std::io::Error::last_os_error().raw_os_error() != Some(ESRCH)
-}
-
-/// "No such process", the same on macOS and Linux.
-const ESRCH: i32 = 3;
 
 #[cfg(test)]
 #[path = "test_temp_tests.rs"]
