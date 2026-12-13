@@ -34,7 +34,7 @@ use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::providers::Protocol;
 use crate::restore::RestoreMode;
 use crate::sounds::{self, SoundKey};
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 use crate::terminal_view::{hsla, paint_fixed_screen};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::text;

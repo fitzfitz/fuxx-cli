@@ -1599,9 +1599,9 @@ fn cards_rig(theme: Theme, text: &str, dims: Size<Pixels>) -> CursorRig {
 }
 
 /// The terminal's size for `dims` in today's view (the pane less its padding).
-fn plain_dims(dims: Size<Pixels>, (cell_w, line_h): (f32, f32)) -> crate::terminal::TermDims {
+fn plain_dims(dims: Size<Pixels>, (cell_w, line_h): (f32, f32)) -> crate::term_dims::TermDims {
     let (pad_x, pad_y) = crate::ui_tokens::size::TERMINAL_PADDING;
-    crate::terminal::TermDims {
+    crate::term_dims::TermDims {
         cols: (((f32::from(dims.width) - 2.0 * pad_x) / cell_w).floor() as usize).max(2),
         rows: (((f32::from(dims.height) - 2.0 * pad_y) / line_h).floor() as usize).max(1),
     }

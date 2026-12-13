@@ -8,7 +8,8 @@ use crate::restore::{Launch, SavedSession};
 use crate::ssh_target::{Effective, SshTarget};
 use crate::status::Status;
 use crate::term_colors::TermColors;
-use crate::terminal::{TermDims, TerminalCore};
+use crate::term_dims::TermDims;
+use crate::terminal::TerminalCore;
 use alacritty_terminal::term::TermMode;
 use std::time::{Duration, Instant};
 

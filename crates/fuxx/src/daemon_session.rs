@@ -39,7 +39,8 @@ use crate::pty::{self, Pty};
 use crate::shell_marks::MarkScanner;
 use crate::status::{Status, StatusTracker, TAIL_LINES};
 use crate::term_colors::TermColors;
-use crate::terminal::{CellPx, TermDims, query_reply, term_config, window_size};
+use crate::term_dims::{CellPx, TermDims};
+use crate::terminal::{query_reply, term_config, window_size};
 use crate::vt_snapshot;
 use fuxx_wire::daemon::{
     self as mux_proto, Dims, Frame, MAX_FRAME, SessionInfo, SetMeta, Snapshot,

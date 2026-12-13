@@ -16,7 +16,7 @@ use alacritty_terminal::vte::ansi::{CursorShape, Processor, Rgb, StdSyncHandler}
 use crate::blocks::Outcome;
 use crate::colors;
 use crate::term_colors::TermColors;
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CellView {

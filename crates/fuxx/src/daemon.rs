@@ -46,7 +46,7 @@ use crate::native_notify::{self, Terminal};
 use crate::notifier;
 use crate::status::Status;
 use crate::term_colors::{self, TermColors};
-use crate::terminal::{CellPx, TermDims};
+use crate::term_dims::{CellPx, TermDims};
 use fuxx_wire::daemon::{
     self as mux_proto, DaemonInfo, Decoder, Frame, Hello, HelloOk, IncompatibleInfo, PROTO_MAX,
     PROTO_MIN, PROTO_PROGRAMS, ProtoError, Role, SessionInfo, StopReply,

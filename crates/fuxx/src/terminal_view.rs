@@ -44,7 +44,8 @@ use crate::mouse::{self, Button, Mods, MouseAction, ScrollAccumulator};
 use crate::pty;
 use crate::sidebar_toggle::Tip;
 use crate::status::{Status, StatusTracker, TAIL_LINES};
-use crate::terminal::{CellPx, TermDims, TermEvent, TerminalCore};
+use crate::term_dims::{CellPx, TermDims};
+use crate::terminal::{TermEvent, TerminalCore};
 use crate::theme::{Theme, UiColors};
 use crate::ui_tokens::size as ui_size;
 
@@ -592,7 +593,7 @@ impl TerminalView {
     }
 
     #[cfg(feature = "ui-shots")]
-    pub fn shot_cards(&self) -> (bool, crate::terminal::TermDims, (f32, f32)) {
+    pub fn shot_cards(&self) -> (bool, crate::term_dims::TermDims, (f32, f32)) {
         (self.cards_on.get(), self.core.dims(), self.card_cell.get())
     }
 

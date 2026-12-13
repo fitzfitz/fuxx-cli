@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::Config;

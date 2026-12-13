@@ -7,7 +7,7 @@
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::term::TermMode;
 
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 
 /// Map a pixel position (relative to the grid's top-left) to a grid point and the cell half hit.
 pub fn grid_point(

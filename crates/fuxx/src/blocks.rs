@@ -34,7 +34,7 @@ use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
 use crate::command_name::{CommandMark, short_form};
 use crate::grid::BlockView;
 use crate::shell_marks::{Mark, MarkScanner, percent_decode};
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 
 /// Every tag's URI starts with this (`links.rs` ignores such hyperlinks).
 pub const URI_PREFIX: &str = "fuxx-block:";

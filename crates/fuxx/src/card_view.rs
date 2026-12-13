@@ -13,7 +13,7 @@ use crate::activity::clock_hm;
 use crate::blocks::{Block, Outcome, Segment, segments, tag_id_at};
 use crate::command_name::{card_duration, ran_label};
 use crate::grid::{CellView, CursorView, lines_snapshot};
-use crate::terminal::TermDims;
+use crate::term_dims::TermDims;
 use crate::theme::Theme;
 use crate::ui_tokens::size as ui_size;
 

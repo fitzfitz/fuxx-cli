@@ -29,7 +29,7 @@ use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use crate::daemon;
 use crate::pty::ShellEnv;
 use crate::term_colors::TermColors;
-use crate::terminal::{CellPx, TermDims};
+use crate::term_dims::{CellPx, TermDims};
 use fuxx_wire::daemon::{
     self as mux_proto, Create, Decoder, Frame, Hello, HelloOk, PROTO_MAX, PROTO_MIN,
     PROTO_PROGRAMS, Role, SessionInfo, SetMeta,

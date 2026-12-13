@@ -152,6 +152,7 @@ mod tab_color;
 mod tab_menu;
 mod temp_files;
 mod term_colors;
+mod term_dims;
 mod terminal;
 mod terminal_view;
 #[cfg(test)]

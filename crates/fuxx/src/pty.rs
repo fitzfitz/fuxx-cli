@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
-use crate::terminal::{CellPx, TermDims};
+use crate::term_dims::{CellPx, TermDims};
 
 /// What a shell's environment gets on top of the one fuxx inherited (or `base`): variables to
 /// drop, then variables to set.

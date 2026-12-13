@@ -204,7 +204,8 @@ pub(crate) mod test_zsh {
     use super::env_for;
     use crate::blocks::{Block, Outcome};
     use crate::term_colors::TermColors;
-    use crate::terminal::{TermDims, TermEvent, TerminalCore};
+    use crate::term_dims::TermDims;
+    use crate::terminal::{TermEvent, TerminalCore};
     use futures::channel::mpsc::{UnboundedReceiver, unbounded};
     use portable_pty::CommandBuilder;
     use std::path::Path;
