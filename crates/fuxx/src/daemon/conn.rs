@@ -516,7 +516,7 @@ impl Connection {
         // Attaching again: let the old stream finish first, so it can't follow the new snapshot.
         self.detach(id);
         self.attached.retain(|_, (_, thread)| !thread.is_finished());
-        let (sub, frames) = daemon_session::subscriber(self.id, QUEUE_CAPACITY);
+        let (sub, frames) = frame_queue::subscriber(self.id, QUEUE_CAPACITY);
         let snapshot = session.attach(sub);
         if !self.send(&Frame::Snapshot(snapshot)) {
             session.detach(self.id);

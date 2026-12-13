@@ -80,6 +80,7 @@ mod file_tree;
 mod files_menu;
 mod folder_picker;
 mod fonts;
+mod frame_queue;
 mod graph_panel;
 mod grid;
 mod groups;

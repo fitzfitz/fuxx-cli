@@ -2,6 +2,8 @@ use super::*;
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::grid::Dimensions;
 use std::path::Path;
+use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
+use std::time::Duration;
 
 const ID: u64 = 7;
 

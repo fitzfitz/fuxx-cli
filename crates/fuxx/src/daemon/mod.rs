@@ -39,7 +39,8 @@ use objc2_foundation::{NSDate, NSRunLoop};
 use serde_json::{Map, Value, json};
 
 use crate::command_name::Finished;
-use crate::daemon_session::{self, CreateSpec, DaemonSession, FrameReceiver, QUEUE_CAPACITY};
+use crate::daemon_session::{CreateSpec, DaemonSession};
+use crate::frame_queue::{self, FrameReceiver, QUEUE_CAPACITY};
 use crate::grid::TextScope;
 use crate::session_name;
 use crate::status::{self, Status};
