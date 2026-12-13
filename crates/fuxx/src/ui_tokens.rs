@@ -280,8 +280,6 @@ pub mod reader {
 
 /// Sizes in pixels, from the M11 plan's Global Constraints.
 pub mod size {
-    #![allow(dead_code)] // drawn with from M11 Task 2 on
-
     /// A sidebar row with its name line only, and one with a second line under it (who and
     /// where, what it waits on, a script's note, or "not live") (M11i: `sidebar::row_height`).
     /// 56 each since M11al (§2.3): every row has line two since M11r.
@@ -340,6 +338,8 @@ pub mod size {
     pub const RIGHT_SIDEBAR_DEFAULT_WIDTH: f32 = 300.0;
     /// The box a status mark is drawn in.
     pub const STATUS_MARK: f32 = 12.0;
+    /// A divider at rest (the scenes draw one; the app's are hairlines).
+    #[cfg(feature = "ui-shots")]
     pub const DIVIDER: f32 = 1.0;
     /// A divider while hovered or dragged (in the accent colour).
     pub const DIVIDER_ACTIVE: f32 = 2.0;
@@ -349,8 +349,6 @@ pub mod size {
 
 /// Text sizes in pixels. Numbers and meta use tabular figures; group headings are in capitals.
 pub mod text {
-    #![allow(dead_code)] // drawn with from M11 Task 2 on
-
     /// Names 14, the line under them 12.5, group headings 12 (M11al §11).
     pub const NAME: f32 = 14.0;
     pub const META: f32 = 12.5;

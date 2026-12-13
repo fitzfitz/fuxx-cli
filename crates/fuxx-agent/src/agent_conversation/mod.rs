@@ -70,7 +70,6 @@ pub struct Conversation {
 /// What `Conversation::cut_before` cut (batch 3, chore 2): kept for Undo Rewind until the next
 /// send.
 #[derive(Clone, Debug, PartialEq)]
-#[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
 pub struct Cut {
     /// Where it was cut (`restore` drops what came after it first).
     at: usize,
@@ -79,7 +78,6 @@ pub struct Cut {
     lane_starts: Vec<usize>,
 }
 
-#[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
 impl Cut {
     /// The cut items, your message first.
     pub fn items(&self) -> &[Item] {
@@ -403,7 +401,6 @@ impl Conversation {
     /// everything after it go, handed back as a `Cut` (for Undo Rewind, `restore`); the lanes
     /// started before it stay; nothing is left running or waiting. None (nothing cut) unless
     /// `ix` is a message of yours.
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     pub fn cut_before(&mut self, ix: usize) -> Option<Cut> {
         if !matches!(self.items.get(ix), Some(Item::You { .. })) {
             return None;

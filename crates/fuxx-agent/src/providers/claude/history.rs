@@ -47,7 +47,6 @@ pub(super) fn transcript_text(home: &Path, start: &Start) -> Option<String> {
 
 /// Message `message`'s place in transcript `text`: its `user` line (one you said, not a tool's
 /// result) and that line's `parentUuid` (none for the first).
-#[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
 pub(super) fn branch_point_in(text: &str, message: &str) -> Result<BranchPoint, String> {
     text.lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())

@@ -573,7 +573,7 @@ macro_rules! overlays {
 
         impl Overlay {
             /// Every overlay.
-            #[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+            #[cfg(feature = "ui-shots")]
             pub(crate) const ALL: &[Overlay] = &[$(Overlay::$variant,)*];
         }
     };

@@ -129,7 +129,6 @@ pub struct Probe {
 /// your messages in place (`rewind`), start a new conversation from that point (`fork`), and
 /// undo the file changes made after it (`files`, through the agent's own checkpoints).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
 pub struct Branching {
     pub rewind: bool,
     pub fork: bool,
@@ -138,7 +137,6 @@ pub struct Branching {
 
 impl Branching {
     /// Whether it can go back at all.
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     pub fn any(self) -> bool {
         self.rewind || self.fork
     }
@@ -156,7 +154,6 @@ pub struct Branch {
 /// One of your messages in its conversation's record: its id, and the entry before it (where a
 /// branch that cuts the message resumes; None for the first).
 #[derive(Clone, Debug, PartialEq)]
-#[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
 pub struct BranchPoint {
     pub message: String,
     pub parent: Option<String>,
@@ -237,7 +234,6 @@ pub enum Applies {
     Restart,
     /// No provider answers it today (Task 0: both carry a conversation on); the box's menus
     /// then say "applies to a new conversation".
-    #[allow(dead_code)]
     NextConversation,
 }
 
@@ -438,7 +434,6 @@ pub trait Provider: Sync {
         Vec::new()
     }
     /// What it can do to go back in a conversation (batch 3, chore 2). Default: nothing.
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     fn branching(&self) -> Branching {
         Branching::default()
     }
@@ -451,7 +446,6 @@ pub trait Provider: Sync {
     /// Where message `message` sits in the conversation `start` resumes (`Start::resume`), under
     /// your `home`: for a `Branch` that cuts it. Reads a file: call it off the UI thread. Err: the
     /// line to show. Default: it can't.
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     fn branch_point(
         &self,
         _home: &Path,
@@ -463,7 +457,6 @@ pub trait Provider: Sync {
     /// A one-off process that undoes the file changes made since message `message` in the
     /// conversation `start` resumes, for when its own process isn't running (the live way is
     /// `Action::RewindFiles`). None: it can't (or `start` names no conversation of its shape).
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     fn rewind_files_probe(&self, _start: &Start, _message: &str) -> Option<Probe> {
         None
     }

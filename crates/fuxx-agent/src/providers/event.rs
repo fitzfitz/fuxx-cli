@@ -573,7 +573,6 @@ pub enum Action {
     },
     /// Put the files back as they were before message `message` (`dry_run`: only say what would
     /// change); answered by `Event::FilesRewound`. A provider that can't writes nothing.
-    #[allow(dead_code)] // Batch 3 wave 2 (the Rewind/Fork UI) calls it.
     RewindFiles {
         message: String,
         dry_run: bool,

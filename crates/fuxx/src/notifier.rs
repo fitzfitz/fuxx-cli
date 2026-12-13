@@ -47,9 +47,9 @@ pub fn fire(summary: &str, subtitle: &str, body: &str, about: Option<About>) {
         match native_notify::post(summary, subtitle, body, about) {
             Ok(()) => return,
             Err(PostError::Unbundled) => {}
-            Err(why) => eprintln!(
-                "[fuxx] notifications: the native banner failed ({why:?}); using osascript"
-            ),
+            Err(why) => {
+                eprintln!("[fuxx] notifications: the native banner failed ({why}); using osascript")
+            }
         }
     }
     fire_script(summary, subtitle, body);

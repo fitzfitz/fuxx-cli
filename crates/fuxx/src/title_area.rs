@@ -49,7 +49,7 @@ use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
-use crate::ui_tokens::size::{CHROME_LINE, STATUS_BAR, TOP_BAND};
+use crate::ui_tokens::size::{CHROME_LINE, TOP_BAND};
 use crate::ui_tokens::{TEXT_MIN, ensure_contrast, text};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::{self, Status};
@@ -152,11 +152,18 @@ pub(crate) fn list_room(viewport_height: f32, bar: f32) -> f32 {
 
 /// Entry `i`'s top in the window (the list not scrolled) of `count` entries, the popover open
 /// above the footer: the list's foot is one padding and the edge above the anchor.
-#[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+#[cfg(any(test, feature = "ui-shots"))]
 pub(crate) fn entry_top(i: usize, count: usize, sidebar_width: f32, viewport_height: f32) -> f32 {
-    let (_, y) = popover_anchor(sidebar_width, viewport_height, STATUS_BAR);
+    let (_, y) = popover_anchor(
+        sidebar_width,
+        viewport_height,
+        crate::ui_tokens::size::STATUS_BAR,
+    );
     let content = count as f32 * ENTRY + count.saturating_sub(1) as f32 * ENTRY_GAP;
-    let list = content.min(list_room(viewport_height, STATUS_BAR));
+    let list = content.min(list_room(
+        viewport_height,
+        crate::ui_tokens::size::STATUS_BAR,
+    ));
     y - 1.0 - PADDING - list + i as f32 * (ENTRY + ENTRY_GAP)
 }
 
@@ -182,7 +189,7 @@ pub(crate) fn band_list_room(viewport_height: f32, bar: f32) -> f32 {
 
 /// Entry `i`'s top in the window (the list not scrolled), the popover dropped from the band:
 /// counted down from its top, under its edge, padding, header and the gap under it.
-#[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+#[cfg(any(test, feature = "ui-shots"))]
 pub(crate) fn band_entry_top(i: usize) -> f32 {
     TOP_BAND + POPOVER_DROP + 1.0 + PADDING + HEADER + PADDING + i as f32 * (ENTRY + ENTRY_GAP)
 }

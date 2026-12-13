@@ -350,7 +350,6 @@ impl DaemonClient {
     }
 
     /// The daemon's text of session `id`: `screen`, `all` or `last:N`.
-    #[allow(dead_code)] // for scripting while the window is closed (a later step)
     pub fn read_text(&self, id: u64, scope: &str) -> io::Result<String> {
         let read = mux_proto::ReadText {
             id,

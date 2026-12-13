@@ -22,7 +22,6 @@ pub enum ToolKind {
     Search,
     Execute,
     Fetch,
-    #[allow(dead_code)] // ACP's kind: an ACP provider sends it (fuxx's two providers don't).
     Think,
     #[default]
     Other,

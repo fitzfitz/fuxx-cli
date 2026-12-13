@@ -3224,8 +3224,8 @@ impl AgentTab {
         self.asked.mode.as_deref()
     }
 
-    /// The latest change waiting for the turn to end.
-    #[allow(dead_code)] // read by scenes
+    /// The latest change waiting for the turn to end (the scenes check it).
+    #[cfg(feature = "ui-shots")]
     pub fn waiting_change(&self) -> Option<&Change> {
         self.waiting.last()
     }
@@ -6490,7 +6490,6 @@ impl AgentTab {
 
     /// The shown view's turn ledger (the scenes read it).
     #[cfg(feature = "ui-shots")]
-    #[allow(dead_code)] // the scenes read the drawn parts (`BoxTexts.ledger`) instead.
     pub fn shot_ledger(&self) -> Option<crate::agent_ledger::Ledger> {
         self.ledger.clone()
     }

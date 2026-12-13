@@ -51,10 +51,19 @@ pub enum PostError {
     /// Not running from the app bundle.
     Unbundled,
     /// The system rejected the request.
-    #[allow(dead_code)] // read only through `Debug`, in `notifier::fire`'s log line
     Rejected(String),
     /// No answer within the wait.
     TimedOut,
+}
+
+impl std::fmt::Display for PostError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PostError::Unbundled => f.write_str("not running from the app bundle"),
+            PostError::Rejected(why) => write!(f, "the system said no: {why}"),
+            PostError::TimedOut => f.write_str("no answer in time"),
+        }
+    }
 }
 
 /// The banner permission, waiting up to 2 s for the system. `None` when unbundled or when it did

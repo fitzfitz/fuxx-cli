@@ -17,7 +17,8 @@ pub const PREVIEW_MAX_LINES: usize = 12;
 /// The summary line's most characters (its row truncates again to its width).
 pub const SUMMARY_CHARS: usize = 140;
 
-/// A key the card takes (key context `AgentAsk`).
+/// A key the card takes (key context `AgentAsk`). Letters aren't among them: they aren't bound in
+/// `AgentAsk`, so the box types them itself.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AskKey {
     /// 1–9: pick that option; one past the options is Other.
@@ -30,10 +31,6 @@ pub enum AskKey {
     Space,
     Enter,
     Tab,
-    /// A letter: the box's (it isn't bound in `AgentAsk`, so the box types it itself); kept so
-    /// the rule is said once, here.
-    #[allow(dead_code)]
-    Letter(char),
     Esc,
 }
 
@@ -219,7 +216,6 @@ impl AskUi {
         match key {
             AskKey::Esc => Effect::Skip,
             AskKey::Tab => Effect::ToBox(None),
-            AskKey::Letter(c) => Effect::ToBox(Some(c)),
             AskKey::Prev => self.step_to(self.step.checked_sub(1)),
             AskKey::Next => self.step_to(Some(self.step + 1)),
             _ if self.on_review() => match key {

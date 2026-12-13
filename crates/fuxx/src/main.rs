@@ -1056,7 +1056,9 @@ fn run_command(
 }
 
 /// The scripting socket, kept for the app's lifetime; dropping it removes the socket file.
-struct Scripting(#[allow(dead_code)] api_server::ServerGuard);
+struct Scripting {
+    _guard: api_server::ServerGuard,
+}
 
 impl Global for Scripting {}
 
@@ -1080,7 +1082,7 @@ fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_serve
         }
     };
     eprintln!("[fuxx] scripting: listening on {}", path.display());
-    cx.set_global(Scripting(guard));
+    cx.set_global(Scripting { _guard: guard });
     // GPUI doesn't drop globals on quit; take the guard so the socket file goes away.
     cx.on_app_quit(|cx| {
         drop(cx.remove_global::<Scripting>());

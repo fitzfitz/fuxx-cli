@@ -454,7 +454,6 @@ impl Browser {
     }
 
     /// `Page::run_script`.
-    #[allow(dead_code)] // the probe's; agents use browser tabs now (M11b)
     pub fn run_script(&self, script: &str) -> oneshot::Receiver<Result<Value, String>> {
         self.page.run_script(script)
     }
@@ -528,7 +527,6 @@ impl Browser {
     }
 
     /// Close the window and stop the page; what is still waiting answers `browser closed`.
-    #[allow(dead_code)] // the probe's
     pub fn close(self) {
         drop(self);
     }

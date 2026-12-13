@@ -1045,7 +1045,7 @@ impl PreferencesView {
     }
 
     /// The section shown.
-    #[cfg_attr(not(feature = "ui-shots"), allow(dead_code))]
+    #[cfg(feature = "ui-shots")]
     pub(crate) fn section(&self) -> Section {
         self.section
     }
