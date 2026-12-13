@@ -129,10 +129,8 @@ impl AcpTranslator {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
-    )]
+    /// One ACP event as fuxx's events: the plain ones mapped here, the ones that keep state (asks,
+    /// lanes, calls, live changes) in a method each.
     fn convert(&mut self, event: AcpEvent) -> Vec<Event> {
         match event {
             // M11aw: the tab's Log in runs the first.
@@ -146,22 +144,10 @@ impl AcpTranslator {
                 self.skills = names.clone();
                 vec![Event::Skills(names)]
             }
-            // A fresh session (M11ay `/new`, `/clear`): what was open belongs to the old conversation.
-            AcpEvent::Cleared => {
-                self.asks.clear();
-                self.lanes.clear();
-                self.calls.clear();
-                self.named.clear();
-                vec![Event::Cleared]
-            }
+            AcpEvent::Cleared => self.cleared(),
             AcpEvent::Compaction { id, state } => vec![Event::Compaction {
                 id,
-                state: match state {
-                    CompactionState::Running => Compaction::Running,
-                    CompactionState::Done => Compaction::Done,
-                    CompactionState::Failed(why) => Compaction::Failed(why),
-                    CompactionState::Stopped => Compaction::Stopped,
-                },
+                state: compaction(state),
             }],
             AcpEvent::Error(text) => vec![Event::Error(text)],
             AcpEvent::TextDelta {
@@ -182,162 +168,39 @@ impl AcpTranslator {
                 text,
                 parent: lane.map(|l| l.0),
             }],
-            // C2: the tab waits for each live change it asked for to be confirmed or refused.
             AcpEvent::Applied {
                 setting,
                 value,
                 refused,
-            } => {
-                let kind = match &setting {
-                    fuxx_acp::Applied::Mode => Some(crate::providers::ChangeKind::Mode),
-                    fuxx_acp::Applied::Config(o) if self.options.get(MODEL) == Some(o) => {
-                        Some(crate::providers::ChangeKind::Model)
-                    }
-                    fuxx_acp::Applied::Config(o) if self.options.get(EFFORT) == Some(o) => {
-                        Some(crate::providers::ChangeKind::Effort)
-                    }
-                    fuxx_acp::Applied::Config(_) => None,
-                };
-                kind.map(|kind| Event::Applied {
-                    kind,
-                    value,
-                    ok: refused.is_none(),
-                })
-                .into_iter()
-                .collect()
-            }
-            AcpEvent::TurnDone { stop } => {
-                // A turn cut short says how; a refusal is a failed turn.
-                let said = match &stop {
-                    StopReason::MaxTokens => Some(CUT_OFF.to_string()),
-                    StopReason::Other(reason) => Some(format!("The turn ended: {reason}")),
-                    _ => None,
-                };
-                let refused = stop == StopReason::Refusal;
-                let mut events: Vec<Event> = said.map(Event::Notice).into_iter().collect();
-                events.push(Event::TurnDone {
-                    ok: !refused,
-                    message: refused.then(|| "The agent declined".to_string()),
-                });
-                events
-            }
+            } => self.applied(&setting, value, refused.is_none()),
+            AcpEvent::TurnDone { stop } => turn_done(&stop),
             AcpEvent::TurnFailed(text) => vec![Event::TurnDone {
                 ok: false,
                 message: Some(text),
             }],
             AcpEvent::ToolStarted(call) => self.tool_started(call),
             AcpEvent::ToolUpdated(call) => self.tool_changed(call),
-            AcpEvent::ToolFinished { id, ok, output } => {
-                let output = output.map(|o| plain_output(&o));
-                // A finished call is forgotten: its content (whole files, for an edit) isn't kept for the session.
-                self.named.remove(&id.0);
-                let activity = self
-                    .calls
-                    .remove(&id.0)
-                    .map(|call| activity(&call, ok, output.as_deref()));
-                let mut events = vec![Event::ToolFinished {
-                    id: id.0.clone(),
-                    ok,
-                    summary: String::new(),
-                    output,
-                }];
-                events.extend(activity.map(|activity| Event::Activity { id: id.0, activity }));
-                events
-            }
-            AcpEvent::Plan(entries) => vec![Event::Todo(
-                entries
-                    .into_iter()
-                    .map(|e| TodoItem {
-                        text: e.text,
-                        state: match e.state {
-                            PlanState::Done => TodoState::Done,
-                            PlanState::Active => TodoState::Active,
-                            PlanState::Pending => TodoState::Pending,
-                        },
-                    })
-                    .collect(),
-            )],
+            AcpEvent::ToolFinished { id, ok, output } => self.tool_finished(id.0, ok, output),
+            AcpEvent::Plan(entries) => vec![Event::Todo(todos(entries))],
             AcpEvent::Mode(mode) => vec![Event::Mode(mode)],
-            AcpEvent::Usage { used, size, cost } => vec![Event::Usage {
-                context_pct: (size > 0).then(|| ((used * 100 + size / 2) / size).min(100) as u8),
-                cost_usd: cost.filter(|c| c.currency == "USD").map(|c| c.amount),
-            }],
+            AcpEvent::Usage { used, size, cost } => vec![usage(used, size, cost)],
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
-            AcpEvent::RateLimit(w) => vec![Event::RateLimit(crate::providers::RateLimit {
-                limit: w.limit,
-                state: match w.state {
-                    fuxx_acp::LimitStatus::Fine => crate::providers::LimitState::Fine,
-                    fuxx_acp::LimitStatus::Close => crate::providers::LimitState::Close,
-                    fuxx_acp::LimitStatus::Reached => crate::providers::LimitState::Reached,
-                },
-                resets_at: w.resets_at,
-                used_pct: w.used_pct,
-            })],
-            AcpEvent::Permission(ask) => {
-                let id = format!("{}.{}", self.run, ask.ask);
-                self.asks
-                    .insert(id.clone(), Ask::Permission(ask.ask.clone()));
-                let always = ask
-                    .options
-                    .iter()
-                    .find(|o| o.kind == PermKind::AllowAlways)
-                    .map(|o| o.name.clone());
-                vec![Event::Permission {
-                    id,
-                    tool: kind_name(&ask.call.kind),
-                    what: ask.call.title.clone(),
-                    detail: ask.call.raw_input.clone().unwrap_or_default(),
-                    always,
-                    about: None,
-                    by: None,
-                    plan: drafts::plan(&ask.call),
-                }]
-            }
-            AcpEvent::Question(ask) => {
-                let id = format!("{}.{}", self.run, ask.ask);
-                let only = ask.questions.len() == 1;
-                let questions = ask
-                    .questions
-                    .iter()
-                    .map(|q| drafts::question(q, &ask.message, only))
-                    .collect();
-                self.asks
-                    .insert(id.clone(), Ask::Question(ask.ask, ask.questions));
-                vec![Event::Question {
-                    id,
-                    questions,
-                    by: None,
-                }]
-            }
+            AcpEvent::RateLimit(w) => vec![Event::RateLimit(rate_limit(w))],
+            AcpEvent::Permission(ask) => self.ask_permission(ask),
+            AcpEvent::Question(ask) => self.ask_questions(ask),
             AcpEvent::SubagentStarted {
                 lane,
                 title,
                 kind,
                 cancel,
             } => {
-                self.lanes.insert(
-                    lane.0,
-                    Lane {
-                        title,
-                        kind,
-                        cancel,
-                        shown: false,
-                    },
-                );
+                self.lanes.insert(lane.0, Lane::new(title, kind, cancel));
                 vec![]
             }
             AcpEvent::SubagentTask { lane, text } => {
                 self.show_lane(&lane.0, text).into_iter().collect()
             }
-            AcpEvent::SubagentEnded { lane, stop } => {
-                let mut events: Vec<Event> =
-                    self.show_lane(&lane.0, String::new()).into_iter().collect();
-                events.push(Event::SubagentEnded {
-                    id: lane.0,
-                    end: drafts::lane_end(&stop),
-                });
-                events
-            }
+            AcpEvent::SubagentEnded { lane, stop } => self.subagent_ended(lane.0, &stop),
             AcpEvent::SubagentResumed { lane } => {
                 let stop = self.lanes.get(&lane.0).is_some_and(|l| l.cancel);
                 vec![Event::SubagentResumed {
@@ -356,6 +219,102 @@ impl AcpTranslator {
                 vec![]
             }
         }
+    }
+
+    /// A fresh session (M11ay `/new`, `/clear`): what was open belongs to the old conversation.
+    fn cleared(&mut self) -> Vec<Event> {
+        self.asks.clear();
+        self.lanes.clear();
+        self.calls.clear();
+        self.named.clear();
+        vec![Event::Cleared]
+    }
+
+    /// C2: the tab waits for each live change it asked for to be confirmed or refused; one it
+    /// didn't ask for (another config option) says nothing.
+    fn applied(&self, setting: &fuxx_acp::Applied, value: String, ok: bool) -> Vec<Event> {
+        let kind = match setting {
+            fuxx_acp::Applied::Mode => Some(crate::providers::ChangeKind::Mode),
+            fuxx_acp::Applied::Config(o) if self.options.get(MODEL) == Some(o) => {
+                Some(crate::providers::ChangeKind::Model)
+            }
+            fuxx_acp::Applied::Config(o) if self.options.get(EFFORT) == Some(o) => {
+                Some(crate::providers::ChangeKind::Effort)
+            }
+            fuxx_acp::Applied::Config(_) => None,
+        };
+        kind.map(|kind| Event::Applied { kind, value, ok })
+            .into_iter()
+            .collect()
+    }
+
+    /// A tool call ends. A finished call is forgotten: its content (whole files, for an edit)
+    /// isn't kept for the session.
+    fn tool_finished(&mut self, id: String, ok: bool, output: Option<String>) -> Vec<Event> {
+        let output = output.map(|o| plain_output(&o));
+        self.named.remove(&id);
+        let activity = self
+            .calls
+            .remove(&id)
+            .map(|call| activity(&call, ok, output.as_deref()));
+        let mut events = vec![Event::ToolFinished {
+            id: id.clone(),
+            ok,
+            summary: String::new(),
+            output,
+        }];
+        events.extend(activity.map(|activity| Event::Activity { id, activity }));
+        events
+    }
+
+    /// The agent asks to run a tool: a permission card, under an id of this run.
+    fn ask_permission(&mut self, ask: fuxx_acp::PermissionAsk) -> Vec<Event> {
+        let id = format!("{}.{}", self.run, ask.ask);
+        self.asks
+            .insert(id.clone(), Ask::Permission(ask.ask.clone()));
+        let always = ask
+            .options
+            .iter()
+            .find(|o| o.kind == PermKind::AllowAlways)
+            .map(|o| o.name.clone());
+        vec![Event::Permission {
+            id,
+            tool: kind_name(&ask.call.kind),
+            what: ask.call.title.clone(),
+            detail: ask.call.raw_input.clone().unwrap_or_default(),
+            always,
+            about: None,
+            by: None,
+            plan: drafts::plan(&ask.call),
+        }]
+    }
+
+    /// The agent asks you questions (a form): a question card, under an id of this run.
+    fn ask_questions(&mut self, ask: fuxx_acp::QuestionAsk) -> Vec<Event> {
+        let id = format!("{}.{}", self.run, ask.ask);
+        let only = ask.questions.len() == 1;
+        let questions = ask
+            .questions
+            .iter()
+            .map(|q| drafts::question(q, &ask.message, only))
+            .collect();
+        self.asks
+            .insert(id.clone(), Ask::Question(ask.ask, ask.questions));
+        vec![Event::Question {
+            id,
+            questions,
+            by: None,
+        }]
+    }
+
+    /// A subagent ends: its lane shown first if it wasn't yet, then its end.
+    fn subagent_ended(&mut self, lane: String, stop: &StopReason) -> Vec<Event> {
+        let mut events: Vec<Event> = self.show_lane(&lane, String::new()).into_iter().collect();
+        events.push(Event::SubagentEnded {
+            id: lane,
+            end: drafts::lane_end(stop),
+        });
+        events
     }
 
     /// fuxx's catalog from the session's menus; the option ids for model and effort are kept, and a start's model
@@ -429,5 +388,68 @@ impl Translator for AcpTranslator {
 
     fn take_events(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.early)
+    }
+}
+
+/// A compaction's state as fuxx says it.
+fn compaction(state: CompactionState) -> Compaction {
+    match state {
+        CompactionState::Running => Compaction::Running,
+        CompactionState::Done => Compaction::Done,
+        CompactionState::Failed(why) => Compaction::Failed(why),
+        CompactionState::Stopped => Compaction::Stopped,
+    }
+}
+
+/// A turn's end: one cut short says how first; a refusal is a failed turn.
+fn turn_done(stop: &StopReason) -> Vec<Event> {
+    let said = match stop {
+        StopReason::MaxTokens => Some(CUT_OFF.to_string()),
+        StopReason::Other(reason) => Some(format!("The turn ended: {reason}")),
+        _ => None,
+    };
+    let refused = *stop == StopReason::Refusal;
+    let mut events: Vec<Event> = said.map(Event::Notice).into_iter().collect();
+    events.push(Event::TurnDone {
+        ok: !refused,
+        message: refused.then(|| "The agent declined".to_string()),
+    });
+    events
+}
+
+/// The agent's plan as fuxx's todo list.
+fn todos(entries: Vec<fuxx_acp::PlanEntry>) -> Vec<TodoItem> {
+    entries
+        .into_iter()
+        .map(|e| TodoItem {
+            text: e.text,
+            state: match e.state {
+                PlanState::Done => TodoState::Done,
+                PlanState::Active => TodoState::Active,
+                PlanState::Pending => TodoState::Pending,
+            },
+        })
+        .collect()
+}
+
+/// The context used of its size (rounded, at most 100 %) and the cost in US dollars.
+fn usage(used: u64, size: u64, cost: Option<fuxx_acp::Cost>) -> Event {
+    Event::Usage {
+        context_pct: (size > 0).then(|| ((used * 100 + size / 2) / size).min(100) as u8),
+        cost_usd: cost.filter(|c| c.currency == "USD").map(|c| c.amount),
+    }
+}
+
+/// A usage limit as fuxx says it.
+fn rate_limit(w: fuxx_acp::RateWindow) -> crate::providers::RateLimit {
+    crate::providers::RateLimit {
+        limit: w.limit,
+        state: match w.state {
+            fuxx_acp::LimitStatus::Fine => crate::providers::LimitState::Fine,
+            fuxx_acp::LimitStatus::Close => crate::providers::LimitState::Close,
+            fuxx_acp::LimitStatus::Reached => crate::providers::LimitState::Reached,
+        },
+        resets_at: w.resets_at,
+        used_pct: w.used_pct,
     }
 }

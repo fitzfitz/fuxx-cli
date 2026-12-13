@@ -19,6 +19,18 @@ pub(super) struct Lane {
     pub(super) shown: bool,
 }
 
+impl Lane {
+    /// A subagent the agent just started: not shown until its task is known.
+    pub(super) fn new(title: String, kind: String, cancel: bool) -> Self {
+        Lane {
+            title,
+            kind,
+            cancel,
+            shown: false,
+        }
+    }
+}
+
 /// An ACP lane's controls, at its start and each resume: stopped alone when the agent says it can be (`cancel`); its
 /// own session, with no call of Main's standing for it.
 pub(super) fn lane_controls(cancel: bool) -> LaneControls {
