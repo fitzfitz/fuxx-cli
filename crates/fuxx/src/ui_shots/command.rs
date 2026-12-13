@@ -19,8 +19,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/command_name.rs",
-            "crates/fuxx/src/blocks.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/blocks/",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace_command.rs",
             "crates/fuxx/src/workspace_ssh.rs",

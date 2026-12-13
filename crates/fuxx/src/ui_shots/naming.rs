@@ -30,7 +30,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/native_notify.rs",
-            "crates/fuxx/src/daemon_client.rs",
+            "crates/fuxx/src/daemon_client/",
             "crates/fuxx/src/layout_model.rs",
         ],
     },
@@ -78,7 +78,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/procs.rs",
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/layout_model.rs",
         ],
     },

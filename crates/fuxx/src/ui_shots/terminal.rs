@@ -18,7 +18,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
             "crates/fuxx/src/cursor_look.rs",
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
         ],
@@ -48,10 +48,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
             "crates/fuxx/src/reduce_motion.rs",
@@ -66,9 +66,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -80,9 +80,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -141,9 +141,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -155,9 +155,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -169,9 +169,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -183,9 +183,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -197,9 +197,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/card_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
         ],
     },
     Scene {
@@ -210,10 +210,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
@@ -226,10 +226,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
@@ -242,10 +242,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
@@ -258,10 +258,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
@@ -274,10 +274,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
             "crates/fuxx/src/appearance.rs",
@@ -291,10 +291,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
@@ -307,10 +307,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
             "crates/fuxx/src/palette_items.rs",
@@ -324,10 +324,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/terminal.rs",
+            "crates/fuxx/src/terminal/",
             "crates/fuxx/src/grid.rs",
             "crates/fuxx/src/pty.rs",
-            "crates/fuxx/src/blocks.rs",
+            "crates/fuxx/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx/src/shell_marks.rs",
         ],
