@@ -1,10 +1,9 @@
 //! Project groups, session names and ordering. Pure and GPUI-free, so the rules are unit-tested.
 
+use crate::session_name::DEFAULT_NAME;
 use crate::status::Status;
 use std::path::{Path, PathBuf};
 
-/// The name a session shows when nothing better is known.
-pub const DEFAULT_NAME: &str = "╭∩╮";
 /// A workspace's name while its terminal has only the default one (2026-11-10, your call).
 pub const NEW_WORKSPACE_NAME: &str = "New Fuxxpace";
 
@@ -16,23 +15,6 @@ pub fn workspace_name(terminal: &str) -> &str {
     } else {
         terminal
     }
-}
-
-/// First of user name, terminal title, the running command's short form (M11q), preset name that
-/// is not blank (trimmed), else the default.
-pub fn auto_name(
-    user: Option<&str>,
-    title: Option<&str>,
-    command: Option<&str>,
-    preset: Option<&str>,
-) -> String {
-    [user, title, command, preset]
-        .into_iter()
-        .flatten()
-        .map(str::trim)
-        .find(|s| !s.is_empty())
-        .unwrap_or(DEFAULT_NAME)
-        .to_string()
 }
 
 /// The program's title, when it says something `name` doesn't (shown under the name in a

@@ -643,7 +643,7 @@ impl Session {
     /// Your name, else the program's own title, else the command running at its prompt (its
     /// short form), else the preset's name, else ╭∩╮.
     pub fn label(&self) -> SharedString {
-        groups::auto_name(
+        crate::session_name::auto_name(
             self.name.as_deref(),
             self.title.as_deref(),
             self.command.as_deref(),
@@ -2238,7 +2238,7 @@ impl Workspace {
             .items()
             .iter()
             .find(|s| s.id == id)
-            .map_or_else(|| groups::DEFAULT_NAME.into(), Session::label)
+            .map_or_else(|| crate::session_name::DEFAULT_NAME.into(), Session::label)
     }
 
     /// A row's tooltip (`sidebar::row_tip`): its name and, under it, the program's own title
@@ -2274,7 +2274,7 @@ impl Workspace {
     /// name, else "Browser".
     pub(crate) fn workspace_label(&self, ws: WorkspaceId) -> SharedString {
         let Some(w) = self.model.workspace(ws) else {
-            return groups::DEFAULT_NAME.into();
+            return crate::session_name::DEFAULT_NAME.into();
         };
         if let Some(name) = w.name.as_deref().filter(|n| !n.trim().is_empty()) {
             return name.to_string().into();
@@ -2756,7 +2756,7 @@ impl Workspace {
             let change = Event::StatusChanged { from: old, to: new };
             self.emit(&change, Some(index));
         }
-        if notify && notifier::should_notify(old, new, is_active, window_active) {
+        if notify && crate::status::should_notify(old, new, is_active, window_active) {
             // Part 5: what the agent was doing (its terminal's title); M11q: the command that
             // runs there.
             let session = &self.sessions.items()[index];

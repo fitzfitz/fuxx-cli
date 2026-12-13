@@ -41,10 +41,8 @@ use serde_json::{Map, Value, json};
 use crate::command_name::Finished;
 use crate::daemon_session::{self, CreateSpec, DaemonSession, FrameReceiver, QUEUE_CAPACITY};
 use crate::grid::TextScope;
-use crate::groups;
-use crate::native_notify::{self, Terminal};
-use crate::notifier;
-use crate::status::Status;
+use crate::session_name;
+use crate::status::{self, Status};
 use crate::term_colors::{self, TermColors};
 use crate::term_dims::{CellPx, TermDims};
 use fuxx_wire::daemon::{
@@ -52,6 +50,54 @@ use fuxx_wire::daemon::{
     PROTO_MIN, PROTO_PROGRAMS, ProtoError, Role, SessionInfo, StopReply,
 };
 use fuxx_wire::private_socket::{self, Slot, SocketGuard};
+
+/// A terminal a banner is about: session `sN` (`id`) as numbered by run `run`. Numbers start
+/// again at `s1` in each run, so the run tells today's `s3` from an earlier run's. The run is
+/// the background service's random instance id for a session it runs, or `this_run()` for one
+/// a window runs itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Terminal {
+    pub run: u64,
+    pub id: u64,
+}
+
+impl Terminal {
+    /// The session to show for a click, if it was numbered by `current` (the run numbering the
+    /// sessions now; `None` when that isn't known). A banner from another run shows nothing.
+    pub fn in_run(self, current: Option<u64>) -> Option<u64> {
+        (current == Some(self.run)).then_some(self.id)
+    }
+}
+
+/// What the service asks of the platform (Arch 2b): banners about its sessions, their sound,
+/// clicks on them, and opening fuxx. The app implements it (`daemon_host`); tests record.
+pub trait DaemonHost: Send + Sync {
+    /// A banner about session `about` (may block for seconds: called off the tick thread).
+    fn banner(&self, summary: &str, body: &str, about: Terminal);
+    /// The banner's sound, after quit too (no window plays it: the service posts only while
+    /// none is attached).
+    fn banner_sound(&self);
+    /// Hear clicks on this process's banners: `on_click` gets the terminal one was about.
+    fn hear_clicks(&self, on_click: Box<dyn Fn(Option<Terminal>) + Send + Sync>);
+    /// Open fuxx: a backup, as macOS already opens it for a click on the service's banner.
+    fn open_fuxx(&self);
+}
+
+/// A host that does nothing: the service started without the app's (tests).
+struct Quiet;
+
+impl DaemonHost for Quiet {
+    fn banner(&self, _: &str, _: &str, _: Terminal) {}
+    fn banner_sound(&self) {}
+    fn hear_clicks(&self, _: Box<dyn Fn(Option<Terminal>) + Send + Sync>) {}
+    fn open_fuxx(&self) {}
+}
+
+/// A host that does nothing, for a service started in a test.
+#[cfg(test)]
+pub(crate) fn quiet() -> Arc<dyn DaemonHost> {
+    Arc::new(Quiet)
+}
 
 /// With no sessions and no clients for this long, the daemon exits.
 pub const IDLE_EXIT: Duration = Duration::from_secs(60);
@@ -383,6 +429,8 @@ struct Shared {
     ui_clients: AtomicUsize,
     /// The windows attached, and a banner click held for the next one (M11c).
     windows: Mutex<Windows>,
+    /// Banners, their sound and clicks, and opening fuxx.
+    host: Arc<dyn DaemonHost>,
 }
 
 /// What a click on one of the service's banners does (`ServiceShow::click`).
@@ -467,7 +515,7 @@ impl Shared {
                 if let Some(id) = terminal {
                     log!("a banner click: s{id} held for the next window");
                 }
-                open_fuxx();
+                self.host.open_fuxx();
             }
             ClickAction::Nothing => {}
         }
@@ -550,12 +598,11 @@ impl Running {
     /// after the next window's `Hello`. macOS reports them while `wait` runs the run loop.
     pub fn hear_banner_clicks(&self) {
         let shared = Arc::downgrade(&self.shared);
-        // The service posts only terminals' banners.
-        native_notify::hear_clicks(move |about| {
+        self.shared.host.hear_clicks(Box::new(move |terminal| {
             if let Some(shared) = shared.upgrade() {
-                shared.banner_clicked(about.and_then(native_notify::About::terminal));
+                shared.banner_clicked(terminal);
             }
-        });
+        }));
     }
 
     /// Block until the daemon exits (idle, or `Stop`), running this thread's run loop meanwhile
@@ -609,39 +656,14 @@ fn run_loop_slice(slice: Duration) {
     }
 }
 
-/// Open fuxx (`open -b`), from the app bundle only: a backup, as macOS already opens fuxx for a
-/// click on one of the service's banners. On its own thread; never waits or panics.
-fn open_fuxx() {
-    if !native_notify::is_bundled() {
-        return;
-    }
-    let spawned = std::thread::Builder::new()
-        .name("fuxx-daemon-open".into())
-        .spawn(|| {
-            let opened = std::process::Command::new("/usr/bin/open")
-                .args(["-b", native_notify::BUNDLE_ID])
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status();
-            match opened {
-                Ok(status) if status.success() => {}
-                Ok(status) => log!("open -b {}: {status}", native_notify::BUNDLE_ID),
-                Err(e) => log!("open -b {}: {e}", native_notify::BUNDLE_ID),
-            }
-        });
-    if spawned.is_err() {
-        log!("no thread to open fuxx");
-    }
-}
-
 /// Bind `path` and serve until stopped or idle for `idle_exit`. `AddrInUse` when a daemon
 /// already listens there.
-pub fn start(path: &Path, idle_exit: Duration) -> io::Result<Running> {
+pub fn start(path: &Path, idle_exit: Duration, host: Arc<dyn DaemonHost>) -> io::Result<Running> {
     start_with(
         path,
         Tuning {
             idle_exit,
+            host,
             ..Tuning::default()
         },
     )
@@ -666,6 +688,7 @@ struct Tuning {
     hello_timeout: Duration,
     /// False keeps ended sessions listed (tests only).
     reap: bool,
+    host: Arc<dyn DaemonHost>,
 }
 
 impl Default for Tuning {
@@ -674,6 +697,7 @@ impl Default for Tuning {
             idle_exit: IDLE_EXIT,
             hello_timeout: HELLO_TIMEOUT,
             reap: true,
+            host: Arc::new(Quiet),
         }
     }
 }
@@ -698,6 +722,7 @@ fn start_with(path: &Path, tuning: Tuning) -> io::Result<Running> {
         input_threads: AtomicUsize::new(0),
         ui_clients: AtomicUsize::new(0),
         windows: Mutex::default(),
+        host: tuning.host,
     });
     let accepting = shared.clone();
     std::thread::Builder::new()
@@ -729,15 +754,15 @@ fn start_with(path: &Path, tuning: Tuning) -> io::Result<Running> {
 /// is attached (the GUI keeps its own focus-aware notifications), and by the same rule as the
 /// GUI's with the window out of sight.
 fn daemon_should_notify(ui_attached: bool, old: Status, new: Status) -> Option<&'static str> {
-    if ui_attached || !notifier::should_notify(old, new, false, false) {
+    if ui_attached || !status::should_notify(old, new, false, false) {
         return None;
     }
-    notifier::message(new)
+    status::message(new)
 }
 
 /// "fuxx — <name>": the name the GUI shows (user name, then title, then the running command, then preset).
 fn notification_summary(info: &SessionInfo, command: Option<&str>) -> String {
-    let name = groups::auto_name(
+    let name = session_name::auto_name(
         Some(&info.name),
         info.title.as_deref(),
         command,
@@ -798,16 +823,11 @@ fn tick_loop(shared: &Shared, guard: SocketGuard, idle_exit: Duration, reap: boo
                     id: session.id(),
                 };
                 // `osascript` blocks ~100 ms: never on the tick thread.
+                let host = shared.host.clone();
                 std::thread::spawn(move || {
-                    notifier::fire(
-                        &summary,
-                        "",
-                        &body,
-                        Some(native_notify::About::Terminal(about)),
-                    );
-                    // M11x: the banner's sound, after quit too (no window plays it: the service
-                    // posts only while none is attached).
-                    crate::sounds::play_banner_detached();
+                    host.banner(&summary, &body, about);
+                    // M11x: the banner's sound.
+                    host.banner_sound();
                 });
             }
         }
@@ -1640,8 +1660,8 @@ fn render_info(info: &DaemonInfo) -> String {
 }
 
 /// `fuxx daemon run`: serve in the foreground until stopped or idle. Exit code.
-pub fn run_command(path: &Path) -> i32 {
-    match start(path, IDLE_EXIT) {
+pub fn run_command(path: &Path, host: Arc<dyn DaemonHost>) -> i32 {
+    match start(path, IDLE_EXIT, host) {
         Ok(running) => {
             log!(
                 "listening on {} (pid {}, version {VERSION}, protocol {PROTO_MIN}..={PROTO_MAX})",

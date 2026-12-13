@@ -141,23 +141,7 @@ pub fn post(
     }
 }
 
-/// A terminal a banner is about: session `sN` (`id`) as numbered by run `run`. Numbers start
-/// again at `s1` in each run, so the run tells today's `s3` from an earlier run's. The run is
-/// the background service's random instance id for a session it runs, or `this_run()` for one
-/// a window runs itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Terminal {
-    pub run: u64,
-    pub id: u64,
-}
-
-impl Terminal {
-    /// The session to show for a click, if it was numbered by `current` (the run numbering the
-    /// sessions now; `None` when that isn't known). A banner from another run shows nothing.
-    pub fn in_run(self, current: Option<u64>) -> Option<u64> {
-        (current == Some(self.run)).then_some(self.id)
-    }
-}
+pub use crate::daemon::Terminal;
 
 /// What a banner is about, for its click: a terminal, or an agent tab (the opens fixed,
 /// 2026-11-23: before, an agent's banner named nothing and its click went to the oldest

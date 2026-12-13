@@ -66,6 +66,7 @@ mod corner_tabs;
 mod cursor_look;
 mod daemon;
 mod daemon_client;
+mod daemon_host;
 mod daemon_session;
 mod detector;
 mod drag_gap;
@@ -131,6 +132,7 @@ mod right_sidebar;
 mod scroll_trace;
 mod scrollbar;
 mod session_list;
+mod session_name;
 mod shared_commands;
 mod shell_integration;
 mod shell_marks;
@@ -982,7 +984,9 @@ fn run_daemon(command: cli::DaemonCommand) -> i32 {
         );
     };
     match command {
-        cli::DaemonCommand::Run => daemon::run_command(&path),
+        cli::DaemonCommand::Run => {
+            daemon::run_command(&path, std::sync::Arc::new(daemon_host::AppHost))
+        }
         cli::DaemonCommand::Status => daemon::status_command(&path),
         cli::DaemonCommand::Stop { force } => daemon::stop_command(&path, force),
     }

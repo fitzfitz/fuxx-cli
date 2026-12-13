@@ -550,3 +550,32 @@ fn the_silence_guess_still_runs_while_a_command_does() {
     );
     assert_eq!(t.on_output(t0 + ms(8000), 0), Some(Status::Working));
 }
+
+#[test]
+fn notifies_for_background_sessions_that_finish_or_wait() {
+    assert!(should_notify(Status::Working, Status::Done, false, true));
+    assert!(should_notify(Status::Working, Status::Waiting, false, true));
+}
+
+#[test]
+fn never_nags_about_the_session_you_are_looking_at() {
+    assert!(!should_notify(Status::Working, Status::Done, true, true));
+}
+
+#[test]
+fn active_session_notifies_when_the_window_is_in_the_background() {
+    assert!(should_notify(Status::Working, Status::Done, true, false));
+}
+
+#[test]
+fn ignores_working_idle_and_repeats() {
+    assert!(!should_notify(Status::Idle, Status::Working, false, false));
+    assert!(!should_notify(Status::Done, Status::Done, false, false));
+}
+
+#[test]
+fn messages() {
+    assert_eq!(message(Status::Done), Some("Finished"));
+    assert_eq!(message(Status::Waiting), Some("Needs your input"));
+    assert_eq!(message(Status::Working), None);
+}

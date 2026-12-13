@@ -818,7 +818,10 @@ pub(crate) mod tests {
     /// An in-process daemon at a temp socket.
     pub(crate) fn daemon(name: &str) -> (Running, PathBuf) {
         let path = temp_sock(name);
-        (daemon::start(&path, daemon::IDLE_EXIT).unwrap(), path)
+        (
+            daemon::start(&path, daemon::IDLE_EXIT, daemon::quiet()).unwrap(),
+            path,
+        )
     }
 
     #[test]
@@ -1098,7 +1101,7 @@ pub(crate) mod tests {
                     assert!(Instant::now() < deadline, "the daemon was never started");
                     std::thread::sleep(Duration::from_millis(10));
                 }
-                daemon::start(&path, daemon::IDLE_EXIT).unwrap()
+                daemon::start(&path, daemon::IDLE_EXIT, daemon::quiet()).unwrap()
             })
         };
         let client =

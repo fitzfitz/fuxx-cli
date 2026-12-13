@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use crate::command_name::Finished;
 use crate::native_notify::{self, About, Permission, PostError};
-use crate::status::{self, Status, age_label};
+use crate::status::{self, Status, age_label, message};
 
 /// Which way a banner goes out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,28 +77,6 @@ pub fn applescript_escape(s: &str) -> String {
         .collect::<String>()
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
-}
-
-/// Focus-aware rule: notify when a session *changes* to Done or Waiting, unless you are looking
-/// at it (it's the active session AND the fuxx window is focused).
-pub fn should_notify(
-    old: Status,
-    new: Status,
-    is_active_session: bool,
-    window_active: bool,
-) -> bool {
-    let noteworthy = matches!(new, Status::Done | Status::Waiting);
-    let looking_at_it = is_active_session && window_active;
-    noteworthy && old != new && !looking_at_it
-}
-
-/// Notification body for a status, if that status is worth one.
-pub fn message(status: Status) -> Option<&'static str> {
-    match status {
-        Status::Done => Some("Finished"),
-        Status::Waiting => Some("Needs your input"),
-        Status::Idle | Status::Working => None,
-    }
 }
 
 /// The title of a question the agent `who` asked without waiting on it (agy): the tab isn't

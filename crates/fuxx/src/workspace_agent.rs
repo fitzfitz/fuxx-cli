@@ -1480,7 +1480,7 @@ impl Workspace {
         if old != new {
             self.emit_agent(&Event::StatusChanged { from: old, to: new }, tab);
         }
-        if live && notifier::should_notify(old, new, looking, window_active) {
+        if live && crate::status::should_notify(old, new, looking, window_active) {
             self.notify_agent(
                 tab,
                 ws,
@@ -1514,7 +1514,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some((message, body)) = title
-            .or(notifier::message(new))
+            .or(crate::status::message(new))
             .zip(notifier::body(new, question, worked, doing))
         else {
             return;

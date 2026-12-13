@@ -18,30 +18,6 @@ fn a_new_workspace_is_new_fuxxpace_until_its_terminal_is_named() {
     assert_eq!(workspace_name("Chores list"), "Chores list");
 }
 
-#[test]
-fn auto_name_prefers_user_then_title_then_command_then_preset() {
-    let all = |u, t, c, p| auto_name(u, t, c, p);
-    assert_eq!(
-        all(Some("api"), Some("vim"), Some("pnpm dev"), Some("claude")),
-        "api"
-    );
-    assert_eq!(
-        all(Some("  "), Some(" vim "), Some("pnpm dev"), Some("claude")),
-        "vim"
-    );
-    assert_eq!(
-        all(None, Some("vim"), Some("pnpm dev"), Some("claude")),
-        "vim"
-    );
-    assert_eq!(
-        all(None, None, Some("pnpm dev"), Some("claude")),
-        "pnpm dev"
-    );
-    assert_eq!(all(None, None, Some("  "), Some("claude")), "claude");
-    assert_eq!(all(None, None, None, Some("claude")), "claude");
-    assert_eq!(all(None, None, None, None), "╭∩╮");
-}
-
 fn folder(path: &str) -> GroupKey {
     GroupKey::Folder(path.into())
 }

@@ -16,7 +16,7 @@ fn temp_sock(name: &str) -> PathBuf {
 
 fn daemon(name: &str) -> (Running, PathBuf) {
     let path = temp_sock(name);
-    (start(&path, IDLE_EXIT).unwrap(), path)
+    (start(&path, IDLE_EXIT, quiet()).unwrap(), path)
 }
 
 /// An `Output` frame as big as a PTY batch, and its encoded length.
@@ -133,8 +133,8 @@ fn a_ui_attached_means_the_daemon_never_notifies() {
 fn with_no_ui_the_daemon_matches_the_focus_aware_rule_for_a_hidden_window() {
     for old in [Status::Idle, Status::Working, Status::Waiting, Status::Done] {
         for new in [Status::Idle, Status::Working, Status::Waiting, Status::Done] {
-            let expected = notifier::should_notify(old, new, false, false)
-                .then(|| notifier::message(new))
+            let expected = status::should_notify(old, new, false, false)
+                .then(|| status::message(new))
                 .flatten();
             assert_eq!(daemon_should_notify(false, old, new), expected);
         }
@@ -397,7 +397,7 @@ fn waiting_runs_this_threads_run_loop_until_the_daemon_stops() {
 #[test]
 fn waiting_ends_with_the_idle_exit() {
     let path = temp_sock("waitidle");
-    let d = start(&path, Duration::from_millis(200)).unwrap();
+    let d = start(&path, Duration::from_millis(200), quiet()).unwrap();
     let started = Instant::now();
     d.wait();
     assert!(started.elapsed() < Duration::from_secs(5));
@@ -765,7 +765,7 @@ fn only_the_latest_ui_client_resizes() {
 #[test]
 fn idle_exit_after_no_sessions_and_no_clients() {
     let path = temp_sock("idle");
-    let d = start(&path, Duration::from_millis(200)).unwrap();
+    let d = start(&path, Duration::from_millis(200), quiet()).unwrap();
     // A client keeps it alive.
     let c = connect(&path, Role::Script);
     std::thread::sleep(Duration::from_millis(500));
@@ -778,7 +778,7 @@ fn idle_exit_after_no_sessions_and_no_clients() {
 #[test]
 fn a_session_keeps_it_alive_without_clients() {
     let path = temp_sock("idlesess");
-    let d = start(&path, Duration::from_millis(200)).unwrap();
+    let d = start(&path, Duration::from_millis(200), quiet()).unwrap();
     let mut c = connect(&path, Role::Ui);
     create(&mut c, "a");
     drop(c);
@@ -1196,6 +1196,7 @@ fn no_hello_in_time_closes_the_connection_and_frees_idle_exit() {
             idle_exit: Duration::from_millis(200),
             hello_timeout: Duration::from_millis(300),
             reap: true,
+            ..Tuning::default()
         },
     );
     let mut silent = UnixStream::connect(&path).unwrap();
@@ -1262,4 +1263,79 @@ fn text_scopes() {
     assert_eq!(text_scope("last:5"), Some(TextScope::Last(5)));
     assert_eq!(text_scope("last:x"), None);
     assert_eq!(text_scope("lines"), None);
+}
+
+/// What the service asked of its host (Arch 2b): banners and their sounds.
+#[derive(Default)]
+struct Recorder {
+    banners: Mutex<Vec<(String, String, Terminal)>>,
+    sounds: AtomicUsize,
+}
+
+impl DaemonHost for Recorder {
+    fn banner(&self, summary: &str, body: &str, about: Terminal) {
+        lock(&self.banners).push((summary.to_owned(), body.to_owned(), about));
+    }
+    fn banner_sound(&self) {
+        self.sounds.fetch_add(1, Ordering::AcqRel);
+    }
+    fn hear_clicks(&self, _on_click: Box<dyn Fn(Option<Terminal>) + Send + Sync>) {}
+    fn open_fuxx(&self) {}
+}
+
+/// A session that runs one command (a keystroke starts it: Working; its end mark: Done), seen
+/// by a client of `role`; the host's banners and sounds once it has settled.
+fn banners_for(role: Role, name: &str) -> (Vec<(String, String, Terminal)>, usize, u64) {
+    let path = temp_sock(name);
+    let host = Arc::new(Recorder::default());
+    let d = start(&path, IDLE_EXIT, host.clone()).unwrap();
+    let mut c = connect(&path, role);
+    let script = r"stty -echo; read go; sleep 0.3; printf '\033]133;C;cmdline_url=sleep%%205\007'; sleep 0.3; printf 'text\r\n'; sleep 0.3; printf '\033]133;D;0\007'; sleep 30";
+    c.send(&Frame::Create(Create {
+        program: Some(["/bin/sh", "-c", script].map(String::from).to_vec()),
+        ..match create_frame("job") {
+            Frame::Create(c) => c,
+            _ => unreachable!(),
+        }
+    }))
+    .unwrap();
+    let id = match recv_until(&mut c, |f| matches!(f, Frame::Created { .. })).pop() {
+        Some(Frame::Created { id }) => id,
+        other => panic!("{other:?}"),
+    };
+    c.send(&Frame::Attach { id }).unwrap();
+    recv_until(&mut c, |f| matches!(f, Frame::Snapshot(_)));
+    c.send(&Frame::Input {
+        id,
+        bytes: b"\r".to_vec(),
+    })
+    .unwrap();
+    let done = Frame::Status {
+        id,
+        status: "done".into(),
+    };
+    recv_until(&mut c, |f| *f == done);
+    let sounds = settled(&host.sounds);
+    let banners = lock(&host.banners).clone();
+    let run = d.shared.instance;
+    (banners, sounds, run)
+}
+
+#[test]
+fn daemon_banner_goes_through_the_host() {
+    let (banners, sounds, run) = banners_for(Role::Script, "host-banner");
+    let [(summary, body, about)] = banners.as_slice() else {
+        panic!("one banner: {banners:?}");
+    };
+    // The ended command's short form and how it ended ("Done in 0s").
+    assert_eq!(summary, "fuxx — sleep");
+    assert!(body.starts_with("Done in "), "{body}");
+    assert_eq!(*about, Terminal { run, id: 1 });
+    assert_eq!(sounds, 1);
+    let (banners, sounds, _) = banners_for(Role::Ui, "host-banner-ui");
+    assert!(
+        banners.is_empty(),
+        "a window does the notifying: {banners:?}"
+    );
+    assert_eq!(sounds, 0);
 }

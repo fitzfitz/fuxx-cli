@@ -154,7 +154,7 @@ fn api_background() {
     render_with(&theme, size(px(960.0), px(560.0)), build, act);
 }
 
-/// New terminals with no name of yours (M11c Task 3b): **╭∩╮** (`groups::DEFAULT_NAME`), the
+/// New terminals with no name of yours (M11c Task 3b): **╭∩╮** (`session_name::DEFAULT_NAME`), the
 /// user's signature, whether in a folder or not (the one shown draws it in its tab and row).
 /// Shot in Mocha (both themes with `--all-themes`; `default-name-*.png`) to see that the glyphs
 /// draw (no missing-glyph boxes); panics unless both are called that, as `Session::label` (the
@@ -194,7 +194,7 @@ fn default_name() {
                     let s = s.expect("both opened");
                     (ws.terminal_label(s.id).to_string(), s.label().to_string())
                 };
-                let default = crate::groups::DEFAULT_NAME.to_string();
+                let default = crate::session_name::DEFAULT_NAME.to_string();
                 assert_eq!(
                     named(true),
                     (default.clone(), default.clone()),
@@ -370,7 +370,7 @@ fn names() {
 
     use gpui::KeyBinding;
 
-    use crate::groups::DEFAULT_NAME;
+    use crate::session_name::DEFAULT_NAME;
     use crate::sidebar::SidebarRow;
     use crate::workspace::window_title;
 
@@ -781,7 +781,7 @@ fn renames() {
                     "{m}: Enter closed the box"
                 );
             };
-            let default = crate::groups::DEFAULT_NAME;
+            let default = crate::session_name::DEFAULT_NAME;
             for (id, running, typed, ws_clicked, ws_keyed) in [
                 (ids.prompt, false, "my-shell", "shell-work", "shell-2"),
                 (ids.running, true, "my-agent", "agent-work", "agent-2"),
