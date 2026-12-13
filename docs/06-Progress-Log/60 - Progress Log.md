@@ -126,6 +126,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-13 — Background shells for every agent, folded into M11bj
+
+- **What:** your report of 2026-12-11 (a native Claude tab's background command showed as done, no shells tab) and
+  "its not just claude, we need to cover all others too". Research first ([[Input - Background Shells Research]]:
+  real runs of Claude on both paths, agy on both, Codex, Gemini, opencode; 13 fixtures kept). One cause shared by
+  several agents: `settle()` marks every still-running call done at the turn's end. Your "go" to the nine picks, then
+  "1 yes" (fold it into M11bj, which already covered background shells for every agent but not how) and "2 no" (M11bj
+  keeps its place after Arch 2c and M11bg). Added to M11bj's design ("Background shells, per agent"), its Scope and
+  Roadmap entries; the Idea Pool's live-output entry corrected (Claude's adapter streams only foreground output).
+- **Next task:** unchanged: the roadmap's order (M11bj when it's next; its plan then).
+
 ### 2026-12-13 — Arch 2b: `fuxx-term`
 
 - **What:** your "2c right after 2b, go" and "keep going". Arch 2c (`fuxx-agent`) is slotted right after Arch 2b in

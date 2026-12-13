@@ -252,7 +252,12 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   opencode's `todowrite` read, agy 1.5.26 rechecked; the plan-file guess only as a labelled fallback. Subagents and
   background shells stay two models, fed by every agent that sends them; ACP and Codex commands through the shared
   command reader. Recordings first. Design `docs/superpowers/specs/2026-12-10-one-door-design.md`; plan written when
-  it's next. Scope: [[12 - Scope]] "One door: plans, subagents, shells".
+  it's next. Scope: [[12 - Scope]] "One door: plans, subagents, shells". **Background shells per agent folded in
+  2026-12-13** (your report of 2026-12-11, a native Claude tab's background command shown as done; "1 yes" to fold it
+  here, "2 no" to moving M11bj earlier): a call still running at its turn's end is a background shell for every agent;
+  Claude native through its adapter's raw messages, agy's daemons through its transcript, Codex with its background
+  terminals (■ too), Gemini by its PID and log (no ■), opencode nothing; agy's late wake-up turn ends; a reopened chat
+  shows such shells as stopped. Evidence: [[Input - Background Shells Research]].
 
 ---
 

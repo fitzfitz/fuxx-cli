@@ -2,9 +2,10 @@
 tags: [development, input, research]
 ---
 
-> [!note] Input only, nothing decided (2026-12-11). A research agent ran one small background command on each agent
-> and path fuxx supports and recorded what fuxx is sent. This is the evidence for a milestone you haven't planned
-> yet. Under AGENTS.md rule 3 none of it is in scope until you change [[12 - Scope]] and [[40 - Roadmap]].
+> [!note] Input (2026-12-11). A research agent ran one small background command on each agent and path fuxx supports
+> and recorded what fuxx is sent. **Decided 2026-12-13:** the nine open questions below were answered with the
+> recommended picks ("go") and folded into M11bj ("1 yes"); see `docs/superpowers/specs/2026-12-10-one-door-design.md`
+> "Background shells, per agent", [[12 - Scope]] and [[40 - Roadmap]].
 
 # Background shells for every agent: what each agent sends
 

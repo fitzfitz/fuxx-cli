@@ -54,7 +54,8 @@ stays awake per message (decides whether the free plan covers ~200 or ~2,000 use
 ## Live output of background shells (offered 2026-12-11, not decided)
 
 Claude can't show a running command's output: its SDK (0.3.333) reports only the seconds a command has run, and the
-whole output comes with its result. **Background shells are the exception:** Claude's ACP adapter (0.114.0) streams
-their output as `terminal_output_delta` to a client that declares `_meta.terminal_output_delta`; fuxx doesn't
-declare it today. Offered after the "Terminal" chore (note 100); your call whether it becomes a chore or a
-milestone.
+whole output comes with its result. **Corrected 2026-12-13** ([[Input - Background Shells Research]], real runs): Claude's
+ACP adapter (0.114.0) streams `terminal_output_delta` for *foreground* commands only, to a client that declares
+`_meta.terminal_output_delta`; a background shell's output isn't streamed in ACP v1 (only in the adapter's v2 core).
+Of the agents, only Codex pushes a background shell's output live (`outputDelta`). Left out of M11bj's background
+shells (your "go" to that pick, 2026-12-13); still your call later.

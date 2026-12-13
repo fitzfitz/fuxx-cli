@@ -1,6 +1,7 @@
 # M11bj — One door: plans, subagents, shells (design)
 
-**Date:** 2026-12-10 · **Status:** design approved 2026-12-10 ("yes approved"); plan written when M11bj is next
+**Date:** 2026-12-10 · **Status:** design approved 2026-12-10 ("yes approved"); background shells per agent added
+2026-12-13 ("go", "1 yes"; see Shells); plan written when M11bj is next
 
 **Your words:** "it's always bugging on the task step list: sometimes it checks it, sometimes it says all list is in
 progress, sometimes it doesn't write any progress at all … until all task done" → "we want plans, subagents, shell
@@ -124,6 +125,56 @@ really sends into the one shared shape; the UI reads only that shape.
 - **Background shells:** `ShellStarted` / `ShellEnded` from every agent that runs them. Claude ✓ today; for the others,
   check the fixtures for a background flag (Codex, agy, Gemini, opencode) and feed them where present. Stopping one
   stays a per-provider action (`Action::StopShell`); a provider that can't stop one says so.
+
+#### Background shells, per agent (added 2026-12-13)
+
+**Why it was added:** your report of 2026-12-11. A native Claude tab ran a command in the background; fuxx showed its
+row as done (a green dot) and the turn as "Done", with no shells tab, no "running in the background" row and no end
+banner, so you couldn't see it was still running. "its not just claude, we need to cover all others too" → research
+→ "go" (the nine picks below) → "1 yes" (fold it into M11bj, not a milestone of its own), "2 no" (M11bj keeps its
+place after M11bg). The evidence: [[Input - Background Shells Research]] (real runs of every agent and path,
+2026-12-11; 13 recorded fixtures kept for the tests). Its file:line references are from before Arch 2b; recheck them.
+
+**The rule for every agent (pick 3).** A call that is still running when its turn ends is a background shell. Today
+`Conversation::settle()` marks every such row finished at the turn's end (`agent_conversation.rs` ~1441), which is
+the green dot on agy's daemon commands and Codex as well. Instead, the row stays running, the shell is counted in the
+shells tab, and the call's own later end (`ToolFinished`) ends it. No agent knowledge needed; it covers agy Native
+(daemon), agy stream-json (daemon) and Codex at once. Agents that mark the call done at once (Claude Native, Gemini)
+need their own signals, below.
+
+| Agent and path | How fuxx learns start and end | ■ Stop | Pick |
+|---|---|---|---|
+| Claude, stream-json | today's `providers/claude/shells.rs` (`task_started` / `task_notification`) | ✓ `stop_task` (today) | unchanged |
+| Claude, native | ask Claude's adapter for its raw messages at `session/new` (`_meta.claudeCode.emitRawSDKMessages`, filtered to `task_started`, `task_updated`, `task_notification`, `background_tasks_changed`); they arrive as `_claude/sdkMessage` and today's `shells.rs` reader reads them as they are | ✗ (no stop without posing as JetBrains AIR; the ■ isn't shown) | 1: raw messages, not AIR, not Zed's terminal extension |
+| agy, stream-json | the rule above for the ACTIVE step; for a daemon, follow agy's transcript for its start, log file, end and wake reply, the same way agy's subagents are followed (note 93) | ✗ | 4: follow the transcript |
+| agy, native | the rule above; the call's later `completed` carries `rawOutput.exit_code` | ✗ | 3 |
+| Codex | the rule above; the item's later `item/completed` carries `exitCode`; the experimental `thread/backgroundTerminals/list` for what's running, `…/terminate` for ■ (fuxx already opts in to the experimental API) | ✓ | 2: yes, use them |
+| Gemini | the call's "moved to background (PID: N)" text gives the PID and its log `~/.gemini/tmp/background-processes/background-<pid>.log`; the end is found by watching that PID; no exit code | ✗ (fuxx didn't start that process, so it doesn't kill it) | 5: show it, no stop |
+| opencode | nothing: it has no background commands (its model detaches with `nohup … &`) | — | 6: nothing shown |
+| any other agent | the rule above, if its calls stay running | ✗ unless it says it can | 3 |
+
+**agy's late wake-up (pick 7, must fix).** After a daemon ends, agy sends its end and the model's reply outside any
+prompt, with no `usage_update`. Today such a turn is ended only by Claude's `usage_update`
+(`fuxx-acp/src/session/updates.rs` ~22–33, ~93–99), so the tab may keep "working" until your next message. M11bj
+ends agy's own turn once its reply is complete; how "complete" is told (the call's end followed by the reply's last
+chunk, or a short quiet spell after it) is settled against the recorded fixture `acp-agy-background-daemon.jsonl`
+when the plan is written.
+
+**Reopened chats (pick 9).** A shell that was still running when fuxx (or the agent's process) closed shows as
+**stopped** in the reopened chat, not running and not done. (Claude's shells die with its process: the output file
+ends in `[killed]`, and Claude says so in its own turn.)
+
+**Not in it (pick 8):** live output of a background shell. Only Codex pushes it, and Claude's native adapter doesn't
+stream a background shell's output in the version fuxx speaks (the Idea Pool entry is corrected). The popover keeps
+showing a shell's last line from its file where there is one (Claude, agy, Gemini); Codex's shells show the last line
+of the output it pushed. Also not in it: agy's non-daemon commands on stream-json, which keep the turn open until they
+end (honest as it is), and any new look for the shells tab, popover or rows.
+
+**Tests:** each reading test-first against its recorded fixture (`crates/fuxx-acp/tests/fixtures/acp-*-background*.jsonl`,
+`crates/fuxx-codex/tests/fixtures/codex-background*.jsonl`, `crates/fuxx/src/providers/fixtures/agy-background*.jsonl`);
+the rule's change to `settle()` with its own unit tests (a call running at turn end stays running; its later end ends
+the shell; a cancelled turn still ends everything). You confirm on screen: per agent, a background command shows in
+the shells tab while it runs and ends with its banner.
 
 ## Constraints
 

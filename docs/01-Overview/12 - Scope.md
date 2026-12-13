@@ -332,7 +332,12 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   one); the plan-file and commits guess shows only when the agent has sent no list, labelled as such. Subagents and
   background shells stay two models, fed by every agent that sends them. Not in it: moving agents to ACP or removing
   a path, one combined background list (Orca's), cleaning up agy's folders, artifacts, any new look. Design
-  `docs/superpowers/specs/2026-12-10-one-door-design.md`.
+  `docs/superpowers/specs/2026-12-10-one-door-design.md`. **Background shells per agent** (added 2026-12-13; your
+  words 2026-12-11: "why is it not goes to shell that we can see?", "its not just claude, we need to cover all others
+  too", then "go" and "1 yes"): a call still running at its turn's end is a background shell for every agent; Claude
+  native, agy's daemons, Codex (with ■) and Gemini (no ■) each fed from what they really send; agy's late wake-up turn
+  ends; a reopened chat shows such shells as stopped. Not in it: live output of a background shell, posing as
+  another app to get more signals, agy's non-daemon commands on stream-json.
 
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
   github sponsor?", "you go!"; purpose changed 2026-12-09: "change the purpose of the funding to only just Buy me a
