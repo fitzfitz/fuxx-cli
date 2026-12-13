@@ -1510,7 +1510,7 @@ pub fn renumber(
                 }
                 tabs.push(tab);
             }
-            let pane = (!tabs.is_empty()).then(|| SavedPane { tabs, active });
+            let pane = (!tabs.is_empty()).then_some(SavedPane { tabs, active });
             places.push(pane.as_ref().map(|_| placed));
             placed += usize::from(pane.is_some());
             pane

@@ -155,7 +155,13 @@ fn headers_count_and_roll_up_only_when_collapsed() {
         facts("d", Status::Done, now, Some(web.clone())),
         facts("e", Status::Idle, now, Some(web.clone())),
     ];
-    let rows = rows(&numbered(sessions.into()), &[web.clone()], None, &[], now);
+    let rows = rows(
+        &numbered(sessions.into()),
+        std::slice::from_ref(&web),
+        None,
+        &[],
+        now,
+    );
     // api open (header + 3 rows), web closed (its header only).
     assert_eq!(rows.len(), 5, "{rows:?}");
     let open = header(&rows[0]);
@@ -635,7 +641,13 @@ fn pinned_rows_come_first_out_of_their_groups_with_their_pin() {
     ];
     list[0].pinned = true;
     list[1].pinned = true;
-    let rows = rows(&numbered(list), &[web.clone()], Some(w(1)), &[], now);
+    let rows = rows(
+        &numbered(list),
+        std::slice::from_ref(&web),
+        Some(w(1)),
+        &[],
+        now,
+    );
     let shape: Vec<String> = rows
         .iter()
         .map(|r| match r {

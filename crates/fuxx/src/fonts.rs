@@ -212,7 +212,6 @@ fn install_and_register(dir: &std::path::Path, file: &str, bytes: &[u8]) -> bool
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
-#[link(name = "CoreText", kind = "framework")]
 unsafe extern "C" {
     fn CFURLCreateFromFileSystemRepresentation(
         alloc: *const std::ffi::c_void,
@@ -220,12 +219,16 @@ unsafe extern "C" {
         len: isize,
         is_dir: u8,
     ) -> *const std::ffi::c_void;
+    fn CFRelease(cf: *const std::ffi::c_void);
+}
+
+#[link(name = "CoreText", kind = "framework")]
+unsafe extern "C" {
     fn CTFontManagerRegisterFontsForURL(
         url: *const std::ffi::c_void,
         scope: u32,
         error: *mut *const std::ffi::c_void,
     ) -> u8;
-    fn CFRelease(cf: *const std::ffi::c_void);
 }
 
 /// Register the font file at `path` for this process only (`kCTFontManagerScopeProcess` = 1).

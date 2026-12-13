@@ -568,7 +568,7 @@ pub fn fingerprint(shot: &Shot) -> Vec<u8> {
         let (top, bottom) = (row * cell, ((row + 1) * cell).min(h));
         for y in top..bottom {
             let line = &shot.rgba[y * w * 4..(y + 1) * w * 4];
-            for (x, p) in line.chunks_exact(4).enumerate() {
+            for (x, p) in line.as_chunks::<4>().0.iter().enumerate() {
                 // Rec. 601 luma, in thousandths.
                 sums[x / cell] += 299 * p[0] as u64 + 587 * p[1] as u64 + 114 * p[2] as u64;
             }

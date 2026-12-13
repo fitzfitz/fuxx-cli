@@ -238,8 +238,10 @@ fn a_fresh_service_knows_the_theme_before_the_first_session_is_created() {
     use fuxx_term::daemon_client::test_support::{daemon, sh_create};
     let (running, path) = daemon("ws-theme");
     let client = DaemonClient::connect(&path).unwrap();
-    let mut theme = Theme::default();
-    theme.background = parse_color("#123456").unwrap();
+    let theme = Theme {
+        background: parse_color("#123456").unwrap(),
+        ..Theme::default()
+    };
     service_ready(&client, &theme);
     // Same connection, so the daemon handled what came before this Create.
     client.create(sh_create(40, 5)).unwrap();

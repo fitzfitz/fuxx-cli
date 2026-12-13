@@ -1866,7 +1866,7 @@ pub fn rescroll_into(y: f32, top: usize, from: &RowMap, to: &RowMap, row: usize)
 /// `map`'s rows: on any of a changed line's rows, (its 1-based line, its change); else within
 /// half a row of an edge where lines were deleted, that ▸.
 pub fn bar_at_rows(y: f32, map: &RowMap, changes: &Changes) -> Option<(usize, LineChange)> {
-    if y < 0.0 || map.len() == 0 {
+    if y < 0.0 || map.is_empty() {
         return None;
     }
     let r = map.row_at(y);

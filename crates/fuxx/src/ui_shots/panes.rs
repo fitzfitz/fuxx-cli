@@ -481,7 +481,7 @@ fn centre_of(
 ) -> Option<gpui::Point<Pixels>> {
     let scale = shot.width as f32 / f32::from(dims.width);
     let (mut n, mut sx, mut sy) = (0usize, 0usize, 0usize);
-    for (i, p) in shot.rgba.chunks_exact(4).enumerate() {
+    for (i, p) in shot.rgba.as_chunks::<4>().0.iter().enumerate() {
         if p[..3]
             .iter()
             .zip([c.r, c.g, c.b])
@@ -507,7 +507,7 @@ pub(super) fn quiet_line(
     canvas: [u8; 3],
     ui: &crate::theme::UiColors,
 ) -> alacritty_terminal::vte::ansi::Rgb {
-    let half = |c: u8, t: u8| ((u16::from(c) + u16::from(t) + 1) / 2) as u8;
+    let half = |c: u8, t: u8| (u16::from(c) + u16::from(t)).div_ceil(2) as u8;
     alacritty_terminal::vte::ansi::Rgb {
         r: half(canvas[0], ui.text_faint.r),
         g: half(canvas[1], ui.text_faint.g),

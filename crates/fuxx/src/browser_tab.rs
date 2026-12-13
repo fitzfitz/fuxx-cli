@@ -226,6 +226,14 @@ impl Focusable for BrowserTab {
     }
 }
 
+/// One of the bar's buttons: its element id, glyph, tooltip and whether it can be used.
+struct BarButton {
+    id: &'static str,
+    kind: Glyph,
+    tip: &'static str,
+    enabled: bool,
+}
+
 impl BrowserTab {
     /// A browser tab for `tab` that opens `url` (none: a blank page), its page on the data store
     /// `keep_data` picks.
@@ -636,10 +644,12 @@ impl BrowserTab {
     /// that works and Back that doesn't are told apart at a glance).
     fn button(
         &self,
-        id: &'static str,
-        kind: Glyph,
-        tip: &'static str,
-        enabled: bool,
+        BarButton {
+            id,
+            kind,
+            tip,
+            enabled,
+        }: BarButton,
         ui: UiColors,
         on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
@@ -768,39 +778,47 @@ impl BrowserTab {
         let s = self.shown.clone();
         let has_page = self.web.is_some();
         let back = self.button(
-            "browser-back",
-            Glyph::Back,
-            "Back",
-            s.can_back,
+            BarButton {
+                id: "browser-back",
+                kind: Glyph::Back,
+                tip: "Back",
+                enabled: s.can_back,
+            },
             ui,
             |this, _, cx| this.go(Page::back, true, cx),
             cx,
         );
         let forward = self.button(
-            "browser-forward",
-            Glyph::Forward,
-            "Forward",
-            s.can_forward,
+            BarButton {
+                id: "browser-forward",
+                kind: Glyph::Forward,
+                tip: "Forward",
+                enabled: s.can_forward,
+            },
             ui,
             |this, _, cx| this.go(Page::forward, true, cx),
             cx,
         );
         let reload = if s.loading {
             self.button(
-                "browser-stop",
-                Glyph::Stop,
-                "Stop loading this page",
-                true,
+                BarButton {
+                    id: "browser-stop",
+                    kind: Glyph::Stop,
+                    tip: "Stop loading this page",
+                    enabled: true,
+                },
                 ui,
                 |this, _, cx| this.go(Page::stop, false, cx),
                 cx,
             )
         } else {
             self.button(
-                "browser-reload",
-                Glyph::Reload,
-                "Reload this page",
-                has_page && !s.url.is_empty(),
+                BarButton {
+                    id: "browser-reload",
+                    kind: Glyph::Reload,
+                    tip: "Reload this page",
+                    enabled: has_page && !s.url.is_empty(),
+                },
                 ui,
                 |this, _, cx| this.go(Page::reload, true, cx),
                 cx,

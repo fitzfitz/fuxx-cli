@@ -1745,9 +1745,8 @@ impl Workspace {
     ) {
         let opened = match &self.service {
             Service::Off => self.open_local(launch, at, program, window, cx),
-            Service::On(client) => {
-                let client = client.clone();
-                self.open_in_daemon(client, launch, at, program, then, window, cx);
+            Service::On(_) => {
+                self.open_in_daemon(launch, at, program, then, window, cx);
                 return;
             }
             Service::Starting => {
@@ -1818,10 +1817,10 @@ impl Workspace {
         }
     }
 
-    /// A session the background service runs: created there off the UI thread, then shown.
+    /// A session the background service runs: created there off the UI thread, then shown. Only
+    /// while the service is on.
     fn open_in_daemon(
         &mut self,
-        client: Arc<DaemonClient>,
         launch: Launch,
         at: At,
         program: Option<Vec<String>>,
@@ -1829,6 +1828,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let Service::On(client) = &self.service else {
+            return;
+        };
+        let client = client.clone();
         let ssh = launch.saved.ssh.is_some();
         let launched = crate::sidebar::launch_name(program.as_deref());
         let create = self.create_for(&launch, program, cx);

@@ -739,7 +739,7 @@ pub(crate) fn local_utc_offset(ms: u64) -> i64 {
         if localtime_r(&t, tm.as_mut_ptr()).is_null() {
             return 0;
         }
-        tm.assume_init().tm_gmtoff as i64
+        tm.assume_init().tm_gmtoff
     }
 }
 

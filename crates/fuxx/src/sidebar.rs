@@ -2719,8 +2719,8 @@ impl Workspace {
         if !over && self.tab_drop != Some(at) {
             return; // not this row's business
         }
-        let next = Some(at)
-            .filter(|_| over)
+        let next = over
+            .then_some(at)
             .filter(|at| self.model.drop_place(event.drag(cx).tab, *at).is_some());
         if self.tab_drop != next {
             self.tab_drop = next;
