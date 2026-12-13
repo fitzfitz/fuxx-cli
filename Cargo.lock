@@ -1994,6 +1994,7 @@ dependencies = [
  "fuxx-base",
  "fuxx-codex",
  "fuxx-git",
+ "fuxx-ping",
  "fuxx-plugins",
  "fuxx-term",
  "fuxx-text",

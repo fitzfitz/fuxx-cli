@@ -9,6 +9,10 @@ pub enum PingError {
     BadDay(String),
     #[error("the state file can't be read: {0}")]
     BadState(String),
+    #[error("the state file can't be saved: {0}")]
+    CantSave(String),
+    #[error("the system's random source can't be read")]
+    NoRandom,
     #[error("offline or unreachable")]
     Offline,
     #[error("the server answered {0}")]
