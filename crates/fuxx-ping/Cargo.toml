@@ -1,0 +1,21 @@
+[package]
+name = "fuxx-ping"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's usage ping (M11bg): the machine's random id, the UTC days fuxx was open, the ping's body and its reply. Sans-IO, no GPUI."
+
+[dependencies]
+fuxx-base = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+insta = { workspace = true }
+proptest = { workspace = true }
+
+[lints]
+workspace = true
