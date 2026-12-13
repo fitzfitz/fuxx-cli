@@ -110,7 +110,7 @@ fn here_gemini_dir() -> Option<PathBuf> {
     }
     gemini_dir(
         std::env::var_os("ANTIGRAVITY_GEMINI_DIR").as_deref(),
-        std::env::var_os("HOME").as_deref(),
+        fuxx_base::paths::home().as_deref().map(Path::as_os_str),
     )
 }
 
