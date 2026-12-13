@@ -42,7 +42,10 @@ fn command_t_in_an_agent_tab_makes_the_same_agent_in_its_folder() {
         assert_eq!(
             plan_like(Some(&agent(provider)), true),
             NewTabPlan::Agent {
-                provider: crate::providers::by_name(provider).unwrap().info().name,
+                provider: fuxx_agent::providers::by_name(provider)
+                    .unwrap()
+                    .info()
+                    .name,
                 cwd: PathBuf::from("/Users/me/code/my-app"),
                 model: Some("opus".into()),
                 effort: Some("high".into()),

@@ -128,7 +128,7 @@ pub fn icon(kind: &TabKind) -> TabIcon {
         )),
         TabKind::Agent { provider, .. } => {
             let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
-            let logo = crate::providers::by_name(provider).and_then(|p| p.info().logo);
+            let logo = fuxx_agent::providers::by_name(provider).and_then(|p| p.info().logo);
             TabIcon::Agent { badge, rgb, logo }
         }
         TabKind::Terminal(_) => TabIcon::Terminal,

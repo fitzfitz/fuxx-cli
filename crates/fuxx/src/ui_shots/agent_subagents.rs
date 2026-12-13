@@ -8,10 +8,10 @@ use gpui::{Entity, VisualTestAppContext, px};
 use super::agent::decode;
 use super::agent_activity::{DIMS, click, give, part, shoot};
 use super::{Kind, Scene, Themes, frame_fresh};
-use crate::agent_conversation::LaneStatus;
-use crate::agent_lanes::View;
 use crate::agent_tab::AgentTab;
-use crate::providers::{Event, TodoItem, TodoState};
+use fuxx_agent::agent_conversation::LaneStatus;
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::{Event, TodoItem, TodoState};
 
 pub(super) const FILE: &str = file!();
 
@@ -116,7 +116,7 @@ fn two_subagents(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<S
 fn lanes(
     cx: &VisualTestAppContext,
     tab: &Entity<AgentTab>,
-) -> Vec<crate::agent_conversation::Lane> {
+) -> Vec<fuxx_agent::agent_conversation::Lane> {
     cx.read(|cx| tab.read(cx).shot_lanes().to_vec())
 }
 
@@ -348,7 +348,7 @@ pub(super) fn agent_subagents_many() {
                             kind: "general-purpose".into(),
                             task: "Check it, then report".into(),
                             model: None,
-                            controls: crate::providers::LaneControls::default(),
+                            controls: fuxx_agent::providers::LaneControls::default(),
                         },
                     ]
                 })

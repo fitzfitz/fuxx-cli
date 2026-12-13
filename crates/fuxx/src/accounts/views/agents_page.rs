@@ -296,7 +296,7 @@ impl Render for AgentsPage {
                 .child(p.to_string())
         });
         div().flex().flex_col().children(problem).children(
-            crate::providers::acp::account_agents()
+            fuxx_agent::providers::acp::account_agents()
                 .into_iter()
                 .enumerate()
                 .map(|(i, (agent, label))| {
@@ -334,7 +334,7 @@ fn check(all: bool, cx: &mut App) {
     let Some(store) = cx.try_global::<Store>() else {
         return;
     };
-    let unread: Vec<(&'static str, AccountId)> = crate::providers::acp::account_agents()
+    let unread: Vec<(&'static str, AccountId)> = fuxx_agent::providers::acp::account_agents()
         .into_iter()
         .flat_map(|(agent, _)| {
             std::iter::once(AccountId::system())

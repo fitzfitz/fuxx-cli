@@ -10,11 +10,11 @@ use super::agent_box::{
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_box::{AtRow, SlashRow};
 use crate::agent_catalog::Lookup;
-use crate::agent_lanes::View;
 use crate::agent_tab::AgentTab;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{
     AgentCommand, Catalog, CommandKind, Event, LaneControls, Provider, by_name,
 };
 

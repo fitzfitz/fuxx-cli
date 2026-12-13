@@ -1,7 +1,7 @@
 //! The tab's retry after a sign-in (M11aw review): only while its last message still meets the login error.
 
 use super::awaits_login;
-use crate::agent_conversation::Item;
+use fuxx_agent::agent_conversation::Item;
 
 fn you(text: &str) -> Item {
     Item::You {

@@ -121,7 +121,7 @@ fn slash_rows_group_and_filter() {
 
 #[test]
 fn a_row_reads_as_it_is_inserted() {
-    use crate::providers::by_name;
+    use fuxx_agent::providers::by_name;
     let list = vec![
         command("tidy", CommandKind::Skill, &[]),
         command("review", CommandKind::Command, &[]),

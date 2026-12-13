@@ -13,7 +13,7 @@ const REMOVED: &str = "This tab's account was removed in Settings \u{2192} Agent
 
 /// `agent`'s name on screen (`Claude`), else its own.
 fn agent_label(agent: &str) -> &str {
-    crate::providers::acp::account_agents()
+    fuxx_agent::providers::acp::account_agents()
         .into_iter()
         .find(|(name, _)| *name == agent)
         .map_or(agent, |(_, label)| label)
@@ -162,7 +162,7 @@ impl Workspace {
     ) {
         let agent = match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Agent { provider, .. }) => {
-                crate::providers::by_name(provider).map(|p| p.info().name)
+                fuxx_agent::providers::by_name(provider).map(|p| p.info().name)
             }
             _ => None,
         };

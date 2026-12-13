@@ -8,7 +8,7 @@ use super::agent::feed;
 use super::agent_activity::{DIMS, chevron_ends, click, give, part, shoot};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::AgentTab;
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();

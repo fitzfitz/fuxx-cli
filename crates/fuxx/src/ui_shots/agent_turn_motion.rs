@@ -6,7 +6,7 @@ use super::agent::feed;
 use super::agent_activity::{click, give, part, shoot};
 use super::agent_turn_end::{scene, steps_turn};
 use super::{Scene, frame_fresh};
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 /// This file, as `file!()` gives it (`registry::AREAS` pairs it with `SCENES`).
 pub(super) const FILE: &str = file!();

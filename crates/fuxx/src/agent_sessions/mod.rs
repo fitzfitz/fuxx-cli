@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use gpui::App;
 
-use crate::providers::Provider;
+use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
 use store::Record;

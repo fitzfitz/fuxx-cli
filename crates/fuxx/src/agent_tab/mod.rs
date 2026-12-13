@@ -99,8 +99,6 @@ pub(crate) use rewind::STOPPED_NOTICE;
 pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
 
-use crate::agent_conversation::{Answer, Conversation, Item};
-use crate::agent_process::{self, AgentProcess, ProcessEvent};
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
 use crate::block_view::BlockDrag;
@@ -111,15 +109,17 @@ use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
-use crate::providers::{
-    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
-    TodoState, ToolDetail, Translator,
-};
 use crate::status_mark;
 use crate::terminal_view::hsla;
 use crate::theme::{Theme, UiColors, mix, readable};
 use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
+use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
+use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
+use fuxx_agent::providers::{
+    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
+    TodoState, ToolDetail, Translator,
+};
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
@@ -540,7 +540,7 @@ pub fn at_query(text: &str, at: usize, cursor: usize) -> Option<&str> {
 pub fn at_insertion(
     row: &AtRow,
     files: &[FileHit],
-    commands: &[crate::providers::AgentCommand],
+    commands: &[fuxx_agent::providers::AgentCommand],
     root: &Path,
     cwd: &Path,
     provider: &dyn Provider,
@@ -554,7 +554,7 @@ pub fn at_insertion(
         AtRow::Named { ix, .. } => {
             let cmd = commands.get(*ix)?;
             Some(match cmd.kind {
-                crate::providers::CommandKind::Skill => {
+                fuxx_agent::providers::CommandKind::Skill => {
                     format!("{} ", provider.skill_text(&cmd.name))
                 }
                 _ => format!("@{} ", cmd.name),
@@ -796,7 +796,8 @@ pub fn clean_old_pasted() {
 /// told a path: `<dir>/<uuid>.<ext>`. Reads and writes a file: call it off the UI thread.
 pub fn write_pasted(dir: &Path, picture: &Picture, ext: &str) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
-    let id = crate::providers::new_uuid().ok_or_else(|| std::io::Error::other("no random id"))?;
+    let id =
+        fuxx_agent::providers::new_uuid().ok_or_else(|| std::io::Error::other("no random id"))?;
     let path = dir.join(format!("{id}.{ext}"));
     std::fs::write(&path, &picture.bytes)?;
     Ok(path)
@@ -1603,8 +1604,8 @@ pub struct AgentTab {
     /// "loading" until it does, and failed if the process ends first.
     catalog_pending: bool,
     /// Each view's list; `view` is the one shown (M11ar).
-    panes: HashMap<crate::agent_lanes::View, Pane>,
-    pub(crate) view: crate::agent_lanes::View,
+    panes: HashMap<fuxx_agent::agent_lanes::View, Pane>,
+    pub(crate) view: fuxx_agent::agent_lanes::View,
     /// The tool detail modal, open (spec A §B); how many times one opened (its animation's key);
     /// its focus (key context `AgentToolModal`) and body's scroll; the keyboard to move at the
     /// next draw (a click or an action has no window: `render` does it).
@@ -2159,7 +2160,7 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_shells(
         &mut self,
-        f: impl FnOnce(&mut Vec<crate::agent_shells::Shell>),
+        f: impl FnOnce(&mut Vec<fuxx_agent::agent_shells::Shell>),
         cx: &mut Context<Self>,
     ) {
         self.conversation.shot_shells(f);
@@ -2379,7 +2380,7 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_catalog(
         &mut self,
-        found: crate::agent_catalog::Lookup<crate::providers::Catalog>,
+        found: crate::agent_catalog::Lookup<fuxx_agent::providers::Catalog>,
         cx: &mut Context<Self>,
     ) {
         if let Some(provider) = self.provider {
@@ -2448,7 +2449,7 @@ impl AgentTab {
             composer.set_code_pills(true, cx);
             composer
         });
-        let panes = HashMap::from([(crate::agent_lanes::View::Main, Pane::new())]);
+        let panes = HashMap::from([(fuxx_agent::agent_lanes::View::Main, Pane::new())]);
         let subscriptions = vec![
             // The question card's light goes out while the window isn't the key window (the
             // design review of batch 3, chore 8): a change of key window draws it again.
@@ -2534,7 +2535,7 @@ impl AgentTab {
             temp_dir: None,
             catalog_pending: false,
             panes,
-            view: crate::agent_lanes::View::Main,
+            view: fuxx_agent::agent_lanes::View::Main,
             modal: None,
             modals_opened: 0,
             cleared: 0,
@@ -2670,7 +2671,7 @@ impl AgentTab {
     /// while a subagent still runs after Main finished. `status` stays Main's own (Stop, the
     /// box's notes, sending).
     pub fn shown_status(&self) -> Status {
-        crate::agent_lanes::shown_status(self.status(), self.conversation.lanes())
+        fuxx_agent::agent_lanes::shown_status(self.status(), self.conversation.lanes())
     }
 
     /// "⟨Label⟩ wants to run: ⟨what⟩" while a permission waits; "⟨Label⟩ asks: ⟨question⟩"
@@ -3123,12 +3124,12 @@ impl AgentTab {
             while let Some(event) = rx.next().await {
                 // The event and whatever else is already read, as one batch: one row sync for a
                 // burst (the perf chore).
-                let batch = crate::agent_process::drain_ready(
+                let batch = fuxx_agent::agent_process::drain_ready(
                     event,
                     &mut rx,
-                    crate::agent_process::PUMP_BATCH,
+                    fuxx_agent::agent_process::PUMP_BATCH,
                 );
-                let full = batch.len() == crate::agent_process::PUMP_BATCH;
+                let full = batch.len() == fuxx_agent::agent_process::PUMP_BATCH;
                 if this
                     .update(cx, |this, cx| this.on_process_batch(batch, cx))
                     .is_err()
@@ -3669,8 +3670,8 @@ impl AgentTab {
     /// Lay out again the rows whose prints changed (the view's cache derives them again from
     /// the lowest item changed: the perf chore), add the new ones at the end, drop any gone.
     fn sync_rows(&mut self) {
-        use crate::agent_lanes::View;
         use crate::agent_view_cache::hash as print;
+        use fuxx_agent::agent_lanes::View;
         self.rows_pending = false;
         let dirty = self.conversation.take_dirty();
         let view = self.view.clone();
@@ -3816,7 +3817,7 @@ impl AgentTab {
     fn pane(&self) -> &Pane {
         self.panes
             .get(&self.view)
-            .or_else(|| self.panes.get(&crate::agent_lanes::View::Main))
+            .or_else(|| self.panes.get(&fuxx_agent::agent_lanes::View::Main))
             .expect("Main's pane is made with the tab")
     }
 
@@ -3933,7 +3934,7 @@ impl AgentTab {
         };
         let ghost = ghost_for(
             self.suggestion.as_deref(),
-            self.view == crate::agent_lanes::View::Main,
+            self.view == fuxx_agent::agent_lanes::View::Main,
             self.conversation.pending_permission().is_some() || self.asking(),
             self.status(),
         );
@@ -3954,8 +3955,8 @@ impl AgentTab {
         // What you send answers any guess.
         self.suggestion = None;
         // The box talks to Main: your message shows there (M11ar).
-        if self.view != crate::agent_lanes::View::Main {
-            self.show_view(crate::agent_lanes::View::Main, cx);
+        if self.view != fuxx_agent::agent_lanes::View::Main {
+            self.show_view(fuxx_agent::agent_lanes::View::Main, cx);
         }
         if self.paused {
             // The Workspace decides (R13): `resume_after_classic`.
@@ -4967,7 +4968,7 @@ impl AgentTab {
         // A step's row inside the modal: it opens in the modal's place.
         let items = self.conversation.items();
         let parent = crate::agent_tool_modal::index_of(items, &id)
-            .and_then(|ix| crate::agent_items::parent_of(&items[ix]).map(String::from));
+            .and_then(|ix| fuxx_agent::agent_items::parent_of(&items[ix]).map(String::from));
         if let (Some(modal), Some(parent)) = (&self.modal, parent)
             && modal.shown() == Some(parent.as_str())
         {
@@ -5746,8 +5747,8 @@ impl AgentTab {
     /// and the shown tool's detail — its header, then its command, changes, output and steps,
     /// in one scroll. It holds the keyboard (key context `AgentToolModal`: Esc, ↑, ↓).
     fn modal_layer(&mut self, look: &Rc<Look>, cx: &mut Context<Self>) -> AnyElement {
-        use crate::agent_items::parent_of as parent_id;
         use crate::agent_tool_modal::{Right, index_of, modal_width, right_of};
+        use fuxx_agent::agent_items::parent_of as parent_id;
         let c = look.c;
         let items = self.conversation.items();
         let Some(modal) = self.modal.as_mut() else {
@@ -5800,7 +5801,7 @@ impl AgentTab {
             (n(RowKind::Added), n(RowKind::Removed))
         });
         let elapsed = self.tool_times.get(id).map_or(String::new(), |(t, _)| {
-            crate::agent_lanes::clock(look.now.saturating_duration_since(*t))
+            fuxx_agent::agent_lanes::clock(look.now.saturating_duration_since(*t))
         });
         let children: Vec<usize> = items
             .iter()
@@ -6285,7 +6286,7 @@ impl AgentTab {
         let now = crate::agent_top::pill(self.worded_status(), stopping, theme);
         match (
             self.status(),
-            crate::agent_lanes::running_word(self.conversation.lanes()),
+            fuxx_agent::agent_lanes::running_word(self.conversation.lanes()),
         ) {
             (Status::Done | Status::Idle, Some(word)) if !stopping => word,
             _ => now.word.to_string(),
@@ -6343,7 +6344,7 @@ impl AgentTab {
             Status::Done => false,
             Status::Idle => self.stopping.is_some(),
         };
-        live && self.view == crate::agent_lanes::View::Main
+        live && self.view == fuxx_agent::agent_lanes::View::Main
     }
 
     /// The project's folders (`changed_files::project_roots`): the tab's folder, and its real

@@ -727,7 +727,7 @@ impl Workspace {
                             .hover(move |s| s.bg(hsla(hover)))
                             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
                                 let home = fuxx_base::paths::home().unwrap_or_default();
-                                for &p in crate::providers::all() {
+                                for &p in fuxx_agent::providers::all() {
                                     crate::agent_catalog::load_usage(p, home.clone(), cx);
                                 }
                             }))

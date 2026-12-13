@@ -77,7 +77,7 @@ pub(crate) struct OpenMenu {
 pub(crate) fn add_target_label(to: AskTo) -> Option<&'static str> {
     match to {
         AskTo::Agent(name) => Some(
-            crate::providers::by_name(name)
+            fuxx_agent::providers::by_name(name)
                 .map(|p| p.info().label)
                 .unwrap_or(name),
         ),

@@ -1,8 +1,8 @@
 use super::*;
 use crate::groups::{self, GroupKey};
 use crate::layout_model::{SavedPane, SavedTab, SavedWorkspace, TabKind};
-use crate::presets::builtins;
 use crate::split_tree::Axis;
+use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_wire::daemon::{Dims, Progress};
 

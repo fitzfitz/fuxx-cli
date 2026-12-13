@@ -5,7 +5,7 @@
 //! with the branch's commits marking what's done. Pure: the tab reads the file and git off the
 //! UI thread and hands the text here.
 
-use crate::providers::{TodoItem, TodoState};
+use fuxx_agent::providers::{TodoItem, TodoState};
 
 /// Where a task stands.
 #[derive(Clone, Debug, PartialEq, Eq)]

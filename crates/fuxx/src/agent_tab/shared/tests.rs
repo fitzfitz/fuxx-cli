@@ -7,7 +7,7 @@ use std::path::Path;
 #[test]
 fn picked_skill_uses_the_agents_form() {
     use crate::agent_box::AtRow;
-    use crate::providers::{AgentCommand, CommandKind, by_name};
+    use fuxx_agent::providers::{AgentCommand, CommandKind, by_name};
     let commands = vec![AgentCommand {
         name: "tidy".into(),
         about: String::new(),

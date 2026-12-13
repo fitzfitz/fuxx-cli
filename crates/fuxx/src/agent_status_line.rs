@@ -6,8 +6,8 @@
 
 use std::time::{Duration, Instant};
 
-use crate::agent_lanes::clock;
 use crate::agent_ledger::{Ledger, Running, SEP};
+use fuxx_agent::agent_lanes::clock;
 use fuxx_term::status::Status;
 
 /// What the line is made from.
@@ -135,7 +135,7 @@ pub struct Chip {
 /// tab's folder) changed (chore 36: those outside it aren't counted); the checks once one ran
 /// or runs — running (the arc) while one runs, failing (red, what fails), passing, or ran.
 pub fn chips(ledger: &Ledger, roots: &[std::path::PathBuf]) -> Vec<Chip> {
-    use crate::agent_activity::CheckWhat;
+    use fuxx_agent::agent_activity::CheckWhat;
     let mut out = Vec::new();
     let changed = ledger.changed_in(roots);
     if changed > 0 {

@@ -13,12 +13,12 @@ use serde_json::{Value, json};
 use super::agent::{Slot, build_with, feed, scene_sized, start, tab_of};
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, render_with, shoot_with, shot_theme, shot_themes};
-use crate::agent_conversation::{Item, Reply};
-use crate::agent_process::ProcessEvent;
 use crate::agent_tab::AgentTab;
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{Event, Past, Provider, QAnswer, Start};
+use fuxx_agent::agent_conversation::{Item, Reply};
+use fuxx_agent::agent_process::ProcessEvent;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{Event, Past, Provider, QAnswer, Start};
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
@@ -640,13 +640,13 @@ pub(super) fn agent_tab_question_lane() {
                 .expect("the lane");
             assert_eq!(
                 lane.status,
-                crate::agent_conversation::LaneStatus::Waiting,
+                fuxx_agent::agent_conversation::LaneStatus::Waiting,
                 "{n}"
             );
             assert_eq!(t.status(), Status::Waiting, "{n}");
         });
         feed(cx, tab, |t, cx| {
-            t.show_view(crate::agent_lanes::View::Lane("toolu_lane".into()), cx)
+            t.show_view(fuxx_agent::agent_lanes::View::Lane("toolu_lane".into()), cx)
         });
         settle_frames(cx, window);
         assert!(
@@ -702,7 +702,7 @@ pub(super) fn agent_tab_question_restored() {
             asked("a4", "toolu_left", &coverage),
         ];
         let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
-        let past = crate::providers::claude::transcript_events(&text);
+        let past = fuxx_agent::providers::claude::transcript_events(&text);
         feed(cx, tab, |t, cx| t.shot_history(past, cx));
         settle_frames(cx, window);
         cx.read(|cx| {
@@ -717,7 +717,7 @@ pub(super) fn agent_tab_question_restored() {
                     _ => None,
                 })
                 .collect();
-            let picked = |labels: &[&str]| crate::providers::QAnswer {
+            let picked = |labels: &[&str]| fuxx_agent::providers::QAnswer {
                 labels: labels.iter().map(|l| l.to_string()).collect(),
                 other: None,
             };
@@ -1382,7 +1382,7 @@ fn agy_asks(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
         .map(String::from)
         .collect();
     feed(cx, tab, |t, cx| {
-        t.shot_followed(crate::providers::agy::MAIN_FOLLOW, lines, cx)
+        t.shot_followed(fuxx_agent::providers::agy::MAIN_FOLLOW, lines, cx)
     });
 }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::claude::CLAUDE;
+use fuxx_agent::providers::claude::CLAUDE;
 
 fn tabs(list: &[(u64, bool)]) -> Vec<(TabId, bool)> {
     list.iter().map(|&(id, ok)| (TabId(id), ok)).collect()
@@ -103,7 +103,7 @@ fn a_native_claude_resume_with_equals_holds_it() {
 /// conversation's, and a `claude` naming the same id don't.
 #[test]
 fn a_classic_agy_holds_its_conversation() {
-    use crate::providers::agy::AGY;
+    use fuxx_agent::providers::agy::AGY;
     const ID: &str = "6a1c234d-7469-40ef-b093-c74ad8006c28";
     let classic = AGY.classic_argv(ID).join(" ");
     let table = ps(&format!(
@@ -555,7 +555,7 @@ fn a_working_terminal_beats_a_finished_agent_tab() {
 /// tests in Arch 2c: the launch plan is the app's).
 #[test]
 fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
-    let codex = crate::presets::Preset {
+    let codex = fuxx_agent::presets::Preset {
         name: "codex".into(),
         command: "codex".into(),
     };
@@ -568,7 +568,7 @@ fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
 #[test]
 fn agy_dir_is_scrubbed_for_the_apps_tests() {
     assert_eq!(
-        crate::providers::agy::here_gemini_dir(),
+        fuxx_agent::providers::agy::here_gemini_dir(),
         Some(std::path::PathBuf::from("/Users/me/.gemini"))
     );
 }

@@ -4,7 +4,7 @@
 
 use crate::agent_catalog::{Catalogs, Lookup};
 use crate::logos::Logo;
-use crate::providers::{Reset, UsageGroup, UsageLimit};
+use fuxx_agent::providers::{Reset, UsageGroup, UsageLimit};
 
 /// What the strip shows for one agent.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub fn strip_agents(catalogs: Option<&Catalogs>, now_unix: i64) -> Vec<StripAgen
     let Some(c) = catalogs else {
         return Vec::new();
     };
-    crate::providers::all()
+    fuxx_agent::providers::all()
         .iter()
         .filter(|p| p.usage_probe().is_some())
         .filter_map(|p| {

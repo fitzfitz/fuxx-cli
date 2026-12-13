@@ -6,15 +6,15 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::agent_activity::{
+use crate::agent_steps::check_key;
+use fuxx_agent::agent_activity::{
     Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch, of, what_word,
 };
-use crate::agent_activity_checks::error_code;
-use crate::agent_activity_command::scope_filter;
-use crate::agent_conversation::Item;
-use crate::agent_lanes::clock;
-use crate::agent_steps::check_key;
-use crate::providers::ToolDetail;
+use fuxx_agent::agent_activity_checks::error_code;
+use fuxx_agent::agent_activity_command::scope_filter;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_lanes::clock;
+use fuxx_agent::providers::ToolDetail;
 use fuxx_base::text::cut;
 
 /// The longest command trace a readable row keeps, in characters (the row truncates it to its

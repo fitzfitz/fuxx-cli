@@ -10,11 +10,11 @@ use gpui::{AnyWindowHandle, Entity, Focusable, Modifiers, VisualTestAppContext, 
 use super::agent::{Slot, build_with, feed, start, tab_of};
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
-use crate::agent_conversation::Item;
-use crate::agent_process::ProcessEvent;
 use crate::agent_tab::AgentTab;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{Event, FileRewind, Provider};
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_process::ProcessEvent;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{Event, FileRewind, Provider};
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
@@ -947,12 +947,12 @@ pub(super) fn agent_fork() {
 /// agy (batch 3, chore 2): it can't go back from fuxx, so your message offers Copy and Edit
 /// only; Edit puts its text back in the box and leaves the chat as it is; Esc Esc picks nothing.
 pub(super) fn agent_rewind_agy() {
-    use crate::providers::agy::AGY;
+    use fuxx_agent::providers::agy::AGY;
     let n = "agent-rewind-agy";
     let theme = shot_theme("Catppuccin Mocha");
     let slot: Slot = Rc::default();
     let keep = slot.clone();
-    let start = crate::providers::Start {
+    let start = fuxx_agent::providers::Start {
         mode: AGY.info().default_mode.map(String::from),
         ..start()
     };

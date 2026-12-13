@@ -6,9 +6,9 @@ use gpui::AnyWindowHandle;
 use super::Scene;
 use super::acp::{ASK, DIMS, visual};
 use super::agent::{feed, scene_with};
-use crate::agent_conversation::Item;
 use crate::agent_tab::AgentTab;
-use crate::providers::{Event, Start, by_name};
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::{Event, Start, by_name};
 
 pub(super) const FILE: &str = file!();
 
@@ -79,7 +79,7 @@ fn acp_install_missing() {
         |n, cx, _: AnyWindowHandle, tab| {
             feed(cx, tab, |t, cx| {
                 t.shot_process(
-                    crate::agent_process::ProcessEvent::SpawnFailed(
+                    fuxx_agent::agent_process::ProcessEvent::SpawnFailed(
                         "No such file or directory (os error 2)".into(),
                     ),
                     cx,

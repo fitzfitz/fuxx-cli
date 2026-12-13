@@ -1412,8 +1412,8 @@ pub(super) fn chrome_agent_tabs() {
     // Its turn ends and it reports its conversation (nothing the chrome shows changes: the
     // id is saved with the tab).
     steps.step(&mut cx, window, "its turn ends", Seen::Maybe, |cx| {
-        let mut t = crate::providers::claude::CLAUDE.translator();
-        use crate::providers::Provider as _;
+        let mut t = fuxx_agent::providers::claude::CLAUDE.translator();
+        use fuxx_agent::providers::Provider as _;
         let events: Vec<_> =
             include_str!("../../../fuxx-agent/src/providers/fixtures/claude-text.jsonl")
                 .lines()
@@ -1500,8 +1500,8 @@ pub(super) fn chrome_agent_tabs() {
         assert_eq!(t.status(), Status::Done, "{n}");
         assert_eq!(
             t.shot_items().last(),
-            Some(&crate::agent_conversation::Item::Notice(
-                crate::agent_conversation::PAUSED_NOTICE.into()
+            Some(&fuxx_agent::agent_conversation::Item::Notice(
+                fuxx_agent::agent_conversation::PAUSED_NOTICE.into()
             )),
             "{n}"
         );
@@ -1548,7 +1548,7 @@ pub(super) fn chrome_agent_tabs() {
             view.read(cx)
                 .shot_items()
                 .iter()
-                .filter(|i| matches!(i, crate::agent_conversation::Item::You { .. }))
+                .filter(|i| matches!(i, fuxx_agent::agent_conversation::Item::You { .. }))
                 .count()
         })
     };
@@ -1562,7 +1562,7 @@ pub(super) fn chrome_agent_tabs() {
                 "{n}: {why}: the text stays"
             );
             match t.shot_items().last().cloned() {
-                Some(crate::agent_conversation::Item::Notice(text)) => text,
+                Some(fuxx_agent::agent_conversation::Item::Notice(text)) => text,
                 last => panic!("{n}: {why}: a notice, not {last:?}"),
             }
         })
@@ -1649,7 +1649,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         view.update(cx, |t, cx| {
             t.shot_feed(
-                vec![crate::providers::Event::TurnDone {
+                vec![fuxx_agent::providers::Event::TurnDone {
                     ok: true,
                     message: None,
                 }],
@@ -1746,7 +1746,7 @@ pub(super) fn chrome_agent_tabs() {
         assert!(!t.shot_paused(), "{n}: resumed");
         assert!(
             t.shot_items()
-                .contains(&crate::agent_conversation::Item::Notice(
+                .contains(&fuxx_agent::agent_conversation::Item::Notice(
                     crate::workspace_agent::CHECKING_NOTICE.into()
                 )),
             "{n}: the ignored open says why"
@@ -1756,7 +1756,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         view.update(cx, |t, cx| {
             t.shot_feed(
-                vec![crate::providers::Event::TurnDone {
+                vec![fuxx_agent::providers::Event::TurnDone {
                     ok: true,
                     message: None,
                 }],
@@ -1920,7 +1920,7 @@ fn agent_sends(
 fn agent_hears(
     cx: &mut VisualTestAppContext,
     view: &Entity<crate::agent_tab::AgentTab>,
-    events: Vec<crate::providers::Event>,
+    events: Vec<fuxx_agent::providers::Event>,
 ) {
     cx.update(|cx| view.update(cx, |t, cx| t.shot_feed(events, cx)));
 }
@@ -2030,10 +2030,10 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_status() {
-    use crate::agent_conversation::Answer;
     use crate::groups::GroupKey;
-    use crate::providers::Event;
     use crate::sidebar::{SidebarRow, Sub};
+    use fuxx_agent::agent_conversation::Answer;
+    use fuxx_agent::providers::Event;
     let n = "chrome-agent-status";
     let (mut cx, window, ws, (api_tab, api_claude), (agent_tab, agent_claude)) =
         claude_beside_api_and_agent();
@@ -2285,7 +2285,7 @@ pub(super) fn chrome_agent_status() {
         "agent's Claude exits with an error",
         Seen::Changes,
         |cx| {
-            use crate::agent_process::ProcessEvent;
+            use fuxx_agent::agent_process::ProcessEvent;
             cx.update(|cx| {
                 agent_claude.update(cx, |t, cx| {
                     t.shot_process(ProcessEvent::Ended { code: Some(1) }, cx);
@@ -2316,7 +2316,7 @@ pub(super) fn chrome_agent_status() {
         "api's Claude can't start",
         Seen::Changes,
         |cx| {
-            use crate::agent_process::ProcessEvent;
+            use fuxx_agent::agent_process::ProcessEvent;
             let why = "No such file or directory".into();
             cx.update(|cx| {
                 api_claude.update(cx, |t, cx| {
@@ -2404,7 +2404,7 @@ pub(super) fn chrome_agent_age() {
     agent_hears(
         &mut cx,
         &agent_claude,
-        vec![crate::providers::Event::TurnDone {
+        vec![fuxx_agent::providers::Event::TurnDone {
             ok: true,
             message: None,
         }],

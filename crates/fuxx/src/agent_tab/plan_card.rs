@@ -12,10 +12,10 @@ use gpui::{
 use super::card_parts::slim_button;
 use super::{AgentTab, Look, Refocus, on_tab};
 use crate::agent_chat::chat;
-use crate::agent_conversation::Answer;
 use crate::icons::{Icon, icon};
-use crate::providers::PlanDraft;
 use crate::terminal_view::hsla;
+use fuxx_agent::agent_conversation::Answer;
+use fuxx_agent::providers::PlanDraft;
 use fuxx_text::markdown::{Md, Span};
 
 /// What Enter in the box does while a plan waits: empty, the highlighted answer (auto-accept,
@@ -484,7 +484,7 @@ impl AgentTab {
         let ix = self.conversation.oldest_ask()?;
         matches!(
             &self.conversation.items()[ix],
-            crate::agent_conversation::Item::Permission {
+            fuxx_agent::agent_conversation::Item::Permission {
                 plan: Some(_),
                 answer: None,
                 ..
@@ -666,7 +666,7 @@ impl AgentTab {
             return;
         };
         let id = match &self.conversation.items()[ix] {
-            crate::agent_conversation::Item::Permission { id, .. } => id.clone(),
+            fuxx_agent::agent_conversation::Item::Permission { id, .. } => id.clone(),
             _ => return,
         };
         self.toggle_plan_card(&id, ix, cx);

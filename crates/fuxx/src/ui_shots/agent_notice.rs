@@ -6,7 +6,7 @@ use gpui::{AnyWindowHandle, Entity, VisualTestAppContext};
 use super::agent::{feed, scene_sized};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::AgentTab;
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 

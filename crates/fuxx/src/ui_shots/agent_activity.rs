@@ -15,11 +15,11 @@ use super::agent::{Slot, decode, feed, tab_of};
 use super::{
     Kind, Scene, Themes, bytes_differ, frame_fresh, keep_shot, shoot_with, shot_appearance,
 };
-use crate::agent_conversation::Item;
 use crate::agent_steps::{Glyph, Tracks};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
-use crate::providers::claude::CLAUDE;
-use crate::providers::{Event, Start};
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{Event, Start};
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();
@@ -391,7 +391,7 @@ pub(super) fn agent_run_fold() {
             name: "Bash".into(),
             summary: cmd.into(),
             parent: None,
-            detail: Some(crate::providers::ToolDetail::Command(cmd.into())),
+            detail: Some(fuxx_agent::providers::ToolDetail::Command(cmd.into())),
             writes: Vec::new(),
             texts: Vec::new(),
         };
@@ -459,7 +459,7 @@ pub(super) fn agent_turn_fold() {
             name: "Bash".into(),
             summary: cmd.into(),
             parent: None,
-            detail: Some(crate::providers::ToolDetail::Command(cmd.into())),
+            detail: Some(fuxx_agent::providers::ToolDetail::Command(cmd.into())),
             writes: Vec::new(),
             texts: Vec::new(),
         };
@@ -562,7 +562,7 @@ pub(super) fn agent_tool_row_long() {
             ] {
                 feed(cx, tab, |t, cx| {
                     t.shot_process(
-                        crate::agent_process::ProcessEvent::Line(line.to_string()),
+                        fuxx_agent::agent_process::ProcessEvent::Line(line.to_string()),
                         cx,
                     )
                 });
@@ -1065,7 +1065,7 @@ pub(super) fn agent_plan_tab_narrow() {
 }
 
 fn plan_scene(name: &'static str, dims: (f32, f32), long: bool) {
-    use crate::providers::{TodoItem, TodoState};
+    use fuxx_agent::providers::{TodoItem, TodoState};
     shoot(name, dims, move |n, cx, window, tab, _| {
         if long {
             feed(cx, tab, |t, cx| {
@@ -1515,7 +1515,7 @@ fn to_plan_as(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, long: bool,
                 "tool_use_id": "toolu_plan_1"}})
         .to_string();
         feed(cx, tab, |t, cx| {
-            t.shot_process(crate::agent_process::ProcessEvent::Line(line), cx)
+            t.shot_process(fuxx_agent::agent_process::ProcessEvent::Line(line), cx)
         });
         return;
     }
@@ -1527,8 +1527,8 @@ fn to_plan_as(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, long: bool,
         always: None,
         about: None,
         by: None,
-        plan: Some(crate::providers::PlanDraft {
-            title: crate::providers::plan_title(&md),
+        plan: Some(fuxx_agent::providers::PlanDraft {
+            title: fuxx_agent::providers::plan_title(&md),
             markdown: md,
             file: Some(PathBuf::from(file)),
         }),
@@ -1611,7 +1611,7 @@ pub(super) fn agent_plan_approved() {
     shoot("agent-plan-approved", DIMS, |n, cx, window, tab, told| {
         to_plan(cx, tab, false);
         feed(cx, tab, |t, cx| {
-            t.answer(crate::agent_conversation::Answer::AlwaysAllowed, cx)
+            t.answer(fuxx_agent::agent_conversation::Answer::AlwaysAllowed, cx)
                 .ok();
         });
         after_approval(cx, tab, "acceptEdits");
@@ -1621,8 +1621,8 @@ pub(super) fn agent_plan_approved() {
             assert!(
                 t.shot_items().iter().any(|i| matches!(
                     i,
-                    crate::agent_conversation::Item::Permission {
-                        answer: Some(crate::agent_conversation::Answer::AlwaysAllowed),
+                    fuxx_agent::agent_conversation::Item::Permission {
+                        answer: Some(fuxx_agent::agent_conversation::Answer::AlwaysAllowed),
                         plan: Some(_),
                         ..
                     }
@@ -1712,7 +1712,7 @@ pub(super) fn agent_plan_approved_auto() {
             assert!(tab.read(cx).shot_items().iter().any(|i| matches!(
                 i,
                 Item::Permission {
-                    answer: Some(crate::agent_conversation::Answer::ApprovedInto { mode, .. }),
+                    answer: Some(fuxx_agent::agent_conversation::Answer::ApprovedInto { mode, .. }),
                     ..
                 } if mode == "auto"
             )))
@@ -1730,7 +1730,7 @@ pub(super) fn agent_plan_approved_folded() {
         |n, cx, window, tab, _| {
             to_plan(cx, tab, false);
             feed(cx, tab, |t, cx| {
-                t.answer(crate::agent_conversation::Answer::AlwaysAllowed, cx)
+                t.answer(fuxx_agent::agent_conversation::Answer::AlwaysAllowed, cx)
                     .ok();
             });
             after_approval(cx, tab, "acceptEdits");
@@ -1840,7 +1840,7 @@ pub(super) fn agent_plan_long_command() {
         feed(cx, tab, |t, cx| t.shot_open_plan(cx));
         let _ = frame_fresh(cx, window);
         feed(cx, tab, |t, cx| {
-            t.answer(crate::agent_conversation::Answer::AlwaysAllowed, cx)
+            t.answer(fuxx_agent::agent_conversation::Answer::AlwaysAllowed, cx)
                 .ok();
         });
         let mut events = vec![Event::Mode("acceptEdits".into())];
@@ -1866,7 +1866,7 @@ pub(super) fn agent_plan_long_command() {
         give(cx, tab, events);
         let _ = frame_fresh(cx, window);
         feed(cx, tab, |t, cx| {
-            t.answer(crate::agent_conversation::Answer::Allowed, cx)
+            t.answer(fuxx_agent::agent_conversation::Answer::Allowed, cx)
                 .ok();
         });
         give(

@@ -151,10 +151,6 @@ use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
 use futures::channel::mpsc::UnboundedReceiver;
-use fuxx_agent::{
-    agent_activity, agent_activity_checks, agent_activity_command, agent_compaction,
-    agent_conversation, agent_items, agent_lanes, agent_process, agent_shells, presets, providers,
-};
 use fuxx_term::{daemon, pty, shell_integration, stall_watch};
 use gpui::{
     App, Bounds, Global, KeyBinding, Menu, MenuItem, OsAction, PromptLevel, QuitMode,

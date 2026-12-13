@@ -5,8 +5,8 @@
 //! row (`robot`).
 
 use super::*;
-use crate::agent_conversation::{Lane, LaneStatus};
-use crate::agent_lanes::{Tone, View};
+use fuxx_agent::agent_conversation::{Lane, LaneStatus};
+use fuxx_agent::agent_lanes::{Tone, View};
 use rows::{right_words, status_slot, tool_chevron};
 
 /// The robot: a 14 pt glyph in a 14 pt box.
@@ -113,7 +113,7 @@ impl AgentTab {
 
     /// Subagent `lane`'s row's right-side words and their tone (`agent_lanes::lane_row_words`).
     pub(crate) fn lane_words(&self, lane: &Lane) -> (String, Tone) {
-        crate::agent_lanes::lane_row_words(
+        fuxx_agent::agent_lanes::lane_row_words(
             &lane.status,
             lane.last_tool.as_deref(),
             self.conversation.lane_steps(&lane.id),
@@ -128,7 +128,7 @@ impl AgentTab {
         let relays = self.provider.is_some_and(|p| p.relays_to_subagents());
         let kind = Some(lane.kind.as_str())
             .filter(|k| !self.provider.is_some_and(|p| p.generic_lane_kind(k)));
-        crate::agent_lanes::lane_row_tip(lane, self.lane_elapsed(&lane.id), relays, kind)
+        fuxx_agent::agent_lanes::lane_row_tip(lane, self.lane_elapsed(&lane.id), relays, kind)
     }
 }
 

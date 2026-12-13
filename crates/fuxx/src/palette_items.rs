@@ -738,7 +738,7 @@ pub fn add_agent_rows(rows: &mut Vec<ActionRow>, local: bool) {
         .iter()
         .position(|r| r.name == "New Browser Tab")
         .map_or(rows.len(), |i| i + 1);
-    let agents: Vec<ActionRow> = crate::providers::all()
+    let agents: Vec<ActionRow> = fuxx_agent::providers::all()
         .iter()
         .map(|p| {
             let info = p.info();

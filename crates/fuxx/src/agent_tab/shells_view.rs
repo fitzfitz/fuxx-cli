@@ -13,11 +13,11 @@ use super::popover::{self, Mark};
 use super::{AgentTab, AgentTabEvent, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
-use crate::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_words};
 use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
-use crate::providers::{Action, ShellEnd};
 use crate::terminal_view::hsla;
+use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_words};
+use fuxx_agent::providers::{Action, ShellEnd};
 use fuxx_term::status::Status;
 
 /// The popover's width (a row carries a command and an output line).
@@ -71,9 +71,9 @@ impl AgentTab {
     }
 
     /// The shell `event` ends, when it is one still running (an end told twice is no news).
-    pub(crate) fn shell_ending(&self, event: &crate::providers::Event) -> Option<String> {
+    pub(crate) fn shell_ending(&self, event: &fuxx_agent::providers::Event) -> Option<String> {
         match event {
-            crate::providers::Event::ShellEnded { id, .. } => self
+            fuxx_agent::providers::Event::ShellEnded { id, .. } => self
                 .conversation
                 .shells()
                 .get(id)
@@ -313,7 +313,7 @@ impl AgentTab {
                             .font_weight(FontWeight::MEDIUM),
                     )
                     .child(popover::tail(
-                        crate::agent_lanes::clock(shell.elapsed(now)),
+                        fuxx_agent::agent_lanes::clock(shell.elapsed(now)),
                         dim,
                     ))
                     .children(stop),

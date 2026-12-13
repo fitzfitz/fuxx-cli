@@ -4,7 +4,7 @@
 
 use super::agent::{decode, feed};
 use super::{Kind, Scene, Themes, frame_fresh};
-use crate::providers::Event;
+use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
 

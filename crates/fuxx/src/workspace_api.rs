@@ -14,18 +14,18 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{App, Context, EntityId, Task, Window, prelude::*};
 use serde_json::{Value, json};
 
-use crate::agent_conversation::Answer;
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
 use crate::layout_model::{TabId, TabKind};
 use crate::notification_list::Entry;
-use crate::presets::Preset;
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
 use crate::tab_color::TabColor;
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_daemon::{open_refusal, wait_ended};
 use crate::workspace_ssh::Place;
+use fuxx_agent::agent_conversation::Answer;
+use fuxx_agent::presets::Preset;
 use fuxx_term::daemon_client::DaemonClient;
 use fuxx_term::grid::TextScope;
 use fuxx_term::ssh_target::{SshTarget, validate_host};
@@ -989,8 +989,8 @@ fn agent_list_entry(e: &AgentListEntry) -> Value {
         "id": format!("a{}", e.id),
         "kind": "agent",
         // The agent, and how fuxx talks to it (M11av: a tab's provider id is `claude` or `claude+acp`).
-        "provider": crate::providers::protocol::split(e.provider).0,
-        "protocol": crate::providers::protocol::split(e.provider).1.value(),
+        "provider": fuxx_agent::providers::protocol::split(e.provider).0,
+        "protocol": fuxx_agent::providers::protocol::split(e.provider).1.value(),
         "name": e.name,
         "status": e.status.as_str(),
         "workspace": e.workspace,

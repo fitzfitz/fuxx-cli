@@ -698,7 +698,7 @@ fn sidebar_workspace(
 /// The appearance for sidebar scenes: the built-in presets, for the + menu.
 fn sidebar_appearance(theme: Theme, cx: &App) -> Appearance {
     Appearance {
-        presets: crate::presets::builtins(),
+        presets: fuxx_agent::presets::builtins(),
         ..shot_appearance(theme, cx)
     }
 }

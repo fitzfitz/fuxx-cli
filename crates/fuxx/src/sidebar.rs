@@ -158,7 +158,7 @@ pub fn who_in_front<'a>(
     let agent = agents
         .into_iter()
         .flatten()
-        .find_map(crate::providers::by_name);
+        .find_map(fuxx_agent::providers::by_name);
     if let Some(provider) = agent {
         let (glyph, name) = provider.info().who;
         let logo = provider.info().logo;

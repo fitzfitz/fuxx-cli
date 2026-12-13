@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::layout_model::{self, Model, SavedWorkspace};
-use crate::presets::Preset;
 use crate::split_tree::Node;
 use crate::tab_color::{self, TabColor};
+use fuxx_agent::presets::Preset;
 use fuxx_base::config::Entry;
 use fuxx_term::ssh_target::SshTarget;
 

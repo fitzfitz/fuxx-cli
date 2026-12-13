@@ -269,15 +269,15 @@ impl AgentTab {
             } => {
                 // A message for a subagent (the lanes chore): in Main a chip names it; in its
                 // lane a caption says where it is, quieter while Main hasn't read it.
-                let in_lane = self.view != crate::agent_lanes::View::Main;
+                let in_lane = self.view != fuxx_agent::agent_lanes::View::Main;
                 let relay_chip = to
                     .as_ref()
                     .filter(|_| !in_lane)
                     .map(|r| self.relay_chip(ix, r, look));
                 let held = in_lane
-                    && to
-                        .as_ref()
-                        .is_some_and(|r| r.state == crate::agent_conversation::RelayState::Sent)
+                    && to.as_ref().is_some_and(|r| {
+                        r.state == fuxx_agent::agent_conversation::RelayState::Sent
+                    })
                     && !taken;
                 let fill = if held { c.queued_fill } else { c.you_fill };
                 let row = div().w_full().flex().justify_end().child(
@@ -699,15 +699,15 @@ impl AgentTab {
                         .child(SharedString::from(t.clone())),
                 })
                 // The compaction line breathes while it runs (the compaction chore); no other notice animates.
-                .map(|row| match t == crate::agent_compaction::COMPACTING {
+                .map(|row| match t == fuxx_agent::agent_compaction::COMPACTING {
                     true => row
                         .with_animation(
                             ("agent-compacting", ix),
                             Animation::new(Duration::from_millis(
-                                crate::agent_compaction::PULSE_MS,
+                                fuxx_agent::agent_compaction::PULSE_MS,
                             ))
                             .repeat(),
-                            |d, p| d.opacity(crate::agent_compaction::pulse_opacity(p)),
+                            |d, p| d.opacity(fuxx_agent::agent_compaction::pulse_opacity(p)),
                         )
                         .into_any_element(),
                     false => row.into_any_element(),
@@ -828,7 +828,7 @@ impl AgentTab {
         let openable = crate::agent_tool_modal::openable(items, ix);
         // The row's words (the agent activity chore, approach A): what it did in plain words,
         // the command as a dim trace, and its outcome chips; a "Passed on" row as before.
-        let activity = crate::agent_activity::of(item).unwrap_or_default();
+        let activity = fuxx_agent::agent_activity::of(item).unwrap_or_default();
         let words = match (&passed, words) {
             (Some((_, said)), _) => Rc::new(crate::agent_step_words::RowWords {
                 title: said.clone(),
@@ -843,14 +843,14 @@ impl AgentTab {
         let shell = self.conversation.shells().running_for_call(id);
         let right: (String, Rgb) = if let Some(shell) = shell {
             (
-                crate::agent_shells::row_words(shell.elapsed(look.now)),
+                fuxx_agent::agent_shells::row_words(shell.elapsed(look.now)),
                 c.panel_dim,
             )
         } else if *running {
             let since = self.tool_times.get(id).map_or(Duration::ZERO, |(t, _)| {
                 look.now.saturating_duration_since(*t)
             });
-            (crate::agent_lanes::clock(since), c.panel_dim)
+            (fuxx_agent::agent_lanes::clock(since), c.panel_dim)
         } else if activity.real_failure() {
             (words.chips.join(" · "), c.failed_panel)
         } else {
@@ -934,7 +934,7 @@ impl AgentTab {
         // A relay's passing on opens the lane.
         if let Some((lane_id, _)) = passed {
             let view = look.view.clone();
-            let to = crate::agent_lanes::View::Lane(lane_id);
+            let to = fuxx_agent::agent_lanes::View::Lane(lane_id);
             return tool
                 .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                     cx.stop_propagation();

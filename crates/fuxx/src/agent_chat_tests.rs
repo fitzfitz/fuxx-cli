@@ -14,7 +14,7 @@ fn the_thinking_line_fades_in_late_and_lands_on_full() {
 }
 
 use super::*;
-use crate::agent_conversation::{Answer, Item};
+use fuxx_agent::agent_conversation::{Answer, Item};
 
 fn you() -> Item {
     Item::You {
@@ -70,7 +70,7 @@ fn question(by: Option<&str>, open: bool) -> Item {
     Item::Question {
         id: "q".into(),
         questions: Vec::new(),
-        reply: (!open).then_some(crate::agent_conversation::Reply::Skipped),
+        reply: (!open).then_some(fuxx_agent::agent_conversation::Reply::Skipped),
         by: by.map(String::from),
     }
 }
@@ -80,7 +80,7 @@ fn question(by: Option<&str>, open: bool) -> Item {
 /// nothing else moves while it waits.
 #[test]
 fn an_open_question_shows_in_every_view_at_the_end() {
-    use crate::agent_lanes::View;
+    use fuxx_agent::agent_lanes::View;
     let lane = View::Lane("agent1".into());
     let items = [
         you(),
@@ -125,7 +125,7 @@ fn an_open_question_shows_in_every_view_at_the_end() {
 
 #[test]
 fn each_view_has_its_own_rows() {
-    use crate::agent_lanes::View;
+    use fuxx_agent::agent_lanes::View;
     let items = [
         you(),
         tool("agent1", None, true),
@@ -368,10 +368,10 @@ fn a_glide_down_starts_within_the_last_stretch_too() {
 
 #[test]
 fn a_relay_shows_in_main_and_its_lane() {
-    use crate::agent_lanes::View;
-    use crate::providers::Event;
-    use crate::providers::test_support::{agent_call, started, sub_tool};
-    let mut c = crate::agent_conversation::Conversation::new();
+    use fuxx_agent::agent_lanes::View;
+    use fuxx_agent::providers::Event;
+    use fuxx_agent::providers::test_support::{agent_call, started, sub_tool};
+    let mut c = fuxx_agent::agent_conversation::Conversation::new();
     c.you("go".into(), Vec::new());
     c.apply(agent_call("t1"));
     c.apply(started("t1", "Explore"));

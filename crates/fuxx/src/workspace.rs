@@ -50,7 +50,6 @@ use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
 use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
-use crate::presets::Preset;
 use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
@@ -75,6 +74,7 @@ use crate::workspace_git::{self, Places};
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
+use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
 use fuxx_term::command_name::Finished;
 use fuxx_term::daemon_client::{self, DaemonClient};
@@ -1007,7 +1007,7 @@ impl Workspace {
                         let seen = crate::agent_catalog::reads_wanted(window_seen, bar_shown);
                         let now = Instant::now();
                         let home = fuxx_base::paths::home().unwrap_or_default();
-                        for &provider in crate::providers::all() {
+                        for &provider in fuxx_agent::providers::all() {
                             let name = provider.info().name;
                             let last = cx
                                 .try_global::<crate::agent_catalog::Catalogs>()
@@ -1597,9 +1597,8 @@ impl Workspace {
             .items()
             .iter()
             .filter_map(|s| match self.programs.state(s.id) {
-                ProgramState::Running(program) => {
-                    crate::presets::agent_for(&program, presets).map(|p| (s.id, p.name.clone()))
-                }
+                ProgramState::Running(program) => fuxx_agent::presets::agent_for(&program, presets)
+                    .map(|p| (s.id, p.name.clone())),
                 _ => None,
             })
             .collect();
@@ -1610,7 +1609,7 @@ impl Workspace {
                 return false;
             };
             procs::stopped_below(table, shell).iter().any(|name| {
-                crate::presets::agent_for(name, presets).is_some_and(|p| p.name == agent)
+                fuxx_agent::presets::agent_for(name, presets).is_some_and(|p| p.name == agent)
             })
         };
         let ended = agents_settled(
@@ -2668,7 +2667,8 @@ impl Workspace {
             return;
         };
         let is_agent = procs::is_known_agent(&program)
-            || crate::presets::agent_for(&program, &cx.global::<Appearance>().presets).is_some();
+            || fuxx_agent::presets::agent_for(&program, &cx.global::<Appearance>().presets)
+                .is_some();
         if !is_agent {
             return;
         }

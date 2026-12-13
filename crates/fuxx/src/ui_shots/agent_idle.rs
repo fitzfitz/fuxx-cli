@@ -16,8 +16,8 @@ use super::agent_box::{
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
 use crate::agent_box::Change;
-use crate::providers::Event;
-use crate::providers::agy::AGY;
+use fuxx_agent::providers::Event;
+use fuxx_agent::providers::agy::AGY;
 use fuxx_term::status::Status;
 
 pub(super) const FILE: &str = file!();

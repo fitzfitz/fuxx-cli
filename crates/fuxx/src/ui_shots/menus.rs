@@ -708,7 +708,7 @@ fn talk(
     text: &str,
     reply: &str,
 ) {
-    use crate::providers::Event;
+    use fuxx_agent::providers::Event;
     super::agent::feed(cx, view, |t, cx| t.shot_history(Vec::new(), cx));
     super::agent::feed(cx, view, |t, cx| t.send(text.into(), cx));
     let reply = reply.to_string();
@@ -1091,9 +1091,9 @@ fn files_drag_pill() {
                             .iter()
                             .rev()
                             .find_map(|i| match i {
-                                crate::agent_conversation::Item::You { attachments, .. } => {
-                                    Some(attachments.clone())
-                                }
+                                fuxx_agent::agent_conversation::Item::You {
+                                    attachments, ..
+                                } => Some(attachments.clone()),
                                 _ => None,
                             })
                     });
@@ -1114,7 +1114,7 @@ fn files_drag_pill() {
                     );
                     // Read and answered (no spinner in the shot).
                     super::agent::feed(cx, &view, |t, cx| {
-                        use crate::providers::Event;
+                        use fuxx_agent::providers::Event;
                         t.shot_feed(
                             vec![
                                 Event::Started {
@@ -1162,7 +1162,7 @@ fn agent_box_finder_drop() {
     let slot: super::agent::Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = super::agent::build_with(
-        &crate::providers::claude::CLAUDE,
+        &fuxx_agent::providers::claude::CLAUDE,
         theme,
         slot,
         super::agent::start(),
@@ -1262,15 +1262,15 @@ fn terminal_drop_paths() {
 /// one already read stays, with a note; a message fuxx still holds (the agent not there yet)
 /// goes before it is ever written.
 fn agent_queued_cancel() {
-    use crate::agent_conversation::Item;
-    use crate::providers::Event;
+    use fuxx_agent::agent_conversation::Item;
+    use fuxx_agent::providers::Event;
     use std::cell::RefCell;
     use std::rc::Rc;
     let theme = shot_theme(shot_themes()[0].1);
     let slot: super::agent::Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = super::agent::build_with(
-        &crate::providers::claude::CLAUDE,
+        &fuxx_agent::providers::claude::CLAUDE,
         theme,
         slot,
         super::agent::start(),

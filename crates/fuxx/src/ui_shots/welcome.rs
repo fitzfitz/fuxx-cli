@@ -140,7 +140,7 @@ pub(super) const SCENES: &[Scene] = &[
 /// `/Users/me` (the made-up home) with nothing on its screen; its id goes to `over`.
 pub(super) fn welcome_build(
     theme: Theme,
-    presets: Vec<crate::presets::Preset>,
+    presets: Vec<fuxx_agent::presets::Preset>,
     still: bool,
     keep: Slot,
     over: std::rc::Rc<std::cell::Cell<u64>>,
@@ -247,7 +247,7 @@ fn welcome_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let n = format!("welcome-{slug}");
-        let presets = crate::presets::builtins();
+        let presets = fuxx_agent::presets::builtins();
 
         // The same window without the card.
         let slot: Slot = Rc::new(RefCell::new(None));
@@ -439,7 +439,7 @@ fn welcome_checking_scene() {
         for still in [false, true] {
             let slot: Slot = Rc::new(RefCell::new(None));
             let over = Rc::new(Cell::new(0));
-            let presets = crate::presets::builtins();
+            let presets = fuxx_agent::presets::builtins();
             let claude = presets[0].clone();
             let build = welcome_build(theme, presets, still, slot.clone(), over.clone());
             let n = format!("welcome-checking-{slug}-{still}");
@@ -543,7 +543,7 @@ fn welcome_keys_scene() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -630,7 +630,7 @@ fn welcome_keys_scene() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -691,7 +691,7 @@ fn welcome_keys_scene() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -751,8 +751,8 @@ fn welcome_narrow_scene() {
     // under M11al's 52 pt one.
     let (w, h) = (480.0_f32, 420.0 + (ui_tokens::size::TOP_BAND - 38.0));
     let dims = size(px(w), px(h));
-    let nine: Vec<crate::presets::Preset> = (1..=9)
-        .map(|i| crate::presets::Preset {
+    let nine: Vec<fuxx_agent::presets::Preset> = (1..=9)
+        .map(|i| fuxx_agent::presets::Preset {
             name: format!("agent-{i}"),
             command: format!("agent-{i}"),
         })
@@ -855,10 +855,10 @@ fn welcome_narrow_scene() {
 /// The built-in presets' names with a harmless command each: the pick scenes start real
 /// shells, which then run it. codex's place holds aider, a preset fuxx has no agent tab for
 /// (M11ax: codex has one), so a pick still opens a terminal that runs it.
-fn welcome_quiet_presets() -> Vec<crate::presets::Preset> {
-    crate::presets::builtins()
+fn welcome_quiet_presets() -> Vec<fuxx_agent::presets::Preset> {
+    fuxx_agent::presets::builtins()
         .into_iter()
-        .map(|p| crate::presets::Preset {
+        .map(|p| fuxx_agent::presets::Preset {
             name: if p.name == "codex" {
                 "aider".into()
             } else {
@@ -1173,7 +1173,7 @@ fn welcome_folder_scene() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -1441,7 +1441,7 @@ fn welcome_nudges_scene() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -1456,7 +1456,7 @@ fn welcome_nudges_scene() {
                 &ws,
                 vec![Found::Yes, Found::Yes, Found::Yes, Found::No, Found::Yes],
             );
-            let codex = crate::presets::install_command("codex").expect("codex's command");
+            let codex = fuxx_agent::presets::install_command("codex").expect("codex's command");
             let (chosen, texts) = welcome_state(cx, &ws);
             assert_eq!(chosen, Row::Preset(0), "{n}: claude chosen");
             assert!(
@@ -1468,7 +1468,7 @@ fn welcome_nudges_scene() {
                 "{n}: codex's command: {texts:?}"
             );
             assert!(texts.iter().any(|t| t == "Copy"), "{n}: its Copy");
-            let claude = crate::presets::install_command("claude").expect("claude's");
+            let claude = fuxx_agent::presets::install_command("claude").expect("claude's");
             assert!(!texts.iter().any(|t| t == claude), "{n}: found, no command");
             // The review's minor 9: Copy copies codex's command and leaves the choice alone (it
             // must not pick codex, which isn't installed).

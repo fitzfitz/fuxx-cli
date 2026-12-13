@@ -2,9 +2,9 @@
 //! opens it over the agent tab, instead of the row expanding. Its state is a stack of tool ids
 //! (a sub-agent's step opens inside it, Back returns), walked with ↑/↓ among the level's tools.
 
-use crate::agent_conversation::Item;
-use crate::agent_items::parent_of;
-use crate::providers::ToolDetail;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_items::parent_of;
+use fuxx_agent::providers::ToolDetail;
 
 /// The open modal: the tools shown, outermost first (the last is on screen); `opened` keys its
 /// open animation; `follow`: its body sticks to the bottom as a running tool's output grows.

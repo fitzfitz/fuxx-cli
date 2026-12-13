@@ -3,9 +3,9 @@
 
 use std::time::{Duration, Instant};
 
-use crate::agent_conversation::Reply;
-pub use crate::providers::answers::{answer_message, recommended, shown_label};
-use crate::providers::{QAnswer, Question};
+use fuxx_agent::agent_conversation::Reply;
+pub use fuxx_agent::providers::answers::{answer_message, recommended, shown_label};
+use fuxx_agent::providers::{QAnswer, Question};
 use fuxx_base::text::cut;
 
 /// Keys this soon after the card appears are ignored: what you were typing doesn't answer it.

@@ -24,14 +24,14 @@ use crate::folder_picker::{
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::palette::name_cell;
 use crate::palette_items::FileHit;
-use crate::providers::{
-    AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
-    Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
-};
 pub use crate::shared_commands::{SlashRow, slash_rows};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::ui_tokens::text;
+use fuxx_agent::providers::{
+    AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
+    Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
+};
 use fuxx_text::fuzzy::fuzzy;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
@@ -278,7 +278,7 @@ pub fn chip_model_label(
         return "Model".into();
     };
     let running = catalog.and_then(|catalog| {
-        let names = |m: &&crate::providers::ModelChoice| {
+        let names = |m: &&fuxx_agent::providers::ModelChoice| {
             m.resolves_to.as_deref().unwrap_or(&m.id) == reported || m.id == reported
         };
         let mut matches = catalog.models.iter().filter(names);

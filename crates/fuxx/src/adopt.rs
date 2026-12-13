@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use crate::layout_model::{self, Model, SavedFocus, TabKind};
-use crate::presets::Preset;
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::split_tree::Node;
+use fuxx_agent::presets::Preset;
 use fuxx_term::status::Status;
 use fuxx_wire::daemon::SessionInfo;
 

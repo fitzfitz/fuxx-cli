@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::delete::{delete, files, size};
 use super::model::{Entry, Facts, Why, takes};
-use crate::providers::{DeleteWay, by_name};
 use crate::workspace_agent::{Classic, Holder, conversation_holder};
+use fuxx_agent::providers::{DeleteWay, by_name};
 use fuxx_term::procs::Proc;
 
 /// The agents' order in Settings.

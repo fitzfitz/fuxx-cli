@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use super::model::Entry;
 use super::store::remove_files;
-use crate::providers::{DeleteWay, Probe, by_name};
+use fuxx_agent::providers::{DeleteWay, Probe, by_name};
 
 /// How long an agent's own delete may take.
 const LIMIT: Duration = Duration::from_secs(20);

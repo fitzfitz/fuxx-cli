@@ -18,11 +18,11 @@ use super::{
     Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, keep_shot, render_with, save_shot,
     shoot_with, shot_appearance, shot_theme, shot_themes, shown,
 };
-use crate::agent_conversation::{Answer, Item};
-use crate::agent_process::ProcessEvent;
 use crate::agent_tab::{AgentTab, BAD_RESUME_NOTICE};
-use crate::providers::claude::CLAUDE;
-use crate::providers::{Event, Past, Provider, Start, TodoItem, TodoState};
+use fuxx_agent::agent_conversation::{Answer, Item};
+use fuxx_agent::agent_process::ProcessEvent;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{Event, Past, Provider, Start, TodoItem, TodoState};
 use fuxx_term::status::Status;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -794,7 +794,7 @@ pub(super) fn agent_tab_modal_open() {
                     name: "Bash".into(),
                     summary: "ls".into(),
                     parent: None,
-                    detail: Some(crate::providers::ToolDetail::Command("ls".into())),
+                    detail: Some(fuxx_agent::providers::ToolDetail::Command("ls".into())),
                     writes: Vec::new(),
                     texts: Vec::new(),
                 },
@@ -848,7 +848,7 @@ pub(super) fn agent_tab_modal_guard() {
             name: "Bash".into(),
             summary: cmd.into(),
             parent: None,
-            detail: Some(crate::providers::ToolDetail::Command(cmd.into())),
+            detail: Some(fuxx_agent::providers::ToolDetail::Command(cmd.into())),
             writes: Vec::new(),
             texts: Vec::new(),
         };
@@ -1192,8 +1192,8 @@ pub(super) fn agent_tab_plan_long() {
                     always: None,
                     about: None,
                     by: None,
-                    plan: Some(crate::providers::PlanDraft {
-                        title: crate::providers::plan_title(&md),
+                    plan: Some(fuxx_agent::providers::PlanDraft {
+                        title: fuxx_agent::providers::plan_title(&md),
                         markdown: md.clone(),
                         file: Some("/tmp/fx/.claude/plans/retry-current-endpoint.md".into()),
                     }),
@@ -1282,7 +1282,7 @@ pub(super) fn agent_tab_wide() {
 /// message (no lock); the tools pair up and the turns end Done. (The replies' AG avatar is in the picture only: this
 /// scene reads view state, not pixels.)
 pub(super) fn agent_tab_agy() {
-    use crate::providers::agy::AGY;
+    use fuxx_agent::providers::agy::AGY;
     let name = "agent-tab-agy";
     let decode = |fixture: &str| -> Vec<Event> {
         let mut t = AGY.translator();
@@ -1372,7 +1372,7 @@ pub(super) fn agent_tab_agy() {
 /// agy having no interrupt (`ProviderInfo::interrupts`), offers Force stop at once.
 fn agy_dead_conversation_and_stop(name: &str, decode: impl Fn(&str) -> Vec<Event> + 'static) {
     use crate::agent_tab::RESTORED_NOTICE;
-    use crate::providers::agy::AGY;
+    use fuxx_agent::providers::agy::AGY;
     const ZERO: &str = "00000000-0000-0000-0000-000000000000";
     let n = format!("{name}-dead-conversation");
     let theme = shot_theme("Catppuccin Mocha");
@@ -1602,7 +1602,9 @@ pub(super) fn agent_tab_long() {
                     name: "Bash".into(),
                     summary: "seq 100000".into(),
                     parent: None,
-                    detail: Some(crate::providers::ToolDetail::Command("seq 100000".into())),
+                    detail: Some(fuxx_agent::providers::ToolDetail::Command(
+                        "seq 100000".into(),
+                    )),
                     writes: Vec::new(),
                     texts: Vec::new(),
                 });
@@ -1807,7 +1809,7 @@ pub(super) fn agent_chat_latest_prompt() {
                 kind: "general-purpose".into(),
                 task: "Lint the code in fuxx-cli/src,\n then report".into(),
                 model: None,
-                controls: crate::providers::LaneControls {
+                controls: fuxx_agent::providers::LaneControls {
                     stop: true,
                     message: true,
                     woken_by_steps: false,
@@ -1822,7 +1824,7 @@ pub(super) fn agent_chat_latest_prompt() {
         }));
         events.push(Event::SubagentEnded {
             id: "lint".into(),
-            end: crate::providers::LaneEnd::Done,
+            end: fuxx_agent::providers::LaneEnd::Done,
         });
         events.push(Event::ToolFinished {
             id: "lint".into(),
@@ -1831,7 +1833,7 @@ pub(super) fn agent_chat_latest_prompt() {
             output: None,
         });
         feed(cx, tab, |t, cx| t.shot_feed(events, cx));
-        let lane = crate::agent_lanes::View::Lane("lint".into());
+        let lane = fuxx_agent::agent_lanes::View::Lane("lint".into());
         feed(cx, tab, |t, cx| t.show_view(lane.clone(), cx));
         settle(cx, window, tab);
         assert_eq!(
@@ -1846,7 +1848,7 @@ pub(super) fn agent_chat_latest_prompt() {
         settle(cx, window, tab);
         assert_eq!(strip(cx), None, "{n}: the lane's task back on screen");
         feed(cx, tab, |t, cx| {
-            t.show_view(crate::agent_lanes::View::Main, cx)
+            t.show_view(fuxx_agent::agent_lanes::View::Main, cx)
         });
         settle(cx, window, tab);
         // A second message: on screen at once, then scrolled off: its line replaces the first.
@@ -2133,7 +2135,9 @@ pub(super) fn agent_tab_cached_current() {
                         name: "Bash".into(),
                         summary: "npm test".into(),
                         parent: None,
-                        detail: Some(crate::providers::ToolDetail::Command("npm test".into())),
+                        detail: Some(fuxx_agent::providers::ToolDetail::Command(
+                            "npm test".into(),
+                        )),
                         writes: Vec::new(),
                         texts: Vec::new(),
                     },
@@ -2735,7 +2739,7 @@ pub(super) fn agent_tab_review() {
                         name: "Edit".into(),
                         summary: "notes.txt".into(),
                         parent: None,
-                        detail: Some(crate::providers::ToolDetail::Diff {
+                        detail: Some(fuxx_agent::providers::ToolDetail::Diff {
                             path: "/w/notes.txt".into(),
                             unified: "@@ -1,3 +1,3 @@\n-alpha\n+beta\n-one\n+two\n-three\n+four\n"
                                 .into(),
@@ -3500,7 +3504,7 @@ pub(super) fn agent_tab_attachment() {
 pub(super) fn agent_edit_reason_live_only() {
     use crate::agent_tab::AgentTabEvent;
     use crate::edit_notes::EditNote;
-    use crate::providers::EditText;
+    use fuxx_agent::providers::EditText;
     let n = "agent-edit-reason-live-only";
     let theme = shot_theme("Catppuccin Mocha");
     let heard: Rc<RefCell<Vec<EditNote>>> = Rc::default();

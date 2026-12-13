@@ -17,9 +17,9 @@ use crate::agent_ask::{
     chip_of, dock_kind, dock_shows, header_of, layout_for, preview_lines, recommended, shown_label,
     strip_covers_card, summary_spans,
 };
-use crate::agent_conversation::Reply;
-use crate::providers::{QAnswer, Question};
 use crate::ui_tokens::ask as size;
+use fuxx_agent::agent_conversation::Reply;
+use fuxx_agent::providers::{QAnswer, Question};
 use gpui::{HighlightStyle, ScrollHandle, StyledText, canvas};
 
 /// The preview well's text size.
@@ -732,7 +732,7 @@ impl AgentTab {
             });
         // A lane's ask seen in Main: a way to its lane.
         let open_lane = by
-            .filter(|_| self.view == crate::agent_lanes::View::Main)
+            .filter(|_| self.view == fuxx_agent::agent_lanes::View::Main)
             .map(|lane| {
                 let name = self
                     .conversation
@@ -746,7 +746,7 @@ impl AgentTab {
                         cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
                     })
                     .on_click(on_tab(&look.view, move |this, cx| {
-                        this.show_view(crate::agent_lanes::View::Lane(lane.clone()), cx)
+                        this.show_view(fuxx_agent::agent_lanes::View::Lane(lane.clone()), cx)
                     }))
             });
         let head = div()

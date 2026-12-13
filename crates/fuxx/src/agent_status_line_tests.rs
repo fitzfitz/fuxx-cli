@@ -1,6 +1,6 @@
 use super::*;
-use crate::agent_activity::{CheckWhat, Outcome};
 use crate::agent_ledger::Scope;
+use fuxx_agent::agent_activity::{CheckWhat, Outcome};
 
 fn state<'a>(now: Instant) -> LineState<'a> {
     LineState {

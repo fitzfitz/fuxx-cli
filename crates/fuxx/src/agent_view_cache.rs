@@ -14,11 +14,11 @@ use std::hash::{Hash, Hasher};
 use std::path::Path;
 
 use crate::agent_chat::{in_main, lane_rows, row_print_at, rows_of};
-use crate::agent_conversation::{Conversation, Item};
-use crate::agent_lanes::View;
 use crate::agent_steps::{
     CheckMark, Role, check_marks, open_of, roles_of, stands_alone, step_print,
 };
+use fuxx_agent::agent_conversation::{Conversation, Item};
+use fuxx_agent::agent_lanes::View;
 
 #[derive(Default)]
 pub struct ViewCache {

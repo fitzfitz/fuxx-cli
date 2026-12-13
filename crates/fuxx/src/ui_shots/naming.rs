@@ -341,7 +341,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
         ws.sessions.get_mut(i).expect("opened").title = Some(title.into());
     }
     let i = ws.index_of(at_home).expect("opened");
-    ws.sessions.get_mut(i).expect("opened").preset = Some(crate::presets::Preset {
+    ws.sessions.get_mut(i).expect("opened").preset = Some(fuxx_agent::presets::Preset {
         name: SHOT_PRESET.into(),
         command: "tail -f log".into(),
     });

@@ -3,11 +3,11 @@
 //! (`acp-claude-subagent.jsonl`): the Agent call that starts a subagent never reaches the client, so the lane (the
 //! child's session) has no call of Main's to stand for it.
 
-use crate::agent_conversation::{Conversation, Item};
-use crate::agent_lanes::View;
 use crate::agent_view_cache::ViewCache;
-use crate::providers::Translator;
-use crate::providers::test_support::{
+use fuxx_agent::agent_conversation::{Conversation, Item};
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::Translator;
+use fuxx_agent::providers::test_support::{
     acp_start as start, acp_translator as translator, decode_lines as decode,
 };
 use std::path::Path;

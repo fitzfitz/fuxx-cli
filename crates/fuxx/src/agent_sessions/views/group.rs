@@ -278,7 +278,7 @@ impl SessionsGroup {
 
 /// An agent's name as Settings shows it.
 pub(super) fn label(agent: &str) -> &'static str {
-    crate::providers::by_name(agent).map_or("", |p| p.info().label)
+    fuxx_agent::providers::by_name(agent).map_or("", |p| p.info().label)
 }
 
 /// Clean or Delete found nothing it may take.

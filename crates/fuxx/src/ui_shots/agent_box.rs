@@ -19,13 +19,13 @@ use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
 };
 use crate::agent_catalog::{Catalogs, Lookup};
-use crate::agent_conversation::Item;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
 use crate::code_ask::{CodeLines, CodeRef};
 use crate::folder_picker::{KnownFolders, PickerRow};
-use crate::providers::agy::AGY;
-use crate::providers::claude::CLAUDE;
-use crate::providers::{
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::agy::AGY;
+use fuxx_agent::providers::claude::CLAUDE;
+use fuxx_agent::providers::{
     Catalog, ChangeKind, EffortChoice, Event, LimitState, ModelChoice, Provider, RateLimit, Reset,
     Start, UsageGroup, UsageLimit,
 };
@@ -1412,7 +1412,7 @@ pub(super) fn agent_box_restart_keeps_queued_text() {
             // That restart couldn't start: the tab's bad-resume path; the message stays.
             feed(cx, tab, |t, cx| {
                 t.shot_process(
-                    crate::agent_process::ProcessEvent::Exited {
+                    fuxx_agent::agent_process::ProcessEvent::Exited {
                         code: Some(1),
                         stderr_tail: "network down".into(),
                     },
@@ -2476,7 +2476,7 @@ pub(super) fn agent_box_image_chip() {
         assert_eq!(blocks[0]["source"]["media_type"], "image/png", "{n}");
         assert_eq!(
             blocks[0]["source"]["data"],
-            crate::providers::base64(PNG),
+            fuxx_agent::providers::base64(PNG),
             "{n}"
         );
         assert_eq!(
@@ -4582,7 +4582,7 @@ const SLASH: &[&str] = &[
 
 /// A made-up list of commands, skills and sub-agents, with the model that has efforts.
 pub(super) fn slash_catalog() -> Catalog {
-    use crate::providers::{AgentCommand, CommandKind};
+    use fuxx_agent::providers::{AgentCommand, CommandKind};
     let item = |name: &str, about: &str, kind: CommandKind| AgentCommand {
         name: name.into(),
         about: about.into(),
@@ -5010,7 +5010,7 @@ pub(super) fn agent_box_slash_usage_opens_menu() {
 
 /// A made-up list for the `@` menu: the commands, two sub-agents and three skills.
 fn at_catalog() -> Catalog {
-    use crate::providers::{AgentCommand, CommandKind};
+    use fuxx_agent::providers::{AgentCommand, CommandKind};
     let item = |name: &str, about: &str, kind: CommandKind| AgentCommand {
         name: name.into(),
         about: about.into(),
@@ -5409,8 +5409,8 @@ pub(super) fn agent_box_suggestion_tab_takes() {
 /// A guess is only for an idle Main: one that comes while it works is dropped, a message read
 /// (`Taken`) clears it, a lane view and a waiting permission hide it, a restart clears it.
 pub(super) fn agent_box_suggestion_stale() {
-    use crate::agent_lanes::View;
-    use crate::providers::LaneControls;
+    use fuxx_agent::agent_lanes::View;
+    use fuxx_agent::providers::LaneControls;
     box_scene(
         "agent-box-suggestion-stale",
         &CLAUDE,
@@ -5450,7 +5450,7 @@ pub(super) fn agent_box_suggestion_stale() {
                         },
                         Event::SubagentEnded {
                             id: "lane-1".into(),
-                            end: crate::providers::LaneEnd::Done,
+                            end: fuxx_agent::providers::LaneEnd::Done,
                         },
                         Event::ToolFinished {
                             id: "lane-1".into(),
@@ -5518,7 +5518,7 @@ pub(super) fn agent_box_suggestion_stale() {
 /// with neither when it is off (from the next start; its file checkpoints' variable either way,
 /// batch 3 chore 2); a preset that names the flag wins; agy never has them.
 pub(super) fn agent_box_suggestion_flags() {
-    use crate::providers::Provider;
+    use fuxx_agent::providers::Provider;
     let env = || CLAUDE.process_env(true);
     run_scene(
         "agent-box-suggestion-flags",

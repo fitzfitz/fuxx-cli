@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use super::agent::{decode, feed, scene_sized};
 use super::{Kind, Scene, Themes};
-use crate::agent_conversation::LaneStatus;
-use crate::agent_lanes::View;
 use crate::agent_tab::AgentTab;
-use crate::providers::{Event, LaneControls, LaneEnd};
+use fuxx_agent::agent_conversation::LaneStatus;
+use fuxx_agent::agent_lanes::View;
+use fuxx_agent::providers::{Event, LaneControls, LaneEnd};
 
 pub(super) const FILE: &str = file!();
 
@@ -374,7 +374,7 @@ pub(super) fn agent_lanes_states() {
                 t.shot_history(
                     ended
                         .into_iter()
-                        .map(crate::providers::Past::Event)
+                        .map(fuxx_agent::providers::Past::Event)
                         .collect(),
                     cx,
                 )
@@ -437,7 +437,7 @@ pub(super) fn agent_lanes_states() {
             // waiting row tinted, the words led by a verb.
             let c = colors(cx);
             let dims = gpui::size(px(1100.0), px(STATES_H));
-            use crate::agent_lanes::Tone;
+            use fuxx_agent::agent_lanes::Tone;
             for (state, live, words, tone) in [
                 ("working", true, "Running \u{b7} 12s", Tone::Dim),
                 ("waiting", true, "Needs input \u{b7} 1m 2s", Tone::Ask),
@@ -782,8 +782,8 @@ pub(super) fn agent_lanes_narrow() {
 /// Stop (agy can't stop one alone).
 pub(super) fn agent_lanes_agy() {
     use super::agent::{Slot, build_with, start, tab_of};
-    use crate::agent_process::ProcessEvent;
-    use crate::providers::agy::AGY;
+    use fuxx_agent::agent_process::ProcessEvent;
+    use fuxx_agent::providers::agy::AGY;
     use std::rc::Rc;
     const SUBS: &str =
         include_str!("../../../fuxx-agent/src/providers/fixtures/agy-subagents.jsonl");
@@ -838,7 +838,7 @@ pub(super) fn agent_lanes_agy() {
                 // box to Main (the lanes review, fix 1).
                 assert_eq!(
                     mode_of(cx, &tab),
-                    crate::agent_tab::BoxMode::Bar(crate::agent_lanes::Bar::Finished(
+                    crate::agent_tab::BoxMode::Bar(fuxx_agent::agent_lanes::Bar::Finished(
                         LaneStatus::Done
                     )),
                     "{n}"
@@ -938,7 +938,7 @@ fn lines_until(
     text: &str,
     stop: impl Fn(&str) -> bool,
 ) {
-    use crate::agent_process::ProcessEvent;
+    use fuxx_agent::agent_process::ProcessEvent;
     for l in text.lines().take_while(|l| !stop(l)) {
         let line = l.to_string();
         feed(cx, tab, |t, cx| {
@@ -1094,19 +1094,19 @@ pub(super) fn agent_lanes_relay() {
             });
             // One held: Main hasn't read it yet.
             relay(cx, "And list what you skipped");
-            let states: Vec<(crate::agent_conversation::RelayState, bool)> = cx.read(|cx| {
+            let states: Vec<(fuxx_agent::agent_conversation::RelayState, bool)> = cx.read(|cx| {
                 tab.read(cx)
                     .shot_items()
                     .iter()
                     .filter_map(|i| match i {
-                        crate::agent_conversation::Item::You {
+                        fuxx_agent::agent_conversation::Item::You {
                             to: Some(r), taken, ..
                         } => Some((r.state.clone(), *taken)),
                         _ => None,
                     })
                     .collect()
             });
-            use crate::agent_conversation::RelayState;
+            use fuxx_agent::agent_conversation::RelayState;
             assert_eq!(
                 states,
                 [
@@ -1185,7 +1185,7 @@ fn lane_then(
     if process_ended {
         feed(cx, tab, |t, cx| {
             t.shot_process(
-                crate::agent_process::ProcessEvent::Exited {
+                fuxx_agent::agent_process::ProcessEvent::Exited {
                     code: Some(0),
                     stderr_tail: String::new(),
                 },
@@ -1418,7 +1418,7 @@ pub(super) fn agent_lanes_finish_mid_draft() {
 /// A resumed conversation's relays: your words with "→ Explore" (and "About Explore"), Main's
 /// SendMessage as "Passed on to Explore" — never the frame round them.
 pub(super) fn agent_lanes_relay_history() {
-    use crate::providers::claude::{about_frame, relay_frame, transcript_events};
+    use fuxx_agent::providers::claude::{about_frame, relay_frame, transcript_events};
     use serde_json::json;
     scene_sized(
         "agent-lanes-relay-history",
@@ -1455,7 +1455,7 @@ pub(super) fn agent_lanes_relay_history() {
             feed(cx, tab, |t, cx| t.shot_history(past, cx));
             let shown_frame = cx.read(|cx| {
                 tab.read(cx).shot_items().iter().any(|i| {
-                    matches!(i, crate::agent_conversation::Item::You { text, .. }
+                    matches!(i, fuxx_agent::agent_conversation::Item::You { text, .. }
                         if text.contains("[fuxx"))
                 })
             });

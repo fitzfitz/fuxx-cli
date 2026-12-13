@@ -1485,7 +1485,7 @@ fn sidebar_quiet_scenes() {
                 // ran an agent: both unnamed.
                 let ended = ws.open_unnamed_shot_session(Some(api), SHELL_TEXT, window, cx);
                 let fresh = ws.open_unnamed_shot_session(Some(api), SHELL_TEXT, window, cx);
-                let claude = crate::presets::builtins()
+                let claude = fuxx_agent::presets::builtins()
                     .into_iter()
                     .find(|p| p.name == "claude")
                     .expect("the claude preset");

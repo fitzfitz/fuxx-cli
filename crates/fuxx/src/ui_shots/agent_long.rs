@@ -156,7 +156,7 @@ fn check(n: &str, cx: &mut VisualTestAppContext, window: AnyWindowHandle, tab: &
     // one (it stays where it is), else the made-up history.
     let real = std::env::var_os("FUXX_BENCH_TRANSCRIPT")
         .and_then(|p| std::fs::read_to_string(p).ok())
-        .map(|text| crate::providers::claude::transcript_events(&text));
+        .map(|text| fuxx_agent::providers::claude::transcript_events(&text));
     let is_real = real.is_some();
     feed(cx, tab, |t, cx| {
         t.shot_history(real.unwrap_or_else(|| history(ROWS)), cx)

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::agent_sessions::delete::{delete, run_way, size};
 use crate::agent_sessions::model::Entry;
-use crate::providers::{DeleteWay, by_name};
+use fuxx_agent::providers::{DeleteWay, by_name};
 
 const ID: &str = "8b0e7a6c-1d2e-4f3a-9b8c-7d6e5f4a3b2c";
 const OTHER: &str = "11111111-2222-4333-8444-555555555555";

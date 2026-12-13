@@ -13,7 +13,7 @@ use super::agent::{decode, feed};
 use super::agent_activity::{DIMS, click, give, part, shoot};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
-use crate::providers::{Event, TodoItem, TodoState};
+use fuxx_agent::providers::{Event, TodoItem, TodoState};
 
 pub(super) const FILE: &str = file!();
 
@@ -183,7 +183,7 @@ pub(super) fn plan_done(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, d
 
 /// The shells pill's words, as drawn.
 fn tab_words(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
-    cx.read(|cx| crate::agent_shells::tab_words(tab.read(cx).conversation.shells()))
+    cx.read(|cx| fuxx_agent::agent_shells::tab_words(tab.read(cx).conversation.shells()))
 }
 
 /// The corner tabs end at the box's right edge.

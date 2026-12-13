@@ -18,7 +18,7 @@ fn a_reading_from_before_a_switch_is_dropped() {
     c.set_usage_of("claude", new, Lookup::Failed("x".into()), now);
     assert!(matches!(c.usage_last("claude"), Some(Lookup::Failed(_))));
 }
-use crate::providers::{AgentCommand, LimitState};
+use fuxx_agent::providers::{AgentCommand, LimitState};
 
 fn sh(script: &str) -> Probe {
     Probe {
@@ -229,7 +229,7 @@ fn a_missing_program_fails() {
 /// windows alone.
 #[test]
 fn live_windows_freshen_the_last_reading() {
-    use crate::providers::{Reset, UsageLimit};
+    use fuxx_agent::providers::{Reset, UsageLimit};
     let t0 = Instant::now();
     let read = |name: &str, left: u8| UsageLimit::Read {
         name: name.into(),
@@ -320,7 +320,7 @@ fn reads_are_wanted_only_with_the_bar_shown_and_the_window_seen() {
 /// last number read; kept numbers after a failed read say so.
 #[test]
 fn a_passed_reset_counts_as_unused_and_old_numbers_say_so() {
-    use crate::providers::{Reset, UsageLimit};
+    use fuxx_agent::providers::{Reset, UsageLimit};
     let mut c = Catalogs::default();
     let limit = |left, at| UsageLimit::Read {
         name: "Session".into(),

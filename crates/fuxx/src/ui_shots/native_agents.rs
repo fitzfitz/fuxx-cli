@@ -8,9 +8,9 @@ use super::acp::{DIMS, acp_events, plays, visual};
 use super::agent::scene_with;
 use super::welcome::{open_welcome_on, welcome_build, welcome_found, welcome_state};
 use super::{Kind, Scene, Slot, Themes, render_with, save_shot, shot_theme, shot_themes, slotted};
-use crate::agent_conversation::Item;
 use crate::agent_tab::AgentTab;
-use crate::providers::by_name;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::providers::by_name;
 
 pub(super) const FILE: &str = file!();
 
@@ -108,7 +108,7 @@ fn welcome_agents() {
         let over = Rc::new(Cell::new(0));
         let build = welcome_build(
             theme,
-            crate::presets::builtins(),
+            fuxx_agent::presets::builtins(),
             false,
             slot.clone(),
             over.clone(),
@@ -124,7 +124,7 @@ fn welcome_agents() {
             for want in ["claude", "agy", "opencode", "codex", "gemini"] {
                 assert!(texts.iter().any(|t| t == want), "{n}: {want}: {texts:?}");
             }
-            let gemini = crate::presets::install_command("gemini").expect("gemini's command");
+            let gemini = fuxx_agent::presets::install_command("gemini").expect("gemini's command");
             assert!(texts.iter().any(|t| t == gemini), "{n}: {texts:?}");
             slot.borrow_mut().take();
         };

@@ -50,7 +50,7 @@ impl Head {
     /// "Done · 9m 2s".
     fn lead(&self) -> String {
         std::iter::once("Done".to_string())
-            .chain(self.took.map(crate::agent_lanes::clock))
+            .chain(self.took.map(fuxx_agent::agent_lanes::clock))
             .collect::<Vec<_>>()
             .join(crate::agent_ledger::SEP)
     }
@@ -127,7 +127,7 @@ impl AgentTab {
         if self.done_cards.get(&you).is_some_and(|c| c.at == at) {
             return;
         }
-        let main = crate::agent_lanes::View::Main;
+        let main = fuxx_agent::agent_lanes::View::Main;
         let cwd = &self.start.cwd;
         let Some(Some(ledger)) =
             LedgerCache::default().sync(&self.conversation, &main, None, &self.tool_times, cwd)
@@ -174,7 +174,7 @@ impl AgentTab {
     /// folder tab's mark then hides, as it did for the Done line the card took over from.
     pub(super) fn done_card_shown(&self) -> bool {
         self.shown_status() == Status::Done
-            && self.view == crate::agent_lanes::View::Main
+            && self.view == fuxx_agent::agent_lanes::View::Main
             && self
                 .conversation
                 .latest_you()

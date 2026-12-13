@@ -145,7 +145,7 @@ pub fn words(steps: usize, took: Option<Duration>, live: bool) -> String {
         Some(d) => format!("{verb} for {}", fuxx_term::command_name::ran_label(d)),
         None => verb.to_string(),
     };
-    format!("{lead}{sep}{}", crate::agent_lanes::steps_label(steps))
+    format!("{lead}{sep}{}", fuxx_agent::agent_lanes::steps_label(steps))
 }
 
 #[cfg(test)]

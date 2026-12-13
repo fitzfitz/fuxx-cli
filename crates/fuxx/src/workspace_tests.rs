@@ -105,8 +105,8 @@ use super::{
     daemon_create, folder_to_follow, helper_plugins_on, programs_wait, scripting_env, session_env,
     starts_window_move, window_title, with_temp,
 };
-use crate::presets::Preset;
 use crate::restore::SavedSession;
+use fuxx_agent::presets::Preset;
 use fuxx_term::procs::{ProgramState, parse_ps};
 use fuxx_term::pty::apply_env;
 use gpui::MouseButton;

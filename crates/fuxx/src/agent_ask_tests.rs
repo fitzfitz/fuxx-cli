@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::QOption;
+use fuxx_agent::providers::QOption;
 
 fn option(label: &str, preview: Option<&str>) -> QOption {
     QOption {

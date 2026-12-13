@@ -1405,7 +1405,7 @@ impl AgentTab {
     pub(crate) fn open_usage(&mut self, cx: &mut Context<Self>) {
         self.open_menu(BoxMenu::Usage, cx);
         // An agent that says its windows when asked (Codex) reads them now; the others write nothing.
-        self.write(&crate::providers::Action::ReadLimits);
+        self.write(&fuxx_agent::providers::Action::ReadLimits);
         let Some(provider) = self.provider.filter(|p| p.usage_probe().is_some()) else {
             return;
         };

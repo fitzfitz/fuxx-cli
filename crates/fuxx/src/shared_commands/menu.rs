@@ -2,7 +2,7 @@
 //! section under its heading; an agent command a shared one hides is left out. Pure.
 
 use super::{Shared, hidden};
-use crate::providers::{AgentCommand, CommandKind, Provider};
+use fuxx_agent::providers::{AgentCommand, CommandKind, Provider};
 use fuxx_text::fuzzy::fuzzy;
 
 /// The `/` list's section headings.

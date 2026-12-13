@@ -1,5 +1,5 @@
 use super::*;
-use crate::providers::protocol::{self, Protocol};
+use fuxx_agent::providers::protocol::{self, Protocol};
 
 #[test]
 fn theme_choices_merge_sort_and_dedupe() {

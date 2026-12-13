@@ -21,7 +21,7 @@ pub const GEMINI_SVG: &str = include_str!("../../../assets/logos/gemini.svg");
 pub const OPENCODE_SVG: &str = include_str!("../../../assets/logos/opencode.svg");
 pub const OPENCODE_LIGHT_SVG: &str = include_str!("../../../assets/logos/opencode-light.svg");
 
-pub use crate::providers::Logo;
+pub use fuxx_agent::providers::Logo;
 
 /// How a provider's logo is drawn: the provider names its mark (`Logo`), the app holds the drawings.
 pub trait LogoArt {

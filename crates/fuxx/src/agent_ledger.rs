@@ -6,12 +6,12 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use crate::agent_activity::{CheckWhat, How, Outcome, of};
-use crate::agent_activity_checks::error_code;
-use crate::agent_conversation::{Conversation, Item};
-use crate::agent_lanes::View;
 pub use crate::agent_steps::ToolTimes;
 use crate::agent_steps::{file_key, stands_alone};
+use fuxx_agent::agent_activity::{CheckWhat, How, Outcome, of};
+use fuxx_agent::agent_activity_checks::error_code;
+use fuxx_agent::agent_conversation::{Conversation, Item};
+use fuxx_agent::agent_lanes::View;
 
 /// The call running now (the latest started), its words, when it started (None: unknown) and
 /// how many others run with it.

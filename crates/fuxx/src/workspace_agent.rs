@@ -34,13 +34,13 @@ use crate::groups;
 use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
-use crate::presets::{self, Preset};
-use crate::providers::{self, Provider, Start};
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
 use crate::terminal_view::hsla;
 use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
+use fuxx_agent::presets::{self, Preset};
+use fuxx_agent::providers::{self, Provider, Start};
 use fuxx_term::procs::{self, Foreground, Proc};
 use fuxx_term::status::Status;
 use fuxx_text::edit_ledger;
@@ -514,7 +514,7 @@ impl Workspace {
             restored_classic(
                 saved,
                 alive.as_deref(),
-                crate::agent_process::started_pids(),
+                fuxx_agent::agent_process::started_pids(),
             )
         });
         let view = cx.new(|cx| match provider {
@@ -1898,7 +1898,7 @@ impl Workspace {
             self.open_session_then(launch, At::Tab(pane), Some(then), window, cx);
             return;
         }
-        let until = Instant::now() + crate::agent_process::TERM_GRACE + REAP_WAIT;
+        let until = Instant::now() + fuxx_agent::agent_process::TERM_GRACE + REAP_WAIT;
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor()
@@ -1952,7 +1952,7 @@ impl Workspace {
             entry,
             self.model.agent_classic(tab),
             seen,
-            crate::agent_process::started_pids(),
+            fuxx_agent::agent_process::started_pids(),
         )
     }
 

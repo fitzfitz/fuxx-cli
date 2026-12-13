@@ -2956,7 +2956,7 @@ fn new_tab_menu_scene() {
                 .map(|a| {
                     let logo = a
                         .provider
-                        .and_then(crate::providers::by_name)
+                        .and_then(fuxx_agent::providers::by_name)
                         .is_some_and(|p| p.info().logo.is_some());
                     (a.name.clone(), logo, a.enabled())
                 })

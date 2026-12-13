@@ -14,7 +14,7 @@ pub(crate) fn read_status(agent: &str, folder: Option<&Path>, home: &Path, run: 
     if agent == "gemini" {
         return gemini_files(&folder.unwrap_or(home).join(".gemini"));
     }
-    let Some(command) = crate::providers::acp::account_ways(agent).status else {
+    let Some(command) = fuxx_agent::providers::acp::account_ways(agent).status else {
         return Status::Unknown; // agy, an added agent: it can't say
     };
     let argv: Vec<String> = command.iter().map(|w| w.to_string()).collect();
@@ -46,7 +46,7 @@ pub(crate) fn run_command(argv: &[String], env: &[(String, String)]) -> Option<S
 
 /// `run_command`, with why it failed.
 pub(crate) fn run_for_why(argv: &[String], env: &[(String, String)]) -> Result<String, String> {
-    let probe = crate::providers::Probe {
+    let probe = fuxx_agent::providers::Probe {
         argv: argv.to_vec(),
         stdin: Vec::new(),
         until: None,

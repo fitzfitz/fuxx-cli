@@ -7,14 +7,14 @@ use std::hash::{Hash, Hasher};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use crate::agent_activity::{
-    Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch, file_name, of,
-};
 use crate::agent_chat::{Shape, group_shape_at};
-use crate::agent_conversation::{Conversation, Item};
 use crate::agent_step_words::{
     checks_failing, checks_summary, column_tip, commands_summary, counts, file_summary,
 };
+use fuxx_agent::agent_activity::{
+    Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch, file_name, of,
+};
+use fuxx_agent::agent_conversation::{Conversation, Item};
 
 /// Each tool call's live start and finish (None while it runs), by its id. History never
 /// enters it, so restored calls have no times.
@@ -634,9 +634,9 @@ pub fn step_print(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::agent_activity::{Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch};
     use crate::agent_chat::{Shape, group_shape_at};
-    use crate::agent_conversation::Item;
+    use fuxx_agent::agent_activity::{Activity, Check, CheckWhat, How, Outcome, ToolKind, Touch};
+    use fuxx_agent::agent_conversation::Item;
     use std::collections::HashSet;
     use std::path::Path;
 
@@ -664,7 +664,7 @@ pub(crate) mod tests {
             how,
         }];
         Activity {
-            derived: crate::agent_activity::derived_words(kind, &touches, None, ""),
+            derived: fuxx_agent::agent_activity::derived_words(kind, &touches, None, ""),
             kind,
             touches,
             ..Default::default()
@@ -695,7 +695,12 @@ pub(crate) mod tests {
         };
         Activity {
             kind: ToolKind::Execute,
-            derived: crate::agent_activity::derived_words(ToolKind::Execute, &[], Some(&check), ""),
+            derived: fuxx_agent::agent_activity::derived_words(
+                ToolKind::Execute,
+                &[],
+                Some(&check),
+                "",
+            ),
             check: Some(check),
             ..Default::default()
         }
@@ -895,7 +900,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_call_touching_two_files_beads_both_in_its_column() {
-        let r = crate::agent_activity_command::read_command("mv src/a.rs src/b.rs");
+        let r = fuxx_agent::agent_activity_command::read_command("mv src/a.rs src/b.rs");
         let mv = Activity {
             kind: r.kind,
             derived: r.derived,
