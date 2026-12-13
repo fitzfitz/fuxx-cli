@@ -633,6 +633,19 @@ pub fn all() -> &'static [&'static dyn Provider] {
     &ALL
 }
 
+/// Whether this build stands a scrubbed home in for yours: the crate's own tests, the app's tests
+/// (`test-support`) and the screenshot scenes (`ui-shots`) never read or show your folders.
+pub const SCRUBBED_HOME: bool = cfg!(any(test, feature = "test-support", feature = "ui-shots"));
+
+/// Your home folder as every provider sees it (`~` in a plan's path, Claude's transcripts, agy's
+/// data folder): in a scrubbed build the fixtures' `/Users/me`, else `$HOME`.
+pub fn here_home() -> Option<PathBuf> {
+    if SCRUBBED_HOME {
+        return Some(PathBuf::from("/Users/me"));
+    }
+    fuxx_base::paths::home()
+}
+
 /// The provider of a tab's provider id: `claude` is today's, `claude+acp` its ACP twin (M11av, `protocol`).
 pub fn by_name(name: &str) -> Option<&'static dyn Provider> {
     match protocol::split(name) {

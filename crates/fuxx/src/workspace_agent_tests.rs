@@ -562,13 +562,14 @@ fn native_only_presets_open_agent_tabs_whatever_the_toggle() {
     assert_eq!(launch_plan_for(&codex), LaunchPlan::ShellThenAgent("codex"));
 }
 
-/// The app's tests and scenes never read your own agy folder: in a test build agy's Gemini folder is
-/// the fixtures' scrubbed home (Arch 2c: once the providers are their own crate, the app's test build
-/// turns this on through `fuxx-agent/test-support`).
+/// The app's tests and scenes never read or show your own agent folders: in the app's test build
+/// every provider sees the fixtures' scrubbed home (Arch 2c: the providers are their own crate, so
+/// the app's tests turn this on through `fuxx-agent/test-support`).
 #[test]
-fn agy_dir_is_scrubbed_for_the_apps_tests() {
+fn agents_see_the_scrubbed_home_in_the_apps_tests() {
+    const { assert!(fuxx_agent::providers::SCRUBBED_HOME) };
     assert_eq!(
-        fuxx_agent::providers::agy::here_gemini_dir(),
-        Some(std::path::PathBuf::from("/Users/me/.gemini"))
+        fuxx_agent::providers::here_home(),
+        Some(std::path::PathBuf::from("/Users/me"))
     );
 }

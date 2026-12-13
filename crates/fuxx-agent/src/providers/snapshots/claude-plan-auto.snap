@@ -1,5 +1,5 @@
 ---
-source: crates/fuxx/src/providers/pins_tests.rs
+source: crates/fuxx-agent/src/providers/pins_tests.rs
 expression: "(c.items(), c.lanes())"
 ---
 (

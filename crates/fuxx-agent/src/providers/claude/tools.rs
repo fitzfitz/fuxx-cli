@@ -383,9 +383,9 @@ pub(super) fn result_text(content: &Value) -> String {
 /// The tool Claude asks to leave plan mode with (its input: `plan`, `planFilePath`).
 pub(super) const PLAN_TOOL: &str = "ExitPlanMode";
 
-/// `~/x` with your home folder for `~` (Claude names plan files so).
+/// `~/x` with your home folder for `~` (Claude names plan files so; `here_home`).
 pub(super) fn expand_home(path: &str) -> std::path::PathBuf {
-    match (path.strip_prefix("~/"), fuxx_base::paths::home()) {
+    match (path.strip_prefix("~/"), here_home()) {
         (Some(rest), Some(home)) => home.join(rest),
         _ => std::path::PathBuf::from(path),
     }

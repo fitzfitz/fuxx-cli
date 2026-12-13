@@ -120,15 +120,13 @@ pub fn transcript_path(gemini_dir: &Path, conversation: &str) -> PathBuf {
 }
 
 /// This process's agy data folder (agy inherits fuxx's environment). Tests and scenes never
-/// read your own: a scrubbed home (`/Users/me`, as the fixtures' paths) stands in.
-pub fn here_gemini_dir() -> Option<PathBuf> {
-    if cfg!(any(test, feature = "test-support", feature = "ui-shots")) {
-        return gemini_dir(None, Some(OsStr::new("/Users/me")));
-    }
-    gemini_dir(
-        std::env::var_os("ANTIGRAVITY_GEMINI_DIR").as_deref(),
-        fuxx_base::paths::home().as_deref().map(Path::as_os_str),
-    )
+/// read your own: the scrubbed home stands in (`here_home`), and no folder of yours named by
+/// `ANTIGRAVITY_GEMINI_DIR`.
+fn here_gemini_dir() -> Option<PathBuf> {
+    let env = (!SCRUBBED_HOME)
+        .then(|| std::env::var_os("ANTIGRAVITY_GEMINI_DIR"))
+        .flatten();
+    gemini_dir(env.as_deref(), here_home().as_deref().map(Path::as_os_str))
 }
 
 /// agy refusing a mode for this account ("--mode auto is not available … continuing in the

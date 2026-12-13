@@ -547,7 +547,7 @@ impl Provider for Claude {
     /// `--resume` doesn't replay on stdout (Task 0): the turns come from Claude's transcript of
     /// the conversation. None to resume, no home, or a missing or unreadable file: none.
     fn history(&self, start: &Start) -> Vec<Past> {
-        match fuxx_base::paths::home() {
+        match here_home() {
             Some(home) => history_in(&home, start),
             None => Vec::new(),
         }
