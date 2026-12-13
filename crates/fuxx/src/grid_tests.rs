@@ -382,3 +382,50 @@ fn underline_cells_marks_the_link() {
         !snap.lines[0][2].underline && snap.lines[0][3].underline && snap.lines[0][7].underline
     );
 }
+
+/// Arch 2b pin: every cell's colours (foreground/background, as hex) of a small screen — plain
+/// text, the 16 ANSI colours, bold, inverse, dim, a coloured background and a selection over
+/// several of them — under the bare default theme, the default theme as fuxx resolves it and
+/// one built-in light theme. The engine stops taking `Theme`; this must not move.
+#[test]
+fn terminal_cell_colours_are_unchanged() {
+    let hex = |c: Rgb| format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b);
+    let mut screen = String::from("plain ");
+    for code in 30..=37 {
+        screen += &format!("\x1b[{code}mX");
+    }
+    screen += "\x1b[0m\r\n";
+    for code in 90..=97 {
+        screen += &format!("\x1b[{code}mX");
+    }
+    screen += "\x1b[0m\r\n\x1b[1mB\x1b[0m\x1b[7mI\x1b[0m\x1b[2mD\x1b[0m\x1b[41mr\x1b[0m\r\nend";
+    let mut themes = vec![("Theme::default", Theme::default())];
+    themes.extend(
+        crate::theme::every_theme()
+            .into_iter()
+            .filter(|(name, _)| matches!(*name, "default" | "Catppuccin Latte")),
+    );
+    let mut out = Vec::new();
+    for (name, theme) in &themes {
+        let mut t = term(16, 4);
+        feed(&mut t, &screen);
+        let mut sel = Selection::new(
+            SelectionType::Simple,
+            Point::new(Line(1), Column(0)),
+            Side::Left,
+        );
+        sel.update(Point::new(Line(2), Column(4)), Side::Right);
+        t.selection = Some(sel);
+        out.push(format!("# {name}"));
+        for line in &snapshot(&t, theme).lines {
+            let cells: Vec<String> = line
+                .iter()
+                .map(|c| format!("{}:{}/{}", c.ch, hex(c.fg), hex(c.bg)))
+                .collect();
+            out.push(cells.join(" "));
+        }
+    }
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("terminal_cell_colours", out.join("\n"));
+    });
+}

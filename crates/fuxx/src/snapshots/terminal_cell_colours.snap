@@ -1,0 +1,19 @@
+---
+source: crates/fuxx/src/grid_tests.rs
+expression: "out.join(\"\\n\")"
+---
+# Theme::default
+p:ffffff/282c34 l:ffffff/282c34 a:ffffff/282c34 i:ffffff/282c34 n:ffffff/282c34  :ffffff/282c34 X:1d1f21/282c34 X:cc6666/282c34 X:b5bd68/282c34 X:f0c674/282c34 X:81a2be/282c34 X:b294bb/282c34 X:8abeb7/282c34 X:c5c8c6/282c34  :ffffff/282c34  :ffffff/282c34
+X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff X:282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff  :282c34/ffffff
+B:282c34/ffffff I:282c34/ffffff D:282c34/ffffff r:282c34/ffffff  :282c34/ffffff  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34
+e:ffffff/282c34 n:ffffff/282c34 d:ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34  :ffffff/282c34
+# Catppuccin Latte
+p:4c4f69/e7e9ee l:4c4f69/e7e9ee a:4c4f69/e7e9ee i:4c4f69/e7e9ee n:4c4f69/e7e9ee  :4c4f69/e7e9ee X:bcc0cc/e7e9ee X:d20f39/e7e9ee X:40a02b/e7e9ee X:df8e1d/e7e9ee X:1e66f5/e7e9ee X:ea76cb/e7e9ee X:179299/e7e9ee X:5c5f77/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee
+X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff X:35374a/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/aad2ff
+B:4c4f69/aad2ff I:35374a/aad2ff D:323445/aad2ff r:4c4f69/aad2ff  :4c4f69/aad2ff  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee
+e:4c4f69/e7e9ee n:4c4f69/e7e9ee d:4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee  :4c4f69/e7e9ee
+# default
+p:ffffff/1f2229 l:ffffff/1f2229 a:ffffff/1f2229 i:ffffff/1f2229 n:ffffff/1f2229  :ffffff/1f2229 X:1d1f21/1f2229 X:cc6666/1f2229 X:b5bd68/1f2229 X:f0c674/1f2229 X:81a2be/1f2229 X:b294bb/1f2229 X:8abeb7/1f2229 X:c5c8c6/1f2229  :ffffff/1f2229  :ffffff/1f2229
+X:ffffff/3f638b X:ffffff/3f638b X:ffffff/3f638b X:ffffff/3f638b X:ffffff/3f638b X:ffffff/3f638b X:ffffff/3f638b X:eaeaea/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b  :ffffff/3f638b
+B:ffffff/3f638b I:ffffff/3f638b D:ffffff/3f638b r:ffffff/3f638b  :ffffff/3f638b  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229
+e:ffffff/1f2229 n:ffffff/1f2229 d:ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229  :ffffff/1f2229

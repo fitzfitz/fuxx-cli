@@ -422,3 +422,22 @@ fn snapshot_round_trip_keeps_blocks() {
         Some("half\nrest")
     );
 }
+
+/// Arch 2b pin: `encode`'s bytes (as hex) for a fixed screen with colours, a title and a
+/// cursor position, so reattaching to a daemon session shows the same screen after the move.
+#[test]
+fn vt_snapshot_bytes_are_unchanged() {
+    let mut t = term(20, 4);
+    feed(
+        &mut t,
+        b"\x1b]2;pinned title\x07\x1b[1;31mred\x1b[0m \x1b[44mon blue\x1b[0m\r\n\x1b[38;5;208m256\x1b[0m \x1b[38;2;1;2;3mrgb\x1b[0m\x1b[3;5H",
+    );
+    let bytes = encode(&mut t);
+    let out: Vec<String> = bytes
+        .chunks(32)
+        .map(|row| row.iter().map(|b| format!("{b:02x}")).collect::<String>())
+        .collect();
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("vt_snapshot_bytes", out.join("\n"));
+    });
+}
