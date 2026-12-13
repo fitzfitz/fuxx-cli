@@ -621,12 +621,11 @@ fn file_tab_md_mermaid_scenes() {
             println!("ui-shots: {}", path.display());
         }
         let spawned = Instant::now();
-        let status = child_run("file-tab-md-mermaid")
-            .env(CHILD, "1")
-            .status()
-            .expect("run the WebKit half");
+        let mut child = child_run("file-tab-md-mermaid");
+        child.env(CHILD, "1");
+        let ok = super::run_child(child);
         prof::add(prof::CHILD, spawned.elapsed());
-        assert!(status.success(), "file-tab-md-mermaid (WebKit): {status}");
+        assert!(ok, "file-tab-md-mermaid (WebKit) failed");
         return;
     }
 

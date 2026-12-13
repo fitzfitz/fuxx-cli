@@ -750,12 +750,12 @@ pub(super) fn chrome_places_programs_ports() {
     };
     let (a, b) = (dir.join("a"), dir.join("b"));
     let git = |args: &[&str]| {
-        let ok = std::process::Command::new("/usr/bin/git")
+        let mut command = std::process::Command::new("/usr/bin/git");
+        command
             .args(["-C", &b.display().to_string()])
             .args(["-c", "user.name=fuxx", "-c", "user.email=fuxx@example.com"])
-            .args(args)
-            .output()
-            .is_ok_and(|o| o.status.success());
+            .args(args);
+        let ok = super::run_setup(command).is_ok();
         assert!(ok, "{n}: git {args:?}");
     };
     git(&["init", "-q", "-b", "m11p-branch"]);
@@ -897,9 +897,9 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         if let Some((shell, table)) = self.shell.get().zip(fuxx_term::procs::ps_table()) {
             for pid in fuxx_term::procs::descendants(&table, shell) {
-                let _ = std::process::Command::new("/bin/kill")
-                    .arg(pid.to_string())
-                    .status();
+                let mut kill = std::process::Command::new("/bin/kill");
+                kill.arg(pid.to_string());
+                let _ = super::run_setup(kill);
             }
         }
         let _ = std::fs::remove_dir_all(&self.dir);

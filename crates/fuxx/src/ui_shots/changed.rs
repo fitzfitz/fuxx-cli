@@ -11,19 +11,14 @@ fn git(top: &str, args: &[&str]) -> Result<Vec<String>, String> {
     command
         .args(["-C", top, "-c", "core.quotePath=false"])
         .args(args);
-    let out = command
-        .output()
-        .map_err(|e| format!("git did not run: {e}"))?;
-    if !out.status.success() {
-        let why = String::from_utf8_lossy(&out.stderr);
-        return Err(format!(
+    let out = super::run_setup(command).map_err(|why| {
+        format!(
             "git {} failed: {}",
             args.join(" "),
-            why.trim().lines().next().unwrap_or("no message")
-        ));
-    }
+            why.lines().next().unwrap_or("no message")
+        )
+    })?;
     Ok(out
-        .stdout
         .split(|&b| b == 0)
         .filter(|p| !p.is_empty())
         .map(|p| String::from_utf8_lossy(p).into_owned())
@@ -34,14 +29,10 @@ fn git(top: &str, args: &[&str]) -> Result<Vec<String>, String> {
 /// (staged, unstaged, untracked). Renames count as a delete and an add, so a file moved out of
 /// `src/` still shows. Err names what git said when it fails or doesn't know `base`.
 pub(super) fn changed_files(base: &str) -> Result<Vec<String>, String> {
-    let top = Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .map_err(|e| format!("git did not run: {e}"))?;
-    if !top.status.success() {
-        return Err("not in a git repository".into());
-    }
-    let top = String::from_utf8_lossy(&top.stdout).trim().to_string();
+    let mut rev_parse = Command::new("git");
+    rev_parse.args(["rev-parse", "--show-toplevel"]);
+    let top = super::run_setup(rev_parse).map_err(|_| "not in a git repository".to_string())?;
+    let top = String::from_utf8_lossy(&top).trim().to_string();
     let range = format!("{base}...HEAD");
     let mut files: Vec<String> = Vec::new();
     for args in [

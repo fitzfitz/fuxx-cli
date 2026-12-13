@@ -1005,12 +1005,11 @@ fn chrome_kill_switch() {
             assert_eq!(count, 0, "{n}: cache on: {c:?} rendered {count} times");
         }
         let spawned = Instant::now();
-        let child = child_run(n)
-            .env("FUXX_CHROME_CACHE", "off")
-            .status()
-            .expect("run the scene with the cache off");
+        let mut child = child_run(n);
+        child.env("FUXX_CHROME_CACHE", "off");
+        let ok = super::run_child(child);
         prof::add(prof::CHILD, spawned.elapsed());
-        assert!(child.success(), "{n}: with FUXX_CHROME_CACHE=off: {child}");
+        assert!(ok, "{n}: with FUXX_CHROME_CACHE=off: failed");
     } else {
         println!("ui-shots: {n}: cache off: workspace {frames} frames; parts {parts:?}");
         assert_eq!(made, [false; 3], "{n}: no part is made with the cache off");

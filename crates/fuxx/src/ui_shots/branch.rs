@@ -961,7 +961,8 @@ fn branch_switcher_confirm_scene() {
 /// `git -C dir args…` for the scratch repos, hermetic (no user config, no signing, no hooks
 /// from a global hooks path): its stdout. Panics if git fails.
 pub(super) fn scratch_git(git: &std::path::Path, dir: &std::path::Path, args: &[&str]) -> String {
-    let out = std::process::Command::new(git)
+    let mut command = std::process::Command::new(git);
+    command
         .arg("-C")
         .arg(dir)
         .args([
@@ -975,15 +976,9 @@ pub(super) fn scratch_git(git: &std::path::Path, dir: &std::path::Path, args: &[
         .args(args)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .output()
-        .expect("run git");
-    assert!(
-        out.status.success(),
-        "git {args:?}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8_lossy(&out.stdout).trim().to_string()
+        .env("GIT_TERMINAL_PROMPT", "0");
+    let out = super::run_setup(command).unwrap_or_else(|e| panic!("git {args:?}: {e}"));
+    String::from_utf8_lossy(&out).trim().to_string()
 }
 
 /// The branch switcher on a real repo (M11o Task 4, not shot), in a scratch folder under the

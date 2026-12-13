@@ -2323,12 +2323,7 @@ pub(super) fn agent_tab_close() {
                 })
                 .unwrap();
             assert!(keys, "{n}: the focused agent tab has the keyboard");
-            let running = |pid: i32| {
-                std::process::Command::new("/bin/kill")
-                    .args(["-0", &pid.to_string()])
-                    .status()
-                    .is_ok_and(|s| s.success())
-            };
+            let running = fuxx_base::proc::alive;
             assert!(running(pid), "{n}: its process runs");
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| ws.close_tab(tab, window, cx))
@@ -2566,12 +2561,7 @@ pub(super) fn agent_tab_review() {
             cx.run_until_parked();
             cx.read(|cx| assert_eq!(tab.read(cx).shot_stop_label(), Some("Force stop"), "{n}"));
             feed(cx, &tab, |t, cx| t.shot_press_stop(cx));
-            let running = |pid: i32| {
-                std::process::Command::new("/bin/kill")
-                    .args(["-0", &pid.to_string()])
-                    .status()
-                    .is_ok_and(|s| s.success())
-            };
+            let running = fuxx_base::proc::alive;
             let until = Instant::now() + Duration::from_secs(4);
             while running(pid) {
                 assert!(Instant::now() < until, "{n}: force stop left {pid} running");

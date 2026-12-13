@@ -7202,16 +7202,18 @@ fn plan_files_of(ledger: &crate::agent_ledger::Ledger, cwd: &Path) -> Vec<(PathB
 /// When a plan file was first there, in seconds since the epoch: the commit that added it, else
 /// the file's own creation (a new, uncommitted plan). Run off the UI thread.
 fn plan_since(cwd: &Path, file: &Path) -> i64 {
-    let added = std::process::Command::new("git")
-        .arg("-C")
-        .arg(cwd)
-        .args(["log", "--diff-filter=A", "--format=%ct", "--"])
-        .arg(file)
-        .output()
-        .ok()
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
+    use fuxx_git::run::{find_git, run_git};
+    let added = find_git()
+        .zip(file.to_str())
+        .and_then(|(git, file)| {
+            run_git(
+                &git,
+                cwd,
+                &["log", "--diff-filter=A", "--format=%ct", "--", file],
+            )
+        })
+        .and_then(|out| {
+            out.lines()
                 .last()
                 .and_then(|l| l.trim().parse::<i64>().ok())
         });
@@ -7246,21 +7248,21 @@ fn uncommitted(repo: &Path, plan: &Path) -> Option<Vec<String>> {
 /// The branch's latest commits (short hash, time, subject and the paths each changed), for
 /// marking a plan's tasks done; none outside a repo. Run off the UI thread.
 fn recent_commits(cwd: &Path) -> Vec<crate::plan_progress::GitCommit> {
-    let out = std::process::Command::new("git")
-        .arg("-C")
-        .arg(cwd)
-        .args([
-            "log",
-            "-n",
-            "50",
-            "--name-only",
-            "--format=%x1e%h%x09%ct%x09%s",
-        ])
-        .output();
-    let Ok(out) = out else {
-        return Vec::new();
-    };
-    crate::plan_progress::parse_log(&String::from_utf8_lossy(&out.stdout))
+    use fuxx_git::run::{find_git, run_git};
+    let out = find_git().and_then(|git| {
+        run_git(
+            &git,
+            cwd,
+            &[
+                "log",
+                "-n",
+                "50",
+                "--name-only",
+                "--format=%x1e%h%x09%ct%x09%s",
+            ],
+        )
+    });
+    out.map_or_else(Vec::new, |out| crate::plan_progress::parse_log(&out))
 }
 
 #[cfg(test)]

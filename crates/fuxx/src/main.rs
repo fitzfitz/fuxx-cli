@@ -100,6 +100,9 @@ mod plugins;
 mod preferences;
 mod preferences_plugins;
 mod prefs;
+#[cfg(test)]
+#[path = "process_scan_tests.rs"]
+mod process_scan;
 mod prompt_history;
 mod reduce_motion;
 mod restore;
@@ -908,12 +911,13 @@ pub(crate) fn menu_action_names() -> Vec<String> {
 /// `sw_vers -productVersion`, trimmed; `None` if it fails or says nothing. Blocks: call it off the
 /// UI thread.
 fn macos_version() -> Option<String> {
-    let out = std::process::Command::new("sw_vers")
-        .arg("-productVersion")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())?;
-    let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let mut sw_vers = std::process::Command::new("sw_vers");
+    sw_vers.arg("-productVersion");
+    let (ok, out) = fuxx_base::proc::run_plain(&mut sw_vers, std::time::Duration::from_secs(5))?;
+    let version = out.trim().to_string();
+    if !ok {
+        return None;
+    }
     (!version.is_empty()).then_some(version)
 }
 

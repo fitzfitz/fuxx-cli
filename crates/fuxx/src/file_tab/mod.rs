@@ -7542,9 +7542,7 @@ impl FileTab {
         };
         cx.background_executor()
             .spawn(async move {
-                let _ = std::process::Command::new("/usr/bin/open")
-                    .args(&args)
-                    .status();
+                fuxx_base::proc::open(&args);
             })
             .detach();
     }

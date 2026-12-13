@@ -217,13 +217,18 @@ fn curl_answer(succeeded: bool, stdout: &str) -> Result<String, String> {
     }
 }
 
+/// The backstop for curl's own `--max-time 20`.
+const CURL_CAP: std::time::Duration = std::time::Duration::from_secs(30);
+/// How long a local tool the updater asks (`plutil`, `codesign`, …) may take.
+const LOCAL_CAP: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// Ask GitHub for the latest release's JSON. Blocks for up to 20 s: call it off the UI thread.
 pub fn fetch_latest() -> Result<String, String> {
-    let out = std::process::Command::new("/usr/bin/curl")
-        .args(curl_args())
-        .output()
-        .map_err(|_| "offline or unreachable".to_string())?;
-    curl_answer(out.status.success(), &String::from_utf8_lossy(&out.stdout))
+    let mut curl = std::process::Command::new("/usr/bin/curl");
+    curl.args(curl_args());
+    let (ok, stdout) = fuxx_base::proc::run_plain(&mut curl, CURL_CAP)
+        .ok_or_else(|| "offline or unreachable".to_string())?;
+    curl_answer(ok, &stdout)
 }
 
 /// A sheet that only informs: its title, its text, and its buttons in order.
@@ -416,10 +421,12 @@ fn apps_in(dir: &Path) -> Vec<PathBuf> {
 
 /// Run `program args…` and give its standard output, or None when it couldn't run or failed.
 fn output_of(program: &str, args: &[&OsStr]) -> Option<String> {
-    let out = Command::new(program).args(args).output().ok()?;
-    out.status
-        .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    let mut command = Command::new(program);
+    command.args(args);
+    match fuxx_base::proc::run_plain(&mut command, LOCAL_CAP)? {
+        (true, out) => Some(out),
+        (false, _) => None,
+    }
 }
 
 /// `key` from `app`'s Info.plist (`plutil -extract <key> raw`), trimmed; empty when unreadable.

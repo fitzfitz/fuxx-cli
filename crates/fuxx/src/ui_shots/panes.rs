@@ -1592,12 +1592,7 @@ fn tab_drag_scenes() {
                     )
                 })
             };
-            let running = |pid: u32| {
-                std::process::Command::new("/bin/kill")
-                    .args(["-0", &pid.to_string()])
-                    .status()
-                    .is_ok_and(|s| s.success())
-            };
+            let running = |pid: u32| fuxx_base::proc::alive(pid as i32);
             // The focused tab's name, and whether its view has GPUI's keyboard.
             let focused = |cx: &mut VisualTestAppContext| -> (String, bool) {
                 cx.update_window(window, |_, window, cx| {

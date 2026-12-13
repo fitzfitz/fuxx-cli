@@ -55,6 +55,9 @@ pub fn fire(summary: &str, subtitle: &str, body: &str, about: Option<About>) {
     fire_script(summary, subtitle, body);
 }
 
+/// How long `osascript` may take to post a banner before it is stopped.
+const BANNER_CAP: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// The `osascript` banner (with its subtitle, when there is one).
 fn fire_script(summary: &str, subtitle: &str, body: &str) {
     let mut script = format!(
@@ -65,7 +68,9 @@ fn fire_script(summary: &str, subtitle: &str, body: &str) {
     if !subtitle.is_empty() {
         script.push_str(&format!(" subtitle \"{}\"", applescript_escape(subtitle)));
     }
-    let _ = Command::new("osascript").arg("-e").arg(script).status();
+    let mut osascript = Command::new("osascript");
+    osascript.arg("-e").arg(script);
+    fuxx_base::proc::run_ok(osascript, BANNER_CAP);
 }
 
 /// Make text safe inside an AppleScript double-quoted string. Session titles are set by the
