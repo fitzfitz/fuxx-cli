@@ -9,7 +9,6 @@ mod row;
 mod tests;
 
 use std::collections::HashSet;
-use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
@@ -50,16 +49,6 @@ pub(crate) fn dir_for_tab(prev: Option<&std::path::Path>, kind: &str) -> Option<
 /// `TMPDIR`'s value for `dir`: with the trailing `/`, as macOS's own.
 pub(crate) fn tmpdir_value(dir: &std::path::Path) -> String {
     format!("{}/", dir.display())
-}
-
-/// The process `pid` was started with `tmpdir` as its `TMPDIR`: when that is one of our folders, it is now `pid`'s.
-pub(crate) fn claim(tmpdir: Option<&OsStr>, pid: u32) {
-    let Some(root) = root() else {
-        return;
-    };
-    if let Err(e) = store::claim_under(&root, tmpdir, pid) {
-        eprintln!("[fuxx] temp files: claim: {e}");
-    }
 }
 
 /// The running processes (zombies aside); none when `ps` fails, so nothing is deleted.

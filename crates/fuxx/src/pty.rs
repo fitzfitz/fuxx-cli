@@ -1,16 +1,36 @@
 //! A child process on a pseudo-terminal (portable-pty, as in v1).
 
-use std::ffi::c_int;
+use std::ffi::{OsStr, c_int};
 use std::io::{self, ErrorKind, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
 use crate::term_dims::{CellPx, TermDims};
+
+/// Where fuxx's temp folders live: the app's `temp_files::root`, given once at start
+/// (`set_temp_root`) and asked on each claim. Unset (tests), nothing is claimed.
+static TEMP_ROOT: OnceLock<fn() -> Option<PathBuf>> = OnceLock::new();
+
+/// Give the claims fuxx's temp-folder root (the app, first thing in `main`).
+pub fn set_temp_root(root: fn() -> Option<PathBuf>) {
+    let _ = TEMP_ROOT.set(root);
+}
+
+/// The process `pid` was started with `tmpdir` as its `TMPDIR`: when that is one of fuxx's
+/// temp folders, it is now `pid`'s.
+pub fn claim_temp(tmpdir: Option<&OsStr>, pid: u32) {
+    let Some(root) = TEMP_ROOT.get().and_then(|root| root()) else {
+        return;
+    };
+    if let Err(e) = fuxx_base::temp_files::store::claim_under(&root, tmpdir, pid) {
+        eprintln!("[fuxx] temp files: claim: {e}");
+    }
+}
 
 /// What a shell's environment gets on top of the one fuxx inherited (or `base`): variables to
 /// drop, then variables to set.
@@ -135,7 +155,7 @@ impl Pty {
         let tmpdir = cmd.get_env("TMPDIR").map(std::ffi::OsStr::to_os_string);
         let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
         if let Some(pid) = child.process_id() {
-            crate::temp_files::claim(tmpdir.as_deref(), pid);
+            claim_temp(tmpdir.as_deref(), pid);
         }
         // Drop our copy of the slave: the reader only reaches EOF once every slave handle closes.
         drop(pair.slave);

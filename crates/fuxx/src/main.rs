@@ -1130,6 +1130,7 @@ pub(crate) fn repo_root() -> &'static std::path::Path {
 }
 
 fn main() {
+    pty::set_temp_root(temp_files::root);
     // `fuxx <command>` talks to the running app and exits; only no command opens the window.
     let args: Vec<String> = std::env::args().skip(1).collect();
     // Dev-only (`ui-shots` feature): render the UI scenes off-screen and check them (PNGs only
