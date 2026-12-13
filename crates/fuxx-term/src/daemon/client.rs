@@ -5,7 +5,7 @@ use super::*;
 
 /// Why a daemon command failed.
 #[derive(Debug)]
-pub enum DaemonError {
+pub(crate) enum DaemonError {
     /// Nothing answers at the socket. Exit code 3.
     NotRunning(String),
     /// It answered, but not as expected.
@@ -21,14 +21,14 @@ impl std::fmt::Display for DaemonError {
 }
 
 /// A blocking client, for `fuxx daemon status|stop` (and tests).
-pub struct Client {
+pub(super) struct Client {
     pub(super) stream: UnixStream,
     pub(super) decoder: Decoder,
 }
 
 impl Client {
     /// Connect and say `Hello` as `role`.
-    pub fn connect(path: &Path, role: Role) -> Result<(Client, HelloOk), DaemonError> {
+    pub(super) fn connect(path: &Path, role: Role) -> Result<(Client, HelloOk), DaemonError> {
         let stream = UnixStream::connect(path).map_err(|e| {
             DaemonError::NotRunning(format!(
                 "the fuxx daemon isn't running ({}: {e})",
@@ -60,12 +60,12 @@ impl Client {
         }
     }
 
-    pub fn send(&mut self, frame: &Frame) -> io::Result<()> {
+    pub(super) fn send(&mut self, frame: &Frame) -> io::Result<()> {
         self.stream.write_all(&mux_proto::encode(frame))
     }
 
     /// The next frame, waiting up to `timeout`.
-    pub fn recv(&mut self, timeout: Duration) -> io::Result<Frame> {
+    pub(super) fn recv(&mut self, timeout: Duration) -> io::Result<Frame> {
         let deadline = Instant::now() + timeout;
         let mut buf = [0u8; 64 * 1024];
         loop {
@@ -124,7 +124,7 @@ impl Client {
 }
 
 /// Ask the daemon at `path` about itself.
-pub fn info(path: &Path) -> Result<DaemonInfo, DaemonError> {
+pub(crate) fn info(path: &Path) -> Result<DaemonInfo, DaemonError> {
     let (mut client, _) = Client::connect(path, Role::Script)?;
     client.request(&Frame::Info, |f| match f {
         Frame::DaemonInfo(info) => Some(info),
@@ -133,7 +133,7 @@ pub fn info(path: &Path) -> Result<DaemonInfo, DaemonError> {
 }
 
 /// Ask the daemon at `path` to exit (see `Connection::stop`).
-pub fn stop(path: &Path, force: bool) -> Result<StopReply, DaemonError> {
+pub(super) fn stop(path: &Path, force: bool) -> Result<StopReply, DaemonError> {
     let (mut client, _) = Client::connect(path, Role::Script)?;
     client.request(&Frame::Stop { force }, |f| match f {
         Frame::StopReply(reply) => Some(reply),

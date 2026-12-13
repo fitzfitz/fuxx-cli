@@ -40,6 +40,12 @@ pub struct LinkFinder {
     regex: RegexSearch,
 }
 
+impl Default for LinkFinder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl LinkFinder {
     pub fn new() -> Self {
         Self {
@@ -158,6 +164,12 @@ pub fn resolve_path(text: &str, cwd: Option<&Path>, home: Option<&Path>) -> Opti
 /// Finds the file path under a grid point (plain text only: OSC 8 links are `LinkFinder`'s).
 pub struct PathFinder {
     regex: RegexSearch,
+}
+
+impl Default for PathFinder {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PathFinder {

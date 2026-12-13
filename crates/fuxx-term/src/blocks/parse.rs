@@ -76,6 +76,12 @@ pub struct Tagger {
     pub(super) emptied: Option<i64>,
 }
 
+impl Default for Tagger {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Tagger {
     /// A tagger knowing nothing yet. Its ids start at a random number: the clock's
     /// nanoseconds hashed with a std `RandomState` (keyed from the OS's randomness, no crate),
@@ -209,6 +215,10 @@ impl Tagger {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "moved as is in Arch 2b; splitting it is a logic change, not part of the move"
+    )]
     fn apply<L>(&mut self, term: &mut Term<L>, mark: Mark, now: Now) {
         let cursor = term.grid().cursor.point;
         if !matches!(mark, Mark::Done { .. }) {

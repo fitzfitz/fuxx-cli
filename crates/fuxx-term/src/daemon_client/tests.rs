@@ -1,11 +1,10 @@
 use super::test_support::*;
 use super::*;
-use crate::daemon::{self, Running};
+use crate::daemon;
 use futures::channel::mpsc::TryRecvError;
-use fuxx_wire::daemon::{CellPx as WireCell, Decoder, Dims, encode};
+use fuxx_wire::daemon::{Decoder, encode};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixListener;
-use std::path::PathBuf;
 use std::time::Instant;
 
 #[test]

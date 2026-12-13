@@ -5,6 +5,11 @@
 //! for character keys macOS already composed the Option character into `key_char`.
 //! Byte table follows Zed's `crates/terminal/src/mappings/keys.rs` (xterm conventions).
 
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "moved as is in Arch 2b; splitting it is a logic change, not part of the move"
+)]
 pub fn key_to_bytes(
     key: &str,
     key_char: Option<&str>,

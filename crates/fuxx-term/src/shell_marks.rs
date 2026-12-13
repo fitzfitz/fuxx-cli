@@ -110,6 +110,12 @@ pub struct MarkScanner {
     esc: bool,
 }
 
+impl Default for MarkScanner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MarkScanner {
     pub fn new() -> Self {
         MarkScanner {

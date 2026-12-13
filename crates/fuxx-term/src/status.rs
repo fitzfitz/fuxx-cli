@@ -130,6 +130,12 @@ pub struct StatusTracker {
     typed: bool,
 }
 
+impl Default for StatusTracker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl StatusTracker {
     pub fn new() -> Self {
         Self {

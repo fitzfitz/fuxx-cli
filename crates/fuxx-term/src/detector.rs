@@ -59,6 +59,12 @@ pub struct OscDetector {
     after_osc9: Option<usize>,
 }
 
+impl Default for OscDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl OscDetector {
     pub fn new() -> Self {
         OscDetector {
@@ -136,6 +142,12 @@ pub struct CwdReports {
     /// start its `ESC \\` end); none while not inside one, or once it has run too long.
     report: Option<Vec<u8>>,
     esc: bool,
+}
+
+impl Default for CwdReports {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CwdReports {
@@ -317,7 +329,7 @@ mod bytewise {
 /// counter): seeded plain text mixed with every sequence they read.
 #[cfg(test)]
 pub(crate) mod fixtures {
-    pub fn splitmix(state: &mut u64) -> u64 {
+    pub(crate) fn splitmix(state: &mut u64) -> u64 {
         *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = *state;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -335,7 +347,7 @@ pub(crate) mod fixtures {
     }
 
     /// Bodies at each length limit (`CWD_LIMIT`, `MARK_CAP`) and one byte either side.
-    pub fn limits() -> Vec<Vec<u8>> {
+    pub(crate) fn limits() -> Vec<Vec<u8>> {
         use super::CWD_LIMIT;
         use crate::shell_marks::MARK_CAP;
         let cwd = |len, end: &[u8]| sized(b"\x1b]7;", b"file://h/", b'a', len, end);
@@ -358,7 +370,7 @@ pub(crate) mod fixtures {
     }
 
     /// Every sequence the scanners read, and near misses (`limits` included).
-    pub fn sequences() -> Vec<Vec<u8>> {
+    pub(crate) fn sequences() -> Vec<Vec<u8>> {
         let mut all = base_sequences();
         all.extend(limits());
         all
@@ -413,7 +425,7 @@ pub(crate) mod fixtures {
             .collect()
     }
 
-    pub fn random_stream(seed: u64) -> Vec<u8> {
+    pub(crate) fn random_stream(seed: u64) -> Vec<u8> {
         let mut state = seed;
         let seqs = sequences();
         let mut out = Vec::new();
@@ -429,7 +441,7 @@ pub(crate) mod fixtures {
     /// The streams to cut at every offset: `every_sequence`, then each of `limits` alone
     /// between bits of text (one stream of them all would make that test quadratic in their
     /// many kilobytes).
-    pub fn exhaustive_streams() -> Vec<Vec<u8>> {
+    pub(crate) fn exhaustive_streams() -> Vec<Vec<u8>> {
         let mut out = vec![every_sequence()];
         out.extend(
             limits()
@@ -440,7 +452,7 @@ pub(crate) mod fixtures {
     }
 
     /// One stream holding every sequence but `limits`, each between bits of text.
-    pub fn every_sequence() -> Vec<u8> {
+    pub(crate) fn every_sequence() -> Vec<u8> {
         let mut out = Vec::new();
         for s in base_sequences() {
             out.extend_from_slice(b"text ");
@@ -451,7 +463,7 @@ pub(crate) mod fixtures {
     }
 
     /// `bytes` cut into random chunks of 1..=4096 bytes.
-    pub fn random_chunks(seed: u64, bytes: &[u8]) -> Vec<&[u8]> {
+    pub(crate) fn random_chunks(seed: u64, bytes: &[u8]) -> Vec<&[u8]> {
         let mut state = seed ^ 0xdead_beef;
         let mut out = Vec::new();
         let mut at = 0;

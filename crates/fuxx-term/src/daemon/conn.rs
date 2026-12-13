@@ -290,6 +290,10 @@ impl Connection {
     }
 
     /// Handle one frame; false closes the connection.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "moved as is in Arch 2b; splitting it is a logic change, not part of the move"
+    )]
     fn handle(&mut self, frame: Frame) -> bool {
         let Some(role) = self.role else {
             return match frame {
