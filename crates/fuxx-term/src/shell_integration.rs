@@ -192,15 +192,15 @@ pub fn add_login_shell_env(
 }
 
 /// Whether a shell started with `env` gets fuxx's marks (M11ab: its tab can show cards).
-pub(crate) fn integrated_in(env: &crate::pty::ShellEnv) -> bool {
+pub fn integrated_in(env: &crate::pty::ShellEnv) -> bool {
     env.set
         .iter()
         .any(|(k, v)| k == "FUXX_ZSH_MARKS" && v == "1")
 }
 
 /// A real zsh in a terminal, for the tests here and elsewhere (M11z's end-to-end plugin test).
-#[cfg(test)]
-pub(crate) mod test_zsh {
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_zsh {
     use super::env_for;
     use crate::blocks::{Block, Outcome};
     use crate::term_colors::TermColors;
@@ -212,7 +212,7 @@ pub(crate) mod test_zsh {
     use std::time::{Duration, Instant};
 
     /// Poll `f` until it holds or 10 s pass.
-    pub(crate) fn until(mut f: impl FnMut() -> bool) -> bool {
+    pub fn until(mut f: impl FnMut() -> bool) -> bool {
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline {
             if f() {
@@ -224,7 +224,7 @@ pub(crate) mod test_zsh {
     }
 
     /// `/bin/zsh -il` in a terminal: `spawn_as` with `-il`.
-    pub(crate) fn spawn(
+    pub fn spawn(
         home: &Path,
         user_zdotdir: Option<&Path>,
         dir: &Path,
@@ -237,7 +237,7 @@ pub(crate) mod test_zsh {
     /// `/bin/zsh <flags>` in a terminal, `HOME` = `home`, with only the environment a fuxx
     /// terminal would add (`env_for` with `marks` and `plugins`, the scripts in `dir`) on a small
     /// fixed one, and `ZDOTDIR` = `user_zdotdir` if given.
-    pub(crate) fn spawn_as(
+    pub fn spawn_as(
         flags: &str,
         home: &Path,
         user_zdotdir: Option<&Path>,
@@ -252,7 +252,7 @@ pub(crate) mod test_zsh {
 
     /// `/bin/zsh <flags>` in a terminal as `spawn_as` starts it, with `added` in place of what
     /// `env_for` gives.
-    pub(crate) fn spawn_with(
+    pub fn spawn_with(
         flags: &str,
         home: &Path,
         user_zdotdir: Option<&Path>,
@@ -283,7 +283,7 @@ pub(crate) mod test_zsh {
         (core, rx)
     }
 
-    pub(crate) fn screen_text(core: &TerminalCore) -> String {
+    pub fn screen_text(core: &TerminalCore) -> String {
         core.snapshot()
             .lines
             .iter()
@@ -294,7 +294,7 @@ pub(crate) mod test_zsh {
 
     /// Type `line` and Return at the ready prompt, then wait for its block to finish and the
     /// next prompt to be ready. The blocks then. Needs the marks (`command-blocks` on).
-    pub(crate) fn run(core: &TerminalCore, line: &str) -> Vec<Block> {
+    pub fn run(core: &TerminalCore, line: &str) -> Vec<Block> {
         assert!(
             until(|| core.prompt_ready() && core.cursor_at_input_start()),
             "no ready prompt before {line:?}; screen:\n{}",

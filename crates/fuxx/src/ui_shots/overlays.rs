@@ -56,8 +56,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/host_picker.rs",
-            "crates/fuxx/src/ssh_hosts.rs",
-            "crates/fuxx/src/ssh_target.rs",
+            "crates/fuxx-term/src/ssh_hosts.rs",
+            "crates/fuxx-term/src/ssh_target.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",

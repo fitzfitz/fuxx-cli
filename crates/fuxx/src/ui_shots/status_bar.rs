@@ -20,8 +20,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
-            "crates/fuxx/src/procs.rs",
-            "crates/fuxx/src/status.rs",
+            "crates/fuxx-term/src/procs.rs",
+            "crates/fuxx-term/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/reduce_motion.rs",
@@ -62,7 +62,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/status_bar.rs",
-            "crates/fuxx/src/procs.rs",
+            "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx/src/layout_model.rs",
@@ -79,7 +79,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/status_bar.rs",
             "crates/fuxx/src/updater.rs",
-            "crates/fuxx/src/procs.rs",
+            "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",

@@ -16,12 +16,11 @@ pub const WORD_CAP: usize = 24;
 pub const NO_SHORT: &str = "command";
 
 /// Programs that run the next command: they and their options are skipped (`past_wrapper`).
-pub(crate) const WRAPPERS: [&str; 7] =
-    ["sudo", "env", "time", "nohup", "command", "exec", "timeout"];
+pub const WRAPPERS: [&str; 7] = ["sudo", "env", "time", "nohup", "command", "exec", "timeout"];
 
 /// The index past wrapper `words[i]`'s own words: its options, `env`'s assignments and
 /// `timeout`'s duration (`timeout 600 cargo test`).
-pub(crate) fn past_wrapper(words: &[String], mut i: usize) -> usize {
+pub fn past_wrapper(words: &[String], mut i: usize) -> usize {
     let timeout = words.get(i).is_some_and(|w| unquote(w) == "timeout");
     i += 1;
     while words
@@ -369,7 +368,7 @@ impl CommandRun {
 }
 
 /// `NAME=value` with `NAME` of `[A-Za-z_][A-Za-z0-9_]*`.
-pub(crate) fn is_assignment(word: &str) -> bool {
+pub fn is_assignment(word: &str) -> bool {
     let Some((name, _)) = word.split_once('=') else {
         return false;
     };
@@ -381,7 +380,7 @@ pub(crate) fn is_assignment(word: &str) -> bool {
 }
 
 /// One layer of matching `'…'` or `"…"` removed.
-pub(crate) fn unquote(word: &str) -> &str {
+pub fn unquote(word: &str) -> &str {
     for q in ['\'', '"'] {
         if let Some(inner) = word.strip_prefix(q).and_then(|w| w.strip_suffix(q)) {
             return inner;

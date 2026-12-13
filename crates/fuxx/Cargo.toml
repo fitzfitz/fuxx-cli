@@ -16,6 +16,8 @@ fuxx-plugins = { workspace = true }
 fuxx-wire = { workspace = true }
 fuxx-text = { workspace = true }
 fuxx-git = { workspace = true }
+# The terminal core (Arch 2b): engine, pty, blocks, snapshots, sessions, the background service.
+fuxx-term = { workspace = true }
 # Line-by-line text comparison for live changes (M11af); `std` only, no text/unicode extras.
 similar = { workspace = true }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
@@ -27,11 +29,11 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f
 # Terminal core: screen grid + VT/escape parser (the engine behind Alacritty and Zed's terminal).
 alacritty_terminal = { workspace = true }
 # Pseudo-terminal: spawns the shell and pipes bytes (reused from v1).
-portable-pty = "0.9.0"
+portable-pty = { workspace = true }
 # Channel from the PTY reader thread to the UI (decision D3). Already in Cargo.lock via GPUI.
-futures = "0.3"
+futures = { workspace = true }
 # Jump over plain text in the byte scanners (M11n). Already in Cargo.lock via GPUI.
-memchr = "2.8"
+memchr = { workspace = true }
 # Derive Serialize/Deserialize for the restore file. Already in Cargo.lock via GPUI.
 serde = { workspace = true, features = ["derive"] }
 # JSON for the restore file. Already in Cargo.lock via GPUI.
@@ -43,10 +45,10 @@ thiserror = { workspace = true }
 # M11ac Part 2 (Mermaid in the Preview) adds WKContentWorld and WKFrameInfo for `callAsyncJavaScript`.
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
 # The objc2 runtime, AppKit, Foundation and blocks under it, at the versions GPUI already locks.
-objc2 = "0.6.4"
+objc2 = { workspace = true }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
-block2 = "0.6.2"
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
+block2 = { workspace = true }
 # Apple's UserNotifications framework: native banners from the app bundle (M11c).
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 # Syntax colours for the file tabs (M11g): the pure-Rust fancy-regex engine (no Oniguruma C library),
@@ -55,6 +57,8 @@ syntect = { workspace = true }
 two-face = { workspace = true }
 
 [dev-dependencies]
+# The terminal core's test helpers (a daemon in a temp folder, a quiet host), for the app's tests.
+fuxx-term = { workspace = true, features = ["test-support"] }
 # Mermaid's cache counters, for its tests here (Arch 2a).
 fuxx-text = { workspace = true, features = ["test-support"] }
 # Snapshot pins of formats that must not drift (Arch 2a: the wire formats before they move).

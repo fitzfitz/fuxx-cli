@@ -366,7 +366,7 @@ impl TerminalCore {
 
     /// Ask the daemon for a new session (`create`), then attach to it. Waits for the daemon,
     /// so tests only: the UI uses `DaemonClient::create_in_background`, then `attach_daemon`.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn create_daemon(
         client: Arc<DaemonClient>,
         create: fuxx_wire::daemon::Create,

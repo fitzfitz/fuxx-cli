@@ -1994,6 +1994,7 @@ dependencies = [
  "fuxx-codex",
  "fuxx-git",
  "fuxx-plugins",
+ "fuxx-term",
  "fuxx-text",
  "fuxx-wire",
  "gpui",
@@ -2054,6 +2055,26 @@ name = "fuxx-plugins"
 version = "0.1.0"
 dependencies = [
  "fuxx-base",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-term"
+version = "0.14.6"
+dependencies = [
+ "alacritty_terminal",
+ "block2 0.6.2",
+ "futures",
+ "fuxx-base",
+ "fuxx-git",
+ "fuxx-text",
+ "fuxx-wire",
+ "insta",
+ "memchr",
+ "objc2 0.6.4",
+ "objc2-foundation 0.3.2",
+ "portable-pty",
  "serde",
  "serde_json",
 ]

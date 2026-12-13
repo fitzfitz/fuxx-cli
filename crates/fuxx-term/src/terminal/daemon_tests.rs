@@ -1,5 +1,5 @@
 use super::*;
-use crate::daemon_client::tests::{daemon, sh_create, temp_sock};
+use crate::daemon_client::test_support::{daemon, sh_create, temp_sock};
 use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use fuxx_wire::daemon::{self as mux_proto, Decoder, Dims, Frame, encode};
 use std::io::{Read, Write};

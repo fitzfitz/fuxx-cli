@@ -437,7 +437,7 @@ pub fn create_env(shell: &ShellEnv) -> BTreeMap<String, String> {
 
 /// Whether a failed connect means "no live daemon here, start one": nothing at the path, a
 /// stale socket file, or a daemon that hung up during the handshake (it was exiting).
-pub(crate) fn respawnable(e: &io::Error) -> bool {
+pub fn respawnable(e: &io::Error) -> bool {
     matches!(
         e.kind(),
         ErrorKind::NotFound
@@ -451,9 +451,12 @@ pub(crate) fn respawnable(e: &io::Error) -> bool {
 mod spawn;
 mod stream;
 
-pub(crate) use spawn::spawn_detached;
+pub use spawn::spawn_detached;
 use spawn::*;
 use stream::*;
 
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_support;
+
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;

@@ -46,8 +46,8 @@ impl DaemonHost for Quiet {
 }
 
 /// A host that does nothing, for a service started in a test.
-#[cfg(test)]
-pub(crate) fn quiet() -> Arc<dyn DaemonHost> {
+#[cfg(any(test, feature = "test-support"))]
+pub fn quiet() -> Arc<dyn DaemonHost> {
     Arc::new(Quiet)
 }
 

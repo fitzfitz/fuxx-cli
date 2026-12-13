@@ -103,7 +103,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
-            "crates/fuxx/src/status.rs",
+            "crates/fuxx-term/src/status.rs",
         ],
     },
     Scene {
@@ -137,7 +137,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette_files.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/ssh_target.rs",
+            "crates/fuxx-term/src/ssh_target.rs",
             "crates/fuxx/src/layout_model.rs",
         ],
     },

@@ -1,0 +1,38 @@
+[package]
+name = "fuxx-term"
+# The app's version, not its own: the background service and its client report it.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's terminal core (Arch 2b): the engine, pty, scanning, blocks, snapshots, process facts, local/daemon/SSH sessions and the background service. No GPUI."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-wire = { workspace = true }
+fuxx-text = { workspace = true }
+# `procs` caps its git calls as git itself is capped.
+fuxx-git = { workspace = true }
+alacritty_terminal = { workspace = true }
+portable-pty = { workspace = true }
+futures = { workspace = true }
+memchr = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+# Keys in the order they are written, as the app has always produced them.
+serde_json = { workspace = true, features = ["preserve_order"] }
+# The service's run loop, where macOS reports clicks on its banners.
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = ["std", "NSDate", "NSRunLoop"] }
+
+[dev-dependencies]
+insta = { workspace = true }
+block2 = { workspace = true }
+# The run-loop test posts a block to it.
+objc2-foundation = { workspace = true, features = ["block2"] }
+
+[features]
+# Helpers the app's tests use: a service in a temp folder, a quiet host, a session to create.
+test-support = []
+
+[lints]
+workspace = true

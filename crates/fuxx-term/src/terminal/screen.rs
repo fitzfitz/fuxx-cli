@@ -170,7 +170,7 @@ impl TerminalCore {
     }
 
     /// The cursor is where typing started at the shown prompt: nothing has been typed there.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn cursor_at_input_start(&self) -> bool {
         let shared = self.shared.lock();
         shared.tagger.input_start() == Some(shared.term.grid().cursor.point)

@@ -42,7 +42,6 @@ mod app_log;
 mod appearance;
 mod auto_open;
 mod block_view;
-mod blocks;
 mod branch_switcher;
 mod browser;
 mod browser_history;
@@ -57,18 +56,12 @@ mod chat_select;
 mod chrome_cache;
 mod cli;
 mod code_ask;
-mod colors;
-mod command_name;
 mod commit_line;
 mod composer;
 mod context_menu;
 mod corner_tabs;
 mod cursor_look;
-mod daemon;
-mod daemon_client;
 mod daemon_host;
-mod daemon_session;
-mod detector;
 mod drag_gap;
 mod drag_out;
 mod edit_ledger_global;
@@ -80,9 +73,7 @@ mod file_tree;
 mod files_menu;
 mod folder_picker;
 mod fonts;
-mod frame_queue;
 mod graph_panel;
-mod grid;
 mod groups;
 mod help_commands;
 mod help_menu;
@@ -91,11 +82,9 @@ mod help_shortcuts;
 mod host_picker;
 mod hover_delay;
 mod icons;
-mod keys;
 mod lane_follow;
 mod layout_model;
 mod link_route;
-mod links;
 mod logos;
 mod mark_view;
 mod mcp;
@@ -103,7 +92,6 @@ mod md_preview;
 mod menu_row;
 mod mermaid_render;
 mod mode_memory;
-mod mouse;
 mod name_input;
 mod native_notify;
 mod new_tab_menu;
@@ -122,30 +110,19 @@ mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod presets;
-mod process_cwd;
-mod procs;
 mod prompt_history;
 mod providers;
-mod pty;
 mod reduce_motion;
 mod restore;
 mod right_sidebar;
 mod scroll_trace;
 mod scrollbar;
 mod session_list;
-mod session_name;
 mod shared_commands;
-mod shell_integration;
-mod shell_marks;
 mod sidebar;
 mod sidebar_toggle;
 mod sounds;
 mod split_tree;
-mod ssh_control;
-mod ssh_hosts;
-mod ssh_target;
-mod stall_watch;
-mod status;
 mod status_bar;
 mod status_mark;
 mod stroke_stamps;
@@ -154,9 +131,6 @@ mod tab_bar;
 mod tab_color;
 mod tab_menu;
 mod temp_files;
-mod term_colors;
-mod term_dims;
-mod terminal;
 mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
@@ -171,7 +145,6 @@ mod update_release;
 mod updater;
 mod usage_strip;
 mod usage_view;
-mod vt_snapshot;
 mod welcome;
 mod welcome_items;
 mod workspace;
@@ -1420,3 +1393,10 @@ fn quit_title(keep_running: usize) -> String {
 #[cfg(test)]
 #[path = "main_tests.rs"]
 mod tests;
+// Arch 2b: the terminal core is its own crate; these keep `crate::x` paths until the paths commit.
+use fuxx_term::{
+    blocks, colors, command_name, daemon, daemon_client, daemon_session, detector, frame_queue,
+    grid, keys, links, mouse, process_cwd, procs, pty, session_name, shell_integration,
+    shell_marks, ssh_control, ssh_hosts, ssh_target, stall_watch, status, term_colors, term_dims,
+    terminal, vt_snapshot,
+};

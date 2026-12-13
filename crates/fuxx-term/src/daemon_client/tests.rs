@@ -1,3 +1,4 @@
+use super::test_support::*;
 use super::*;
 use crate::daemon::{self, Running};
 use futures::channel::mpsc::TryRecvError;
@@ -6,23 +7,6 @@ use std::io::{Read, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::time::Instant;
-
-/// A fresh socket path in its own temp folder.
-pub(crate) fn temp_sock(name: &str) -> PathBuf {
-    let dir = fuxx_base::test_temp::dir(&format!("fuxxc-{name}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir.join("d.sock")
-}
-
-/// An in-process daemon at a temp socket.
-pub(crate) fn daemon(name: &str) -> (Running, PathBuf) {
-    let path = temp_sock(name);
-    (
-        daemon::start(&path, daemon::IDLE_EXIT, daemon::quiet()).unwrap(),
-        path,
-    )
-}
 
 #[test]
 fn every_daemon_has_its_own_instance_id() {
@@ -40,24 +24,6 @@ fn every_daemon_has_its_own_instance_id() {
         a.instance()
     );
     assert_eq!(daemon::info(&a_path).unwrap().instance, a.instance());
-}
-
-/// `Create` for `/bin/sh` with a `$ ` prompt: quick and the same everywhere.
-pub(crate) fn sh_create(cols: u16, rows: u16) -> Create {
-    let mut env: BTreeMap<String, String> = std::env::vars().collect();
-    env.insert("SHELL".into(), "/bin/sh".into());
-    env.insert("PS1".into(), "$ ".into());
-    Create {
-        cwd: None,
-        startup: None,
-        env,
-        dims: Dims { cols, rows },
-        cell_px: WireCell { w: 8, h: 16 },
-        name: None,
-        project: None,
-        preset: None,
-        program: None,
-    }
 }
 
 /// Frames from `stream` until `stop` matches; panics after 5 s.

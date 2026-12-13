@@ -338,8 +338,8 @@ pub struct Running {
 
 impl Running {
     /// The last `SetTheme` (tests).
-    #[cfg(test)]
-    pub(crate) fn theme(&self) -> Option<TermColors> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn theme(&self) -> Option<TermColors> {
         *lock(&self.shared.theme)
     }
 
@@ -532,8 +532,8 @@ use client::*;
 pub use client::{status_command, stop_command};
 use conn::*;
 use input::*;
-#[cfg(test)]
-pub(crate) use notify::quiet;
+#[cfg(any(test, feature = "test-support"))]
+pub use notify::quiet;
 use notify::*;
 pub use notify::{DaemonHost, Terminal};
 

@@ -78,7 +78,7 @@ pub fn command(program: Option<&[String]>, cwd: Option<&Path>, env: &ShellEnv) -
 
 /// portable-pty starts from a copy of fuxx's own environment, so dropping a variable takes an
 /// explicit remove.
-pub(crate) fn apply_env(cmd: &mut CommandBuilder, env: &ShellEnv) {
+pub fn apply_env(cmd: &mut CommandBuilder, env: &ShellEnv) {
     for key in &env.remove {
         cmd.env_remove(key);
     }

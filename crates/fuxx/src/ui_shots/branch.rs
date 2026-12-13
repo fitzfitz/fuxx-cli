@@ -35,7 +35,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/branches.rs",
             "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/procs.rs",
+            "crates/fuxx-term/src/procs.rs",
         ],
     },
     Scene {
@@ -66,7 +66,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
-            "crates/fuxx/src/procs.rs",
+            "crates/fuxx-term/src/procs.rs",
         ],
     },
 ];

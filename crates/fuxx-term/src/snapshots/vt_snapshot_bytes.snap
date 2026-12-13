@@ -1,5 +1,5 @@
 ---
-source: crates/fuxx/src/vt_snapshot_tests.rs
+source: crates/fuxx-term/src/vt_snapshot_tests.rs
 expression: "out.join(\"\\n\")"
 ---
 1b631b5b303b313b33316d7265641b5b306d201b5b303b34346d6f6e20626c75

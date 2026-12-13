@@ -18,9 +18,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/command_name.rs",
-            "crates/fuxx/src/blocks/",
-            "crates/fuxx/src/terminal/",
+            "crates/fuxx-term/src/command_name.rs",
+            "crates/fuxx-term/src/blocks/",
+            "crates/fuxx-term/src/terminal/",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace_command.rs",
             "crates/fuxx/src/workspace_ssh.rs",
@@ -34,8 +34,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/status.rs",
-            "crates/fuxx/src/command_name.rs",
+            "crates/fuxx-term/src/status.rs",
+            "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace_command.rs",
             "crates/fuxx/src/notifier.rs",
@@ -50,7 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/command_name.rs",
+            "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_command.rs",
@@ -67,8 +67,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/notifier.rs",
-            "crates/fuxx/src/command_name.rs",
-            "crates/fuxx/src/status.rs",
+            "crates/fuxx-term/src/command_name.rs",
+            "crates/fuxx-term/src/status.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_command.rs",
