@@ -190,7 +190,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   cargo-deny in the gate. **Arch 2b ✅ built, reviewed and merged 2026-12-13** (note [[103 - Milestone Arch 2b - Term]],
   plan [[Arch2b Plan - Cores]]): `fuxx-term` out — the engine, pty, blocks, snapshots, sessions, the background service
   and SSH, with `TermColors` and a `DaemonHost` cutting its ties to the app; five big files split; your three checks
-  on the real app wait. **Arch 2c ✅ built, reviewed and fixed 2026-12-14** (note [[104 - Milestone Arch 2c - Agent]],
+  on the real app wait. **Arch 2c ✅ built, reviewed, fixed and merged 2026-12-14** (`b237be5`) (note [[104 - Milestone Arch 2c - Agent]],
   plan [[Arch2c Plan - Agent]]): `fuxx-agent` out (the providers and the agent cores they stand on), then every open
   item closed at its root (your word: the socket-path tests, the unpack cap, capped process waits, one home, one
   clock, no dead code or lint allows, a deterministic screenshot suite, `scripts/gate.sh`); your checks on the real app

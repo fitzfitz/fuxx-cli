@@ -14,9 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **Arch 2c built, reviewed and fixed** on `arch2c-agent` (not merged or pushed yet): the
+- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed and merged to master** (`b237be5`, not pushed yet): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
-  task", 2026-12-14). Waiting for your checks (note 104) and your word on merging and pushing.
+  task", 2026-12-14). Waiting for your checks (note 104) and your word on pushing.
 - **Before (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
   GPUI-free crate `fuxx-term`; nothing a user sees changes. Waiting for your three checks on the real app (note 103).
   Arch 2c (`fuxx-agent`) next, right after it (your word).
@@ -150,7 +150,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
     passed, 0 failed, 807 same, 0 different.
 - **Measured:** tests 3,603 → 3,626 (none lost); tidy 77 → 72 files over 800; clippy 29 → 0; rebuild of an agent file
   2.3–2.4 s → 2.5–3.1 s.
-- **Next task:** your checks (note 104), your word on merging and pushing; then M11bg.
+- **Merged:** into master (`b237be5`), the branch deleted; not pushed (your word).
+- **Next task:** your checks (note 104), your word on pushing; then M11bg.
 
 ### 2026-12-13 — Background shells for every agent, folded into M11bj
 

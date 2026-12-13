@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 104 - Milestone Arch 2c - Agent
 
-**Status:** ✅ **built, reviewed and fixed 2026-12-14** on branch `arch2c-agent`. **Waiting for your checks on the
+**Status:** ✅ **built, reviewed and fixed 2026-12-14, merged to master** (`b237be5`; not pushed: your word). **Waiting for your checks on the
 real app** (below). Nothing a user sees changes except one listed fix (an empty `HOME`) and the plugin unpack cap you
 chose.
 
@@ -90,7 +90,7 @@ capped at this one's 1512 pt); two hide the sidebar for the room their layout ne
   stays Arch 4's (rule 12).
 - The full list is in the plan's ledger, summarised in the Progress Log.
 
-## Your checks (on the real app, built from this branch)
+## Your checks (on the real app, built from master)
 
 1. **Agents:** start a Claude agent tab and an agy one, send a message each, then quit and reopen fuxx: both resume
    with their history and logos.

@@ -263,7 +263,7 @@ test first.
   wave; re-check; full screenshot run again.
 - [x] **Step 4: Docs:** note 104 (what moved where, the cuts, the splits, timings, rulings, what stays for Arch 4),
   Roadmap, Plan Tracker, Progress Log.
-- [ ] **Step 5: Merge** `arch2c-agent` into master (push only on your word); `scripts/prune-target.sh`; remove
+- [x] **Step 5: Merge** `arch2c-agent` into master (push only on your word); `scripts/prune-target.sh`; remove
   `target/arch2c/`; delete the branch.
 - [ ] **Step 6: Your checks on the real app** (built from master after the merge): start a Claude agent tab and an agy
   one, send a message each, then quit and reopen fuxx — both resume with their history and their logos.
