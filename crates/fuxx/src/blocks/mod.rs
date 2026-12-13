@@ -1186,5 +1186,4 @@ fn count_lines(grid: &Grid<Cell>, from: Line, to: Line) -> u32 {
 }
 
 #[cfg(test)]
-#[path = "blocks_tests.rs"]
 mod tests;
