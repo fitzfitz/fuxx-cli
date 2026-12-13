@@ -29,6 +29,12 @@ fuxx-cli/
 ├── crates/fuxx-text/     Arch 2a · syntax colours, colour maths, diffs, the row map, outlines, fuzzy matching, the edit
 │                         ledger, Markdown (agent subset, reader, Mermaid blocks)
 ├── crates/fuxx-git/      Arch 2a · the capped git runner, status, staging, commits, branches, sync, the history graph
+├── crates/fuxx-term/     Arch 2b · the terminal core: terminal/ (TerminalCore, io, the daemon replica, screen), grid,
+│                         colours (TermColors), pty, scanners (detector, shell marks, shell integration), blocks/,
+│                         command names, status, the VT snapshot, process facts, keys/mouse/links, the background
+│                         service (daemon/, daemon_session, frame_queue, its client daemon_client/) and SSH; banners
+│                         go through the app's `DaemonHost` (crates/fuxx/src/daemon_host.rs). The src/ list below
+│                         still names these files where they were added.
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used

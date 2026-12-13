@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-12):** **v0.14.6 released** (run 48956604339, tag `v0.14.6` on `b6be95c`, `fuxx-0.14.6.zip`):
+- **Latest (2026-12-13):** **Arch 2b built, reviewed and merged to master** (not pushed): the terminal core is its own
+  GPUI-free crate `fuxx-term`; nothing a user sees changes. Waiting for your three checks on the real app (note 103).
+  Arch 2c (`fuxx-agent`) next, right after it (your word).
+- **Before (2026-12-12):** **v0.14.6 released** (run 48956604339, tag `v0.14.6` on `b6be95c`, `fuxx-0.14.6.zip`):
   one fold per message, no "Finished" banners or repeated agy questions on reopening; waiting for your on-screen
   checks (note 100).
 - **Before (2026-12-12):** **Chore after M11ba: no "Finished" banners for old runs when fuxx opens again**
@@ -122,6 +125,30 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-13 — Arch 2b: `fuxx-term`
+
+- **What:** your "2c right after 2b, go" and "keep going". Arch 2c (`fuxx-agent`) is slotted right after Arch 2b in
+  the Roadmap and Plan Tracker. Arch 2b built on `arch2b-term` with superpowers:executing-plans, 6 tasks:
+  - pins for the terminal's cell colours and the VT snapshot bytes;
+  - the back-edges cut: `TermColors`, `fuxx_base::text::plain_text`, `term_dims`, the word helpers, the temp-folder
+    claim through `pty::set_temp_root`;
+  - the service's banners, sound, clicks and "open fuxx" behind `DaemonHost`;
+  - five big files split, history kept;
+  - the move into `crates/fuxx-term`, then the lint clean-up and the callers' paths (the paths commit in
+    `.git-blame-ignore-revs`).
+- **Review:** one whole-branch review on a fresh model said ready to merge (no Critical or Important). One finding
+  was re-graded up and fixed: the guard against tests making folders in the system temp folder now scans
+  `fuxx-term` too (`the_scan_covers_the_terminal_core`, failed first). Four minors deferred (note 103).
+- **Proof:**
+  - Gate after the fix: `TMPDIR=/tmp/ cargo test --workspace --no-fail-fast` 3,596 passed, 0 failed; clippy 25 / 23
+    unique (25 / 29 before); fmt, sizes, bans ok; `cargo tree -p fuxx-term` has no GPUI.
+  - No test missing against the baseline (8 under new module paths).
+  - `cargo xtask tidy` 82 → 77 files over 800.
+  - Screenshots: 454 passed, 2 failed as before; the 268 "looks different" match master's own run the same day
+    (stale references).
+- **Blocked:** your three checks on the real app (note 103).
+- **Next task:** your checks; then Arch 2c's plan.
 
 ### 2026-12-12 — v0.14.6 released
 

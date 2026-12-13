@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > In this repo: superpowers:executing-plans (AGENTS.md, "How a milestone is built").
 
-**Scope note (to confirm with you before Task 1):** the Roadmap's Arch 2b holds `fuxx-term` and `fuxx-agent`. Measured
+**Scope note (confirmed by you 2026-12-11; Arch 2c slotted right after this 2026-12-13):** the Roadmap's Arch 2b holds `fuxx-term` and `fuxx-agent`. Measured
 2026-12-10, the two together are over twice Arch 2a (`fuxx-term` ≈ 12k lines with five files over 800 to split;
 `fuxx-agent` ≈ 9.5k lines of providers plus its own back-edges into `agent_tab`, `new_tab_menu`, `workspace_agent`,
 `logos`). This plan is **`fuxx-term` only**; `fuxx-agent` becomes **Arch 2c** (its plan written when its turn comes).
@@ -77,16 +77,16 @@ Before it: [[Arch2a Plan - Cores]], [[102 - Milestone Arch 2a - Cores]] (its rul
 - Create: pins in `crates/fuxx/src/grid_tests.rs` and `crates/fuxx/src/vt_snapshot_tests.rs` (they move with their
   files), snapshots under `crates/fuxx/src/snapshots/`
 
-- [ ] **Step 0: Branches and baseline.** List branches/worktrees; branch `arch2b-term`. Into `target/arch2b/`: test
+- [x] **Step 0: Branches and baseline.** List branches/worktrees; branch `arch2b-term`. Into `target/arch2b/`: test
   name lists (`cargo test --workspace -- --list --format terse | sort`, and with `-p fuxx --features ui-shots`), warm
   rebuild times for `touch crates/fuxx/src/terminal.rs` and `touch crates/fuxx/src/status.rs`, `cargo xtask tidy`
   counts, the unique clippy warning count.
-- [ ] **Step 1: Write the pins** on today's code:
+- [x] **Step 1: Write the pins** on today's code:
   `terminal_cell_colours_are_unchanged` (insta snapshot: the foreground/background of every cell of a small screen —
   plain text, the 16 ANSI colours, bold, inverse, a selection — under the default theme and one built-in light theme,
   as hex per cell); `vt_snapshot_bytes_are_unchanged` (snapshot, as hex, of `vt_snapshot`'s bytes for a fixed screen
   with colours, a cursor position and a title).
-- [ ] **Step 2: Run** them → FAIL (no snapshot); accept with `INSTA_UPDATE=always`; run again → PASS. Commit
+- [x] **Step 2: Run** them → FAIL (no snapshot); accept with `INSTA_UPDATE=always`; run again → PASS. Commit
   "Arch 2b Task 1: pin terminal colours and the VT snapshot".
 
 ### Task 2: Cut the small back-edges (colours, helpers, the dims loop)
@@ -112,14 +112,14 @@ Before it: [[Arch2a Plan - Cores]], [[102 - Milestone Arch 2a - Cores]] (its rul
   The temp-folder claim (`pty.rs:138`, `daemon_client.rs:314`) calls `fuxx_base::temp_files::claim` with the root
   the caller passes in, as the app's wrapper does today.
 
-- [ ] **Step 1: Write the failing tests** `plain_text_keeps_newlines_and_tabs` in `crates/fuxx-base/src/text_tests.rs`
+- [x] **Step 1: Write the failing tests** `plain_text_keeps_newlines_and_tabs` in `crates/fuxx-base/src/text_tests.rs`
   (`plain_text("a\tb\nc\u{1b}[0m\u{7}")` == `"a\tb\nc[0m"`) and `term_colors_match_the_theme` in `theme_tests.rs`
   (`Theme::default().term_colors()` carries the theme's foreground, background, palette, cursor and selection).
-- [ ] **Step 2: Run** → FAIL (missing).
-- [ ] **Step 3: Cut commits**, each gated: (a) `plain_text` → `fuxx_base::text`; (b) the word helpers →
+- [x] **Step 2: Run** → FAIL (missing).
+- [x] **Step 3: Cut commits**, each gated: (a) `plain_text` → `fuxx_base::text`; (b) the word helpers →
   `command_name`; (c) `TermColors` + `Theme::term_colors()` and every terminal-side caller; (d) `term_dims`;
   (e) the temp-folder claim. After them, the files of Task 5's list import no app module except each other.
-- [ ] **Step 4: Run** the two tests → PASS; the pins pass untouched; gate.
+- [x] **Step 4: Run** the two tests → PASS; the pins pass untouched; gate.
 
 ### Task 3: The daemon's banners and sounds behind a trait
 
@@ -137,10 +137,10 @@ Before it: [[Arch2a Plan - Cores]], [[102 - Milestone Arch 2a - Cores]] (its rul
   is unchanged. Method names and signatures are the builder's, one per call site in `daemon.rs` today (`:554`,
   `:615-630`, `:732`, `:810`).
 
-- [ ] **Step 1: Write the failing test** `daemon_banner_goes_through_the_host` in `daemon_tests.rs`: a recording host;
+- [x] **Step 1: Write the failing test** `daemon_banner_goes_through_the_host` in `daemon_tests.rs`: a recording host;
   a session's status goes Working → Waiting with no window attached → one banner for that session and one sound; with
   a window attached → none.
-- [ ] **Step 2: Run** → FAIL. **Step 3:** cut as above (the trait, the app host, `main.rs`). **Step 4:** run → PASS;
+- [x] **Step 2: Run** → FAIL. **Step 3:** cut as above (the trait, the app host, `main.rs`). **Step 4:** run → PASS;
   gate; commit "Arch 2b Task 3: the daemon's banners and sounds behind DaemonHost".
 
 ### Task 4: Split the big files in place
@@ -155,10 +155,10 @@ may adjust within the rules):**
 - `blocks.rs` (1,190) → `blocks/` (`mod.rs`, `parse.rs`, `model.rs`)
 - `daemon_session.rs` (940) → two files (a folder only if three)
 
-- [ ] **Step 1:** for each file: `git mv` it to `<name>/mod.rs` first (history follows), then a pure move of items
+- [x] **Step 1:** for each file: `git mv` it to `<name>/mod.rs` first (history follows), then a pure move of items
   into the new files, only `mod`/`use`/visibility edits; its `*_tests.rs` moves beside `mod.rs` as `tests.rs`. Gate
   after each; commit "Arch 2b Task 4: split <name>" each.
-- [ ] **Step 2:** `cargo xtask tidy` lists none of these five over 800.
+- [x] **Step 2:** `cargo xtask tidy` lists none of these five over 800.
 
 ### Task 5: `fuxx-term`
 
@@ -182,14 +182,14 @@ may adjust within the rules):**
   `fuxx_wire::status::Status`. Depends on `fuxx-base`, `fuxx-wire`, `alacritty_terminal`, and what the moved files use
   (`serde_json` with `preserve_order` if any JSON keeps key order).
 
-- [ ] **Step 1: Write the failing test** `term_builds_alone` in `crates/fuxx-term/src/lib_tests.rs` (a `Terminal`
+- [x] **Step 1: Write the failing test** `term_builds_alone` in `crates/fuxx-term/src/lib_tests.rs` (a `Terminal`
   fed `"hi\r\n"` through its parser shows `hi` on its grid). **Step 2:** `cargo test -p fuxx-term` → FAIL (no package).
-- [ ] **Step 3: Move commit:** the crate, `git mv` of the list, aliases in `main.rs` (`use fuxx_term::x;`),
+- [x] **Step 3: Move commit:** the crate, `git mv` of the list, aliases in `main.rs` (`use fuxx_term::x;`),
   `pub(crate)` → `pub` only where the app needs it (from the compiler's private-item errors). Check `git diff --cached
   --stat`. `cargo test -p fuxx-term` → PASS (pins included, the crate built alone); gate; `cargo tree -p fuxx-term |
   grep -c gpui` → 0; commit "Arch 2b Task 5a: fuxx-term (move)".
-- [ ] **Step 4:** clippy-clean the crate under the workspace lints (its own commit).
-- [ ] **Step 5: Paths commit:** callers to `fuxx_term::…`, aliases gone (mind multi-line `use crate::x::{\n self, …}`
+- [x] **Step 4:** clippy-clean the crate under the workspace lints (its own commit).
+- [x] **Step 5: Paths commit:** callers to `fuxx_term::…`, aliases gone (mind multi-line `use crate::x::{\n self, …}`
   imports and attribute lines above removed aliases); scene `sources` to the new paths; gate including the scene
   tests; commit "Arch 2b Task 5c: callers use fuxx_term paths"; its hash into `.git-blame-ignore-revs`.
 
@@ -201,15 +201,15 @@ may adjust within the rules):**
   confirmed the split), `docs/04-Development/Plans/00 - Plan Tracker (Start Here).md`,
   `docs/06-Progress-Log/60 - Progress Log.md`, this plan's boxes
 
-- [ ] **Step 1: Proof:** test names against the baseline (none missing; the new ones listed); rebuild times side by
+- [x] **Step 1: Proof:** test names against the baseline (none missing; the new ones listed); rebuild times side by
   side; `cargo xtask tidy` before → after; `cargo deny check bans` → ok.
-- [ ] **Step 2: Full screenshot run** → only the known noisy scenes differ; any other is explained (alternate master's
+- [x] **Step 2: Full screenshot run** → only the known noisy scenes differ; any other is explained (alternate master's
   and the branch's binaries within one minute, as in note 102, never a shared `target/` across checkouts).
-- [ ] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 and this plan; one fix
+- [x] **Step 3: One whole-branch review** on the most capable model against the spec's phase 2 and this plan; one fix
   wave; re-check; full screenshot run again.
-- [ ] **Step 4: Your checks on the real app** (Review Focus 2 and 5): a banner from a session while the window is
+- [ ] **Step 4: Your checks on the real app** (waiting, note 103) (Review Focus 2 and 5): a banner from a session while the window is
   closed (persistent sessions on); an SSH workspace connects; a session survives quitting and reopening.
-- [ ] **Step 5: Docs:** note 103 (what moved where, the cuts, the splits, timings, rulings, leftovers for Arch 2c),
+- [x] **Step 5: Docs:** note 103 (what moved where, the cuts, the splits, timings, rulings, leftovers for Arch 2c),
   Roadmap, Plan Tracker, Progress Log.
-- [ ] **Step 6: Merge** `arch2b-term` into master (push only on your word); `scripts/prune-target.sh`; remove
+- [x] **Step 6: Merge** `arch2b-term` into master (push only on your word); `scripts/prune-target.sh`; remove
   `target/arch2b/`; delete the branch.

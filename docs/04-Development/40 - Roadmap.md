@@ -177,19 +177,21 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   with self-registering features and events between them; nothing a user sees changes (same tests, same screenshot
   fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
-  interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → **M11bg (usage ping)** →
+  interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → **Arch 2c (`fuxx-agent`)** → **M11bg (usage ping)** →
   **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4a → Arch 4b → **Browser 1 → Browser 2 → Browser 3 (the agentic browser)**
-  (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)*
+  (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
   `check-file-size.sh` taught renames; `cargo xtask tidy` in report-only mode; `fuxx-base` (ids, paths, the one
   process runner, temp files, config reader); baseline build timings.
-- **Arch 2a / Arch 2b — Cores** — 🟨 **Arch 2a ✅ built, reviewed and merged 2026-12-10** (note [[102 - Milestone Arch 2a - Cores]],
+- **Arch 2a / Arch 2b / Arch 2c — Cores** — 🟨 **Arch 2a ✅ built, reviewed and merged 2026-12-10** (note [[102 - Milestone Arch 2a - Cores]],
   plan [[Arch2a Plan - Cores]]): `fuxx-plugins`, `fuxx-wire`, `fuxx-text`, `fuxx-git` out, typed ids in `fuxx-base`,
-  cargo-deny in the gate. **Arch 2b next.** Cut the back-edges into GPUI code and extract the
-  GPUI-free crates: `fuxx-wire`, `fuxx-git`, `fuxx-text`, `fuxx-plugins` (2a); `fuxx-term`, `fuxx-agent` (2b). Big
-  files split as they move.
+  cargo-deny in the gate. **Arch 2b ✅ built, reviewed and merged 2026-12-13** (note [[103 - Milestone Arch 2b - Term]],
+  plan [[Arch2b Plan - Cores]]): `fuxx-term` out — the engine, pty, blocks, snapshots, sessions, the background service
+  and SSH, with `TermColors` and a `DaemonHost` cutting its ties to the app; five big files split; your three checks
+  on the real app wait. **Arch 2c next: `fuxx-agent`** (the providers and their back-edges into `agent_tab`,
+  `new_tab_menu`, `workspace_agent`, `logos`; plan written when it starts). Big files split as they move.
 - **M11bb — Resource manager** — ⬜ not started, design first, after M11bi (was "after Arch 2b" until 2026-12-10). Added 2026-12-08 by you
   ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
@@ -229,8 +231,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —
   was M11at). WebKit stays built in, so fuxx's download stays small. Design
   `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope: [[12 - Scope]] "The agentic browser".
-- **M11bg — Usage ping** — ⬜ not started, design approved 2026-12-10 ("cool approved"); **after Arch 2b, before
-  M11bj** (your "after Arch 2b, it can wait", 2026-12-10; it was briefly put before Arch 2a, which was already being built). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
+- **M11bg — Usage ping** — ⬜ not started, design approved 2026-12-10 ("cool approved"); **after Arch 2c, before
+  M11bj** (your "after Arch 2b, it can wait", 2026-12-10; Arch 2c slotted before it 2026-12-13; it was briefly put before Arch 2a, which was already being built). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan [[M11bg Plan - Usage Ping]] (written
   2026-12-10, 5 tasks, waiting for your review; refreshed against Arch 2a/2b before it's built). Scope: [[12 - Scope]] "Usage ping".
@@ -243,7 +245,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
 - **M11bj — One door: plans, subagents, shells** — ⬜ not started, design approved 2026-12-10 ("yes approved");
-  **right after Arch 2b, before M11bh** (it belongs in the cores Arch 2 extracts, and Flying fuxx's `/tasks` and
+  **after Arch 2c and M11bg, before M11bh** (the order line above; it was "right after Arch 2b" until 2026-12-13) (it belongs in the cores Arch 2 extracts, and Flying fuxx's `/tasks` and
   `/subagents` read what it fixes). Added 2026-12-10 by you: "we want plans, subagents, shell commands in 1 door
   only". Each agent keeps its wire; its translator feeds one shared shape per thing. Plans: Claude's
   `TaskCreate`/`TaskUpdate`/`TaskList` and ACP `plan_update`/`plan_removed` read, Gemini's `write_todos` and
