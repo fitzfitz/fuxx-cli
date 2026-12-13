@@ -18,9 +18,12 @@ docs.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-usage-ping-design.md`.
 
-**Before building:** M11bg now comes after Arch 2b (your call, 2026-12-10). Arch 2a/2b move code into new crates
-(`fuxx-base` gains typed ids; plugin, git, text, term and agent code move) — re-check every path, name and the two
-helper moves (`civil_date`, `macos_version`) against master before Task 1.
+**Refreshed 2026-12-14 against master after Arch 2a–2c** (your "start m11bg"): every name the plan uses still exists
+(`updater::{FIRST_CHECK, EVERY, start_schedule, curl_answer}`, `native_notify::is_bundled`, `switch_from_entries`,
+`tips_card_button`, `with_help_window`, `OnOff`, `Control`, `Workspace::welcome`, `update_release::current`). What
+changed: `civil_date` is already in `fuxx_base::dates` (Arch 2c), so Task 1 no longer moves it; `macos_version` is
+still in `main.rs` but already capped (Task 2 still moves it to `fuxx-base`, its second user); and Arch 2c added four
+rules every new line keeps (below: one clock, one home, one process runner, the gate script).
 
 ## Global Constraints
 
@@ -45,16 +48,18 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
 - `fuxx-ping` follows the architecture rules: `[lints] workspace = true`, one door (`lib.rs`), `thiserror` errors,
   newtypes for ids, sibling `tests.rs`, `//!` headers, files ≤ 400 lines (hard cap 800).
 - Existing app files grow by at most 50 lines each (`scripts/check-file-size.sh`); new logic goes in new files.
-- Per-task gate: `cargo test --workspace`, `cargo clippy --workspace --all-targets`,
-  `cargo clippy -p fuxx --all-targets --features ui-shots`, `cargo fmt --all --check`, `scripts/check-file-size.sh`,
-  then `scripts/prune-target.sh`. Task 4 (fuxx-landing): `pnpm test`, `pnpm typecheck` with Node 26 (fnm
+- Per-task gate: **`scripts/gate.sh`** (tests, both clippy runs with `-D warnings`, fmt, file size, deny, the scenes'
+  source tests, then a prune).
+- Since Arch 2c (note 50, rule 13; `source_scan` fails the gate otherwise): "today" comes from `fuxx_base::clock`
+  (`now_unix`; the screenshot scenes freeze it), the home folder from `fuxx_base::paths::home`, every process through
+  `fuxx_base::proc` (curl's stdin through `run_capped_outcome`'s input). `fuxx-ping` takes `version.workspace = true`. Task 4 (fuxx-landing): `pnpm test`, `pnpm typecheck` with Node 26 (fnm
   `~/.local/share/fnm/node-versions/v26.8.1`). No screenshot scenes per task.
 - Branch `m11bg-usage-ping` off master (fuxx-cli); fuxx-landing works on `main` (its own repo, its own gmail commit
   email already set repo-local). Stage files by name, never `git add -A`. No "ACP" in user-facing text. Example names
   in tests/fixtures come from fuxx-cli itself or are made up.
 - Calls made for this plan (beyond the spec): **one notice sheet for new and existing users alike**, shown on the main
   window the first time no Welcome card is open (one code path instead of a welcome-card line plus an after-update
-  sheet); `civil_date` moves from `activity.rs` to `fuxx-base` (second user); `macos_version` moves from `main.rs`
+  sheet); `macos_version` moves from `main.rs`
   to `fuxx-base` (second user); the Worker lives in `fuxx-landing/workers/usage-ping/` with its own
   `wrangler.jsonc`.
 
@@ -79,8 +84,6 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
 **Files:**
 - Create: `crates/fuxx-ping/Cargo.toml`, `crates/fuxx-ping/src/lib.rs` (door), `src/id.rs`, `src/day.rs`,
   `src/state.rs`, `src/wire.rs`, `src/error.rs`, `src/tests.rs`
-- Create: `crates/fuxx-base/src/dates.rs` (+ `dates_tests.rs`); Modify: `crates/fuxx-base/src/lib.rs`,
-  `crates/fuxx/src/activity.rs` (use `fuxx_base::dates::civil_date`, delete its copy)
 - Modify: root `Cargo.toml` (`fuxx-ping = { path = "crates/fuxx-ping" }` in `[workspace.dependencies]`)
 
 **Interfaces:**
@@ -96,7 +99,7 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
   - `fn read_reply(curl_succeeded: bool, stdout: &str) -> Result<Vec<UtcDay>, PingError>`
   - `const KEEP_DAYS: usize = 30`
   - `enum PingError { BadId, BadDay(String), BadState(String), Offline, Server(u16), BadReply }` (`thiserror`)
-  - `fuxx_base::dates::civil_date(day: i64) -> (i64, u32, u32)` (moved as is)
+  - Uses `fuxx_base::dates::civil_date(day: i64) -> (i64, u32, u32)` (already there since Arch 2c)
 
 - [ ] **Step 1: Write the failing tests** in `crates/fuxx-ping/src/tests.rs`:
   - `machine_id_round_trips` (proptest over `[u8; 16]`: `id.to_string().len() == 32`, parses back equal); `"XYZ"` and
@@ -116,7 +119,6 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
   - `read_reply`: `(true, "{\"saved\":[\"2026-12-10\"]}\n200")` → `Ok([2026-12-10])`;
     `a_200_that_is_not_our_reply_clears_nothing`: `(true, "<html>…</html>\n200")` → `Err(BadReply)`;
     `(false, "\n000")` → `Err(Offline)`; `(false, "x\n503")` → `Err(Server(503))`.
-  - Move `activity.rs`'s `civil_date` tests (if any) to `crates/fuxx-base/src/dates_tests.rs`.
 
 - [ ] **Step 2: Run them to see them fail**
   Run: `cargo test -p fuxx-ping` — Expected: does not compile (crate empty).
@@ -130,9 +132,8 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
 - [ ] **Step 4: Run the tests** — `cargo test -p fuxx-ping -p fuxx-base`, then `cargo test --workspace`. Expected: PASS.
 
 - [ ] **Step 5: Gate and commit**
-  Run the per-task gate. `git add` the new crate's files, `crates/fuxx-base/src/{dates.rs,dates_tests.rs,lib.rs}`,
-  `crates/fuxx/src/activity.rs`, `Cargo.toml`, `Cargo.lock`, the `insta` snapshot;
-  `git commit -m "M11bg Task 1: fuxx-ping — id, UTC days, body, reply (civil_date to fuxx-base)"`.
+  Run the per-task gate. `git add` the new crate's files, `Cargo.toml`, `Cargo.lock`, the `insta` snapshot;
+  `git commit -m "M11bg Task 1: fuxx-ping — id, UTC days, body, reply"`.
 
 ---
 
@@ -160,7 +161,8 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
   - `schedule::tick_record(dir: &Path, today: UtcDay)`;
     `schedule::tick_send(dir: &Path, switch_on: bool, today: UtcDay, send: impl FnOnce(&str) -> Result<Vec<UtcDay>, PingError>) -> Sent`
     with `enum Sent { Nothing, Forgot, Saved(usize), Failed }`
-  - `fuxx_base::os::macos_version() -> Option<String>` (moved; now through the capped runner, 5 s cap)
+  - `fuxx_base::os::macos_version() -> Option<String>` (moved as is: `sw_vers` through `proc::run_plain`, 5 s cap)
+  - `host::state_dir() -> Option<PathBuf>`: `paths::home()` joined `Library/Application Support/fuxx` (none: no ping)
 
 - [ ] **Step 1: Write the failing tests** in `usage_ping/tests.rs` (scratch dirs via `fuxx_base::test_temp::dir`):
   - `loading_twice_keeps_one_id`: `load_or_create(dir)` twice → same `id`; the file exists after the first.
@@ -182,6 +184,7 @@ helper moves (`civil_date`, `macos_version`) against master before Task 1.
     from /dev/urandom))`, saved before returning. `save`: create the folder, write `usage-ping.json.tmp`, rename.
   - `host::send`: `/usr/bin/curl -sS --max-time 20 -X POST -H "Content-Type: application/json" --data-binary @- -w
     "\n%{http_code}" PING_URL`, body on stdin, through `run_capped_outcome` (25 s cap), then `fuxx_ping::read_reply`.
+  - "today" is `UtcDay::from_unix_secs(fuxx_base::clock::now_unix() as i64)`, read once per tick.
   - `tick_record`: load, `record(today)`, `prune(today)`, save. `tick_send` as tested: load (error → `Nothing`) → if
     `!switch_on` { `forget_days`, save, `Forgot` } → `prune` → if `!due` → `Nothing` → body (`app` =
     `update_release::current()`, `macos` = `macos_version()` or `"unknown"`) → `send` → on `Ok(saved)` reload,
@@ -301,6 +304,6 @@ compatibility date, route `{ "pattern": "telemetry.fuxx.fitzfitz.site", "custom_
   test rows.
 - [ ] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix wave;
   the full screenshot run again. `cargo machete`.
-- [ ] **Step 5: Docs:** note `102 - Milestone 11bg - Usage Ping.md` (status, checklist, on-screen check list), Roadmap
-  status, Plan Tracker's next action (Arch 2a), a Progress Log entry, this plan's boxes. Merge to master; push and
+- [ ] **Step 5: Docs:** note `105 - Milestone 11bg - Usage Ping.md` (status, checklist, on-screen check list), Roadmap
+  status, Plan Tracker's next action (M11bj), a Progress Log entry, this plan's boxes. Merge to master; push and
   `pnpm ship` the site only on the user's word.
