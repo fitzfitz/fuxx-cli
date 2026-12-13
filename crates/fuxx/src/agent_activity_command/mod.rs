@@ -914,5 +914,4 @@ fn heredoc_starts(line: &str, quote: &mut Option<char>) -> Vec<(String, bool)> {
 }
 
 #[cfg(test)]
-#[path = "agent_activity_command_tests.rs"]
 mod tests;
