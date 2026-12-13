@@ -171,11 +171,7 @@ pub fn spawn(
     let done = Arc::new(AtomicBool::new(false));
     let (writer, lines) = mpsc::channel::<String>();
     let process = AgentProcess {
-        ids: Ids {
-            pid: pid.clone(),
-            killed: killed.clone(),
-            done: done.clone(),
-        },
+        ids: Ids { pid, killed, done },
         writer,
     };
     if let Ok(mut started) = STARTED.lock() {
@@ -192,8 +188,8 @@ pub fn spawn(
     let started = std::thread::Builder::new()
         .name("fuxx-agent".into())
         .spawn({
-            let events = events.clone();
-            move || run(argv, cwd, env, events, lines, pid, killed, done)
+            let (events, ids) = (events.clone(), process.ids.clone());
+            move || run(argv, cwd, env, events, lines, ids)
         });
     if let Err(err) = started {
         let _ = events.unbounded_send(ProcessEvent::SpawnFailed(err.to_string()));
@@ -311,17 +307,15 @@ fn spawn_retrying(command: &mut Command) -> std::io::Result<std::process::Child>
     command.spawn()
 }
 
-#[allow(clippy::too_many_arguments)]
 fn run(
     argv: Vec<String>,
     cwd: std::path::PathBuf,
     env: Vec<(String, String)>,
     events: UnboundedSender<ProcessEvent>,
     lines: mpsc::Receiver<String>,
-    pid: Arc<AtomicI32>,
-    killed: Arc<AtomicBool>,
-    done: Arc<AtomicBool>,
+    ids: Ids,
 ) {
+    let Ids { pid, killed, done } = ids;
     use std::os::unix::process::CommandExt;
     if killed.load(Ordering::SeqCst) {
         done.store(true, Ordering::SeqCst);

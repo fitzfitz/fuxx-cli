@@ -723,11 +723,14 @@ impl Decoder {
         }
         self.buf.extend_from_slice(bytes);
     }
+}
 
-    /// The next complete frame, `None` if more bytes are needed. A bad payload is an `Err`
-    /// for that frame only; the following frame still decodes. A bad length is fatal.
-    #[allow(clippy::should_implement_trait)]
-    pub fn next(&mut self) -> Option<Result<Frame, ProtoError>> {
+/// Frames as they complete: `None` when more bytes are needed. A bad payload is an `Err` for that
+/// frame only; the following frame still decodes. A bad length is fatal.
+impl Iterator for Decoder {
+    type Item = Result<Frame, ProtoError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
         if let Some(e) = &self.fatal {
             return Some(Err(e.clone()));
         }
