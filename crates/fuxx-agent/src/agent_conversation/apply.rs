@@ -3,6 +3,11 @@
 use super::*;
 
 impl Conversation {
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+    )]
     pub fn apply(&mut self, event: Event) {
         // Main working: its own words or tools (not a subagent's). Not `Started`: agy says
         // `init` as it starts up, before anything is sent; a turn is counted by what was sent.

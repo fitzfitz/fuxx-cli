@@ -94,6 +94,10 @@ fn lines_in(text: Option<&str>) -> u32 {
 }
 
 /// What a call does, from its input alone.
+#[allow(
+    clippy::too_many_lines,
+    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+)]
 pub(super) fn activity_at_start(name: &str, input: &Value) -> Activity {
     let text = |k: &str| input[k].as_str().unwrap_or("");
     let path = text("file_path").to_string();

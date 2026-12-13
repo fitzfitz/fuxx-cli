@@ -132,6 +132,10 @@ impl Translator for ClaudeTranslator {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+    )]
     fn encode(&mut self, action: &Action) -> Vec<String> {
         match action {
             // One subagent alone (M11ar), by its task id.

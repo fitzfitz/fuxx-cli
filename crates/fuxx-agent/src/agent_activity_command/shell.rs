@@ -57,6 +57,10 @@ pub(super) fn literals(code: &str) -> Vec<String> {
 }
 
 /// `command` cut into segments, heredoc bodies kept apart; None for an unclosed quote.
+#[allow(
+    clippy::too_many_lines,
+    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+)]
 pub(super) fn segments(command: &str) -> Option<Vec<Segment>> {
     let (text, bodies) = cut_heredocs(command);
     let mut bodies = bodies.into_iter();

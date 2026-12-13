@@ -320,6 +320,10 @@ impl ClaudeTranslator {
         Some(Event::Compaction { id, state })
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+    )]
     pub(super) fn system(&mut self, v: &Value) -> Vec<Event> {
         match v["subtype"].as_str() {
             Some("init") => {

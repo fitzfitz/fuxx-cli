@@ -99,6 +99,10 @@ pub(super) fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
 /// them; a `user` line whose content is a string is something you said. Lines Claude adds for
 /// itself (`isMeta`), a sub-agent's own thread (`isSidechain`) and every other kind of line
 /// (attachments, request records, costs) are skipped, as is anything that isn't JSON.
+#[allow(
+    clippy::too_many_lines,
+    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+)]
 pub fn transcript_events(text: &str) -> Vec<Past> {
     let mut translator = ClaudeTranslator::default();
     let mut out = Vec::new();

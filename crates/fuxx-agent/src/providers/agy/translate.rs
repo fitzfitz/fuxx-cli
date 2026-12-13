@@ -41,7 +41,7 @@ pub(super) struct AgyTranslator {
 }
 
 /// The file a subagent's `log_uri` names, if it is a local `file://` one (percent-decoded).
-pub fn followed_path(uri: &str) -> Option<PathBuf> {
+pub(super) fn followed_path(uri: &str) -> Option<PathBuf> {
     let rest = uri.strip_prefix("file://")?;
     if rest.is_empty() {
         return None;

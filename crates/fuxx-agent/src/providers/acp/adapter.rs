@@ -129,6 +129,10 @@ impl AcpTranslator {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+    )]
     fn convert(&mut self, event: AcpEvent) -> Vec<Event> {
         match event {
             // M11aw: the tab's Log in runs the first.

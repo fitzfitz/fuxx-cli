@@ -114,6 +114,10 @@ fn under(dir: Option<&str>, path: &str) -> String {
 }
 
 /// What reading `command` finds. An unclosed quote or nothing readable is a plain run.
+#[allow(
+    clippy::too_many_lines,
+    reason = "moved as is in Arch 2c; splitting it is a logic change, not part of the move"
+)]
 pub fn read_command(command: &str) -> Reading {
     let plain = || Reading {
         kind: ToolKind::Execute,
