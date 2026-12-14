@@ -181,6 +181,7 @@ impl CodexClient {
             }
             "item/started" => self.started(item, None, o),
             "item/completed" => self.completed(item, None, o),
+            "item/commandExecution/outputDelta" => self.output_delta(params, o),
             "turn/plan/updated" => o.events.push(AcpEvent::Plan(plan(params))),
             "thread/tokenUsage/updated" => {
                 let usage = &params["tokenUsage"];
@@ -232,6 +233,7 @@ impl CodexClient {
             _ => return,
         };
         call.parent = lane.cloned();
+        self.terminals.started(item);
         self.tools.insert(call.id.0.clone(), call.clone());
         o.events.push(AcpEvent::ToolStarted(call));
     }
@@ -249,17 +251,21 @@ impl CodexClient {
             Some("commandExecution" | "fileChange") => {
                 self.tools.remove(&id);
                 let exit_ok = item["exitCode"].as_i64().is_none_or(|c| c == 0);
+                let ok = item["status"] == "completed" && exit_ok;
                 o.events.push(AcpEvent::ToolFinished {
-                    id: ToolCallId(id),
-                    ok: item["status"] == "completed" && exit_ok,
+                    id: ToolCallId(id.clone()),
+                    ok,
                     output: item["aggregatedOutput"].as_str().map(String::from),
                 });
+                o.events.extend(self.terminals.ended(&id, ok));
             }
             _ => {}
         }
     }
 
     fn turn_completed(&mut self, turn: &Value, o: &mut Output) {
+        // A command still running as its turn ends runs on in the background (M11bj).
+        o.events.extend(self.terminals.outlive(&self.tools));
         let error = self.turn_error.take();
         self.end_turn();
         let event = match turn["status"].as_str() {

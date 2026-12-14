@@ -74,6 +74,7 @@ mod card_parts;
 
 mod permission_card;
 
+mod shell_pids;
 mod shells_view;
 
 mod subagents_view;
@@ -1681,6 +1682,8 @@ pub struct AgentTab {
     shell_marks: std::collections::HashMap<String, Entity<MarkView>>,
     /// The open shells popover's reading of their last output lines (chore 16).
     shell_poll: Option<Task<()>>,
+    /// The watch on shells known only by their process (M11bj: Gemini's).
+    pid_watch: Option<Task<()>>,
     thinking_mark: Entity<MarkView>,
     /// The checks chip's arc while a check runs (chore 22).
     checks_mark: Option<Entity<MarkView>>,
@@ -2577,6 +2580,7 @@ impl AgentTab {
             tool_marks: std::collections::HashMap::new(),
             shell_marks: std::collections::HashMap::new(),
             shell_poll: None,
+            pid_watch: None,
             thinking_mark,
             checks_mark: None,
             ledger_part: None,
@@ -3582,7 +3586,11 @@ impl AgentTab {
                 _ => {}
             }
             let shell_ending = self.shell_ending(&event);
+            let by_pid = matches!(event, Event::ShellStarted { pid: Some(_), .. });
             self.conversation.apply(event);
+            if by_pid {
+                self.watch_shell_pids(cx);
+            }
             if let Some(id) = shell_ending {
                 self.tell_shell_end(&id, cx);
             }

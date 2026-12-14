@@ -3,6 +3,7 @@
 //! reports are read in `items`, its asks in `asks`. Must not: do I/O.
 
 mod asks;
+mod background;
 mod collab;
 mod commands;
 mod items;
@@ -45,6 +46,8 @@ enum Pending {
     Review,
     /// `thread/goal/set` or `thread/goal/get` (its own `/goal`): answered with a notice.
     Goal,
+    /// `thread/backgroundTerminals/terminate` (M11bj ■): its end comes as the item's own.
+    Terminate,
 }
 
 /// A Codex conversation over `codex app-server`.
@@ -71,6 +74,8 @@ pub struct CodexClient {
     skills: Vec<Skill>,
     /// The model and effort in force when a fresh thread was asked for (`/new`): its turns keep them.
     keep: Option<(Option<String>, Option<String>)>,
+    /// Background terminals (M11bj): each command item's process, and the shells it became.
+    terminals: background::Terminals,
 }
 
 impl CodexClient {
@@ -93,6 +98,7 @@ impl CodexClient {
             tools: HashMap::new(),
             skills: Vec::new(),
             keep: None,
+            terminals: background::Terminals::default(),
         }
     }
 
@@ -154,7 +160,14 @@ impl CodexClient {
                 .events
                 .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
             // Not logged in, or the read failed: the windows stay as they were.
-            (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
+            (
+                Pending::Account
+                | Pending::Models
+                | Pending::Interrupt
+                | Pending::Limits
+                | Pending::Terminate,
+                _,
+            ) => {}
             // No skills listed: the `/` list keeps its own commands.
             (Pending::Skills, Err(_)) => {}
         }
@@ -437,6 +450,7 @@ impl AgentClient for CodexClient {
             AcpAction::ReadLimits => self.read_limits(&mut o),
             AcpAction::SetMode(id) => self.set_mode(id, &mut o),
             AcpAction::SetConfig { option, value } => self.set_config(option, value, &mut o),
+            AcpAction::StopShell { id } => self.stop_shell(&id, &mut o),
             other => asks::answer(&mut self.asks, other, &mut o),
         }
         o

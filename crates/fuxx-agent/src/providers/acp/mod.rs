@@ -15,6 +15,7 @@ mod client;
 mod drafts;
 mod native_agents;
 mod provider;
+mod shells;
 mod tools;
 
 pub use added::set as set_added;

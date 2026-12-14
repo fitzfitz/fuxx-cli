@@ -130,6 +130,15 @@ impl AcpClient {
             Some(Incoming::Notification { method, params }) if method == "session/update" => {
                 self.on_update(params, &mut o);
             }
+            Some(Incoming::Notification { method, params })
+                if self.profile().passes_on(&method) =>
+            {
+                if let Ok(v) = params.read::<serde_json::Value>() {
+                    o.events.push(AcpEvent::AgentSignal {
+                        message: v["message"].to_string(),
+                    });
+                }
+            }
             // Other notifications (the account's status among them) are not fuxx's to show.
             Some(Incoming::Notification { .. }) | None => {}
         }
@@ -191,8 +200,9 @@ impl AcpClient {
                     types::cancel(&lane),
                 ));
             }
-            // Its windows come with its usage updates (`AcpProfile::rate_limits`), not on request.
-            AcpAction::ReadLimits => {}
+            // Its windows come with its usage updates (`AcpProfile::rate_limits`), not on request; no ACP agent stops
+            // a shell on request (M11bj).
+            AcpAction::ReadLimits | AcpAction::StopShell { .. } => {}
         }
         o
     }

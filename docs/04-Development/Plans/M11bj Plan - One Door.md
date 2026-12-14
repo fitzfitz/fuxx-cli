@@ -353,7 +353,7 @@ each "if it sends one" question before any reading is written.
   `codex-background.jsonl`, `codex-background-stop.jsonl`, `agy-background-daemon.jsonl` and
   `agy-background-daemon-transcript.jsonl`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `fuxx-acp/tests/shells.rs`: `claude_asks_for_its_raw_messages` (a Claude-profile client's `session/new` line
     carries the `session_meta` above, merged with the instructions `_meta`; `session/load` too);
     `claude_raw_messages_pass_on` (`acp-claude-background-raw.jsonl` → one `AgentSignal` per `_claude/sdkMessage`);
@@ -376,13 +376,13 @@ each "if it sends one" question before any reading is written.
   - `agent_tab/shell_pids` tests: `a_gone_pid_ends_the_shell` — the pure part
     `fn ended_pids(shells: &Shells, alive: impl Fn(u32) -> bool) -> Vec<String>`: only running shells with a `pid`
     that isn't alive.
-- [ ] **Step 2: Run them** → FAIL (the agy wake test may pass at once: it pins what the plan settled).
-- [ ] **Step 3: Implement** the interfaces above. The PID watch: while any running shell has a `pid`, every
+- [x] **Step 2: Run them** → FAIL (the agy wake test may pass at once: it pins what the plan settled).
+- [x] **Step 3: Implement** the interfaces above. The PID watch: while any running shell has a `pid`, every
   `shells_view::POLL_EVERY` on the background executor, `fuxx_base::proc::alive`; an ended one goes through the
   tab's own provider-event path as `Event::ShellEnded { end: Done }` (Gemini gives no exit code), so the banner
   fires. No ■ for agy, Gemini or Claude Native (`stop: false`).
-- [ ] **Step 4: Run the tests** → PASS; `cargo test --workspace`.
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
+- [x] **Step 4: Run the tests** → PASS; `cargo test --workspace`.
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
   `git commit -m "M11bj Task 5: background shells for Claude Native, Codex, Gemini and agy's daemons"`.
 - [ ] **Step 6: The end** (AGENTS.md "How a milestone is built"): the full `scripts/ui-shots.sh`; one whole-branch
   review on the most capable model against the spec and this plan; one fix wave; a short re-check; `ui-shots.sh`

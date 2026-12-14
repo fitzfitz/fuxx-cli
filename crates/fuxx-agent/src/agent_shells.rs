@@ -172,6 +172,24 @@ impl Shells {
     }
 
     /// The running shell started by tool call `call` (its chat row).
+    /// The processes of the running shells known only by them (M11bj: Gemini's): what the tab watches.
+    pub fn watched_pids(&self) -> Vec<u32> {
+        self.list
+            .iter()
+            .filter(|s| s.running())
+            .filter_map(|s| s.pid)
+            .collect()
+    }
+
+    /// The running shells known only by their process (M11bj: Gemini's) whose process is gone (`alive` says), by id.
+    pub fn gone_pids(&self, alive: impl Fn(u32) -> bool) -> Vec<String> {
+        self.list
+            .iter()
+            .filter(|s| s.running())
+            .filter_map(|s| s.pid.filter(|&pid| !alive(pid)).map(|_| s.id.clone()))
+            .collect()
+    }
+
     pub fn running_for_call(&self, call: &str) -> Option<&Shell> {
         self.list.iter().find(|s| s.call == call && s.running())
     }

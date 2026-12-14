@@ -38,6 +38,8 @@ pub(super) struct AgyTranslator {
     pub(super) shown: HashSet<String>,
     /// A mode refusal was reported (it is said once).
     pub(super) refused: bool,
+    /// Daemons the main transcript tells of (M11bj).
+    pub(super) daemons: super::shells::DaemonShells,
 }
 
 /// The file a subagent's `log_uri` names, if it is a local `file://` one (percent-decoded).
@@ -351,6 +353,11 @@ impl AgyTranslator {
         let Some(step) = v["step_index"].as_i64() else {
             return Vec::new();
         };
+        let conversation = self.conversation.clone().unwrap_or_default();
+        let daemons = self.daemons.line(&conversation, &v);
+        if !daemons.is_empty() {
+            return daemons;
+        }
         match v["type"].as_str() {
             Some("PLANNER_RESPONSE") => {
                 let conversation = self.followed.clone().unwrap_or_default();
@@ -404,6 +411,7 @@ impl AgyTranslator {
     /// The turn's end: an error row (unless one said it already), its usage (agy reports
     /// tokens, no context window or cost), then the turn's outcome.
     fn result(&mut self, result: &Value) -> Vec<Event> {
+        self.daemons.turn(false);
         let ok = result["status"] == "SUCCESS";
         let message = s(&result["error"]).filter(|e| !e.trim().is_empty());
         let message = match (ok, message) {
@@ -588,6 +596,7 @@ impl Translator for AgyTranslator {
             Action::StopShell { .. } => Vec::new(),
             // Its images reach it as paths in `text` (`sends_images` is false).
             Action::Send { text, .. } => {
+                self.daemons.turn(true);
                 vec![json!({"event": "user", "message": {"content": text}}).to_string()]
             }
             // The closing bar's "Ask Main about it" (a finished lane): an ordinary turn that

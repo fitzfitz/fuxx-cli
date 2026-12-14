@@ -207,7 +207,15 @@ impl Provider for AcpProvider {
 
     fn translator_for(&self, start: &Start, suggestions: bool) -> Box<dyn Translator> {
         let client = self.client.open(AcpTranslator::options(start, suggestions));
-        Box::new(AcpTranslator::new(client, start))
+        let mut t = AcpTranslator::new(client, start);
+        // Its own shell reader and folder (M11bj).
+        t.signals = match &self.look {
+            Look::Twin(twin) => twin.shell_signals(),
+            Look::Own { .. } => None,
+        };
+        t.agent_home =
+            fuxx_base::paths::home().and_then(|home| self.session_home(&start.env, &home));
+        Box::new(t)
     }
 
     fn replays_history(&self) -> bool {

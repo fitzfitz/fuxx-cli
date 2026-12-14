@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use crate::providers::{Event, ShellEnd};
+use crate::providers::{Event, ShellEnd, ShellSignals};
 
 /// The request id of ■ on shell `id` (`stop_task`, as a subagent's stop; recorded in the
 /// background-shells fixture: answered `success`, then a `stopped` notification).
@@ -38,9 +38,19 @@ pub(super) struct Shells {
     held: HashMap<String, Held>,
     /// Told, by task id, until they end.
     live: HashSet<String>,
+    /// Read on the native path (M11bj): Claude's adapter has no stop, so ■ isn't offered.
+    native: bool,
 }
 
 impl Shells {
+    /// The reader for Claude's native path (M11bj): no ■ (its adapter has no stop).
+    pub(super) fn native() -> Self {
+        Shells {
+            native: true,
+            ..Shells::default()
+        }
+    }
+
     /// A tool call started: a Bash with `run_in_background` keeps its command.
     pub(super) fn call(&mut self, id: &str, name: &str, input: &Value) {
         if name == "Bash" && input["run_in_background"] == true {
@@ -112,9 +122,33 @@ impl Shells {
             description: h.description,
             command: h.command,
             output,
-            stop: true,
+            stop: !self.native,
             pid: None,
         }
+    }
+}
+
+/// The same reading on Claude's native path (M11bj): its adapter forwards these messages as they are.
+impl ShellSignals for Shells {
+    fn call(&mut self, id: &str, input: &Value) {
+        if input["command"].is_string() {
+            Shells::call(self, id, "Bash", input);
+        }
+    }
+
+    fn signal(&mut self, message: &Value) -> Vec<Event> {
+        match message["subtype"].as_str() {
+            Some("task_started") => {
+                self.started(message);
+                Vec::new()
+            }
+            Some("task_notification") => self.ended(message),
+            _ => Vec::new(),
+        }
+    }
+
+    fn result(&mut self, call: &str, text: &str) -> Option<Event> {
+        Shells::result(self, call, text)
     }
 }
 

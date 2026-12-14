@@ -16,11 +16,13 @@ pub mod gemini;
 pub mod logo;
 pub mod opencode;
 pub mod protocol;
+mod shell_signals;
 
 pub use commit_message::*;
 pub use event::*;
 pub use logo::Logo;
 pub use protocol::Protocol;
+pub use shell_signals::ShellSignals;
 
 /// What fuxx shows and decides about a provider without starting it.
 pub struct ProviderInfo {
@@ -432,6 +434,10 @@ pub trait Provider: Sync {
     /// "Prompt suggestions" on) what its guesses need. Default: none.
     fn process_env(&self, _suggestions: bool) -> Vec<(String, String)> {
         Vec::new()
+    }
+    /// A reader of the agent's own background-shell messages on its native path (M11bj: Claude's). Default: none.
+    fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
+        None
     }
     /// What it can do to go back in a conversation (batch 3, chore 2). Default: nothing.
     fn branching(&self) -> Branching {

@@ -110,10 +110,22 @@ impl AcpClient {
         }
     }
 
-    /// The `_meta` that carries fuxx's extra instructions, for an agent that takes them.
+    /// The `_meta` a session opens with: the agent's own (`AcpProfile::session_meta`) and fuxx's extra instructions,
+    /// for an agent that takes them, side by side.
     fn instructions_meta(&self) -> Option<serde_json::Value> {
-        let text = self.opts.instructions.as_deref()?;
-        self.profile().instructions_meta(text)
+        let own = self.profile().session_meta();
+        let told = self
+            .opts
+            .instructions
+            .as_deref()
+            .and_then(|text| self.profile().instructions_meta(text));
+        match (own, told) {
+            (Some(serde_json::Value::Object(mut a)), Some(serde_json::Value::Object(b))) => {
+                a.extend(b);
+                Some(serde_json::Value::Object(a))
+            }
+            (a, b) => a.or(b),
+        }
     }
 
     pub(super) fn open_new(&mut self, o: &mut Output) {

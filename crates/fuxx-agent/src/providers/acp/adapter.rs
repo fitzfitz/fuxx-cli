@@ -46,6 +46,9 @@ pub(super) struct AcpTranslator {
     /// What an action answered at once (a fresh session's `Cleared` when no turn runs; M11ay), given with the
     /// next decode.
     early: Vec<Event>,
+    /// The agent's own background-shell reader (M11bj: Claude's), and its own folder (a shell's relative log).
+    pub(super) signals: Option<Box<dyn crate::providers::ShellSignals>>,
+    pub(super) agent_home: Option<std::path::PathBuf>,
 }
 
 impl AcpTranslator {
@@ -82,6 +85,8 @@ impl AcpTranslator {
             named: HashMap::new(),
             early: Vec::new(),
             skills: Vec::new(),
+            signals: None,
+            agent_home: None,
         }
     }
 
@@ -178,6 +183,10 @@ impl AcpTranslator {
             AcpEvent::ToolUpdated(call) => self.tool_changed(call),
             AcpEvent::ToolFinished { id, ok, output } => self.tool_finished(id.0, ok, output),
             AcpEvent::Plan(entries) => vec![Event::Todo(todos(entries))],
+            e @ (AcpEvent::ShellStarted { .. }
+            | AcpEvent::ShellEnded { .. }
+            | AcpEvent::ShellLine { .. }
+            | AcpEvent::AgentSignal { .. }) => self.shell_event(e),
             AcpEvent::Mode(mode) => vec![Event::Mode(mode)],
             AcpEvent::Usage { used, size, cost } => vec![usage(used, size, cost)],
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
@@ -253,12 +262,14 @@ impl AcpTranslator {
             .calls
             .remove(&id)
             .map(|call| activity(&call, Some((ok, output.as_deref()))));
+        let told = self.signals_result(&id, output.as_deref());
         let mut events = vec![Event::ToolFinished {
             id: id.clone(),
             ok,
             summary: String::new(),
             output,
         }];
+        events.extend(told);
         events.extend(activity.map(|activity| Event::Activity { id, activity }));
         events
     }

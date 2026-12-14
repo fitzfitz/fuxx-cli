@@ -102,6 +102,25 @@ pub enum AcpEvent {
     SubagentEnded { lane: SessionId, stop: StopReason },
     /// Subagent `lane` works again after it had stopped.
     SubagentResumed { lane: SessionId },
+    /// A background shell started (M11bj), from tool call `call`: `id` the agent's own (what `StopShell` names); its
+    /// output file, when known (a relative path is under the agent's own folder: `AcpProfile::session_home`); `stop`:
+    /// the agent can stop it; `pid`: its process, when only that is known.
+    ShellStarted {
+        id: String,
+        call: ToolCallId,
+        description: String,
+        command: String,
+        output: Option<PathBuf>,
+        stop: bool,
+        pid: Option<u32>,
+    },
+    /// Background shell `id` ended.
+    ShellEnded { id: String, end: ShellEnd },
+    /// Background shell `id`'s output's latest line, as the agent pushed it.
+    ShellLine { id: String, line: String },
+    /// A notification of the agent's own its profile passes on whole (`AcpProfile::passes_on`; M11bj: Claude's raw
+    /// messages), its `message` as JSON text, for the app's reader of that agent.
+    AgentSignal { message: String },
     /// One of the account's usage windows, as the agent reports it while it works (an agent's extra).
     RateLimit(RateWindow),
     /// The agent compacts its conversation (`id` names one compaction): it began, or how it ended.
@@ -196,6 +215,9 @@ pub enum AcpAction {
     Skip { ask: RpcId },
     /// Stop subagent `lane` alone (`session/cancel` of its own session).
     StopSubagent { lane: SessionId },
+    /// Stop background shell `id` (a `ShellStarted`'s with `stop`; M11bj: Codex's); an agent that can't writes
+    /// nothing.
+    StopShell { id: String },
     /// A fresh conversation in the same folder (M11ay `/new`): held behind the messages before it, then
     /// `session/new`; the mode and options in force are asked for again on it.
     NewSession,
@@ -232,4 +254,13 @@ pub struct LoginMethod {
     pub description: Option<String>,
     /// The command to run, program first.
     pub command: Vec<String>,
+}
+
+/// How a background shell ended (M11bj).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShellEnd {
+    Done,
+    Failed,
+    /// Stopped (by `StopShell`, or the agent's own stop).
+    Stopped,
 }

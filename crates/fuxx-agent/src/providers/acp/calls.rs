@@ -8,6 +8,7 @@ use fuxx_acp::{ToolCall, ToolContent};
 
 impl AcpTranslator {
     pub(super) fn tool_started(&mut self, call: ToolCall) -> Vec<Event> {
+        self.signals_call(&call);
         let id = call.id.0.clone();
         let (writes, texts) = self.new_writes(&call);
         // A lane no task named yet (agy's) is shown before the first call that runs in it.
@@ -36,6 +37,7 @@ impl AcpTranslator {
     }
 
     pub(super) fn tool_changed(&mut self, call: ToolCall) -> Vec<Event> {
+        self.signals_call(&call);
         let (writes, texts) = self.new_writes(&call);
         // The detail (a whole diff) is drawn again only when the call's content changed, or a command's words (one
         // that came after its placeholder).

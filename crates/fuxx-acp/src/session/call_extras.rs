@@ -21,6 +21,21 @@ impl AcpClient {
         {
             events.push(AcpEvent::Plan(list));
         }
+        if status == ToolStatus::Completed
+            && let Some(shell) = self
+                .profile()
+                .background_shell(call, &call.text().unwrap_or_default())
+        {
+            events.push(AcpEvent::ShellStarted {
+                id: format!("pid-{}", shell.pid),
+                call: call.id.clone(),
+                description: call.title.clone(),
+                command: call.title.clone(),
+                output: shell.log,
+                stop: false,
+                pid: Some(shell.pid),
+            });
+        }
         self.call_lane(call, status, events);
     }
 
