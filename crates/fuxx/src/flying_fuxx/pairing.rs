@@ -130,4 +130,5 @@ fn paired(pairing: Pairing, group: String, cx: &mut App) {
         link.set_paired(Some(pairing.chat));
         link.send(pairing.chat, vec![host::post(PAIRED)]);
     }
+    host::menu(cx, pairing.chat, true);
 }

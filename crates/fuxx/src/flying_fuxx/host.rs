@@ -2,7 +2,8 @@
 //! again, since someone may have joined while fuxx was off — and closing the topics a crash left open), Settings'
 //! actions (paste the token, unpair, forget the token), the threads' events (updates for the core; topics made or not;
 //! posts that hit a closed or deleted topic; failures that stop it, as does someone joining the group) and quitting
-//! (every remote tab lands, its topic closed, within 3 s). Pairing itself is `pairing`.
+//! (every remote tab lands, its topic closed, within 3 s); the group's `/` menu set while paired and cleared on Unpair.
+//! Pairing itself is `pairing`.
 
 use super::{Flying, files, link, pairing, tabs};
 use fuxx_remote::{
@@ -88,6 +89,26 @@ fn new_bot(token: Token, cx: &App) -> Arc<Bot<CurlApi>> {
     Arc::new(Bot::new(CurlApi::new(token), id, outgoing))
 }
 
+/// The phone commands as `chat`'s `/` menu (`on`), or that menu gone, off the UI thread. A convenience: a failure is
+/// only logged.
+pub(super) fn menu(cx: &mut App, chat: ChatId, on: bool) {
+    let Some(bot) = cx.global::<Flying>().bot.clone() else {
+        return;
+    };
+    cx.background_executor()
+        .spawn(async move {
+            let done = if on {
+                bot.set_commands(chat)
+            } else {
+                bot.clear_commands(chat)
+            };
+            if let Err(e) = done {
+                eprintln!("[fuxx] flying fuxx: the / menu: {e}");
+            }
+        })
+        .detach();
+}
+
 /// The core for `pairing`, with a random mark for this run's cards.
 pub(super) fn new_remote(pairing: Pairing) -> Remote {
     let run = fuxx_base::os::random_bytes::<2>().map_or(0, u16::from_be_bytes);
@@ -164,6 +185,7 @@ fn loaded(l: Loaded, cx: &mut App) {
         return;
     }
     start_link(cx, bot, Some(pairing.chat));
+    menu(cx, pairing.chat, true);
     let f = cx.global_mut::<Flying>();
     if let (Some((chat, open)), Some(link)) = (l.topics, &f.link)
         && chat == pairing.chat
@@ -227,6 +249,14 @@ pub(crate) fn paste_token(cx: &mut App) {
 
 /// Settings' Unpair: every remote tab lands, and fuxx forgets the group.
 pub(crate) fn unpair(cx: &mut App) {
+    let chat = cx
+        .global::<Flying>()
+        .remote
+        .as_ref()
+        .map(|r| r.pairing().chat);
+    if let Some(chat) = chat {
+        menu(cx, chat, false);
+    }
     with_remote(cx, |remote, _| {
         let tabs = remote.remote_tabs();
         (
