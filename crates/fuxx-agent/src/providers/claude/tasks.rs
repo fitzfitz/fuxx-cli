@@ -35,6 +35,7 @@ impl Task {
 }
 
 /// A Task tool call waiting for its result.
+#[derive(Clone)]
 enum Held {
     Create(Value),
     Update(Value),
@@ -42,7 +43,7 @@ enum Held {
 }
 
 /// The session's task list, and the Task calls waiting for their results.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Tasks {
     tasks: Vec<Task>,
     held: HashMap<String, Held>,

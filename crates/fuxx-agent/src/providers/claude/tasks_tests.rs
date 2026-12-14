@@ -236,3 +236,54 @@ fn claude_is_started_with_its_task_tools() {
         assert!(env.contains(&on), "{env:?}");
     }
 }
+
+/// Review fix (M11bj): a resumed session's list, as its transcript (`toolUseResult`, Claude's own record) left it,
+/// carries over to the live translator, so a later TaskUpdate ticks a task the history showed and a TaskCreate adds
+/// to it rather than replacing it. Hand-written transcript lines in Claude Code 2.1.346's record shape.
+#[test]
+fn a_resumed_session_keeps_its_task_list() {
+    let line = |v: Value| v.to_string();
+    let transcript = [
+        line(json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":"t1","name":"TaskCreate","input":{"subject":"write a.txt"}},
+            {"type":"tool_use","id":"t2","name":"TaskCreate","input":{"subject":"write b.txt"}}]}})),
+        line(json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1",
+            "content":"Task #1 created successfully: write a.txt"}]},
+            "toolUseResult":{"task":{"id":"1","subject":"write a.txt"}}})),
+        line(json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2",
+            "content":"Task #2 created successfully: write b.txt"}]},
+            "toolUseResult":{"task":{"id":"2","subject":"write b.txt"}}})),
+    ]
+    .join("\n");
+    let carried = super::super::history::resume_state_of(&transcript);
+    let mut t = CLAUDE.translator();
+    t.carry_on(carried);
+    let live = [
+        line(json!({"type":"assistant","message":{"id":"m","content":[
+            {"type":"tool_use","id":"u1","name":"TaskUpdate","input":{"taskId":"2","status":"completed"}}]}})),
+        line(
+            json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"u1",
+            "content":"Updated task #2 status"}]},
+            "tool_use_result":{"success":true,"taskId":"2","updatedFields":["status"]}}),
+        ),
+    ];
+    let lists: Vec<Vec<TodoItem>> = live
+        .iter()
+        .flat_map(|l| t.decode(l))
+        .filter_map(|e| match e {
+            Event::Todo(l) => Some(l),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        lists,
+        vec![vec![
+            item("write a.txt", TodoState::Pending),
+            item("write b.txt", TodoState::Done)
+        ]]
+    );
+    // A restart hands it on again.
+    let mut next = CLAUDE.translator();
+    next.carry_on(t.carried().expect("the live list"));
+    assert!(next.carried().is_some());
+}

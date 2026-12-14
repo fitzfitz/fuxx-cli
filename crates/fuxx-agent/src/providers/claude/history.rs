@@ -99,6 +99,16 @@ pub(super) fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
 /// itself (`isMeta`), a sub-agent's own thread (`isSidechain`) and every other kind of line
 /// (attachments, request records, costs) are skipped, as is anything that isn't JSON.
 pub fn transcript_events(text: &str) -> Vec<Past> {
+    read_transcript(text).out
+}
+
+/// A resumed session's state for the live translator (M11bj): its task list as the transcript left it.
+pub(super) fn resume_state_of(text: &str) -> crate::providers::Carry {
+    crate::providers::Carry::new(read_transcript(text).translator.task_list)
+}
+
+/// Transcript `text` read through the stream's own shapes.
+fn read_transcript(text: &str) -> TranscriptReader {
     let mut reader = TranscriptReader::default();
     for line in text.lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else {
@@ -113,7 +123,7 @@ pub fn transcript_events(text: &str) -> Vec<Past> {
             _ => {}
         }
     }
-    reader.out
+    reader
 }
 
 /// What reading a transcript keeps between its lines (`transcript_events`).

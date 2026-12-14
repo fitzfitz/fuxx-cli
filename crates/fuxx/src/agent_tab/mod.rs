@@ -1684,6 +1684,8 @@ pub struct AgentTab {
     shell_poll: Option<Task<()>>,
     /// The watch on shells known only by their process (M11bj: Gemini's).
     pid_watch: Option<Task<()>>,
+    /// A resumed conversation's state for its first translator (M11bj: `Provider::resume_state`).
+    resume_carry: Option<fuxx_agent::providers::Carry>,
     thinking_mark: Entity<MarkView>,
     /// The checks chip's arc while a check runs (chore 22).
     checks_mark: Option<Entity<MarkView>>,
@@ -2117,7 +2119,7 @@ impl AgentTab {
                 this.read_branch(cx);
                 let start = this.start.clone();
                 this._boot = Some(cx.spawn(async move |this, cx| {
-                    let (path, past, holder) = cx
+                    let (path, past, holder, carry) = cx
                         .background_executor()
                         .spawn(async move {
                             let path = crate::workspace_ssh::login_env().and_then(|env| {
@@ -2138,11 +2140,17 @@ impl AgentTab {
                                 ),
                                 None => Holder::Free,
                             };
-                            (path, provider.history(&start), holder)
+                            // What the translator goes on with (M11bj: Claude's task list), read here, off the UI
+                            // thread, with the history.
+                            let carry = provider.resume_state(&start);
+                            (path, provider.history(&start), holder, carry)
                         })
                         .await;
-                    this.update(cx, |this, cx| this.booted(path, past, holder, cx))
-                        .ok();
+                    this.update(cx, |this, cx| {
+                        this.resume_carry = carry;
+                        this.booted(path, past, holder, cx)
+                    })
+                    .ok();
                 }));
             }
         }
@@ -2581,6 +2589,7 @@ impl AgentTab {
             shell_marks: std::collections::HashMap::new(),
             shell_poll: None,
             pid_watch: None,
+            resume_carry: None,
             thinking_mark,
             checks_mark: None,
             ledger_part: None,
@@ -3074,6 +3083,11 @@ impl AgentTab {
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
         let mut translator = provider.translator_for(&start, suggest);
+        // It goes on from the last translator's state, else the resume's (M11bj).
+        let carry = self.translator.as_ref().and_then(|t| t.carried());
+        if let Some(carry) = carry.or_else(|| self.resume_carry.take()) {
+            translator.carry_on(carry);
+        }
         self.runs += 1;
         translator.set_run(self.runs);
         for line in translator.hello() {

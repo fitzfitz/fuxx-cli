@@ -269,9 +269,10 @@ impl ClaudeTranslator {
         let mut out = Vec::new();
         let results = items.iter().filter(|i| i["type"] == "tool_result");
         // The structured result belongs to the message's one tool_result (a message carries one).
+        // `tool_use_result` on the stream, `toolUseResult` in Claude's own record (a resume's history).
         let structured = (results.clone().count() == 1)
-            .then_some(&v["tool_use_result"])
-            .filter(|r| r.is_object());
+            .then(|| [&v["tool_use_result"], &v["toolUseResult"]])
+            .and_then(|r| r.into_iter().find(|r| r.is_object()));
         for i in results {
             let text = result_text(&i["content"]);
             let id = s(&i["tool_use_id"]).unwrap_or_default();

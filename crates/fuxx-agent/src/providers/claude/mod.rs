@@ -555,6 +555,12 @@ impl Provider for Claude {
 
     /// `--resume` doesn't replay on stdout (Task 0): the turns come from Claude's transcript of
     /// the conversation. None to resume, no home, or a missing or unreadable file: none.
+    /// Its task list as the resumed session's transcript left it (M11bj).
+    fn resume_state(&self, start: &Start) -> Option<Carry> {
+        let text = transcript_text(&here_home()?, start)?;
+        Some(history::resume_state_of(&text))
+    }
+
     fn history(&self, start: &Start) -> Vec<Past> {
         match here_home() {
             Some(home) => history_in(&home, start),
