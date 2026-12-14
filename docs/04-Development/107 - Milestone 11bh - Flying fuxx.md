@@ -8,7 +8,7 @@ tags: [milestone]
 master and pushed (your "all good, merge it and push"); **released in v0.16.0** (2026-12-14, your "can we release it to
 try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go". **Chore 2026-12-14** (below): Telegram's
 `/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master, **released in
-v0.16.1**; waiting for your check on the phone.
+v0.16.1** (the updater fix in **v0.16.2**); waiting for your check on the phone.
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
