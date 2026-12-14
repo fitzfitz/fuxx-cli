@@ -184,3 +184,52 @@ fn agy_wake_turn_never_stays_open() {
         "{events:?}"
     );
 }
+
+fn upd(u: Value) -> String {
+    json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "s-new", "update": u}}).to_string()
+}
+
+/// Review fix (hand-written: the recording's daemon exited 0): agy's call `completed` with a non-zero
+/// `rawOutput.exit_code` failed.
+#[test]
+fn agy_reads_a_failed_exit_code() {
+    let mut c = ready_as(&fuxx_acp::profiles::agy::PROFILE, "s-new");
+    let lines = [
+        upd(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "c1", "kind": "execute", "title": "false",
+            "status": "in_progress"}),
+        ),
+        upd(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": "completed",
+            "rawOutput": {"exit_code": 1}}),
+        ),
+    ];
+    let (events, _) = feed(&mut c, &lines.join("\n"));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, AcpEvent::ToolFinished { ok: false, .. })),
+        "{events:?}"
+    );
+}
+
+/// Review fix: a call's `completed` said twice starts its shell once (an ended one isn't started again).
+#[test]
+fn a_shell_is_started_once_per_call() {
+    let mut c = ready_as(&fuxx_acp::profiles::gemini::PROFILE, "s-new");
+    let done = upd(
+        json!({"sessionUpdate": "tool_call_update", "toolCallId": "g1", "status": "completed",
+        "content": [{"type": "content", "content": {"type": "text",
+            "text": "Command moved to background (PID: 4242). Output hidden."}}]}),
+    );
+    let start = upd(
+        json!({"sessionUpdate": "tool_call", "toolCallId": "g1", "kind": "execute",
+        "title": "npm run dev", "status": "in_progress"}),
+    );
+    let (events, _) = feed(&mut c, &[start, done.clone(), done].join("\n"));
+    let started = events
+        .iter()
+        .filter(|e| matches!(e, AcpEvent::ShellStarted { .. }))
+        .count();
+    assert_eq!(started, 1, "{events:?}");
+}

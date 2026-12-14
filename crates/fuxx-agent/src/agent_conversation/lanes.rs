@@ -175,6 +175,7 @@ impl Conversation {
     /// The process was ended from here (Force stop, a restart for a change): its subagents
     /// stop, and nothing of theirs runs or waits on (no `process_ended` follows).
     pub fn process_gone(&mut self) {
+        self.forget_stop();
         self.shells_gone();
         self.stop_lanes(LaneStatus::Stopped);
         self.settle();
@@ -193,6 +194,7 @@ impl Conversation {
     }
 
     pub fn process_ended(&mut self, code: Option<i32>, stderr_tail: &str) {
+        self.forget_stop();
         self.ended = true;
         self.outstanding = 0;
         self.busy = false;
@@ -226,6 +228,7 @@ impl Conversation {
         self.ended = true;
         self.outstanding = 0;
         self.busy = false;
+        self.forget_stop();
         self.shells_gone();
         self.stop_lanes(LaneStatus::Stopped);
         self.settle();

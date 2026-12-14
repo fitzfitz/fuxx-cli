@@ -233,7 +233,7 @@ impl CodexClient {
             _ => return,
         };
         call.parent = lane.cloned();
-        self.terminals.started(item);
+        self.terminals.started(item, lane);
         self.tools.insert(call.id.0.clone(), call.clone());
         o.events.push(AcpEvent::ToolStarted(call));
     }

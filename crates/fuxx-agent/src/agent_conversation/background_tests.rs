@@ -222,5 +222,22 @@ fn a_replayed_shell_reads_stopped() {
     ]);
     let shell = c.shells().get("pid-72301").expect("the shell");
     assert_eq!(shell.ended.map(|(e, _)| e), Some(ShellEnd::Stopped));
-    assert!(c.shells().watched_pids().is_empty(), "nothing left to watch");
+    assert!(
+        c.shells().watched_pids().is_empty(),
+        "nothing left to watch"
+    );
+}
+
+/// Review fix: a Stop no turn end followed (the process ended, or was paused) doesn't reach the next turn.
+#[test]
+fn a_stop_without_its_turn_end_is_forgotten() {
+    let mut c = Conversation::new();
+    c.you("go".into(), Vec::new());
+    c.apply(command("c1", "sleep 30"));
+    c.stop_asked();
+    c.process_ended(None, "");
+    c.you("again".into(), Vec::new());
+    c.apply(command("c2", "sleep 30"));
+    c.apply(turn_done());
+    assert!(c.shells().running_for_call("c2").is_some());
 }

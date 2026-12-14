@@ -12,6 +12,11 @@ pub struct Agy;
 pub static PROFILE: Agy = Agy;
 
 impl AcpProfile for Agy {
+    /// A `run_command` that exits non-zero still comes `completed`, its code in `rawOutput.exit_code` (1.5.26 research).
+    fn call_failed(&self, raw_output: &Value) -> bool {
+        raw_output["exit_code"].as_i64().is_some_and(|c| c != 0)
+    }
+
     fn todo_list(&self, call: &ToolCall) -> Option<Vec<PlanEntry>> {
         steps(&input_of(call)?)
     }

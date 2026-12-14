@@ -112,6 +112,11 @@ pub trait AcpProfile: Sync {
     fn passes_on(&self, _method: &str) -> bool {
         false
     }
+    /// Whether a call the agent reports `completed` failed, as its `rawOutput` says (M11bj: agy's exit code). Default:
+    /// no.
+    fn call_failed(&self, _raw_output: &Value) -> bool {
+        false
+    }
     /// The background shell a completed call started, as its result `output` says (M11bj). Default: none.
     fn background_shell(&self, _call: &ToolCall, _output: &str) -> Option<BackgroundShell> {
         None

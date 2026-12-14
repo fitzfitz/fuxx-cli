@@ -5,7 +5,7 @@
 //! process and the shells they became.
 
 use super::{CodexClient, Pending, Phase};
-use fuxx_acp::{AcpEvent, Output, ShellEnd, ToolCall};
+use fuxx_acp::{AcpEvent, Output, RpcId, SessionId, ShellEnd, ToolCall};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
@@ -18,15 +18,31 @@ pub(super) struct Terminals {
     shells: HashMap<String, String>,
     /// Shells ■ was asked to stop (by process id).
     stopping: HashSet<String>,
+    /// The thread each process runs in, when not the main one (a subagent's: ■ names it).
+    threads: HashMap<String, String>,
+    /// Each terminate asked, by its request: the process it names (a refusal stops nothing).
+    asked: HashMap<RpcId, String>,
 }
 
 impl Terminals {
-    /// An item started: a command's process is kept.
-    pub(super) fn started(&mut self, item: &Value) {
+    /// An item started (in subagent `lane`'s thread, else the main one): a command's process is kept.
+    pub(super) fn started(&mut self, item: &Value, lane: Option<&SessionId>) {
         if item["type"] == "commandExecution"
             && let (Some(id), Some(process)) = (item["id"].as_str(), process_of(item))
         {
+            if let Some(lane) = lane {
+                self.threads.insert(process.clone(), lane.0.clone());
+            }
             self.processes.insert(id.to_string(), process);
+        }
+    }
+
+    /// Codex answered terminate request `id`: refused, the shell runs on (its end reads as it ends).
+    pub(super) fn answered(&mut self, id: &RpcId, refused: bool) {
+        if let Some(process) = self.asked.remove(id)
+            && refused
+        {
+            self.stopping.remove(&process);
         }
     }
 
@@ -100,21 +116,22 @@ impl CodexClient {
         o.events.extend(self.terminals.line(item, delta));
     }
 
-    /// ■ on shell `id` (its process): Codex terminates it; its end comes as the item's own.
+    /// ■ on shell `id` (its process): Codex terminates it in its own thread; its end comes as the item's own.
     pub(super) fn stop_shell(&mut self, id: &str, o: &mut Output) {
-        let Phase::Ready(thread) = &self.phase else {
+        let Phase::Ready(main) = &self.phase else {
             return;
         };
         if !self.terminals.shells.values().any(|p| p == id) {
             return;
         }
+        let thread = self.terminals.threads.get(id).unwrap_or(main);
         let params = json!({"threadId": thread, "processId": id});
+        let (rpc, line) = self
+            .out
+            .request("thread/backgroundTerminals/terminate", params);
+        self.pending.insert(rpc.clone(), Pending::Terminate);
+        self.terminals.asked.insert(rpc, id.to_string());
         self.terminals.stopping.insert(id.to_string());
-        self.request(
-            Pending::Terminate,
-            "thread/backgroundTerminals/terminate",
-            params,
-            o,
-        );
+        o.lines.push(line);
     }
 }

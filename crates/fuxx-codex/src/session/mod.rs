@@ -160,14 +160,8 @@ impl CodexClient {
                 .events
                 .extend(menus::rate_windows(&r).into_iter().map(AcpEvent::RateLimit)),
             // Not logged in, or the read failed: the windows stay as they were.
-            (
-                Pending::Account
-                | Pending::Models
-                | Pending::Interrupt
-                | Pending::Limits
-                | Pending::Terminate,
-                _,
-            ) => {}
+            (Pending::Terminate, r) => self.terminals.answered(&id, r.is_err()),
+            (Pending::Account | Pending::Models | Pending::Interrupt | Pending::Limits, _) => {}
             // No skills listed: the `/` list keeps its own commands.
             (Pending::Skills, Err(_)) => {}
         }

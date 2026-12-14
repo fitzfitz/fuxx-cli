@@ -171,7 +171,6 @@ impl Shells {
         words
     }
 
-    /// The running shell started by tool call `call` (its chat row).
     /// The processes of the running shells known only by them (M11bj: Gemini's): what the tab watches.
     pub fn watched_pids(&self) -> Vec<u32> {
         self.list
@@ -190,6 +189,7 @@ impl Shells {
             .collect()
     }
 
+    /// The running shell started by tool call `call` (its chat row).
     pub fn running_for_call(&self, call: &str) -> Option<&Shell> {
         self.list.iter().find(|s| s.call == call && s.running())
     }

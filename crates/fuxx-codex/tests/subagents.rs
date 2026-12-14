@@ -57,3 +57,26 @@ fn the_childs_turn_end_is_not_the_main_turns() {
         .expect("the lane ends");
     assert!(ends[0] > ended);
 }
+
+/// Review fix: a subagent's approval, once Codex says it is resolved (`serverRequest/resolved` with the child's
+/// thread), is gone: Allow on it afterwards answers nothing. Hand-written lines in 0.174.0's shapes.
+#[test]
+fn a_childs_resolved_approval_is_cleared() {
+    use fuxx_acp::{AcpAction, AgentClient, RpcId};
+    let fixture = renumber(SUBAGENT, &[(1, 1), (3, 4), (4, 5)]);
+    let head: Vec<&str> = fixture.lines().take(5).collect();
+    let (mut c, _, _) = turn("Spawn one sub-agent to read a.txt", &head.join("\n"));
+    let ask = serde_json::json!({"method": "item/commandExecution/requestApproval", "id": 77, "params": {
+        "kind": "command", "threadId": CHILD, "turnId": "t", "itemId": "exec-1", "command": "ls", "cwd": "/tmp/fx"}});
+    let (events, _) = feed(&mut c, &ask.to_string());
+    let asked = events.iter().find_map(|e| match e {
+        AcpEvent::Permission(p) => Some(p.ask.clone()),
+        _ => None,
+    });
+    let asked: RpcId = asked.expect("the approval card");
+    let resolved = serde_json::json!({"method": "serverRequest/resolved",
+        "params": {"threadId": CHILD, "requestId": 77}});
+    feed(&mut c, &resolved.to_string());
+    let out = c.act(AcpAction::Allow { ask: asked }).lines;
+    assert!(out.is_empty(), "{out:?}");
+}

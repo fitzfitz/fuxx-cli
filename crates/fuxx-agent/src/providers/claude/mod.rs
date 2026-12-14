@@ -287,15 +287,16 @@ impl Provider for Claude {
         vec!["--prompt-suggestions".into(), "true".into()]
     }
 
-    /// The Task tools, always (M11bj: headless Claude 2.1.346 has no task list without them). File checkpoints, always: stream-json keeps none unless this is set (Claude Code
-    /// 2.1.330's binary; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` still vetoes it), and Rewind's
-    /// file undo needs them (batch 3, chore 2). With suggestions on, the variable without which
-    /// it sent one rarely in recordings (Claude Code 2.1.330).
     /// Its background shells on the native path: the same reader as its stream's (M11bj).
     fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
         Some(Box::new(shells::Shells::native()))
     }
 
+    /// The Task tools, always (M11bj: headless Claude 2.1.346 has no task list without them).
+    /// File checkpoints, always: stream-json keeps none unless this is set (Claude Code
+    /// 2.1.330's binary; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` still vetoes it), and Rewind's
+    /// file undo needs them (batch 3, chore 2). With suggestions on, the variable without which
+    /// it sent one rarely in recordings (Claude Code 2.1.330).
     fn process_env(&self, suggestions: bool) -> Vec<(String, String)> {
         let mut env = vec![
             (CHECKPOINTS.0.into(), CHECKPOINTS.1.into()),

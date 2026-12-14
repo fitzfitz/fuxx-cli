@@ -139,3 +139,68 @@ fn provider_launch_lines_are_unchanged() {
         insta::assert_debug_snapshot!("provider_launch_lines", lines);
     });
 }
+
+/// M11bj review: the turn-end rule reads a command still running at its turn's end as a background shell, so a
+/// translator that never ends a call would show one. No recording (stream or native) leaves a shell running unless
+/// it recorded one on purpose (`background`, `daemon`).
+#[test]
+fn no_recording_leaves_a_shell_running() {
+    use crate::providers::test_support::{acp_start, acp_translator, decode_lines};
+    let on_purpose = |name: &str| name.contains("background") || name.contains("daemon");
+    let mut checked = 0;
+    let mut running = Vec::new();
+    let stream = std::fs::read_dir(fixtures_dir()).expect("the fixtures folder");
+    for name in stream.filter_map(|e| e.ok()?.file_name().into_string().ok()) {
+        if !name.ends_with(".jsonl") || name.contains("transcript") || on_purpose(&name) {
+            continue;
+        }
+        let Some(provider) = name.split('-').next().and_then(by_name) else {
+            continue;
+        };
+        let text = std::fs::read_to_string(fixtures_dir().join(&name)).expect("a fixture");
+        let mut t = provider.translator();
+        let mut c = Conversation::new();
+        c.you("go".into(), Vec::new());
+        text.lines()
+            .flat_map(|l| t.decode(l))
+            .for_each(|e| c.apply(e));
+        let (done, all) = c.shells().counts();
+        if done < all {
+            running.push(name);
+        }
+        checked += 1;
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fuxx-acp/tests/fixtures");
+    for name in std::fs::read_dir(&dir)
+        .expect("fuxx-acp's fixtures")
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+    {
+        if !name.starts_with("acp-") || !name.ends_with(".jsonl") || on_purpose(&name) {
+            continue;
+        }
+        let agent = name
+            .trim_start_matches("acp-")
+            .split('-')
+            .next()
+            .unwrap_or("");
+        let id = format!("{agent}+acp");
+        if by_name(&id).is_none() {
+            continue;
+        }
+        let text = std::fs::read_to_string(dir.join(&name)).expect("a fixture");
+        let mut t = acp_translator(&id, &acp_start(None));
+        let mut c = Conversation::new();
+        c.you("go".into(), Vec::new());
+        decode_lines(&mut t, &text)
+            .0
+            .into_iter()
+            .for_each(|e| c.apply(e));
+        let (done, all) = c.shells().counts();
+        if done < all {
+            running.push(name);
+        }
+        checked += 1;
+    }
+    assert!(checked > 60, "only {checked} recordings read");
+    assert!(running.is_empty(), "a shell left running: {running:?}");
+}

@@ -59,6 +59,8 @@ pub struct AcpClient {
     pub(super) asks: HashMap<RpcId, Vec<PermOption>>,
     pub(super) questions: HashMap<RpcId, Vec<FormQuestion>>,
     pub(super) lanes: HashMap<SessionId, Lane>,
+    /// The calls whose background shell was told (M11bj: a repeated `completed` starts none again).
+    pub(super) told_shells: std::collections::HashSet<crate::ids::ToolCallId>,
     /// Each subagent's own reply being written (its session's chunks: C1).
     pub(super) lane_messages: HashMap<SessionId, Messages>,
     /// Which child each task message went to (`LaneRef::Call`).
@@ -91,6 +93,7 @@ impl AcpClient {
             asks: HashMap::new(),
             questions: HashMap::new(),
             lanes: HashMap::new(),
+            told_shells: Default::default(),
             lane_messages: HashMap::new(),
             lane_by_call: HashMap::new(),
             settings: VecDeque::new(),

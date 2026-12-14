@@ -17,6 +17,14 @@ impl CodexClient {
         let Some(thread) = params["threadId"].as_str().filter(|t| t != main) else {
             return false;
         };
+        // Only its own turn, items and errors are its alone; the rest (a resolved request) is the client's.
+        let own = ["item/", "turn/", "thread/"]
+            .iter()
+            .any(|p| method.starts_with(p))
+            || method == "error";
+        if !own {
+            return false;
+        }
         let lane = SessionId(thread.to_string());
         match method {
             "item/started" => self.started(&params["item"], Some(&lane), o),

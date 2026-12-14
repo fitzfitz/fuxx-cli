@@ -196,3 +196,26 @@ fn a_failed_list_call_is_no_list() {
         "{events:?}"
     );
 }
+
+/// Review fix: a subagent's own list call (agy's `<child>:<call>`) is its own, not the tab's list.
+#[test]
+fn a_subagents_list_call_is_its_own() {
+    let mut c = ready_as(&fuxx_acp::profiles::agy::PROFILE, "s-new");
+    let child = "0d2f1c3a-1111-2222-3333-444455556666";
+    let lines = [
+        update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": format!("{child}:c1"), "kind": "other",
+            "title": "Run update_steps", "status": "in_progress",
+            "rawInput": {"steps": [{"title": "scratch", "status": "pending"}]}}),
+        ),
+        update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": format!("{child}:c1"),
+            "status": "completed"}),
+        ),
+    ];
+    let (events, _) = feed(&mut c, &lines.join("\n"));
+    assert!(
+        !events.iter().any(|e| matches!(e, AcpEvent::Plan(_))),
+        "{events:?}"
+    );
+}

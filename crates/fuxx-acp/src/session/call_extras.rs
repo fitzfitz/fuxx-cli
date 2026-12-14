@@ -16,7 +16,9 @@ impl AcpClient {
         status: ToolStatus,
         events: &mut Vec<AcpEvent>,
     ) {
+        // A subagent's own list is its own, not the tab's.
         if status == ToolStatus::Completed
+            && call.parent.is_none()
             && let Some(list) = self.profile().todo_list(call)
         {
             events.push(AcpEvent::Plan(list));
@@ -25,6 +27,7 @@ impl AcpClient {
             && let Some(shell) = self
                 .profile()
                 .background_shell(call, &call.text().unwrap_or_default())
+            && self.told_shells.insert(call.id.clone())
         {
             events.push(AcpEvent::ShellStarted {
                 id: format!("pid-{}", shell.pid),

@@ -16,6 +16,11 @@ impl Conversation {
         self.stopping = true;
     }
 
+    /// A Stop no turn end followed is forgotten (the process ended or paused, or you sent again).
+    pub(super) fn forget_stop(&mut self) {
+        self.stopping = false;
+    }
+
     /// `Event::ShellStarted`: a background shell starts, under the call that started it.
     pub(super) fn shell_started(&mut self, event: Event) {
         let Event::ShellStarted {

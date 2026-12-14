@@ -141,6 +141,9 @@ impl AcpClient {
             self.messages.close(events);
         }
         let parent = self.tool_lane(&wire, events).or(lane);
+        let failed = wire
+            .raw_output()
+            .is_some_and(|out| self.profile().call_failed(out));
         let call = self
             .tools
             .entry(id.clone())
@@ -163,7 +166,7 @@ impl AcpClient {
                 self.tools.remove(&id);
                 events.push(AcpEvent::ToolFinished {
                     id,
-                    ok: status == ToolStatus::Completed,
+                    ok: status == ToolStatus::Completed && !failed,
                     output,
                 });
             }

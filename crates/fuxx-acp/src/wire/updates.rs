@@ -143,6 +143,8 @@ pub(crate) struct WireToolCall {
     content: Option<Vec<WireContent>>,
     locations: Option<Vec<WireLocation>>,
     raw_input: Option<Value>,
+    /// What the call gave back, in the agent's own shape (M11bj: agy's `exit_code`).
+    raw_output: Option<Value>,
     #[serde(rename = "_meta")]
     meta: Option<Value>,
 }
@@ -179,6 +181,10 @@ pub(crate) enum ToolStatus {
 
 impl WireToolCall {
     /// Its `_meta` (an agent's extras), for the profile.
+    pub(crate) fn raw_output(&self) -> Option<&Value> {
+        self.raw_output.as_ref()
+    }
+
     pub(crate) fn meta(&self) -> Option<&Value> {
         self.meta.as_ref()
     }
