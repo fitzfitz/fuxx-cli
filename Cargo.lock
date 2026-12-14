@@ -2087,6 +2087,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuxx-remote"
+version = "0.15.0"
+dependencies = [
+ "fuxx-base",
+ "fuxx-wire",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "fuxx-term"
 version = "0.15.0"
 dependencies = [

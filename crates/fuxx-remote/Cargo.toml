@@ -1,0 +1,17 @@
+[package]
+name = "fuxx-remote"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Flying fuxx (M11bh): agent tabs reached from a chat app. The chat-agnostic core (pairing, tab to topic, what to post, what an incoming message means) is sans-IO; no GPUI."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-wire = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true
