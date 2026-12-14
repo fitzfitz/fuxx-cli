@@ -62,6 +62,7 @@ mod file_icons;
 mod file_tab;
 mod file_tree;
 mod files_menu;
+mod flying_fuxx;
 mod folder_picker;
 mod fonts;
 mod graph_panel;
@@ -1344,6 +1345,8 @@ fn main() {
             updater::start_schedule(cx);
             // A bundled fuxx records the days it is open and sends them on the same timing (M11bg).
             usage_ping::start(cx);
+            // A bundled fuxx reaches the agent tabs you turned remote from Telegram (M11bh).
+            flying_fuxx::start(cx);
             // Only now that the window has opened does an updated fuxx delete the app its
             // update replaced (`fuxx.app.previous`), so a release that crashes opening its
             // window leaves the old copy to open by hand. Its own thread, so a big folder

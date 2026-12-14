@@ -2067,6 +2067,7 @@ dependencies = [
  "fuxx-git",
  "fuxx-ping",
  "fuxx-plugins",
+ "fuxx-remote",
  "fuxx-term",
  "fuxx-text",
  "fuxx-wire",

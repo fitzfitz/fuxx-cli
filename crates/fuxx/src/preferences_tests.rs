@@ -15,6 +15,7 @@ fn each_section_has_its_icon() {
             Icon::Layers,
             Icon::Globe,
             Icon::Volume,
+            Icon::Link,
             Icon::Puzzle
         ]
     );
@@ -56,12 +57,12 @@ fn palette_settings_cover_every_control() {
     // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
     // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
     // agent box sweep, 24 since M11ab's "Commands as cards").
-    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent".
-    assert_eq!(all.len(), 37);
+    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent"; 38 since M11bh's Remote.
+    assert_eq!(all.len(), 38);
     let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 37, "names unique");
+    assert_eq!(names.len(), 38, "names unique");
     let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
     assert!(
         all.windows(2)
@@ -530,6 +531,7 @@ fn sections_list_every_control_once() {
             "Sessions",
             "Browser",
             "Sound",
+            "Remote",
             "Plugins"
         ]
     );
@@ -589,6 +591,7 @@ fn sections_list_every_control_once() {
         ]
     );
     assert_eq!(Section::Plugins.controls(), [PluginInstall, PluginList]);
+    assert_eq!(Section::Remote.controls(), [RemoteTelegram]);
     assert_eq!(
         Section::Agents.controls(),
         [
@@ -639,6 +642,7 @@ fn sections_list_every_control_once() {
         TempKeep,
         AgentSessions,
         AgentSessionsKeep,
+        RemoteTelegram,
     ];
     let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
     for control in every {
@@ -655,7 +659,8 @@ fn sections_list_every_control_once() {
     assert_eq!(Section::General.step(true), Section::Agents);
     assert_eq!(Section::Sessions.step(false), Section::Appearance);
     assert_eq!(Section::Browser.step(true), Section::Sound);
-    assert_eq!(Section::Sound.step(true), Section::Plugins);
+    assert_eq!(Section::Sound.step(true), Section::Remote);
+    assert_eq!(Section::Remote.step(true), Section::Plugins);
     assert_eq!(Section::Plugins.step(true), Section::Plugins);
     assert_eq!(Section::General.step(false), Section::General);
     // A fresh run opens on General.

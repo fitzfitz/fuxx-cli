@@ -10,8 +10,8 @@ use frankenstein::input_file::InputFile;
 use frankenstein::methods::{
     AnswerCallbackQueryParams, CloseForumTopicParams, CreateForumTopicParams, DeleteWebhookParams,
     EditForumTopicParams, EditMessageCaptionParams, EditMessageTextParams,
-    GetChatMemberCountParams, GetChatMemberParams, GetUpdatesParams, LeaveChatParams,
-    ReopenForumTopicParams, SendDocumentParams, SendMessageParams,
+    GetChatMemberCountParams, GetChatMemberParams, GetChatParams, GetUpdatesParams,
+    LeaveChatParams, ReopenForumTopicParams, SendDocumentParams, SendMessageParams,
 };
 use frankenstein::types::{AllowedUpdate, ChatMember, InlineKeyboardMarkup, ReplyMarkup};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -99,6 +99,12 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             2 => Ok(()),
             _ => Err(RemoteError::NotAlone),
         }
+    }
+
+    /// The group's name.
+    pub fn group_name(&self, chat: ChatId) -> Result<String, RemoteError> {
+        let params = GetChatParams::builder().chat_id(chat.0).build();
+        Ok(self.api.get_chat(&params)?.result.title.unwrap_or_default())
     }
 
     pub fn leave(&self, chat: ChatId) -> Result<(), RemoteError> {

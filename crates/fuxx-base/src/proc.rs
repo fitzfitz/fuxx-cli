@@ -96,6 +96,23 @@ fn spawn_retrying(command: &mut Command) -> Option<Child> {
     command.spawn().ok()
 }
 
+/// Starts `command` to run beside fuxx (stdin, stdout and stderr closed, its own session) until the caller kills
+/// it, as `caffeinate` while a tab is remote; `None` when it can't start. The caller reaps it (`kill` + `wait`).
+pub fn spawn_held(mut command: Command) -> Option<Child> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // SAFETY: setsid is async-signal-safe; it only detaches the child from fuxx's session.
+    unsafe {
+        command.pre_exec(|| {
+            setsid();
+            Ok(())
+        });
+    }
+    spawn_retrying(&mut command)
+}
+
 /// Runs `command` with `input` (if any) on its stdin; what it printed on stdout and stderr. The one kill
 /// loop every capped command goes through.
 pub fn run(

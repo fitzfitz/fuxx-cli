@@ -401,3 +401,13 @@ fn errors_come_back_sorted() {
         Err(RemoteError::TopicClosed)
     );
 }
+
+#[test]
+fn group_name_reads_the_chat_title() {
+    let chat = r#"{"ok":true,"result":{"id":-1001234567890,"type":"supergroup","title":"fuxx remote",
+        "accepted_gift_types":{"unlimited_gifts":false,"limited_gifts":false,"unique_gifts":false,
+        "premium_subscription":false,"gifts_from_channels":false}}}"#;
+    let b = bot(Fake::answering(&[("getChat", chat)]));
+    assert_eq!(b.group_name(CHAT), Ok("fuxx remote".to_string()));
+    assert_eq!(call(&b, 0).1, json!({"chat_id": -1_001_234_567_890_i64}));
+}
