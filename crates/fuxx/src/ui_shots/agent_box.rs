@@ -4628,8 +4628,9 @@ pub(super) fn slash_catalog() -> Catalog {
 }
 
 /// The fuxx section Claude's `/` list opens with (M11ay), loading or not.
-const FUXX_ROWS: [&str; 9] = [
+const FUXX_ROWS: [&str; 10] = [
     "fuxx", "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+    "/flying-fuxx",
 ];
 
 /// A scene of the `/` list: Claude on `example-5`, the made-up list read.
@@ -4769,13 +4770,14 @@ pub(super) fn agent_box_slash() {
             assert_eq!(slash_state(cx, tab), Some((String::new(), 1)), "{n}");
             press(cx, window, "up up up");
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
-            press(cx, window, &["down"; 14].join(" "));
+            // The last: 13 since M11bh's `/flying-fuxx`.
+            press(cx, window, &["down"; 15].join(" "));
             assert_eq!(
                 slash_state(cx, tab),
-                Some((String::new(), 12)),
+                Some((String::new(), 13)),
                 "{n}: the last"
             );
-            press(cx, window, &["up"; 12].join(" "));
+            press(cx, window, &["up"; 13].join(" "));
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
             press(cx, window, "down down");
             assert_eq!(box_text(cx, tab), "/", "{n}: the keys moved no caret");
