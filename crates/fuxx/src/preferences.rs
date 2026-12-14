@@ -111,19 +111,22 @@ pub(crate) enum Section {
     Browser,
     /// Key sounds (M11s).
     Sound,
+    /// Agent tabs from Telegram (M11bh).
+    Remote,
     /// Plugins from GitHub (M11y).
     Plugins,
 }
 
 impl Section {
     /// In the list's order, top to bottom.
-    pub(crate) const ALL: [Section; 7] = [
+    pub(crate) const ALL: [Section; 8] = [
         Section::General,
         Section::Agents,
         Section::Appearance,
         Section::Sessions,
         Section::Browser,
         Section::Sound,
+        Section::Remote,
         Section::Plugins,
     ];
 
@@ -138,6 +141,7 @@ impl Section {
             Section::Browser => Icon::Globe,
             Section::Sound => Icon::Volume,
             Section::Plugins => Icon::Puzzle,
+            Section::Remote => Icon::Link,
         }
     }
 
@@ -150,6 +154,7 @@ impl Section {
             Section::Browser => "Browser",
             Section::Sound => "Sound",
             Section::Plugins => "Plugins",
+            Section::Remote => "Remote",
         }
     }
 
@@ -168,6 +173,9 @@ impl Section {
             }
             Section::Plugins => {
                 "Add themes and helper programs from a GitHub link. Uninstalling removes everything a plugin added."
+            }
+            Section::Remote => {
+                "Reach agent tabs from Telegram on your phone, through a bot of your own."
             }
         }
     }
@@ -281,6 +289,10 @@ impl Section {
                     rows: &[PluginList],
                 },
             ],
+            Section::Remote => &[Group {
+                title: "Telegram",
+                rows: &[RemoteTelegram],
+            }],
         }
     }
 
@@ -365,6 +377,8 @@ pub(crate) enum Control {
     PluginList,
     /// Each agent's accounts, each with its buttons (M11aw).
     AgentAccounts,
+    /// The Telegram bot, its pairing and the setup guide (M11bh).
+    RemoteTelegram,
     /// The temp folders' size, Open folder and Clean (the temp-files chore).
     TempFiles,
     /// How long closed tabs' temp folders stay (`temp-files-keep`).
@@ -397,6 +411,7 @@ impl Control {
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
             Control::AgentAccounts => "Agent accounts",
+            Control::RemoteTelegram => "Telegram",
             Control::Switch(OnOff::Animations) => "Animations",
             Control::Switch(OnOff::AgentSweep) => "Agent box sweep",
             Control::Switch(OnOff::Festive) => "Festive",
@@ -441,7 +456,10 @@ impl Control {
                 "Plays when fuxx shows a banner; never for what only goes to the 🔔 list."
             }
             Control::PluginInstall => "Paste a repo link and press Enter.",
-            Control::PluginList | Control::AgentAccounts | Control::AgentSessions => "",
+            Control::PluginList
+            | Control::AgentAccounts
+            | Control::AgentSessions
+            | Control::RemoteTelegram => "",
             Control::AgentSessionsKeep => {
                 "Off keeps them until you press Clean. A deleted session can't be resumed."
             }
@@ -530,6 +548,7 @@ impl Control {
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
             Control::AgentAccounts => (None, &["account", "login", "sign in", "api key"]),
+            Control::RemoteTelegram => (None, &["telegram", "remote", "phone", "bot", "flying"]),
             Control::Sound(SoundKey::Banner) => (
                 Some(SoundKey::Banner.key()),
                 &["sound", "audio", "notification", "banner"],
@@ -782,6 +801,8 @@ pub struct PreferencesView {
     temp_files: gpui::Entity<crate::temp_files::TempFilesRow>,
     /// Settings → Agents' sessions (M11az).
     pub(crate) agent_sessions: gpui::Entity<crate::agent_sessions::SessionsGroup>,
+    /// Settings → Remote (M11bh).
+    remote_page: gpui::Entity<crate::flying_fuxx::RemotePage>,
 }
 
 /// One plugin number setting's field and what saves it.
@@ -948,6 +969,7 @@ impl PreferencesView {
             agents_page,
             temp_files: cx.new(crate::temp_files::TempFilesRow::new),
             agent_sessions,
+            remote_page: cx.new(crate::flying_fuxx::RemotePage::new),
         }
     }
 
@@ -1318,6 +1340,9 @@ impl PreferencesView {
         if control == Control::AgentSessions {
             return div().child(self.agent_sessions.clone());
         }
+        if control == Control::RemoteTelegram {
+            return div().child(self.remote_page.clone());
+        }
         let problem = match control {
             Control::Sound(key) => sounds::problem(key, cx),
             _ => None,
@@ -1369,9 +1394,10 @@ impl PreferencesView {
             Control::PluginInstall => {
                 preferences_plugins::install_card(self, ui, cx).into_any_element()
             }
-            Control::PluginList | Control::AgentAccounts | Control::AgentSessions => {
-                div().into_any_element()
-            }
+            Control::PluginList
+            | Control::AgentAccounts
+            | Control::AgentSessions
+            | Control::RemoteTelegram => div().into_any_element(),
         };
         div()
             .flex()

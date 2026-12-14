@@ -57,6 +57,7 @@ impl AgentTab {
             Shared::Plan => self.choose_mode(PLAN_MODE, cx),
             Shared::Mode => self.open_menu(BoxMenu::Mode, cx),
             Shared::New | Shared::Clear => self.start_fresh(which, cx),
+            Shared::FlyingFuxx => cx.emit(super::AgentTabEvent::Flying),
             Shared::Compact => match compact_step(self.compact_route(cx), self.paused) {
                 Some(CompactStep::Request) => self.request(Shared::Compact, Action::Compact, cx),
                 Some(CompactStep::Text) => self.send(format!("/{}", which.name()), cx),

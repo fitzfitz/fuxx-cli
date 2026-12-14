@@ -348,7 +348,7 @@ fn ns_window(title: &str) -> objc2::rc::Retained<objc2_app_kit::NSWindow> {
 }
 
 /// Session `name`'s place in the list.
-fn index_of(cx: &VisualTestAppContext, ws: &Entity<Workspace>, name: &str) -> usize {
+pub(super) fn index_of(cx: &VisualTestAppContext, ws: &Entity<Workspace>, name: &str) -> usize {
     cx.read(|cx| ws.read(cx).sessions.position(|s| s.label() == name))
         .unwrap_or_else(|| panic!("a session named {name}"))
 }
@@ -382,7 +382,7 @@ fn minutes_old(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, name: &str
 }
 
 /// Act on the workspace in the window (the app's own functions, as its handlers call them).
-fn on_ws(
+pub(super) fn on_ws(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &Entity<Workspace>,
@@ -396,7 +396,7 @@ fn on_ws(
 
 /// api and tests split side by side in one workspace (shown, api focused), and agent in a
 /// workspace of its own (not shown), in another group.
-fn elsewhere_window() -> (ShotApp, AnyWindowHandle, Entity<Workspace>) {
+pub(super) fn elsewhere_window() -> (ShotApp, AnyWindowHandle, Entity<Workspace>) {
     elsewhere_window_sized(size(px(900.0), px(500.0)))
 }
 

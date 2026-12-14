@@ -86,6 +86,8 @@ pub struct WorkspaceFacts<'a> {
     pub color: Option<TabColor>,
     /// Pinned to the top of the sidebar (out of its group).
     pub pinned: bool,
+    /// One of its agent tabs is reached from Telegram (M11bh).
+    pub flying: bool,
     /// Where its first terminal is, as shown (`home_relative`; an SSH one's host).
     pub folder: Option<String>,
     /// A program other than the shell runs in `subject` (M11i: an idle row's filled dot).
@@ -284,6 +286,8 @@ pub struct WorkspaceRow {
     pub color: Option<TabColor>,
     /// Pinned: at the top, out of its group, with a 📌.
     pub pinned: bool,
+    /// One of its agent tabs is reached from Telegram: a ✈.
+    pub flying: bool,
     /// Where it is: the folder (the branch no longer shows in a row; it is on the Changes
     /// tab's bar and the status bar).
     pub folder: Option<String>,
@@ -372,6 +376,7 @@ pub fn rows(
                     progress: s.progress.map(|(p, _)| *p),
                     color: s.color,
                     pinned: s.pinned,
+                    flying: s.flying,
                     folder: s.folder.clone(),
                     running: s.running,
                     title: groups::extra_title(s.label, s.title).map(String::from),
@@ -1434,6 +1439,8 @@ impl Workspace {
                     lost: s.is_some_and(|s| s.lost),
                     color: self.model.workspace(ws).and_then(|w| w.color),
                     pinned: self.model.workspace(ws).is_some_and(|w| w.pinned),
+                    flying: (self.model.agent_tabs(ws).iter())
+                        .any(|tab| self.flying.contains_key(tab)),
                     folder,
                     running: row_running(status, s.map(|s| s.id), self.named_terminal(ws), |id| {
                         matches!(self.programs.state(id), ProgramState::Running(_))
@@ -2183,6 +2190,7 @@ impl Workspace {
                 },
             )
             .when(row.pinned, |line| line.child(meta(PIN.into_any_element())))
+            .when(row.flying, |line| line.child(meta("✈".into_any_element())))
             .when(row.on_screen, |line| {
                 line.child(
                     div()

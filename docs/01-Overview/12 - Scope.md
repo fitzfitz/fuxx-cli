@@ -227,7 +227,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 - **Accounts and API keys** (M11aw, added 2026-12-03 by you: "yes, add it to the plan and design it"; built
   2026-12-04): several logins per agent (Claude, Codex, opencode, Gemini; agy keeps your own), each in its own folder
   under `~/.config/fuxx/accounts/`, one active per agent; each agent's own sign-in runs in a terminal tab. fuxx stores
-  no keys or passwords and never touches your own login. Not in it: copying your settings into an added account,
+  no keys or passwords (the one exception since M11bh: your Flying fuxx bot's token, in the Keychain) and never touches your own login. Not in it: copying your settings into an added account,
   fuxx keeping API keys. See [[97 - Milestone 11aw - Accounts]].
 
 - **Temp files** (chore after M11aw, 2026-12-05, your words: "keep everything traceable in fuxx folder so all user

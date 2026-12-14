@@ -19,6 +19,7 @@ fuxx-text = { workspace = true }
 fuxx-git = { workspace = true }
 # The usage ping (M11bg): what decides, with no I/O.
 fuxx-ping = { workspace = true }
+fuxx-remote = { workspace = true }
 # The terminal core (Arch 2b): engine, pty, blocks, snapshots, sessions, the background service.
 fuxx-term = { workspace = true }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned

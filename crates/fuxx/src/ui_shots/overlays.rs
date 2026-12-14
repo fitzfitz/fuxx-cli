@@ -691,6 +691,12 @@ fn preferences_scenes() {
                 let slot = slot.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
+                    if section == Section::Remote {
+                        // M11bh: the page paired (the scenes start nothing).
+                        let (bot, group) = ("my_fuxx_bot".into(), "fuxx remote".into());
+                        let paired = crate::flying_fuxx::PairingState::Paired { bot, group };
+                        cx.update(|cx| crate::flying_fuxx::shown_as(paired, cx));
+                    }
                     open_preferences_on(cx, window, &ws, section, true);
                     slot.borrow_mut().take();
                 }

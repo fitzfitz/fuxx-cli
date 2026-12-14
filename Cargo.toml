@@ -23,9 +23,12 @@ fuxx-wire = { path = "crates/fuxx-wire" }
 fuxx-text = { path = "crates/fuxx-text" }
 fuxx-git = { path = "crates/fuxx-git" }
 fuxx-ping = { path = "crates/fuxx-ping" }
+fuxx-remote = { path = "crates/fuxx-remote" }
 fuxx-term = { path = "crates/fuxx-term" }
 serde = "1.0.228"
 serde_json = "1.0.150"
+# Telegram Bot API types and the blocking `TelegramApi` trait only (M11bh); fuxx runs the calls on curl.
+frankenstein = { version = "=0.54.0", default-features = false, features = ["trait-sync"] }
 thiserror = "2.0.21"
 insta = "1.49.0"
 proptest = "1.12.0"

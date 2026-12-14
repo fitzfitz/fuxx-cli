@@ -37,6 +37,7 @@ fn facts(
         lost: false,
         color: None,
         pinned: false,
+        flying: false,
         folder: None,
         running: false,
         title: None,
@@ -142,6 +143,22 @@ fn a_lost_session_says_not_live() {
     s.lost = true;
     let rows = rows(&numbered(vec![s]), &[], None, &[], now);
     assert_eq!(session(&rows[0]).sub, Some(Sub::NotLive));
+}
+
+#[test]
+fn a_workspace_with_a_remote_tab_shows_the_plane() {
+    let now = Instant::now();
+    let mut api = facts("api", Status::Idle, now, None);
+    api.flying = true;
+    let rows = rows(
+        &numbered(vec![api, facts("docs", Status::Idle, now, None)]),
+        &[],
+        None,
+        &[],
+        now,
+    );
+    assert!(session(&rows[0]).flying);
+    assert!(!session(&rows[1]).flying);
 }
 
 #[test]

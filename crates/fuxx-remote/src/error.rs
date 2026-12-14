@@ -1,0 +1,38 @@
+//! What can go wrong between fuxx and the chat app, in words Settings can show.
+
+/// A remote failure.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum RemoteError {
+    #[error("This group has Topics off. Turn Topics on in the group's settings, then pair again.")]
+    TopicsOff,
+    #[error(
+        "The bot isn't an admin with Manage topics in this group. Make it one, then pair again."
+    )]
+    NotAdmin,
+    #[error("Anyone in this group could read your agents. Use a group with only you and the bot.")]
+    NotAlone,
+    #[error("That isn't a bot token (it looks like 123456:ABC…, from @BotFather).")]
+    BadToken,
+    #[error("Offline, or Telegram can't be reached.")]
+    Offline,
+    #[error("The bot's token no longer works (revoked in @BotFather?). Paste a new one.")]
+    TokenRevoked,
+    #[error("The bot was removed from the group or lost its admin rights.")]
+    Kicked,
+    #[error("The group was upgraded and has a new id. Pair again.")]
+    Moved(crate::ChatId),
+    #[error(
+        "Another program is reading this bot's messages (fuxx on another Mac?). Stop it, then Pair again."
+    )]
+    Conflict,
+    #[error("Telegram asked fuxx to slow down for {wait} s.")]
+    TooFast { wait: u16 },
+    #[error("The topic is closed.")]
+    TopicClosed,
+    #[error("The topic is gone.")]
+    TopicGone,
+    #[error("Telegram answered {code}: {about}")]
+    Api { code: u16, about: String },
+    #[error("The Keychain said: {0}")]
+    Keychain(String),
+}

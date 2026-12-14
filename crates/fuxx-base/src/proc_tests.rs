@@ -145,3 +145,15 @@ fn open_says_whether_it_worked() {
     assert_eq!(OPEN_CAP, Duration::from_secs(10));
     assert!(!open(["-R", "/nonexistent/fuxx-open-test"]));
 }
+
+#[test]
+fn spawn_held_runs_until_killed() {
+    let mut sleep = Command::new("/bin/sleep");
+    sleep.arg("30");
+    let mut child = spawn_held(sleep).expect("started");
+    let pid = i32::try_from(child.id()).expect("a pid");
+    assert!(alive(pid));
+    child.kill().expect("killed");
+    child.wait().expect("reaped");
+    assert!(!alive(pid));
+}

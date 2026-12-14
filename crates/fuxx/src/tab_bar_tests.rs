@@ -67,6 +67,15 @@ fn natural_width_reserves_no_dot_for_a_seen_done() {
     assert!(natural_width(80.0, tab_mark(Status::Working, false).is_some()) > seen_done);
 }
 
+#[test]
+fn a_flying_tab_shows_the_plane_and_keeps_its_title_width() {
+    assert_eq!(plane_room(false), 0.0);
+    assert_eq!(
+        natural_width(80.0 + plane_room(true), false),
+        natural_width(80.0, false) + PART_GAP + PLANE
+    );
+}
+
 fn ui() -> UiColors {
     Theme::default().ui()
 }
