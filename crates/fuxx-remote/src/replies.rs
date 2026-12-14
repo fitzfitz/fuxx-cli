@@ -30,7 +30,9 @@ impl Remote {
                 self.pick(tab, place, true, v.models, v.model_now.as_deref(), word)
             }
             Phone::Mode(word) => self.pick(tab, place, false, v.modes, v.mode_now.as_deref(), word),
-            Phone::List | Phone::Land | Phone::Refused => Step::default(),
+            Phone::List | Phone::Land | Phone::Refused | Phone::Clear | Phone::Compact => {
+                Step::default()
+            }
         }
     }
 

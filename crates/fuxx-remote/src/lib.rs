@@ -21,7 +21,7 @@ mod telegram;
 mod token;
 mod view;
 
-pub use commands::{Phone, parse};
+pub use commands::{MENU, Phone, parse};
 pub use error::RemoteError;
 pub use ids::{CardId, ChatId, MessageId, TopicId, UserId};
 pub use incoming::{Incoming, Kind, read_tap_data, tap_data};

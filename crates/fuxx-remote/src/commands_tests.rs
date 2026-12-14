@@ -30,8 +30,6 @@ fn bot_suffix_is_ignored() {
 fn other_slash_words_are_refused() {
     for word in [
         "/new",
-        "/clear",
-        "/compact",
         "/effort",
         "/usage",
         "/plan",
@@ -56,4 +54,52 @@ fn namespaced_agent_commands_are_refused() {
         assert_eq!(parse(word), Some(Phone::Refused), "{word}");
     }
     assert_eq!(parse("/Users/me/fuxx-cli is broken"), None);
+}
+
+#[test]
+fn menu_lists_exactly_the_phone_commands() {
+    assert_eq!(MENU.len(), 9);
+    for (word, _) in MENU {
+        let parsed = parse(&format!("/{word}"));
+        assert!(
+            parsed.is_some_and(|p| p != Phone::Refused),
+            "/{word} is in the menu but refused"
+        );
+    }
+    for word in [
+        "status",
+        "tasks",
+        "subagents",
+        "land",
+        "list",
+        "model",
+        "mode",
+        "clear",
+        "compact",
+    ] {
+        assert!(
+            MENU.iter().any(|(w, _)| *w == word),
+            "/{word} works but isn't in the menu"
+        );
+    }
+}
+
+#[test]
+fn menu_follows_telegrams_rules() {
+    for (word, about) in MENU {
+        assert!((1..=32).contains(&word.len()), "{word}");
+        assert!(
+            word.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
+            "{word}"
+        );
+        assert!((1..=256).contains(&about.chars().count()), "{about}");
+    }
+}
+
+#[test]
+fn clear_and_compact_parse() {
+    assert_eq!(parse("/clear"), Some(Phone::Clear));
+    assert_eq!(parse("/compact"), Some(Phone::Compact));
+    assert_eq!(parse("/clear@my_fuxx_bot"), Some(Phone::Clear));
 }

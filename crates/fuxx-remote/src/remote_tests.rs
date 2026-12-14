@@ -247,7 +247,7 @@ fn land_turns_remote_off() {
 #[test]
 fn other_slash_words_get_do_this_at_the_mac() {
     let mut r = flying();
-    let step = r.incoming(text(Some(TOPIC), "/clear"), NOW, false, &NoLook);
+    let step = r.incoming(text(Some(TOPIC), "/new"), NOW, false, &NoLook);
     assert!(step.to_tab.is_empty());
     assert_eq!(post_text(&step.out[0]), "Do this at the Mac.");
 }

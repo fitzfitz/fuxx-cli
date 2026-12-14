@@ -1,6 +1,6 @@
 //! One bot, one group: the calls fuxx makes. Checking the group (the bot is an admin with Manage topics; nobody is
 //! in it but you and the bot), dropping what waited while fuxx was off, long-polling for updates (with the server's
-//! clock), leaving other chats, and running each `Out`. A post with a file goes as a document from a private
+//! clock), leaving other chats, setting or clearing the group's `/` menu, and running each `Out`. A post with a file goes as a document from a private
 //! scratch folder, removed right after.
 
 use crate::telegram::wire::{incoming, keyboard};
@@ -8,12 +8,16 @@ use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, TopicI
 use frankenstein::TelegramApi;
 use frankenstein::input_file::InputFile;
 use frankenstein::methods::{
-    AnswerCallbackQueryParams, CloseForumTopicParams, CreateForumTopicParams, DeleteWebhookParams,
-    EditForumTopicParams, EditMessageCaptionParams, EditMessageTextParams,
-    GetChatMemberCountParams, GetChatMemberParams, GetChatParams, GetUpdatesParams,
-    LeaveChatParams, ReopenForumTopicParams, SendDocumentParams, SendMessageParams,
+    AnswerCallbackQueryParams, CloseForumTopicParams, CreateForumTopicParams,
+    DeleteMyCommandsParams, DeleteWebhookParams, EditForumTopicParams, EditMessageCaptionParams,
+    EditMessageTextParams, GetChatMemberCountParams, GetChatMemberParams, GetChatParams,
+    GetUpdatesParams, LeaveChatParams, ReopenForumTopicParams, SendDocumentParams,
+    SendMessageParams, SetMyCommandsParams,
 };
-use frankenstein::types::{AllowedUpdate, ChatMember, InlineKeyboardMarkup, ReplyMarkup};
+use frankenstein::types::{
+    AllowedUpdate, BotCommand, BotCommandScope, BotCommandScopeChat, ChatMember,
+    InlineKeyboardMarkup, ReplyMarkup,
+};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -110,6 +114,34 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
     pub fn leave(&self, chat: ChatId) -> Result<(), RemoteError> {
         self.api
             .leave_chat(&LeaveChatParams::builder().chat_id(chat.0).build())?;
+        Ok(())
+    }
+
+    /// The phone commands as Telegram's `/` menu, in `chat` only.
+    pub fn set_commands(&self, chat: ChatId) -> Result<(), RemoteError> {
+        let commands = crate::MENU
+            .iter()
+            .map(|(word, about)| {
+                BotCommand::builder()
+                    .command(*word)
+                    .description(*about)
+                    .build()
+            })
+            .collect();
+        let params = SetMyCommandsParams::builder()
+            .commands(commands)
+            .scope(in_group(chat))
+            .build();
+        self.api.set_my_commands(&params)?;
+        Ok(())
+    }
+
+    /// `chat`'s `/` menu gone (Unpair).
+    pub fn clear_commands(&self, chat: ChatId) -> Result<(), RemoteError> {
+        let params = DeleteMyCommandsParams::builder()
+            .scope(in_group(chat))
+            .build();
+        self.api.delete_my_commands(&params)?;
         Ok(())
     }
 
@@ -370,6 +402,11 @@ fn write_private(folder: &Path, path: &Path, body: &str) -> std::io::Result<()> 
         .mode(0o600)
         .open(path)?;
     std::io::Write::write_all(&mut file, body.as_bytes())
+}
+
+/// A menu scope of the one group.
+fn in_group(chat: ChatId) -> BotCommandScope {
+    BotCommandScope::Chat(BotCommandScopeChat::builder().chat_id(chat.0).build())
 }
 
 #[cfg(test)]

@@ -411,3 +411,26 @@ fn group_name_reads_the_chat_title() {
     assert_eq!(b.group_name(CHAT), Ok("fuxx remote".to_string()));
     assert_eq!(call(&b, 0).1, json!({"chat_id": -1_001_234_567_890_i64}));
 }
+
+#[test]
+fn set_commands_scopes_the_menu_to_the_group() {
+    let b = bot(Fake::default());
+    assert_eq!(b.set_commands(CHAT), Ok(()));
+    let (method, params, _) = call(&b, 0);
+    assert_eq!(method, "setMyCommands");
+    assert_eq!(params["scope"], json!({"type": "chat", "chat_id": CHAT.0}));
+    assert_eq!(
+        params["commands"][0],
+        json!({"command": "status", "description": crate::MENU[0].1})
+    );
+    assert_eq!(params["commands"].as_array().map(Vec::len), Some(9));
+}
+
+#[test]
+fn clear_commands_deletes_the_groups_menu() {
+    let b = bot(Fake::default());
+    assert_eq!(b.clear_commands(CHAT), Ok(()));
+    let (method, params, _) = call(&b, 0);
+    assert_eq!(method, "deleteMyCommands");
+    assert_eq!(params["scope"], json!({"type": "chat", "chat_id": CHAT.0}));
+}
