@@ -101,7 +101,7 @@ rules every new line keeps (below: one clock, one home, one process runner, the 
   - `enum PingError { BadId, BadDay(String), BadState(String), Offline, Server(u16), BadReply }` (`thiserror`)
   - Uses `fuxx_base::dates::civil_date(day: i64) -> (i64, u32, u32)` (already there since Arch 2c)
 
-- [ ] **Step 1: Write the failing tests** in `crates/fuxx-ping/src/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `crates/fuxx-ping/src/tests.rs`:
   - `machine_id_round_trips` (proptest over `[u8; 16]`: `id.to_string().len() == 32`, parses back equal); `"XYZ"` and
     a 31-char string fail with `BadId`.
   - `utc_day_round_trips` (proptest over `0..200_000i64`); `UtcDay::from_unix_secs(1_765_324_800).to_string() ==
@@ -120,18 +120,18 @@ rules every new line keeps (below: one clock, one home, one process runner, the 
     `a_200_that_is_not_our_reply_clears_nothing`: `(true, "<html>…</html>\n200")` → `Err(BadReply)`;
     `(false, "\n000")` → `Err(Offline)`; `(false, "x\n503")` → `Err(Server(503))`.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
   Run: `cargo test -p fuxx-ping` — Expected: does not compile (crate empty).
 
-- [ ] **Step 3: Implement** the interfaces above. `UtcDay`'s `Display` uses `fuxx_base::dates::civil_date`; its
+- [x] **Step 3: Implement** the interfaces above. `UtcDay`'s `Display` uses `fuxx_base::dates::civil_date`; its
   `FromStr` checks the date round-trips (so `2026-02-30` fails). `record` inserts sorted and unique, then keeps the
   newest `KEEP_DAYS`. `prune` keeps `today − 29 ..= today`. Wire types are `serde` structs in `wire.rs`; the state file
   is `{"version":1,"id":"…","days":[…],"notice_shown":bool}`. `read_reply` splits the last line as the status code (as
   `updater::curl_answer` does), requires 2xx **and** a body that parses as `{"saved":[…]}`.
 
-- [ ] **Step 4: Run the tests** — `cargo test -p fuxx-ping -p fuxx-base`, then `cargo test --workspace`. Expected: PASS.
+- [x] **Step 4: Run the tests** — `cargo test -p fuxx-ping -p fuxx-base`, then `cargo test --workspace`. Expected: PASS.
 
-- [ ] **Step 5: Gate and commit**
+- [x] **Step 5: Gate and commit**
   Run the per-task gate. `git add` the new crate's files, `Cargo.toml`, `Cargo.lock`, the `insta` snapshot;
   `git commit -m "M11bg Task 1: fuxx-ping — id, UTC days, body, reply"`.
 
@@ -164,7 +164,7 @@ rules every new line keeps (below: one clock, one home, one process runner, the 
   - `fuxx_base::os::macos_version() -> Option<String>` (moved as is: `sw_vers` through `proc::run_plain`, 5 s cap)
   - `host::state_dir() -> Option<PathBuf>`: `paths::home()` joined `Library/Application Support/fuxx` (none: no ping)
 
-- [ ] **Step 1: Write the failing tests** in `usage_ping/tests.rs` (scratch dirs via `fuxx_base::test_temp::dir`):
+- [x] **Step 1: Write the failing tests** in `usage_ping/tests.rs` (scratch dirs via `fuxx_base::test_temp::dir`):
   - `loading_twice_keeps_one_id`: `load_or_create(dir)` twice → same `id`; the file exists after the first.
   - `a_corrupt_file_is_replaced_once`: write `"{"`; `load_or_create` → new state saved; a second load → same id.
   - `an_unwritable_state_sends_nothing`: `dir` is a file path (not a folder) → `load_or_create` is `Err`, and
@@ -177,9 +177,9 @@ rules every new line keeps (below: one clock, one home, one process runner, the 
   - `no_ping_before_the_notice`: `notice_shown = false` → sender not called, days kept.
   - `os_tests.rs`: `macos_version` is `Some` and every dot-separated part parses as a number on the build machine.
 
-- [ ] **Step 2: Run them to see them fail** — `cargo test -p fuxx usage_ping` — Expected: does not compile.
+- [x] **Step 2: Run them to see them fail** — `cargo test -p fuxx usage_ping` — Expected: does not compile.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - `host::load_or_create`: read `state_path`; missing or `BadState` → `PingState::new(MachineId::from_bytes(16 bytes
     from /dev/urandom))`, saved before returning. `save`: create the folder, write `usage-ping.json.tmp`, rename.
   - `host::send`: `/usr/bin/curl -sS --max-time 20 -X POST -H "Content-Type: application/json" --data-binary @- -w
@@ -193,9 +193,9 @@ rules every new line keeps (below: one clock, one home, one process runner, the 
     `EVERY`, reading `Appearance::usage_ping` (Task 3) on the main thread each time; all file and network work on the
     background executor.
 
-- [ ] **Step 4: Run the tests** — `cargo test -p fuxx usage_ping`, `cargo test --workspace` — Expected: PASS.
+- [x] **Step 4: Run the tests** — `cargo test -p fuxx usage_ping`, `cargo test --workspace` — Expected: PASS.
 
-- [ ] **Step 5: Gate and commit** — per-task gate;
+- [x] **Step 5: Gate and commit** — per-task gate;
   `git commit -m "M11bg Task 2: usage_ping — state file, daily ping on the updater's timing (macos_version to fuxx-base)"`.
 
 ---
@@ -228,7 +228,7 @@ Copy, exact:
 - Show sheet: title `"The next usage ping"`; detail = `preview(…)` JSON, or `"Nothing waiting to send."` when there are
   no days, or `"The usage ping is off."` when off.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `appearance_tests.rs`: `usage_ping_is_on_by_default`; `usage-ping = off` → `false`; a bad value warns.
   - `prefs_tests.rs`: `usage_ping_values(true) == []`, `usage_ping_values(false) == ["off"]`.
   - the `preferences` tests file: `OnOff::UsagePing.key() == "usage-ping"`; the General section lists
@@ -237,17 +237,17 @@ Copy, exact:
     version", "days"); `show_reads_the_same_body_as_send` (`preview` equals `PingState::body(..).to_json()` for the
     same state); `turning_off_forgets_days_at_once` (`forget_days()` → file has no days, same id).
 
-- [ ] **Step 2: Run them to see them fail** — `cargo test -p fuxx usage_ping appearance prefs preferences`.
+- [x] **Step 2: Run them to see them fail** — `cargo test -p fuxx usage_ping appearance prefs preferences`.
 
-- [ ] **Step 3: Implement.** The switch writes through the existing `OnOff` path; on toggling it off, call
+- [x] **Step 3: Implement.** The switch writes through the existing `OnOff` path; on toggling it off, call
   `usage_ping::forget_days()` on the background executor. The Show button is built in `prefs_row.rs` like
   `tips_card_button` and opens `show_what_is_sent`. The notice: the send tick, when `notice_due()`, calls
   `show_notice` through `with_help_window` only if that window's `welcome` is `None` (else it tries again next tick),
   then `mark_notice_shown()`; the ping waits for the next tick. Keep `preferences.rs` growth ≤ 50 lines.
 
-- [ ] **Step 4: Run the tests** — `cargo test --workspace` — Expected: PASS.
+- [x] **Step 4: Run the tests** — `cargo test --workspace` — Expected: PASS.
 
-- [ ] **Step 5: Gate and commit** —
+- [x] **Step 5: Gate and commit** —
   `git commit -m "M11bg Task 3: usage-ping switch, one-time notice, Show what's sent"`.
 
 ---
@@ -276,34 +276,34 @@ Rules: `id` matches `^[0-9a-f]{32}$`; `app` and `macos` match `^[0-9A-Za-z.+-]{1
 compatibility date, route `{ "pattern": "telemetry.fuxx.fitzfitz.site", "custom_domain": true }`,
 `d1_databases: [{ binding: "DB", database_name: "fuxx-usage", database_id: "<filled at deploy>", migrations_dir: "migrations" }]`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/usage-ping.test.ts`: a valid body saves and answers
+- [x] **Step 1: Write the failing tests** in `tests/usage-ping.test.ts`: a valid body saves and answers
   `{"saved":[…]}`; `a_future_day_is_refused_and_the_rest_saved`; an extra field (`"ip"`) → 400 and nothing saved; a
   bad id → 400; `GET` → 405; 31 days → 400; a fake `save` that rejects → 500 and nothing claimed saved; a request with
   `CF-Connecting-IP` and `User-Agent` set → the fake `save` receives only `id`, `app`, `macos` and the days. The
   existing inventory/FAQ coverage tests pass with the new entries.
-- [ ] **Step 2: Run** `pnpm test` (Node 26) — Expected: the new file fails (no module).
-- [ ] **Step 3: Implement** `validate.ts`, `index.ts` (`export default { fetch(req, env) { return handle(req, d1Db(env.DB), Date.now()) } }`), the migration, the config, the site entries.
-- [ ] **Step 4: Run** `pnpm test` and `pnpm typecheck` — Expected: PASS.
-- [ ] **Step 5: Commit** in fuxx-landing (by name):
+- [x] **Step 2: Run** `pnpm test` (Node 26) — Expected: the new file fails (no module).
+- [x] **Step 3: Implement** `validate.ts`, `index.ts` (`export default { fetch(req, env) { return handle(req, d1Db(env.DB), Date.now()) } }`), the migration, the config, the site entries.
+- [x] **Step 4: Run** `pnpm test` and `pnpm typecheck` — Expected: PASS.
+- [x] **Step 5: Commit** in fuxx-landing (by name):
   `git commit -m "Usage ping Worker (D1, no IPs) + the site's telemetry entry"`. Don't push or deploy yet (Task 5).
 
 ---
 
 ### Task 5: deploy, check end to end, review, docs
 
-- [ ] **Step 1: Ask the user before anything goes live.** Then, in fuxx-landing: `wrangler d1 create fuxx-usage` (put
+- [x] **Step 1: Ask the user before anything goes live.** Then, in fuxx-landing: `wrangler d1 create fuxx-usage` (put
   the printed id in `workers/usage-ping/wrangler.jsonc`), `wrangler d1 migrations apply fuxx-usage --remote -c
   workers/usage-ping/wrangler.jsonc`, `wrangler deploy -c workers/usage-ping/wrangler.jsonc`.
-- [ ] **Step 2: Check the Worker live:** `curl -sS -X POST https://telemetry.fuxx.fitzfitz.site/ping -H
+- [x] **Step 2: Check the Worker live:** `curl -sS -X POST https://telemetry.fuxx.fitzfitz.site/ping -H
   'Content-Type: application/json' --data-binary '{"id":"00000000000000000000000000000000","app":"0.0.0","macos":"0","days":["<today>"]}'`
   → `{"saved":["<today>"]}`; then `wrangler d1 execute fuxx-usage --remote --command "SELECT * FROM machines"` shows
   that row and no IP column; delete the test rows.
-- [ ] **Step 3: Check the app end to end:** `scripts/bundle-mac.sh --app-only`, open the built `fuxx.app`; the notice
+- [x] **Step 3: Check the app end to end:** `scripts/bundle-mac.sh --app-only`, open the built `fuxx.app`; the notice
   appears once (user confirms on screen); after the first send tick, D1 has this Mac's id and today; Settings ›
   General › Usage ping › Show what's sent shows the same id; turning it off empties the file's days. Delete this Mac's
   test rows.
-- [ ] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix wave;
+- [x] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix wave;
   the full screenshot run again. `cargo machete`.
-- [ ] **Step 5: Docs:** note `105 - Milestone 11bg - Usage Ping.md` (status, checklist, on-screen check list), Roadmap
+- [x] **Step 5: Docs:** note `105 - Milestone 11bg - Usage Ping.md` (status, checklist, on-screen check list), Roadmap
   status, Plan Tracker's next action (M11bj), a Progress Log entry, this plan's boxes. Merge to master; push and
   `pnpm ship` the site only on the user's word.
