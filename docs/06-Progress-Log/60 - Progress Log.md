@@ -14,8 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
-  merged and pushed** (your "all good, merge it and push"; note 106). Next: M11bh (Flying fuxx: Telegram).
+- **Latest (2026-12-14):** **v0.15.0 released** (run 49208663773, tag `v0.15.0` on `e47fa0c`, `fuxx-0.15.0.zip`):
+  Arch 2b, Arch 2c, M11bg (the usage ping goes public) and M11bj; the landing site updated and shipped. Next: M11bh.
+- **Before (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
+  merged and pushed** (your "all good, merge it and push"; note 106).
 - **Before (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
   is live and the site shipped** (your "all good, merge it, push then ship it"; note 105). Next: M11bj.
 - **Before (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
@@ -132,6 +134,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — v0.15.0 released, the landing site updated
+
+- **What:** your "can we release this first?" → "and update fuxx-landing". `chore(release): 0.15.0` (`e47fa0c`), tag
+  `v0.15.0`, run 49208663773 (test, both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.15.0 with `fuxx-0.15.0.zip`. It carries everything since
+  v0.14.6: Arch 2b and Arch 2c (the terminal and agent cores as crates), M11bg (the daily anonymous usage ping, on by
+  default after its notice: first release that sends it) and M11bj (one door for plans, subagents and shells; Claude
+  tabs keep a task list). The master run before the tag passed (49204542843).
+- **Landing** (`fuxx-dev/fuxx-landing` `ea0c624`): the plan tab, background-shell and subagent claims now say what
+  0.15.0 does for each agent; 119 tests and the typecheck pass; `pnpm ship` fetched 0.15.0, the live page serves
+  `fuxx-0.15.0.zip`.
+- **Next task:** M11bh (Flying fuxx: agent tabs from Telegram).
 
 ### 2026-12-14 — M11bj: one door for plans, subagents and shells
 

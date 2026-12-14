@@ -235,7 +235,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —
   was M11at). WebKit stays built in, so fuxx's download stays small. Design
   `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope: [[12 - Scope]] "The agentic browser".
-- **M11bg — Usage ping** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed, merged, pushed; the
+- **M11bg — Usage ping** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed, merged, pushed, released in
+  v0.15.0; the
   Worker live and the site shipped ([[105 - Milestone 11bg - Usage Ping]]). Design approved
   2026-12-10 ("cool approved"); **after Arch 2c, before M11bj** (your "after Arch 2b, it can wait", 2026-12-10; Arch 2c slotted before it 2026-12-13; it was briefly put before Arch 2a, which was already being built). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
@@ -250,7 +251,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
 - **M11bj — One door: plans, subagents, shells** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed,
-  merged and pushed ([[106 - Milestone 11bj - One Door]], plan [[M11bj Plan - One Door]]).
+  merged, pushed and released in v0.15.0 ([[106 - Milestone 11bj - One Door]], plan [[M11bj Plan - One Door]]).
   Design approved 2026-12-10 ("yes approved");
   **after Arch 2c and M11bg, before M11bh** (the order line above; it was "right after Arch 2b" until 2026-12-13) (it belongs in the cores Arch 2 extracts, and Flying fuxx's `/tasks` and
   `/subagents` read what it fixes). Added 2026-12-10 by you: "we want plans, subagents, shell commands in 1 door

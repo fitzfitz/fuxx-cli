@@ -5,7 +5,7 @@ tags: [milestone]
 # 106 - Milestone 11bj - One Door
 
 **Status:** ✅ **done 2026-12-14**: built, reviewed and fixed; **your on-screen check passed**; merged to master and
-pushed (your "all good, merge it and push"). Your words: "start m11bj" → "go".
+pushed (your "all good, merge it and push"); **released in v0.15.0** (2026-12-14). Your words: "start m11bj" → "go".
 
 - Design: `docs/superpowers/specs/2026-12-10-one-door-design.md` ("yes approved", 2026-12-10; background shells per
   agent folded in 2026-12-13)

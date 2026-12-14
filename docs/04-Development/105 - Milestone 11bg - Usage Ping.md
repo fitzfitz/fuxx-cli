@@ -6,7 +6,7 @@ tags: [milestone]
 
 **Status:** ✅ **built, reviewed and fixed 2026-12-14; the Worker is live** (telemetry.fuxx.fitzfitz.site). **Your
 on-screen check passed 2026-12-14**; merged to master, pushed, and the site shipped with its FAQ entry (your "all
-good, merge it, push then ship it").
+good, merge it, push then ship it"). **Released in v0.15.0** (2026-12-14): the first release that sends the ping.
 
 Your words: "start m11bg" → "yes go" (2026-12-14); "Deploy the Worker"; "all good, merge it, push then ship it".
 
