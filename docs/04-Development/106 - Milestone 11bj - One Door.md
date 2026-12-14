@@ -4,8 +4,8 @@ tags: [milestone]
 
 # 106 - Milestone 11bj - One Door
 
-**Status:** 🟨 **built, reviewed and fixed 2026-12-14** on branch `m11bj-one-door` (not merged), **waiting for your
-on-screen check** (below). Your words: "start m11bj" → "go".
+**Status:** ✅ **done 2026-12-14**: built, reviewed and fixed; **your on-screen check passed**; merged to master and
+pushed (your "all good, merge it and push"). Your words: "start m11bj" → "go".
 
 - Design: `docs/superpowers/specs/2026-12-10-one-door-design.md` ("yes approved", 2026-12-10; background shells per
   agent folded in 2026-12-13)

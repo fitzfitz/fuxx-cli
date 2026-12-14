@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed and fixed** on
-  `m11bj-one-door` (not merged); waiting for your on-screen check (note 106).
+- **Latest (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
+  merged and pushed** (your "all good, merge it and push"; note 106). Next: M11bh (Flying fuxx: Telegram).
 - **Before (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
   is live and the site shipped** (your "all good, merge it, push then ship it"; note 105). Next: M11bj.
 - **Before (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
@@ -153,10 +153,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   command is one). `codex-turn` and `gemini-turn` changed on purpose (compared with master's render: a shell edit now
   counts as "1 file changed", as Claude's Bash does); references refreshed.
 - **Measured:** tests 3,656 → 3,721 (0 failed).
-- **Your check:** five items in note 106.
+- **Your check:** passed ("all good, merge it and push").
+- **Merged, pushed:** on your word.
 - **Leftover:** the throwaway Codex schema folder from planning (`~/Library/Caches/fuxx/tmp/claude-1797067563-20/
   codex-schema.LbR1`) — a hook blocked its deletion.
-- **Next task:** your check, then merge; then M11bh (Flying fuxx: Telegram).
+- **Next task:** M11bh (Flying fuxx: agent tabs from Telegram).
 
 ### 2026-12-14 — M11bg: the usage ping
 
