@@ -249,7 +249,9 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   "Flying fuxx — agent tabs from Telegram".
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
-- **M11bj — One door: plans, subagents, shells** — ⬜ not started, design approved 2026-12-10 ("yes approved");
+- **M11bj — One door: plans, subagents, shells** — 🟨 **built, reviewed and fixed 2026-12-14** on branch `m11bj-one-door`
+  (not merged), waiting for your on-screen check ([[106 - Milestone 11bj - One Door]], plan [[M11bj Plan - One Door]]).
+  Design approved 2026-12-10 ("yes approved");
   **after Arch 2c and M11bg, before M11bh** (the order line above; it was "right after Arch 2b" until 2026-12-13) (it belongs in the cores Arch 2 extracts, and Flying fuxx's `/tasks` and
   `/subagents` read what it fixes). Added 2026-12-10 by you: "we want plans, subagents, shell commands in 1 door
   only". Each agent keeps its wire; its translator feeds one shared shape per thing. Plans: Claude's

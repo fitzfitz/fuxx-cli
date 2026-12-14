@@ -384,7 +384,7 @@ each "if it sends one" question before any reading is written.
 - [x] **Step 4: Run the tests** → PASS; `cargo test --workspace`.
 - [x] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
   `git commit -m "M11bj Task 5: background shells for Claude Native, Codex, Gemini and agy's daemons"`.
-- [ ] **Step 6: The end** (AGENTS.md "How a milestone is built"): the full `scripts/ui-shots.sh`; one whole-branch
+- [x] **Step 6: The end** (AGENTS.md "How a milestone is built"): the full `scripts/ui-shots.sh`; one whole-branch
   review on the most capable model against the spec and this plan; one fix wave; a short re-check; `ui-shots.sh`
   again. Then note 106 (what was built, the findings table, your on-screen checks: per agent, a task list filling
   live in the Plan popover; `Plan · from plan file` on a tab with no list; per agent, a background command in the
