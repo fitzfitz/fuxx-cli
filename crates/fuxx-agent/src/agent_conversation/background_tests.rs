@@ -196,3 +196,31 @@ fn a_call_that_is_no_command_is_not_a_shell() {
     );
     assert!(!running(&c, "q1"), "it settles as before");
 }
+
+/// Review fix: a shell the history started and never ended (Gemini's "moved to background (PID: N)" in a replayed
+/// load) reads stopped too: its process is not this session's to watch.
+#[test]
+fn a_replayed_shell_reads_stopped() {
+    let mut c = Conversation::new();
+    c.past(vec![
+        Past::You {
+            text: "go".into(),
+            id: None,
+        },
+        Past::Event(command("c1", "npm run dev")),
+        Past::Event(finished("c1", true)),
+        Past::Event(Event::ShellStarted {
+            id: "pid-72301".into(),
+            call: "c1".into(),
+            description: "npm run dev".into(),
+            command: "npm run dev".into(),
+            output: None,
+            stop: false,
+            pid: Some(72301),
+        }),
+        Past::Event(turn_done()),
+    ]);
+    let shell = c.shells().get("pid-72301").expect("the shell");
+    assert_eq!(shell.ended.map(|(e, _)| e), Some(ShellEnd::Stopped));
+    assert!(c.shells().watched_pids().is_empty(), "nothing left to watch");
+}

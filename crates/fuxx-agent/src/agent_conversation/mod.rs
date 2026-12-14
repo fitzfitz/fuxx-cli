@@ -290,6 +290,8 @@ impl Conversation {
         // A subagent with no end in the history was cut off (the app quit mid-run), and so was a call.
         self.stop_lanes(LaneStatus::Ended);
         self.stop_replayed_calls();
+        // And so was a shell it started (M11bj): not this session's to watch.
+        self.shells_gone();
         self.settle();
         self.live_from = self.items.len();
     }
