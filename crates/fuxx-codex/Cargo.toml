@@ -9,9 +9,7 @@ description = "fuxx's client for Codex's app-server: a GPUI-free, sans-IO state 
 
 [dependencies]
 fuxx-acp = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["preserve_order"] }
-thiserror = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }
