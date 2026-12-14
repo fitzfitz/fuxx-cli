@@ -84,3 +84,36 @@ You, with your own bot (I can't see either):
    text-only reply; Unpair and Forget token → the ✈ go.
 7. During a poll `ps -o args= -p $(pgrep -x curl)` shows no token; `pmset -g assertions` shows caffeinate while a tab
    is remote and not after `/land`.
+
+## Calls made while building (the ledger's rulings, each with its cost)
+
+- T1→T2 (view types, Remote, Out): TabView now made in T1 (plan edited). Ruling: Out carries no `retried` field; the sender hands a failed Out back with `retried: bool` to `post_failed` — keeps Out a pure description — cost if wrong: one extra arg.
+- Task 1: Ruling: added `Out::Leave { chat }` (not in the plan's Out list) — edge case 2 says the bot leaves other chats; the core decides, the adapter runs it — cost if wrong: one variant.
+- Task 1: Ruling: `Out`/`ToTab`/`Step`/`Look` live in `out.rs`, not `remote.rs` — keeps remote.rs under 400 lines — cost: none.
+- Task 1: Ruling: serde_json/insta/proptest left out of fuxx-remote until a task uses them — `cargo machete` fails the gate on unused deps.
+- Task 2: Ruling: no `Remote::posted`/`card_message` — the sender thread runs Outs in order and keeps card→message itself, so an EditCard always follows its Post — cost if wrong: Task 4 adds a map to the core.
+- Task 2: Ruling: `post_failed(out, why)` without a `retried` flag; the core remembers retried posts by (text, card) (last 32) — matches the pre-flight ruling's intent with a simpler call — cost: a post with identical text twice in a row retries once in total.
+- Task 2: Ruling: card edits keep the card's text and add the line ("…\n\nAnswered at the Mac: Denied") rather than replacing it — you still see what was asked — cost: none.
+- Task 2: Ruling: a phone answer doesn't clear the carded ask; it stays until the tab shows it gone (cards already settled are skipped then) — avoids re-carding an ask the app hasn't applied yet — cost: none.
+- Task 2: Ruling: text typed while a permission card is open goes to the tab as typed (the box denies with it as the reason) and the card later says "Answered by your message: …".
+- Task 3: Ruling: Context7 had only frankenstein's changelog for the 0.54 types; the shapes were read from the 0.54.0 source in the cargo registry (the AGENTS.md fallback) — cost: none.
+- Task 3: Ruling: `Bot::poll(offset, paired)` takes the paired chat (the plan's had only offset) — needed to tell "bot added elsewhere" from the bot being added to the group you're about to pair — cost: one arg.
+- Task 3: Ruling: `Bot::new(api, bot_id, scratch)`; a post's file is written 0600 in a 0700 folder under `scratch` and removed after sending (curl can't take a file body on stdin, which holds its config) — cost: a short-lived file on disk.
+- Task 3: Ruling: `Done::Posted(card, Sent { message, file })` and `sent_of` instead of `message_of`: a file post's card is edited through its caption (editMessageCaption) — cost: none.
+- Task 3: Ruling: `RemoteError::TooFast { wait }` added for 429 `retry_after`; `days_from_civil` added to fuxx_base::dates (its home) for the HTTP Date header.
+- Task 3: Ruling: `questions.rs` split from `cards.rs` (it reached 473 lines; plan cap 400).
+- Task 4: Ruling: Settings → Remote is one dynamic row (`Control::RemoteTelegram`, a `RemotePage` view like Agent sessions) instead of the plan's three controls — its buttons change with the pairing state — cost: none.
+- Task 4: Ruling: Remote sits before Plugins in the section list — note 76 (and its test) keeps Plugins last — cost: none.
+- Task 4: Ruling: the pairing file also keeps the group's name (`"group"`), read once with `Bot::group_name` (getChat) when pairing, for "Paired with {group}" — cost: one field.
+- Task 4: Ruling: Flying fuxx quits through its own `on_app_quit` (blocking ≤ 3 s) rather than `Workspace::flush_on_quit` — keeps the workspace untouched; the global owns the bot — cost: none.
+- Task 4: Ruling: `tabs.rs` is a placeholder until Task 5 (no tab can be remote before `/flying-fuxx` exists).
+- Task 4: Ruling: no separate app test `another_chat_is_left` — the core emits `Out::Leave` (Task 1 test) and the sender runs every `Out` through `Bot::run` (Task 3 `ack_and_leave`); nothing app-side between them.
+- Task 4: Ruling: a refused pairing's reason is also posted in that group, so you see why on the phone — cost: one message.
+- Task 5: Ruling: a remote tab's closing is caught by `observe_release` on its view (kept in `Workspace::flying`, whose keys are also the ✈ set), not in `sync` — `sync` has no app context and tabs close by many roads — cost: a release that comes late posts "✕ tab closed" late.
+- Task 5: Ruling: no `typed_route` refactor of `submit`; the core already turns phone text into a plan's note or a question's answer, and `send_from_phone` covers a waiting permission (Deny with the text) and the rest — keeps agent_tab/mod.rs within +50 — cost: a second place that orders typed text.
+- Task 5: Ruling: phone messages go through `send`, so they are kept in ↑ prompt history like the box's (the plan said not) — avoids changing `send` — cost: phone lines in ↑ history.
+- Task 5: Ruling: `/status`'s step reads the tab's kept ledger only while Main is shown (`ledger_of` is test-only) — cost: no step line while you look at a lane.
+- Task 5: Ruling: tab-side reading and mapping are pure functions over the Conversation (turn_end_of, open_ask_of, settled_of, todos_of, ask_is, phone_answer, chose_line), tested; the AgentTab methods around them (send_from_phone keeping attachments and view, the held-switch reply) are GPUI and go to your on-screen check.
+- Task 5: Ruling: `/flying-fuxx` is offered when `fresh` (an agent tab with an agent) and not in a lane — an error tab has nothing to reach.
+- Task 5: Ruling: scenes in a new `flying` area (agent-slash-flying, chrome-flying-marks) using shared_commands' and chrome's helpers (made pub(super)); Settings → Remote is shot paired inside the existing preferences scene (no separate unpaired shot) — cost: the no-token page isn't shot.
+- Final: Ruling: I2's third part (topics a crash left open, closed at launch while offline): those closes are now retried while fuxx runs, but the topics file is rewritten from the live set, so if fuxx quits again before they go they stay open — cost: an old closed-state topic left open in a rare double failure.
