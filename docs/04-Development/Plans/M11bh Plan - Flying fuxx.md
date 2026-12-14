@@ -144,7 +144,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     String>), Mode(Option<String>), Refused}` (strips `@botname`; `None` = not a `/` command).
 - Consumes: `fuxx_base::ids::TabId`, `fuxx_wire::Status`.
 
-- [ ] **Step 1: Write the failing tests** (`remote_tests.rs`, `pairing_tests.rs`, `commands_tests.rs`):
+- [x] **Step 1: Write the failing tests** (`remote_tests.rs`, `pairing_tests.rs`, `commands_tests.rs`):
   - `pair_code_reads_fly_and_four_digits` (`PairCode::new([0x12, 0x34], 0).text()` matches `^FLY-\d{4}$`),
     `pair_code_expires_after_ten_minutes`, `pairing_needs_a_forum` (`Err(TopicsOff)` when `!chat_is_forum`),
     `pairing_binds_the_sender_and_the_group`.
@@ -163,13 +163,13 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     tab, `remote_tabs()` empty), `trouble_lands_every_tab_without_posting`, `photos_and_stickers_get_a_text_only_reply`
     (`NotText`), `edits_are_not_sent` (`Edited` → the edit reply, no `ToTab`), `added_elsewhere_is_left_silently`
     (`AddedElsewhere` from another chat → no reply; the app leaves it).
-- [ ] **Step 2: Run** `cargo test -p fuxx-remote` → FAIL (crate items missing).
-- [ ] **Step 3: Implement** the interfaces above. `Remote` keeps `tab → TabRemote { topic: Option<TopicId>, on,
+- [x] **Step 2: Run** `cargo test -p fuxx-remote` → FAIL (crate items missing).
+- [x] **Step 3: Implement** the interfaces above. `Remote` keeps `tab → TabRemote { topic: Option<TopicId>, on,
   queued: Vec<Out> }` (posts for a tab whose topic doesn't exist yet wait in `queued` and go out from `topic_made`),
   and `topic → tab` for routing. `/status` `/tasks` `/subagents` `/model` `/mode` answers come from Task 2's
   formatting; in this task they return an empty reply stub that Task 2 fills.
-- [ ] **Step 4: Run** `cargo test -p fuxx-remote` → PASS.
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; `git commit -m "M11bh Task 1: fuxx-remote core — pairing,
+- [x] **Step 4: Run** `cargo test -p fuxx-remote` → PASS.
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; `git commit -m "M11bh Task 1: fuxx-remote core — pairing,
   topics, incoming"`.
 
 ### Task 2: `fuxx-remote` pushes — final output, decisions, answers on request
@@ -198,7 +198,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     case 3; an `Out` carries a `retried: bool` so it is resent once at most).
 - Consumes: Task 1's `Remote`, `Out`, `ToTab`, `Look`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `final_output_is_posted_in_the_topic`, `long_final_output_goes_as_a_file` (3501 chars → `file:
     Some(("output.md", …))`, caption = first 300 chars + `…`), `a_turn_with_no_words_posts_nothing`,
     `an_error_turn_says_so` (`"⚠ The turn ended with an error: …"`).
@@ -218,11 +218,11 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     `▸` active, `○` pending; `"No task list yet."`), `subagents_reply`, `model_alone_lists_buttons`,
     `model_with_an_arg_picks_by_id_or_label_prefix` (`/model op` → `ToTab::Choose { pick: Model("opus") }`),
     `an_ambiguous_or_unknown_model_lists_the_choices`, same three for `/mode`.
-- [ ] **Step 2: Run** `cargo test -p fuxx-remote` → FAIL.
-- [ ] **Step 3: Implement.** Cards get a `CardId` per run; each remembers its tab, ask id and the choices so a tap
+- [x] **Step 2: Run** `cargo test -p fuxx-remote` → FAIL.
+- [x] **Step 3: Implement.** Cards get a `CardId` per run; each remembers its tab, ask id and the choices so a tap
   maps back; a settled card keeps its word. A plan card's [Approve] maps to `PhoneAnswer::Approve`.
-- [ ] **Step 4: Run** `cargo test -p fuxx-remote` → PASS; `cargo insta review` for the new snapshots only.
-- [ ] **Step 5: Gate and commit** — `"M11bh Task 2: fuxx-remote pushes — final output, decisions, replies"`.
+- [x] **Step 4: Run** `cargo test -p fuxx-remote` → PASS; `cargo insta review` for the new snapshots only.
+- [x] **Step 5: Gate and commit** — `"M11bh Task 2: fuxx-remote pushes — final output, decisions, replies"`.
 
 ### Task 3: the Telegram adapter, curl and the Keychain
 
@@ -256,11 +256,11 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     RemoteError>`; `Done::{TopicMade(TopicId), Posted(Option<CardId>, MessageId), Nothing}`.
 - Consumes: Task 1/2 `Out`, `Incoming`, ids, `RemoteError`; `fuxx_base::proc::{run, RunOptions}`.
 
-- [ ] **Step 1: Context7** (`/ayrat555/frankenstein`, 0.54.0): the params builders for `sendMessage`,
+- [x] **Step 1: Context7** (`/ayrat555/frankenstein`, 0.54.0): the params builders for `sendMessage`,
   `sendDocument`, `editMessageText`, `answerCallbackQuery`, `createForumTopic`, `editForumTopic`,
   `closeForumTopic`, `reopenForumTopic`, `getChatMember`, `deleteWebhook`, `getUpdates`, and `ErrorResponse`
   (`retry_after`). Note anything that differs from this plan in the task's commit message.
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 2: Write the failing tests:**
   - `token_is_trimmed_and_checked` (`" 123456:AAH…\n"` ok; `"abc"` → `BadToken`), `token_debug_is_redacted`.
   - `the_token_never_reaches_argv` (the built `Command`'s args are exactly `["-sS", "--max-time", "35", "-K", "-",
     "-w", "\n%{http_code}"]`; the token appears only in `curl_config`), `curl_config_escapes_the_body`
@@ -279,12 +279,12 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     `a_group_of_three_is_not_alone` (fake count 3 → `NotAlone`), `the_date_header_gives_the_clock_offset`
     (`"Mon, 14 Dec 2026 10:00:00 GMT"` vs local 600 s earlier → `Some(600)`); `the_token_never_reaches_argv` now
     expects the `-w` format with `%header{date}`.
-- [ ] **Step 3: Run** `cargo test -p fuxx-remote` → FAIL.
-- [ ] **Step 4: Implement.** curl through `proc::run` with `RunOptions::git(Duration::from_secs(40))` (own session,
+- [x] **Step 3: Run** `cargo test -p fuxx-remote` → FAIL.
+- [x] **Step 4: Implement.** curl through `proc::run` with `RunOptions::git(Duration::from_secs(40))` (own session,
   so the cap kills it) and the config as `input`. A 409 from `getUpdates` is `Api { code: 409, … }` (another program
   polls this bot); Settings shows it (Task 4).
-- [ ] **Step 5: Run** `cargo test -p fuxx-remote` → PASS; `cargo deny check bans`; `cargo machete`.
-- [ ] **Step 6: Gate and commit** — `"M11bh Task 3: the Telegram adapter on curl, and the token in the Keychain"`.
+- [x] **Step 5: Run** `cargo test -p fuxx-remote` → PASS; `cargo deny check bans`; `cargo machete`.
+- [x] **Step 6: Gate and commit** — `"M11bh Task 3: the Telegram adapter on curl, and the token in the Keychain"`.
 
 ### Task 4: the app's remote host and Settings → Remote (pairing works end to end)
 
@@ -320,7 +320,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     "fuxx keeps the Mac from idle-sleeping while a tab is remote; closing the lid still sleeps it"); **Forget token**.
 - Consumes: Tasks 1–3; `preferences::{row_button, apply}`, `fuxx_base::config::write_atomic`.
 
-- [ ] **Step 1: Write the failing tests** (`flying_fuxx/tests.rs`, `proc` test in fuxx-base):
+- [x] **Step 1: Write the failing tests** (`flying_fuxx/tests.rs`, `proc` test in fuxx-base):
   `topics_file_round_trips`, `a_missing_or_bad_topics_file_is_empty`, `pairing_file_round_trips`,
   `pairing_accepts_only_a_live_code` (pure pairing flow on a fake `Bot`), `a_group_without_topics_is_refused_with_why`,
   `a_bot_that_isnt_admin_is_refused_with_why`, `backoff_doubles_to_sixty`, `a_poll_gap_over_two_minutes_is_a_gap`,
@@ -330,8 +330,8 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
   `a_kicked_or_moved_bot_stops_polling_and_says_why`, `the_clock_offset_moves_now` (a Mac 15 min fast still takes a
   fresh message), `queued_renames_of_one_topic_keep_the_last` (sender queue), `another_chat_is_left` (the app calls
   `Bot::leave` on `AddedElsewhere`).
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Gate and commit** — `"M11bh Task 4: the remote host, its threads, and Settings → Remote"`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Gate and commit** — `"M11bh Task 4: the remote host, its threads, and Settings → Remote"`.
 
 ### Task 5: agent tabs on the phone — `/flying-fuxx`, ✈, pushes and answers
 
@@ -371,7 +371,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
     one thread per topic, then writes `flying-topics.json`), `fn flying_run(&mut self, to_tab: ToTab, cx)`.
 - Consumes: Tasks 1–4.
 
-- [ ] **Step 1: Write the failing tests:** `shared_commands` — `flying_fuxx_is_offered_in_the_main_box_only`,
+- [x] **Step 1: Write the failing tests:** `shared_commands` — `flying_fuxx_is_offered_in_the_main_box_only`,
   the updated `offered_when_all_known` / `names_and_abouts_are_the_specs`; `agent_tab/remote_tests.rs` (with the
   existing recorded-conversation fixtures) — `turn_end_is_the_last_marked_reply`, `turn_end_after_an_error`,
   `remote_view_reads_todos_without_a_render`, `answer_from_phone_checks_the_ask_id` (a stale id → `Err`, nothing
@@ -379,19 +379,19 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
   `send_from_phone_leaves_attachments_and_view`, `a_held_model_switch_says_so`,
   `clear_changes_the_conversation_in_remote_view`; `tab_bar_tests` —
   `a_flying_tab_shows_the_plane_and_keeps_its_title_width`; `sidebar_tests` — `a_workspace_with_a_remote_tab_shows_the_plane`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** Remote off → `hold_awake(false)` when it was the last.
-- [ ] **Step 4: Scenes** (`ui_shots/flying.rs`, area `flying`): `flying-tab-mark` (tab bar + sidebar ✈, both
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** Remote off → `hold_awake(false)` when it was the last.
+- [x] **Step 4: Scenes** (`ui_shots/flying.rs`, area `flying`): `flying-tab-mark` (tab bar + sidebar ✈, both
   themes), `flying-slash-menu` (`/fl` shows `/flying-fuxx`), `preferences-remote` comes from `Section::ALL`
   (unpaired) plus `flying-settings-paired`. Run `scripts/ui-shots.sh flying --update-refs` and
   `scripts/ui-shots.sh preferences shared-commands --update-refs`; look at each PNG.
-- [ ] **Step 5: Run** → PASS. **Step 6: Gate and commit** — `"M11bh Task 5: /flying-fuxx, the ✈ marks, and agent
+- [x] **Step 5: Run** → PASS. **Step 6: Gate and commit** — `"M11bh Task 5: /flying-fuxx, the ✈ marks, and agent
   tabs on the phone"`.
 
 ### Task 6: the end — review, the real check, the docs
 
-- [ ] **Step 1:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model against the spec
+- [x] **Step 1:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model against the spec
   and this plan; one fix wave; `scripts/gate.sh`; `ui-shots.sh` again.
-- [ ] **Step 2: Build the bundled app** (note 55, "Releasing" — the local bundle step only) so the Keychain, the
+- [x] **Step 2: Build the bundled app** (note 55, "Releasing" — the local bundle step only) so the Keychain, the
   threads and `caffeinate` run as shipped.
 - [ ] **Step 3: Your check on the real Mac and phone** (you, with your own bot; I can't see either):
   1. Settings → Remote: the guide; Paste token shows `@yourbot ✓`; a group without Topics is refused with why; Pair
@@ -408,7 +408,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
      send a photo → the text-only reply; pairing a group with a third member is refused; Forget token → tabs land.
   7. `ps -o args= -p $(pgrep -x curl)` during a poll shows no token; `pmset -g assertions` shows caffeinate while a
      tab is remote and not after `/land`.
-- [ ] **Step 4: Docs** — note `107 - Milestone 11bh - Flying fuxx.md` (what was built, the findings table, your
+- [x] **Step 4: Docs** — note `107 - Milestone 11bh - Flying fuxx.md` (what was built, the findings table, your
   checks), the Roadmap entry (✅ when your checks pass), [[12 - Scope]] (Settings → Remote, the token in the
   Keychain — the Agents lede "fuxx keeps no passwords or keys" gets "except your remote bot's token, in the
   Keychain"), [[30 - Tech Stack]] (`frankenstein` 0.54.0), the Progress Log, every box here ticked. Commit

@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **v0.15.0 released** (run 49208663773, tag `v0.15.0` on `e47fa0c`, `fuxx-0.15.0.zip`):
+- **Latest (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed and fixed** on
+  `m11bh-flying-fuxx` (note 107); waiting for your check on the real Mac and phone with your own bot. Not merged.
+- **Before (2026-12-14):** **v0.15.0 released** (run 49208663773, tag `v0.15.0` on `e47fa0c`, `fuxx-0.15.0.zip`):
   Arch 2b, Arch 2c, M11bg (the usage ping goes public) and M11bj; the landing site updated and shipped. Next: M11bh.
 - **Before (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
   merged and pushed** (your "all good, merge it and push"; note 106).
@@ -134,6 +136,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — M11bh: Flying fuxx, agent tabs from Telegram
+
+- **What:** your "start m11bh" → "yes add all of them" (nine edge cases) → "go". The plan ([[M11bh Plan - Flying
+  fuxx]], 6 tasks) built on `m11bh-flying-fuxx` with superpowers:executing-plans: the GPUI-free crate `fuxx-remote`
+  (core, pushes and cards, the Telegram adapter on curl with `frankenstein` 0.54.0 types, the Keychain), the app's host
+  (poll and send threads, Settings → Remote, pairing, quitting, caffeinate), and the tabs' side (`/flying-fuxx`, the ✈
+  marks, the phone's messages, answers and picks). 108 crate tests, 2099 app tests, the gate and the full screenshot
+  run pass.
+- **Review** (Fable, whole branch): with fixes — 1 Critical (an earlier run's card could answer a live one), 7 Important
+  and "not admin" raised from Minor; all fixed in one round, each test first. The Minors are deferred (note 107).
+- **Next task:** your check on the real Mac and phone (note 107's list), then merge.
 
 ### 2026-12-14 — v0.15.0 released, the landing site updated
 

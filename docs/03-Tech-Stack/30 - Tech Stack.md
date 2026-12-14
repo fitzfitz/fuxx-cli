@@ -64,6 +64,10 @@ agent browser (M10c), the in-pane browser (M11b) and the hidden view that render
 - `memchr = "2.8"` — the byte scanners jump over plain text (M11n). Already in `Cargo.lock` via GPUI.
 - `syntect = "5.3"` (pure-Rust `regex-fancy`, no Oniguruma) + `two-face = "0.5"` — syntax colours in file tabs (M11g).
 - `similar = "3.2.1"` (`std` + `inline` only) — line-by-line comparison for live changes (M11af).
+- `frankenstein = "=0.54.0"` (`default-features = false, features = ["trait-sync"]`: the Telegram Bot API's types and
+  its blocking `TelegramApi` trait only; no HTTP client, no tokio) — Flying fuxx (M11bh) in `crates/fuxx-remote`, run on
+  `/usr/bin/curl` with the token on curl's stdin. Checked 2026-12-14 (crates.io; Context7 had only its changelog, the
+  shapes were read from the 0.54.0 source). 0.54 changes: `getMe` returns `BotFullInfo`.
 
 ## Bundled assets
 
