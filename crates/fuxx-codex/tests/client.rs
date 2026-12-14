@@ -277,7 +277,8 @@ fn codex_plan_updates() {
     let mut c = client(None);
     c.hello();
     feed(&mut c, &renumber(PLAIN, &[(1, 1), (3, 3), (4, 4)]));
-    let line = r#"{"method":"turn/plan/updated","params":{"threadId":"t","turnId":"u","explanation":null,"plan":[{"step":"Read calc.py","status":"completed"},{"step":"Add multiply","status":"inProgress"},{"step":"Test","status":"pending"}]}}"#;
+    // The main thread's (M11bj: another thread's plan is a subagent's, not the tab's list).
+    let line = r#"{"method":"turn/plan/updated","params":{"threadId":"01a23f6c-1684-7841-9f20-548fb471a273","turnId":"u","explanation":null,"plan":[{"step":"Read calc.py","status":"completed"},{"step":"Add multiply","status":"inProgress"},{"step":"Test","status":"pending"}]}}"#;
     let (events, _) = feed(&mut c, line);
     let AcpEvent::Plan(plan) = &events[0] else {
         panic!("a plan: {events:?}");

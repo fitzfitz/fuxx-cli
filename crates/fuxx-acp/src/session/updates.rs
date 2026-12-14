@@ -152,6 +152,7 @@ impl AcpClient {
         if start {
             events.push(AcpEvent::ToolStarted(call.clone()));
         }
+        let merged = call.clone();
         match status {
             ToolStatus::Completed | ToolStatus::Failed => {
                 if !start {
@@ -169,6 +170,7 @@ impl AcpClient {
             ToolStatus::Running if !start => events.push(AcpEvent::ToolUpdated(call.clone())),
             ToolStatus::Running => {}
         }
+        self.call_extras(&merged, status, events);
     }
 
     /// Whether `session` is the main agent's (before the session opens, every update is: subagents run in turns).

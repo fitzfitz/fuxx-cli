@@ -15,11 +15,11 @@ use crate::wire::updates::WireToolCall;
 /// What fuxx has said of one lane so far.
 #[derive(Debug, Default)]
 pub(super) struct Lane {
-    started: bool,
-    ended: bool,
-    tasked: bool,
+    pub(super) started: bool,
+    pub(super) ended: bool,
+    pub(super) tasked: bool,
     /// Named only by its tool calls (no subagent updates): it ends with the main turn.
-    by_calls: bool,
+    pub(super) by_calls: bool,
 }
 
 impl AcpClient {

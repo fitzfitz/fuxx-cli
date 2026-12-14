@@ -51,6 +51,22 @@ expression: "(c.items(), c.lanes(), c.status())"
             by: None,
             plan: None,
         },
+        Todo(
+            [
+                TodoItem {
+                    text: "write a.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write b.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write c.txt",
+                    state: Done,
+                },
+            ],
+        ),
         Tool {
             id: "call_2293687020911421461",
             name: "edit",

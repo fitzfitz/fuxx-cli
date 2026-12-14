@@ -2,6 +2,7 @@
 //! the agent says (`client`), applying its updates (`updates`), its permission requests (`permissions`), and the
 //! reply being written (`turn`). Must not: do I/O; JSON stays in `wire/`.
 
+mod call_extras;
 mod client;
 mod lifecycle;
 mod permissions;

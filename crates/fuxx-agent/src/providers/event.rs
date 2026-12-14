@@ -372,6 +372,20 @@ pub enum TodoState {
     Pending,
 }
 
+/// A task list entry as the ACP side reads it (an ACP plan, Codex's, agy's steps).
+impl From<fuxx_acp::PlanEntry> for TodoItem {
+    fn from(e: fuxx_acp::PlanEntry) -> Self {
+        TodoItem {
+            text: e.text,
+            state: match e.state {
+                fuxx_acp::PlanState::Done => TodoState::Done,
+                fuxx_acp::PlanState::Active => TodoState::Active,
+                fuxx_acp::PlanState::Pending => TodoState::Pending,
+            },
+        }
+    }
+}
+
 /// An image to send with a message: its type (`image/png`), its bytes and the same as base64
 /// (made once by `new`, which is for a background thread: encoding up to 5 MB is not for the
 /// UI thread, so a translator only copies `data`).

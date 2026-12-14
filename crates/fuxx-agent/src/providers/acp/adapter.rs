@@ -7,12 +7,10 @@ use super::asks::{Ask, Lane, lane_controls};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{activity, kind_name, plain_output};
-use crate::providers::{
-    Action, Catalog, Compaction, Event, Past, Start, TodoItem, TodoState, Translator,
-};
+use crate::providers::{Action, Catalog, Compaction, Event, Past, Start, TodoItem, Translator};
 use fuxx_acp::{
-    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, PlanState,
-    RESUME_NOTICE, SessionId, StopReason, ToolCall,
+    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, RESUME_NOTICE,
+    SessionId, StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -421,17 +419,7 @@ fn turn_done(stop: &StopReason) -> Vec<Event> {
 
 /// The agent's plan as fuxx's todo list.
 fn todos(entries: Vec<fuxx_acp::PlanEntry>) -> Vec<TodoItem> {
-    entries
-        .into_iter()
-        .map(|e| TodoItem {
-            text: e.text,
-            state: match e.state {
-                PlanState::Done => TodoState::Done,
-                PlanState::Active => TodoState::Active,
-                PlanState::Pending => TodoState::Pending,
-            },
-        })
-        .collect()
+    entries.into_iter().map(TodoItem::from).collect()
 }
 
 /// The context used of its size (rounded, at most 100 %) and the cost in US dollars.

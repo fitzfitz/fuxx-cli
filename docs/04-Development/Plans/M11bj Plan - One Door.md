@@ -220,7 +220,7 @@ each "if it sends one" question before any reading is written.
 - Consumes: `acp-gemini-tasks.jsonl`, `acp-opencode-tasks.jsonl`, `acp-agy-tasks.jsonl`, `agy-tasks.jsonl`,
   `acp-*-subagent.jsonl`, `codex-subagent.jsonl`, the findings table (Task 1).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `plans.rs`: `gemini_write_todos_is_the_list`, `opencode_todowrite_is_the_list` — each fixture through a client
     with that agent's real profile (`fuxx_acp::profiles::gemini::PROFILE`, `…opencode::PROFILE`): the last
     `AcpEvent::Plan` equals the run's final list; the tool's `ToolStarted` is still there.
@@ -231,13 +231,13 @@ each "if it sends one" question before any reading is written.
     table shows a subagent signal**: `<agent>_subagent_gets_a_lane` — the fixture gives `SubagentStarted` (label and
     task from the fixture) and its end, with steps under the lane when the recording carries the child's own
     updates. For each **without** one: `<agent>_sends_no_subagent_signal` (no subagent events).
-- [ ] **Step 2: Run them** → the reading tests FAIL; the "sends none" tests pass at once (they pin today).
-- [ ] **Step 3: Implement** the hook for Gemini (`write_todos`) and opencode (`todowrite`), reading the list from the
+- [x] **Step 2: Run them** → the reading tests FAIL; the "sends none" tests pass at once (they pin today).
+- [x] **Step 3: Implement** the hook for Gemini (`write_todos`) and opencode (`todowrite`), reading the list from the
   call's `raw_input` as the fixture shows it, statuses through `PlanState::parse` (unknown → pending); and the
   subagent readings found in Task 1, onto the events the ACP path already uses (`AcpEvent::SubagentStarted` /
   `SubagentTask` / its end; Codex in its own `collab.rs`).
-- [ ] **Step 4: Run the tests** → PASS; `cargo test --workspace`.
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
+- [x] **Step 4: Run the tests** → PASS; `cargo test --workspace`.
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
   `git commit -m "M11bj Task 3: Gemini's and opencode's task lists; agy's and the others' lanes where they send them"`.
 
 ---

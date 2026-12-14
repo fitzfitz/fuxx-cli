@@ -214,6 +214,9 @@ impl AgyTranslator {
                 output: (!output.trim().is_empty()).then_some(output),
             });
             out.extend(done.map(|activity| Event::Activity { id, activity }));
+            if ok && name == "update_steps" {
+                out.extend(super::steps::list(params).map(Event::Todo));
+            }
         }
         out
     }

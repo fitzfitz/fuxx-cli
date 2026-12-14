@@ -171,6 +171,26 @@ expression: "(c.items(), c.lanes(), c.status())"
             ends_turn: true,
         },
     ],
-    [],
+    [
+        Lane {
+            id: "invoke_agent__call_8042836810570728895",
+            parent: None,
+            label: "codebase_investigator",
+            kind: "",
+            task: "",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: false,
+                message: false,
+                woken_by_steps: false,
+                without_call: true,
+            },
+            runs: 1,
+        },
+    ],
     Done,
 )

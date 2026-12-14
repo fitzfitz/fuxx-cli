@@ -1,7 +1,8 @@
 //! Gemini CLI through its own machine mode, `gemini --acp` (0.72.0 recorded in M11ax Task 0, note 96; older builds
 //! named the flag `--experimental-acp`). Owns: Gemini's program and its login hint.
 
-use super::{AccountWays, AcpProfile, SignIn};
+use super::{AccountWays, AcpProfile, SignIn, SubagentCall};
+use crate::event::ToolCall;
 use std::path::Path;
 
 pub struct Gemini;
@@ -10,6 +11,18 @@ pub struct Gemini;
 pub static PROFILE: Gemini = Gemini;
 
 impl AcpProfile for Gemini {
+    /// A delegation: a call titled `Delegating to agent '<name>'` (0.72.0, M11bj Task 1), with no input.
+    fn subagent_call(&self, call: &ToolCall) -> Option<SubagentCall> {
+        let name = call
+            .title
+            .strip_prefix("Delegating to agent '")?
+            .strip_suffix('\'')?;
+        Some(SubagentCall {
+            title: name.to_string(),
+            task: None,
+        })
+    }
+
     fn command(&self) -> Vec<String> {
         vec![self.program().to_string(), "--acp".to_string()]
     }

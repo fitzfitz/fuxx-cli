@@ -136,3 +136,63 @@ fn another_agents_plan_update_is_the_list() {
     let (events, _) = feed(&mut c, &line);
     assert!(events.contains(&AcpEvent::Plan(vec![entry("write a.txt", PlanState::Done)])));
 }
+
+// ---- Task 3: the lists that come as a tool call's input, read when the call completes ----
+
+const OPENCODE_TASKS: &str = include_str!("fixtures/acp-opencode-tasks.jsonl");
+const AGY_TASKS: &str = include_str!("fixtures/acp-agy-tasks.jsonl");
+const GEMINI_TASKS: &str = include_str!("fixtures/acp-gemini-tasks.jsonl");
+
+fn all_done() -> Vec<PlanEntry> {
+    ["write a.txt", "write b.txt", "write c.txt"]
+        .into_iter()
+        .map(|t| entry(t, PlanState::Done))
+        .collect()
+}
+
+#[test]
+fn opencode_todowrite_is_the_list() {
+    let lists = plans(&fuxx_acp::profiles::opencode::PROFILE, OPENCODE_TASKS);
+    assert_eq!(lists.last(), Some(&all_done()), "{lists:?}");
+    let first = vec![
+        entry("write a.txt", PlanState::Active),
+        entry("write b.txt", PlanState::Pending),
+        entry("write c.txt", PlanState::Pending),
+    ];
+    assert_eq!(lists.first(), Some(&first));
+}
+
+#[test]
+fn agy_update_steps_is_the_list() {
+    let lists = plans(&fuxx_acp::profiles::agy::PROFILE, AGY_TASKS);
+    assert_eq!(lists.last(), Some(&all_done()), "{lists:?}");
+    // agy's `done` reads as done, and each update_steps call gives one list.
+    assert_eq!(lists.len(), 4);
+}
+
+/// Gemini 0.72.0 kept no list in the recording (no `write_todos`, even asked for by name): a later Gemini that
+/// starts sending one is noticed here.
+#[test]
+fn gemini_sends_no_list() {
+    assert!(plans(&fuxx_acp::profiles::gemini::PROFILE, GEMINI_TASKS).is_empty());
+}
+
+/// A list tool's call that fails took no effect: its list isn't shown.
+#[test]
+fn a_failed_list_call_is_no_list() {
+    let mut c = ready_as(&fuxx_acp::profiles::opencode::PROFILE, "s-new");
+    let lines = [
+        update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "todowrite", "kind": "other",
+            "status": "in_progress", "rawInput": {"todos": [{"content": "write a.txt", "status": "pending"}]}}),
+        ),
+        update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "t1", "status": "failed"}),
+        ),
+    ];
+    let (events, _) = feed(&mut c, &lines.join("\n"));
+    assert!(
+        !events.iter().any(|e| matches!(e, AcpEvent::Plan(_))),
+        "{events:?}"
+    );
+}

@@ -3,6 +3,7 @@
 //! reports are read in `items`, its asks in `asks`. Must not: do I/O.
 
 mod asks;
+mod collab;
 mod commands;
 mod items;
 

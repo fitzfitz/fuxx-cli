@@ -8,7 +8,7 @@ pub mod gemini;
 pub mod generic;
 pub mod opencode;
 
-use crate::event::RateWindow;
+use crate::event::{PlanEntry, RateWindow, ToolCall};
 use crate::ids::SessionId;
 use serde_json::Value;
 use std::path::Path;
@@ -44,6 +44,19 @@ impl AccountWays {
         sign_out: None,
         note: None,
     };
+}
+
+/// A subagent an agent starts as one tool call of its own (M11bj: opencode's `task`, Gemini's delegations): the
+/// lane's title, and the task it was given when the call says.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SubagentCall {
+    pub title: String,
+    pub task: Option<String>,
+}
+
+/// A tool call's input as JSON (it arrives as text).
+pub(crate) fn input_of(call: &ToolCall) -> Option<Value> {
+    serde_json::from_str(call.raw_input.as_deref()?).ok()
 }
 
 /// Which subagent lane a tool call runs in, as an agent's extra says.
@@ -92,6 +105,15 @@ pub trait AcpProfile: Sync {
     /// The environment the agent's own process always needs (M11bj: Claude's Task tools). Default: none.
     fn process_env(&self) -> Vec<(String, String)> {
         Vec::new()
+    }
+    /// The task list tool call `call` carries (M11bj: opencode's `todowrite`, agy's `update_steps`), read once the
+    /// call completes. Default: none.
+    fn todo_list(&self, _call: &ToolCall) -> Option<Vec<PlanEntry>> {
+        None
+    }
+    /// The subagent tool call `call` starts, when the agent starts one as a call of its own (M11bj). Default: none.
+    fn subagent_call(&self, _call: &ToolCall) -> Option<SubagentCall> {
+        None
     }
     /// Whether the plan `plan_id` (a `plan_update` / `plan_removed`) is the session's task list rather than another
     /// plan of the agent's (M11bj). Default: every plan is.

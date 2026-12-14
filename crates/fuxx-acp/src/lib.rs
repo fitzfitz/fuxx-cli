@@ -22,5 +22,5 @@ pub use event::{
     RateWindow, StopReason, ToolCall, ToolContent, ToolKind,
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
-pub use profiles::{AccountWays, AcpProfile, LaneRef, SignIn};
+pub use profiles::{AccountWays, AcpProfile, LaneRef, SignIn, SubagentCall};
 pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};

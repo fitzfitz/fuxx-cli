@@ -48,6 +48,26 @@ expression: "(c.items(), c.lanes(), c.status())"
             ends_turn: true,
         },
     ],
-    [],
+    [
+        Lane {
+            id: "call_c4ec8e16398a402c8f4a561b",
+            parent: None,
+            label: "Read a.txt and report",
+            kind: "",
+            task: "Read the file named a.txt in the current working directory (/tmp/fx). Report verbatim what the file says in your final message. If the file does not exist, say so and list the .txt files in that directory.",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: false,
+                message: false,
+                woken_by_steps: false,
+                without_call: true,
+            },
+            runs: 1,
+        },
+    ],
     Done,
 )

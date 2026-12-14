@@ -8,6 +8,7 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 mod activity;
+mod steps;
 mod translate;
 
 use translate::AgyTranslator;
