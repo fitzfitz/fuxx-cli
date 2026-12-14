@@ -497,3 +497,17 @@ fn command_blocks_setting() {
         )
     );
 }
+
+/// M11bg: `usage-ping`, on by default; only `off` turns it off.
+#[test]
+fn usage_ping_is_on_by_default() {
+    let ping = |v: &str| entry("usage-ping", v);
+    assert_eq!(usage_ping_from_entries(&[]), (true, vec![]));
+    assert_eq!(usage_ping_from_entries(&[ping("off")]), (false, vec![]));
+    let (on, warnings) = usage_ping_from_entries(&[ping("sometimes")]);
+    assert!(on);
+    assert_eq!(
+        warnings,
+        vec!["usage-ping \"sometimes\": expected on or off".to_string()]
+    );
+}

@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
+- **Latest (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
+  is live and the site shipped** (your "all good, merge it, push then ship it"; note 105). Next: M11bj.
+- **Before (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
   task", 2026-12-14). Your checks passed for Arch 2c and Arch 2b ("all good, push it").
 - **Before (2026-12-13):** **Arch 2b built, reviewed, merged to master and pushed** (`72aebad`, your "when all good, push it"): the terminal core is its own
@@ -128,6 +130,38 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — M11bg: the usage ping
+
+- **What:** your "start m11bg" → "yes go". The plan refreshed against Arch 2a–2c, then built on `m11bg-usage-ping`
+  with superpowers:executing-plans:
+  - Task 1: `crates/fuxx-ping` (GPUI-free): the random id, UTC days, the four-field body (a snapshot pins it), the
+    reply (only a 2xx that is the ping's reply clears days), the state file.
+  - Task 2: the app's `usage_ping` (state file, record tick, send tick through curl on the updater's timing, bundled
+    app only); `fuxx_base::os` (`macos_version` moved from `main.rs`; `random_bytes`, which `new_uuid` now uses too).
+  - Task 3: Settings › General › Usage ping (the switch, "Show what's sent"), the one-time notice; the tips card's
+    button became the shared `preferences::row_button`.
+  - Task 4 (fuxx-landing): the Worker (`validate`, `handle`, D1 `fuxx-usage`), the inventory entry and an FAQ.
+  - Task 5: on your "Deploy the Worker": D1 created, migrated, Worker deployed; a live ping saved, no IP column, test
+    rows deleted.
+- **The review** (a fresh model): "ready to merge with fixes", 1 Important, 7 Minor; all eight fixed (your
+  leave-nothing-open rule), failing test first where a test can see it: off records nothing; one lock on the state
+  file with `save` private; the notice counts when answered; a read-only folder test; the Worker keeps the day, not
+  the time; Worker logs off (new Workers log by default; redeployed); a declared-too-big body refused unread; a newer
+  fuxx's state file left alone.
+- **Screenshots:** the first full run stopped at its 90-min cap because the Mac slept (pmset: 07:10–07:34); the rerun
+  passed 456/456 with two shots looking different, both General's page with the new group (looked at; references
+  refreshed). Final run: 456 passed, 807 same, 0 different.
+- **Milestone-end:** `cargo machete` found five dependencies the Arch moves left (`fuxx-codex`: `serde`, `thiserror`;
+  the app: `similar`, `memchr`, `two-face`); removed, and `cargo machete` is now a gate step (`scripts/gate.sh`,
+  AGENTS.md, note 50 rule 12).
+- **Measured:** tests 3,626 → 3,656 (0 failed); Worker 13 tests (landing 119).
+- **Your check:** passed. The live ping was watched end to end (state file, notice answered, the ping 11 s after
+  reopening, the Worker's row: this Mac's id, the day only), then the rows deleted.
+- **Also:** `scripts/bundle-mac.sh` checked targets with rustup but built with the first cargo on PATH (a Homebrew Rust
+  with no Intel target); it now asks the rustc it builds with, every slice before any build.
+- **Merged, pushed, shipped:** on your "all good, merge it, push then ship it".
+- **Next task:** M11bj (one door: plans, subagents, shells).
 
 ### 2026-12-14 — Arch 2c: `fuxx-agent`, and every open item closed
 

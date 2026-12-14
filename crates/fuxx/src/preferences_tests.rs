@@ -56,12 +56,12 @@ fn palette_settings_cover_every_control() {
     // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
     // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
     // agent box sweep, 24 since M11ab's "Commands as cards").
-    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive.
-    assert_eq!(all.len(), 35);
+    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent".
+    assert_eq!(all.len(), 37);
     let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 35, "names unique");
+    assert_eq!(names.len(), 37, "names unique");
     let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
     assert!(
         all.windows(2)
@@ -88,11 +88,13 @@ fn palette_settings_cover_every_control() {
         "Sessions fuxx started",
         "Delete fuxx's sessions after",
     ];
-    assert_eq!(all[5].name, "Temp files");
-    assert_eq!(all[6].name, "Delete closed tabs' files after");
+    assert_eq!(all[5].name, "Send a daily usage ping");
+    assert_eq!(all[6].name, "What the usage ping sends");
+    assert_eq!(all[7].name, "Temp files");
+    assert_eq!(all[8].name, "Delete closed tabs' files after");
     for (i, name) in agents.iter().enumerate() {
         assert_eq!(
-            (all[7 + i].name, all[7 + i].section),
+            (all[9 + i].name, all[9 + i].section),
             (*name, Section::Agents)
         );
     }
@@ -108,8 +110,8 @@ fn palette_settings_cover_every_control() {
     assert!(festive.keywords.contains(&"snow"));
     // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
     // links in", "Ask before closing a tab" and the Agents choice come before it; two more
-    // since the temp-files chore; one more since Festive.)
-    assert_eq!(all[29].name, "Keep history and data");
+    // since the temp-files chore; one more since Festive; two more since M11bg's usage ping.)
+    assert_eq!(all[31].name, "Keep history and data");
     for section in Section::ALL {
         for control in section.controls() {
             if let Control::Switch(switch) = control {
@@ -298,6 +300,16 @@ fn pages_follow_note_75() {
                         "Check for updates",
                         "Asks GitHub once a day whether a newer fuxx is out."
                     )]
+                ),
+                (
+                    "Usage ping",
+                    vec![
+                        (
+                            "Send a daily usage ping",
+                            "One anonymous ping a day so fuxx knows how many people use it."
+                        ),
+                        ("What's sent", "The exact data of the next ping."),
+                    ]
                 ),
                 (
                     "Temp files",
@@ -529,6 +541,8 @@ fn sections_list_every_control_once() {
             Switch(OnOff::StatusBar),
             TipsCard,
             Switch(OnOff::CheckUpdates),
+            Switch(OnOff::UsagePing),
+            UsagePingShow,
             TempFiles,
             TempKeep
         ]
@@ -603,6 +617,8 @@ fn sections_list_every_control_once() {
         Switch(OnOff::ConfirmClose),
         Switch(OnOff::StatusBar),
         Switch(OnOff::CheckUpdates),
+        Switch(OnOff::UsagePing),
+        UsagePingShow,
         Switch(OnOff::KeepRunning),
         Switch(OnOff::CommandBlocks),
         Switch(OnOff::ShellCards),
@@ -915,4 +931,28 @@ fn font_size_steps_write_the_setting() {
     write_font_step(&fresh, 13.0, FontStep::Smaller).unwrap();
     assert_eq!(std::fs::read_to_string(&fresh).unwrap(), "font-size = 12\n");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// M11bg: General → Usage ping: the switch, then "Show what's sent".
+#[test]
+fn usage_ping_rows() {
+    use Control::{Switch, UsagePingShow};
+    assert_eq!(OnOff::UsagePing.key(), "usage-ping");
+    assert!(OnOff::UsagePing.values(true).is_empty());
+    assert_eq!(OnOff::UsagePing.values(false), ["off"]);
+    assert_eq!(Switch(OnOff::UsagePing).label(), "Send a daily usage ping");
+    assert_eq!(
+        Switch(OnOff::UsagePing).explanation(),
+        "One anonymous ping a day so fuxx knows how many people use it."
+    );
+    assert_eq!(
+        UsagePingShow.explanation(),
+        "The exact data of the next ping."
+    );
+    let group = Section::General
+        .groups()
+        .iter()
+        .find(|g| g.title == "Usage ping")
+        .expect("a Usage ping group");
+    assert_eq!(group.rows, [Switch(OnOff::UsagePing), UsagePingShow]);
 }

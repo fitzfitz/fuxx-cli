@@ -31,16 +31,27 @@ done
 # Both slices target the same macOS floor as Info.plist's LSMinimumSystemVersion.
 export MACOSX_DEPLOYMENT_TARGET=11.0
 targets=(aarch64-apple-darwin x86_64-apple-darwin)
+# Asked of the rustc this cargo uses, not of rustup: a Homebrew Rust earlier on PATH has only its
+# own target, and rustup's list would pass while the build fails. Every slice is checked before
+# any is built, so a missing one fails in a second, not after a full release build.
+need_target() {
+    [[ -d "$(rustc --print sysroot)/lib/rustlib/$1" ]] || {
+        echo "missing Rust target $1 for $(command -v rustc): rustup target add $1, with ~/.cargo/bin first on PATH" >&2
+        exit 1
+    }
+}
 build_slice() {
-    rustup target list --installed | grep -qx "$1" \
-        || { echo "missing Rust target: rustup target add $1" >&2; exit 1; }
     cargo build --release --target "$1"
 }
 if [[ -n "$only" ]]; then
     [[ " ${targets[*]} " == *" $only "* ]] || { echo "not a fuxx target: $only" >&2; exit 1; }
+    need_target "$only"
     build_slice "$only"
     echo "target/$only/release/fuxx"
     exit 0
+fi
+if [[ $prebuilt != 1 ]]; then
+    for target in "${targets[@]}"; do need_target "$target"; done
 fi
 for target in "${targets[@]}"; do
     if [[ $prebuilt == 1 ]]; then

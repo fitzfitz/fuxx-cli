@@ -37,7 +37,7 @@ Announce "Using [skill] to [purpose]" and follow the skill exactly.
 - **Executing a milestone** → `superpowers:writing-plans` (about 4–7 bigger tasks), then
   `superpowers:executing-plans`: the session builds every task itself (test first, per-task gate =
   **`scripts/gate.sh`**: the workspace's tests, both `cargo clippy` runs with `-D warnings`, `cargo fmt --all --check`,
-  `scripts/check-file-size.sh`, `cargo deny check bans`, the scenes' source tests; **no screenshot scenes per task**),
+  `scripts/check-file-size.sh`, `cargo deny check bans`, `cargo machete`, the scenes' source tests; **no screenshot scenes per task**),
   then the full `scripts/ui-shots.sh`, **one whole-branch review** on the most capable model, one fix
   wave, the full screenshot run again. The user's call, 2026-11-19; details in
   [`docs/05-Agentic-Workflow/50 - Agentic Workflow.md`] "How a milestone is built". Use

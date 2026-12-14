@@ -135,6 +135,7 @@ mod ui_tokens;
 mod undo_history;
 mod update_release;
 mod updater;
+mod usage_ping;
 mod usage_strip;
 mod usage_view;
 mod welcome;
@@ -908,19 +909,6 @@ pub(crate) fn menu_action_names() -> Vec<String> {
     names
 }
 
-/// `sw_vers -productVersion`, trimmed; `None` if it fails or says nothing. Blocks: call it off the
-/// UI thread.
-fn macos_version() -> Option<String> {
-    let mut sw_vers = std::process::Command::new("sw_vers");
-    sw_vers.arg("-productVersion");
-    let (ok, out) = fuxx_base::proc::run_plain(&mut sw_vers, std::time::Duration::from_secs(5))?;
-    let version = out.trim().to_string();
-    if !ok {
-        return None;
-    }
-    (!version.is_empty()).then_some(version)
-}
-
 /// Print an error the way every `fuxx` command does and return its exit code.
 fn fail(message: &str, code: i32) -> i32 {
     eprintln!("fuxx: {}", fuxx_base::text::plain_text(message));
@@ -1245,7 +1233,9 @@ fn main() {
             });
             // Neither needs a window. The macOS version is read off the UI thread.
             cx.on_action(|_: &ReportIssue, cx: &mut App| {
-                let read = cx.background_executor().spawn(async { macos_version() });
+                let read = cx
+                    .background_executor()
+                    .spawn(async { fuxx_base::os::macos_version() });
                 cx.spawn(async move |cx| {
                     let os = read.await;
                     cx.update(|cx| {
@@ -1352,6 +1342,8 @@ fn main() {
             .detach();
             // A bundled fuxx asks GitHub for a newer release 10 s from now, then daily.
             updater::start_schedule(cx);
+            // A bundled fuxx records the days it is open and sends them on the same timing (M11bg).
+            usage_ping::start(cx);
             // Only now that the window has opened does an updated fuxx delete the app its
             // update replaced (`fuxx.app.previous`), so a release that crashes opening its
             // window leaves the old copy to open by hand. Its own thread, so a big folder

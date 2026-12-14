@@ -571,11 +571,7 @@ fn uuid_shaped(word: &str) -> bool {
 /// A random (version 4) UUID, lower-case, from the system's random source; None if it can't
 /// be read.
 pub fn new_uuid() -> Option<String> {
-    use std::io::Read;
-    let mut b = [0u8; 16];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut b))
-        .ok()?;
+    let mut b: [u8; 16] = fuxx_base::os::random_bytes()?;
     b[6] = (b[6] & 0x0f) | 0x40; // version 4
     b[8] = (b[8] & 0x3f) | 0x80; // the RFC 4122 variant
     let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();

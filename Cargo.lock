@@ -1994,6 +1994,7 @@ dependencies = [
  "fuxx-base",
  "fuxx-codex",
  "fuxx-git",
+ "fuxx-ping",
  "fuxx-plugins",
  "fuxx-term",
  "fuxx-text",
@@ -2001,7 +2002,6 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "insta",
- "memchr",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
@@ -2011,10 +2011,8 @@ dependencies = [
  "proptest 1.12.0",
  "serde",
  "serde_json",
- "similar 3.2.1",
  "syntect",
  "thiserror 2.0.21",
- "two-face",
 ]
 
 [[package]]
@@ -2055,9 +2053,7 @@ version = "0.14.6"
 dependencies = [
  "fuxx-acp",
  "insta",
- "serde",
  "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2066,6 +2062,18 @@ version = "0.14.6"
 dependencies = [
  "fuxx-base",
  "fuxx-text",
+]
+
+[[package]]
+name = "fuxx-ping"
+version = "0.14.6"
+dependencies = [
+ "fuxx-base",
+ "insta",
+ "proptest 1.12.0",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

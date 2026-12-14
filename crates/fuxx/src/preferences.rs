@@ -192,6 +192,10 @@ impl Section {
                     rows: &[Switch(OnOff::CheckUpdates)],
                 },
                 Group {
+                    title: "Usage ping",
+                    rows: &[Switch(OnOff::UsagePing), UsagePingShow],
+                },
+                Group {
                     title: "Temp files",
                     rows: &[TempFiles, TempKeep],
                 },
@@ -342,6 +346,8 @@ pub(crate) enum Control {
     Restore,
     /// "Show the tips card again": not a setting, the sidebar's card (`hint_dismissed`).
     TipsCard,
+    /// "Show what's sent": the next usage ping's exact data (M11bg).
+    UsagePingShow,
     /// The cursor's shape: Bar, Underline, Hollow or Block (`cursor-style`).
     CursorStyle,
     /// Off, Trail or Sparks (`cursor-fun`).
@@ -378,6 +384,7 @@ impl Control {
             Control::Ligatures => "Ligatures",
             Control::Restore => "Restore sessions",
             Control::TipsCard => "Tips card",
+            Control::UsagePingShow => "What's sent",
             Control::CursorStyle => "Style",
             Control::CursorFun => "Fun",
             Control::OpenLinks => "Open links in",
@@ -397,6 +404,7 @@ impl Control {
             Control::Switch(OnOff::ConfirmClose) => "Ask before closing a tab",
             Control::Switch(OnOff::StatusBar) => "Status Bar",
             Control::Switch(OnOff::CheckUpdates) => "Check for updates",
+            Control::Switch(OnOff::UsagePing) => "Send a daily usage ping",
             Control::Switch(OnOff::KeepRunning) => "Keep running after quit",
             Control::Switch(OnOff::CommandBlocks) => "Command blocks",
             Control::Switch(OnOff::ShellCards) => "Commands as cards",
@@ -418,6 +426,7 @@ impl Control {
             Control::Ligatures => "Joins pairs like != and => into one sign.",
             Control::Restore => "Reopen your workspaces, and the agents in them, next time.",
             Control::TipsCard => "The welcome tips in the sidebar.",
+            Control::UsagePingShow => "The exact data of the next ping.",
             Control::TempFiles => {
                 "Scratch files from your terminals and agents, a folder per tab. Clean removes the folders of tabs you've closed."
             }
@@ -449,6 +458,9 @@ impl Control {
             }
             Control::Switch(OnOff::StatusBar) => "The line along the window's foot.",
             Control::Switch(OnOff::CheckUpdates) => CHECK_UPDATES_NOTE,
+            Control::Switch(OnOff::UsagePing) => {
+                "One anonymous ping a day so fuxx knows how many people use it."
+            }
             Control::Switch(OnOff::KeepRunning) => KEEP_NOTE,
             Control::Switch(OnOff::CommandBlocks) => COMMAND_BLOCKS_NOTE,
             Control::Switch(OnOff::ShellCards) => SHELL_CARDS_NOTE,
@@ -476,6 +488,7 @@ impl Control {
             Control::Switch(OnOff::CursorColor) => "Cursor colour follows the agent",
             Control::Sound(SoundKey::Enter) => "Sound for Enter",
             Control::Sound(SoundKey::CtrlC) => "Sound for Ctrl + C",
+            Control::UsagePingShow => "What the usage ping sends",
             other => other.label(),
         })
     }
@@ -492,6 +505,7 @@ impl Control {
                     OnOff::ConfirmClose => &["close", "confirm", "ask"],
                     OnOff::CursorColor => &["color"],
                     OnOff::Festive => &["snow", "christmas", "holiday", "season"],
+                    OnOff::UsagePing => &["telemetry", "analytics", "privacy"],
                     _ => &[],
                 },
             ),
@@ -501,6 +515,7 @@ impl Control {
             Control::Ligatures => (None, &["font-feature"]),
             Control::Restore => (None, &["session-restore"]),
             Control::TipsCard => (None, &["tips", "welcome"]),
+            Control::UsagePingShow => (None, &["usage ping", "telemetry", "privacy"]),
             Control::TempFiles => (None, &["temp", "tmp", "tmpdir", "scratch", "clean"]),
             Control::TempKeep => (None, &["temp-files-keep", "temp", "tmp", "delete"]),
             Control::AgentSessions => (None, &["sessions", "history", "transcript", "clean"]),
@@ -540,6 +555,8 @@ pub(crate) enum OnOff {
     /// `status-bar`: the bar at the window's bottom (M11v part 3).
     StatusBar,
     CheckUpdates,
+    /// `usage-ping`: the anonymous daily usage ping (M11bg).
+    UsagePing,
     KeepRunning,
     /// `command-blocks`: new terminals' zsh gets fuxx's integration (M11l).
     CommandBlocks,
@@ -564,6 +581,7 @@ impl OnOff {
             OnOff::ConfirmClose => "confirm-close",
             OnOff::StatusBar => "status-bar",
             OnOff::CheckUpdates => "check-updates",
+            OnOff::UsagePing => "usage-ping",
             OnOff::KeepRunning => "persistent-sessions",
             OnOff::CommandBlocks => "command-blocks",
             OnOff::ShellCards => "shell-cards",
@@ -585,6 +603,7 @@ impl OnOff {
             OnOff::ConfirmClose => prefs::confirm_close_values(on),
             OnOff::StatusBar => prefs::status_bar_values(on),
             OnOff::CheckUpdates => prefs::check_updates_values(on),
+            OnOff::UsagePing => prefs::usage_ping_values(on),
             OnOff::KeepRunning => prefs::persistence_values(on),
             OnOff::CommandBlocks => prefs::command_blocks_values(on),
             OnOff::ShellCards => prefs::shell_cards_values(on),
@@ -606,6 +625,7 @@ impl OnOff {
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
             OnOff::CheckUpdates => a.check_updates,
+            OnOff::UsagePing => a.usage_ping,
             OnOff::KeepRunning => a.persistent,
             OnOff::CommandBlocks => a.command_blocks,
             // Shown off while Command blocks is off (there are no marks to card).
@@ -1334,6 +1354,7 @@ impl PreferencesView {
             Control::Ligatures => ligature_switch(ui, cx).into_any_element(),
             Control::Restore => restore_switch(ui, cx).into_any_element(),
             Control::TipsCard => self.tips_card_button(ui, cx).into_any_element(),
+            Control::UsagePingShow => crate::usage_ping::show_button(ui).into_any_element(),
             Control::CursorStyle => cursor_style_switch(ui, cx).into_any_element(),
             Control::CursorFun => cursor_fun_switch(ui, cx).into_any_element(),
             Control::OpenLinks => open_links_switch(ui, cx).into_any_element(),
@@ -1631,18 +1652,8 @@ impl PreferencesView {
     /// "Show again"; greyed, with "Shown" beside it, while the card shows.
     fn tips_card_button(&self, ui: UiColors, cx: &Context<Self>) -> Div {
         let dismissed = self.tips_dismissed;
-        let button = div()
-            .id("tips-card")
-            .flex_none()
-            .h(px(SIZE_ROW + 2.0))
-            .flex()
-            .items_center()
-            .px(px(14.0))
-            .rounded(px(9.0))
-            .bg(hsla(ui.row_active))
-            .text_size(px(13.0))
+        let button = row_button("tips-card", "Show again", ui)
             .text_color(hsla(if dismissed { ui.text } else { ui.text_faint }))
-            .child("Show again")
             .when(dismissed, |b| {
                 b.hover(|s| s.bg(hsla(ui.row_hover)))
                     .cursor_pointer()
@@ -1958,6 +1969,10 @@ fn on_off_switch(setting: OnOff, ui: UiColors, cx: &Context<PreferencesView>) ->
     toggle(setting.key(), on_now, ui).on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
         let on = !setting.current(cx.global::<Appearance>());
         apply(cx, setting.key(), &setting.values(on));
+        // Off forgets the days waiting at once, not at the next send (M11bg).
+        if setting == OnOff::UsagePing && !on {
+            crate::usage_ping::forget_days(cx);
+        }
     }))
 }
 
@@ -1965,6 +1980,21 @@ fn on_off_switch(setting: OnOff, ui: UiColors, cx: &Context<PreferencesView>) ->
 /// (`command_blocks`); every other switch always.
 fn switch_enabled(setting: OnOff, command_blocks: bool) -> bool {
     setting != OnOff::ShellCards || command_blocks
+}
+
+/// A settings row's button ("Show again", "Show what's sent"): the caller adds its text colour and click.
+pub(crate) fn row_button(id: &'static str, label: &'static str, ui: UiColors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex_none()
+        .h(px(SIZE_ROW + 2.0))
+        .flex()
+        .items_center()
+        .px(px(14.0))
+        .rounded(px(9.0))
+        .bg(hsla(ui.row_active))
+        .text_size(px(13.0))
+        .child(label)
 }
 
 /// A switch (M11x): a 38 × 22 pt track, filled in the accent colour with its knob at the right

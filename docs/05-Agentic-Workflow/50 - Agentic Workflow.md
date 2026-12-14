@@ -102,7 +102,7 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     owns and what it must not do.
 12. **Lints.** New crates carry a `[lints]` table (`unreachable_pub`, `clippy::too_many_lines`,
     `clippy::cognitive_complexity`); the app crate's lints stay as they are until its cleanup. `cargo machete` (unused
-    dependencies) runs at each milestone end.
+    dependencies) is a step of `scripts/gate.sh` since M11bg (2026-12-14), so a stale one fails the task that left it.
 13. **One door each for the process, home, clock and recordings** (Arch 2c, 2026-12-14). A process fuxx waits on goes
     through `fuxx_base::proc` (capped); your home folder is read by `fuxx_base::paths::home` and shown with
     `home_relative`; the time comes from `fuxx_base::clock` (the screenshot scenes freeze it); no recording or snapshot

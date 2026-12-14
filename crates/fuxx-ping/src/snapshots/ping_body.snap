@@ -1,0 +1,5 @@
+---
+source: crates/fuxx-ping/src/tests.rs
+expression: "s.body(\"0.14.4\", \"26.5\").to_json()"
+---
+{"id":"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f","app":"0.14.4","macos":"26.5","days":["2026-12-08","2026-12-10"]}
