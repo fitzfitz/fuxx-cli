@@ -144,8 +144,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **What:** your "can we release it to try on telegram?". `chore(release): 0.16.0` (`2c05001`), tag `v0.16.0`, run
   49230260092 (test, both slices, release: all passed first time), the release at
   https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.0 with `fuxx-0.16.0.zip`. It carries M11bh (Flying fuxx:
-  agent tabs from Telegram, note 107). The master run before the tag passed (49228707157). The landing site is not
-  updated yet.
+  agent tabs from Telegram, note 107). The master run before the tag passed (49228707157).
+- **Landing** (`fuxx-dev/fuxx-landing` `4cbc56c`, your "yes update landing as well"): a "Agents on your phone"
+  card, a FAQ answer ("Can I reach my agents from my phone?") and `/flying-fuxx` in the shared commands; 119 tests
+  and the typecheck pass; `pnpm ship` fetched 0.16.0, the live page serves `fuxx-0.16.0.zip`.
 - **Next task:** M11bi (Flying fuxx: Discord).
 
 ### 2026-12-14 — M11bh: Flying fuxx, agent tabs from Telegram
