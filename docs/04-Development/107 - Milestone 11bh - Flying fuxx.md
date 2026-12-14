@@ -5,7 +5,8 @@ tags: [milestone]
 # 107 - Milestone 11bh - Flying fuxx
 
 **Status:** ✅ **done 2026-12-14**: built, reviewed and fixed; **your check on the real Mac and phone passed**; merged to
-master and pushed (your "all good, merge it and push"). Your words: "start m11bh" → "yes add all of them" → "go".
+master and pushed (your "all good, merge it and push"); **released in v0.16.0** (2026-12-14, your "can we release it to
+try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go".
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")

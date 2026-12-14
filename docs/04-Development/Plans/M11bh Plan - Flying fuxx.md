@@ -21,7 +21,8 @@ required deps are `bon`, `macro_rules_attribute`, `paste`, `serde`, `serde_with`
 tokio; checked on crates.io and Context7 2026-12-14), GPUI (pinned rev, untouched), `/usr/bin/curl`,
 `/usr/bin/security`, `/usr/bin/caffeinate`.
 
-**Spec:** `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` (approved 2026-12-10). Checked against master
+**Spec:** `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` (approved 2026-12-10). **Built, merged and released
+in v0.16.0 (2026-12-14).** Checked against master
 after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are the same `AgentTab` with the same
 `Conversation` and `AgentTabEvent`s, so one path serves both.
 

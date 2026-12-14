@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed, fixed, checked on the
+- **Latest (2026-12-14):** **v0.16.0 released** (run 49230260092, tag `v0.16.0` on `2c05001`, `fuxx-0.16.0.zip`):
+  M11bh, Flying fuxx — to try on Telegram (your "can we release it to try on telegram?").
+- **Before (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed, fixed, checked on the
   real Mac and phone, merged and pushed** (your "all good, merge it and push"; note 107). Next: M11bi (Discord).
 - **Before (2026-12-14):** **v0.15.0 released** (run 49208663773, tag `v0.15.0` on `e47fa0c`, `fuxx-0.15.0.zip`):
   Arch 2b, Arch 2c, M11bg (the usage ping goes public) and M11bj; the landing site updated and shipped. Next: M11bh.
@@ -136,6 +138,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — v0.16.0 released: Flying fuxx
+
+- **What:** your "can we release it to try on telegram?". `chore(release): 0.16.0` (`2c05001`), tag `v0.16.0`, run
+  49230260092 (test, both slices, release: all passed first time), the release at
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.0 with `fuxx-0.16.0.zip`. It carries M11bh (Flying fuxx:
+  agent tabs from Telegram, note 107). The master run before the tag passed (49228707157). The landing site is not
+  updated yet.
+- **Next task:** M11bi (Flying fuxx: Discord).
 
 ### 2026-12-14 — M11bh: Flying fuxx, agent tabs from Telegram
 
