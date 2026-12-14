@@ -25,6 +25,8 @@ pub(super) struct DaemonShells {
     waking: bool,
     /// stdout runs a turn (a message was sent, its `result` not yet read).
     in_turn: bool,
+    /// The last step stdout delivered: a transcript reply at or before it is a turn's own, read late.
+    last_step: Option<i64>,
 }
 
 impl DaemonShells {
@@ -33,13 +35,23 @@ impl DaemonShells {
         self.in_turn = running;
     }
 
+    /// stdout delivered step `index`.
+    pub(super) fn saw_step(&mut self, index: Option<i64>) {
+        self.last_step = self.last_step.max(index);
+    }
+
     /// One line of the main transcript of conversation `conv`.
     pub(super) fn line(&mut self, conv: &str, v: &Value) -> Vec<Event> {
         let content = v["content"].as_str().unwrap_or_default();
         match v["type"].as_str() {
             Some("GENERIC") if v["status"] == "RUNNING" => self.started(conv, v, content),
             Some("SYSTEM_MESSAGE") => self.ended(content),
-            Some("PLANNER_RESPONSE") if self.waking && !self.in_turn && !content.is_empty() => {
+            Some("PLANNER_RESPONSE")
+                if self.waking
+                    && !self.in_turn
+                    && !content.is_empty()
+                    && v["step_index"].as_i64() > self.last_step =>
+            {
                 self.waking = false;
                 let step = v["step_index"].as_i64().unwrap_or_default();
                 vec![

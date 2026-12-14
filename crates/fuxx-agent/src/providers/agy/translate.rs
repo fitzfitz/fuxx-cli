@@ -114,7 +114,14 @@ pub(super) fn command_output(output: &str) -> (String, Option<i32>) {
 }
 
 impl AgyTranslator {
+    /// A message of yours as agy's line: a turn runs from here (M11bj: no daemon's end in it is a wake-up).
+    fn user_message(&mut self, content: &str) -> Vec<String> {
+        self.daemons.turn(true);
+        vec![json!({"event": "user", "message": {"content": content}}).to_string()]
+    }
+
     fn step(&mut self, step: &Value) -> Vec<Event> {
+        self.daemons.saw_step(step["step_index"].as_i64());
         let done = step["state"] == "DONE";
         if let Some(c) = s(&step["conversation_id"]) {
             self.conversation = Some(c);
@@ -592,13 +599,10 @@ impl Translator for AgyTranslator {
         match action {
             // agy can't stop one subagent from outside (its lanes never offer it).
             Action::StopSubagent { .. } => Vec::new(),
-            // agy says no background shells (its `run_command` goes async on its own).
+            // agy gives fuxx no way to stop a background shell (M11bj: its daemons have no ■).
             Action::StopShell { .. } => Vec::new(),
             // Its images reach it as paths in `text` (`sends_images` is false).
-            Action::Send { text, .. } => {
-                self.daemons.turn(true);
-                vec![json!({"event": "user", "message": {"content": text}}).to_string()]
-            }
+            Action::Send { text, .. } => self.user_message(text),
             // The closing bar's "Ask Main about it" (a finished lane): an ordinary turn that
             // names the subagent (agy has no history fuxx reads back, so no tag to parse).
             Action::About {
@@ -611,7 +615,7 @@ impl Translator for AgyTranslator {
                 };
                 let label = label.replace('"', "'").replace('\n', " ");
                 let content = format!("About your subagent \"{label}\", {state}:\n\n{text}");
-                vec![json!({"event": "user", "message": {"content": content}}).to_string()]
+                self.user_message(&content)
             }
             Action::Allow { .. }
             | Action::AlwaysAllow { .. }
