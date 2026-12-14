@@ -278,3 +278,19 @@ fn offline_posts_are_retried() {
         None
     );
 }
+
+#[test]
+fn pair_hint_says_where_to_send_the_code() {
+    assert_eq!(
+        super::page::pair_hint("FLY-0421"),
+        "In Telegram, send FLY-0421 as a message in your group's General topic. The code works for 10 minutes."
+    );
+}
+
+#[test]
+fn guide_says_where_the_code_goes_and_how_to_see_the_commands() {
+    let guide = super::guide::GUIDE;
+    assert!(guide.contains("General topic"));
+    assert!(guide.contains("send that code as a message"));
+    assert!(guide.contains("type / to see the commands"));
+}

@@ -317,7 +317,9 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Keychain, no fuxx server. `/flying-fuxx` (a shared fuxx command) turns remote on/off per agent tab, off by default;
   one topic per tab, made automatically. Sent by itself: final outputs, errors, permission questions (Allow / Deny
   only), the agent's questions, finished plans (Approve / Keep planning). On request: `/status`, `/tasks`,
-  `/subagents`, `/land`, `/list`, `/model`, `/mode`; every other `/` command refused. Stale messages (> 10 min, or
+  `/subagents`, `/land`, `/list`, `/model`, `/mode`, and since the 2026-12-14 chore `/clear` and `/compact` (your
+  "also include `/clear` and `/compact`"), listed in Telegram's `/` menu in the paired group; every other `/` command
+  refused. Stale messages (> 10 min, or
   sent while fuxx wasn't running) dropped; remote off after a restart; the Mac kept from idle sleep while a tab is
   remote. **This reopens M11ba's "scripts sending to agent tabs" for the phone only, and only for tabs you allowed;
   scripts still can't.** Not in it: starting tabs from the phone, terminal sessions, live progress, Slack, a fuxx

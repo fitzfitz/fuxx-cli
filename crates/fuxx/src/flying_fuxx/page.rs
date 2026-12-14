@@ -60,10 +60,7 @@ impl RemotePage {
                 )
             }
             PairingState::Pairing { bot, code, .. } => {
-                let line = format!(
-                    "Send {} in your group. The code works for 10 minutes.",
-                    code.text()
-                );
+                let line = pair_hint(&code.text());
                 let label = if busy { "Checking…" } else { "Cancel" };
                 let cancel = button(label, !busy, "remote-cancel", ui)
                     .on_click(cx.listener(go(pairing::cancel_pairing)));
@@ -116,6 +113,13 @@ fn handle(bot: &str) -> String {
     } else {
         format!("@{bot}")
     }
+}
+
+/// The line under the pair code: where it goes, and for how long.
+pub(super) fn pair_hint(code: &str) -> String {
+    format!(
+        "In Telegram, send {code} as a message in your group's General topic. The code works for 10 minutes."
+    )
 }
 
 /// A problem, in the waiting colour.

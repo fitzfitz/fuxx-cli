@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **v0.16.0 released** (run 49230260092, tag `v0.16.0` on `2c05001`, `fuxx-0.16.0.zip`):
+- **Latest (2026-12-14):** **Chore after M11bh: Flying fuxx setup** — Telegram's `/` menu in the paired group,
+  `/clear` and `/compact` from the phone, a pair hint and guide that say where the code goes (note 107 "Chores");
+  built on master, waiting for your check on the phone.
+- **Before (2026-12-14):** **v0.16.0 released** (run 49230260092, tag `v0.16.0` on `2c05001`, `fuxx-0.16.0.zip`):
   M11bh, Flying fuxx — to try on Telegram (your "can we release it to try on telegram?").
 - **Before (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed, fixed, checked on the
   real Mac and phone, merged and pushed** (your "all good, merge it and push"; note 107). Next: M11bi (Discord).
@@ -138,6 +141,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — Chore after M11bh: Flying fuxx setup, the `/` menu, `/clear` and `/compact`
+
+- **What:** your "it's confusing on the setup … no slash commands suggestion popover in the telegram chat" → "also
+  include `/clear` and `/compact`" → "go ahead". Debugged first: pairing "failed" because the code wasn't sent in the
+  group; every other link checked fine on your real bot. Built on master with superpowers:executing-plans (4 tasks):
+  `MENU` + `Bot::set_commands` / `clear_commands` (chat-scoped), `/clear` / `/compact` as `ToTab::Run`, the app setting
+  the menu at pairing and launch and clearing it on Unpair, the new pair hint and guide. The gate and the
+  `preferences` screenshot scene pass (note 107 "Chores").
+- **Next task:** your check on the phone; then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-14 — v0.16.0 released: Flying fuxx
 

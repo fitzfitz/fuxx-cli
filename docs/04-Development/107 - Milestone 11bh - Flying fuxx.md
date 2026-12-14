@@ -6,7 +6,9 @@ tags: [milestone]
 
 **Status:** ✅ **done 2026-12-14**: built, reviewed and fixed; **your check on the real Mac and phone passed**; merged to
 master and pushed (your "all good, merge it and push"); **released in v0.16.0** (2026-12-14, your "can we release it to
-try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go".
+try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go". **Chore 2026-12-14** (below): Telegram's
+`/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master; waiting for your
+check on the phone.
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -85,6 +87,31 @@ You, with your own bot (I can't see either):
    text-only reply; Unpair and Forget token → the ✈ go.
 7. During a poll `ps -o args= -p $(pgrep -x curl)` shows no token; `pmset -g assertions` shows caffeinate while a tab
    is remote and not after `/land`.
+
+## Chores (2026-12-14)
+
+Your "all good but it's confusing on the setup, maybe the guide is not clear enough.. also there are no slash commands
+suggestion popover in the telegram chat" → "do it now as a chore", "Wording + code hint in Remote", then "also include
+`/clear` and `/compact`" → "go ahead". Design `docs/superpowers/specs/2026-12-14-flying-fuxx-setup-chores-design.md`,
+plan `docs/superpowers/plans/2026-12-14-flying-fuxx-setup-chores.md`.
+
+- **What went wrong first:** pairing "failed" because the code wasn't sent as a message in the group (your "where do
+  I type it?"). Checked against your real bot: delivery, Topics, the bot's admin rights with Manage topics, the member
+  count, fuxx's own poll and group check, and the clock — all fine; it paired once the code went into General.
+- **Telegram's `/` menu:** the nine phone commands (`MENU` beside `Phone` in `fuxx-remote`, one list — a test keeps it
+  and `parse` the same) set with `setMyCommands`, scoped to the paired group only; set at pairing and at each launch
+  while paired (old pairings get it too), deleted on Unpair; a failure is only logged.
+- **`/clear` and `/compact` from the phone:** no longer refused; in a remote tab's topic they run the tab's own shared
+  command (`ToTab::Run`, `run_from_phone`) — `/clear` starts fresh in the same tab, which stays remote — and the topic
+  hears "Starting a fresh conversation." / "Compacting the conversation.", or "… isn't available in this tab right
+  now." when the tab doesn't offer it. In General, the usual "Type in a tab's topic" reply.
+- **The pair hint:** "In Telegram, send FLY-0000 as a message in your group's General topic. The code works for 10
+  minutes."
+- **The guide:** eight steps, one action each, saying where (Telegram or fuxx) and what you'll see; the commands listed.
+- Checks: `fuxx-remote` 115 tests, the gate, the `preferences` screenshot scene pass.
+
+**Your check on the phone (open):** pair hint while pairing; the guide; in a topic, `/` shows the nine commands;
+`/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
 
 ## Calls made while building (the ledger's rulings, each with its cost)
 
