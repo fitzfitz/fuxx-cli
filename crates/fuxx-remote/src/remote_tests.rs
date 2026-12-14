@@ -332,3 +332,12 @@ fn added_elsewhere_is_left_silently() {
     );
     assert!(step.to_tab.is_empty());
 }
+
+#[test]
+fn clear_in_general_gets_the_same_reply_as_status() {
+    let mut r = flying();
+    let status = r.incoming(text(None, "/status"), NOW, false, &NoLook);
+    let clear = r.incoming(text(None, "/clear"), NOW, false, &NoLook);
+    assert!(clear.to_tab.is_empty());
+    assert_eq!(post_text(&clear.out[0]), post_text(&status.out[0]));
+}

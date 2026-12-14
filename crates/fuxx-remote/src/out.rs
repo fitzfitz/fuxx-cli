@@ -112,6 +112,18 @@ pub enum ToTab {
     Land {
         tab: TabId,
     },
+    /// The tab's own `/clear` or `/compact`, as if typed at the Mac.
+    Run {
+        tab: TabId,
+        run: PhoneRun,
+    },
+}
+
+/// A tab command the phone may run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhoneRun {
+    Clear,
+    Compact,
 }
 
 /// What an incoming update comes to.

@@ -25,7 +25,7 @@ pub use commands::{MENU, Phone, parse};
 pub use error::RemoteError;
 pub use ids::{CardId, ChatId, MessageId, TopicId, UserId};
 pub use incoming::{Incoming, Kind, read_tap_data, tap_data};
-pub use out::{Button, Look, Out, PhoneAnswer, Pick, Place, Step, ToTab};
+pub use out::{Button, Look, Out, PhoneAnswer, PhoneRun, Pick, Place, Step, ToTab};
 pub use pairing::{CODE_LIFETIME, PairCode, Pairing, try_pair};
 pub use push::TopicState;
 pub use remote::{LATE_AFTER, Remote, topic_name};

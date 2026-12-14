@@ -1,10 +1,11 @@
 //! What the phone gets on request, in a remote tab's topic: `/status` (state, how long, the task it is on, what it
 //! is doing or asking), `/tasks` (the list with ticks), `/subagents`, and `/model` / `/mode` (alone: the choices as
-//! buttons; with a word: the one it names — an exact id or label, else a unique start — or the choices again).
+//! buttons; with a word: the one it names — an exact id or label, else a unique start — or the choices again), and
+//! `/clear` / `/compact` (run in the tab, which answers).
 
 use crate::commands::Phone;
 use crate::remote::reply;
-use crate::{Choice, Look, OpenAsk, Pick, Place, Remote, Step, TabView, Tick, ToTab};
+use crate::{Choice, Look, OpenAsk, PhoneRun, Pick, Place, Remote, Step, TabView, Tick, ToTab};
 use fuxx_base::ids::TabId;
 use fuxx_wire::status::Status;
 
@@ -30,9 +31,9 @@ impl Remote {
                 self.pick(tab, place, true, v.models, v.model_now.as_deref(), word)
             }
             Phone::Mode(word) => self.pick(tab, place, false, v.modes, v.mode_now.as_deref(), word),
-            Phone::List | Phone::Land | Phone::Refused | Phone::Clear | Phone::Compact => {
-                Step::default()
-            }
+            Phone::Clear => run(tab, PhoneRun::Clear),
+            Phone::Compact => run(tab, PhoneRun::Compact),
+            Phone::List | Phone::Land | Phone::Refused => Step::default(),
         }
     }
 
@@ -87,6 +88,14 @@ enum Match {
 }
 
 /// The choice `word` names: an exact id or label (any case) first, else the one whose id or label starts with it.
+/// The tab runs it and says how it went.
+fn run(tab: TabId, run: PhoneRun) -> Step {
+    Step {
+        out: Vec::new(),
+        to_tab: vec![ToTab::Run { tab, run }],
+    }
+}
+
 fn matching(choices: &[Choice], word: &str) -> Match {
     let word = word.to_lowercase();
     if let Some(c) = choices

@@ -83,6 +83,12 @@ pub(super) fn run(to_tab: Vec<ToTab>, cx: &mut App) {
                     tell(tab, &line, cx);
                 }
             }
+            ToTab::Run { tab, run } => {
+                if let Some((_, view)) = find(tab, cx) {
+                    let line = view.update(cx, |t, cx| t.run_from_phone(run, cx));
+                    tell(tab, &line, cx);
+                }
+            }
             ToTab::Land { tab } => land_one(tab, LANDED, cx),
         }
     }

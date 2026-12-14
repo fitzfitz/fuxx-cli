@@ -227,3 +227,24 @@ fn a_held_model_switch_says_so() {
     );
     assert_eq!(chose_line("Mode", "Plan", false), "Mode: Plan");
 }
+
+#[test]
+fn phone_run_line_says_what_happens() {
+    use fuxx_remote::PhoneRun;
+    assert_eq!(
+        phone_run_line(PhoneRun::Clear, true),
+        "Starting a fresh conversation."
+    );
+    assert_eq!(
+        phone_run_line(PhoneRun::Compact, true),
+        "Compacting the conversation."
+    );
+    assert_eq!(
+        phone_run_line(PhoneRun::Clear, false),
+        "/clear isn't available in this tab right now."
+    );
+    assert_eq!(
+        phone_run_line(PhoneRun::Compact, false),
+        "/compact isn't available in this tab right now."
+    );
+}

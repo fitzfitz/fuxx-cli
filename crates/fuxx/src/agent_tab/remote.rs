@@ -1,16 +1,19 @@
 //! An agent tab as the phone sees and drives it (Flying fuxx, M11bh): what it shows (`remote_view`: its state, the
 //! ask waiting, the asks just settled, the task list read from the conversation itself — not the plan the tab only
 //! refreshes while drawn — its subagents, and the models and modes it offers), how its last turn ended, and the phone's
-//! answers, messages and picks, each going the way the box's own would. Must not: answer an ask other than the one
+//! answers, messages, picks and `/clear` / `/compact`, each going the way the box's own would. Must not: answer an ask other than the one
 //! the phone was shown; take the box's own attachments or move the view you are looking at.
 
 use super::AgentTab;
 use crate::agent_box::{Change, chip_effort, effort_on_switch};
 use crate::agent_catalog::Lookup;
+use crate::shared_commands::Shared;
 use fuxx_agent::agent_conversation::{Answer, Conversation, Item, LaneStatus, Reply};
 use fuxx_agent::agent_lanes::View;
 use fuxx_agent::providers::{Action, QAnswer, TodoState};
-use fuxx_remote::{Choice, OpenAsk, Part, PhoneAnswer, Pick, Settled, TabView, Tick, TurnEnd};
+use fuxx_remote::{
+    Choice, OpenAsk, Part, PhoneAnswer, PhoneRun, Pick, Settled, TabView, Tick, TurnEnd,
+};
 use gpui::{App, Context};
 
 /// How many asks just settled the view carries (each card on the phone needs only its own).
@@ -166,6 +169,19 @@ impl AgentTab {
     }
 
     /// A model or mode picked on the phone, chosen as its menu would; the reply line for the phone.
+    /// The phone's `/clear` or `/compact`: the tab's own command when it offers it now; what the topic hears.
+    pub(crate) fn run_from_phone(&mut self, run: PhoneRun, cx: &mut Context<Self>) -> String {
+        let which = match run {
+            PhoneRun::Clear => Shared::Clear,
+            PhoneRun::Compact => Shared::Compact,
+        };
+        let offered = self.offered_now(cx).contains(&which);
+        if offered {
+            self.run_shared(which, cx);
+        }
+        phone_run_line(run, offered).into()
+    }
+
     pub(crate) fn choose_from_phone(&mut self, pick: Pick, cx: &mut Context<Self>) -> String {
         let Some(provider) = self.provider else {
             return "This tab has no agent.".into();
@@ -380,6 +396,16 @@ fn lane_mark(status: &LaneStatus) -> &'static str {
         LaneStatus::Done | LaneStatus::Ended => "✓",
         LaneStatus::Failed(_) => "✕",
         LaneStatus::Stopped => "■",
+    }
+}
+
+/// What the topic hears after the phone's `/clear` or `/compact`.
+pub(crate) fn phone_run_line(run: PhoneRun, offered: bool) -> &'static str {
+    match (run, offered) {
+        (PhoneRun::Clear, true) => "Starting a fresh conversation.",
+        (PhoneRun::Compact, true) => "Compacting the conversation.",
+        (PhoneRun::Clear, false) => "/clear isn't available in this tab right now.",
+        (PhoneRun::Compact, false) => "/compact isn't available in this tab right now.",
     }
 }
 

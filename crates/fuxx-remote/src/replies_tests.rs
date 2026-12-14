@@ -199,3 +199,14 @@ fn a_gone_tab_says_so() {
     let out = typed(&mut r, "/status", &Gone).out;
     assert!(matches!(&out[..], [Out::Post { text, .. }] if text == "That tab is gone."));
 }
+
+#[test]
+fn clear_and_compact_in_a_remote_topic_run_in_the_tab() {
+    use crate::PhoneRun;
+    for (words, run) in [("/clear", PhoneRun::Clear), ("/compact", PhoneRun::Compact)] {
+        let mut r = flying();
+        let step = typed(&mut r, words, &Sees(view()));
+        assert_eq!(step.to_tab, vec![ToTab::Run { tab: TAB, run }], "{words}");
+        assert!(step.out.is_empty(), "{words}");
+    }
+}
