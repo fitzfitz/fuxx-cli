@@ -85,6 +85,7 @@ mod compaction_usage;
 mod file_tab;
 mod file_tab_md;
 mod file_tab_md_reader;
+mod flying;
 mod harness;
 mod menus;
 mod naming;

@@ -76,7 +76,7 @@ fn no_compact() -> Catalog {
 }
 
 /// The `/` list's rows as `fuxx`/`Commands`/… headings and `/name`, in order.
-fn names(
+pub(super) fn names(
     cx: &VisualTestAppContext,
     tab: &Entity<AgentTab>,
     commands: &[AgentCommand],
@@ -91,12 +91,12 @@ fn names(
         .collect()
 }
 
-fn is_fuxx_heading(row: &SlashRow) -> bool {
+pub(super) fn is_fuxx_heading(row: &SlashRow) -> bool {
     matches!(row, SlashRow::Heading(section) if section.heading() == "fuxx")
 }
 
 /// The fuxx section's names (between the `fuxx` heading and the next).
-fn fuxx_section(rows: &[SlashRow]) -> Vec<String> {
+pub(super) fn fuxx_section(rows: &[SlashRow]) -> Vec<String> {
     rows.iter()
         .skip_while(|r| !is_fuxx_heading(r))
         .skip(1)
@@ -151,7 +151,15 @@ fn native(name: &str) -> &'static dyn Provider {
 
 pub(super) fn agent_slash_shared_claude() {
     let expect = &[
-        "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+        "/model",
+        "/effort",
+        "/usage",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/compact",
+        "/flying-fuxx",
     ];
     shared_scene(
         "agent-slash-shared-claude",
@@ -163,7 +171,14 @@ pub(super) fn agent_slash_shared_claude() {
 
 pub(super) fn agent_slash_shared_agy() {
     let expect = &[
-        "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear",
+        "/model",
+        "/effort",
+        "/usage",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/flying-fuxx",
     ];
     shared_scene("agent-slash-shared-agy", &AGY, no_compact(), expect);
 }
@@ -171,7 +186,15 @@ pub(super) fn agent_slash_shared_agy() {
 pub(super) fn agent_slash_shared_claude_native() {
     // Its own `compact` is listed: `/compact` goes to it as text.
     let expect = &[
-        "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+        "/model",
+        "/effort",
+        "/usage",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/compact",
+        "/flying-fuxx",
     ];
     shared_scene(
         "agent-slash-shared-claude-native",
@@ -183,7 +206,15 @@ pub(super) fn agent_slash_shared_claude_native() {
 
 pub(super) fn agent_slash_shared_codex() {
     let expect = &[
-        "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+        "/model",
+        "/effort",
+        "/usage",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/compact",
+        "/flying-fuxx",
     ];
     shared_scene(
         "agent-slash-shared-codex",
@@ -195,7 +226,14 @@ pub(super) fn agent_slash_shared_codex() {
 
 pub(super) fn agent_slash_shared_opencode() {
     let expect = &[
-        "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear",
+        "/model",
+        "/effort",
+        "/usage",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/flying-fuxx",
     ];
     shared_scene(
         "agent-slash-shared-opencode",
@@ -206,7 +244,15 @@ pub(super) fn agent_slash_shared_opencode() {
 }
 
 pub(super) fn agent_slash_shared_gemini() {
-    let expect = &["/model", "/effort", "/plan", "/mode", "/new", "/clear"];
+    let expect = &[
+        "/model",
+        "/effort",
+        "/plan",
+        "/mode",
+        "/new",
+        "/clear",
+        "/flying-fuxx",
+    ];
     shared_scene(
         "agent-slash-shared-gemini",
         native("gemini"),

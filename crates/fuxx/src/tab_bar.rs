@@ -116,6 +116,8 @@ pub struct BarTab {
     pub preview: bool,
     /// It finished while you weren't looking (`tab_mark`'s Unseen).
     pub unseen: bool,
+    /// Reached from Telegram (M11bh): a ✈ after its title.
+    pub flying: bool,
 }
 
 /// The icon for a tab of `kind`.
@@ -218,6 +220,7 @@ pub fn bar_tabs(
                 active: t.id == pane.active,
                 preview: false,
                 unseen: false,
+                flying: false,
             }
         })
         .collect()
@@ -299,6 +302,14 @@ pub fn look(ui: &UiColors, status: Status, active: bool, pane_focused: bool) -> 
             (false, true) => ui.text_faint,
         },
     }
+}
+
+/// The ✈'s width after a remote tab's title.
+pub const PLANE: f32 = 12.0;
+
+/// The room a remote tab's ✈ takes beside its title: the plane and a gap; none for other tabs.
+pub fn plane_room(flying: bool) -> f32 {
+    if flying { PART_GAP + PLANE } else { 0.0 }
 }
 
 /// A tab's width for a title `title` wide (with a status dot after it or not): its tile, title
@@ -616,6 +627,7 @@ impl Workspace {
         .map(|mut t| {
             t.preview = self.model.is_preview(t.tab);
             t.unseen = self.done_unseen.contains(&t.tab);
+            t.flying = self.flying.contains_key(&t.tab);
             t
         })
         .collect()
@@ -663,7 +675,7 @@ impl Workspace {
                         .text_system()
                         .shape_line(t.title.clone(), px(text::UI), &[run], None);
                 natural_width(
-                    f32::from(line.width()) + 1.0,
+                    f32::from(line.width()) + 1.0 + plane_room(t.flying),
                     tab_mark(t.status, t.unseen).is_some(),
                 )
             })
@@ -863,7 +875,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let look = look(&ui, tab.status, tab.active, pane_focused);
-        let shown = tab.active;
+        let (shown, flying) = (tab.active, tab.flying);
         let surface = look.fill.unwrap_or(ui.card);
         let id = tab.tab;
         let group: SharedString = format!("pane-tab-{}", id.0).into();
@@ -1006,6 +1018,10 @@ impl Workspace {
             .child(tile)
             .child(part_gap())
             .child(title)
+            .when(flying, |t| {
+                t.child(part_gap())
+                    .child(div().flex_none().w(px(PLANE)).child("✈"))
+            })
             .child(part_gap())
             // The mark and × share one slot (your words, 2026-11-22: the mark "looks like
             // floating" beside the hidden ×): the mark shows, the × takes its place on hover.

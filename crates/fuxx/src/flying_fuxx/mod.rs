@@ -20,7 +20,7 @@ mod link;
 mod page;
 mod tabs;
 
-pub(crate) use host::PairingState;
+pub(crate) use host::{PairingState, with_remote};
 pub(crate) use page::RemotePage;
 
 /// Flying fuxx's state, one per app.
@@ -78,6 +78,30 @@ pub fn start(cx: &mut App) {
     })
     .detach();
     host::load(cx);
+}
+
+/// Whether fuxx is paired with a group (so `/flying-fuxx` can turn a tab remote).
+pub(crate) fn paired(cx: &App) -> bool {
+    cx.try_global::<Flying>()
+        .is_some_and(|f| f.remote.is_some())
+}
+
+/// The screenshot scenes' Flying fuxx: shown as `state`, with nothing running.
+#[cfg(feature = "ui-shots")]
+pub(crate) fn shown_as(state: PairingState, cx: &mut App) {
+    let (events, _) = unbounded();
+    cx.set_global(Flying {
+        state,
+        note: None,
+        busy: false,
+        remote: None,
+        bot: None,
+        link: None,
+        awake: None,
+        dir: PathBuf::new(),
+        clock_offset: 0,
+        events,
+    });
 }
 
 /// Keeps the Mac from idle-sleeping while `on` (a tab is remote); lets it sleep again when not.

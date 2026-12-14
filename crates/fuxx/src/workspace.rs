@@ -862,6 +862,8 @@ pub struct Workspace {
     /// Tabs that finished while you weren't looking (the 2026-11-24 chores): their bar draws
     /// the "done, not seen" dot until they are opened.
     pub(crate) done_unseen: std::collections::HashSet<TabId>,
+    /// The agent tabs reached from Telegram (M11bh), each with the watch that sees it close.
+    pub(crate) flying: HashMap<TabId, gpui::Subscription>,
     /// Persistence asked for at startup (`persistent-sessions = on`).
     pub(crate) persistent: bool,
     pub(crate) service: Service,
@@ -1157,6 +1159,7 @@ impl Workspace {
             marks_ticking: false,
             pops: 0,
             done_unseen: Default::default(),
+            flying: Default::default(),
             persistent,
             service: if persistent {
                 Service::Starting
@@ -3464,6 +3467,7 @@ impl Workspace {
                             },
                         );
                         self.save();
+                        self.flying_renamed(tab, cx);
                     }
                 }
             }

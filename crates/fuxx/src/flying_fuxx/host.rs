@@ -330,7 +330,7 @@ fn arrived(msg: Incoming, gap: bool, cx: &mut App) {
         return;
     }
     let step = with_remote(cx, |remote, cx| {
-        let step = remote.incoming(msg, now, gap, &tabs::Look::new(cx));
+        let step = remote.incoming(msg, now, gap, &tabs::Look::new(cx, &remote.remote_tabs()));
         (step.out, step.to_tab)
     });
     if let Some(to_tab) = step {

@@ -18,11 +18,13 @@ pub enum Shared {
     New,
     Clear,
     Compact,
+    /// Remote on or off for this tab (Flying fuxx, M11bh).
+    FlyingFuxx,
 }
 
 impl Shared {
     /// Every shared command, in the menu's order.
-    pub const ALL: [Shared; 8] = [
+    pub const ALL: [Shared; 9] = [
         Shared::Model,
         Shared::Effort,
         Shared::Usage,
@@ -31,6 +33,7 @@ impl Shared {
         Shared::New,
         Shared::Clear,
         Shared::Compact,
+        Shared::FlyingFuxx,
     ];
 
     /// Its name, without the slash.
@@ -44,6 +47,7 @@ impl Shared {
             Shared::New => "new",
             Shared::Clear => "clear",
             Shared::Compact => "compact",
+            Shared::FlyingFuxx => "flying-fuxx",
         }
     }
 
@@ -58,6 +62,7 @@ impl Shared {
             Shared::New => "Start a new conversation",
             Shared::Clear => "Clear the conversation and start fresh",
             Shared::Compact => "Compact the conversation",
+            Shared::FlyingFuxx => "Reach this tab from Telegram",
         }
     }
 }
@@ -96,6 +101,7 @@ pub fn offered(ab: &Abilities) -> Vec<Shared> {
             Shared::Mode => !ab.in_lane && unless_known_no(ab.many_modes),
             Shared::New | Shared::Clear => !ab.in_lane && ab.fresh,
             Shared::Compact => !ab.in_lane && ab.compacts,
+            Shared::FlyingFuxx => !ab.in_lane && ab.fresh,
         })
         .collect()
 }

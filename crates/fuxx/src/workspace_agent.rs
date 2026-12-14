@@ -1139,6 +1139,7 @@ impl Workspace {
                 }
                 cx.notify();
             }
+            AgentTabEvent::Flying => self.flying_toggle(tab, window, cx),
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }
@@ -1254,6 +1255,7 @@ impl Workspace {
                 }
             }
         }
+        self.flying_after(tab, event, cx);
     }
 
     /// Files the agent's reason for an edit that finished OK (M11ag): each path is read off the

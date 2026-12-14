@@ -148,6 +148,7 @@ mod workspace_api;
 mod workspace_browser;
 mod workspace_command;
 mod workspace_daemon;
+mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
 mod workspace_ssh;

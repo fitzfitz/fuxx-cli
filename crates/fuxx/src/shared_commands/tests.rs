@@ -55,7 +55,22 @@ fn ready_list_without_them_hides_them() {
         compacts: false,
         in_lane: false,
     };
-    assert_eq!(offered(&ab), vec![Shared::New, Shared::Clear]);
+    assert_eq!(
+        offered(&ab),
+        vec![Shared::New, Shared::Clear, Shared::FlyingFuxx]
+    );
+}
+
+#[test]
+fn flying_fuxx_is_offered_in_the_main_box_only() {
+    assert!(offered(&all_known()).contains(&Shared::FlyingFuxx));
+    let lane = Abilities {
+        in_lane: true,
+        ..all_known()
+    };
+    assert!(!offered(&lane).contains(&Shared::FlyingFuxx));
+    // An agent tab with no agent (its error tab) has nothing to reach.
+    assert!(!offered(&Abilities::default()).contains(&Shared::FlyingFuxx));
 }
 
 #[test]
@@ -130,6 +145,7 @@ fn names_and_abouts_are_the_specs() {
             ("new", "Start a new conversation"),
             ("clear", "Clear the conversation and start fresh"),
             ("compact", "Compact the conversation"),
+            ("flying-fuxx", "Reach this tab from Telegram"),
         ]
     );
 }
