@@ -14,9 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bg (usage ping) built, reviewed and fixed; the Worker is live** on
-  telemetry.fuxx.fitzfitz.site (your "Deploy the Worker"). Waiting for your on-screen check on a bundled fuxx, then the
-  merge (note 105). The site's FAQ entry waits for `pnpm ship`.
+- **Latest (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
+  is live and the site shipped** (your "all good, merge it, push then ship it"; note 105). Next: M11bj.
 - **Before (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
   task", 2026-12-14). Your checks passed for Arch 2c and Arch 2b ("all good, push it").
@@ -157,8 +156,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   the app: `similar`, `memchr`, `two-face`); removed, and `cargo machete` is now a gate step (`scripts/gate.sh`,
   AGENTS.md, note 50 rule 12).
 - **Measured:** tests 3,626 → 3,656 (0 failed); Worker 13 tests (landing 119).
-- **Not yet:** your on-screen check (note 105's four items), the merge, push, `pnpm ship`.
-- **Next task:** your on-screen check of M11bg; then M11bj.
+- **Your check:** passed. The live ping was watched end to end (state file, notice answered, the ping 11 s after
+  reopening, the Worker's row: this Mac's id, the day only), then the rows deleted.
+- **Also:** `scripts/bundle-mac.sh` checked targets with rustup but built with the first cargo on PATH (a Homebrew Rust
+  with no Intel target); it now asks the rustc it builds with, every slice before any build.
+- **Merged, pushed, shipped:** on your "all good, merge it, push then ship it".
+- **Next task:** M11bj (one door: plans, subagents, shells).
 
 ### 2026-12-14 — Arch 2c: `fuxx-agent`, and every open item closed
 

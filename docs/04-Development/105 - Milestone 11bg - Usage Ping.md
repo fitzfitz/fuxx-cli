@@ -4,11 +4,11 @@ tags: [milestone]
 
 # 105 - Milestone 11bg - Usage Ping
 
-**Status:** ✅ **built, reviewed and fixed 2026-12-14; the Worker is live** (telemetry.fuxx.fitzfitz.site). Waiting for
-your on-screen check on a bundled fuxx (below), then the merge to master. The site's FAQ entry ships with the next
-`pnpm ship` (your word).
+**Status:** ✅ **built, reviewed and fixed 2026-12-14; the Worker is live** (telemetry.fuxx.fitzfitz.site). **Your
+on-screen check passed 2026-12-14**; merged to master, pushed, and the site shipped with its FAQ entry (your "all
+good, merge it, push then ship it").
 
-Your words: "start m11bg" → "yes go" (2026-12-14); "Deploy the Worker" (2026-12-14).
+Your words: "start m11bg" → "yes go" (2026-12-14); "Deploy the Worker"; "all good, merge it, push then ship it".
 
 - Design: `docs/superpowers/specs/2026-12-10-usage-ping-design.md` ("cool approved", 2026-12-10)
 - Plan: [[M11bg Plan - Usage Ping]] (refreshed against Arch 2a–2c before building)
@@ -31,8 +31,8 @@ the id, the first and last day it heard from it, its versions and the days — n
 - [x] Task 3 — the switch, the one-time notice, "Show what's sent"
 - [x] Task 4 — the Worker and the site's entry (fuxx-landing)
 - [x] Task 5 — deploy (your word), live check, screenshots, one review, the fix wave, docs
-- [ ] Your on-screen check (below)
-- [ ] Merge to master; push and `pnpm ship` on your word
+- [x] Your on-screen check (below) (2026-12-14)
+- [x] Merged to master, pushed, the site shipped (2026-12-14)
 
 ## What was built
 
@@ -82,7 +82,12 @@ see it:
   through it.
 - The full list is in the plan's ledger, summarised in the Progress Log.
 
-## Your on-screen check (a bundled fuxx built from this branch)
+## Your on-screen check (a bundled fuxx built from this branch) — passed 2026-12-14
+
+Watched live: the state file appeared on launch (today waiting), the notice was answered (`notice_shown` true), and 11 s
+after reopening the ping went out and the day was acknowledged; the Worker held this Mac's id with the day only
+(`2026-12-14`, no time), fuxx 0.14.6, macOS 26.5.2; the rows were then deleted. Your "all good" came first, but the file
+wasn't there yet (the build hadn't been opened), so the ping was checked with you before the merge.
 
 1. **The notice:** open the bundled fuxx (no welcome up). About 10 s in, a sheet "fuxx sends an anonymous daily
    ping" lists the four fields; Settings… opens Settings on General. Quit and reopen: it doesn't come back.

@@ -235,8 +235,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —
   was M11at). WebKit stays built in, so fuxx's download stays small. Design
   `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope: [[12 - Scope]] "The agentic browser".
-- **M11bg — Usage ping** — ✅ **built, reviewed and fixed 2026-12-14; the Worker is live** (your "Deploy the
-  Worker"); waiting for your on-screen check, then the merge ([[105 - Milestone 11bg - Usage Ping]]). Design approved
+- **M11bg — Usage ping** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed, merged, pushed; the
+  Worker live and the site shipped ([[105 - Milestone 11bg - Usage Ping]]). Design approved
   2026-12-10 ("cool approved"); **after Arch 2c, before M11bj** (your "after Arch 2b, it can wait", 2026-12-10; Arch 2c slotted before it 2026-12-13; it was briefly put before Arch 2a, which was already being built). Small: a random per-machine ID and one daily ping (version, macOS, UTC days open ≥ 5 s)
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan [[M11bg Plan - Usage Ping]] (written
