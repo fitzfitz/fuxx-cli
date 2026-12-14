@@ -4,8 +4,8 @@ tags: [milestone]
 
 # 107 - Milestone 11bh - Flying fuxx
 
-**Status:** 🟡 **built, reviewed and fixed 2026-12-14**; waiting for **your check on the real Mac and phone** (below).
-Branch `m11bh-flying-fuxx`, not merged or pushed. Your words: "start m11bh" → "yes add all of them" → "go".
+**Status:** ✅ **done 2026-12-14**: built, reviewed and fixed; **your check on the real Mac and phone passed**; merged to
+master and pushed (your "all good, merge it and push"). Your words: "start m11bh" → "yes add all of them" → "go".
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -26,7 +26,7 @@ questions ([Allow] [Deny]), questions and finished plans ([Approve] [Keep planni
 - [x] Task 3 — the Telegram adapter on curl (`frankenstein` 0.54.0 types only) and the token in the Keychain
 - [x] Task 4 — the app's host (poll and send threads) and Settings → Remote
 - [x] Task 5 — `/flying-fuxx`, the ✈ marks, and agent tabs on the phone
-- [x] Task 6 — review, one fix round, the screenshot runs; [ ] your check on the real Mac and phone
+- [x] Task 6 — review, one fix round, the screenshot runs; your check on the real Mac and phone (passed)
 
 ## What was built
 

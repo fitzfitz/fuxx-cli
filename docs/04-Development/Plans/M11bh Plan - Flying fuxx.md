@@ -393,7 +393,7 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
   and this plan; one fix wave; `scripts/gate.sh`; `ui-shots.sh` again.
 - [x] **Step 2: Build the bundled app** (note 55, "Releasing" — the local bundle step only) so the Keychain, the
   threads and `caffeinate` run as shipped.
-- [ ] **Step 3: Your check on the real Mac and phone** (you, with your own bot; I can't see either):
+- [x] **Step 3: Your check on the real Mac and phone** (you, with your own bot; I can't see either):
   1. Settings → Remote: the guide; Paste token shows `@yourbot ✓`; a group without Topics is refused with why; Pair
      with the code; `Paired with …`.
   2. `/flying-fuxx` in a Claude tab (Terminal Agentic) and a Native tab: ✈ in the tab and the sidebar; a topic

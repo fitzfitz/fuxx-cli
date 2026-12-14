@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed and fixed** on
-  `m11bh-flying-fuxx` (note 107); waiting for your check on the real Mac and phone with your own bot. Not merged.
+- **Latest (2026-12-14):** **M11bh (Flying fuxx: agent tabs from Telegram) built, reviewed, fixed, checked on the
+  real Mac and phone, merged and pushed** (your "all good, merge it and push"; note 107). Next: M11bi (Discord).
 - **Before (2026-12-14):** **v0.15.0 released** (run 49208663773, tag `v0.15.0` on `e47fa0c`, `fuxx-0.15.0.zip`):
   Arch 2b, Arch 2c, M11bg (the usage ping goes public) and M11bj; the landing site updated and shipped. Next: M11bh.
 - **Before (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
@@ -147,7 +147,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   run pass.
 - **Review** (Fable, whole branch): with fixes — 1 Critical (an earlier run's card could answer a live one), 7 Important
   and "not admin" raised from Minor; all fixed in one round, each test first. The Minors are deferred (note 107).
-- **Next task:** your check on the real Mac and phone (note 107's list), then merge.
+- **Then:** your check on the real Mac and phone passed ("all good, merge it and push"); merged to master and pushed.
+- **Next task:** M11bi (Flying fuxx: Discord), designed when it's next.
 
 ### 2026-12-14 — v0.15.0 released, the landing site updated
 
