@@ -10,11 +10,14 @@ description = "Flying fuxx (M11bh): agent tabs reached from a chat app. The chat
 [dependencies]
 fuxx-base = { workspace = true }
 fuxx-wire = { workspace = true }
+frankenstein = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }
+proptest = { workspace = true }
 
 [lints]
 workspace = true

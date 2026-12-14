@@ -3,6 +3,7 @@
 //! ([Approve] [Keep planning]), and a list of models or modes. First answer wins: a card answered on the phone stops
 //! taking taps, and one answered at the Mac (or by your typed message) is edited to say how.
 
+use crate::questions::part_rows;
 use crate::remote::{Draft, NOT_REMOTE, ack};
 use crate::{
     Button, CardId, Choice, OpenAsk, Out, PhoneAnswer, Pick, Place, Remote, Step, TabView, ToTab,
@@ -18,17 +19,17 @@ const SEND_NOTE: &str = "Send your note.";
 /// One card fuxx posted this run.
 #[derive(Debug)]
 pub(crate) struct Card {
-    tab: TabId,
+    pub(crate) tab: TabId,
     /// The agent's id for the ask (empty for a model or mode list).
     ask: String,
-    text: String,
-    kind: CardKind,
+    pub(crate) text: String,
+    pub(crate) kind: CardKind,
     /// How it was answered, once it was.
     settled: Option<String>,
 }
 
 #[derive(Debug)]
-enum CardKind {
+pub(crate) enum CardKind {
     Permission,
     Plan,
     Part {
@@ -49,15 +50,15 @@ pub(crate) struct AskCards {
     pub(crate) id: String,
     plan: bool,
     question: bool,
-    cards: Vec<CardId>,
+    pub(crate) cards: Vec<CardId>,
     /// You typed a message while it was open (so the agent took it as the answer).
     by_text: bool,
     /// Each question part's answer so far: picked labels and typed text.
-    answers: Vec<Option<(Vec<String>, Option<String>)>>,
+    pub(crate) answers: Vec<Option<(Vec<String>, Option<String>)>>,
 }
 
 /// Button labels and their choices, a row each.
-type Labels = Vec<Vec<(String, u8)>>;
+pub(crate) type Labels = Vec<Vec<(String, u8)>>;
 
 impl Remote {
     /// Cards for a new ask, and edits for the one that went away.
@@ -319,76 +320,6 @@ impl Remote {
         send(tab, text)
     }
 
-    fn part_tapped(&mut self, card: CardId, choice: u8) -> Step {
-        let Some(Card {
-            tab,
-            text,
-            kind:
-                CardKind::Part {
-                    index,
-                    options,
-                    multi,
-                    picked,
-                },
-            ..
-        }) = self.push.cards.get_mut(&card)
-        else {
-            return Step::default();
-        };
-        let (tab, index) = (*tab, *index);
-        if *multi && choice != DONE {
-            let Some(p) = picked.get_mut(usize::from(choice)) else {
-                return Step::default();
-            };
-            *p = !*p;
-            let buttons = rows(card, part_rows(options, true, picked));
-            return Step {
-                out: vec![Out::EditCard {
-                    card,
-                    text: text.clone(),
-                    buttons,
-                }],
-                to_tab: Vec::new(),
-            };
-        }
-        let labels: Vec<String> = if *multi {
-            options
-                .iter()
-                .zip(picked.iter())
-                .filter(|(_, p)| **p)
-                .map(|(o, _)| o.clone())
-                .collect()
-        } else {
-            match options.get(usize::from(choice)) {
-                Some(o) => vec![o.clone()],
-                None => return Step::default(),
-            }
-        };
-        let shown = labels.join(", ");
-        if let Some(slot) = self.asked(tab).and_then(|a| a.answers.get_mut(index)) {
-            *slot = Some((labels, None));
-        }
-        let out = self
-            .settle(card, &format!("→ {shown}"), "Answered")
-            .into_iter()
-            .collect();
-        Step {
-            out,
-            to_tab: self.question_done(tab).into_iter().collect(),
-        }
-    }
-
-    /// The whole question's answer, once every part has one.
-    fn question_done(&mut self, tab: TabId) -> Option<ToTab> {
-        let asked = self.asked(tab)?;
-        let answers: Option<Vec<_>> = asked.answers.iter().cloned().collect();
-        Some(ToTab::AnswerQuestion {
-            tab,
-            id: asked.id.clone(),
-            answers: answers?,
-        })
-    }
-
     /// Settles `card` as answered on the phone with `word`, and runs `then`.
     fn answered(&mut self, card: CardId, word: &str, then: ToTab) -> Step {
         let out = self.settle(card, &format!("{word} from the phone"), word);
@@ -399,7 +330,7 @@ impl Remote {
     }
 
     /// Marks `card` answered (`word`), editing it to end with `line` and lose its buttons; nothing when it already was.
-    fn settle(&mut self, card: CardId, line: &str, word: &str) -> Option<Out> {
+    pub(crate) fn settle(&mut self, card: CardId, line: &str, word: &str) -> Option<Out> {
         let c = self
             .push
             .cards
@@ -413,7 +344,7 @@ impl Remote {
         })
     }
 
-    fn asked(&mut self, tab: TabId) -> Option<&mut AskCards> {
+    pub(crate) fn asked(&mut self, tab: TabId) -> Option<&mut AskCards> {
         self.push.seen.get_mut(&tab)?.ask.as_mut()
     }
 
@@ -433,7 +364,7 @@ fn send(tab: TabId, text: String) -> Step {
 }
 
 /// Buttons, a row each, carrying `card` and their choice.
-fn rows(card: CardId, labels: Labels) -> Vec<Vec<Button>> {
+pub(crate) fn rows(card: CardId, labels: Labels) -> Vec<Vec<Button>> {
     labels
         .into_iter()
         .map(|row| {
@@ -446,26 +377,6 @@ fn rows(card: CardId, labels: Labels) -> Vec<Vec<Button>> {
                 .collect()
         })
         .collect()
-}
-
-/// A question part's buttons: one per option (☑ when picked), and [Done] for a several-choice part.
-fn part_rows(options: &[String], multi: bool, picked: &[bool]) -> Labels {
-    let mut labels: Labels = options
-        .iter()
-        .enumerate()
-        .map(|(i, o)| {
-            let mark = if picked.get(i).copied().unwrap_or(false) {
-                "☑ "
-            } else {
-                ""
-            };
-            vec![(format!("{mark}{o}"), u8::try_from(i).unwrap_or(DONE - 1))]
-        })
-        .collect();
-    if multi {
-        labels.push(vec![("Done".into(), DONE)]);
-    }
-    labels
 }
 
 #[cfg(test)]

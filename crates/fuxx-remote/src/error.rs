@@ -25,6 +25,8 @@ pub enum RemoteError {
         "Another program is reading this bot's messages (fuxx on another Mac?). Stop it, then Pair again."
     )]
     Conflict,
+    #[error("Telegram asked fuxx to slow down for {wait} s.")]
+    TooFast { wait: u16 },
     #[error("The topic is closed.")]
     TopicClosed,
     #[error("The topic is gone.")]

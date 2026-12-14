@@ -10,11 +10,15 @@ mod commands;
 mod error;
 mod ids;
 mod incoming;
+pub mod keychain;
 mod out;
 mod pairing;
 mod push;
+mod questions;
 mod remote;
 mod replies;
+mod telegram;
+mod token;
 mod view;
 
 pub use commands::{Phone, parse};
@@ -25,6 +29,8 @@ pub use out::{Button, Look, Out, PhoneAnswer, Pick, Place, Step, ToTab};
 pub use pairing::{CODE_LIFETIME, PairCode, Pairing, try_pair};
 pub use push::TopicState;
 pub use remote::{LATE_AFTER, Remote, topic_name};
+pub use telegram::{Bot, Clocked, CurlApi, Done, Polled, Sent};
+pub use token::Token;
 pub use view::{Choice, OpenAsk, Part, Settled, TabView, Tick, TurnEnd};
 
 #[cfg(test)]
