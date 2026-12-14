@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **Chore after M11bh: Flying fuxx setup** — Telegram's `/` menu in the paired group,
+- **Latest (2026-12-14):** **v0.16.1 released** (run 49248355894, tag `v0.16.1` on `fd0e9ad`, `fuxx-0.16.1.zip`):
+  the Flying fuxx setup chore — to try on the phone (your "push then release as patch").
+- **Before (2026-12-14):** **Chore after M11bh: Flying fuxx setup** — Telegram's `/` menu in the paired group,
   `/clear` and `/compact` from the phone, a pair hint and guide that say where the code goes (note 107 "Chores");
   built on master, waiting for your check on the phone.
 - **Before (2026-12-14):** **v0.16.0 released** (run 49230260092, tag `v0.16.0` on `2c05001`, `fuxx-0.16.0.zip`):
@@ -141,6 +143,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — v0.16.1 released: Flying fuxx setup
+
+- **What:** your "push then release as patch". Before the push, the outgoing diff's grep found your bot's username in a
+  test; the unpushed commits were rewritten (`@my_fuxx_bot`) and pushed (`73ec348`). `chore(release): 0.16.1`
+  (`fd0e9ad`), tag `v0.16.1`, the release at https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.1 with
+  `fuxx-0.16.1.zip` (run 49248355894, every job passed).
+- **GitHub's macOS arm64 runners:** two runs before it (49241062937, 49244634740) had a job cancelled unstarted — "not
+  acquired by Runner … capacity constraints" on macOS arm64; the tag was re-pushed on the same commit each time (your
+  "2", then "re-push now").
+- **Next task:** your check on the phone (note 107 "Chores"); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-14 — Chore after M11bh: Flying fuxx setup, the `/` menu, `/clear` and `/compact`
 
