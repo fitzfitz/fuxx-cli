@@ -116,22 +116,22 @@ each "if it sends one" question before any reading is written.
   columns *task list sent (shape)*, *subagent signal (shape)*, *background flag*. Later tasks' conditional steps read
   that table.
 
-- [ ] **Step 1: Write the failing test** `fixtures_are_recorded_and_scrubbed` in `providers/fixtures_tests.rs`: for
+- [x] **Step 1: Write the failing test** `fixtures_are_recorded_and_scrubbed` in `providers/fixtures_tests.rs`: for
   each fixture path above (a `const RECORDED: &[&str]`, relative to the workspace root via
   `env!("CARGO_MANIFEST_DIR")`), the file exists, every non-empty line parses as JSON, and none contains `/Users/`,
   `/private/var/` or an email address (`@` followed by a letter and a `.` in the same word).
-- [ ] **Step 2: Run it** — `cargo test -p fuxx-agent fixtures_are_recorded` → FAIL (files missing).
-- [ ] **Step 3: Record.** Each run in a fresh temp dir (never the repo), the prompt asking the agent to keep a
+- [x] **Step 2: Run it** — `cargo test -p fuxx-agent fixtures_are_recorded` → FAIL (files missing).
+- [x] **Step 3: Record.** Each run in a fresh temp dir (never the repo), the prompt asking the agent to keep a
   three-item task list and tick it off while doing three trivial steps (and, for the subagent runs, to hand one step
   to a subagent; for agy `daemon`, to start `echo start; sleep 25; echo done` as a background daemon and wait for
   it). Claude's Task tools are deferred in 2.1.x: the prompt names `TaskCreate` / `TaskUpdate` / `TaskList` so the
   model loads them; `tasks-subagent` has a subagent call `TaskUpdate` and keep its own `TodoWrite`. Put each raw file
   through `--scrub-file`, trim to the lines that matter (keep the order), save under the names above.
-- [ ] **Step 4: Run the test** → PASS. Then write the findings table into note 106 (new, frontmatter as note 105,
+- [x] **Step 4: Run the test** → PASS. Then write the findings table into note 106 (new, frontmatter as note 105,
   status "building"): per agent/path what came (e.g. *Gemini: `tool_call` title `write_todos`, `rawInput.todos[]`
   `{description, status}`*), quoting fixture line numbers. For agy 1.5.30, say plainly whether `update_steps`
   or ACP `plan` / `plan_update` came on each path.
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; `git add` the script, steps files, fixtures, the test,
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; `git add` the script, steps files, fixtures, the test,
   `providers/mod.rs`, note 106;
   `git commit -m "M11bj Task 1: recordings of each agent's task lists, subagents and agy's daemon transcript"`.
 

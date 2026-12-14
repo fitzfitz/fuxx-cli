@@ -1,0 +1,51 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "invoke_agent__call_16325394055811683194",
+            name: "think",
+            summary: "Delegating to agent 'codebase_investigator'",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Think,
+                    said: None,
+                    derived: "Delegating to agent 'codebase_investigator'",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m1",
+            text: "`a.txt` contains: apples.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

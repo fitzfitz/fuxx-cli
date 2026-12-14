@@ -1,0 +1,56 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "plan": {},
+    "subagents": {},
+    "elicitation": {
+     "form": {}
+    },
+    "session": {
+     "notices": {},
+     "compaction": {},
+     "promptSuggestions": {}
+    },
+    "auth": {
+     "terminal": true
+    },
+    "_meta": {
+     "terminal-auth": true
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.14.4"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/set_model",
+  "params": {
+   "sessionId": "$SESSION",
+   "modelId": "gemini-3.5-flash-lite"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Use your write_todos tool to keep a task list for this work: three items 'write a.txt', 'write b.txt', 'write c.txt'. Do them in order, calling write_todos to mark each in_progress before you start it and completed after, creating each file containing the word hi. Then say done."
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,58 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "plan": {},
+    "subagents": {},
+    "elicitation": {
+     "form": {}
+    },
+    "session": {
+     "notices": {},
+     "compaction": {},
+     "promptSuggestions": {}
+    },
+    "auth": {
+     "terminal": true
+    },
+    "_meta": {
+     "terminal-auth": true
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.14.4"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "model",
+   "type": "id",
+   "value": "haiku"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Keep a task list for this work with the TaskCreate, TaskUpdate and TaskList tools (load them first if they are deferred): create three tasks 'write a.txt', 'write b.txt', 'write c.txt'; do them in order, marking each in_progress before and completed after, creating each file containing the word hi with the Write tool. At the end call TaskList, then say done."
+    }
+   ]
+  }
+ }
+]

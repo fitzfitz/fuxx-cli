@@ -1,0 +1,250 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "update_topic__call_732135124182576553",
+            name: "think",
+            summary: "Update topic to: \"Writing Task Files\"",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "## 📂 Topic: **Writing Task Files**\n\n**Summary:**\nStarting the task to create a.txt, b.txt, and c.txt with the content 'hi'.\n\n> [!STRATEGY]\n> **Intent:** Creating requested text files a.txt, b.txt, and c.txt containing 'hi' in order.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Think,
+                    said: None,
+                    derived: "Update topic to: \"Writing Task Files\"",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "write_file__call_732135124182574118",
+            name: "edit",
+            summary: "Writing to a.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/a.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to a.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/a.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.0",
+            tool: "edit",
+            what: "Writing to a.txt",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "write_file__call_18323122678012335788",
+            name: "edit",
+            summary: "Writing to b.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/b.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to b.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/b.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.1",
+            tool: "edit",
+            what: "Writing to b.txt",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "write_file__call_18323122678012337463",
+            name: "edit",
+            summary: "Writing to c.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/c.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Writing to c.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/c.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.2",
+            tool: "edit",
+            what: "Writing to c.txt",
+            detail: "",
+            always: Some(
+                "Allow for this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "update_topic__call_12806573018196998960",
+            name: "think",
+            summary: "Update topic to: \"Completed Task Files\"",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "## 📂 Topic: **Completed Task Files**\n\n**Summary:**\nCreated a.txt, b.txt, and c.txt containing 'hi'.\n\n> [!STRATEGY]\n> **Intent:** Task completed successfully.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Think,
+                    said: None,
+                    derived: "Update topic to: \"Completed Task Files\"",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "m2",
+            text: "done",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

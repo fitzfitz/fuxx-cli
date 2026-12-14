@@ -1,0 +1,41 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.14.4"
+   },
+   "capabilities": {
+    "experimentalApi": true
+   }
+  }
+ },
+ {
+  "method": "initialized",
+  "notify": true,
+  "params": {}
+ },
+ {
+  "method": "thread/start",
+  "params": {
+   "cwd": "$CWD",
+   "approvalPolicy": "never",
+   "sandbox": "workspace-write"
+  }
+ },
+ {
+  "method": "turn/start",
+  "params": {
+   "threadId": "$SESSION",
+   "input": [
+    {
+     "type": "text",
+     "text": "First make a plan with your plan tool with three steps: write a.txt, write b.txt, write c.txt. Then do them in order, creating each file containing the word hi, updating the plan's statuses as you go. Then say done."
+    }
+   ]
+  },
+  "until": "turn/completed",
+  "timeout": 400
+ }
+]

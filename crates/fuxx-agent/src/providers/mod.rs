@@ -683,3 +683,6 @@ mod tests;
 
 #[cfg(test)]
 mod pins_tests;
+
+#[cfg(test)]
+mod fixtures_tests;

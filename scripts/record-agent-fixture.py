@@ -7,10 +7,13 @@ Usage: python3 -I scripts/record-agent-fixture.py <claude|agy> <scenario> <workd
 Scenarios (claude): text, tools, permission-allow, permission-deny, permission-always,
   interrupt, interrupt-text, queue, resume (needs session-id), slash, bad-resume,
   initialize, set-model, set-effort, set-mode, image, move (M11ak Task 0), mode-mid-turn,
-  plan-auto (note 93, chores 26-27)
+  plan-auto (note 93, chores 26-27), tasks, tasks-subagent (M11bj: run with
+  CLAUDE_CODE_ENABLE_TODO_TOOLS=1, or headless Claude has no task list at all)
 Scenarios (agy): text, tools, resume (needs session-id = conversation id), bad-resume,
   restart-flags (5th argument: a model id; an optional 6th, an effort, adds `--effort <it>`),
-  move, image
+  move, image, tasks, daemon (M11bj: both in `--mode auto`; daemon also copies the main
+  transcript beside <out> as <out minus .jsonl>-transcript.jsonl)
+M11bj's runs set ECC_GATEGUARD=off so the user's own hook doesn't answer the agent's tools.
 agy: `-p=` and {"event":"user","message":{"content":...}} input (see comments).
 `move` runs in <workdir>, then resumes the same conversation from <workdir>/moved (made here).
 `--scrub-file` puts a plain command's output (e.g. `claude -p "/usage"`) through the same scrub;
@@ -378,8 +381,9 @@ SCENARIOS = {
                "interrupt-text", "queue", "resume", "slash", "bad-resume",
                "initialize", "set-model", "set-effort", "set-mode", "image", "move",
                "subagents", "subagent-stop", "subagent-ask", "background-shells",
-               "mode-mid-turn", "plan-auto"},
-    "agy": {"text", "tools", "resume", "bad-resume", "restart-flags", "move", "image", "subagents"},
+               "mode-mid-turn", "plan-auto", "tasks", "tasks-subagent"},
+    "agy": {"text", "tools", "resume", "bad-resume", "restart-flags", "move", "image", "subagents",
+            "tasks", "daemon"},
 }
 TOOL_PROMPT = ("Do these four things in order, using the matching tools: 1) Read the file notes.txt "
                "2) Edit notes.txt, changing 'alpha' to 'beta' 3) run `ls` with Bash "
@@ -413,6 +417,24 @@ MID_TURN = ("Do three things in order, in this one turn, using the matching tool
             "using the Write tool. Then say done.")
 SUBAGENT_ASK = ("Use the Agent tool once: the subagent creates a file named hello.txt containing the word "
                 "hi, using the Write tool, then reports. Then say done.")
+
+# M11bj Task 1 (one door): the agent's own task list, a subagent feeding it, agy's daemon.
+TASKS = ("Keep a task list for this work with the TaskCreate, TaskUpdate and TaskList tools (load them first if "
+         "they are deferred): create three tasks 'write a.txt', 'write b.txt', 'write c.txt'; do them in order, "
+         "marking each in_progress before and completed after, creating each file containing the word hi with the "
+         "Write tool. At the end call TaskList, then say done.")
+AGY_TASKS = ("Keep a task list for this work with your task-list (todo or steps) tool: three items 'write a.txt', "
+             "'write b.txt', 'write c.txt'. Do them in order, marking each in progress before you start it and done "
+             "after, creating each file containing the word hi. Then say done.")
+TASKS_SUBAGENT = ("Create two tasks with TaskCreate (load the Task tools first if they are deferred): 'write a.txt' "
+                  "and 'write b.txt'. Do the first yourself: TaskUpdate it to in_progress, create a.txt containing "
+                  "hi with the Write tool, TaskUpdate it to completed. Then use the Agent tool once: the subagent "
+                  "marks the second task in_progress with TaskUpdate, keeps its own TodoWrite list with the one "
+                  "item 'write b.txt', creates b.txt containing hi with the Write tool, then marks the second task "
+                  "completed with TaskUpdate. Run that subagent in the foreground (not in the background) and wait for "
+                  "it. Then call TaskList and say done.")
+AGY_DAEMON = ("Start `echo start; sleep 25; echo done` with run_command as a background daemon (IsDaemon true, "
+              "do not wait for it), say started, then end your turn.")
 
 
 def play(r, scenario):
@@ -453,6 +475,16 @@ def play(r, scenario):
                     "request": {"subtype": "stop_task", "task_id": s["task_id"]}})
         r.pump(lambda e: e.get("subtype") == "task_notification", 30)
         r.pump(None, 20)  # a wake turn the notifications may start
+    elif scenario == "tasks":
+        r.send(user(AGY_TASKS if IS_AGY else TASKS))
+        r.expect_result(300)
+    elif scenario == "tasks-subagent":
+        r.send(user(TASKS_SUBAGENT))
+        r.expect_result(300)
+    elif scenario == "daemon":  # agy: the result comes at once; the end and wake reply only in the transcript
+        r.send(user(AGY_DAEMON))
+        r.expect_result()
+        r.pump(None, 50)
     elif scenario in ("text", "bad-resume"):
         r.send(user("Say hello in one word"))
         r.result()
@@ -713,6 +745,22 @@ def copy_subagent_transcripts(r, out):
         print(f"transcript {chr(ord('a') + n)}: {dest}")
 
 
+def copy_agy_transcript(r, out):
+    """agy (M11bj): the conversation's main transcript (where a daemon's end and the wake reply go),
+    scrubbed, beside <out> as <out minus .jsonl>-transcript.jsonl."""
+    conv = session_of(r)
+    home = os.environ.get("ANTIGRAVITY_GEMINI_DIR") or os.path.join(os.path.expanduser("~"), ".gemini")
+    path = os.path.join(home, "antigravity-cli", "brain", conv or "", ".system_generated", "logs",
+                        "transcript.jsonl")
+    if not conv or not os.path.exists(path):
+        print(f"no main transcript for conversation {conv}")
+        return
+    base = out[:-len(".jsonl")] if out.endswith(".jsonl") else out
+    dest = f"{base}-transcript.jsonl"
+    open(dest, "w").write(scrub_jsonl(open(path).read(), (r.workdir, r.raw_workdir)))
+    print(f"transcript: {dest}")
+
+
 def main():
     global TRIM, IS_AGY
     if sys.argv[1:2] == ["--scrub-file"]:
@@ -763,6 +811,10 @@ def main():
         sys.exit("restart-flags needs a model id (from `agy models`) as the 5th argument")
     if scenario == "tools":
         open(os.path.join(workdir, "notes.txt"), "w").write("alpha\n")
+    if scenario.startswith("tasks") and claude:
+        argv += ["--model", "haiku"]
+    if scenario in ("tasks", "daemon") and not claude:  # fuxx's own agy default; accept-edits denies them
+        argv[argv.index("--mode") + 1] = "auto"
     if scenario.startswith("subagent"):
         open(os.path.join(workdir, "a.txt"), "w").write("apples\n")
         open(os.path.join(workdir, "b.txt"), "w").write("bananas\n")
@@ -817,6 +869,8 @@ def main():
         raise failure
     if not claude and scenario == "subagents":
         copy_subagent_transcripts(r, out)
+    if not claude and scenario == "daemon":
+        copy_agy_transcript(r, out)
     if claude and scenario == "text" and failure is None:
         copy_transcript(r, os.path.join(os.path.dirname(out) or ".", "claude-transcript.jsonl"))
     print(f"{agent} {scenario}: exit={code} prompts={r.prompts} out={out}")

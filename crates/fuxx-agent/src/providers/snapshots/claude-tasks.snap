@@ -1,0 +1,521 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_016ZXj85ZVMjB8E9csx8zH8a",
+            name: "ToolSearch",
+            summary: "ToolSearch",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ToolSearch",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_012HaaeNJM6ycdvKvnWcSaeW",
+            name: "TaskCreate",
+            summary: "TaskCreate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Task #1 created successfully: write a.txt",
+            detail: None,
+            output: Some(
+                "Task #1 created successfully: write a.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Create a.txt containing the word hi using the Write tool",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01MJtbGj1cXuK4D46hRMuW8q",
+            name: "TaskCreate",
+            summary: "TaskCreate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Task #2 created successfully: write b.txt",
+            detail: None,
+            output: Some(
+                "Task #2 created successfully: write b.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Create b.txt containing the word hi using the Write tool",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01AZ3qa6xVvMFPdZ1NADtEnq",
+            name: "TaskCreate",
+            summary: "TaskCreate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Task #3 created successfully: write c.txt",
+            detail: None,
+            output: Some(
+                "Task #3 created successfully: write c.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Create c.txt containing the word hi using the Write tool",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01BCoA4iTjpgA3m1Y1ND5LbJ",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #1 status",
+            detail: None,
+            output: Some(
+                "Updated task #1 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_015i16WSNKuCzXoEeS7y4X3z",
+            name: "Write",
+            summary: "a.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/a.txt (file state is …",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/a.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/a.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited a.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/a.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "ad8153e0-42f1-4a32-944f-732a121cdf4f",
+            tool: "Write",
+            what: "a.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/a.txt\",\n  \"content\": \"hi\\n\"\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "toolu_01XdLzoXhQt8Y9HGJMYwENPn",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #1 status",
+            detail: None,
+            output: Some(
+                "Updated task #1 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01CmZ3xAsuPH33vtSBuovmaH",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #2 status",
+            detail: None,
+            output: Some(
+                "Updated task #2 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01KBzJQQWtTVKRnsX2ebaAAx",
+            name: "Write",
+            summary: "b.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/b.txt (file state is …",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/b.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/b.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited b.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/b.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "883f0027-9911-4ef6-871e-20e1d4a58563",
+            tool: "Write",
+            what: "b.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/b.txt\",\n  \"content\": \"hi\\n\"\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "toolu_01YSvaThiVKgDMZSPDHpWZew",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #2 status",
+            detail: None,
+            output: Some(
+                "Updated task #2 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01KG2RGNQrqoJNfPLKsFMmCg",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #3 status",
+            detail: None,
+            output: Some(
+                "Updated task #3 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_019Ri5RLiD5dYYNSfRwKPrL3",
+            name: "Write",
+            summary: "c.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "File created successfully at: /tmp/fx/c.txt (file state is …",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/c.txt",
+                    unified: "@@ -1,0 +1,1 @@\n+hi\n",
+                },
+            ),
+            output: Some(
+                "File created successfully at: /tmp/fx/c.txt (file state is current in your context — no need to Read it back)",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "Edited c.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/c.txt",
+                            how: Changed {
+                                plus: Some(
+                                    1,
+                                ),
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "8fa0e751-487d-430c-9d3e-db7c87505fe1",
+            tool: "Write",
+            what: "c.txt",
+            detail: "{\n  \"file_path\": \"/tmp/fx/c.txt\",\n  \"content\": \"hi\\n\"\n}",
+            always: Some(
+                "Allow all edits this session",
+            ),
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "toolu_01P6y1ZrpLfBKpQYSfvgybVk",
+            name: "TaskUpdate",
+            summary: "TaskUpdate",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Updated task #3 status",
+            detail: None,
+            output: Some(
+                "Updated task #3 status",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskUpdate",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01NLSAPkHbXSkj1hnSNVQWWa",
+            name: "TaskList",
+            summary: "TaskList",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "#1 [completed] write a.txt",
+            detail: None,
+            output: Some(
+                "#1 [completed] write a.txt\n#2 [completed] write b.txt\n#3 [completed] write c.txt",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "TaskList",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011ChzkXMRwqjR3P4F7F3JJB",
+            text: "I created `a.txt`, `b.txt` and `c.txt` in the w-tasks working directory, each containing `hi`. The three tasks went in order and are all completed.\n\nFinal TaskList:\n- #1 [completed] write a.txt\n- #2 [completed] write b.txt\n- #3 [completed] write c.txt\n\nDone.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)
