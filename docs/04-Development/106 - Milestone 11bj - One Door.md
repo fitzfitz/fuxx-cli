@@ -24,7 +24,7 @@ its turn ends shows as a background shell, for every agent.
 - [x] Task 1 — recordings of what each agent sends (below)
 - [x] Task 2 — plans: Claude (both paths, with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`), ACP plan operations, the fallback label
 - [x] Task 3 — the other agents' lists and lanes (opencode, agy; lanes for Codex, Gemini, opencode; Codex's child threads kept off the main turn)
-- [ ] Task 4 — shells: one command reading, the turn-end rule
+- [x] Task 4 — shells: one command reading, the turn-end rule (and agy's `ERROR` tool steps now end, failed)
 - [ ] Task 5 — background shells per agent; review, fixes, docs
 
 ## What each agent sends (Task 1, recorded 2026-12-14)

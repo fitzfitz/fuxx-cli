@@ -77,12 +77,19 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: Some(
                         "List folder contents and search for references to notes.txt",
                     ),
                     derived: "Searched fx for notes.txt",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx",
+                            how: Searched {
+                                matches: None,
+                            },
+                        },
+                    ],
                     failed: Some(
                         "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
                     ),
@@ -114,12 +121,19 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: Some(
                         "List folder contents and search for references to notes.txt",
                     ),
                     derived: "Searched fx for notes.txt",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx",
+                            how: Searched {
+                                matches: None,
+                            },
+                        },
+                    ],
                     failed: None,
                     not_run: false,
                     check: None,

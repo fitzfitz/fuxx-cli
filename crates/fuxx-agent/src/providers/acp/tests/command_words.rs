@@ -77,3 +77,35 @@ fn a_command_still_being_written_says_so() {
         "Writing the command…"
     );
 }
+
+/// M11bj Task 4: one command reading for every agent — an ACP `execute` call (and Codex's commands, which arrive the
+/// same way) reads what its command reads, changes and checks exactly as Claude's Bash does.
+#[test]
+fn an_execute_call_reads_like_claudes_bash() {
+    use crate::agent_activity::command_activity;
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let command = "cargo test -p fuxx-agent && cat src/main.rs";
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "c3", "title": command,
+            "kind": "execute", "status": "pending",
+            "rawInput": {"command": command, "description": "Test the crate"}}),
+        ),
+    );
+    let a = first_activity(&events, "c3");
+    let (want, _) = command_activity(command, Some("Test the crate".into()));
+    assert_eq!(
+        (&a.kind, &a.said, &a.derived, &a.touches, &a.check),
+        (
+            &want.kind,
+            &want.said,
+            &want.derived,
+            &want.touches,
+            &want.check
+        )
+    );
+    assert!(a.check.is_some(), "the check it runs is known: {a:?}");
+    assert!(!a.touches.is_empty(), "and the file it reads");
+}

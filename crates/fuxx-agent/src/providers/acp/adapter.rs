@@ -252,7 +252,7 @@ impl AcpTranslator {
         let activity = self
             .calls
             .remove(&id)
-            .map(|call| activity(&call, ok, output.as_deref()));
+            .map(|call| activity(&call, Some((ok, output.as_deref()))));
         let mut events = vec![Event::ToolFinished {
             id: id.clone(),
             ok,

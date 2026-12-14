@@ -5,7 +5,6 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::agent_shells::Shell;
 use crate::providers::{ChangeKind, ShellEnd};
 
 impl Conversation {
@@ -56,13 +55,8 @@ impl Conversation {
                 output,
             } => self.tool_finished(&id, ok, summary, output),
             Event::QuestionReplied { id, answers } => self.question_replied(&id, answers),
-            Event::ShellStarted {
-                id,
-                call,
-                description,
-                command,
-                output,
-            } => self.shell_started(id, call, description, command, output),
+            e @ Event::ShellStarted { .. } => self.shell_started(e),
+            Event::ShellLine { id, line } => self.shell_line(&id, line),
             Event::ShellEnded { id, end, output } => self.shell_ended(&id, end, output),
             Event::Todo(list) => self.todo(list),
             e @ Event::Permission { .. } => self.permission(e),
@@ -264,6 +258,7 @@ impl Conversation {
     /// A tool call ends: its row settles with its result and output (capped). A question's own
     /// tool (batch 3, chore 8) has no row: its result closes the question.
     fn tool_finished(&mut self, id: &str, ok: bool, summary: String, output: Option<String>) {
+        self.call_ended(id, ok);
         let call = self
             .items
             .iter()
@@ -321,28 +316,6 @@ impl Conversation {
             };
             self.reply(id, reply);
         }
-    }
-
-    /// A background shell starts, under the call that started it.
-    fn shell_started(
-        &mut self,
-        id: String,
-        call: String,
-        description: String,
-        command: String,
-        output: Option<PathBuf>,
-    ) {
-        self.touch_call(&call);
-        self.shells.start(Shell {
-            id,
-            call,
-            description,
-            command,
-            output,
-            started: std::time::Instant::now(),
-            ended: None,
-            last_line: None,
-        });
     }
 
     /// A background shell ends; its call's row is redrawn.
@@ -523,7 +496,11 @@ impl Conversation {
         self.mark_turn_end();
         let stopped = self.compactions.turn_ended();
         self.compaction_line(stopped);
-        self.settle();
+        // Replayed history settles once, at its end (`past`): a call it never ended reads stopped then.
+        if !self.replaying {
+            self.keep_running_calls(ok);
+            self.settle();
+        }
         if !ok && let Some(text) = message {
             // The translator reports one failure as `Error` then `TurnDone`.
             let dup = matches!(self.items.last(), Some(Item::Error(e)) if *e == text);

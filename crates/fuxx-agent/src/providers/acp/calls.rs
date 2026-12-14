@@ -28,7 +28,7 @@ impl AcpTranslator {
             },
             Event::Activity {
                 id: id.clone(),
-                activity: activity(&call, true, None),
+                activity: activity(&call, None),
             },
         ]);
         self.calls.insert(id, call);

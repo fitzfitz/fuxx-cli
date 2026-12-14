@@ -50,3 +50,22 @@ fn agy_stream_reads_a_list_only_when_its_step_is_done() {
         ]]
     );
 }
+
+/// A tool step that ends in `ERROR` (the recording: agy denied `update_steps`) is finished, as failed: it never runs
+/// on past its turn (M11bj: the turn-end rule would read it as a background shell).
+#[test]
+fn an_errored_step_is_finished() {
+    let mut t = AGY.translator();
+    let ended: Vec<(String, bool)> = TASKS
+        .lines()
+        .flat_map(|l| t.decode(l))
+        .filter_map(|e| match e {
+            Event::ToolFinished { id, ok, .. } => Some((id, ok)),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        ended.iter().any(|(_, ok)| !ok),
+        "the denied step ends failed: {ended:?}"
+    );
+}

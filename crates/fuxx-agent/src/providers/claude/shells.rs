@@ -112,6 +112,8 @@ impl Shells {
             description: h.description,
             command: h.command,
             output,
+            stop: true,
+            pid: None,
         }
     }
 }

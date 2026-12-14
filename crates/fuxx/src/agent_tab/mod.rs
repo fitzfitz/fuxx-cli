@@ -4225,6 +4225,8 @@ impl AgentTab {
             return;
         }
         self.write(&Action::Interrupt);
+        // This turn's running calls end with it (M11bj: none is kept as a background shell).
+        self.conversation.stop_asked();
         self.force = false;
         self.force_timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(STOP_FORCE_AFTER).await;

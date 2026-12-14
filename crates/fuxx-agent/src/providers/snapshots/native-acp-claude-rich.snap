@@ -32,12 +32,25 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Read,
                     said: Some(
                         "List tracked files and show Cargo.toml and main.rs",
                     ),
                     derived: "Read 2 files",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "Cargo.toml",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                        Touch {
+                            path: "src/main.rs",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
                     failed: Some(
                         "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
                     ),
@@ -69,12 +82,25 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Read,
                     said: Some(
                         "List tracked files and show Cargo.toml and main.rs",
                     ),
                     derived: "Read 2 files",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "Cargo.toml",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                        Touch {
+                            path: "src/main.rs",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
                     failed: Some(
                         "Exit code 1",
                     ),
@@ -106,12 +132,25 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Read,
                     said: Some(
                         "Show main.rs and README contents",
                     ),
                     derived: "Read 2 files",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "main.rs",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                        Touch {
+                            path: "README.md",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
                     failed: None,
                     not_run: false,
                     check: None,
@@ -351,12 +390,19 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Read,
                     said: Some(
                         "Count lines in README.md",
                     ),
                     derived: "Read README.md",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/README.md",
+                            how: Read {
+                                lines: None,
+                            },
+                        },
+                    ],
                     failed: None,
                     not_run: false,
                     check: None,

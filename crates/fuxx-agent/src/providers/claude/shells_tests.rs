@@ -31,6 +31,8 @@ fn background_shells_fixture() {
                 description: "Sleep for two minutes in Python".into(),
                 command: "python3 -c 'import time; time.sleep(120)'".into(),
                 output: Some(PathBuf::from(format!("{dir}/bgx0c802g.output"))),
+                stop: true,
+                pid: None,
             },
             &Event::ShellStarted {
                 id: "bscwsxv03".into(),
@@ -38,6 +40,8 @@ fn background_shells_fixture() {
                 description: "Print three steps with pauses".into(),
                 command: "for i in 1 2 3; do echo step $i; sleep 3; done".into(),
                 output: Some(PathBuf::from(format!("{dir}/bscwsxv03.output"))),
+                stop: true,
+                pid: None,
             },
             &Event::ShellEnded {
                 id: "bscwsxv03".into(),
@@ -144,6 +148,8 @@ fn a_notification_before_the_result_still_starts_and_ends_it() {
                 description: "Run the tests".into(),
                 command: "cargo test".into(),
                 output: out.clone(),
+                stop: true,
+                pid: None,
             },
             Event::ShellEnded {
                 id: "b1".into(),

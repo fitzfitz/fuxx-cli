@@ -70,17 +70,25 @@ impl AgentTab {
             .any(|s| s.running())
     }
 
-    /// The shell `event` ends, when it is one still running (an end told twice is no news).
+    /// The shell `event` ends, when it is one still running (an end told twice is no news): its own end, or the end
+    /// of the call the turn-end rule made a shell of (M11bj: that shell's id is the call's).
     pub(crate) fn shell_ending(&self, event: &fuxx_agent::providers::Event) -> Option<String> {
-        match event {
-            fuxx_agent::providers::Event::ShellEnded { id, .. } => self
+        use fuxx_agent::providers::Event;
+        let id = match event {
+            Event::ShellEnded { id, .. } => id,
+            Event::ToolFinished { id, .. } => self
                 .conversation
                 .shells()
                 .get(id)
-                .is_some_and(Shell::running)
-                .then(|| id.clone()),
-            _ => None,
-        }
+                .filter(|s| s.call == *id)
+                .map(|s| &s.id)?,
+            _ => return None,
+        };
+        self.conversation
+            .shells()
+            .get(id)
+            .is_some_and(Shell::running)
+            .then(|| id.clone())
     }
 
     /// Shell `id` just ended: the Workspace hears it (for the banner).
@@ -255,7 +263,8 @@ impl AgentTab {
                 .text_size(px(11.))
         };
         let id = shell.id.clone();
-        let stop = running.then(|| {
+        // ■ only where the agent can stop it (M11bj: a shell only the turn-end rule knows has none).
+        let stop = (running && shell.stop).then(|| {
             let id = id.clone();
             let el = div()
                 .id(("shell-stop", i))

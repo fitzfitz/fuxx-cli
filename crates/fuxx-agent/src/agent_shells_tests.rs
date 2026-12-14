@@ -10,6 +10,8 @@ fn shell(id: &str, at: Instant) -> Shell {
         started: at,
         ended: None,
         last_line: None,
+        stop: true,
+        pid: None,
     }
 }
 

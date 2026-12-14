@@ -271,7 +271,7 @@ each "if it sends one" question before any reading is written.
     `execute` calls and Codex's `commandExecution` (Codex arrives as ACP events).
 - Consumes: `agent_activity_command::read_command` (unchanged).
 
-- [ ] **Step 1: Write the failing tests** (`background_tests.rs`, unless named elsewhere)
+- [x] **Step 1: Write the failing tests** (`background_tests.rs`, unless named elsewhere)
   - `a_call_running_at_turn_end_stays_running` — `ToolStarted c1` (detail `Command("sleep 30")`), `TurnDone ok` →
     the row still `running`, `shells().counts() == (0, 1)`, the shell's `call == "c1"`, `stop == false`,
     `command == "sleep 30"`, and `status()` is not working.
@@ -290,8 +290,8 @@ each "if it sends one" question before any reading is written.
   - In `providers/acp/tests`: `an_execute_call_reads_like_claudes_bash` — an ACP `execute` call with
     `rawInput.command = "cargo test -p fuxx-agent"` gives the same `Activity` (kind, derived, check) as
     `claude::activity::call_started("Bash", …)` for that command.
-- [ ] **Step 2: Run them** — `cargo test -p fuxx-agent background` and the ACP test → FAIL.
-- [ ] **Step 3: Implement.** In `background.rs`: `pub fn stop_asked`; `pub(super) fn keep_running_calls(&mut self)`,
+- [x] **Step 2: Run them** — `cargo test -p fuxx-agent background` and the ACP test → FAIL.
+- [x] **Step 3: Implement.** In `background.rs`: `pub fn stop_asked`; `pub(super) fn keep_running_calls(&mut self)`,
   called by `turn_done` before `settle()` when the turn was not stopped: each `Item::Tool { running: true }` not
   under a live lane and with no shell yet becomes `Shell { id: <call id>, call, description: <row summary>,
   command: <ToolDetail::Command, else the summary>, output: None, stop: false, pid: None, … }`;
@@ -301,9 +301,9 @@ each "if it sends one" question before any reading is written.
   ends the call's running shell (`ok` → `Done`, else `Failed`). `stop_asked` is cleared at `TurnDone`. The tab draws
   ■ only when `shell.stop`; `shell_ending` returns the shell id for a `ToolFinished` whose call has a running shell,
   so the banner fires.
-- [ ] **Step 4: Run the tests** → PASS; `cargo test --workspace` (the existing shells tests and scenes updated for
+- [x] **Step 4: Run the tests** → PASS; `cargo test --workspace` (the existing shells tests and scenes updated for
   the new fields: Claude's `ShellStarted` says `stop: true`, `pid: None`).
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; stage by name;
   `git commit -m "M11bj Task 4: a call running at its turn's end is a background shell; one command reading for every agent"`.
 
 ---

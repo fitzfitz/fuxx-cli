@@ -227,6 +227,15 @@ pub enum Event {
         description: String,
         command: String,
         output: Option<PathBuf>,
+        /// ■ works on it (`Action::StopShell`): the agent can stop it (M11bj).
+        stop: bool,
+        /// Its process, when only that is known (M11bj: Gemini's, watched by the tab for its end).
+        pid: Option<u32>,
+    },
+    /// Background shell `id`'s output's latest line, as the agent pushed it (M11bj: Codex).
+    ShellLine {
+        id: String,
+        line: String,
     },
     /// Background shell `id` ended (`output`: its file, when said).
     ShellEnded {

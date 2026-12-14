@@ -226,6 +226,7 @@ impl Conversation {
         self.ended = true;
         self.outstanding = 0;
         self.busy = false;
+        self.shells_gone();
         self.stop_lanes(LaneStatus::Stopped);
         self.settle();
         self.items.push(Item::Notice(notice.into()));
@@ -242,13 +243,16 @@ impl Conversation {
             .collect();
         let under_live = |p: &Option<String>| p.as_ref().is_some_and(|p| live.contains(p));
         let by_message = self.by_message;
-        // Only what changes is touched (each change lays its row out again).
+        let shells = &self.shells;
+        // Only what changes is touched (each change lays its row out again). A call that is a running shell (M11bj)
+        // runs on.
         let picked = |i: &Item| match i {
             Item::Tool {
                 running: true,
                 parent,
+                id,
                 ..
-            } => !under_live(parent),
+            } => !under_live(parent) && shells.running_for_call(id).is_none(),
             Item::Agent {
                 done: false,
                 parent,

@@ -16,7 +16,7 @@ expression: "(c.items(), c.lanes(), c.status())"
             name: "run_command",
             summary: "echo start; sleep 25; echo done",
             parent: None,
-            running: false,
+            running: true,
             ok: None,
             result: "",
             detail: Some(

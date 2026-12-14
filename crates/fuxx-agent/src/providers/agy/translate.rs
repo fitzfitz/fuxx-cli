@@ -120,7 +120,8 @@ impl AgyTranslator {
         match step["step_type"].as_str() {
             Some("agent_response") => self.response(step, done),
             Some("subagent") => self.subagent(step, done),
-            Some("tool") => self.tool(step, done),
+            // A tool step that ends in `ERROR` (a denial) is over too, as failed (M11bj).
+            Some("tool") => self.tool(step, done || step["state"] == "ERROR"),
             Some("error_message") => {
                 // The recordings' error steps carry no text: the `result` brings it.
                 let text = ["error", "message", "text_delta"]
@@ -201,8 +202,11 @@ impl AgyTranslator {
             } else {
                 (raw, None)
             };
-            let error = s(&info["error"]).or_else(|| s(&step["error"]));
-            let ok = error.is_none() && exit.is_none_or(|c| c == 0);
+            // agy 1.5.30's tool error is `{type, message}` (M11bj's recordings); an `ERROR` step failed either way.
+            let error = s(&info["error"])
+                .or_else(|| s(&info["error"]["message"]))
+                .or_else(|| s(&step["error"]));
+            let ok = error.is_none() && exit.is_none_or(|c| c == 0) && step["state"] != "ERROR";
             let done = self
                 .activities
                 .remove(&id)

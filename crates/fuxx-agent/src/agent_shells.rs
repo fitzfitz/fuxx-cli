@@ -30,6 +30,10 @@ pub struct Shell {
     pub output: Option<PathBuf>,
     pub started: Instant,
     pub ended: Option<(ShellEnd, Instant)>,
+    /// ■ works on it (M11bj: the agent said it can stop it; a shell only the turn-end rule knows has none).
+    pub stop: bool,
+    /// Its process, when only that is known (M11bj: Gemini's).
+    pub pid: Option<u32>,
     /// Its output's last line, as last read.
     pub last_line: Option<String>,
 }
@@ -64,8 +68,14 @@ pub struct Shells {
 }
 
 impl Shells {
+    /// A shell starts; one already kept with its id, or for its call (M11bj: the agent's own word on a call the
+    /// turn-end rule made a shell of), is replaced.
     pub fn start(&mut self, shell: Shell) {
-        match self.list.iter_mut().find(|s| s.id == shell.id) {
+        match self
+            .list
+            .iter_mut()
+            .find(|s| s.id == shell.id || s.call == shell.call)
+        {
             Some(old) => *old = shell,
             None => self.list.push(shell),
         }

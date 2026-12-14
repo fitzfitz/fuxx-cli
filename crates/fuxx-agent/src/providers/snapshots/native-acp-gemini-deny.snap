@@ -106,10 +106,19 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Edit,
                     said: None,
                     derived: "Edited notes.txt",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
                     failed: Some(
                         "Tool \"run_shell_command\" was canceled by the user.",
                     ),
@@ -203,7 +212,7 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: None,
                     derived: "Ran ls -la",
                     touches: [],
@@ -263,7 +272,12 @@ expression: "(c.items(), c.lanes(), c.status())"
                     kind: Execute,
                     said: None,
                     derived: "Ran a script on notes.txt",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "notes.txt",
+                            how: ScriptTouched,
+                        },
+                    ],
                     failed: Some(
                         "Tool \"run_shell_command\" was canceled by the user.",
                     ),
