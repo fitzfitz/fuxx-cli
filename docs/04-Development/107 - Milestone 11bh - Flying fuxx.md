@@ -109,6 +109,11 @@ plan `docs/superpowers/plans/2026-12-14-flying-fuxx-setup-chores.md`.
   minutes."
 - **The guide:** eight steps, one action each, saying where (Telegram or fuxx) and what you'll see; the commands listed.
 - Checks: `fuxx-remote` 115 tests, the gate, the `preferences` screenshot scene pass.
+- **Review** (Opus, the whole change): with fixes — 1 Important fixed test-first (a phone `/compact` on a conversation
+  open in the classic view said "Compacting" while nothing compacted; it now says the classic view has it), two
+  misplaced doc comments fixed. Deferred Minors: `MENU` and `parse` are two lists (the test's reverse check is a third,
+  hardcoded list); the menu stays in the old group after Forget token or Pair again from a trouble state, and an Unpair
+  right after launch can race the set (cosmetic); "isn't available in this tab right now" doesn't say why.
 
 **Your check on the phone (open):** pair hint while pairing; the guide; in a topic, `/` shows the nine commands;
 `/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
