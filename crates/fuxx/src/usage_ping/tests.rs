@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use fuxx_ping::{MachineId, PingError, PingState, UtcDay};
 
-use super::host::{load_or_create, save, state_path};
+use super::host::{load_or_create, state_path, update};
 use super::schedule::{Sent, tick_record, tick_send};
 
 fn day(s: &str) -> UtcDay {
@@ -19,11 +19,12 @@ fn folder(name: &str) -> PathBuf {
 
 /// A saved state with `days` waiting.
 fn seed(dir: &Path, days: &[&str], notice_shown: bool) -> PingState {
-    let mut state = PingState::new(MachineId::from_bytes([1; 16]));
-    state.days = days.iter().map(|d| day(d)).collect();
-    state.notice_shown = notice_shown;
-    save(dir, &state).expect("saved");
-    state
+    update(dir, |state| {
+        *state = PingState::new(MachineId::from_bytes([1; 16]));
+        state.days = days.iter().map(|d| day(d)).collect();
+        state.notice_shown = notice_shown;
+    })
+    .expect("saved")
 }
 
 fn on_disk(dir: &Path) -> PingState {
@@ -122,8 +123,8 @@ fn no_ping_before_the_notice() {
 #[test]
 fn recording_a_day_saves_it() {
     let dir = folder("ping-record");
-    tick_record(&dir, day("2026-12-10"));
-    tick_record(&dir, day("2026-12-10"));
+    tick_record(&dir, true, day("2026-12-10"));
+    tick_record(&dir, true, day("2026-12-10"));
     assert_eq!(on_disk(&dir).days, vec![day("2026-12-10")]);
 }
 
@@ -191,4 +192,69 @@ fn the_notice_is_due_once() {
     super::host::mark_notice_shown(&dir);
     assert!(!super::host::notice_due(&dir));
     assert_eq!(on_disk(&dir).days, vec![day("2026-12-10")]);
+}
+
+/// Review I1: off means nothing is recorded, not only nothing sent.
+#[test]
+fn off_records_nothing() {
+    let dir = folder("ping-off-record");
+    seed(&dir, &[], true);
+    tick_record(&dir, false, day("2026-12-10"));
+    assert!(on_disk(&dir).days.is_empty());
+    tick_record(&dir, true, day("2026-12-10"));
+    assert_eq!(on_disk(&dir).days, vec![day("2026-12-10")]);
+}
+
+/// Review M1: the ticks, the switch and the notice change the file from different threads; none loses another's
+/// change.
+#[test]
+fn concurrent_changes_all_land() {
+    let dir = folder("ping-concurrent");
+    seed(&dir, &[], false);
+    let start = std::sync::Barrier::new(21);
+    std::thread::scope(|s| {
+        for n in 0..20 {
+            let (dir, start) = (&dir, &start);
+            s.spawn(move || {
+                start.wait();
+                let day = UtcDay::from_unix_secs(1_765_324_800 + n * 86_400);
+                update(dir, |state| state.record(day)).expect("saved");
+            });
+        }
+        s.spawn(|| {
+            start.wait();
+            super::host::mark_notice_shown(&dir);
+        });
+    });
+    let state = on_disk(&dir);
+    assert_eq!(state.days.len(), 20);
+    assert!(state.notice_shown);
+}
+
+/// Review M3: a folder that exists but can't be written, and no state yet: no id is kept, nothing is sent.
+#[test]
+fn a_read_only_folder_sends_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = folder("ping-read-only");
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o555)).expect("chmod");
+    let loaded = load_or_create(&dir);
+    let sent = tick_send(&dir, true, day("2026-12-10"), |_| Ok(vec![]));
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).expect("chmod back");
+    assert!(loaded.is_err());
+    assert_eq!(sent, Sent::Nothing);
+    assert!(!state_path(&dir).exists());
+}
+
+/// Review M7: a state file from a later fuxx (another version) is left alone, not replaced by a new id.
+#[test]
+fn a_newer_state_file_keeps_its_id() {
+    let dir = folder("ping-newer");
+    let newer =
+        r#"{"version":2,"id":"01010101010101010101010101010101","days":[],"notice_shown":true}"#;
+    std::fs::write(state_path(&dir), newer).expect("written");
+    assert!(load_or_create(&dir).is_err());
+    assert_eq!(
+        std::fs::read_to_string(state_path(&dir)).expect("read"),
+        newer
+    );
 }

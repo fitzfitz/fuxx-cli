@@ -20,8 +20,9 @@ const SHOW_TITLE: &str = "The next usage ping";
 const NOTHING_WAITING: &str = "Nothing waiting to send.";
 const SWITCHED_OFF: &str = "The usage ping is off.";
 
-/// The notice, once: shown on the main window unless its welcome is up (then the next send tick tries again);
-/// shown is remembered in the state file. Settings… opens Preferences on General.
+/// The notice, once: shown on the main window unless its welcome is up (then the next send tick tries again).
+/// It counts as seen once you answer it (OK or Settings…), remembered in the state file; a sheet never answered
+/// (fuxx quit first) shows again. Settings… opens Preferences on General.
 pub fn show_notice(dir: PathBuf, cx: &mut App) {
     crate::with_help_window(cx, move |workspace, _, window, cx| {
         if workspace.welcome.is_some() {
@@ -34,11 +35,14 @@ pub fn show_notice(dir: PathBuf, cx: &mut App) {
             &NOTICE_BUTTONS,
             cx,
         );
-        cx.background_executor()
-            .spawn(async move { host::mark_notice_shown(&dir) })
-            .detach();
         cx.spawn_in(window, async move |this, cx| {
-            if answer.await.ok() == Some(SETTINGS_BUTTON) {
+            let Ok(answer) = answer.await else {
+                return;
+            };
+            cx.background_executor()
+                .spawn(async move { host::mark_notice_shown(&dir) })
+                .detach();
+            if answer == SETTINGS_BUTTON {
                 this.update_in(cx, |workspace, window, cx| {
                     workspace.open_preferences_at(Section::General, window, cx)
                 })

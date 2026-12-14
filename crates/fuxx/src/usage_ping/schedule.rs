@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use fuxx_ping::{PingError, UtcDay};
+use fuxx_ping::{PingError, PingState, UtcDay};
 
-use super::host::{load_or_create, save};
+use super::host::{load_or_create, update};
 
 /// What a send tick did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,12 +31,14 @@ pub fn versions() -> (String, String) {
     (crate::update_release::current().to_string(), macos)
 }
 
-/// fuxx is open `today`.
-pub fn tick_record(dir: &Path, today: UtcDay) {
-    let recorded = load_or_create(dir).and_then(|mut state| {
+/// fuxx is open `today`: recorded only while the switch is on (off records nothing, not only sends nothing).
+pub fn tick_record(dir: &Path, switch_on: bool, today: UtcDay) {
+    if !switch_on {
+        return;
+    }
+    let recorded = update(dir, |state| {
         state.record(today);
         state.prune(today);
-        save(dir, &state)
     });
     if let Err(err) = recorded {
         eprintln!("[fuxx] usage ping: today isn't recorded: {err}");
@@ -62,25 +64,20 @@ fn send_once(
     today: UtcDay,
     send: impl FnOnce(&str) -> Result<Vec<UtcDay>, PingError>,
 ) -> (Sent, String) {
-    let mut state = match load_or_create(dir) {
-        Ok(state) => state,
-        Err(err) => return (Sent::Nothing, format!("{err}; nothing sent")),
-    };
+    if let Err(err) = load_or_create(dir) {
+        return (Sent::Nothing, format!("{err}; nothing sent"));
+    }
     if !switch_on {
-        state.forget_days();
-        let said = match save(dir, &state) {
-            Ok(()) => "off; nothing waits".to_string(),
+        let said = match update(dir, PingState::forget_days) {
+            Ok(_) => "off; nothing waits".to_string(),
             Err(err) => format!("off; {err}"),
         };
         return (Sent::Forgot, said);
     }
-    let waiting = state.days.len();
-    state.prune(today);
-    if state.days.len() != waiting
-        && let Err(err) = save(dir, &state)
-    {
-        eprintln!("[fuxx] usage ping: {err}");
-    }
+    let state = match update(dir, |state| state.prune(today)) {
+        Ok(state) => state,
+        Err(err) => return (Sent::Nothing, format!("{err}; nothing sent")),
+    };
     if !state.due(switch_on) {
         return (Sent::Nothing, "nothing to send".to_string());
     }
@@ -88,12 +85,9 @@ fn send_once(
     let body = state.body(&app, &macos);
     match send(&body.to_json()) {
         Ok(saved) => {
-            let acknowledged = load_or_create(dir).and_then(|mut state| {
-                state.acknowledge(&saved);
-                save(dir, &state)
-            });
+            let acknowledged = update(dir, |state| state.acknowledge(&saved));
             let said = match acknowledged {
-                Ok(()) => format!("{} day(s) saved", saved.len()),
+                Ok(_) => format!("{} day(s) saved", saved.len()),
                 Err(err) => format!("{} day(s) saved; {err}", saved.len()),
             };
             (Sent::Saved(saved.len()), said)

@@ -79,7 +79,7 @@ impl PingState {
         let bad = |why: String| PingError::BadState(why);
         let file: StateFile = serde_json::from_str(text).map_err(|e| bad(e.to_string()))?;
         if file.version != 1 {
-            return Err(bad(format!("version {}", file.version)));
+            return Err(PingError::OtherVersion(file.version));
         }
         let id = file.id.parse().map_err(|e: PingError| bad(e.to_string()))?;
         let mut days: Vec<UtcDay> = file

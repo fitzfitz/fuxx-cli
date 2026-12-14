@@ -30,24 +30,25 @@ pub fn start(cx: &mut App) {
     };
     let executor = cx.background_executor().clone();
     let (record_dir, timers) = (dir.clone(), executor.clone());
-    executor
-        .spawn(async move {
-            timers.timer(RECORD_FIRST).await;
-            loop {
-                schedule::tick_record(&record_dir, schedule::today());
-                timers.timer(RECORD_EVERY).await;
-            }
-        })
-        .detach();
+    // Off records nothing: the switch is read on the main thread before each record, as before each send.
+    cx.spawn(async move |cx| {
+        timers.timer(RECORD_FIRST).await;
+        loop {
+            let on = cx.update(switch_on);
+            let tick_dir = record_dir.clone();
+            timers
+                .spawn(async move { schedule::tick_record(&tick_dir, on, schedule::today()) })
+                .await;
+            timers.timer(RECORD_EVERY).await;
+        }
+    })
+    .detach();
     // The switch is read on the main thread each time (turning it off in Settings stops the next send); the
     // notice, when still due, shows after a send tick, so the first ping goes a tick after you've seen it.
     cx.spawn(async move |cx| {
         executor.timer(crate::updater::FIRST_CHECK).await;
         loop {
-            let on = cx.update(|cx| {
-                cx.try_global::<crate::appearance::Appearance>()
-                    .is_some_and(|a| a.usage_ping)
-            });
+            let on = cx.update(switch_on);
             let tick_dir = dir.clone();
             let notice = executor
                 .spawn(async move {
@@ -63,6 +64,12 @@ pub fn start(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// Whether the switch (Settings › General › Usage ping) is on.
+fn switch_on(cx: &mut App) -> bool {
+    cx.try_global::<crate::appearance::Appearance>()
+        .is_some_and(|a| a.usage_ping)
 }
 
 /// The switch went off (Settings): the days waiting are forgotten now, off the UI thread.

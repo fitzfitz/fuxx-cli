@@ -165,3 +165,11 @@ fn a_200_that_is_not_our_reply_clears_nothing() {
         Err(PingError::BadReply)
     );
 }
+
+/// Review M7: another version's file is its own error, so the app can leave it alone.
+#[test]
+fn another_version_is_not_a_bad_state() {
+    let text =
+        r#"{"version":2,"id":"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f","days":[],"notice_shown":false}"#;
+    assert_eq!(PingState::from_json(text), Err(PingError::OtherVersion(2)));
+}
