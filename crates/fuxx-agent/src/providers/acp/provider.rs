@@ -186,6 +186,10 @@ impl Provider for AcpProvider {
         }
     }
 
+    fn process_env(&self, _suggestions: bool) -> Vec<(String, String)> {
+        self.client.process_env()
+    }
+
     fn translator(&self) -> Box<dyn Translator> {
         let start = Start {
             env: Vec::new(),

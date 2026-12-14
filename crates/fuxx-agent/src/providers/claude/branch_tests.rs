@@ -228,8 +228,10 @@ fn claude_runs_with_file_checkpoints_on() {
         "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION".to_string(),
         "1".to_string(),
     );
-    assert_eq!(CLAUDE.process_env(false), std::slice::from_ref(&on));
-    assert_eq!(CLAUDE.process_env(true), [on, suggest]);
+    // M11bj: the Task tools, without which headless Claude keeps no task list.
+    let tasks = ("CLAUDE_CODE_ENABLE_TODO_TOOLS".to_string(), "1".to_string());
+    assert_eq!(CLAUDE.process_env(false), [on.clone(), tasks.clone()]);
+    assert_eq!(CLAUDE.process_env(true), [on, tasks, suggest]);
 }
 
 /// Batch 3, wave 3: × on a message Claude hasn't read asks it to drop it from its queue

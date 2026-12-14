@@ -13,6 +13,14 @@ pub struct Claude;
 /// The Claude profile.
 pub static PROFILE: Claude = Claude;
 
+/// The switch without which Claude Code run headless (both ways fuxx starts it) has no task list at all: 2.1.346
+/// offers neither TodoWrite nor `TaskCreate` / `TaskUpdate` / `TaskList` (M11bj Task 1's recordings).
+pub const TODO_TOOLS: (&str, &str) = ("CLAUDE_CODE_ENABLE_TODO_TOOLS", "1");
+
+/// The id of the session's own checklist (the adapter's `CHECKLIST_PLAN_ID`): a subagent's TodoWrite plan is
+/// `plan:<call>` and an approved plan-mode plan `plan-mode`, neither the tab's list.
+const CHECKLIST: &str = "plan";
+
 impl AcpProfile for Claude {
     fn command(&self) -> Vec<String> {
         vec![self.program().to_string()]
@@ -20,6 +28,14 @@ impl AcpProfile for Claude {
 
     fn program(&self) -> &'static str {
         "claude-agent-acp"
+    }
+
+    fn process_env(&self) -> Vec<(String, String)> {
+        vec![(TODO_TOOLS.0.into(), TODO_TOOLS.1.into())]
+    }
+
+    fn checklist_plan(&self, plan_id: &str) -> bool {
+        plan_id == CHECKLIST
     }
 
     fn login_hint(&self) -> Option<&'static str> {

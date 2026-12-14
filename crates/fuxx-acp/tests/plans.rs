@@ -1,0 +1,138 @@
+//! The agent's task list over ACP (M11bj Tasks 2–3): the older `plan`, and the plan operations `plan_update` /
+//! `plan_removed` (`claude-agent-acp` 0.114.0 sends these because fuxx declares the `plan` capability). Only the
+//! session's checklist is the list: a subagent's own TodoWrite plan and the approval card's plan are not.
+
+mod common;
+
+use common::*;
+use fuxx_acp::{AcpEvent, AcpProfile, PlanEntry, PlanState};
+use serde_json::{Value, json};
+
+const CLAUDE_TASKS: &str = include_str!("fixtures/acp-claude-tasks.jsonl");
+
+/// The recording's session id (its first `session/update`'s).
+fn session_of(fixture: &str) -> String {
+    fixture
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .find_map(|v| v["params"]["sessionId"].as_str().map(String::from))
+        .expect("a session/update")
+}
+
+/// The recording's updates through a client with `profile`, its session open as the recording's.
+fn plans(profile: &'static dyn AcpProfile, fixture: &str) -> Vec<Vec<PlanEntry>> {
+    let mut c = ready_as(profile, &session_of(fixture));
+    let updates: Vec<&str> = fixture
+        .lines()
+        .filter(|l| l.contains("\"session/update\""))
+        .collect();
+    let (events, _) = feed(&mut c, &updates.join("\n"));
+    events
+        .into_iter()
+        .filter_map(|e| match e {
+            AcpEvent::Plan(list) => Some(list),
+            _ => None,
+        })
+        .collect()
+}
+
+fn entry(text: &str, state: PlanState) -> PlanEntry {
+    PlanEntry {
+        text: text.into(),
+        state,
+    }
+}
+
+fn update(u: Value) -> String {
+    json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "s-new", "update": u}})
+        .to_string()
+}
+
+fn claude_events(lines: &[String]) -> Vec<AcpEvent> {
+    let mut c = ready_as(&fuxx_acp::profiles::claude::PROFILE, "s-new");
+    feed(&mut c, &lines.join("\n")).0
+}
+
+#[test]
+fn plan_update_items_is_the_list() {
+    let lists = plans(&fuxx_acp::profiles::claude::PROFILE, CLAUDE_TASKS);
+    let done = |t| entry(t, PlanState::Done);
+    assert_eq!(
+        lists.last(),
+        Some(&vec![
+            done("write a.txt"),
+            done("write b.txt"),
+            done("write c.txt")
+        ])
+    );
+    let midway = vec![
+        done("write a.txt"),
+        entry("write b.txt", PlanState::Active),
+        entry("write c.txt", PlanState::Pending),
+    ];
+    assert!(lists.contains(&midway), "{lists:?}");
+}
+
+#[test]
+fn plan_removed_clears_it() {
+    let events = claude_events(&[
+        update(
+            json!({"sessionUpdate": "plan_update", "plan": {"type": "items", "planId": "plan",
+            "entries": [{"content": "write a.txt", "status": "pending", "priority": "medium"}]}}),
+        ),
+        update(json!({"sessionUpdate": "plan_removed", "planId": "plan"})),
+    ]);
+    let lists: Vec<_> = events
+        .into_iter()
+        .filter_map(|e| match e {
+            AcpEvent::Plan(l) => Some(l),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        lists,
+        vec![vec![entry("write a.txt", PlanState::Pending)], vec![]]
+    );
+}
+
+#[test]
+fn the_older_plan_still_reads() {
+    let events = claude_events(&[update(json!({"sessionUpdate": "plan",
+        "entries": [{"content": "write a.txt", "status": "in_progress", "priority": "medium"}]}))]);
+    assert!(events.contains(&AcpEvent::Plan(vec![entry(
+        "write a.txt",
+        PlanState::Active
+    )])));
+}
+
+/// Hand-written: one recording can't show a subagent's TodoWrite plan and an approved plan-mode plan together.
+#[test]
+fn a_subagents_and_the_approval_plan_are_not_the_list() {
+    let items = |id: &str| {
+        update(
+            json!({"sessionUpdate": "plan_update", "plan": {"type": "items", "planId": id,
+            "entries": [{"content": "scratch", "status": "pending", "priority": "medium"}]}}),
+        )
+    };
+    let events = claude_events(&[
+        items("plan:toolu_lane"),
+        items("plan-mode"),
+        update(json!({"sessionUpdate": "plan_removed", "planId": "plan:toolu_lane"})),
+    ]);
+    assert!(
+        !events.iter().any(|e| matches!(e, AcpEvent::Plan(_))),
+        "{events:?}"
+    );
+}
+
+/// Any other agent's plan operations: whatever its plan id, the list.
+#[test]
+fn another_agents_plan_update_is_the_list() {
+    let mut c = ready();
+    let line = update(
+        json!({"sessionUpdate": "plan_update", "plan": {"type": "items", "planId": "steps",
+        "entries": [{"content": "write a.txt", "status": "completed"}]}}),
+    );
+    let (events, _) = feed(&mut c, &line);
+    assert!(events.contains(&AcpEvent::Plan(vec![entry("write a.txt", PlanState::Done)])));
+}

@@ -40,6 +40,22 @@ expression: "(c.items(), c.lanes(), c.status())"
                 },
             ),
         },
+        Todo(
+            [
+                TodoItem {
+                    text: "write a.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write b.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write c.txt",
+                    state: Done,
+                },
+            ],
+        ),
         Tool {
             id: "toolu_015w7sBiKRvcn3Tk4Mjh6HPn",
             name: "edit",

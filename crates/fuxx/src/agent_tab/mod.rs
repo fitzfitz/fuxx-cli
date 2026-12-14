@@ -1785,6 +1785,8 @@ pub struct AgentTab {
     /// Plan progress (the 2026-11-24 chores): the burger tab's tasks, the checklist file they
     /// come from (none: the agent's own todo list), and whether to read them again.
     pub(crate) plan: Vec<crate::plan_progress::PlanTask>,
+    /// The shown list is the plan-file guess, not the agent's own (M11bj: the popover says so).
+    pub(crate) plan_from_file: bool,
     /// The file, and whether the turn wrote it (a file only read counts only as a plan with
     /// `### Task N` headings).
     plan_file: Option<(PathBuf, bool)>,
@@ -2626,6 +2628,7 @@ impl AgentTab {
             usage_hover: Default::default(),
             clock_hover: Default::default(),
             plan: Vec::new(),
+            plan_from_file: false,
             plan_file: None,
             plan_turn_files: Vec::new(),
             plan_stale: false,
@@ -6475,8 +6478,10 @@ impl AgentTab {
                 };
                 // A finished plan stays hidden after your next message, until its list changes.
                 let tasks = crate::plan_progress::after_done(&mut this.plan_done, tasks);
-                if tasks != this.plan {
+                let from_file = todos.is_none() && !tasks.is_empty();
+                if tasks != this.plan || from_file != this.plan_from_file {
                     this.plan = tasks;
+                    this.plan_from_file = from_file;
                     cx.notify();
                 }
             })
@@ -6492,6 +6497,13 @@ impl AgentTab {
         } else if crate::plan_progress::shows(&self.plan) {
             self.open_menu(crate::agent_box::BoxMenu::Plan, cx);
         }
+    }
+
+    /// A plan as the tab would show it, and where it came from (the scenes: M11bj's plan-file label).
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_plan(&mut self, tasks: Vec<crate::plan_progress::PlanTask>, from_file: bool) {
+        self.plan = tasks;
+        self.plan_from_file = from_file;
     }
 
     /// The shown view's turn ledger (the scenes read it).

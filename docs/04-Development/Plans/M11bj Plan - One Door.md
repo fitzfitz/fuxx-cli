@@ -164,7 +164,7 @@ each "if it sends one" question before any reading is written.
   - `AgentTab::plan_from_file: bool` (set with `plan`; read by `plan_popover`).
 - Consumes: `fixtures/claude-tasks.jsonl`, `claude-tasks-subagent.jsonl`, `acp-claude-tasks.jsonl` (Task 1).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `claude/tasks_tests.rs` (results as `claude-agent-acp` 0.114.0's `tools.js` reads them: structured
     `{task:{id,subject}}` / `{success,taskId,updatedFields}` / `{tasks:[{id,subject,status}]}`, else the texts
     `Task #N created successfully: <subject>`, `#N [status] <subject>` lines, `No tasks found`, `Task #N not found`):
@@ -184,9 +184,9 @@ each "if it sends one" question before any reading is written.
     give no `AcpEvent::Plan`; hand-written lines — one recording can't show both).
   - `plan_progress_tests.rs`: `header_names_the_plan_file` — `header_title(true) == "Plan · from plan file"`,
     `header_title(false) == "Plan"`.
-- [ ] **Step 2: Run them** — `cargo test -p fuxx-agent claude::tasks`, `cargo test -p fuxx-acp --test plans`,
+- [x] **Step 2: Run them** — `cargo test -p fuxx-agent claude::tasks`, `cargo test -p fuxx-acp --test plans`,
   `cargo test -p fuxx plan_progress` → FAIL (no `Tasks`, no arms, no `header_title`).
-- [ ] **Step 3: Implement.** `Tasks` as the interface says (the translator keeps one in its state next to
+- [x] **Step 3: Implement.** `Tasks` as the interface says (the translator keeps one in its state next to
   `shells`). In `translate.rs` a `TodoWrite` with `parent.is_some()` emits nothing; the Task tools go through
   `tasks.call`, and their `tool_result` (the user message's `tool_use_result` as `structured`, the content text as
   `text`) through `tasks.result`, emitting `Event::Todo(list)` when `Some`. ACP: `PlanUpdate { plan }` with
@@ -195,8 +195,8 @@ each "if it sends one" question before any reading is written.
   `plan_from_file = todos.is_none() && !tasks.is_empty()` where it sets `plan`; `plan_popover` passes
   `header_title(self.plan_from_file)` to `popover::header`. Add the scene `agent-plan-from-file` (a tab with no todo
   list and a plan file).
-- [ ] **Step 4: Run the tests** → PASS; then `cargo test --workspace`.
-- [ ] **Step 5: Gate and commit** — `scripts/gate.sh`; stage the files above by name;
+- [x] **Step 4: Run the tests** → PASS; then `cargo test --workspace`.
+- [x] **Step 5: Gate and commit** — `scripts/gate.sh`; stage the files above by name;
   `git commit -m "M11bj Task 2: Claude's Task tools and ACP plan operations feed the plan; the plan-file guess is labelled"`.
 
 ---

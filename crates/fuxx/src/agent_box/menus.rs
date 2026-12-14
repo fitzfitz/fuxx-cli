@@ -757,7 +757,7 @@ impl AgentTab {
         let (done, all) = counts(&self.plan);
         let mut content = vec![
             popover::header(
-                "Plan",
+                crate::plan_progress::header_title(self.plan_from_file),
                 Some(popover::count(format!("{done} of {all}"))),
                 &ui,
             )

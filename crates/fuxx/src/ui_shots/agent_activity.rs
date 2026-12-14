@@ -100,6 +100,7 @@ pub(super) const SCENES: &[Scene] = &[
     scene("agent-ledger-checks", agent_ledger_checks, LEDGER),
     scene("agent-plan-tab", agent_plan_tab, PLAN),
     scene("agent-plan-tab-narrow", agent_plan_tab_narrow, PLAN),
+    scene("agent-plan-from-file", agent_plan_from_file, PLAN),
     scene("agent-plan-waiting", agent_plan_waiting, PLAN_CARD),
     scene("agent-plan-reading", agent_plan_reading, PLAN_CARD),
     scene("agent-plan-approved", agent_plan_approved, PLAN_CARD),
@@ -1061,6 +1062,46 @@ pub(super) fn agent_plan_tab() {
 /// "…") and never runs under the plan tab (the review's finding 12).
 pub(super) fn agent_plan_tab_narrow() {
     plan_scene("agent-plan-tab-narrow", (460.0, 640.0), true);
+}
+
+/// M11bj: an agent that keeps no list of its own, working from a plan file: the popover's title says the list is
+/// the plan-file guess ("Plan · from plan file"), with its commits as before.
+pub(super) fn agent_plan_from_file() {
+    use crate::plan_progress::{PlanTask, TaskState};
+    shoot("agent-plan-from-file", DIMS, |n, cx, window, tab, _| {
+        feed(cx, tab, |t, cx| t.send("Build the plan".into(), cx));
+        let task = |title: &str, state| PlanTask {
+            title: title.into(),
+            state,
+        };
+        let done = |hash: &str| TaskState::Done {
+            commit: Some(hash.into()),
+        };
+        feed(cx, tab, |t, _| {
+            t.shot_plan(
+                vec![
+                    task("Task 1: recordings", done("a57ddb1")),
+                    task("Task 2: plans", TaskState::Building),
+                    task("Task 3: the other agents", TaskState::Next),
+                ],
+                true,
+            )
+        });
+        let _ = frame_fresh(cx, window);
+        let burger = part(cx, tab, n, "plan-tab");
+        click(cx, window, burger);
+        let _ = frame_fresh(cx, window);
+        assert_eq!(
+            cx.read(|cx| tab.read(cx).shot_menu()),
+            Some(crate::agent_box::BoxMenu::Plan),
+            "{n}: the click opens the plan"
+        );
+        assert!(
+            cx.read(|cx| tab.read(cx).plan_from_file),
+            "{n}: from the plan file"
+        );
+        let _ = part(cx, tab, n, "plan-popover");
+    });
 }
 
 fn plan_scene(name: &'static str, dims: (f32, f32), long: bool) {

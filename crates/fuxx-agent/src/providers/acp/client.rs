@@ -47,6 +47,14 @@ impl Client {
         }
     }
 
+    /// The environment the agent's own process always needs (M11bj).
+    pub(super) fn process_env(self) -> Vec<(String, String)> {
+        match self {
+            Client::Acp(profile) => profile.process_env(),
+            Client::Codex => Vec::new(),
+        }
+    }
+
     /// The agent's own commands to log in, read its status and log out (M11aw).
     pub(super) fn account_ways(self) -> fuxx_acp::AccountWays {
         match self {

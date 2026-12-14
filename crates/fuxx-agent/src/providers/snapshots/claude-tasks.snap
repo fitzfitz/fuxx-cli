@@ -67,6 +67,22 @@ expression: "(c.items(), c.lanes(), c.status())"
                 },
             ),
         },
+        Todo(
+            [
+                TodoItem {
+                    text: "write a.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write b.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write c.txt",
+                    state: Done,
+                },
+            ],
+        ),
         Tool {
             id: "toolu_01MJtbGj1cXuK4D46hRMuW8q",
             name: "TaskCreate",

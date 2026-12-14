@@ -34,6 +34,15 @@ pub(crate) enum SessionUpdate {
         #[serde(default)]
         entries: Vec<WirePlanEntry>,
     },
+    /// One of the agent's plans, whole (ACP's plan operations: sent to a client that declares `plan`).
+    PlanUpdate {
+        plan: WirePlan,
+    },
+    /// The agent's plan `plan_id` is gone.
+    PlanRemoved {
+        #[serde(rename = "planId")]
+        plan_id: String,
+    },
     CurrentModeUpdate {
         #[serde(rename = "currentModeId")]
         current_mode_id: String,
@@ -224,6 +233,29 @@ impl WireContent {
             },
             WireContent::Content { .. } | WireContent::Other => ToolContent::Other,
         }
+    }
+}
+
+/// A `plan_update`'s plan: its id, and its entries when it is a list (`type: "items"`; a markdown plan has none).
+#[derive(Debug, Deserialize)]
+pub(crate) struct WirePlan {
+    #[serde(rename = "type", default)]
+    kind: String,
+    #[serde(rename = "planId", default)]
+    pub(crate) plan_id: String,
+    #[serde(default)]
+    entries: Vec<WirePlanEntry>,
+}
+
+impl WirePlan {
+    /// Its entries, when it is a list.
+    pub(crate) fn into_entries(self) -> Option<Vec<PlanEntry>> {
+        (self.kind == "items").then(|| {
+            self.entries
+                .into_iter()
+                .map(WirePlanEntry::into_entry)
+                .collect()
+        })
     }
 }
 

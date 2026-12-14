@@ -407,6 +407,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-turn-box-clip",
     "agent-plan-tab",
     "agent-plan-tab-narrow",
+    "agent-plan-from-file",
     "agent-plan-waiting",
     "agent-plan-reading",
     "agent-plan-approved",

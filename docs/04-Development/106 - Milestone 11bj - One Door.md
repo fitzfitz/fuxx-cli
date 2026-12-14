@@ -22,7 +22,7 @@ its turn ends shows as a background shell, for every agent.
 ## Checklist
 
 - [x] Task 1 — recordings of what each agent sends (below)
-- [ ] Task 2 — plans: Claude (both paths), ACP plan operations, the fallback label
+- [x] Task 2 — plans: Claude (both paths, with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`), ACP plan operations, the fallback label
 - [ ] Task 3 — the other agents' lists and lanes
 - [ ] Task 4 — shells: one command reading, the turn-end rule
 - [ ] Task 5 — background shells per agent; review, fixes, docs

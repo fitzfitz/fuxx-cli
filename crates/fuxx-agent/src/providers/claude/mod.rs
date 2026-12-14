@@ -2,6 +2,7 @@
 //! (recorded fixtures: `fixtures/claude-*.jsonl`, Claude Code 2.1.323) to fuxx events and back.
 
 use super::*;
+use fuxx_acp::profiles::claude::TODO_TOOLS;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -23,6 +24,7 @@ use wire::*;
 mod fresh_tests;
 mod sessions;
 mod shells;
+mod tasks;
 
 pub struct Claude;
 pub static CLAUDE: Claude = Claude;
@@ -285,12 +287,15 @@ impl Provider for Claude {
         vec!["--prompt-suggestions".into(), "true".into()]
     }
 
-    /// File checkpoints, always: stream-json keeps none unless this is set (Claude Code
+    /// The Task tools, always (M11bj: headless Claude 2.1.346 has no task list without them). File checkpoints, always: stream-json keeps none unless this is set (Claude Code
     /// 2.1.330's binary; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` still vetoes it), and Rewind's
     /// file undo needs them (batch 3, chore 2). With suggestions on, the variable without which
     /// it sent one rarely in recordings (Claude Code 2.1.330).
     fn process_env(&self, suggestions: bool) -> Vec<(String, String)> {
-        let mut env = vec![(CHECKPOINTS.0.into(), CHECKPOINTS.1.into())];
+        let mut env = vec![
+            (CHECKPOINTS.0.into(), CHECKPOINTS.1.into()),
+            (TODO_TOOLS.0.into(), TODO_TOOLS.1.into()),
+        ];
         if suggestions {
             env.push(("CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION".into(), "1".into()));
         }

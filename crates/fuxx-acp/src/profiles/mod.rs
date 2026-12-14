@@ -89,6 +89,15 @@ pub trait AcpProfile: Sync {
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
         Vec::new()
     }
+    /// The environment the agent's own process always needs (M11bj: Claude's Task tools). Default: none.
+    fn process_env(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// Whether the plan `plan_id` (a `plan_update` / `plan_removed`) is the session's task list rather than another
+    /// plan of the agent's (M11bj). Default: every plan is.
+    fn checklist_plan(&self, _plan_id: &str) -> bool {
+        true
+    }
     /// The `_meta` that gives the agent fuxx's extra instructions `text` when a session opens or loads. Default: none
     /// (the agent takes none).
     fn instructions_meta(&self, _text: &str) -> Option<Value> {
