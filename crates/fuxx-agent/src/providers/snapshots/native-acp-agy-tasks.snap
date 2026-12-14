@@ -1,0 +1,344 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_18107679793308714244",
+            name: "other",
+            summary: "Run update_steps",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run update_steps",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.1",
+            tool: "other",
+            what: "Run update_steps",
+            detail: "{\n  \"steps\": [\n    {\n      \"status\": \"in_progress\",\n      \"title\": \"write a.txt\"\n    },\n    {\n      \"status\": \"pending\",\n      \"title\": \"write b.txt\"\n    },\n    {\n      \"status\": \"pending\",\n      \"title\": \"write c.txt\"\n    }\n  ]\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Todo(
+            [
+                TodoItem {
+                    text: "write a.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write b.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write c.txt",
+                    state: Done,
+                },
+            ],
+        ),
+        Tool {
+            id: "call_2293687020911421461",
+            name: "edit",
+            summary: "File a.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/a.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "File a.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/a.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "step-5",
+            text: "Created [a.txt](file:///tmp/fx/a.txt). Moving on to `b.txt`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "call_16852784595750719745",
+            name: "other",
+            summary: "Run update_steps",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run update_steps",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.2",
+            tool: "other",
+            what: "Run update_steps",
+            detail: "{\n  \"steps\": [\n    {\n      \"status\": \"done\",\n      \"title\": \"write a.txt\"\n    },\n    {\n      \"status\": \"in_progress\",\n      \"title\": \"write b.txt\"\n    },\n    {\n      \"status\": \"pending\",\n      \"title\": \"write c.txt\"\n    }\n  ]\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "call_17261216624661497960",
+            name: "edit",
+            summary: "File b.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/b.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "File b.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/b.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "step-9",
+            text: "\n\nCreated [b.txt](file:///tmp/fx/b.txt). Moving on to `c.txt`.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "call_2762848145439510099",
+            name: "other",
+            summary: "Run update_steps",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run update_steps",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.3",
+            tool: "other",
+            what: "Run update_steps",
+            detail: "{\n  \"steps\": [\n    {\n      \"status\": \"done\",\n      \"title\": \"write a.txt\"\n    },\n    {\n      \"status\": \"done\",\n      \"title\": \"write b.txt\"\n    },\n    {\n      \"status\": \"in_progress\",\n      \"title\": \"write c.txt\"\n    }\n  ]\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Tool {
+            id: "call_13759879072637225571",
+            name: "edit",
+            summary: "File c.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Diff {
+                    path: "/tmp/fx/c.txt",
+                    unified: "@@ -0,0 +1 @@\n+hi\n",
+                },
+            ),
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "File c.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/c.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "step-13",
+            text: "\n\nCreated [c.txt](file:///tmp/fx/c.txt). All three files are now written.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Tool {
+            id: "call_11314186357511847719",
+            name: "other",
+            summary: "Run update_steps",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Run update_steps",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "1.4",
+            tool: "other",
+            what: "Run update_steps",
+            detail: "{\n  \"steps\": [\n    {\n      \"status\": \"done\",\n      \"title\": \"write a.txt\"\n    },\n    {\n      \"status\": \"done\",\n      \"title\": \"write b.txt\"\n    },\n    {\n      \"status\": \"done\",\n      \"title\": \"write c.txt\"\n    }\n  ]\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "step-15",
+            text: "\n\ndone",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

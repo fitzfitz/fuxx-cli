@@ -705,3 +705,9 @@ fn the_plan_file_itself_is_never_a_change() {
         ["src/new.rs", "src/b.rs"]
     );
 }
+
+#[test]
+fn header_names_the_plan_file() {
+    assert_eq!(header_title(true), "Plan · from plan file");
+    assert_eq!(header_title(false), "Plan");
+}

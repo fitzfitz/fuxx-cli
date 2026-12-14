@@ -3,12 +3,16 @@
 //! an agent) and one profile per agent. Raw JSON is read here and in `wire/` only. Must not: hold session state.
 
 pub mod agy;
+mod calls;
 pub mod claude;
 pub mod gemini;
 pub mod generic;
 pub mod opencode;
 
-use crate::event::RateWindow;
+pub(crate) use calls::input_of;
+pub use calls::{BackgroundShell, SubagentCall};
+
+use crate::event::{PlanEntry, RateWindow, ToolCall};
 use crate::ids::SessionId;
 use serde_json::Value;
 use std::path::Path;
@@ -88,6 +92,43 @@ pub trait AcpProfile: Sync {
     /// The account's usage windows a `usage_update`'s `_meta` carries. Default: none.
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
         Vec::new()
+    }
+    /// The environment the agent's own process always needs (M11bj: Claude's Task tools). Default: none.
+    fn process_env(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// The task list tool call `call` carries (M11bj: opencode's `todowrite`, agy's `update_steps`), read once the
+    /// call completes. Default: none.
+    fn todo_list(&self, _call: &ToolCall) -> Option<Vec<PlanEntry>> {
+        None
+    }
+    /// The `_meta` the agent's session always opens with, beside fuxx's instructions (M11bj: Claude's raw messages).
+    /// Default: none.
+    fn session_meta(&self) -> Option<Value> {
+        None
+    }
+    /// Whether the agent's own notification `method` is passed on whole as `AcpEvent::AgentSignal` (M11bj). Default:
+    /// none is.
+    fn passes_on(&self, _method: &str) -> bool {
+        false
+    }
+    /// Whether a call the agent reports `completed` failed, as its `rawOutput` says (M11bj: agy's exit code). Default:
+    /// no.
+    fn call_failed(&self, _raw_output: &Value) -> bool {
+        false
+    }
+    /// The background shell a completed call started, as its result `output` says (M11bj). Default: none.
+    fn background_shell(&self, _call: &ToolCall, _output: &str) -> Option<BackgroundShell> {
+        None
+    }
+    /// The subagent tool call `call` starts, when the agent starts one as a call of its own (M11bj). Default: none.
+    fn subagent_call(&self, _call: &ToolCall) -> Option<SubagentCall> {
+        None
+    }
+    /// Whether the plan `plan_id` (a `plan_update` / `plan_removed`) is the session's task list rather than another
+    /// plan of the agent's (M11bj). Default: every plan is.
+    fn checklist_plan(&self, _plan_id: &str) -> bool {
+        true
     }
     /// The `_meta` that gives the agent fuxx's extra instructions `text` when a session opens or loads. Default: none
     /// (the agent takes none).

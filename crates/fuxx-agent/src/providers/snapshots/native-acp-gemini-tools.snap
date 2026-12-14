@@ -32,7 +32,7 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: None,
                     derived: "Ran ls",
                     touches: [],
@@ -230,10 +230,19 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Edit,
                     said: None,
                     derived: "Edited notes.txt",
-                    touches: [],
+                    touches: [
+                        Touch {
+                            path: "notes.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
                     failed: None,
                     not_run: false,
                     check: None,

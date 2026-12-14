@@ -66,6 +66,8 @@ fn background_shells_are_kept_and_touch_their_row() {
         description: "Run the tests".into(),
         command: "cargo test".into(),
         output: None,
+        stop: true,
+        pid: None,
     });
     assert_eq!(c.shells().counts(), (0, 1));
     assert!(c.shells().running_for_call("t1").is_some());
@@ -87,6 +89,8 @@ fn background_shells_are_kept_and_touch_their_row() {
         description: "Serve".into(),
         command: "npm run dev".into(),
         output: None,
+        stop: true,
+        pid: None,
     });
     let running = c.version(row);
     c.process_gone();

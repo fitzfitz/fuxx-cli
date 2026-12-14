@@ -175,6 +175,7 @@ impl Conversation {
     /// The process was ended from here (Force stop, a restart for a change): its subagents
     /// stop, and nothing of theirs runs or waits on (no `process_ended` follows).
     pub fn process_gone(&mut self) {
+        self.forget_stop();
         self.shells_gone();
         self.stop_lanes(LaneStatus::Stopped);
         self.settle();
@@ -193,6 +194,7 @@ impl Conversation {
     }
 
     pub fn process_ended(&mut self, code: Option<i32>, stderr_tail: &str) {
+        self.forget_stop();
         self.ended = true;
         self.outstanding = 0;
         self.busy = false;
@@ -226,6 +228,8 @@ impl Conversation {
         self.ended = true;
         self.outstanding = 0;
         self.busy = false;
+        self.forget_stop();
+        self.shells_gone();
         self.stop_lanes(LaneStatus::Stopped);
         self.settle();
         self.items.push(Item::Notice(notice.into()));
@@ -242,13 +246,16 @@ impl Conversation {
             .collect();
         let under_live = |p: &Option<String>| p.as_ref().is_some_and(|p| live.contains(p));
         let by_message = self.by_message;
-        // Only what changes is touched (each change lays its row out again).
+        let shells = &self.shells;
+        // Only what changes is touched (each change lays its row out again). A call that is a running shell (M11bj)
+        // runs on.
         let picked = |i: &Item| match i {
             Item::Tool {
                 running: true,
                 parent,
+                id,
                 ..
-            } => !under_live(parent),
+            } => !under_live(parent) && shells.running_for_call(id).is_none(),
             Item::Agent {
                 done: false,
                 parent,

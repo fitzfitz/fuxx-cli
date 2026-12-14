@@ -1,0 +1,73 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_c4ec8e16398a402c8f4a561b",
+            name: "think",
+            summary: "Read a.txt and report",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "<task id=\"ses_d8dd48c25ffeUTr302T0ZJMlwl\" state=\"completed\">\n<task_result>\nThe file says: `apples`\n</task_result>\n</task>",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Think,
+                    said: None,
+                    derived: "Read a.txt and report",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_2722b89a0001sYSskjmmmc02GT",
+            text: "a.txt says \"apples\".",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [
+        Lane {
+            id: "call_c4ec8e16398a402c8f4a561b",
+            parent: None,
+            label: "Read a.txt and report",
+            kind: "",
+            task: "Read the file named a.txt in the current working directory (/tmp/fx). Report verbatim what the file says in your final message. If the file does not exist, say so and list the .txt files in that directory.",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: false,
+                message: false,
+                woken_by_steps: false,
+                without_call: true,
+            },
+            runs: 1,
+        },
+    ],
+    Done,
+)

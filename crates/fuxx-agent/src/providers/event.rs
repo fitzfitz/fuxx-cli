@@ -227,6 +227,15 @@ pub enum Event {
         description: String,
         command: String,
         output: Option<PathBuf>,
+        /// ■ works on it (`Action::StopShell`): the agent can stop it (M11bj).
+        stop: bool,
+        /// Its process, when only that is known (M11bj: Gemini's, watched by the tab for its end).
+        pid: Option<u32>,
+    },
+    /// Background shell `id`'s output's latest line, as the agent pushed it (M11bj: Codex).
+    ShellLine {
+        id: String,
+        line: String,
     },
     /// Background shell `id` ended (`output`: its file, when said).
     ShellEnded {
@@ -370,6 +379,20 @@ pub enum TodoState {
     Done,
     Active,
     Pending,
+}
+
+/// A task list entry as the ACP side reads it (an ACP plan, Codex's, agy's steps).
+impl From<fuxx_acp::PlanEntry> for TodoItem {
+    fn from(e: fuxx_acp::PlanEntry) -> Self {
+        TodoItem {
+            text: e.text,
+            state: match e.state {
+                fuxx_acp::PlanState::Done => TodoState::Done,
+                fuxx_acp::PlanState::Active => TodoState::Active,
+                fuxx_acp::PlanState::Pending => TodoState::Pending,
+            },
+        }
+    }
 }
 
 /// An image to send with a message: its type (`image/png`), its bytes and the same as base64

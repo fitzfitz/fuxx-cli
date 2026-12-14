@@ -45,6 +45,16 @@ pub(super) fn control_response(request_id: &str, response: Value) -> String {
 }
 
 impl Translator for ClaudeTranslator {
+    fn carried(&self) -> Option<Carry> {
+        Some(Carry::new(self.task_list.clone()))
+    }
+
+    fn carry_on(&mut self, carry: Carry) {
+        if let Some(tasks) = carry.take::<tasks::Tasks>() {
+            self.task_list = tasks;
+        }
+    }
+
     fn hello(&mut self) -> Vec<String> {
         vec![initialize_line()]
     }

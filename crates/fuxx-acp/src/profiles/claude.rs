@@ -13,6 +13,22 @@ pub struct Claude;
 /// The Claude profile.
 pub static PROFILE: Claude = Claude;
 
+/// The switch without which Claude Code run headless (both ways fuxx starts it) has no task list at all: 2.1.346
+/// offers neither TodoWrite nor `TaskCreate` / `TaskUpdate` / `TaskList` (M11bj Task 1's recordings).
+pub const TODO_TOOLS: (&str, &str) = ("CLAUDE_CODE_ENABLE_TODO_TOOLS", "1");
+
+/// The id of the session's own checklist (the adapter's `CHECKLIST_PLAN_ID`): a subagent's TodoWrite plan is
+/// `plan:<call>` and an approved plan-mode plan `plan-mode`, neither the tab's list.
+const CHECKLIST: &str = "plan";
+
+/// The raw messages asked for: a background task's start, change and end, and the list of those running.
+const RAW_MESSAGES: [&str; 4] = [
+    "task_started",
+    "task_updated",
+    "task_notification",
+    "background_tasks_changed",
+];
+
 impl AcpProfile for Claude {
     fn command(&self) -> Vec<String> {
         vec![self.program().to_string()]
@@ -20,6 +36,26 @@ impl AcpProfile for Claude {
 
     fn program(&self) -> &'static str {
         "claude-agent-acp"
+    }
+
+    fn process_env(&self) -> Vec<(String, String)> {
+        vec![(TODO_TOOLS.0.into(), TODO_TOOLS.1.into())]
+    }
+
+    fn checklist_plan(&self, plan_id: &str) -> bool {
+        plan_id == CHECKLIST
+    }
+
+    /// The adapter forwards Claude Code's own messages about its background tasks (`emitRawSDKMessages`, filtered as
+    /// its `shouldEmitRawMessage` reads it; M11bj): the Claude provider's shell reader reads them as on its stream.
+    fn session_meta(&self) -> Option<Value> {
+        let only = |subtype: &str| serde_json::json!({"type": "system", "subtype": subtype});
+        let filter: Vec<Value> = RAW_MESSAGES.iter().map(|s| only(s)).collect();
+        Some(serde_json::json!({"claudeCode": {"emitRawSDKMessages": filter}}))
+    }
+
+    fn passes_on(&self, method: &str) -> bool {
+        method == "_claude/sdkMessage"
     }
 
     fn login_hint(&self) -> Option<&'static str> {

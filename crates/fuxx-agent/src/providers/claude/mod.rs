@@ -2,6 +2,7 @@
 //! (recorded fixtures: `fixtures/claude-*.jsonl`, Claude Code 2.1.323) to fuxx events and back.
 
 use super::*;
+use fuxx_acp::profiles::claude::TODO_TOOLS;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -23,6 +24,7 @@ use wire::*;
 mod fresh_tests;
 mod sessions;
 mod shells;
+mod tasks;
 
 pub struct Claude;
 pub static CLAUDE: Claude = Claude;
@@ -285,12 +287,21 @@ impl Provider for Claude {
         vec!["--prompt-suggestions".into(), "true".into()]
     }
 
+    /// Its background shells on the native path: the same reader as its stream's (M11bj).
+    fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
+        Some(Box::new(shells::Shells::native()))
+    }
+
+    /// The Task tools, always (M11bj: headless Claude 2.1.346 has no task list without them).
     /// File checkpoints, always: stream-json keeps none unless this is set (Claude Code
     /// 2.1.330's binary; `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` still vetoes it), and Rewind's
     /// file undo needs them (batch 3, chore 2). With suggestions on, the variable without which
     /// it sent one rarely in recordings (Claude Code 2.1.330).
     fn process_env(&self, suggestions: bool) -> Vec<(String, String)> {
-        let mut env = vec![(CHECKPOINTS.0.into(), CHECKPOINTS.1.into())];
+        let mut env = vec![
+            (CHECKPOINTS.0.into(), CHECKPOINTS.1.into()),
+            (TODO_TOOLS.0.into(), TODO_TOOLS.1.into()),
+        ];
         if suggestions {
             env.push(("CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION".into(), "1".into()));
         }
@@ -545,6 +556,12 @@ impl Provider for Claude {
 
     /// `--resume` doesn't replay on stdout (Task 0): the turns come from Claude's transcript of
     /// the conversation. None to resume, no home, or a missing or unreadable file: none.
+    /// Its task list as the resumed session's transcript left it (M11bj).
+    fn resume_state(&self, start: &Start) -> Option<Carry> {
+        let text = transcript_text(&here_home()?, start)?;
+        Some(history::resume_state_of(&text))
+    }
+
     fn history(&self, start: &Start) -> Vec<Past> {
         match here_home() {
             Some(home) => history_in(&home, start),

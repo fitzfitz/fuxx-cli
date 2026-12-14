@@ -23,6 +23,7 @@ similar = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }
+proptest = { workspace = true }
 
 [features]
 # Helpers the app's tests use (an ACP tab's translator, a subagent's events), and the scrubbed

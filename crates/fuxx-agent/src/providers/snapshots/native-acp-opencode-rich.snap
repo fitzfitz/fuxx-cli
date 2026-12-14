@@ -32,7 +32,7 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: None,
                     derived: "Ran ls -la",
                     touches: [],
@@ -101,7 +101,7 @@ expression: "(c.items(), c.lanes(), c.status())"
             dropped_lines: 0,
             activity: Some(
                 Activity {
-                    kind: Execute,
+                    kind: Search,
                     said: None,
                     derived: "Ran ls -la .git",
                     touches: [],
@@ -164,6 +164,26 @@ expression: "(c.items(), c.lanes(), c.status())"
             ends_turn: true,
         },
     ],
-    [],
+    [
+        Lane {
+            id: "call_c491baeb99fb4ce7a05f3abe",
+            parent: None,
+            label: "Count lines in calc.py",
+            kind: "",
+            task: "Count the total number of lines in the file /tmp/fx/calc.py. Report only the number.",
+            model: None,
+            status: Done,
+            tokens: None,
+            tools: None,
+            last_tool: None,
+            controls: LaneControls {
+                stop: false,
+                message: false,
+                woken_by_steps: false,
+                without_call: true,
+            },
+            runs: 1,
+        },
+    ],
     Done,
 )

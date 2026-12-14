@@ -2,7 +2,8 @@
 //! program and its login hint. Its modes and models come as plain config options; it showed no extras to read (a
 //! subagent is a plain `task` call with no child-session data).
 
-use super::{AccountWays, AcpProfile, SignIn};
+use super::{AccountWays, AcpProfile, SignIn, SubagentCall, input_of};
+use crate::event::{PlanEntry, PlanState, ToolCall};
 use std::path::Path;
 
 pub struct Opencode;
@@ -11,6 +12,36 @@ pub struct Opencode;
 pub static PROFILE: Opencode = Opencode;
 
 impl AcpProfile for Opencode {
+    /// Its `todowrite` call: the whole list as `todos[{content, status, priority}]` (1.19.6, M11bj Task 1).
+    fn todo_list(&self, call: &ToolCall) -> Option<Vec<PlanEntry>> {
+        let input = input_of(call)?;
+        input["todos"]
+            .as_array()?
+            .iter()
+            .map(|t| {
+                Some(PlanEntry {
+                    text: t["content"].as_str()?.to_string(),
+                    state: PlanState::parse(t["status"].as_str().unwrap_or_default()),
+                })
+            })
+            .collect()
+    }
+
+    /// Its `task` call: `{description, prompt, subagent_type}` (M11bj Task 1); the child's own steps never come.
+    fn subagent_call(&self, call: &ToolCall) -> Option<SubagentCall> {
+        let input = input_of(call)?;
+        let task = input["prompt"].as_str()?.to_string();
+        input["subagent_type"].as_str()?;
+        let title = input["description"]
+            .as_str()
+            .unwrap_or(&call.title)
+            .to_string();
+        Some(SubagentCall {
+            title,
+            task: Some(task),
+        })
+    }
+
     fn command(&self) -> Vec<String> {
         vec![self.program().to_string(), "acp".to_string()]
     }

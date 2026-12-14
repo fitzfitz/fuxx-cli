@@ -25,6 +25,15 @@ pub struct PlanTask {
     pub state: TaskState,
 }
 
+/// The Plan popover's title: it says so when the list is the plan-file guess, not the agent's own (M11bj).
+pub fn header_title(from_file: bool) -> &'static str {
+    if from_file {
+        "Plan · from plan file"
+    } else {
+        "Plan"
+    }
+}
+
 /// The fewest tasks that make a list worth a tab.
 pub const MIN_TASKS: usize = 2;
 

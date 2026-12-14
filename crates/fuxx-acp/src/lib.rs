@@ -19,8 +19,8 @@ pub use event::{
     AcpAction, AcpEvent, Applied, Catalog, Choice, CommandInfo, CompactionState, ConfigOption,
     Cost, FormAnswer, FormOption, FormQuestion, ImageBlock, LimitStatus, LoginMethod, ModeInfo,
     Output, PermKind, PermOption, PermissionAsk, PlanEntry, PlanState, QuestionAsk, Queued,
-    RateWindow, StopReason, ToolCall, ToolContent, ToolKind,
+    RateWindow, ShellEnd, StopReason, ToolCall, ToolContent, ToolKind,
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
-pub use profiles::{AccountWays, AcpProfile, LaneRef, SignIn};
+pub use profiles::{AccountWays, AcpProfile, BackgroundShell, LaneRef, SignIn, SubagentCall};
 pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};

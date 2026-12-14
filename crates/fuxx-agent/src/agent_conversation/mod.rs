@@ -8,6 +8,7 @@ use crate::providers::{
 use fuxx_term::status::Status;
 
 mod apply;
+mod background;
 mod item;
 mod lanes;
 
@@ -63,6 +64,10 @@ pub struct Conversation {
     shape: u64,
     /// The background shells (chore 16): the shells tab and its popover.
     shells: crate::agent_shells::Shells,
+    /// You pressed Stop in the running turn (M11bj: its running calls end with it, no shell kept).
+    stopping: bool,
+    /// History is being replayed (M11bj: no turn-end rule; what never ended reads stopped).
+    replaying: bool,
     /// The agent's compactions (the compaction chore): the one running, those that ended.
     compactions: crate::agent_compaction::Compactions,
 }
@@ -252,6 +257,7 @@ impl Conversation {
     /// waiting for its turn) and the agent's events, then settled (nothing in it runs or waits):
     /// it reads Done when anything was said.
     pub fn past(&mut self, past: Vec<Past>) {
+        self.replaying = true;
         for piece in past {
             match piece {
                 Past::You { text, id } => {
@@ -280,8 +286,12 @@ impl Conversation {
         self.busy = false;
         // A relay never passed on in the history stays so.
         self.settle_relays(|_, _| true, RelayState::NotPassed);
-        // A subagent with no end in the history was cut off (the app quit mid-run).
+        self.replaying = false;
+        // A subagent with no end in the history was cut off (the app quit mid-run), and so was a call.
         self.stop_lanes(LaneStatus::Ended);
+        self.stop_replayed_calls();
+        // And so was a shell it started (M11bj): not this session's to watch.
+        self.shells_gone();
         self.settle();
         self.live_from = self.items.len();
     }

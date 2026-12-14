@@ -7,12 +7,10 @@ use super::asks::{Ask, Lane, lane_controls};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{activity, kind_name, plain_output};
-use crate::providers::{
-    Action, Catalog, Compaction, Event, Past, Start, TodoItem, TodoState, Translator,
-};
+use crate::providers::{Action, Catalog, Compaction, Event, Past, Start, TodoItem, Translator};
 use fuxx_acp::{
-    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, PlanState,
-    RESUME_NOTICE, SessionId, StopReason, ToolCall,
+    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, RESUME_NOTICE,
+    SessionId, StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -48,6 +46,9 @@ pub(super) struct AcpTranslator {
     /// What an action answered at once (a fresh session's `Cleared` when no turn runs; M11ay), given with the
     /// next decode.
     early: Vec<Event>,
+    /// The agent's own background-shell reader (M11bj: Claude's), and its own folder (a shell's relative log).
+    pub(super) signals: Option<Box<dyn crate::providers::ShellSignals>>,
+    pub(super) agent_home: Option<std::path::PathBuf>,
 }
 
 impl AcpTranslator {
@@ -84,6 +85,8 @@ impl AcpTranslator {
             named: HashMap::new(),
             early: Vec::new(),
             skills: Vec::new(),
+            signals: None,
+            agent_home: None,
         }
     }
 
@@ -180,6 +183,10 @@ impl AcpTranslator {
             AcpEvent::ToolUpdated(call) => self.tool_changed(call),
             AcpEvent::ToolFinished { id, ok, output } => self.tool_finished(id.0, ok, output),
             AcpEvent::Plan(entries) => vec![Event::Todo(todos(entries))],
+            e @ (AcpEvent::ShellStarted { .. }
+            | AcpEvent::ShellEnded { .. }
+            | AcpEvent::ShellLine { .. }
+            | AcpEvent::AgentSignal { .. }) => self.shell_event(e),
             AcpEvent::Mode(mode) => vec![Event::Mode(mode)],
             AcpEvent::Usage { used, size, cost } => vec![usage(used, size, cost)],
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
@@ -254,13 +261,15 @@ impl AcpTranslator {
         let activity = self
             .calls
             .remove(&id)
-            .map(|call| activity(&call, ok, output.as_deref()));
+            .map(|call| activity(&call, Some((ok, output.as_deref()))));
+        let told = self.signals_result(&id, output.as_deref());
         let mut events = vec![Event::ToolFinished {
             id: id.clone(),
             ok,
             summary: String::new(),
             output,
         }];
+        events.extend(told);
         events.extend(activity.map(|activity| Event::Activity { id, activity }));
         events
     }
@@ -421,17 +430,7 @@ fn turn_done(stop: &StopReason) -> Vec<Event> {
 
 /// The agent's plan as fuxx's todo list.
 fn todos(entries: Vec<fuxx_acp::PlanEntry>) -> Vec<TodoItem> {
-    entries
-        .into_iter()
-        .map(|e| TodoItem {
-            text: e.text,
-            state: match e.state {
-                PlanState::Done => TodoState::Done,
-                PlanState::Active => TodoState::Active,
-                PlanState::Pending => TodoState::Pending,
-            },
-        })
-        .collect()
+    entries.into_iter().map(TodoItem::from).collect()
 }
 
 /// The context used of its size (rounded, at most 100 %) and the cost in US dollars.

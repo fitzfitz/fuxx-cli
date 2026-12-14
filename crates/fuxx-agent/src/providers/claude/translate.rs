@@ -44,6 +44,8 @@ pub(super) struct ClaudeTranslator {
     pub(super) names: HashMap<String, String>,
     /// Background shells (chore 16).
     pub(super) shells: shells::Shells,
+    /// The session's task list from the Task tools (M11bj).
+    pub(super) task_list: tasks::Tasks,
     /// The last compaction line's number (`compact-<n>`; M11ay), and the one running now.
     pub(super) compactions: u32,
     pub(super) compacting: Option<String>,
@@ -214,7 +216,10 @@ impl ClaudeTranslator {
                     let name = s(&item["name"]).unwrap_or_default();
                     let input = &item["input"];
                     if name == "TodoWrite" {
-                        out.push(Event::Todo(todos(input)));
+                        // A subagent's own TodoWrite is its scratch list, not the tab's (M11bj).
+                        if parent.is_none() {
+                            out.push(Event::Todo(todos(input)));
+                        }
                     } else if name == ASK_TOOL {
                         // Its card is the question (`can_use_tool`), never a tool row.
                     } else {
@@ -230,6 +235,7 @@ impl ClaudeTranslator {
                             })
                             .flatten();
                         self.shells.call(&id, &name, input);
+                        self.task_list.call(&id, &name, input);
                         let (planned, call) = activity::call_started(&name, input);
                         self.calls.insert(id.clone(), call);
                         out.push(Event::ToolStarted {
@@ -261,7 +267,13 @@ impl ClaudeTranslator {
             return Vec::new();
         };
         let mut out = Vec::new();
-        for i in items.iter().filter(|i| i["type"] == "tool_result") {
+        let results = items.iter().filter(|i| i["type"] == "tool_result");
+        // The structured result belongs to the message's one tool_result (a message carries one).
+        // `tool_use_result` on the stream, `toolUseResult` in Claude's own record (a resume's history).
+        let structured = (results.clone().count() == 1)
+            .then(|| [&v["tool_use_result"], &v["toolUseResult"]])
+            .and_then(|r| r.into_iter().find(|r| r.is_object()));
+        for i in results {
             let text = result_text(&i["content"]);
             let id = s(&i["tool_use_id"]).unwrap_or_default();
             let ok = !i["is_error"].as_bool().unwrap_or(false);
@@ -277,6 +289,7 @@ impl ClaudeTranslator {
                 }
                 done
             });
+            let list = self.task_list.result(&id, structured, &text, ok);
             out.push(Event::ToolFinished {
                 id: id.clone(),
                 ok,
@@ -284,6 +297,7 @@ impl ClaudeTranslator {
                 output: (!text.is_empty()).then_some(text),
             });
             out.extend(shell);
+            out.extend(list.map(Event::Todo));
             if let Some(activity) = done {
                 out.push(Event::Activity { id, activity });
             }

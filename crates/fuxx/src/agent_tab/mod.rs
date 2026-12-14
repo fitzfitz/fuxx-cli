@@ -74,6 +74,7 @@ mod card_parts;
 
 mod permission_card;
 
+mod shell_pids;
 mod shells_view;
 
 mod subagents_view;
@@ -1681,6 +1682,10 @@ pub struct AgentTab {
     shell_marks: std::collections::HashMap<String, Entity<MarkView>>,
     /// The open shells popover's reading of their last output lines (chore 16).
     shell_poll: Option<Task<()>>,
+    /// The watch on shells known only by their process (M11bj: Gemini's).
+    pid_watch: Option<Task<()>>,
+    /// A resumed conversation's state for its first translator (M11bj: `Provider::resume_state`).
+    resume_carry: Option<fuxx_agent::providers::Carry>,
     thinking_mark: Entity<MarkView>,
     /// The checks chip's arc while a check runs (chore 22).
     checks_mark: Option<Entity<MarkView>>,
@@ -1785,6 +1790,8 @@ pub struct AgentTab {
     /// Plan progress (the 2026-11-24 chores): the burger tab's tasks, the checklist file they
     /// come from (none: the agent's own todo list), and whether to read them again.
     pub(crate) plan: Vec<crate::plan_progress::PlanTask>,
+    /// The shown list is the plan-file guess, not the agent's own (M11bj: the popover says so).
+    pub(crate) plan_from_file: bool,
     /// The file, and whether the turn wrote it (a file only read counts only as a plan with
     /// `### Task N` headings).
     plan_file: Option<(PathBuf, bool)>,
@@ -2112,7 +2119,7 @@ impl AgentTab {
                 this.read_branch(cx);
                 let start = this.start.clone();
                 this._boot = Some(cx.spawn(async move |this, cx| {
-                    let (path, past, holder) = cx
+                    let (path, past, holder, carry) = cx
                         .background_executor()
                         .spawn(async move {
                             let path = crate::workspace_ssh::login_env().and_then(|env| {
@@ -2133,11 +2140,17 @@ impl AgentTab {
                                 ),
                                 None => Holder::Free,
                             };
-                            (path, provider.history(&start), holder)
+                            // What the translator goes on with (M11bj: Claude's task list), read here, off the UI
+                            // thread, with the history.
+                            let carry = provider.resume_state(&start);
+                            (path, provider.history(&start), holder, carry)
                         })
                         .await;
-                    this.update(cx, |this, cx| this.booted(path, past, holder, cx))
-                        .ok();
+                    this.update(cx, |this, cx| {
+                        this.resume_carry = carry;
+                        this.booted(path, past, holder, cx)
+                    })
+                    .ok();
                 }));
             }
         }
@@ -2575,6 +2588,8 @@ impl AgentTab {
             tool_marks: std::collections::HashMap::new(),
             shell_marks: std::collections::HashMap::new(),
             shell_poll: None,
+            pid_watch: None,
+            resume_carry: None,
             thinking_mark,
             checks_mark: None,
             ledger_part: None,
@@ -2626,6 +2641,7 @@ impl AgentTab {
             usage_hover: Default::default(),
             clock_hover: Default::default(),
             plan: Vec::new(),
+            plan_from_file: false,
             plan_file: None,
             plan_turn_files: Vec::new(),
             plan_stale: false,
@@ -3067,6 +3083,11 @@ impl AgentTab {
         let process = self.listen(&argv, &env, cx);
         self.ask_catalog(provider, cx);
         let mut translator = provider.translator_for(&start, suggest);
+        // It goes on from the last translator's state, else the resume's (M11bj).
+        let carry = self.translator.as_ref().and_then(|t| t.carried());
+        if let Some(carry) = carry.or_else(|| self.resume_carry.take()) {
+            translator.carry_on(carry);
+        }
         self.runs += 1;
         translator.set_run(self.runs);
         for line in translator.hello() {
@@ -3579,7 +3600,11 @@ impl AgentTab {
                 _ => {}
             }
             let shell_ending = self.shell_ending(&event);
+            let by_pid = matches!(event, Event::ShellStarted { pid: Some(_), .. });
             self.conversation.apply(event);
+            if by_pid {
+                self.watch_shell_pids(cx);
+            }
             if let Some(id) = shell_ending {
                 self.tell_shell_end(&id, cx);
             }
@@ -4222,6 +4247,8 @@ impl AgentTab {
             return;
         }
         self.write(&Action::Interrupt);
+        // This turn's running calls end with it (M11bj: none is kept as a background shell).
+        self.conversation.stop_asked();
         self.force = false;
         self.force_timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(STOP_FORCE_AFTER).await;
@@ -6475,8 +6502,10 @@ impl AgentTab {
                 };
                 // A finished plan stays hidden after your next message, until its list changes.
                 let tasks = crate::plan_progress::after_done(&mut this.plan_done, tasks);
-                if tasks != this.plan {
+                let from_file = todos.is_none() && !tasks.is_empty();
+                if tasks != this.plan || from_file != this.plan_from_file {
                     this.plan = tasks;
+                    this.plan_from_file = from_file;
                     cx.notify();
                 }
             })
@@ -6492,6 +6521,13 @@ impl AgentTab {
         } else if crate::plan_progress::shows(&self.plan) {
             self.open_menu(crate::agent_box::BoxMenu::Plan, cx);
         }
+    }
+
+    /// A plan as the tab would show it, and where it came from (the scenes: M11bj's plan-file label).
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_plan(&mut self, tasks: Vec<crate::plan_progress::PlanTask>, from_file: bool) {
+        self.plan = tasks;
+        self.plan_from_file = from_file;
     }
 
     /// The shown view's turn ledger (the scenes read it).

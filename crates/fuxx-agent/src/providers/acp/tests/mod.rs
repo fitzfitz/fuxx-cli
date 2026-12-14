@@ -840,6 +840,7 @@ mod fresh;
 mod limits;
 mod minors;
 mod native_name;
+mod shells;
 mod skills;
 
 /// A Native Claude or agy tab reads usage as its terminal twin does (`/usage`, outside any conversation: the same CLI

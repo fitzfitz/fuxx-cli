@@ -1,8 +1,9 @@
 //! A tool call as fuxx's rows and activity view show it: the kind's name, the detail (a unified diff or the
 //! command), what an edit put in its file, the activity. Pure. Owns: nothing; maps `fuxx_acp`'s tool types.
 
-use crate::agent_activity::{Activity, How, ToolKind as ActivityKind, Touch};
-use crate::agent_activity_command::read_command;
+use crate::agent_activity::{
+    Activity, Finish, How, ToolKind as ActivityKind, Touch, command_activity, finished,
+};
 use crate::providers::{EditText, ToolDetail};
 use fuxx_acp::{ToolCall, ToolContent, ToolKind};
 
@@ -74,8 +75,27 @@ pub(super) fn edit_text(old: Option<&str>, new: &str) -> EditText {
     }
 }
 
-/// What the activity view shows for a call: its kind, its words, the files it touched.
-pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activity {
+/// What the activity view shows for a call: its kind, its words, the files it touched; at its `end` (ok, output), how
+/// it ended. A written command reads as every agent's does (M11bj: `command_activity`, as Claude's Bash).
+pub(super) fn activity(call: &ToolCall, end: Option<(bool, Option<&str>)>) -> Activity {
+    if let Some((command, said)) = command_of(call) {
+        let (start, exit_hidden) = command_activity(&command, said);
+        return match end {
+            None => start,
+            Some((ok, output)) => finished(
+                start,
+                Finish {
+                    ok,
+                    exit: None,
+                    output: output.unwrap_or_default(),
+                    error: None,
+                    not_run: false,
+                    exit_hidden,
+                },
+            ),
+        };
+    }
+    let (ok, output) = end.unwrap_or((true, None));
     let (kind, how) = match call.kind {
         ToolKind::Read => (ActivityKind::Read, Some(How::Read { lines: None })),
         ToolKind::Edit => (
@@ -119,11 +139,10 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
                 .collect()
         })
         .unwrap_or_default();
-    let (said, derived) = command_words(call).unwrap_or_else(|| (None, summary(call)));
     Activity {
         kind,
-        said,
-        derived,
+        said: None,
+        derived: summary(call),
         touches,
         failed: if ok {
             None
@@ -134,10 +153,10 @@ pub(super) fn activity(call: &ToolCall, ok: bool, output: Option<&str>) -> Activ
     }
 }
 
-/// A written command's words (your report, 2026-12-11: the status line read a raw shell line): the call's own
-/// description when its input has one (Claude's Bash), and fuxx's short readable form of the command (its input's
-/// `command`, else its title), as the stream providers give them. None: not a command, or not written yet.
-fn command_words(call: &ToolCall) -> Option<(Option<String>, String)> {
+/// A written command (your report, 2026-12-11: the status line read a raw shell line): its input's `command`, else its
+/// title, and the call's own description when its input has one (Claude's Bash). None: not a command, or not written
+/// yet.
+fn command_of(call: &ToolCall) -> Option<(String, Option<String>)> {
     if call.kind != ToolKind::Execute || call.input_pending {
         return None;
     }
@@ -153,7 +172,7 @@ fn command_words(call: &ToolCall) -> Option<(Option<String>, String)> {
             .map(String::from)
     };
     let command = field("command").unwrap_or_else(|| call.title.clone());
-    Some((field("description"), read_command(&command).derived))
+    Some((command, field("description")))
 }
 
 /// A command's output as text: one code fence around all of it (Claude's adapter sends ```` ```console ````) taken off.

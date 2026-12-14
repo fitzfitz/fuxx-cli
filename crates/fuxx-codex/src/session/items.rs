@@ -4,13 +4,13 @@
 use super::CodexClient;
 use crate::menus;
 use fuxx_acp::{
-    AcpEvent, CompactionState, Output, PlanEntry, PlanState, StopReason, ToolCall, ToolCallId,
-    ToolContent, ToolKind,
+    AcpEvent, CompactionState, Output, PlanEntry, PlanState, SessionId, StopReason, ToolCall,
+    ToolCallId, ToolContent, ToolKind,
 };
 use serde_json::Value;
 use std::path::PathBuf;
 
-fn text(v: &Value, k: &str) -> String {
+pub(super) fn text(v: &Value, k: &str) -> String {
     v.get(k)
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -162,6 +162,10 @@ fn plan(params: &Value) -> Vec<PlanEntry> {
 impl CodexClient {
     /// Codex tells fuxx something.
     pub(super) fn notified(&mut self, method: &str, params: &Value, o: &mut Output) {
+        // A subagent's own thread (M11bj): its steps go to its lane; its turn is never the main one.
+        if self.child_notified(method, params, o) {
+            return;
+        }
         let item = &params["item"];
         match method {
             "item/agentMessage/delta" => o.events.push(AcpEvent::TextDelta {
@@ -175,8 +179,9 @@ impl CodexClient {
                     text: text(params, "delta"),
                 });
             }
-            "item/started" => self.started(item, o),
-            "item/completed" => self.completed(item, o),
+            "item/started" => self.started(item, None, o),
+            "item/completed" => self.completed(item, None, o),
+            "item/commandExecution/outputDelta" => self.output_delta(params, o),
             "turn/plan/updated" => o.events.push(AcpEvent::Plan(plan(params))),
             "thread/tokenUsage/updated" => {
                 let usage = &params["tokenUsage"];
@@ -216,42 +221,51 @@ impl CodexClient {
         }
     }
 
-    fn started(&mut self, item: &Value, o: &mut Output) {
-        let call = match item["type"].as_str() {
+    /// An item starts, in the main thread or (`lane`) a subagent's.
+    pub(super) fn started(&mut self, item: &Value, lane: Option<&SessionId>, o: &mut Output) {
+        let mut call = match item["type"].as_str() {
             Some("contextCompaction") => {
                 return o.events.push(compaction(item, CompactionState::Running));
             }
+            Some("subAgentActivity") => return self.sub_agent(item, o),
             Some("commandExecution") => command_call(&text(item, "id"), item),
             Some("fileChange") => file_change(item),
             _ => return,
         };
+        call.parent = lane.cloned();
+        self.terminals.started(item, lane);
         self.tools.insert(call.id.0.clone(), call.clone());
         o.events.push(AcpEvent::ToolStarted(call));
     }
 
-    fn completed(&mut self, item: &Value, o: &mut Output) {
+    /// An item ends, in the main thread or (`lane`) a subagent's.
+    pub(super) fn completed(&mut self, item: &Value, lane: Option<&SessionId>, o: &mut Output) {
         let id = text(item, "id");
         match item["type"].as_str() {
             Some("contextCompaction") => o.events.push(compaction(item, CompactionState::Done)),
             Some("agentMessage") => o.events.push(AcpEvent::MessageDone {
                 message: id,
                 text: text(item, "text"),
-                lane: None,
+                lane: lane.cloned(),
             }),
             Some("commandExecution" | "fileChange") => {
                 self.tools.remove(&id);
                 let exit_ok = item["exitCode"].as_i64().is_none_or(|c| c == 0);
+                let ok = item["status"] == "completed" && exit_ok;
                 o.events.push(AcpEvent::ToolFinished {
-                    id: ToolCallId(id),
-                    ok: item["status"] == "completed" && exit_ok,
+                    id: ToolCallId(id.clone()),
+                    ok,
                     output: item["aggregatedOutput"].as_str().map(String::from),
                 });
+                o.events.extend(self.terminals.ended(&id, ok));
             }
             _ => {}
         }
     }
 
     fn turn_completed(&mut self, turn: &Value, o: &mut Output) {
+        // A command still running as its turn ends runs on in the background (M11bj).
+        o.events.extend(self.terminals.outlive(&self.tools));
         let error = self.turn_error.take();
         self.end_turn();
         let event = match turn["status"].as_str() {

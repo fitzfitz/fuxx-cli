@@ -1,0 +1,270 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "call_531a99a3882c414787e29d28",
+            name: "other",
+            summary: "3 todos",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "[\n  {\n    \"content\": \"write a.txt\",\n    \"status\": \"in_progress\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write b.txt\",\n    \"status\": \"pending\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write c.txt\",\n    \"status\": \"pending\",\n    \"priority\": \"high\"\n  }\n]",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "3 todos",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Todo(
+            [
+                TodoItem {
+                    text: "write a.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write b.txt",
+                    state: Done,
+                },
+                TodoItem {
+                    text: "write c.txt",
+                    state: Done,
+                },
+            ],
+        ),
+        Tool {
+            id: "call_cc37bd8672f641e1aa610af4",
+            name: "edit",
+            summary: "tmp/fx/a.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Wrote file successfully.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "tmp/fx/a.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/a.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "call_bc6654116ae24b87bb876975",
+            name: "other",
+            summary: "2 todos",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "[\n  {\n    \"content\": \"write a.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write b.txt\",\n    \"status\": \"in_progress\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write c.txt\",\n    \"status\": \"pending\",\n    \"priority\": \"high\"\n  }\n]",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "2 todos",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "call_b116e46fd51e439db7bb1994",
+            name: "edit",
+            summary: "tmp/fx/b.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Wrote file successfully.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "tmp/fx/b.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/b.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "call_1540e1ac93ca47ebbb389cd6",
+            name: "other",
+            summary: "1 todos",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "[\n  {\n    \"content\": \"write a.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write b.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write c.txt\",\n    \"status\": \"in_progress\",\n    \"priority\": \"high\"\n  }\n]",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "1 todos",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "call_60b33ae424b3449c916273d6",
+            name: "edit",
+            summary: "tmp/fx/c.txt",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "Wrote file successfully.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Edit,
+                    said: None,
+                    derived: "tmp/fx/c.txt",
+                    touches: [
+                        Touch {
+                            path: "/tmp/fx/c.txt",
+                            how: Changed {
+                                plus: None,
+                                minus: None,
+                                at: None,
+                            },
+                        },
+                    ],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "call_26085e47747240a9ad64c5de",
+            name: "other",
+            summary: "0 todos",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: Some(
+                "[\n  {\n    \"content\": \"write a.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write b.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"write c.txt\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  }\n]",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "0 todos",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_2722b9ade001Io5yNeVYLIKhTe",
+            text: "Done.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

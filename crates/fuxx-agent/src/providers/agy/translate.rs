@@ -38,6 +38,8 @@ pub(super) struct AgyTranslator {
     pub(super) shown: HashSet<String>,
     /// A mode refusal was reported (it is said once).
     pub(super) refused: bool,
+    /// Daemons the main transcript tells of (M11bj).
+    pub(super) daemons: super::shells::DaemonShells,
 }
 
 /// The file a subagent's `log_uri` names, if it is a local `file://` one (percent-decoded).
@@ -112,7 +114,14 @@ pub(super) fn command_output(output: &str) -> (String, Option<i32>) {
 }
 
 impl AgyTranslator {
+    /// A message of yours as agy's line: a turn runs from here (M11bj: no daemon's end in it is a wake-up).
+    fn user_message(&mut self, content: &str) -> Vec<String> {
+        self.daemons.turn(true);
+        vec![json!({"event": "user", "message": {"content": content}}).to_string()]
+    }
+
     fn step(&mut self, step: &Value) -> Vec<Event> {
+        self.daemons.saw_step(step["step_index"].as_i64());
         let done = step["state"] == "DONE";
         if let Some(c) = s(&step["conversation_id"]) {
             self.conversation = Some(c);
@@ -120,7 +129,8 @@ impl AgyTranslator {
         match step["step_type"].as_str() {
             Some("agent_response") => self.response(step, done),
             Some("subagent") => self.subagent(step, done),
-            Some("tool") => self.tool(step, done),
+            // A tool step that ends in `ERROR` (a denial) is over too, as failed (M11bj).
+            Some("tool") => self.tool(step, done || step["state"] == "ERROR"),
             Some("error_message") => {
                 // The recordings' error steps carry no text: the `result` brings it.
                 let text = ["error", "message", "text_delta"]
@@ -201,8 +211,11 @@ impl AgyTranslator {
             } else {
                 (raw, None)
             };
-            let error = s(&info["error"]).or_else(|| s(&step["error"]));
-            let ok = error.is_none() && exit.is_none_or(|c| c == 0);
+            // agy 1.5.30's tool error is `{type, message}` (M11bj's recordings); an `ERROR` step failed either way.
+            let error = s(&info["error"])
+                .or_else(|| s(&info["error"]["message"]))
+                .or_else(|| s(&step["error"]));
+            let ok = error.is_none() && exit.is_none_or(|c| c == 0) && step["state"] != "ERROR";
             let done = self
                 .activities
                 .remove(&id)
@@ -214,6 +227,9 @@ impl AgyTranslator {
                 output: (!output.trim().is_empty()).then_some(output),
             });
             out.extend(done.map(|activity| Event::Activity { id, activity }));
+            if ok && name == "update_steps" {
+                out.extend(super::steps::list(params).map(Event::Todo));
+            }
         }
         out
     }
@@ -344,6 +360,11 @@ impl AgyTranslator {
         let Some(step) = v["step_index"].as_i64() else {
             return Vec::new();
         };
+        let conversation = self.conversation.clone().unwrap_or_default();
+        let daemons = self.daemons.line(&conversation, &v);
+        if !daemons.is_empty() {
+            return daemons;
+        }
         match v["type"].as_str() {
             Some("PLANNER_RESPONSE") => {
                 let conversation = self.followed.clone().unwrap_or_default();
@@ -397,6 +418,7 @@ impl AgyTranslator {
     /// The turn's end: an error row (unless one said it already), its usage (agy reports
     /// tokens, no context window or cost), then the turn's outcome.
     fn result(&mut self, result: &Value) -> Vec<Event> {
+        self.daemons.turn(false);
         let ok = result["status"] == "SUCCESS";
         let message = s(&result["error"]).filter(|e| !e.trim().is_empty());
         let message = match (ok, message) {
@@ -577,12 +599,10 @@ impl Translator for AgyTranslator {
         match action {
             // agy can't stop one subagent from outside (its lanes never offer it).
             Action::StopSubagent { .. } => Vec::new(),
-            // agy says no background shells (its `run_command` goes async on its own).
+            // agy gives fuxx no way to stop a background shell (M11bj: its daemons have no ■).
             Action::StopShell { .. } => Vec::new(),
             // Its images reach it as paths in `text` (`sends_images` is false).
-            Action::Send { text, .. } => {
-                vec![json!({"event": "user", "message": {"content": text}}).to_string()]
-            }
+            Action::Send { text, .. } => self.user_message(text),
             // The closing bar's "Ask Main about it" (a finished lane): an ordinary turn that
             // names the subagent (agy has no history fuxx reads back, so no tag to parse).
             Action::About {
@@ -595,7 +615,7 @@ impl Translator for AgyTranslator {
                 };
                 let label = label.replace('"', "'").replace('\n', " ");
                 let content = format!("About your subagent \"{label}\", {state}:\n\n{text}");
-                vec![json!({"event": "user", "message": {"content": content}}).to_string()]
+                self.user_message(&content)
             }
             Action::Allow { .. }
             | Action::AlwaysAllow { .. }

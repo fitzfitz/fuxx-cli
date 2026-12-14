@@ -30,6 +30,10 @@ pub struct Shell {
     pub output: Option<PathBuf>,
     pub started: Instant,
     pub ended: Option<(ShellEnd, Instant)>,
+    /// ■ works on it (M11bj: the agent said it can stop it; a shell only the turn-end rule knows has none).
+    pub stop: bool,
+    /// Its process, when only that is known (M11bj: Gemini's).
+    pub pid: Option<u32>,
     /// Its output's last line, as last read.
     pub last_line: Option<String>,
 }
@@ -64,8 +68,14 @@ pub struct Shells {
 }
 
 impl Shells {
+    /// A shell starts; one already kept with its id, or for its call (M11bj: the agent's own word on a call the
+    /// turn-end rule made a shell of), is replaced.
     pub fn start(&mut self, shell: Shell) {
-        match self.list.iter_mut().find(|s| s.id == shell.id) {
+        match self
+            .list
+            .iter_mut()
+            .find(|s| s.id == shell.id || s.call == shell.call)
+        {
             Some(old) => *old = shell,
             None => self.list.push(shell),
         }
@@ -159,6 +169,24 @@ impl Shells {
             words.push_str(&format!(" \u{b7} {failed} failed"));
         }
         words
+    }
+
+    /// The processes of the running shells known only by them (M11bj: Gemini's): what the tab watches.
+    pub fn watched_pids(&self) -> Vec<u32> {
+        self.list
+            .iter()
+            .filter(|s| s.running())
+            .filter_map(|s| s.pid)
+            .collect()
+    }
+
+    /// The running shells known only by their process (M11bj: Gemini's) whose process is gone (`alive` says), by id.
+    pub fn gone_pids(&self, alive: impl Fn(u32) -> bool) -> Vec<String> {
+        self.list
+            .iter()
+            .filter(|s| s.running())
+            .filter_map(|s| s.pid.filter(|&pid| !alive(pid)).map(|_| s.id.clone()))
+            .collect()
     }
 
     /// The running shell started by tool call `call` (its chat row).

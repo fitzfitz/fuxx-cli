@@ -11,6 +11,24 @@ use crate::wire::Payload;
 use crate::wire::updates::{SessionNotification, SessionUpdate, ToolStatus, WireToolCall};
 
 impl AcpClient {
+    /// A plan: the older `plan` is the list whole; of the plan operations, only the session's checklist is
+    /// (`AcpProfile::checklist_plan`), a removed one an empty list.
+    fn on_plan(&self, update: SessionUpdate, events: &mut Vec<AcpEvent>) {
+        let list = match update {
+            SessionUpdate::Plan { entries } => {
+                Some(entries.into_iter().map(|e| e.into_entry()).collect())
+            }
+            SessionUpdate::PlanUpdate { plan } if self.profile().checklist_plan(&plan.plan_id) => {
+                plan.into_entries()
+            }
+            SessionUpdate::PlanRemoved { plan_id } if self.profile().checklist_plan(&plan_id) => {
+                Some(Vec::new())
+            }
+            _ => None,
+        };
+        events.extend(list.map(AcpEvent::Plan));
+    }
+
     pub(super) fn on_update(&mut self, params: Payload, o: &mut Output) {
         let Ok(note) = params.read::<SessionNotification>() else {
             return;
@@ -50,11 +68,9 @@ impl AcpClient {
             }
             SessionUpdate::ToolCall(wire) => self.tool(wire, true, None, events),
             SessionUpdate::ToolCallUpdate(wire) => self.tool(wire, false, None, events),
-            SessionUpdate::Plan { entries } => {
-                events.push(AcpEvent::Plan(
-                    entries.into_iter().map(|e| e.into_entry()).collect(),
-                ));
-            }
+            update @ (SessionUpdate::Plan { .. }
+            | SessionUpdate::PlanUpdate { .. }
+            | SessionUpdate::PlanRemoved { .. }) => self.on_plan(update, events),
             SessionUpdate::CurrentModeUpdate { current_mode_id } => {
                 self.catalog.current_mode = Some(current_mode_id.clone());
                 events.push(AcpEvent::Mode(current_mode_id));
@@ -125,6 +141,9 @@ impl AcpClient {
             self.messages.close(events);
         }
         let parent = self.tool_lane(&wire, events).or(lane);
+        let failed = wire
+            .raw_output()
+            .is_some_and(|out| self.profile().call_failed(out));
         let call = self
             .tools
             .entry(id.clone())
@@ -136,6 +155,7 @@ impl AcpClient {
         if start {
             events.push(AcpEvent::ToolStarted(call.clone()));
         }
+        let merged = call.clone();
         match status {
             ToolStatus::Completed | ToolStatus::Failed => {
                 if !start {
@@ -146,13 +166,14 @@ impl AcpClient {
                 self.tools.remove(&id);
                 events.push(AcpEvent::ToolFinished {
                     id,
-                    ok: status == ToolStatus::Completed,
+                    ok: status == ToolStatus::Completed && !failed,
                     output,
                 });
             }
             ToolStatus::Running if !start => events.push(AcpEvent::ToolUpdated(call.clone())),
             ToolStatus::Running => {}
         }
+        self.call_extras(&merged, status, events);
     }
 
     /// Whether `session` is the main agent's (before the session opens, every update is: subagents run in turns).

@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
+- **Latest (2026-12-14):** **M11bj (one door: plans, subagents, shells) built, reviewed, fixed, checked on screen,
+  merged and pushed** (your "all good, merge it and push"; note 106). Next: M11bh (Flying fuxx: Telegram).
+- **Before (2026-12-14):** **M11bg (usage ping) built, reviewed, fixed, checked on screen, merged, pushed; the Worker
   is live and the site shipped** (your "all good, merge it, push then ship it"; note 105). Next: M11bj.
 - **Before (2026-12-14):** **Arch 2c built, reviewed, fixed, merged to master and pushed** (`168c2bd`, pushed `bec8a1a`): the
   agent core is its own GPUI-free crate `fuxx-agent`; then every open item closed at its root (your "leave no open
@@ -130,6 +132,32 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — M11bj: one door for plans, subagents and shells
+
+- **What:** your "start m11bj" → "go". The plan written against master after M11bg ([[M11bj Plan - One Door]], 5
+  tasks), built on `m11bj-one-door` with superpowers:executing-plans:
+  - Task 1: recordings of what each agent sends (12 new fixtures; findings table in note 106). Found: headless
+    Claude (both ways fuxx starts it) has **no task list at all** without `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; agy 1.5.30
+    sends `update_steps` (denied in its print mode); Gemini sends none; Codex's subagent's own turn ended Main's.
+  - Task 2: Claude's Task tools and ACP plan operations feed the plan; the plan-file guess labelled.
+  - Task 3: opencode's and agy's lists; lanes for Codex, Gemini and opencode.
+  - Task 4: one command reading for every agent; the turn-end rule (a running command at a turn's end is a
+    background shell).
+  - Task 5: background shells for Claude Native, Codex (■), Gemini (by its process), agy's daemons.
+- **The review** (a fresh model): "with fixes", 0 Critical, 3 Important, 8 Minor — all fixed at their root, test first
+  (a resumed Claude session's list, agy's About turn and late transcript reply, a replayed shell; agy Native's exit
+  code, Codex ■ in a subagent's thread, a refused terminate, a child's resolved approval, and more), plus a guard over
+  every recording.
+- **Screenshots:** 457 passed. The first run found agy's waiting question read as a background shell (fixed: only a
+  command is one). `codex-turn` and `gemini-turn` changed on purpose (compared with master's render: a shell edit now
+  counts as "1 file changed", as Claude's Bash does); references refreshed.
+- **Measured:** tests 3,656 → 3,721 (0 failed).
+- **Your check:** passed ("all good, merge it and push").
+- **Merged, pushed:** on your word.
+- **Leftover:** the throwaway Codex schema folder from planning (`~/Library/Caches/fuxx/tmp/claude-1797067563-20/
+  codex-schema.LbR1`) — a hook blocked its deletion.
+- **Next task:** M11bh (Flying fuxx: agent tabs from Telegram).
 
 ### 2026-12-14 — M11bg: the usage ping
 

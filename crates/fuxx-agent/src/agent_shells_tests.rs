@@ -10,6 +10,8 @@ fn shell(id: &str, at: Instant) -> Shell {
         started: at,
         ended: None,
         last_line: None,
+        stop: true,
+        pid: None,
     }
 }
 
@@ -177,4 +179,34 @@ fn read_tail_reads_the_files_end() {
     assert_eq!(last_line(&tail).as_deref(), Some("step 3"));
     assert!(read_tail(&dir.join("none")).is_none());
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// M11bj: a shell known only by its process (Gemini's) ends when that process is gone; only running shells with a
+/// pid are asked about.
+#[test]
+fn a_gone_pid_ends_the_shell() {
+    let now = Instant::now();
+    let mut s = Shells::default();
+    let with_pid = |id: &str, pid| Shell {
+        pid: Some(pid),
+        stop: false,
+        ..shell(id, now)
+    };
+    s.start(with_pid("p1", 101));
+    s.start(with_pid("p2", 102));
+    s.start(shell("t3", now));
+    s.start(with_pid("p4", 104));
+    s.end("p4", ShellEnd::Done, None, now);
+    let asked = std::cell::RefCell::new(Vec::new());
+    let gone = s.gone_pids(|pid| {
+        asked.borrow_mut().push(pid);
+        pid != 102
+    });
+    assert_eq!(gone, vec!["p2".to_string()]);
+    assert_eq!(s.watched_pids(), vec![101, 102]);
+    assert_eq!(
+        *asked.borrow(),
+        vec![101, 102],
+        "only running shells with a pid"
+    );
 }

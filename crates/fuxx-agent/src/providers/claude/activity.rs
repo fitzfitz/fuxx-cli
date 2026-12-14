@@ -5,7 +5,7 @@
 use serde_json::Value;
 
 use crate::agent_activity::{
-    Activity, Check, Finish, How, Outcome, ToolKind, Touch, derived_words, finished,
+    Activity, Finish, How, ToolKind, Touch, command_activity, derived_words, finished,
 };
 use crate::agent_activity_command::{looks_like_path, read_command};
 
@@ -204,22 +204,11 @@ fn edit_activity(name: &str, input: &Value) -> Activity {
 /// A Bash call: what its command reads, changes or checks (`read_command`), and its description
 /// as the agent's own words.
 fn bash_activity(input: &Value) -> Activity {
-    let r = read_command(input["command"].as_str().unwrap_or(""));
-    Activity {
-        kind: r.kind,
-        said: input["description"]
-            .as_str()
-            .filter(|d| !d.trim().is_empty())
-            .map(String::from),
-        derived: r.derived,
-        touches: r.touches,
-        check: r.check.map(|(what, scope)| Check {
-            what,
-            scope,
-            outcome: Outcome::Unknown,
-        }),
-        ..Default::default()
-    }
+    let said = input["description"]
+        .as_str()
+        .filter(|d| !d.trim().is_empty())
+        .map(String::from);
+    command_activity(input["command"].as_str().unwrap_or(""), said).0
 }
 
 /// A failing Bash result's code: its first line is `Exit code N`.

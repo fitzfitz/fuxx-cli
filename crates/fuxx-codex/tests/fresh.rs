@@ -10,13 +10,13 @@ use serde_json::json;
 
 const INIT_OK: &str = r#"{"id":1,"result":{"userAgent":"fuxx/0.174.0","codexHome":"~/.codex"}}"#;
 
-/// A client whose thread `t-1` is open (initialize 1, account 2, models 3, thread/start 4).
+/// A client whose thread `example-id` is open (the recordings' scrubbed id: M11bj reads another thread as a subagent's) (initialize 1, account 2, models 3, thread/start 4).
 fn ready() -> CodexClient {
     let mut c = client(None);
     c.hello();
     feed(
         &mut c,
-        &format!("{INIT_OK}\n{{\"id\":4,\"result\":{{\"thread\":{{\"id\":\"t-1\"}}}}}}"),
+        &format!("{INIT_OK}\n{{\"id\":4,\"result\":{{\"thread\":{{\"id\":\"example-id\"}}}}}}"),
     );
     c
 }
@@ -28,7 +28,7 @@ fn methods(out: &[String]) -> Vec<String> {
 }
 
 fn completed(turn: &str) -> String {
-    json!({"method": "turn/completed", "params": {"threadId": "t-1", "turn": {"id": turn, "status": "completed"}}})
+    json!({"method": "turn/completed", "params": {"threadId": "example-id", "turn": {"id": turn, "status": "completed"}}})
         .to_string()
 }
 
@@ -64,7 +64,7 @@ fn compact_starts_thread_compaction() {
     let mut c = ready();
     let out = c.act(AcpAction::Compact).lines;
     assert_eq!(methods(&out), ["thread/compact/start"]);
-    assert_eq!(parse(&out[0])["params"], json!({"threadId": "t-1"}));
+    assert_eq!(parse(&out[0])["params"], json!({"threadId": "example-id"}));
     let id = parse(&out[0])["id"].as_i64().unwrap();
     // A message sent while it compacts waits for the compaction's turn to end.
     assert!(c.act(send("after")).lines.is_empty());

@@ -351,6 +351,27 @@ fn detail(how: &How) -> String {
     }
 }
 
+/// A shell command's activity at its start, whatever agent runs it (M11bj: one reading for Claude's Bash, ACP's
+/// `execute` calls, Codex's commands and the fallback): what it reads, changes and checks (`read_command`), with the
+/// agent's own words for it (`said`); and whether a pipe hides its exit.
+pub fn command_activity(command: &str, said: Option<String>) -> (Activity, bool) {
+    let r = read_command(command);
+    let check = r.check.map(|(what, scope)| Check {
+        what,
+        scope,
+        outcome: Outcome::Unknown,
+    });
+    let activity = Activity {
+        kind: r.kind,
+        said,
+        derived: r.derived,
+        touches: r.touches,
+        check,
+        ..Default::default()
+    };
+    (activity, !r.exit_trusted)
+}
+
 /// An activity for a call its provider sent none for, from the item's own fields.
 pub fn fallback(
     name: &str,
@@ -360,22 +381,7 @@ pub fn fallback(
     output: Option<&str>,
 ) -> Activity {
     let (start, exit_hidden) = match detail {
-        Some(ToolDetail::Command(cmd)) => {
-            let r = read_command(cmd);
-            let check = r.check.map(|(what, scope)| Check {
-                what,
-                scope,
-                outcome: Outcome::Unknown,
-            });
-            let a = Activity {
-                kind: r.kind,
-                derived: r.derived,
-                touches: r.touches,
-                check,
-                ..Default::default()
-            };
-            (a, !r.exit_trusted)
-        }
+        Some(ToolDetail::Command(cmd)) => command_activity(cmd, None),
         Some(ToolDetail::Diff { path, unified }) => {
             let rows = parse_diff(unified).rows;
             let count = |k: RowKind| rows.iter().filter(|r| r.kind == k).count() as u32;

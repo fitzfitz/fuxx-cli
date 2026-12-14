@@ -80,9 +80,10 @@ impl AcpTranslator {
                     files: Vec::new(),
                 }
             }
+            // ■ on a shell its agent said it can stop (M11bj: Codex's).
+            Action::StopShell { id } => AcpAction::StopShell { id: id.clone() },
             // Not offered over ACP (gaps in note 95): `Provider` says so, so the tab never sends them.
-            Action::StopShell { .. }
-            | Action::Relay { .. }
+            Action::Relay { .. }
             | Action::AllowInto { .. }
             | Action::RewindFiles { .. }
             | Action::CancelQueued { .. } => return None,

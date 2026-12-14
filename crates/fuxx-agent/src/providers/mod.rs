@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub mod acp;
 pub mod agy;
 pub mod answers;
+mod carry;
 pub mod claude;
 pub mod codex;
 mod commit_message;
@@ -16,11 +17,14 @@ pub mod gemini;
 pub mod logo;
 pub mod opencode;
 pub mod protocol;
+mod shell_signals;
 
+pub use carry::Carry;
 pub use commit_message::*;
 pub use event::*;
 pub use logo::Logo;
 pub use protocol::Protocol;
+pub use shell_signals::ShellSignals;
 
 /// What fuxx shows and decides about a provider without starting it.
 pub struct ProviderInfo {
@@ -433,6 +437,15 @@ pub trait Provider: Sync {
     fn process_env(&self, _suggestions: bool) -> Vec<(String, String)> {
         Vec::new()
     }
+    /// A resumed conversation's state for its translator (`Translator::carry_on`), read off the UI thread beside its
+    /// history (M11bj: Claude's task list). Default: none.
+    fn resume_state(&self, _start: &Start) -> Option<Carry> {
+        None
+    }
+    /// A reader of the agent's own background-shell messages on its native path (M11bj: Claude's). Default: none.
+    fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
+        None
+    }
     /// What it can do to go back in a conversation (batch 3, chore 2). Default: nothing.
     fn branching(&self) -> Branching {
         Branching::default()
@@ -519,6 +532,12 @@ pub trait Translator: Send {
     fn take_lines(&mut self) -> Vec<String> {
         Vec::new()
     }
+    /// Its own state for the next translator of the conversation (a restart; M11bj). Default: none.
+    fn carried(&self) -> Option<Carry> {
+        None
+    }
+    /// The state the conversation's earlier translator (or its resume) left. Default: ignored.
+    fn carry_on(&mut self, _carry: Carry) {}
     /// Events an action was answered with at once (`encode`), taken right after it is written; else they come
     /// with the next `decode`. None by default.
     fn take_events(&mut self) -> Vec<Event> {
@@ -683,3 +702,6 @@ mod tests;
 
 #[cfg(test)]
 mod pins_tests;
+
+#[cfg(test)]
+mod fixtures_tests;

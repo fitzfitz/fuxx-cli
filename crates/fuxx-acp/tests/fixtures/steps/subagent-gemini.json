@@ -1,0 +1,56 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "plan": {},
+    "subagents": {},
+    "elicitation": {
+     "form": {}
+    },
+    "session": {
+     "notices": {},
+     "compaction": {},
+     "promptSuggestions": {}
+    },
+    "auth": {
+     "terminal": true
+    },
+    "_meta": {
+     "terminal-auth": true
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.14.4"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": []
+  }
+ },
+ {
+  "method": "session/set_model",
+  "params": {
+   "sessionId": "$SESSION",
+   "modelId": "gemini-3.5-flash-lite"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Use a subagent (your subagent, task or agent tool) once: it reads a.txt and reports what it says. Then tell me what it found in one line."
+    }
+   ]
+  }
+ }
+]
