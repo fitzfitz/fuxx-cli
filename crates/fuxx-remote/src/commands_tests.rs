@@ -49,3 +49,11 @@ fn plain_text_and_paths_are_not_commands() {
     assert_eq!(parse("/Users/me/fuxx-cli/src is broken"), None);
     assert_eq!(parse(" /status"), Some(Phone::Status));
 }
+
+#[test]
+fn namespaced_agent_commands_are_refused() {
+    for word in ["/superpowers:brainstorming", "/foo.bar", "/review@my_bot x"] {
+        assert_eq!(parse(word), Some(Phone::Refused), "{word}");
+    }
+    assert_eq!(parse("/Users/me/fuxx-cli is broken"), None);
+}

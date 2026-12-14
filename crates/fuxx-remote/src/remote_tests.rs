@@ -20,10 +20,13 @@ impl Look for NoLook {
 }
 
 fn remote() -> Remote {
-    Remote::new(Pairing {
-        chat: CHAT,
-        user: YOU,
-    })
+    Remote::new(
+        Pairing {
+            chat: CHAT,
+            user: YOU,
+        },
+        1,
+    )
 }
 
 /// A remote with `TAB` on and its topic made.

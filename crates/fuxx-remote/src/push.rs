@@ -31,6 +31,8 @@ pub(crate) struct PushState {
     pub(crate) cards: BTreeMap<CardId, crate::cards::Card>,
     pub(crate) next_card: u32,
     pub(crate) seen: BTreeMap<TabId, Seen>,
+    /// Each tab's last turn end posted.
+    last_end: BTreeMap<TabId, (String, usize)>,
     /// Posts sent again once already, by text and card.
     retried: Vec<(String, Option<CardId>)>,
 }
@@ -46,6 +48,12 @@ pub(crate) struct Seen {
 impl Remote {
     /// A turn ended in `tab`: its final words, or the error it ended with.
     pub fn turn_ended(&mut self, tab: TabId, end: TurnEnd) -> Vec<Out> {
+        if let Some(at) = end.at.clone() {
+            if self.push.last_end.get(&tab) == Some(&at) {
+                return Vec::new();
+            }
+            self.push.last_end.insert(tab, at);
+        }
         let mut drafts = Vec::new();
         if let Some(error) = end.error {
             drafts.push(Draft::text(format!(

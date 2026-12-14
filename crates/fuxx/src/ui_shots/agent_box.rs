@@ -4629,7 +4629,15 @@ pub(super) fn slash_catalog() -> Catalog {
 
 /// The fuxx section Claude's `/` list opens with (M11ay), loading or not.
 const FUXX_ROWS: [&str; 10] = [
-    "fuxx", "/model", "/effort", "/usage", "/plan", "/mode", "/new", "/clear", "/compact",
+    "fuxx",
+    "/model",
+    "/effort",
+    "/usage",
+    "/plan",
+    "/mode",
+    "/new",
+    "/clear",
+    "/compact",
     "/flying-fuxx",
 ];
 

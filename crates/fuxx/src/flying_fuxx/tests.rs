@@ -2,8 +2,9 @@
 //! it, Telegram's clock, and the sender's queue.
 
 use super::files::{forget_pairing, load_pairing, load_topics, save_pairing, save_topics};
-use super::host::{PairStep, PairingState, pair_step, refused, telegram_now, trouble};
-use super::link::{backoff, coalesce, fatal, is_gap};
+use super::host::{PairingState, fresh, stops_remote, telegram_now, trouble};
+use super::link::{backoff, coalesce, fatal, fatal_in, is_gap, retry_wait};
+use super::pairing::{PairStep, pair_step, refused};
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
     ChatId, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError, TabView,
@@ -181,10 +182,13 @@ fn the_clock_offset_moves_now() {
     // The Mac runs 15 minutes fast: Telegram's clock says the message is fresh.
     let local = server_now + 900;
     assert_eq!(telegram_now(local, -900), server_now);
-    let mut remote = Remote::new(Pairing {
-        chat: CHAT,
-        user: UserId(42),
-    });
+    let mut remote = Remote::new(
+        Pairing {
+            chat: CHAT,
+            user: UserId(42),
+        },
+        1,
+    );
     remote.tab_on(TabId(1), "api-refactor", "claude");
     remote.topic_made(TabId(1), TopicId(7));
     let mut msg = says("fix the tests", true);
@@ -223,4 +227,54 @@ fn queued_renames_of_one_topic_keep_the_last() {
         rename(7, "c"),
     ];
     assert_eq!(coalesce(batch), vec![post, rename(8, "x"), rename(7, "c")]);
+}
+
+#[test]
+fn a_failure_in_another_chat_is_never_fatal() {
+    let elsewhere = ChatId(-1009);
+    assert!(!fatal_in(&RemoteError::Kicked, elsewhere, Some(CHAT)));
+    assert!(!fatal_in(&RemoteError::Kicked, CHAT, None));
+    assert!(fatal_in(&RemoteError::Kicked, CHAT, Some(CHAT)));
+    // A bot that lost its admin rights in the paired group stops remote (edge case 4).
+    assert!(fatal_in(&RemoteError::NotAdmin, CHAT, Some(CHAT)));
+    assert!(!fatal_in(&RemoteError::Offline, CHAT, Some(CHAT)));
+}
+
+#[test]
+fn a_stale_links_event_is_ignored() {
+    assert!(fresh(3, 3));
+    assert!(!fresh(2, 3));
+}
+
+#[test]
+fn someone_joining_the_paired_group_stops_remote() {
+    let mut joined = says("", true);
+    joined.kind = Kind::Joined;
+    assert_eq!(stops_remote(&joined, CHAT), Some(RemoteError::NotAlone));
+    joined.chat = ChatId(-1009);
+    assert_eq!(stops_remote(&joined, CHAT), None);
+    assert_eq!(stops_remote(&says("hi", true), CHAT), None);
+}
+
+#[test]
+fn offline_posts_are_retried() {
+    assert_eq!(
+        retry_wait(&RemoteError::Offline, 3),
+        Some(Duration::from_secs(4))
+    );
+    assert_eq!(
+        retry_wait(&RemoteError::TooFast { wait: 7 }, 1),
+        Some(Duration::from_secs(7))
+    );
+    assert_eq!(retry_wait(&RemoteError::TopicClosed, 1), None);
+    assert_eq!(
+        retry_wait(
+            &RemoteError::Api {
+                code: 400,
+                about: "x".into()
+            },
+            1
+        ),
+        None
+    );
 }

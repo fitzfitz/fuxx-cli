@@ -14,10 +14,13 @@ pub(crate) const TOPIC: TopicId = TopicId(7);
 
 /// A core with `TAB` remote and its topic made.
 pub(crate) fn flying() -> Remote {
-    let mut r = Remote::new(Pairing {
-        chat: CHAT,
-        user: YOU,
-    });
+    let mut r = Remote::new(
+        Pairing {
+            chat: CHAT,
+            user: YOU,
+        },
+        1,
+    );
     r.tab_on(TAB, "api-refactor", "claude");
     r.topic_made(TAB, TOPIC);
     r

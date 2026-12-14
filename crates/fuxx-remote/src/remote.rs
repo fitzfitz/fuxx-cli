@@ -85,15 +85,19 @@ pub(crate) struct TabRemote {
 /// The core.
 pub struct Remote {
     pub(crate) pairing: Pairing,
+    /// This run's mark, in each card's id (its high 16 bits), so a card from an earlier run never matches.
+    pub(crate) run: u16,
     pub(crate) tabs: BTreeMap<TabId, TabRemote>,
     /// Cards, what each tab last showed, posts already retried (`push`, `cards`).
     pub(crate) push: crate::push::PushState,
 }
 
 impl Remote {
-    pub fn new(pairing: Pairing) -> Remote {
+    /// `run`: a random number per run (cards from another run never match one of this run's).
+    pub fn new(pairing: Pairing, run: u16) -> Remote {
         Remote {
             pairing,
+            run,
             tabs: BTreeMap::new(),
             push: crate::push::PushState::default(),
         }
@@ -180,6 +184,15 @@ impl Remote {
         out
     }
 
+    /// The chat app wouldn't make `tab`'s topic: remote goes off for it (what waited is dropped); turning it on
+    /// again tries a new topic.
+    pub fn topic_failed(&mut self, tab: TabId) -> Vec<Out> {
+        if self.tabs.get(&tab).is_some_and(|t| t.topic.is_none()) {
+            self.tabs.remove(&tab);
+        }
+        Vec::new()
+    }
+
     /// fuxx is quitting: every remote tab lands, saying so.
     pub fn quit(&mut self) -> Vec<Out> {
         self.land_all(QUIT).0
@@ -250,7 +263,7 @@ impl Remote {
         let place = msg.topic.map_or(Place::General, Place::Topic);
         match msg.kind {
             Kind::Tap { tap, .. } if gap => ack(tap, AWAY),
-            Kind::Tap { tap, card, choice } => self.tapped(tap, card, choice),
+            Kind::Tap { tap, card, choice } => self.tapped(tap, card, choice, msg.topic),
             _ if now.saturating_sub(msg.date) > LATE_AFTER => reply(place, LATE),
             Kind::NotText => reply(place, NOT_TEXT),
             Kind::Edited => reply(place, EDITED),

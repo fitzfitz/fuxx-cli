@@ -1140,6 +1140,8 @@ impl Workspace {
                 cx.notify();
             }
             AgentTabEvent::Flying => self.flying_toggle(tab, window, cx),
+            // Flying fuxx's alone (`flying_after`).
+            AgentTabEvent::TurnEnded => {}
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }

@@ -345,3 +345,42 @@ fn typed_text_while_a_plan_waits_is_the_note() {
         }]
     );
 }
+
+#[test]
+fn a_tap_from_an_earlier_run_never_answers_a_live_card() {
+    // Yesterday's card 1 (run 0) against today's live permission, card 1 of run 1.
+    let mut r = flying();
+    let live = card_of(&r.observe(TAB, &asking(permission())));
+    assert_eq!(live.0 & 0xffff, 1);
+    let yesterday = CardId(live.0 & 0xffff);
+    let step = tap(&mut r, yesterday, 0);
+    assert!(step.to_tab.is_empty(), "{step:?}");
+    assert!(matches!(&step.out[..], [Out::Ack { text: Some(t), .. }] if t.contains("earlier run")));
+}
+
+#[test]
+fn a_tap_from_another_topic_is_refused() {
+    let mut r = flying();
+    let card = card_of(&r.observe(TAB, &asking(permission())));
+    let mut msg = crate::Incoming {
+        chat: crate::fixture::CHAT,
+        user: crate::fixture::YOU,
+        topic: Some(crate::TopicId(99)),
+        date: crate::fixture::NOW,
+        chat_is_forum: true,
+        kind: crate::Kind::Tap {
+            tap: "t".into(),
+            card,
+            choice: 0,
+        },
+    };
+    let step = r.incoming(msg.clone(), crate::fixture::NOW, false, &Sees(view()));
+    assert!(step.to_tab.is_empty(), "{step:?}");
+    msg.topic = Some(crate::fixture::TOPIC);
+    assert_eq!(
+        r.incoming(msg, crate::fixture::NOW, false, &Sees(view()))
+            .to_tab
+            .len(),
+        1
+    );
+}

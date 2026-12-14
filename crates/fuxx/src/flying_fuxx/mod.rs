@@ -6,7 +6,7 @@
 //! anywhere but the Keychain; reach a tab that isn't remote; run outside the bundled app.
 
 use futures::StreamExt;
-use futures::channel::mpsc::{UnboundedSender, unbounded};
+use futures::channel::mpsc::unbounded;
 use fuxx_remote::{Bot, CurlApi, Remote};
 use gpui::{App, Global};
 use std::path::PathBuf;
@@ -18,6 +18,7 @@ mod guide;
 mod host;
 mod link;
 mod page;
+mod pairing;
 mod tabs;
 
 pub(crate) use host::{PairingState, with_remote};
@@ -40,7 +41,9 @@ pub(crate) struct Flying {
     dir: PathBuf,
     /// How far Telegram's clock is ahead of the Mac's (seconds).
     clock_offset: i64,
-    events: UnboundedSender<link::Event>,
+    events: link::Events,
+    /// The running link's generation: events from an older one are dropped.
+    link_gen: u64,
 }
 
 impl Global for Flying {}
@@ -65,10 +68,11 @@ pub fn start(cx: &mut App) {
         dir,
         clock_offset: 0,
         events,
+        link_gen: 0,
     });
     cx.spawn(async move |cx| {
-        while let Some(event) = arriving.next().await {
-            cx.update(|cx| host::on_event(event, cx));
+        while let Some((of, event)) = arriving.next().await {
+            cx.update(|cx| host::on_event(of, event, cx));
         }
     })
     .detach();
@@ -101,6 +105,7 @@ pub(crate) fn shown_as(state: PairingState, cx: &mut App) {
         dir: PathBuf::new(),
         clock_offset: 0,
         events,
+        link_gen: 0,
     });
 }
 

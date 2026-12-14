@@ -4,7 +4,7 @@
 use super::*;
 use fuxx_agent::agent_conversation::{Answer, Conversation};
 use fuxx_agent::providers::{Event, PlanDraft, QOption, Question, TodoItem, TodoState};
-use fuxx_remote::{OpenAsk, Part, PhoneAnswer, Settled, Tick, TurnEnd};
+use fuxx_remote::{OpenAsk, Part, PhoneAnswer, Settled, Tick};
 
 fn turn() -> Conversation {
     let mut c = Conversation::new();
@@ -42,13 +42,23 @@ fn turn_end_is_the_last_marked_reply() {
         ok: true,
         message: None,
     });
-    assert_eq!(
-        turn_end_of(&c),
-        TurnEnd {
-            text: Some("All green.".into()),
-            error: None
-        }
-    );
+    let end = turn_end_of(&c);
+    assert_eq!((end.text.as_deref(), end.error), (Some("All green."), None));
+    // Its place: the same end read again is the same, so it is posted once.
+    assert!(end.at.is_some());
+    assert_eq!(turn_end_of(&c).at, end.at);
+}
+
+#[test]
+fn an_error_the_turn_recovered_from_is_not_reported() {
+    let mut c = turn();
+    c.apply(Event::Error("hiccup".into()));
+    said(&mut c, "m1", "All green.");
+    c.apply(Event::TurnDone {
+        ok: true,
+        message: None,
+    });
+    assert_eq!(turn_end_of(&c).error, None);
 }
 
 #[test]
@@ -64,7 +74,8 @@ fn a_turn_with_no_words_of_its_own_has_no_text() {
         ok: true,
         message: None,
     });
-    assert_eq!(turn_end_of(&c), TurnEnd::default());
+    let end = turn_end_of(&c);
+    assert_eq!((end.text, end.error), (None, None));
 }
 
 #[test]

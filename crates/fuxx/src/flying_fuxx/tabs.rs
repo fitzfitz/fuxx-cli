@@ -83,15 +83,7 @@ pub(super) fn run(to_tab: Vec<ToTab>, cx: &mut App) {
                     tell(tab, &line, cx);
                 }
             }
-            ToTab::Land { tab } => {
-                if let Some((handle, view)) = find(tab, cx) {
-                    let _ = handle.update(cx, |ws, _, cx| {
-                        ws.flying.remove(&tab);
-                        cx.notify();
-                    });
-                    view.update(cx, |t, cx| t.notice(LANDED.into(), cx));
-                }
-            }
+            ToTab::Land { tab } => land_one(tab, LANDED, cx),
         }
     }
 }
@@ -101,12 +93,26 @@ fn tell(tab: TabId, text: &str, cx: &mut App) {
     host::with_remote(cx, |remote, _| (remote.told(tab, text.to_string()), ()));
 }
 
-/// Remote stopped for every tab: each tab's ✈ goes.
-pub(super) fn land_all(cx: &mut App) {
-    for handle in workspaces(cx) {
+/// Remote went off for `tab` (landed from the phone, its topic not made): its ✈ goes, and the tab says `why`.
+pub(super) fn land_one(tab: TabId, why: &'static str, cx: &mut App) {
+    if let Some((handle, view)) = find(tab, cx) {
         let _ = handle.update(cx, |ws, _, cx| {
-            ws.flying.clear();
+            ws.flying.remove(&tab);
             cx.notify();
         });
+        view.update(cx, |t, cx| t.notice(why.into(), cx));
     }
+}
+
+/// Remote stopped for every tab: each tab's ✈ goes. Deferred: Settings' buttons run inside the window's own update,
+/// where the window can't be updated again.
+pub(super) fn land_all(cx: &mut App) {
+    cx.defer(|cx| {
+        for handle in workspaces(cx) {
+            let _ = handle.update(cx, |ws, _, cx| {
+                ws.flying.clear();
+                cx.notify();
+            });
+        }
+    });
 }

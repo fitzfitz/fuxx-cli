@@ -95,4 +95,6 @@ pub struct Part {
 pub struct TurnEnd {
     pub text: Option<String>,
     pub error: Option<String>,
+    /// Which item it is (the conversation and the item's place in it), so the same end is never posted twice.
+    pub at: Option<(String, usize)>,
 }

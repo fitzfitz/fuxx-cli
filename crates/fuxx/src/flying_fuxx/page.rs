@@ -2,7 +2,7 @@
 //! to send in the group) and Forget token. Paired: the group's name, Unpair. Stopped (the token revoked, the bot
 //! removed, another program reading it): why, and Pair again. A setup guide beside it. The token is never shown.
 
-use super::{Flying, PairingState, guide, host};
+use super::{Flying, PairingState, guide, host, pairing};
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
@@ -51,8 +51,8 @@ impl RemotePage {
                 )
             }
             PairingState::Unpaired { bot } => {
-                let pair =
-                    button("Pair", !busy, "remote-pair", ui).on_click(cx.listener(go(host::pair)));
+                let pair = button("Pair", !busy, "remote-pair", ui)
+                    .on_click(cx.listener(go(pairing::pair)));
                 (
                     handle(bot),
                     UNPAIRED.to_string(),
@@ -66,7 +66,7 @@ impl RemotePage {
                 );
                 let label = if busy { "Checking…" } else { "Cancel" };
                 let cancel = button(label, !busy, "remote-cancel", ui)
-                    .on_click(cx.listener(go(host::cancel_pairing)));
+                    .on_click(cx.listener(go(pairing::cancel_pairing)));
                 (handle(bot), line, buttons.child(cancel))
             }
             PairingState::Paired { bot, group } => {
@@ -81,7 +81,7 @@ impl RemotePage {
             }
             PairingState::Trouble { bot, .. } => {
                 let again = button("Pair again", !busy, "remote-again", ui)
-                    .on_click(cx.listener(go(host::pair)));
+                    .on_click(cx.listener(go(pairing::pair)));
                 (
                     format!("{} stopped", handle(bot)),
                     String::new(),

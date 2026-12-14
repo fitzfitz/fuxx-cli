@@ -9,6 +9,7 @@ fn ended(text: &str) -> TurnEnd {
     TurnEnd {
         text: Some(text.into()),
         error: None,
+        at: None,
     }
 }
 
@@ -67,6 +68,7 @@ fn an_error_turn_says_so() {
         TurnEnd {
             text: None,
             error: Some("exit code 1".into()),
+            at: None,
         },
     );
     assert_eq!(
@@ -85,10 +87,13 @@ fn a_landed_tab_gets_no_pushes() {
 
 #[test]
 fn posts_wait_for_the_topic() {
-    let mut r = Remote::new(Pairing {
-        chat: crate::fixture::CHAT,
-        user: crate::fixture::YOU,
-    });
+    let mut r = Remote::new(
+        Pairing {
+            chat: crate::fixture::CHAT,
+            user: crate::fixture::YOU,
+        },
+        1,
+    );
     r.tab_on(TAB, "api-refactor", "claude");
     assert!(r.turn_ended(TAB, ended("All green.")).is_empty());
     assert_eq!(posts(&r.topic_made(TAB, TOPIC)), vec!["All green."]);
@@ -96,10 +101,13 @@ fn posts_wait_for_the_topic() {
 
 #[test]
 fn a_tab_closed_before_its_topic_exists() {
-    let mut r = Remote::new(Pairing {
-        chat: crate::fixture::CHAT,
-        user: crate::fixture::YOU,
-    });
+    let mut r = Remote::new(
+        Pairing {
+            chat: crate::fixture::CHAT,
+            user: crate::fixture::YOU,
+        },
+        1,
+    );
     r.tab_on(TAB, "api-refactor", "claude");
     r.turn_ended(TAB, ended("All green."));
     assert!(r.tab_closed(TAB).is_empty());
@@ -163,4 +171,42 @@ fn told_replies_in_the_tab_topic() {
         vec!["Model: Opus"]
     );
     assert!(r.told(TabId(9), "nobody".into()).is_empty());
+}
+
+#[test]
+fn the_same_turn_end_is_posted_once() {
+    let mut r = flying();
+    let end = TurnEnd {
+        text: Some("All green.".into()),
+        error: None,
+        at: Some(("c1".into(), 4)),
+    };
+    assert_eq!(posts(&r.turn_ended(TAB, end.clone())), vec!["All green."]);
+    assert!(r.turn_ended(TAB, end).is_empty());
+    let next = TurnEnd {
+        text: Some("Done.".into()),
+        error: None,
+        at: Some(("c1".into(), 9)),
+    };
+    assert_eq!(posts(&r.turn_ended(TAB, next)), vec!["Done."]);
+}
+
+#[test]
+fn a_topic_that_cant_be_made_lands_its_tab() {
+    let mut r = Remote::new(
+        Pairing {
+            chat: crate::fixture::CHAT,
+            user: crate::fixture::YOU,
+        },
+        1,
+    );
+    r.tab_on(TAB, "api-refactor", "claude");
+    r.turn_ended(TAB, ended("All green."));
+    assert!(r.topic_failed(TAB).is_empty());
+    assert!(r.remote_tabs().is_empty());
+    // On again: a new try at its topic.
+    assert!(matches!(
+        &r.tab_on(TAB, "api-refactor", "claude")[..],
+        [Out::MakeTopic { .. }]
+    ));
 }

@@ -200,25 +200,34 @@ impl AgentTab {
     }
 }
 
-/// The last turn's final words (the agent's last reply marked as ending it, since your latest message) and the
-/// error it ended with.
+/// The last turn's final words (the agent's last reply marked as ending it, since your latest message), or the error
+/// it ended with (an error the turn went on past isn't how it ended), and where that is, so it is posted once.
 pub(super) fn turn_end_of(c: &Conversation) -> TurnEnd {
     let from = c.latest_you().unwrap_or(0);
-    let turn = &c.items()[from..];
-    let text = turn.iter().rev().find_map(|item| match item {
-        Item::Agent {
-            parent: None,
-            ends_turn: true,
-            text,
-            ..
-        } if !text.trim().is_empty() => Some(text.clone()),
+    let items = c.items();
+    let reply = (from..items.len()).rev().find(|&i| {
+        matches!(&items[i], Item::Agent { parent: None, ends_turn: true, text, .. } if !text.trim().is_empty())
+    });
+    let error = (from..items.len())
+        .rev()
+        .find(|&i| matches!(items[i], Item::Error(_)))
+        .filter(|&e| reply.is_none_or(|r| e > r));
+    let text = reply.and_then(|i| match &items[i] {
+        Item::Agent { text, .. } => Some(text.clone()),
         _ => None,
     });
-    let error = turn.iter().rev().find_map(|item| match item {
+    let error_text = error.and_then(|i| match &items[i] {
         Item::Error(why) => Some(why.clone()),
         _ => None,
     });
-    TurnEnd { text, error }
+    let place = error
+        .or(reply)
+        .map(|i| (c.conversation().unwrap_or_default().to_string(), i));
+    TurnEnd {
+        text,
+        error: error_text,
+        at: place,
+    }
 }
 
 /// The oldest ask waiting, as the phone shows it.

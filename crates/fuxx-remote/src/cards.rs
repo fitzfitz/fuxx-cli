@@ -3,6 +3,7 @@
 //! ([Approve] [Keep planning]), and a list of models or modes. First answer wins: a card answered on the phone stops
 //! taking taps, and one answered at the Mac (or by your typed message) is edited to say how.
 
+use crate::TopicId;
 use crate::questions::part_rows;
 use crate::remote::{Draft, NOT_REMOTE, ack};
 use crate::{
@@ -225,8 +226,16 @@ impl Remote {
     }
 
     /// A button tapped.
-    pub(crate) fn tapped(&mut self, tap: String, card: CardId, choice: u8) -> Step {
-        let Some(c) = self.push.cards.get(&card) else {
+    pub(crate) fn tapped(
+        &mut self,
+        tap: String,
+        card: CardId,
+        choice: u8,
+        topic: Option<TopicId>,
+    ) -> Step {
+        // A card is answered only from its own tab's topic.
+        let here = |c: &Card, r: &Remote| r.tabs.get(&c.tab).and_then(|t| t.topic) == topic;
+        let Some(c) = self.push.cards.get(&card).filter(|c| here(c, self)) else {
             return ack(tap, EARLIER);
         };
         if let Some(word) = &c.settled {
@@ -349,8 +358,8 @@ impl Remote {
     }
 
     fn new_card(&mut self, card: Card) -> CardId {
-        self.push.next_card += 1;
-        let id = CardId(self.push.next_card);
+        self.push.next_card = self.push.next_card.wrapping_add(1) & 0xffff;
+        let id = CardId((u32::from(self.run) << 16) | self.push.next_card);
         self.push.cards.insert(id, card);
         id
     }

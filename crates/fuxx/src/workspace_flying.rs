@@ -62,7 +62,8 @@ impl Workspace {
             return;
         }
         match event {
-            AgentTabEvent::Status {
+            AgentTabEvent::TurnEnded
+            | AgentTabEvent::Status {
                 status: Status::Done,
                 live: true,
             } => {

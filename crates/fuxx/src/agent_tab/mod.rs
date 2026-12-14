@@ -262,6 +262,8 @@ pub enum AgentTabEvent {
     Asleep(bool),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
+    /// A turn of Main's ended (live), whatever the status shows (a message sent mid-turn keeps it Working).
+    TurnEnded,
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
     /// with `resume_after_classic` (it knows whether the classic terminal still runs it).
     ResumeAsked(String),
@@ -3621,6 +3623,9 @@ impl AgentTab {
             self.settle_waiting(cx);
         }
         self.after_change(live, cx);
+        if turn_ended && live {
+            cx.emit(AgentTabEvent::TurnEnded);
+        }
     }
 
     /// After the conversation changed: rows, events, placeholder, the elapsed ticker, a redraw.

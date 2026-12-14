@@ -1,10 +1,11 @@
 //! The two threads between fuxx and Telegram. `flying-fuxx-poll` long-polls for updates (dropping what waited first;
 //! backing off 1 → 60 s on failures; marking the first batch after a gap of over two minutes, when the Mac slept or
 //! was offline) and stops for good on a failure retrying can't fix. `flying-fuxx-send` runs each `Out` in order
-//! (renames of one topic queued together collapse to the last; Telegram's "slow down" is waited out), remembers each
-//! card's message for its edits, and reports topics made, posts that hit a closed or deleted topic, and failures.
-//! Both report to the UI thread over one channel. Dropping the `Link` stops the poller; the sender finishes its
-//! queue and ends.
+//! (renames of one topic queued together collapse to the last; offline and "slow down" are waited out), remembers
+//! each card's message for its edits, and reports topics made or not made, posts that hit a closed or deleted topic,
+//! and failures. Only a failure in the paired group stops anything: a call to another chat (leaving it, a refusal
+//! while pairing) never does. Every event carries its link's generation, so a link that was replaced (Cancel, then
+//! Pair) is never heard again. Dropping the `Link` stops the poller; the sender finishes its queue and ends.
 
 use futures::channel::mpsc::UnboundedSender;
 use fuxx_base::ids::TabId;
@@ -35,12 +36,19 @@ pub(super) enum Event {
         tab: TabId,
         topic: TopicId,
     },
+    /// Its topic couldn't be made (not offline: refused).
+    TopicFailed {
+        tab: TabId,
+    },
     PostFailed {
         out: Out,
         why: TopicState,
     },
     Fatal(RemoteError),
 }
+
+/// Events, each with its link's generation.
+pub(super) type Events = UnboundedSender<(u64, Event)>;
 
 /// The running threads.
 pub(super) struct Link {
@@ -68,116 +76,145 @@ impl Drop for Link {
     }
 }
 
-/// Starts both threads.
+/// What both threads share.
+struct Shared {
+    bot: Arc<Bot<CurlApi>>,
+    stop: Arc<AtomicBool>,
+    paired: Arc<Mutex<Option<ChatId>>>,
+    events: Events,
+    generation: u64,
+}
+
+impl Shared {
+    fn paired(&self) -> Option<ChatId> {
+        *self.paired.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+
+    /// Tells the UI thread, unless this link was stopped (a replaced link is never heard).
+    fn tell(&self, event: Event) {
+        if !self.stopped() {
+            let _ = self.events.unbounded_send((self.generation, event));
+        }
+    }
+}
+
+/// Starts both threads, generation `generation`.
 pub(super) fn start(
     bot: Arc<Bot<CurlApi>>,
     paired: Option<ChatId>,
-    events: UnboundedSender<Event>,
+    events: Events,
+    generation: u64,
 ) -> Link {
     let stop = Arc::new(AtomicBool::new(false));
     let paired = Arc::new(Mutex::new(paired));
     let (out, queue) = channel();
-    let (poll_bot, poll_stop, poll_paired, poll_events) =
-        (bot.clone(), stop.clone(), paired.clone(), events.clone());
+    let shared = || Shared {
+        bot: bot.clone(),
+        stop: stop.clone(),
+        paired: paired.clone(),
+        events: events.clone(),
+        generation,
+    };
+    let (polling, sending) = (shared(), shared());
     let _ = std::thread::Builder::new()
         .name("flying-fuxx-poll".into())
-        .spawn(move || poll(&poll_bot, &poll_stop, &poll_paired, &poll_events));
+        .spawn(move || poll(&polling));
     let _ = std::thread::Builder::new()
         .name("flying-fuxx-send".into())
-        .spawn(move || send(&bot, &queue, &events));
+        .spawn(move || send(&sending, &queue));
     Link { stop, out, paired }
 }
 
-fn poll(
-    bot: &Bot<CurlApi>,
-    stop: &AtomicBool,
-    paired: &Mutex<Option<ChatId>>,
-    events: &UnboundedSender<Event>,
-) {
-    if let Err(e) = bot.drop_waiting()
+fn poll(s: &Shared) {
+    if let Err(e) = s.bot.drop_waiting()
         && fatal(&e)
     {
-        let _ = events.unbounded_send(Event::Fatal(e));
+        s.tell(Event::Fatal(e));
         return;
     }
     let (mut offset, mut failures, mut last_good) = (0, 0, fuxx_base::clock::now_unix());
-    while !stop.load(Ordering::Relaxed) {
-        let chat = *paired.lock().unwrap_or_else(|e| e.into_inner());
-        match bot.poll(offset, chat) {
+    while !s.stopped() {
+        match s.bot.poll(offset, s.paired()) {
             Ok(polled) => {
                 let now = fuxx_base::clock::now_unix();
                 let gap = is_gap(last_good, now);
                 (offset, failures, last_good) = (polled.next, 0, now);
-                if stop.load(Ordering::Relaxed) {
-                    return;
-                }
-                let event = Event::Polled {
+                s.tell(Event::Polled {
                     incoming: polled.incoming,
                     gap,
                     clock_offset: polled.clock_offset,
-                };
-                let _ = events.unbounded_send(event);
+                });
             }
             Err(e) if fatal(&e) => {
-                let _ = events.unbounded_send(Event::Fatal(e));
+                s.tell(Event::Fatal(e));
                 return;
             }
             Err(_) => {
                 failures += 1;
-                sleep_unless_stopped(backoff(failures), stop);
+                sleep_unless_stopped(backoff(failures), &s.stop);
             }
         }
     }
 }
 
-fn send(bot: &Bot<CurlApi>, queue: &Receiver<(ChatId, Out)>, events: &UnboundedSender<Event>) {
+fn send(s: &Shared, queue: &Receiver<(ChatId, Out)>) {
     let mut sent: HashMap<CardId, Sent> = HashMap::new();
     while let Ok(first) = queue.recv() {
         let mut batch = vec![first];
         batch.extend(queue.try_iter());
         for (chat, out) in coalesce(batch) {
-            if let Some(event) = run_one(bot, chat, out, &mut sent) {
-                let _ = events.unbounded_send(event);
+            if let Some(event) = run_one(s, chat, out, &mut sent) {
+                s.tell(event);
             }
         }
     }
 }
 
-/// Runs `out` (waiting out "slow down"), and what the UI thread should hear of it.
-fn run_one(
-    bot: &Bot<CurlApi>,
-    chat: ChatId,
-    out: Out,
-    sent: &mut HashMap<CardId, Sent>,
-) -> Option<Event> {
+/// Runs `out` (waiting out offline and "slow down"), and what the UI thread should hear of it.
+fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>) -> Option<Event> {
+    let mut tries = 0;
     loop {
-        return match bot.run(chat, &out, |card| sent.get(&card).copied()) {
-            Ok(Done::TopicMade(topic)) => match &out {
-                Out::MakeTopic { tab, .. } => Some(Event::TopicMade { tab: *tab, topic }),
-                _ => None,
-            },
+        let e = match s.bot.run(chat, &out, |card| sent.get(&card).copied()) {
+            Ok(Done::TopicMade(topic)) => {
+                return match &out {
+                    Out::MakeTopic { tab, .. } => Some(Event::TopicMade { tab: *tab, topic }),
+                    _ => None,
+                };
+            }
             Ok(Done::Posted(Some(card), message)) => {
                 sent.insert(card, message);
-                None
+                return None;
             }
-            Ok(_) => None,
-            Err(RemoteError::TooFast { wait }) => {
-                std::thread::sleep(Duration::from_secs(u64::from(wait)));
-                continue;
-            }
-            Err(RemoteError::TopicClosed) => Some(Event::PostFailed {
+            Ok(_) => return None,
+            Err(e) => e,
+        };
+        tries += 1;
+        // Offline is waited out while the link lives; a stopped link gives up what it couldn't send.
+        if let Some(wait) = retry_wait(&e, tries).filter(|_| !s.stopped()) {
+            sleep_unless_stopped(wait, &s.stop);
+            continue;
+        }
+        return match e {
+            RemoteError::TopicClosed => Some(Event::PostFailed {
                 out,
                 why: TopicState::Closed,
             }),
-            Err(RemoteError::TopicGone) => Some(Event::PostFailed {
+            RemoteError::TopicGone => Some(Event::PostFailed {
                 out,
                 why: TopicState::Gone,
             }),
-            Err(e) if fatal(&e) => Some(Event::Fatal(e)),
-            Err(e) => {
-                eprintln!("[fuxx] flying fuxx: {e}");
-                None
-            }
+            e if fatal_in(&e, chat, s.paired()) => Some(Event::Fatal(e)),
+            e => match out {
+                Out::MakeTopic { tab, .. } => Some(Event::TopicFailed { tab }),
+                _ => {
+                    eprintln!("[fuxx] flying fuxx: {e}");
+                    None
+                }
+            },
         };
     }
 }
@@ -238,6 +275,21 @@ pub(super) fn fatal(e: &RemoteError) -> bool {
             | RemoteError::Moved(_)
             | RemoteError::Conflict
     )
+}
+
+/// Whether a call to `chat` failing with `e` stops remote: only in the paired group (a call to another chat — leaving
+/// it, a refusal while pairing — never does), and also when the bot lost its admin rights there.
+pub(super) fn fatal_in(e: &RemoteError, chat: ChatId, paired: Option<ChatId>) -> bool {
+    paired == Some(chat) && (fatal(e) || matches!(e, RemoteError::NotAdmin))
+}
+
+/// How long to wait before trying a call again after its `tries`-th failure; `None` when trying again won't help.
+pub(super) fn retry_wait(e: &RemoteError, tries: u32) -> Option<Duration> {
+    match e {
+        RemoteError::Offline => Some(backoff(tries)),
+        RemoteError::TooFast { wait } => Some(Duration::from_secs(u64::from(*wait))),
+        _ => None,
+    }
 }
 
 /// The wait after `failures` failures in a row: 1 s, doubling, at most 60 s.
