@@ -58,13 +58,18 @@ impl AgentTab {
             Shared::Mode => self.open_menu(BoxMenu::Mode, cx),
             Shared::New | Shared::Clear => self.start_fresh(which, cx),
             Shared::FlyingFuxx => cx.emit(super::AgentTabEvent::Flying),
-            Shared::Compact => match compact_step(self.compact_route(cx), self.paused) {
+            Shared::Compact => match self.compact_now(cx) {
                 Some(CompactStep::Request) => self.request(Shared::Compact, Action::Compact, cx),
                 Some(CompactStep::Text) => self.send(format!("/{}", which.name()), cx),
                 Some(CompactStep::InClassic) => self.notice(COMPACT_IN_CLASSIC.into(), cx),
                 None => {}
             },
         }
+    }
+
+    /// How `/compact` goes in this tab now (`None`: this agent has no compact).
+    pub(crate) fn compact_now(&self, cx: &App) -> Option<CompactStep> {
+        compact_step(self.compact_route(cx), self.paused)
     }
 
     /// How `/compact` reaches this agent: its own request, or its own listed `compact` as a message.

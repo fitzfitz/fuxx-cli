@@ -87,7 +87,6 @@ enum Match {
     None,
 }
 
-/// The choice `word` names: an exact id or label (any case) first, else the one whose id or label starts with it.
 /// The tab runs it and says how it went.
 fn run(tab: TabId, run: PhoneRun) -> Step {
     Step {
@@ -96,6 +95,7 @@ fn run(tab: TabId, run: PhoneRun) -> Step {
     }
 }
 
+/// The choice `word` names: an exact id or label (any case) first, else the one whose id or label starts with it.
 fn matching(choices: &[Choice], word: &str) -> Match {
     let word = word.to_lowercase();
     if let Some(c) = choices

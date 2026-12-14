@@ -5,6 +5,7 @@
 //! the phone was shown; take the box's own attachments or move the view you are looking at.
 
 use super::AgentTab;
+use super::shared::{COMPACT_IN_CLASSIC, CompactStep};
 use crate::agent_box::{Change, chip_effort, effort_on_switch};
 use crate::agent_catalog::Lookup;
 use crate::shared_commands::Shared;
@@ -168,7 +169,6 @@ impl AgentTab {
         }
     }
 
-    /// A model or mode picked on the phone, chosen as its menu would; the reply line for the phone.
     /// The phone's `/clear` or `/compact`: the tab's own command when it offers it now; what the topic hears.
     pub(crate) fn run_from_phone(&mut self, run: PhoneRun, cx: &mut Context<Self>) -> String {
         let which = match run {
@@ -176,12 +176,15 @@ impl AgentTab {
             PhoneRun::Compact => Shared::Compact,
         };
         let offered = self.offered_now(cx).contains(&which);
-        if offered {
+        let in_classic =
+            which == Shared::Compact && self.compact_now(cx) == Some(CompactStep::InClassic);
+        if offered && !in_classic {
             self.run_shared(which, cx);
         }
-        phone_run_line(run, offered).into()
+        phone_run_line(run, offered, in_classic).into()
     }
 
+    /// A model or mode picked on the phone, chosen as its menu would; the reply line for the phone.
     pub(crate) fn choose_from_phone(&mut self, pick: Pick, cx: &mut Context<Self>) -> String {
         let Some(provider) = self.provider else {
             return "This tab has no agent.".into();
@@ -399,8 +402,12 @@ fn lane_mark(status: &LaneStatus) -> &'static str {
     }
 }
 
-/// What the topic hears after the phone's `/clear` or `/compact`.
-pub(crate) fn phone_run_line(run: PhoneRun, offered: bool) -> &'static str {
+/// What the topic hears after the phone's `/clear` or `/compact`; `in_classic`: the classic view has the conversation,
+/// so nothing compacts.
+pub(crate) fn phone_run_line(run: PhoneRun, offered: bool, in_classic: bool) -> &'static str {
+    if offered && in_classic {
+        return COMPACT_IN_CLASSIC;
+    }
     match (run, offered) {
         (PhoneRun::Clear, true) => "Starting a fresh conversation.",
         (PhoneRun::Compact, true) => "Compacting the conversation.",

@@ -232,19 +232,28 @@ fn a_held_model_switch_says_so() {
 fn phone_run_line_says_what_happens() {
     use fuxx_remote::PhoneRun;
     assert_eq!(
-        phone_run_line(PhoneRun::Clear, true),
+        phone_run_line(PhoneRun::Clear, true, false),
         "Starting a fresh conversation."
     );
     assert_eq!(
-        phone_run_line(PhoneRun::Compact, true),
+        phone_run_line(PhoneRun::Compact, true, false),
         "Compacting the conversation."
     );
     assert_eq!(
-        phone_run_line(PhoneRun::Clear, false),
+        phone_run_line(PhoneRun::Clear, false, false),
         "/clear isn't available in this tab right now."
     );
     assert_eq!(
-        phone_run_line(PhoneRun::Compact, false),
+        phone_run_line(PhoneRun::Compact, false, false),
         "/compact isn't available in this tab right now."
+    );
+}
+
+#[test]
+fn phone_compact_in_the_classic_view_says_so_not_compacting() {
+    use fuxx_remote::PhoneRun;
+    assert_eq!(
+        phone_run_line(PhoneRun::Compact, true, true),
+        crate::agent_tab::shared::COMPACT_IN_CLASSIC
     );
 }
