@@ -172,3 +172,27 @@ fn shell_line_sets_the_last_line() {
     let shell = c.shells().get("c1").expect("the shell");
     assert_eq!(shell.last_line.as_deref(), Some("listening on :3000"));
 }
+
+/// Only a command is a background shell: a call that waits at its turn's end for something else (agy's
+/// `ask_question` over its native path, waiting on your answer; the screenshot run found it as a shell) settles as
+/// before.
+#[test]
+fn a_call_that_is_no_command_is_not_a_shell() {
+    let mut c = Conversation::new();
+    c.you("go".into(), Vec::new());
+    c.apply(Event::ToolStarted {
+        id: "q1".into(),
+        name: "other".into(),
+        summary: "Run ask_question".into(),
+        parent: None,
+        detail: None,
+        writes: Vec::new(),
+        texts: Vec::new(),
+    });
+    c.apply(turn_done());
+    assert!(
+        c.shells().is_empty(),
+        "no shell for a call that is no command"
+    );
+    assert!(!running(&c, "q1"), "it settles as before");
+}

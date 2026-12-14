@@ -1,4 +1,4 @@
-//! The turn-end rule (M11bj): a call still running when its turn ends is a background shell, for every agent — its
+//! The turn-end rule (M11bj): a command still running when its turn ends is a background shell, for every agent — its
 //! row stays running, the shells tab counts it, and the call's own later end ends it. No ■: only an agent that says
 //! it can stop a shell gives one (`Event::ShellStarted::stop`), and its own word on the call replaces the rule's
 //! shell. Your Stop ends the turn's running calls with it; the process ending, a pause and a reopened chat leave such
@@ -112,7 +112,8 @@ impl Conversation {
         }
     }
 
-    /// Main's calls still running and not yet a shell: (id, its row's words, its command or those words).
+    /// Main's commands still running and not yet a shell: (id, its row's words, its command). Only a command is a
+    /// shell: another call still waiting (a question waiting on you) settles as any call does.
     fn main_running_calls(&self) -> Vec<(String, String, String)> {
         self.items
             .iter()
@@ -122,16 +123,12 @@ impl Conversation {
                     running: true,
                     parent: None,
                     summary,
-                    detail,
+                    detail: Some(ToolDetail::Command(command)),
                     ..
                 } if !self.lanes.iter().any(|l| l.id == *id)
                     && self.shells.running_for_call(id).is_none() =>
                 {
-                    let command = match detail {
-                        Some(ToolDetail::Command(c)) => c.clone(),
-                        _ => summary.clone(),
-                    };
-                    Some((id.clone(), summary.clone(), command))
+                    Some((id.clone(), summary.clone(), command.clone()))
                 }
                 _ => None,
             })
