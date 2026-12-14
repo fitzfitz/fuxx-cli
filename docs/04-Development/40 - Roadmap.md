@@ -242,11 +242,11 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   to a Cloudflare Worker + D1 of your own; on by default, told honestly (notice, Settings switch, "Show what's sent").
   Design `docs/superpowers/specs/2026-12-10-usage-ping-design.md`; plan [[M11bg Plan - Usage Ping]] (written
   2026-12-10, 5 tasks; refreshed against Arch 2a–2c and built 2026-12-14). Scope: [[12 - Scope]] "Usage ping".
-- **M11bh — Flying fuxx: agent tabs from Telegram** — ⬜ not started, design approved 2026-12-10 ("approved"); **right
+- **M11bh — Flying fuxx: agent tabs from Telegram** — 🟡 plan written 2026-12-14 (your "start m11bh"), design approved 2026-12-10 ("approved"); **right
   after M11bj (was "right after Arch 2b" until 2026-12-10), before M11bb** (it builds on `fuxx-agent`; Arch 3 moves it onto the event bus with everything else). Your
   own Telegram bot, `/flying-fuxx` per agent tab, one topic per tab; final outputs and decisions pushed, `/status`
   `/tasks` `/subagents` `/model` `/mode` on request. One new crate, `frankenstein`, over fuxx's own curl path. Design
-  `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan written when it's next. Scope: [[12 - Scope]]
+  `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan [[M11bh Plan - Flying fuxx]] (6 tasks, branch `m11bh-flying-fuxx`). Scope: [[12 - Scope]]
   "Flying fuxx — agent tabs from Telegram".
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
   when it's next.
