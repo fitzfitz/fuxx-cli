@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **v0.16.1 released** (run 49248355894, tag `v0.16.1` on `fd0e9ad`, `fuxx-0.16.1.zip`):
+- **Latest (2026-12-14):** **The updater's 10 s download cut-off fixed** (your "still the same issue" → "yes"):
+  curl now runs under its own 630 s cap; release 0.16.2 next (note 107 "Chores").
+- **Before (2026-12-14):** **v0.16.1 released** (run 49248355894, tag `v0.16.1` on `fd0e9ad`, `fuxx-0.16.1.zip`):
   the Flying fuxx setup chore — to try on the phone (your "push then release as patch").
 - **Before (2026-12-14):** **Chore after M11bh: Flying fuxx setup** — Telegram's `/` menu in the paired group,
   `/clear` and `/compact` from the phone, a pair hint and guide that say where the code goes (note 107 "Chores");
@@ -143,6 +145,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-14 — The updater's download no longer dies at 10 s
+
+- **What:** 0.16.0 → 0.16.1 failed twice with "the download failed". The half zip was written for exactly 10 s each
+  time: since Arch 2c Task 6c (`4fd486db`, shipped in 0.15.0) the download curl ran under the 10 s `LOCAL_CAP` for local
+  tools, so fuxx killed it. `cap_for` now gives curl a 630 s cap (past its own `--max-time 600`); the test
+  `the_download_outlives_curls_own_limit` failed first and pins it. The gate passes. 0.16.0 and 0.16.1 can't fetch the
+  fix themselves when the zip takes over 10 s: replace the app by hand once.
+- **Next task:** release 0.16.2 (your "yes"); your check on the phone; then M11bi.
 
 ### 2026-12-14 — v0.16.1 released: Flying fuxx setup
 

@@ -115,6 +115,13 @@ plan `docs/superpowers/plans/2026-12-14-flying-fuxx-setup-chores.md`.
   hardcoded list); the menu stays in the old group after Forget token or Pair again from a trouble state, and an Unpair
   right after launch can race the set (cosmetic); "isn't available in this tab right now" doesn't say why.
 
+- **The updater cut every download off after 10 s** (found 2026-12-14 when 0.16.0 → 0.16.1 failed twice with "the
+  download failed"; the half zip was written for exactly 10 s each time). Arch 2c Task 6c (`4fd486db`) put every
+  process under a cap and gave the download curl the 10 s `LOCAL_CAP` meant for `plutil` / `codesign`, so any zip
+  slower than 10 s never arrived (0.15.0–0.16.1). Now `cap_for` gives curl `DOWNLOAD_CAP` (630 s, past its own
+  `--max-time 600`); the test `the_download_outlives_curls_own_limit` (failed first) reads curl's limit from
+  `download_args` and keeps the cap above it. Fixed in 0.16.2; 0.16.0/0.16.1 must be replaced by hand once.
+
 **Your check on the phone (open):** pair hint while pairing; the guide; in a topic, `/` shows the nine commands;
 `/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
 

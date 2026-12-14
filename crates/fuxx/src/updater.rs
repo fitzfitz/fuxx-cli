@@ -221,6 +221,9 @@ fn curl_answer(succeeded: bool, stdout: &str) -> Result<String, String> {
 const CURL_CAP: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long a local tool the updater asks (`plutil`, `codesign`, …) may take.
 const LOCAL_CAP: std::time::Duration = std::time::Duration::from_secs(10);
+/// The backstop for the download's own `--max-time 600` (curl's retries run inside it): never shorter, or fuxx
+/// kills curl mid-download (the 10 s `LOCAL_CAP` did, 0.15.0–0.16.1).
+const DOWNLOAD_CAP: std::time::Duration = std::time::Duration::from_secs(630);
 
 /// Ask GitHub for the latest release's JSON. Blocks for up to 20 s: call it off the UI thread.
 pub fn fetch_latest() -> Result<String, String> {
@@ -419,11 +422,20 @@ fn apps_in(dir: &Path) -> Vec<PathBuf> {
     apps
 }
 
+/// How long `program` may run: the download (curl) its own long cap, every local tool `LOCAL_CAP`.
+fn cap_for(program: &str) -> std::time::Duration {
+    if program == "/usr/bin/curl" {
+        DOWNLOAD_CAP
+    } else {
+        LOCAL_CAP
+    }
+}
+
 /// Run `program args…` and give its standard output, or None when it couldn't run or failed.
 fn output_of(program: &str, args: &[&OsStr]) -> Option<String> {
     let mut command = Command::new(program);
     command.args(args);
-    match fuxx_base::proc::run_plain(&mut command, LOCAL_CAP)? {
+    match fuxx_base::proc::run_plain(&mut command, cap_for(program))? {
         (true, out) => Some(out),
         (false, _) => None,
     }

@@ -356,3 +356,22 @@ fn asks_githubs_api_for_the_latest_release() {
         ]
     );
 }
+
+/// The update download ran under the 10 s cap meant for local tools, so fuxx killed curl after 10 s and any zip
+/// slower than that never arrived ("the download failed", 0.16.0 → 0.16.1, 2026-12-14). curl must outlive its own
+/// `--max-time`, so its retries get their turn.
+#[test]
+fn the_download_outlives_curls_own_limit() {
+    let args = download_args("https://x/fuxx.zip", std::path::Path::new("/c/fuxx.zip"));
+    let at = args
+        .iter()
+        .position(|a| a == "--max-time")
+        .expect("curl has a limit");
+    let curl_limit: u64 = args[at + 1]
+        .to_str()
+        .and_then(|s| s.parse().ok())
+        .expect("seconds");
+    assert!(cap_for("/usr/bin/curl") > std::time::Duration::from_secs(curl_limit));
+    assert_eq!(cap_for("/usr/bin/plutil"), LOCAL_CAP);
+    assert_eq!(cap_for("/usr/bin/codesign"), LOCAL_CAP);
+}
