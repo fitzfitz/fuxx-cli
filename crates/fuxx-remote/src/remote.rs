@@ -22,7 +22,8 @@ const AWAY: &str = "This tap came in while the Mac was away, so fuxx dropped it.
 const NOT_TEXT: &str = "Only text for now — send it as a message.";
 const EDITED: &str = "Edits aren't sent to the agent — send it again.";
 const AT_THE_MAC: &str = "Do this at the Mac.";
-const NOT_REMOTE: &str = "This tab isn't remote any more. Turn it on at the Mac with /flying-fuxx.";
+pub(crate) const NOT_REMOTE: &str =
+    "This tab isn't remote any more. Turn it on at the Mac with /flying-fuxx.";
 const IN_GENERAL: &str = "Type in a tab's topic. Here in General, /list shows them.";
 const NO_TABS: &str = "No remote tabs. Turn one on at the Mac with /flying-fuxx.";
 const TABS: &str = "Remote tabs:";
@@ -85,6 +86,8 @@ pub(crate) struct TabRemote {
 pub struct Remote {
     pub(crate) pairing: Pairing,
     pub(crate) tabs: BTreeMap<TabId, TabRemote>,
+    /// Cards, what each tab last showed, posts already retried (`push`, `cards`).
+    pub(crate) push: crate::push::PushState,
 }
 
 impl Remote {
@@ -92,6 +95,7 @@ impl Remote {
         Remote {
             pairing,
             tabs: BTreeMap::new(),
+            push: crate::push::PushState::default(),
         }
     }
 
@@ -326,22 +330,6 @@ impl Remote {
         let tabs = self.remote_tabs();
         let out = tabs.iter().flat_map(|tab| self.land(*tab, why)).collect();
         (out, tabs)
-    }
-
-    // Filled by the push side (Task 2): typed text while a plan note is awaited, taps, and the replies on request.
-    fn typed(&mut self, tab: TabId, text: String) -> Step {
-        Step {
-            out: Vec::new(),
-            to_tab: vec![ToTab::Send { tab, text }],
-        }
-    }
-
-    fn tapped(&mut self, tap: String, _card: CardId, _choice: u8) -> Step {
-        ack(tap, "This card is from an earlier run of fuxx.")
-    }
-
-    fn requested(&mut self, _tab: TabId, _place: Place, _cmd: Phone, _look: &impl Look) -> Step {
-        Step::default()
     }
 }
 

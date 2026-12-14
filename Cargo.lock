@@ -2092,6 +2092,7 @@ version = "0.15.0"
 dependencies = [
  "fuxx-base",
  "fuxx-wire",
+ "insta",
  "serde",
  "thiserror 2.0.21",
 ]

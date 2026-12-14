@@ -5,13 +5,16 @@
 //! tabs show (`TabView`) and runs what it returns (`Out` to the chat, `ToTab` to a tab). Must not: depend on GPUI or
 //! the app; reach a tab that isn't remote; obey anyone but the paired person in the paired chat.
 
+mod cards;
 mod commands;
 mod error;
 mod ids;
 mod incoming;
 mod out;
 mod pairing;
+mod push;
 mod remote;
+mod replies;
 mod view;
 
 pub use commands::{Phone, parse};
@@ -20,5 +23,10 @@ pub use ids::{CardId, ChatId, MessageId, TopicId, UserId};
 pub use incoming::{Incoming, Kind, read_tap_data, tap_data};
 pub use out::{Button, Look, Out, PhoneAnswer, Pick, Place, Step, ToTab};
 pub use pairing::{CODE_LIFETIME, PairCode, Pairing, try_pair};
+pub use push::TopicState;
 pub use remote::{LATE_AFTER, Remote, topic_name};
 pub use view::{Choice, OpenAsk, Part, Settled, TabView, Tick, TurnEnd};
+
+#[cfg(test)]
+#[path = "fixture_tests.rs"]
+mod fixture;
