@@ -9,8 +9,8 @@ master and pushed (your "all good, merge it and push"); **released in v0.16.0** 
 try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go". **Chore 2026-12-14** (below): Telegram's
 `/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master, **released in
 v0.16.1** (the updater fix in **v0.16.2**); your check on the phone passed (2026-12-15). **Chore 2026-12-15**
-(below): a typing sign while a tab works, answers formatted — built on master, reviewed and fixed; waiting for your
-check on the phone.
+(below): a typing sign while a tab works, answers formatted — built on master, reviewed and fixed, **released in
+v0.16.3**; waiting for your check on the phone.
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -160,7 +160,10 @@ superpowers:executing-plans (4 tasks, the gate after each).
 - **Discord (M11bi):** the same typing sign; Discord shows markdown itself, so text goes as written (the Roadmap and
   the Flying fuxx design say so).
 
-**Your check on the phone (open, a dev build):** "typing…" in a working tab's topic, gone when it answers or asks; an
+**Released in v0.16.3** (2026-12-15, your "release it"): `chore(release): 0.16.3` (`e7036f8`), tag `v0.16.3`, run
+49449653315 (every job passed first time), `fuxx-0.16.3.zip`.
+
+**Your check on the phone (open, with 0.16.3):** "typing…" in a working tab's topic, gone when it answers or asks; an
 answer with bold, a list, code with a language and a link shows formatted; `## **Summary**` and a quote inside a quote
 (Telegram may refuse those: then the answer arrives as plain text); two or three tabs working at once (no "slow down"
 in the log); a permission for a multi-line command keeps its indentation; a task named `my_file_name` in `/tasks`.

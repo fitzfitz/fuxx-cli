@@ -14,9 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-15):** **Chore after M11bh: a typing sign while a tab works, answers formatted on Telegram**
-  (your "approved, go ahead as chore"); built on master, reviewed (Fable) and fixed, not pushed; waiting for your
-  check on the phone (note 107 "Chores (2026-12-15)"). M11bi (Discord) gets the same.
+- **Latest (2026-12-15):** **v0.16.3 released** (run 49449653315, tag `v0.16.3` on `e7036f8`, `fuxx-0.16.3.zip`):
+  a typing sign while a tab works, answers formatted on Telegram; the landing site serves it. Waiting for your check
+  on the phone (note 107 "Chores (2026-12-15)").
+- **Before (2026-12-15):** **Chore after M11bh: a typing sign while a tab works, answers formatted on Telegram**
+  (your "approved, go ahead as chore"); built on master, reviewed (Fable) and fixed. M11bi (Discord) gets the same.
 - **Before (2026-12-15):** **The Flying fuxx setup chore checked on the phone with 0.16.2** (your "I checked and all
   good"; note 107 "Chores"). Asked: a typing sign in the topic while the agent works, for Telegram and Discord.
 - **Before (2026-12-14):** **v0.16.2 released** (run 49268777386, tag `v0.16.2` on `7f8fceb`, `fuxx-0.16.2.zip`):
@@ -150,6 +152,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-15 — v0.16.3 released: a typing sign, formatted answers
+
+- **What:** your "release it. update fuxx-landing as well (the version only)". Pushed master (the outgoing diff's
+  privacy grep clean, every commit as the gmail address), `chore(release): 0.16.3` (`e7036f8`), tag `v0.16.3`, run
+  49449653315 (test, both slices, release: all passed first time), https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.3
+  with `fuxx-0.16.3.zip`.
+- **Landing:** version only, no code change (the page reads the latest release at build): `pnpm ship` fetched 0.16.3;
+  the live page serves `fuxx-0.16.3.zip`.
+- **Next task:** your check on the phone with 0.16.3 (note 107); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-15 — Chore after M11bh: a typing sign, formatted answers
 
