@@ -4,6 +4,7 @@
 
 mod bot;
 mod curl;
+mod html;
 mod wire;
 
 pub use bot::{Bot, Clocked, Done, Polled, Sent};

@@ -2164,6 +2164,7 @@ version = "0.16.2"
 dependencies = [
  "frankenstein",
  "fuxx-base",
+ "fuxx-text",
  "fuxx-wire",
  "insta",
  "proptest 1.12.0",

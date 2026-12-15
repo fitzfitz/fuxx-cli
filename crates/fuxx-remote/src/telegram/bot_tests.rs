@@ -16,6 +16,8 @@ const MESSAGE: &str = r#"{"ok":true,"result":{"message_id":11,"date":1,"chat":{"
 #[derive(Default)]
 struct Fake {
     replies: HashMap<&'static str, String>,
+    /// Answers given once, before `replies`.
+    first: RefCell<HashMap<&'static str, String>>,
     calls: RefCell<Vec<(String, Value, Vec<String>)>>,
     time: Option<u64>,
 }
@@ -29,10 +31,12 @@ impl Fake {
     }
 
     fn answer<O: serde::de::DeserializeOwned>(&self, method: &str) -> Result<O, RemoteError> {
-        let reply = self
-            .replies
-            .get(method)
-            .map_or(r#"{"ok":true,"result":true}"#, String::as_str);
+        let once = self.first.borrow_mut().remove(method);
+        let reply = once.as_deref().unwrap_or_else(|| {
+            self.replies
+                .get(method)
+                .map_or(r#"{"ok":true,"result":true}"#, String::as_str)
+        });
         match reply.strip_prefix("ERR ") {
             Some(rest) => {
                 let (code, body) = rest.split_once(' ').expect("code and body");
@@ -173,11 +177,46 @@ fn post_in_a_topic_sets_message_thread_id() {
     assert_eq!(method, "sendMessage");
     assert_eq!(params["message_thread_id"], 7);
     assert_eq!(params["text"], "All green.");
-    assert!(params.get("parse_mode").is_none());
+    assert_eq!(params["parse_mode"], "HTML");
     let b = bot(Fake::answering(&[("sendMessage", MESSAGE)]));
     b.run(CHAT, &post(Place::General, Vec::new(), None), no_cards)
         .expect("posted");
     assert!(call(&b, 0).1.get("message_thread_id").is_none());
+}
+
+#[test]
+fn formatting_refused_sends_plain_once() {
+    let fake = Fake::answering(&[("sendMessage", MESSAGE)]);
+    fake.first.borrow_mut().insert(
+        "sendMessage",
+        r#"ERR 400 {"ok":false,"error_code":400,"description":"Bad Request: can't parse entities: Unexpected end tag"}"#
+            .into(),
+    );
+    let b = bot(fake);
+    let mut out = post(Place::Topic(TopicId(7)), Vec::new(), None);
+    if let Out::Post { text, .. } = &mut out {
+        *text = "**All** green.".into();
+    }
+    b.run(CHAT, &out, no_cards).expect("posted");
+    assert_eq!(b.api().calls.borrow().len(), 2);
+    assert_eq!(call(&b, 0).1["text"], "<b>All</b> green.");
+    let (method, params, _) = call(&b, 1);
+    assert_eq!(method, "sendMessage");
+    assert_eq!(params["text"], "All green.");
+    assert!(params.get("parse_mode").is_none());
+}
+
+#[test]
+fn other_failures_are_not_sent_again_as_plain() {
+    let b = bot(Fake::answering(&[(
+        "sendMessage",
+        r#"ERR 400 {"ok":false,"error_code":400,"description":"Bad Request: message is too long"}"#,
+    )]));
+    assert!(
+        b.run(CHAT, &post(Place::General, Vec::new(), None), no_cards)
+            .is_err()
+    );
+    assert_eq!(b.api().calls.borrow().len(), 1);
 }
 
 #[test]
@@ -252,6 +291,7 @@ fn a_post_with_a_file_sends_a_document_and_cleans_up() {
     let (method, params, files) = call(&b, 0);
     assert_eq!(method, "sendDocument");
     assert_eq!(params["caption"], "All green.");
+    assert_eq!(params["parse_mode"], "HTML");
     assert_eq!(files, ["# Plan"]);
     let left = std::fs::read_dir(fuxx_base::test_temp::dir("flying-bot")).map_or(0, |d| d.count());
     assert_eq!(left, 0, "the file is removed after sending");
@@ -275,6 +315,7 @@ fn edit_card_clears_buttons() {
     let (method, params, _) = call(&b, 0);
     assert_eq!(method, "editMessageText");
     assert_eq!(params["message_id"], 11);
+    assert_eq!(params["parse_mode"], "HTML");
     assert!(params.get("reply_markup").is_none());
     b.run(CHAT, &edit, |_| {
         Some(Sent {

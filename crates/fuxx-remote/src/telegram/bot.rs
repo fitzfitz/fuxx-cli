@@ -1,10 +1,12 @@
 //! One bot, one group: the calls fuxx makes. Checking the group (the bot is an admin with Manage topics; nobody is
 //! in it but you and the bot), dropping what waited while fuxx was off, long-polling for updates (with the server's
-//! clock), leaving other chats, setting or clearing the group's `/` menu, and running each `Out`. A post with a file goes as a document from a private
+//! clock), leaving other chats, setting or clearing the group's `/` menu, and running each `Out` (texts formatted as Telegram HTML, plain if refused). A post with a file goes as a document from a private
 //! scratch folder, removed right after.
 
+use crate::telegram::html::{html, plain_text, refused_formatting};
 use crate::telegram::wire::{incoming, keyboard};
 use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, TopicId};
+use frankenstein::ParseMode;
 use frankenstein::TelegramApi;
 use frankenstein::input_file::InputFile;
 use frankenstein::methods::{
@@ -293,13 +295,17 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
         text: &str,
         markup: Option<InlineKeyboardMarkup>,
     ) -> Result<MessageId, RemoteError> {
-        let params = SendMessageParams::builder()
-            .chat_id(chat)
-            .maybe_message_thread_id(thread(to))
-            .text(fit(text, TEXT_MAX))
-            .maybe_reply_markup(markup.map(ReplyMarkup::InlineKeyboardMarkup))
-            .build();
-        Ok(MessageId(self.api.send_message(&params)?.result.message_id))
+        let sent = formatted(text, TEXT_MAX, |text, mode| {
+            let params = SendMessageParams::builder()
+                .chat_id(chat)
+                .maybe_message_thread_id(thread(to))
+                .text(text)
+                .maybe_parse_mode(mode)
+                .maybe_reply_markup(markup.clone().map(ReplyMarkup::InlineKeyboardMarkup))
+                .build();
+            self.api.send_message(&params)
+        })?;
+        Ok(MessageId(sent.result.message_id))
     }
 
     /// A card's text (a file's caption) and buttons, changed.
@@ -311,21 +317,27 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
         markup: Option<InlineKeyboardMarkup>,
     ) -> Result<(), RemoteError> {
         if sent.file {
-            let params = EditMessageCaptionParams::builder()
-                .chat_id(chat)
-                .message_id(sent.message.0)
-                .caption(fit(text, CAPTION_MAX))
-                .maybe_reply_markup(markup)
-                .build();
-            self.api.edit_message_caption(&params)?;
+            formatted(text, CAPTION_MAX, |text, mode| {
+                let params = EditMessageCaptionParams::builder()
+                    .chat_id(chat)
+                    .message_id(sent.message.0)
+                    .caption(text)
+                    .maybe_parse_mode(mode)
+                    .maybe_reply_markup(markup.clone())
+                    .build();
+                self.api.edit_message_caption(&params)
+            })?;
         } else {
-            let params = EditMessageTextParams::builder()
-                .chat_id(chat)
-                .message_id(sent.message.0)
-                .text(fit(text, TEXT_MAX))
-                .maybe_reply_markup(markup)
-                .build();
-            self.api.edit_message_text(&params)?;
+            formatted(text, TEXT_MAX, |text, mode| {
+                let params = EditMessageTextParams::builder()
+                    .chat_id(chat)
+                    .message_id(sent.message.0)
+                    .text(text)
+                    .maybe_parse_mode(mode)
+                    .maybe_reply_markup(markup.clone())
+                    .build();
+                self.api.edit_message_text(&params)
+            })?;
         }
         Ok(())
     }
@@ -349,14 +361,17 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             code: 0,
             about: e.to_string(),
         })?;
-        let params = SendDocumentParams::builder()
-            .chat_id(chat)
-            .maybe_message_thread_id(thread(to))
-            .document(InputFile { path })
-            .caption(fit(text, CAPTION_MAX))
-            .maybe_reply_markup(markup.map(ReplyMarkup::InlineKeyboardMarkup))
-            .build();
-        let sent = self.api.send_document(&params);
+        let sent = formatted(text, CAPTION_MAX, |text, mode| {
+            let params = SendDocumentParams::builder()
+                .chat_id(chat)
+                .maybe_message_thread_id(thread(to))
+                .document(InputFile { path: path.clone() })
+                .caption(text)
+                .maybe_parse_mode(mode)
+                .maybe_reply_markup(markup.clone().map(ReplyMarkup::InlineKeyboardMarkup))
+                .build();
+            self.api.send_document(&params)
+        });
         let _ = std::fs::remove_dir_all(&folder);
         Ok(MessageId(sent?.result.message_id))
     }
@@ -369,14 +384,17 @@ fn thread(place: Place) -> Option<i32> {
     }
 }
 
-/// `text` cut to `max` characters with `…`.
-fn fit(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
+/// Sends `md` formatted (Telegram HTML, fitted to `max`); when Telegram refuses the formatting, once more as plain
+/// text.
+fn formatted<T>(
+    md: &str,
+    max: usize,
+    send: impl Fn(String, Option<ParseMode>) -> Result<T, RemoteError>,
+) -> Result<T, RemoteError> {
+    match send(html(md, max), Some(ParseMode::Html)) {
+        Err(e) if refused_formatting(&e) => send(plain_text(md, max), None),
+        sent => sent,
     }
-    let mut cut: String = text.chars().take(max - 1).collect();
-    cut.push('…');
-    cut
 }
 
 /// A file name of letters, digits, `.`, `-` and `_` only.
