@@ -1,12 +1,27 @@
 //! What `/status`, `/tasks`, `/subagents`, `/model` and `/mode` answer.
 
 use crate::fixture::{Sees, TAB, card_of, flying, posts, tap, typed, view};
-use crate::{Choice, OpenAsk, Out, Pick, TabView, Tick, ToTab};
+use crate::{Choice, OpenAsk, Pick, TabView, Tick, ToTab};
 use fuxx_wire::status::Status;
 
 fn reply(words: &str, v: TabView) -> String {
     let mut r = flying();
     posts(&typed(&mut r, words, &Sees(v)).out).join("\n")
+}
+
+#[test]
+fn own_words_shown_as_written() {
+    let mut v = view();
+    v.todos = vec![
+        ("fix *.rs".into(), Tick::Active),
+        ("my_file_name".into(), Tick::Pending),
+        ("1. step".into(), Tick::Pending),
+        ("**bold** `code`".into(), Tick::Pending),
+    ];
+    assert_eq!(
+        reply("/tasks", v),
+        "▸ fix *.rs\n○ my_file_name\n○ 1. step\n○ **bold** `code`"
+    );
 }
 
 #[test]
@@ -197,7 +212,7 @@ fn a_gone_tab_says_so() {
     }
     let mut r = flying();
     let out = typed(&mut r, "/status", &Gone).out;
-    assert!(matches!(&out[..], [Out::Post { text, .. }] if text == "That tab is gone."));
+    assert_eq!(posts(&out), ["That tab is gone."]);
 }
 
 #[test]

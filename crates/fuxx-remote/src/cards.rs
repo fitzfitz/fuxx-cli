@@ -4,6 +4,7 @@
 //! taking taps, and one answered at the Mac (or by your typed message) is edited to say how.
 
 use crate::TopicId;
+use crate::plain;
 use crate::questions::part_rows;
 use crate::remote::{Draft, NOT_REMOTE, ack};
 use crate::{
@@ -130,8 +131,8 @@ impl Remote {
         match ask {
             OpenAsk::Permission { what, detail, .. } => {
                 let text = match detail {
-                    Some(d) => format!("Permission: {what}\n\n{d}"),
-                    None => format!("Permission: {what}"),
+                    Some(d) => format!("{}\n\n{}", plain(&format!("Permission: {what}")), plain(d)),
+                    None => plain(&format!("Permission: {what}")),
                 };
                 post(
                     self,
@@ -149,7 +150,7 @@ impl Remote {
                 let labels = vec![vec![("Approve".into(), 0), ("Keep planning".into(), 1)]];
                 post(
                     self,
-                    format!("Plan ready: {title}"),
+                    plain(&format!("Plan ready: {title}")),
                     CardKind::Plan,
                     file,
                     labels,
@@ -172,7 +173,13 @@ impl Remote {
                         multi: part.multi,
                         picked,
                     };
-                    post(self, format!("{}{hint}", part.text), kind, None, labels);
+                    post(
+                        self,
+                        format!("{}{}", part.text, plain(hint)),
+                        kind,
+                        None,
+                        labels,
+                    );
                 }
             }
         }
@@ -206,6 +213,7 @@ impl Remote {
             })
             .collect();
         let kind = CardKind::Choices { models, choices };
+        let text = plain(&text);
         let card = self.new_card(Card {
             tab,
             ask: String::new(),
@@ -348,7 +356,7 @@ impl Remote {
         c.settled = Some(word.to_string());
         Some(Out::EditCard {
             card,
-            text: format!("{}\n\n{line}", c.text),
+            text: format!("{}\n\n{}", c.text, plain(line)),
             buttons: Vec::new(),
         })
     }

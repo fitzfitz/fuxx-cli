@@ -49,7 +49,13 @@ pub(crate) struct Draft {
 }
 
 impl Draft {
-    pub(crate) fn text(text: impl Into<String>) -> Draft {
+    /// fuxx's own words, shown exactly as written.
+    pub(crate) fn text(text: impl AsRef<str>) -> Draft {
+        Draft::markdown(crate::plain(text.as_ref()))
+    }
+
+    /// The agent's words: markdown, formatted where the chat app can.
+    pub(crate) fn markdown(text: impl Into<String>) -> Draft {
         Draft {
             text: text.into(),
             file: None,

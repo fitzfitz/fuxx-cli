@@ -18,6 +18,20 @@ fn permission() -> OpenAsk {
     }
 }
 
+#[test]
+fn a_permission_shows_its_command_as_written() {
+    let mut r = flying();
+    let out = r.observe(
+        TAB,
+        &asking(OpenAsk::Permission {
+            id: "p9".into(),
+            what: "rm *.tmp".into(),
+            detail: Some("**all** of my_dir".into()),
+        }),
+    );
+    assert_eq!(posts(&out), ["Permission: rm *.tmp\n\n**all** of my_dir"]);
+}
+
 fn settled(id: &str, word: &str) -> TabView {
     let mut v = view();
     v.settled = vec![Settled {
@@ -41,7 +55,7 @@ fn buttons_of(out: &[Out]) -> Vec<Vec<Button>> {
 fn edit_text(out: &[Out]) -> String {
     out.iter()
         .find_map(|o| match o {
-            Out::EditCard { text, .. } => Some(text.clone()),
+            Out::EditCard { text, .. } => Some(crate::telegram::html::plain_text(text, usize::MAX)),
             _ => None,
         })
         .expect("an edit")

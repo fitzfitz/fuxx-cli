@@ -168,7 +168,7 @@ impl Remote {
 /// A final output: as it is, or as `output.md` with its start as the caption.
 fn output(text: String) -> Draft {
     if text.chars().count() <= LONG_OUTPUT {
-        return Draft::text(text);
+        return Draft::markdown(text);
     }
     let mut caption: String = text.chars().take(CAPTION).collect();
     caption.push('…');

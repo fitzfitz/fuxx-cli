@@ -414,10 +414,11 @@ pub(super) fn quit(cx: &mut App) {
     let _ = files::save_topics(&f.dir, chat, &left);
 }
 
+/// fuxx's own words in General, shown exactly as written.
 pub(super) fn post(text: &str) -> Out {
     Out::Post {
         to: Place::General,
-        text: text.into(),
+        text: fuxx_remote::plain(text),
         file: None,
         buttons: Vec::new(),
         card: None,

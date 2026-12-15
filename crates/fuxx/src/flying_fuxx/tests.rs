@@ -334,3 +334,12 @@ fn guide_says_where_the_code_goes_and_how_to_see_the_commands() {
     assert!(guide.contains("send that code as a message"));
     assert!(guide.contains("type / to see the commands"));
 }
+
+#[test]
+fn the_apps_own_posts_are_shown_as_written() {
+    let words = "Type /flying-fuxx in a *tab*.";
+    match super::host::post(words) {
+        Out::Post { text, .. } => assert_eq!(text, fuxx_remote::plain(words)),
+        other => panic!("{other:?}"),
+    }
+}

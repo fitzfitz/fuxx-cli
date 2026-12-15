@@ -52,9 +52,10 @@ fn text(topic: Option<TopicId>, words: &str) -> Incoming {
     from_you(topic, Kind::Text(words.into()))
 }
 
-fn post_text(out: &Out) -> &str {
+/// A post as the phone shows it.
+fn post_text(out: &Out) -> String {
     match out {
-        Out::Post { text, .. } => text,
+        Out::Post { text, .. } => crate::telegram::html::plain_text(text, usize::MAX),
         other => panic!("not a post: {other:?}"),
     }
 }

@@ -164,6 +164,16 @@ fn a_post_is_retried_once_only() {
 }
 
 #[test]
+fn told_words_are_shown_as_written_and_answers_keep_their_markdown() {
+    let mut r = flying();
+    assert_eq!(posts(&r.told(TAB, "a_b *c*".into())), ["a_b *c*"]);
+    match &r.turn_ended(TAB, ended("**ok** done"))[..] {
+        [Out::Post { text, .. }] => assert_eq!(text, "**ok** done"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
 fn told_replies_in_the_tab_topic() {
     let mut r = flying();
     assert_eq!(

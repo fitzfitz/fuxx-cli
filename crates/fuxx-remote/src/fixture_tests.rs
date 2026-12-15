@@ -84,11 +84,11 @@ pub(crate) fn tap(r: &mut Remote, card: CardId, choice: u8) -> Step {
     r.incoming(msg, NOW, false, &Sees(view()))
 }
 
-/// The texts of the posts in `out`.
-pub(crate) fn posts(out: &[Out]) -> Vec<&str> {
+/// The posts in `out` as the phone shows them (their markdown read, no markup).
+pub(crate) fn posts(out: &[Out]) -> Vec<String> {
     out.iter()
         .filter_map(|o| match o {
-            Out::Post { text, .. } => Some(text.as_str()),
+            Out::Post { text, .. } => Some(crate::telegram::html::plain_text(text, usize::MAX)),
             _ => None,
         })
         .collect()
