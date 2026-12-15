@@ -249,7 +249,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan [[M11bh Plan - Flying fuxx]] (6 tasks, branch `m11bh-flying-fuxx`). Scope: [[12 - Scope]]
   "Flying fuxx — agent tabs from Telegram".
 - **M11bi — Flying fuxx: Discord** — ⬜ not started, right after M11bh. The same core, a Discord adapter; designed
-  when it's next.
+  when it's next. Includes the typing sign while a tab works (Discord's typing call) and markdown sent as written
+  (Discord shows it itself), as Telegram has since the 2026-12-15 chore (your "put the same behaviour in discord plan").
 - **M11bj — One door: plans, subagents, shells** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed,
   merged, pushed and released in v0.15.0 ([[106 - Milestone 11bj - One Door]], plan [[M11bj Plan - One Door]]).
   Design approved 2026-12-10 ("yes approved");

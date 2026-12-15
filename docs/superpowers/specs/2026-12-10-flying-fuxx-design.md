@@ -71,7 +71,8 @@ turn ends and its permission questions as buttons, and nothing else unless you a
 
 - Starting new agent tabs (or anything else) from the phone. Turning remote on from the phone.
 - Plain terminal sessions, the browser, files.
-- Live progress, tool steps, streaming text.
+- Live progress, tool steps, streaming text. (A wordless typing sign while a tab works was added 2026-12-15, note
+  107; Discord gets it too, with markdown sent as written.)
 - Slack. Discord (next milestone). Several chat apps at once.
 - A fuxx server or relay; anything running when the fuxx app isn't.
 - Remote in the background daemon (agent tabs live in the app).

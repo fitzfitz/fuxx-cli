@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-15):** **The Flying fuxx setup chore checked on the phone with 0.16.2** (your "I checked and all
+- **Latest (2026-12-15):** **Chore after M11bh: a typing sign while a tab works, answers formatted on Telegram**
+  (your "approved, go ahead as chore"); built on master, reviewed (Fable) and fixed, not pushed; waiting for your
+  check on the phone (note 107 "Chores (2026-12-15)"). M11bi (Discord) gets the same.
+- **Before (2026-12-15):** **The Flying fuxx setup chore checked on the phone with 0.16.2** (your "I checked and all
   good"; note 107 "Chores"). Asked: a typing sign in the topic while the agent works, for Telegram and Discord.
 - **Before (2026-12-14):** **v0.16.2 released** (run 49268777386, tag `v0.16.2` on `7f8fceb`, `fuxx-0.16.2.zip`):
   the updater's 10 s download cut-off fixed (your "still the same issue" → "yes"; note 107 "Chores").
@@ -147,6 +150,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-15 — Chore after M11bh: a typing sign, formatted answers
+
+- **What:** your typing ask and "it doesn't format good in the chat" → "approved, go ahead as chore". Built on master
+  with superpowers:executing-plans (4 tasks, the gate after each): `Out::Typing` and a 1 s tick (a sign every 4 s per
+  working tab, never retried, one per topic per batch); every post's text is markdown, rendered to Telegram HTML with
+  fuxx's own reader, plain text once if Telegram refuses it; fuxx's own words escaped. 142 crate tests; the gate
+  passes (3905 tests).
+- **Review** (Fable, whole change): 0 Critical, 2 Important (stale typing signs behind a wait; a multi-line permission
+  losing its indentation), both fixed test first; six Minors deferred (note 107).
+- **Docs:** note 107, the M11bh plan's "plain text only" line, the Roadmap's M11bi line and the Flying fuxx design
+  (Discord gets the typing sign; markdown as written).
+- **Next task:** your check on the phone (a dev build); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-15 — Flying fuxx setup checked on the phone
 

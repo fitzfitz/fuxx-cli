@@ -8,7 +8,9 @@ tags: [milestone]
 master and pushed (your "all good, merge it and push"); **released in v0.16.0** (2026-12-14, your "can we release it to
 try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go". **Chore 2026-12-14** (below): Telegram's
 `/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master, **released in
-v0.16.1** (the updater fix in **v0.16.2**); your check on the phone passed (2026-12-15).
+v0.16.1** (the updater fix in **v0.16.2**); your check on the phone passed (2026-12-15). **Chore 2026-12-15**
+(below): a typing sign while a tab works, answers formatted — built on master, reviewed and fixed; waiting for your
+check on the phone.
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -124,6 +126,44 @@ plan `docs/superpowers/plans/2026-12-14-flying-fuxx-setup-chores.md`.
 
 **Your check on the phone (passed 2026-12-15, your "I checked and all good"):** pair hint while pairing; the guide;
 in a topic, `/` shows the nine commands; `/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
+
+## Chores (2026-12-15): a typing sign, formatted answers
+
+Your "is it possible when the agent is loading/cultivating/orchestrating, it shows typing on the telegram chat? (put
+the same behaviour in discord plan if possible)" and "it doesn't format good in the chat" (raw `**` and `1.` in an
+answer) → "approved, go ahead as chore". Design `docs/superpowers/specs/2026-12-15-flying-fuxx-typing-and-formatting-design.md`,
+plan `docs/superpowers/plans/2026-12-15-flying-fuxx-typing-and-formatting.md`; built on master with
+superpowers:executing-plans (4 tasks, the gate after each).
+
+- **The raw `**` wasn't a bug:** the M11bh plan said "Plain text only (no `parse_mode`)". That line now says formatted.
+- **Typing:** `Out::Typing { topic }` and `Remote::typing(now_ms)` (`typing.rs`): a sign every 4 s for each remote
+  tab that is Working with nothing waiting on you; the app ticks it once a second (`flying_fuxx::start`,
+  `host::typing_tick`, no topics-file write); Telegram's `sendChatAction` `typing` in the topic. A sign is never
+  retried, never turns into a failed post or a stop, is dropped when its topic gets a post in the same batch, and a
+  batch keeps one per topic (signs that queued during "slow down" or offline don't run ahead of posts).
+- **Formatting:** every `Out` text is markdown. `telegram/html.rs` reads it with fuxx's own reader (`fuxx-text`) and
+  writes Telegram's HTML (bold, italic, code, code blocks with their language, web links, quotes; headings bold,
+  bullets `•`, a table a fixed-width block, a rule `———`), fitted to 4096 / 1024 characters with every tag closed
+  and `…`; `parse_mode: HTML` on posts, edits and captions; if Telegram refuses the formatting, the same message goes
+  once as plain text. fuxx's own words go through `md::plain` (`Draft::text`, the app's `host::post`), so
+  `my_file_name`, `rm *.tmp` or `1. step` show as written; a multi-line permission command and the tool's details
+  show as a code block.
+- **Review** (Fable, whole change): 0 Critical, 2 Important — stale typing signs piling up behind a wait, and a
+  multi-line permission losing its indentation; both fixed test first. Deferred Minors: a message of exactly the
+  limit loses one character to `…`; a message that renders to nothing (only an empty fence or an image) is dropped; a
+  link to a file path shows only its text; a question part ending in an open fence swallows its reply hint; the
+  300-character caption of a long output can cut inside markdown; one log line per failed sign while offline.
+- **Calls made:** a heading followed by one newline, not a blank line; a link that isn't a web address shows as its
+  text; the limit counts characters; the plain fallback writes a web link as `text (url)`; escaping is the default
+  (`Draft::text`), the agent's final output opts in (`Draft::markdown`); typing state kept after landing (the tab is
+  observed again when turned on).
+- **Discord (M11bi):** the same typing sign; Discord shows markdown itself, so text goes as written (the Roadmap and
+  the Flying fuxx design say so).
+
+**Your check on the phone (open, a dev build):** "typing…" in a working tab's topic, gone when it answers or asks; an
+answer with bold, a list, code with a language and a link shows formatted; `## **Summary**` and a quote inside a quote
+(Telegram may refuse those: then the answer arrives as plain text); two or three tabs working at once (no "slow down"
+in the log); a permission for a multi-line command keeps its indentation; a task named `my_file_name` in `/tasks`.
 
 ## Calls made while building (the ledger's rulings, each with its cost)
 

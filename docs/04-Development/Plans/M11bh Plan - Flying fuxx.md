@@ -37,7 +37,8 @@ after M11bj (2026-12-14): it still fits. Terminal Agentic and Native tabs are th
 - Sent by itself, only: the turn's **final output** (> 3500 characters → a `.md` file with the first 300 as caption),
   a turn ending in an **error** or unexpected stop (sent as its final output, saying so), **permission** questions
   with [Allow] [Deny] only, the agent's **questions** (options as buttons), a **finished plan** as a `.md` file with
-  [Approve] [Keep planning]. No tool steps, progress or streaming. Plain text only (no `parse_mode`).
+  [Approve] [Keep planning]. No tool steps, progress or streaming. Formatted (Telegram HTML; was plain text only, no `parse_mode`, until the
+  2026-12-15 chore, note 107), and a typing sign while the tab works.
 - On request in a topic: `/status`, `/tasks`, `/subagents`, `/land`, `/model [x]`, `/mode [x]`; in General: `/list`.
   Every other `/` word is refused: "Do this at the Mac." A trailing `@botname` is ignored.
 - A message is **dropped with a reply** when its Telegram `date` is > **600 s** before it arrives; every update that
