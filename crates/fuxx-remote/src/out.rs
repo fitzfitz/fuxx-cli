@@ -67,6 +67,10 @@ pub enum Out {
     Leave {
         chat: ChatId,
     },
+    /// "typing…" in a topic for a few seconds (its tab is working). Best effort: never retried.
+    Typing {
+        topic: TopicId,
+    },
 }
 
 /// An answer to an ask, from the phone.

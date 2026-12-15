@@ -181,6 +181,17 @@ fn post_in_a_topic_sets_message_thread_id() {
 }
 
 #[test]
+fn typing_is_a_chat_action_in_the_topic() {
+    let b = bot(Fake::default());
+    let done = b.run(CHAT, &Out::Typing { topic: TopicId(7) }, no_cards);
+    assert_eq!(done, Ok(Done::Nothing));
+    let (method, params, _) = call(&b, 0);
+    assert_eq!(method, "sendChatAction");
+    assert_eq!(params["message_thread_id"], 7);
+    assert_eq!(params["action"], "typing");
+}
+
+#[test]
 fn tap_buttons_carry_card_and_choice_and_links_are_urls() {
     let b = bot(Fake::answering(&[("sendMessage", MESSAGE)]));
     let buttons = vec![

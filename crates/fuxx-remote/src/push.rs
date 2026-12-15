@@ -35,6 +35,8 @@ pub(crate) struct PushState {
     last_end: BTreeMap<TabId, (String, usize)>,
     /// Posts sent again once already, by text and card.
     retried: Vec<(String, Option<CardId>)>,
+    /// When each tab's last typing sign went (`typing`'s clock, ms).
+    pub(crate) typed: BTreeMap<TabId, u64>,
 }
 
 /// What a tab showed last time it was observed.
@@ -43,6 +45,8 @@ pub(crate) struct Seen {
     pub(crate) conversation: Option<String>,
     /// The ask carded on the phone, until the tab shows it gone.
     pub(crate) ask: Option<AskCards>,
+    /// Working, with nothing waiting on you (its topic shows "typing…").
+    pub(crate) working: bool,
 }
 
 impl Remote {
@@ -80,6 +84,7 @@ impl Remote {
             .as_ref()
             .is_some_and(|c| *c != view.conversation);
         seen.conversation = Some(view.conversation.clone());
+        seen.working = view.status == fuxx_wire::status::Status::Working && view.ask.is_none();
         let mut out = Vec::new();
         if new {
             out.extend(self.push_to(tab, Draft::text(NEW_CONVERSATION)));

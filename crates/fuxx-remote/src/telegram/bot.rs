@@ -11,11 +11,11 @@ use frankenstein::methods::{
     AnswerCallbackQueryParams, CloseForumTopicParams, CreateForumTopicParams,
     DeleteMyCommandsParams, DeleteWebhookParams, EditForumTopicParams, EditMessageCaptionParams,
     EditMessageTextParams, GetChatMemberCountParams, GetChatMemberParams, GetChatParams,
-    GetUpdatesParams, LeaveChatParams, ReopenForumTopicParams, SendDocumentParams,
-    SendMessageParams, SetMyCommandsParams,
+    GetUpdatesParams, LeaveChatParams, ReopenForumTopicParams, SendChatActionParams,
+    SendDocumentParams, SendMessageParams, SetMyCommandsParams,
 };
 use frankenstein::types::{
-    AllowedUpdate, BotCommand, BotCommandScope, BotCommandScopeChat, ChatMember,
+    AllowedUpdate, BotCommand, BotCommandScope, BotCommandScopeChat, ChatAction, ChatMember,
     InlineKeyboardMarkup, ReplyMarkup,
 };
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -275,6 +275,14 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                     .map(|_| Done::Nothing)
             }
             Out::Leave { chat } => self.leave(*chat).map(|()| Done::Nothing),
+            Out::Typing { topic } => {
+                let params = SendChatActionParams::builder()
+                    .chat_id(c)
+                    .message_thread_id(topic.0)
+                    .action(ChatAction::Typing)
+                    .build();
+                self.api.send_chat_action(&params).map(|_| Done::Nothing)
+            }
         }
     }
 

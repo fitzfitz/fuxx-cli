@@ -19,6 +19,7 @@ mod remote;
 mod replies;
 mod telegram;
 mod token;
+mod typing;
 mod view;
 
 pub use commands::{MENU, Phone, parse};
@@ -31,6 +32,7 @@ pub use push::TopicState;
 pub use remote::{LATE_AFTER, Remote, topic_name};
 pub use telegram::{Bot, Clocked, CurlApi, Done, Polled, Sent};
 pub use token::Token;
+pub use typing::TYPING_EVERY_MS;
 pub use view::{Choice, OpenAsk, Part, Settled, TabView, Tick, TurnEnd};
 
 #[cfg(test)]
