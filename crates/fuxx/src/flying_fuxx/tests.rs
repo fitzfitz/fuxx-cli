@@ -3,7 +3,7 @@
 
 use super::files::{forget_pairing, load_pairing, load_topics, save_pairing, save_topics};
 use super::host::{PairingState, fresh, stops_remote, telegram_now, trouble};
-use super::link::{backoff, coalesce, fatal, fatal_in, is_gap, retry_wait};
+use super::link::{backoff, coalesce, fatal, fatal_in, is_gap, retries, retry_wait};
 use super::pairing::{PairStep, pair_step, refused};
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
@@ -227,6 +227,46 @@ fn queued_renames_of_one_topic_keep_the_last() {
         rename(7, "c"),
     ];
     assert_eq!(coalesce(batch), vec![post, rename(8, "x"), rename(7, "c")]);
+}
+
+fn topic_post(topic: i32) -> (ChatId, Out) {
+    (
+        CHAT,
+        Out::Post {
+            to: Place::Topic(TopicId(topic)),
+            text: "done".into(),
+            file: None,
+            buttons: Vec::new(),
+            card: None,
+        },
+    )
+}
+
+fn typing(topic: i32) -> (ChatId, Out) {
+    (
+        CHAT,
+        Out::Typing {
+            topic: TopicId(topic),
+        },
+    )
+}
+
+#[test]
+fn typing_dropped_when_its_topic_has_a_post_in_the_batch() {
+    assert_eq!(
+        coalesce(vec![typing(7), topic_post(7)]),
+        vec![topic_post(7)]
+    );
+    assert_eq!(
+        coalesce(vec![typing(7), topic_post(8)]),
+        vec![typing(7), topic_post(8)]
+    );
+}
+
+#[test]
+fn typing_is_never_retried() {
+    assert!(!retries(&typing(7).1));
+    assert!(retries(&topic_post(7).1));
 }
 
 #[test]

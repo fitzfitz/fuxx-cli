@@ -10,9 +10,10 @@
 use futures::channel::mpsc::UnboundedSender;
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
-    Bot, CardId, ChatId, CurlApi, Done, Incoming, Out, RemoteError, Sent, TopicId, TopicState,
+    Bot, CardId, ChatId, CurlApi, Done, Incoming, Out, Place, RemoteError, Sent, TopicId,
+    TopicState,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -190,6 +191,10 @@ fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>)
                 return None;
             }
             Ok(_) => return None,
+            Err(e) if !retries(&out) => {
+                eprintln!("[fuxx] flying fuxx: {e}");
+                return None;
+            }
             Err(e) => e,
         };
         tries += 1;
@@ -303,8 +308,19 @@ pub(super) fn is_gap(last_good: u64, now: u64) -> bool {
     now.saturating_sub(last_good) > GAP
 }
 
-/// A queued batch with each topic's renames but the last dropped.
+/// A queued batch with each topic's renames but the last dropped, and a typing sign dropped when its topic gets a
+/// post in the same batch (the post ends the sign anyway).
 pub(super) fn coalesce(batch: Vec<(ChatId, Out)>) -> Vec<(ChatId, Out)> {
+    let posted: HashSet<TopicId> = batch
+        .iter()
+        .filter_map(|(_, out)| match out {
+            Out::Post {
+                to: Place::Topic(topic),
+                ..
+            } => Some(*topic),
+            _ => None,
+        })
+        .collect();
     let last_rename: HashMap<TopicId, usize> = batch
         .iter()
         .enumerate()
@@ -318,6 +334,7 @@ pub(super) fn coalesce(batch: Vec<(ChatId, Out)>) -> Vec<(ChatId, Out)> {
         .enumerate()
         .filter(|(i, (_, out))| match out {
             Out::RenameTopic { topic, .. } => last_rename.get(topic) == Some(i),
+            Out::Typing { topic } => !posted.contains(topic),
             _ => true,
         })
         .map(|(_, item)| item)
@@ -329,4 +346,9 @@ fn sleep_unless_stopped(wait: Duration, stop: &AtomicBool) {
     while Instant::now() < until && !stop.load(Ordering::Relaxed) {
         std::thread::sleep(STOP_CHECK.min(until.saturating_duration_since(Instant::now())));
     }
+}
+
+/// Whether a failed `out` is tried again (offline, "slow down"); a typing sign never is.
+pub(super) fn retries(out: &Out) -> bool {
+    !matches!(out, Out::Typing { .. })
 }

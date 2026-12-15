@@ -311,6 +311,23 @@ pub(crate) fn with_remote<R>(
     Some(result)
 }
 
+/// The once-a-second tick: the typing signs due now go out (when paired). Unlike `with_remote`, nothing else
+/// changes, so the topics file isn't written every second.
+pub(super) fn typing_tick(cx: &mut App, now_ms: u64) {
+    if !cx.has_global::<Flying>() {
+        return;
+    }
+    let f = cx.global_mut::<Flying>();
+    let Some(remote) = f.remote.as_mut() else {
+        return;
+    };
+    let outs = remote.typing(now_ms);
+    let chat = remote.pairing().chat;
+    if let (false, Some(link)) = (outs.is_empty(), &f.link) {
+        link.send(chat, outs);
+    }
+}
+
 /// An event from link generation `of`; one from a link since replaced is dropped.
 pub(super) fn on_event(of: u64, event: link::Event, cx: &mut App) {
     if !fresh(of, cx.global::<Flying>().link_gen) {

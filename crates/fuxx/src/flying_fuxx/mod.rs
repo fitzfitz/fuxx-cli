@@ -12,6 +12,10 @@ use gpui::{App, Global};
 use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// How often the typing sign is looked at (a sign goes every `fuxx_remote::TYPING_EVERY_MS`).
+const TICK: Duration = Duration::from_secs(1);
 
 mod files;
 mod guide;
@@ -73,6 +77,16 @@ pub fn start(cx: &mut App) {
     cx.spawn(async move |cx| {
         while let Some((of, event)) = arriving.next().await {
             cx.update(|cx| host::on_event(of, event, cx));
+        }
+    })
+    .detach();
+    // The typing sign: once a second, each working remote tab's topic gets one when due (every 4 s).
+    cx.spawn(async move |cx| {
+        let started = Instant::now();
+        loop {
+            cx.background_executor().timer(TICK).await;
+            let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            cx.update(|cx| host::typing_tick(cx, now_ms));
         }
     })
     .detach();
