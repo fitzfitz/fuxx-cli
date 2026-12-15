@@ -14,6 +14,15 @@ pub fn plain(text: &str) -> String {
     out
 }
 
+/// `text` as a code block, so its lines, indentation and blank lines show as they are; as `plain` when a line of it
+/// would end the block early.
+pub(crate) fn code(text: &str) -> String {
+    if text.lines().any(|l| l.trim_start().starts_with("```")) {
+        return plain(text);
+    }
+    format!("```\n{text}\n```")
+}
+
 #[cfg(test)]
 #[path = "md_tests.rs"]
 mod tests;

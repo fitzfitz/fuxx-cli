@@ -343,3 +343,19 @@ fn the_apps_own_posts_are_shown_as_written() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn a_batch_keeps_one_typing_sign_per_topic_the_last() {
+    let post9 = topic_post(9);
+    assert_eq!(
+        coalesce(vec![
+            typing(7),
+            typing(8),
+            typing(7),
+            post9.clone(),
+            typing(7),
+            typing(8)
+        ]),
+        vec![post9, typing(7), typing(8)]
+    );
+}

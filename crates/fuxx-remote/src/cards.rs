@@ -4,6 +4,7 @@
 //! taking taps, and one answered at the Mac (or by your typed message) is edited to say how.
 
 use crate::TopicId;
+use crate::md::code;
 use crate::plain;
 use crate::questions::part_rows;
 use crate::remote::{Draft, NOT_REMOTE, ack};
@@ -130,9 +131,15 @@ impl Remote {
         };
         match ask {
             OpenAsk::Permission { what, detail, .. } => {
+                // A command over several lines, and the tool's details, as code: kept as written.
+                let head = if what.contains('\n') {
+                    format!("{}\n\n{}", plain("Permission:"), code(what))
+                } else {
+                    plain(&format!("Permission: {what}"))
+                };
                 let text = match detail {
-                    Some(d) => format!("{}\n\n{}", plain(&format!("Permission: {what}")), plain(d)),
-                    None => plain(&format!("Permission: {what}")),
+                    Some(d) => format!("{head}\n\n{}", code(d)),
+                    None => head,
                 };
                 post(
                     self,

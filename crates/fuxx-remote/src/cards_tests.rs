@@ -32,6 +32,22 @@ fn a_permission_shows_its_command_as_written() {
     assert_eq!(posts(&out), ["Permission: rm *.tmp\n\n**all** of my_dir"]);
 }
 
+#[test]
+fn a_multi_line_permission_keeps_its_indentation() {
+    let mut r = flying();
+    let what = "python3 - <<'EOF'\nfor f in files:\n    print(f)\nEOF";
+    let detail = "{\n  \"path\": \"a_b\"\n}";
+    let out = r.observe(
+        TAB,
+        &asking(OpenAsk::Permission {
+            id: "p8".into(),
+            what: what.into(),
+            detail: Some(detail.into()),
+        }),
+    );
+    assert_eq!(posts(&out), [format!("Permission:\n\n{what}\n\n{detail}")]);
+}
+
 fn settled(id: &str, word: &str) -> TabView {
     let mut v = view();
     v.settled = vec![Settled {

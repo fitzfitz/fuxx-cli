@@ -329,12 +329,21 @@ pub(super) fn coalesce(batch: Vec<(ChatId, Out)>) -> Vec<(ChatId, Out)> {
             _ => None,
         })
         .collect();
+    // Signs that queued while the sender waited (offline, "slow down"): one per topic, the last.
+    let last_typing: HashMap<TopicId, usize> = batch
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (_, out))| match out {
+            Out::Typing { topic } => Some((*topic, i)),
+            _ => None,
+        })
+        .collect();
     batch
         .into_iter()
         .enumerate()
         .filter(|(i, (_, out))| match out {
             Out::RenameTopic { topic, .. } => last_rename.get(topic) == Some(i),
-            Out::Typing { topic } => !posted.contains(topic),
+            Out::Typing { topic } => !posted.contains(topic) && last_typing.get(topic) == Some(i),
             _ => true,
         })
         .map(|(_, item)| item)
