@@ -8,7 +8,7 @@ tags: [milestone]
 master and pushed (your "all good, merge it and push"); **released in v0.16.0** (2026-12-14, your "can we release it to
 try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go". **Chore 2026-12-14** (below): Telegram's
 `/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master, **released in
-v0.16.1** (the updater fix in **v0.16.2**); waiting for your check on the phone.
+v0.16.1** (the updater fix in **v0.16.2**); your check on the phone passed (2026-12-15).
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -122,8 +122,8 @@ plan `docs/superpowers/plans/2026-12-14-flying-fuxx-setup-chores.md`.
   `--max-time 600`); the test `the_download_outlives_curls_own_limit` (failed first) reads curl's limit from
   `download_args` and keeps the cap above it. Fixed in 0.16.2; 0.16.0/0.16.1 must be replaced by hand once.
 
-**Your check on the phone (open):** pair hint while pairing; the guide; in a topic, `/` shows the nine commands;
-`/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
+**Your check on the phone (passed 2026-12-15, your "I checked and all good"):** pair hint while pairing; the guide;
+in a topic, `/` shows the nine commands; `/compact` and `/clear` in a remote tab's topic; Unpair removes the menu.
 
 ## Calls made while building (the ledger's rulings, each with its cost)
 

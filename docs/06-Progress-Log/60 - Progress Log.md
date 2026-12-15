@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-14):** **v0.16.2 released** (run 49268777386, tag `v0.16.2` on `7f8fceb`, `fuxx-0.16.2.zip`):
+- **Latest (2026-12-15):** **The Flying fuxx setup chore checked on the phone with 0.16.2** (your "I checked and all
+  good"; note 107 "Chores"). Asked: a typing sign in the topic while the agent works, for Telegram and Discord.
+- **Before (2026-12-14):** **v0.16.2 released** (run 49268777386, tag `v0.16.2` on `7f8fceb`, `fuxx-0.16.2.zip`):
   the updater's 10 s download cut-off fixed (your "still the same issue" → "yes"; note 107 "Chores").
 - **Before (2026-12-14):** **v0.16.1 released** (run 49248355894, tag `v0.16.1` on `fd0e9ad`, `fuxx-0.16.1.zip`):
   the Flying fuxx setup chore — to try on the phone (your "push then release as patch").
@@ -145,6 +147,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-15 — Flying fuxx setup checked on the phone
+
+- **What:** your "I checked and all good": 0.16.2 installed by hand, the setup chore's checks passed (pair hint, guide,
+  the `/` menu, `/compact` and `/clear`, Unpair removes the menu; note 107 "Chores").
+- **Asked next:** "shows typing on the telegram chat" while the agent works, and the same in the Discord plan. Not in
+  the written plan (the design spec, note 107); possible (Telegram's `sendChatAction` takes the topic's
+  `message_thread_id`). Waiting for your word on adding it.
+- **Next task:** your answer on the typing sign; then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-14 — The updater's download no longer dies at 10 s
 
