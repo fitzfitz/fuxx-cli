@@ -25,10 +25,6 @@ use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
 pub(crate) use scope::Scope;
-#[expect(
-    unused_imports,
-    reason = "the workspace's Agents panel uses it next (chore 2026-12-19)"
-)]
 pub(crate) use side::Side;
 use store::Record;
 #[cfg(test)]
@@ -156,7 +152,6 @@ pub(crate) fn tab_started(
 
 /// Whether fuxx records `agent`'s sessions (it has a folder for them): Claude, Codex, Gemini, opencode; not agy or
 /// added agents. Only the folder's shape is asked, so any home will do.
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) fn records_sessions(agent: &str) -> bool {
     fuxx_agent::providers::by_name(agent)
         .and_then(|p| p.session_home(&[], Path::new("/")))

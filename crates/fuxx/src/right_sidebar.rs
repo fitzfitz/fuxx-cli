@@ -1213,6 +1213,10 @@ pub struct RightSidebarState {
     /// That agent tab, while it is followed: the status bar describes it (your report,
     /// 2026-11-22: "it doesn't follow the active tab status").
     pub(crate) followed_agent: Option<crate::layout_model::TabId>,
+    /// The Agents panel's sessions (chore 2026-12-19; `right_sidebar_agents`): made when an agent
+    /// tab is first followed; and its Project / All choice.
+    pub(crate) agents: Option<gpui::Entity<crate::agent_sessions::SessionsGroup>>,
+    pub(crate) agents_scope: crate::agent_sessions::Scope,
     /// The last folder found: for which terminal, the folder (none: not found) and whether that
     /// terminal is an SSH one.
     pub(crate) found: Option<(u64, Option<PathBuf>, bool)>,
@@ -1250,6 +1254,8 @@ impl RightSidebarState {
             looked: None,
             agent_folder: None,
             followed_agent: None,
+            agents: None,
+            agents_scope: crate::agent_sessions::Scope::Project,
             ticking: false,
             panel: Panel::Files,
             files: FilesPanel::new(),
@@ -1270,6 +1276,8 @@ impl RightSidebarState {
         self.hidden = saved.right_sidebar_hidden;
         self.width = clamp(saved.right_sidebar_width);
         self.panel = Panel::from_key(saved.right_sidebar_panel.as_deref());
+        self.agents_scope =
+            crate::agent_sessions::Scope::from_key(saved.right_sidebar_agents_scope.as_deref());
         self.changes.graph.fraction = crate::graph_panel::saved_fraction(saved.graph_fraction);
     }
 
@@ -1446,6 +1454,8 @@ impl Workspace {
                     self.right_sidebar.refresh_now();
                     cx.notify();
                 }
+                // The Agents panel lists this tab's agent and folder (unchanged: nothing).
+                self.sync_agent_sessions(cx);
                 return;
             }
             Some(Follow::Terminal(_)) if self.right_sidebar.agent_folder.is_some() => {
@@ -1487,7 +1497,11 @@ impl Workspace {
         // outside one.
         self.root_changes(cx);
         let repo = self.right_sidebar.changes.repo_known();
-        match self.right_sidebar.panel.shown_as(repo, false) {
+        match self
+            .right_sidebar
+            .panel
+            .shown_as(repo, self.agents_followed().is_some())
+        {
             Panel::Files => self.refresh_files(cx),
             Panel::Changes => self.refresh_changes(cx),
             Panel::Activity | Panel::Agents => {}
@@ -1686,9 +1700,12 @@ impl Workspace {
                 cx.stop_propagation()
             })
             .children(
-                Panel::shown(self.right_sidebar.changes.repo_known(), false)
-                    .into_iter()
-                    .map(|p| self.render_panel_tab(p, ui, cx)),
+                Panel::shown(
+                    self.right_sidebar.changes.repo_known(),
+                    self.agents_followed().is_some(),
+                )
+                .into_iter()
+                .map(|p| self.render_panel_tab(p, ui, cx)),
             );
         let strip = div()
             .id("right-sidebar-band")
@@ -1733,15 +1750,14 @@ impl Workspace {
         } else {
             self.drag_window_by(strip, cx)
         };
-        let body = match self
-            .right_sidebar
-            .panel
-            .shown_as(self.right_sidebar.changes.repo_known(), false)
-        {
+        let body = match self.right_sidebar.panel.shown_as(
+            self.right_sidebar.changes.repo_known(),
+            self.agents_followed().is_some(),
+        ) {
             Panel::Files => self.render_files_panel(ui, width, cx),
             Panel::Changes => self.render_changes_panel(ui, width, window, cx),
             Panel::Activity => self.render_activity_panel(ui, width, cx),
-            Panel::Agents => div().into_any_element(),
+            Panel::Agents => self.render_agents_panel(ui, cx),
         };
         let panel = div()
             .flex()
@@ -1781,7 +1797,8 @@ impl Workspace {
     /// panel's name. A click shows its panel.
     fn render_panel_tab(&self, panel: Panel, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let repo = self.right_sidebar.changes.repo_known();
-        let active = self.right_sidebar.panel.shown_as(repo, false) == panel;
+        let agents = self.agents_followed().is_some();
+        let active = self.right_sidebar.panel.shown_as(repo, agents) == panel;
         let i = panel as usize;
         let group: SharedString = format!("right-panel-tab-{i}").into();
         let tab = div()

@@ -685,3 +685,37 @@ fn agents_panel_only_while_an_agent_is_followed() {
     assert_eq!(Panel::Changes.shown_as(Some(false), true), Panel::Files);
     assert_eq!(Panel::Agents.icon(), crate::icons::Icon::Users);
 }
+
+#[test]
+fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
+    use crate::layout_model::TabKind;
+    use crate::right_sidebar_agents::agent_sessions_of;
+    let agent = |provider: &str| TabKind::Agent {
+        provider: provider.into(),
+        cwd: PathBuf::from("/w/api"),
+        conversation: None,
+        mode: None,
+        title: None,
+        model: None,
+        effort: None,
+    };
+    assert_eq!(
+        agent_sessions_of(&agent("claude")),
+        Some(("claude".to_string(), PathBuf::from("/w/api")))
+    );
+    assert_eq!(agent_sessions_of(&agent("agy")), None);
+    assert_eq!(agent_sessions_of(&agent("my-own-agent")), None);
+    assert_eq!(agent_sessions_of(&TabKind::Terminal(3)), None);
+}
+
+#[test]
+fn the_agents_scope_loads_with_the_sidebar() {
+    use crate::agent_sessions::Scope;
+    let mut state = RightSidebarState::new();
+    assert_eq!(state.agents_scope, Scope::Project);
+    let saved = decode(r#"{"version":2,"right_sidebar_agents_scope":"all"}"#).expect("loads");
+    state.load(&saved);
+    assert_eq!(state.agents_scope, Scope::All);
+    state.load(&decode(r#"{"version":2}"#).expect("loads"));
+    assert_eq!(state.agents_scope, Scope::Project);
+}

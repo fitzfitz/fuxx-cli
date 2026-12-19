@@ -31,10 +31,6 @@ const FOLD_HEAD: f32 = 30.0;
 impl SessionsGroup {
     /// The right sidebar's group shows `side` (the followed agent tab's agent and folder, Project or All). Another
     /// agent: its ticks, question and problem go and its folds start again; another folder: that folder's fold opens.
-    #[expect(
-        dead_code,
-        reason = "the workspace's Agents panel calls it next (chore 2026-12-19)"
-    )]
     pub(crate) fn set_side(&mut self, side: Side, cx: &mut Context<Self>) {
         match side_change(self.side.as_ref(), &side) {
             SideChange::Same => return,

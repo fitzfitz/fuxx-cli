@@ -9,13 +9,6 @@ pub(crate) enum Scope {
     All,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the Project / All switch and saving use them next (chore 2026-12-19)"
-    )
-)]
 impl Scope {
     /// Both, in the switch's order.
     pub(crate) const ALL: [Scope; 2] = [Scope::Project, Scope::All];
