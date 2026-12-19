@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-15):** **v0.16.3 released** (run 49449653315, tag `v0.16.3` on `e7036f8`, `fuxx-0.16.3.zip`):
+- **Latest (2026-12-19):** **Chore after M11bh: agent sessions in the right sidebar** (your "pilih A, kerjakan
+  sebagai chore", "pastiin bisa manage session juga ya di sana", "sikat"): an Agents tab while an agent tab is
+  followed — Project / All, Resume, tick and Delete, Clean, right-click Resume / Delete…; built on master, reviewed
+  (Fable) and fixed (note 107 "Chores (2026-12-19)"). Not released; waiting for your check on the Mac.
+- **Before (2026-12-15):** **v0.16.3 released** (run 49449653315, tag `v0.16.3` on `e7036f8`, `fuxx-0.16.3.zip`):
   a typing sign while a tab works, answers formatted on Telegram; the landing site serves it. Waiting for your check
   on the phone (note 107 "Chores (2026-12-15)").
 - **Before (2026-12-15):** **Chore after M11bh: a typing sign while a tab works, answers formatted on Telegram**
@@ -152,6 +156,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-19 — Chore after M11bh: agent sessions in the right sidebar
+
+- **What:** your ask for an agents icon beside Files that lists the active agent's earlier sessions, Project / All
+  (an accordion with motion), approach A (fuxx's record), manageable there. Built on master with
+  superpowers:executing-plans (5 tasks, the gate after each): `Panel::Agents` (shown only while an agent tab fuxx
+  records is followed), a second `SessionsGroup` drawn for the sidebar (`views/sidebar.rs`), the pieces it shares with
+  Settings' list (`views/shared.rs`), the Project / All switch saved in `sessions.json`, a session menu (Resume,
+  Delete…), five scenes. The gate passes (3918 tests).
+- **Review** (Fable, whole change): 2 Critical (Native tab ids never matched the record; the list couldn't see its own
+  window's open sessions — M11az's Settings list too), 3 Important (the menu's Resume skipped the delete guard; a
+  question could land under another agent; the Review Focus untested): all fixed, the two Criticals with checks seen
+  to fail first. Five Minors deferred (note 107).
+- **Docs:** note 107 "Chores (2026-12-19)", Scope (the M11az bullet), Features (the Sessions bullet).
+- **Next task:** your check on the Mac (note 107's list); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-15 — v0.16.3 released: a typing sign, formatted answers
 

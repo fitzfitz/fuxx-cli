@@ -251,7 +251,12 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Off / 30 / 90 days" (Off by default). A session from your own setup resumed in fuxx stays yours (only a tick deletes
   it). Not in it: a separate fuxx home per agent, sessions from before it ships, Claude typed into a plain terminal,
   the agents' shared files (Claude's prompt history, Codex's databases), agy and custom agents. Design
-  `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`.
+  `docs/superpowers/specs/2026-12-07-agent-sessions-design.md`. **The right sidebar's Agents panel** (chore after
+  M11bh, your words 2026-12-19: "icon agents … list session2 sebelumnya … project / all", "pilih A", "pastiin bisa
+  manage session juga ya di sana"): while an agent tab fuxx records is followed, a fourth tab lists the same record
+  for that agent — Project (its folder) or All (each project a fold) — with Resume, tick and Delete, Clean, and a
+  right-click Resume / Delete…. Not in it: the agents' own session folders (sessions made outside fuxx), the
+  keep-for setting (Settings only). Design `docs/superpowers/specs/2026-12-19-agent-sessions-sidebar-design.md`.
 
 - **Idle agent tabs** (M11ba, your words 2026-12-07: "worried a quiet tab spends my AI usage", "when the agent done
   work on stuff, I want it to be idle", "go with 5 minutes" → "approved"): once a turn ends, a model, effort or mode

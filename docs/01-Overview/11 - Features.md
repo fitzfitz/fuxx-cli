@@ -76,7 +76,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   files sent as file references. *(M11ay.)*
 - Settings → Agents → **Sessions fuxx started**: the sessions fuxx's agent tabs started, per agent and project with
   their size — Resume, tick and Delete, Clean an agent's at once, or delete them after 30 or 90 days unused (Off by
-  default). Open sessions, ones used in the last hour and your own setup's are left alone. *(M11az.)*
+  default). Open sessions, ones used in the last hour and your own setup's are left alone. *(M11az.)* The same list
+  in the right sidebar's **Agents** tab while an agent tab is focused: Project or All (each project a fold), a click
+  resumes, tick and Delete, Clean, right-click Resume / Delete…. *(Chore after M11bh, 2026-12-19.)*
 - Idle agent tabs: a model, effort, mode or folder picked between turns waits for your next message, which applies it
   and then goes. After 5 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
   starts it again on the same conversation. A turn, a question for you, a subagent, a tool, a background shell or a

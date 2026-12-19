@@ -168,6 +168,48 @@ answer with bold, a list, code with a language and a link shows formatted; `## *
 (Telegram may refuse those: then the answer arrives as plain text); two or three tabs working at once (no "slow down"
 in the log); a permission for a multi-line command keeps its indentation; a task named `my_file_name` in `/tasks`.
 
+## Chores (2026-12-19): agent sessions in the right sidebar
+
+Your words: "kalo lagi aktif di agent tab, akan muncul 1 icon tambahan di samping folder … icon agents (multiple
+users) dan disitu akan di list session2 sebelumnya tergantung lagi aktif agent apa … 2 tab lagi, project / all, jika
+tab all, akan tampil accordion (dengan transisi) semua sesi group berdasarkan project, dan jika tab project, akan
+tampil list saja di aktif project", then "pilih A, kerjakan sebagai chore", "pastiin bisa manage session juga ya di
+sana" and "sikat". Design `docs/superpowers/specs/2026-12-19-agent-sessions-sidebar-design.md`, plan
+`docs/superpowers/plans/2026-12-19-agent-sessions-sidebar.md`; built on master with superpowers:executing-plans (5
+tasks, the gate after each), one whole-change review and its fix pass.
+
+- **The tab.** A fourth icon, Agents (Lucide `users`), after Files · Changes · Activity, only while the sidebar follows
+  an agent tab whose sessions fuxx records (Claude, Codex, Gemini, opencode; not agy or added agents). Agents saved but
+  a terminal focused: Files shows; the agent tab again: Agents.
+- **The list.** The M11az record (approach A: sessions fuxx started or resumed, not the agents' own folders), for the
+  followed tab's agent: **Project** (its folder, a plain list) or **All** (each project a fold with the fold motion,
+  the tab's project open first; folds kept for the run). Saved as `right_sidebar_agents_scope`.
+- **Managing.** A row's click resumes it in a new tab; its tick and Delete ask first with count and size; Clean asks
+  first; right-click: Resume, Delete… (both off while open in a tab). "open" and "from your setup" as in Settings;
+  the rules of what may be deleted unchanged.
+- **One set of pieces.** Settings' Show sessions and the panel share the tick, marker, foot, question and Resume
+  (`agent_sessions/views/shared.rs`); the panel is a second `SessionsGroup` the workspace points at the followed tab
+  (`right_sidebar_agents.rs`, from `follow_terminal`, never while drawing).
+- **The review** (Fable, whole change): 2 Critical — a Native tab's id (`codex+native`) never matched the record's
+  plain name, so the panel was empty for Codex, Gemini, opencode and Claude Native; and the list couldn't see the
+  sessions open in its own window (GPUI can't read a window while it draws or handles a click), so the tab's own
+  session could be ticked and deleted — this was M11az's too, in Settings — both fixed with a check that failed first;
+  3 Important — the menu's Resume skipped the delete guard (now one guard for every list, in `resume_session`), a
+  question could land under another agent after a tab switch (dropped now), the Review Focus untested (two scene
+  checks and a unit test added). Deferred minors: the sidebar's group is made on the first agent tab even with the
+  sidebar closed (a second size pass per record change); the followed agent is worked out ~7 times a frame; Files'
+  "refresh now" when it stands in for Agents; the fold toggle repeats the agent tab's; a fold re-opened by a folder
+  change mid-fold pops open.
+- **Tests:** app 3918; new scenes `agent-sessions-sidebar-project`, `-all`, `-ask`, `-menu`, `-empty` (both themes;
+  the open check seen to fail without its fix); the changed scenes before the review: 463 of 464 (the one,
+  `right-panel-comfortable`, expected a fourth tab laid out — fixed).
+
+**Your check on the real Mac (open):** a Claude tab and a Codex tab each show the Agents icon and list their own
+sessions; the focused tab's session reads "open" and can't be ticked; Project ↔ All, a fold opening and shutting
+smoothly (instant with Reduce motion); a row's click opens a tab on that session; tick two, Delete, the question, Yes;
+right-click Resume / Delete…; Clean leaves open sessions and yours; a terminal focused → Files, the agent tab → Agents
+again; quit and relaunch → Project / All as left.
+
 ## Calls made while building (the ledger's rulings, each with its cost)
 
 - T1→T2 (view types, Remote, Out): TabView now made in T1 (plan edited). Ruling: Out carries no `retried` field; the sender hands a failed Out back with `retried: bool` to `post_failed` — keeps Out a pure description — cost if wrong: one extra arg.
