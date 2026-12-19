@@ -4,5 +4,6 @@ mod delete;
 mod list;
 mod model;
 mod recording;
+mod side;
 mod store;
 mod views;

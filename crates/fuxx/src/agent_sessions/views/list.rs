@@ -3,13 +3,12 @@
 //! setup", and Resume. The foot counts the ticked and deletes them, asking first as Clean does.
 
 use gpui::prelude::FluentBuilder;
-use gpui::{ClickEvent, Context, Div, InteractiveElement, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, div, prelude::*, px};
 
-use super::super::tidy::{ListRow, foot_text, list_rows, row_line};
-use super::super::{Why, entries, now, open_ids};
+use super::super::tidy::{ListRow, list_rows, row_line};
+use super::super::{entries, now, open_ids};
 use super::group::{EMPTY, SessionsGroup, label};
 use crate::accounts::{quiet, row_box};
-use crate::icons::{Icon, icon};
 use crate::preferences_plugins::action;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
@@ -62,38 +61,12 @@ impl SessionsGroup {
                     )
                     .children(rows.iter().map(|row| self.list_row(agent, row, ui, cx)))
             }))
-            .child(self.foot(agent, &rows, ui, cx));
+            .child(self.foot(agent, &rows, false, ui, cx));
         div().flex().flex_col().child(header).child(card)
     }
 
     /// One session: tick, title, date · size, then its marker and Resume.
     fn list_row(&self, agent: &str, row: &ListRow, ui: UiColors, cx: &Context<Self>) -> Div {
-        let ticked = self.ticked.contains(&row.id);
-        let id = row.id.clone();
-        let tick = div()
-            .id(gpui::SharedString::from(format!(
-                "sessions-tick-{}",
-                row.id
-            )))
-            .flex_none()
-            .size(px(16.0))
-            .rounded(px(4.0))
-            .border_1()
-            .border_color(hsla(if ticked { ui.accent } else { ui.card_border }))
-            .flex()
-            .items_center()
-            .justify_center()
-            .when(ticked, |t| {
-                t.child(icon(Icon::Check, px(12.0), hsla(ui.accent)))
-            })
-            .when(!row.tickable(), |t| t.invisible())
-            .on_click(cx.listener(move |group, _: &ClickEvent, _, cx| {
-                if !group.ticked.remove(&id) {
-                    group.ticked.insert(id.clone());
-                }
-                group.asking = None;
-                cx.notify();
-            }));
         let when = match row.size {
             Some(size) => format!("{} · {}", row.when, crate::temp_files::size_label(size)),
             None => row.when.clone(),
@@ -104,7 +77,7 @@ impl SessionsGroup {
             .flex()
             .items_center()
             .gap(px(10.0))
-            .child(tick)
+            .child(self.tick_box(row, ui, cx))
             .child(
                 div()
                     .flex()
@@ -113,13 +86,7 @@ impl SessionsGroup {
                     .child(div().text_size(px(14.0)).child(row.title.clone()))
                     .child(quiet(when, ui)),
             );
-        let marker = if row.open {
-            Some("open in a tab")
-        } else if row.from_setup {
-            Some("from your setup")
-        } else {
-            None
-        };
+        let marker = super::shared::marker(row, "open in a tab");
         let (agent, cwd, session) = (agent.to_string(), row.project.clone(), row.id.clone());
         let buttons = div()
             .flex()
@@ -136,17 +103,13 @@ impl SessionsGroup {
                     )
                     .on_click(cx.listener(
                         move |group, _: &ClickEvent, window, cx| {
-                            // Its delete is running: a tab on it would find it gone.
-                            if group.deleting.contains(&session) {
-                                return;
-                            }
-                            let (agent, cwd, id) = (agent.clone(), cwd.clone(), session.clone());
-                            let workspace = group.workspace.clone();
-                            window.defer(cx, move |window, cx| {
-                                let _ = workspace.update(cx, |w, cx| {
-                                    w.resume_session(&agent, cwd, id, window, cx)
-                                });
-                            });
+                            group.resume_row(
+                                agent.clone(),
+                                cwd.clone(),
+                                session.clone(),
+                                window,
+                                cx,
+                            )
                         },
                     )),
                 )
@@ -154,42 +117,5 @@ impl SessionsGroup {
         row_box(words, buttons)
             .border_t_1()
             .border_color(hsla(ui.divider))
-    }
-
-    /// "{n} selected · {size}" and Delete — or its question.
-    fn foot(&self, agent: &str, rows: &[&ListRow], ui: UiColors, cx: &Context<Self>) -> Div {
-        let picked: Vec<&&ListRow> = rows
-            .iter()
-            .filter(|r| self.ticked.contains(&r.id))
-            .collect();
-        let size: Option<u64> = picked.iter().map(|r| r.size).sum();
-        let bar = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .justify_end()
-            .gap(px(10.0))
-            .px(px(16.0))
-            .py(px(10.0))
-            .border_t_1()
-            .border_color(hsla(ui.divider));
-        if let Some(ask) = self.asking.as_ref().filter(|a| a.why == Why::Ticked) {
-            return bar.child(self.question(ask, ui, cx));
-        }
-        let ids: Vec<String> = picked.iter().map(|r| r.id.clone()).collect();
-        let agent = agent.to_string();
-        bar.child(quiet(foot_text(picked.len(), size), ui)).child(
-            action(
-                "Delete".into(),
-                !ids.is_empty() && self.busy.is_none(),
-                "sessions-delete".into(),
-                ui,
-            )
-            .on_click(cx.listener(move |group, _: &ClickEvent, _, cx| {
-                if !ids.is_empty() {
-                    group.ask(Why::Ticked, agent.clone(), Some(ids.clone()), cx)
-                }
-            })),
-        )
     }
 }

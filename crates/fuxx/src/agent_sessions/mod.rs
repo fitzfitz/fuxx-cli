@@ -7,6 +7,7 @@
 pub(crate) mod delete;
 mod model;
 mod scope;
+mod side;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -23,9 +24,12 @@ use gpui::App;
 use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
-// Used by the right sidebar's Agents panel (chore 2026-12-19, its next commits).
-#[cfg_attr(not(test), expect(unused_imports))]
 pub(crate) use scope::Scope;
+#[expect(
+    unused_imports,
+    reason = "the workspace's Agents panel uses it next (chore 2026-12-19)"
+)]
+pub(crate) use side::Side;
 use store::Record;
 #[cfg(test)]
 use views::EMPTY;

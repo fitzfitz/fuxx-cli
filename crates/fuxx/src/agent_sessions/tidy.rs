@@ -206,7 +206,6 @@ impl ListRow {
 
 /// One project's sessions for an agent: its folder, the folder's name as written, and its rows, newest first.
 #[derive(Clone, Debug, PartialEq)]
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) struct ProjectGroup {
     pub path: std::path::PathBuf,
     pub name: String,
@@ -247,7 +246,6 @@ fn folder_name(path: &std::path::Path) -> String {
 
 /// `agent`'s sessions by project folder (the whole path, so two folders of one name stay apart), newest first, the
 /// projects by their newest.
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) fn project_groups(
     entries: &[Entry],
     agent: &str,

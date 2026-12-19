@@ -3,14 +3,19 @@
 
 /// Project: the agent tab's own folder, a plain list. All: every project, each a fold.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) enum Scope {
     #[default]
     Project,
     All,
 }
 
-#[cfg_attr(not(test), expect(dead_code))]
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the Project / All switch and saving use them next (chore 2026-12-19)"
+    )
+)]
 impl Scope {
     /// Both, in the switch's order.
     pub(crate) const ALL: [Scope; 2] = [Scope::Project, Scope::All];

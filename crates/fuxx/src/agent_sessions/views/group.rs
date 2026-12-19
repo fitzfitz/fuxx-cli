@@ -4,10 +4,12 @@
 //! thread; the record changing redraws it.
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{ClickEvent, Context, Div, Subscription, WeakEntity, Window, div, prelude::*, px};
 
+use super::super::side::{Folds, Side};
 use super::super::tidy::{self, Summary, ask_text, row_line, summaries};
 use super::super::{Keep, Sessions, Why, entries, forget, open_ids};
 use crate::accounts::{quiet, row_box};
@@ -40,6 +42,10 @@ pub(crate) struct SessionsGroup {
     pub(super) ticked: HashSet<String>,
     /// The sessions a confirmed delete is taking now (their Resume waits).
     pub(super) deleting: HashSet<String>,
+    /// The right sidebar's group (chore 2026-12-19): what it shows, its open folds and the folds moving.
+    pub(super) side: Option<Side>,
+    pub(super) folds: Folds,
+    pub(super) motion: HashMap<PathBuf, crate::agent_unfold::Unfold>,
     _record: Option<Subscription>,
 }
 
@@ -58,6 +64,9 @@ impl SessionsGroup {
             listing: None,
             ticked: HashSet::new(),
             deleting: HashSet::new(),
+            side: None,
+            folds: Folds::default(),
+            motion: HashMap::new(),
             _record: record,
         };
         group.measure(cx);
@@ -289,8 +298,11 @@ const NOTHING: &str =
 pub(crate) const EMPTY: &str = "No sessions yet. Agent tabs you open from now on show up here.";
 
 impl Render for SessionsGroup {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.global::<Appearance>().theme.ui();
+        if let Some(side) = self.side.clone() {
+            return self.sidebar(&side, ui, window, cx);
+        }
         if let Some(agent) = self.listing.clone() {
             return self.list(&agent, ui, cx);
         }

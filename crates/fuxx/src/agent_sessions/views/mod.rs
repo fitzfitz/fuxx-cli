@@ -2,6 +2,8 @@
 
 mod group;
 mod list;
+mod shared;
+mod sidebar;
 
 #[cfg(test)]
 pub(crate) use group::EMPTY;
