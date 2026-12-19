@@ -54,6 +54,30 @@ impl SessionsGroup {
         self.ask(Why::Ticked, agent, Some(vec![id]), cx);
     }
 
+    /// A scene's ticks on `ids`, then Delete pressed: the foot's question.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_tick_and_delete(&mut self, ids: &[&str], cx: &mut Context<Self>) {
+        let Some(agent) = self.side.as_ref().map(|s| s.agent.clone()) else {
+            return;
+        };
+        self.ticked = ids.iter().map(|id| id.to_string()).collect();
+        let ids = ids.iter().map(|id| id.to_string()).collect();
+        self.ask(Why::Ticked, agent, Some(ids), cx);
+    }
+
+    /// A scene's fold opened on `path`'s project (no motion).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_open_fold(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
+        self.folds.open(path);
+        cx.notify();
+    }
+
+    /// The sessions the open question would delete (a scene's check).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_asking(&self) -> Option<Vec<String>> {
+        self.asking.as_ref().map(|a| a.ids.clone())
+    }
+
     /// The panel for `side`.
     pub(super) fn sidebar(
         &mut self,
@@ -100,6 +124,8 @@ impl SessionsGroup {
             .flex_col()
             .flex_1()
             .min_h(px(0.0))
+            // The panel sets no colour of its own: titles and names in the text colour.
+            .text_color(hsla(ui.text))
             .children(self.problem_line(ui))
             .child(
                 div()

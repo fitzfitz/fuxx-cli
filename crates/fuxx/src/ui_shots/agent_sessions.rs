@@ -40,9 +40,9 @@ const fn shot(name: &'static str, run: fn()) -> Scene {
 }
 
 /// Claude's sessions: open in a tab, from your setup, and two of fuxx's (the ones ticked).
-const OPEN: &str = "0b3f6d2a-5c1e-4a8b-9f2d-7e6a1c4b8d01";
-const SETUP: &str = "1c4e7a3b-6d2f-4b9c-8e3a-2f7b5d9c1e02";
-const TICKED: [&str; 2] = [
+pub(super) const OPEN: &str = "0b3f6d2a-5c1e-4a8b-9f2d-7e6a1c4b8d01";
+pub(super) const SETUP: &str = "1c4e7a3b-6d2f-4b9c-8e3a-2f7b5d9c1e02";
+pub(super) const TICKED: [&str; 2] = [
     "2d5f8b4c-7e3a-4c1d-9f4b-3a8c6e1d2f03",
     "3e6a9c5d-8f4b-4d2e-8a5c-4b9d7f2e3a04",
 ];
@@ -63,8 +63,8 @@ fn file(path: &Path, bytes: u64) {
         .expect("a file");
 }
 
-/// Writes the scene's agents' folders and the record.
-fn fill(root: &Path) {
+/// Writes the scene's agents' folders and the record (the right sidebar's scenes too).
+pub(super) fn fill(root: &Path) {
     let _ = std::fs::remove_dir_all(root);
     let (fuxx, site) = (root.join("code/fuxx-cli"), root.join("code/fuxx-landing"));
     for project in [&fuxx, &site] {

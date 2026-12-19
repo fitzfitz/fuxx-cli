@@ -112,7 +112,8 @@ impl SessionsGroup {
             .border_color(hsla(ui.divider));
         let asked = |a: &&super::group::Ask| a.why == Why::Ticked || (clean && a.why == Why::Clean);
         if let Some(ask) = self.asking.as_ref().filter(asked) {
-            return bar.child(self.question(ask, ui, cx));
+            // The bar's width, so a narrow panel wraps the words and buttons instead of pushing them out.
+            return bar.child(self.question(ask, ui, cx).w_full());
         }
         let ids: Vec<String> = picked.iter().map(|r| r.id.clone()).collect();
         let (delete_agent, clean_agent) = (agent.to_string(), agent.to_string());

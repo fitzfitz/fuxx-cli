@@ -1569,7 +1569,9 @@ fn right_panel_comfortable_scenes() {
                 })
             };
             let close = |a: f32, b: f32| (a - b).abs() < 0.5;
-            let seg = seen.get().map(|b| b.expect("segments laid out"));
+            // Files, Changes, Activity (no agent tab here, so no Agents tab).
+            let all = seen.get();
+            let seg = [all[0], all[1], all[2]].map(|b| b.expect("segments laid out"));
 
             // The header: `TAB_BAR` tall, its last row the pane bar's `card_border` line (one
             // line across the card).

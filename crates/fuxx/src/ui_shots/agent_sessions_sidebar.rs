@@ -1,0 +1,241 @@
+//! The right sidebar's Agents panel (chore 2026-12-19): a Claude tab in fuxx-cli followed, the sidebar open on Agents,
+//! over M11az's made-up record (`agent_sessions::fill`: three Claude sessions in fuxx-cli — one open in a tab, one from
+//! your setup — and one in fuxx-landing):
+//! - `agent-sessions-sidebar-project`: Project, fuxx-cli's three.
+//! - `agent-sessions-sidebar-all`: All, fuxx-cli open, fuxx-landing folded.
+//! - `agent-sessions-sidebar-ask`: All with both projects open, two ticked and Delete pressed: the foot's question.
+//! - `agent-sessions-sidebar-menu`: the menu's Resume opens a tab on that session and its Delete… asks about it; then
+//!   a row's menu open.
+//! - `agent-sessions-sidebar-empty`: Project in a folder with no sessions.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use gpui::{AnyView, AnyWindowHandle, App, VisualTestAppContext, Window, point, px, size};
+
+use super::agent_sessions::{OPEN, SETUP, TICKED, fill};
+use super::branch::settle_until;
+use super::{
+    Kind, Scene, Slot, Themes, palette_build, render_with, save_shot, settle, shot_theme,
+    shot_themes, slotted,
+};
+use crate::agent_sessions::Scope;
+use crate::layout_model::TabKind;
+use crate::right_sidebar::Panel;
+
+pub(super) const FILE: &str = file!();
+
+const SOURCES: &[&str] = &[
+    "crates/fuxx/src/agent_sessions/views/sidebar.rs",
+    "crates/fuxx/src/agent_sessions/views/shared.rs",
+    "crates/fuxx/src/agent_sessions/side.rs",
+    "crates/fuxx/src/right_sidebar_agents.rs",
+    "crates/fuxx/src/context_menu.rs",
+];
+
+pub(super) const SCENES: &[Scene] = &[
+    shot("agent-sessions-sidebar-project", project),
+    shot("agent-sessions-sidebar-all", all),
+    shot("agent-sessions-sidebar-ask", ask),
+    shot("agent-sessions-sidebar-menu", menu),
+    shot("agent-sessions-sidebar-empty", empty),
+];
+
+const fn shot(name: &'static str, run: fn()) -> Scene {
+    Scene {
+        name,
+        run,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: SOURCES,
+    }
+}
+
+/// What a scene does once the panel shows.
+#[derive(Clone, Copy, PartialEq)]
+enum Step {
+    Project,
+    All,
+    Ask,
+    Menu,
+    Empty,
+}
+
+/// Shoots `name` in both themes: a Claude tab followed in fuxx-cli (an empty folder for `Empty`), the right sidebar
+/// open on Agents, then `step`.
+fn shoot(name: &'static str, step: Step) {
+    let dims = size(px(1400.0), px(900.0));
+    for &(slug, theme_name) in shot_themes() {
+        let theme = shot_theme(theme_name);
+        let slot: Slot = Rc::new(RefCell::new(None));
+        let inner = palette_build(theme, slot.clone());
+        let root = fuxx_base::test_temp::dir(&format!("{name}-folders"));
+        fill(&root);
+        let folder: PathBuf = if step == Step::Empty {
+            let empty = root.join("code/empty");
+            std::fs::create_dir_all(&empty).expect("the empty folder");
+            empty
+        } else {
+            root.join("code/fuxx-cli")
+        };
+        let build = move |window: &mut Window, cx: &mut App| -> AnyView {
+            crate::agent_sessions::init(cx);
+            cx.set_global(crate::agent_sessions::ShotOpen(vec![OPEN.into()]));
+            inner(window, cx)
+        };
+        let n = format!("{name}-{slug}");
+        let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+            let ws = slotted(&slot);
+            let scope = match step {
+                Step::Project | Step::Empty => Scope::Project,
+                _ => Scope::All,
+            };
+            let tab = cx
+                .update_window(window, |_, window, cx| {
+                    ws.update(cx, |ws, cx| {
+                        let pane = ws.model.focused_pane().expect("a pane");
+                        let tab = ws
+                            .new_agent_tab(pane, "claude", window, cx)
+                            .expect("a Claude tab");
+                        let mut kind = ws.model.tab(tab).expect("the tab").kind.clone();
+                        if let TabKind::Agent { cwd, .. } = &mut kind {
+                            *cwd = folder.clone();
+                        }
+                        ws.model.set_kind(tab, kind);
+                        ws.select_tab(tab, window, cx);
+                        ws.sidebar.hidden = true;
+                        ws.right_sidebar.hidden = false;
+                        ws.right_sidebar.panel = Panel::Agents;
+                        ws.right_sidebar.agents_scope = scope;
+                        ws.follow_terminal(cx);
+                        cx.notify();
+                        tab
+                    })
+                })
+                .expect("the window");
+            settle(cx, window);
+            let (tabs, shown) = cx.read(|cx| ws.read(cx).right_panels_shown());
+            assert!(tabs.contains(&Panel::Agents), "{n}: the strip has Agents");
+            assert_eq!(shown, Panel::Agents, "{n}: the Agents panel shows");
+            let group = cx
+                .read(|cx| ws.read(cx).right_sidebar.agents.clone())
+                .expect("the panel's sessions");
+            match step {
+                Step::Project | Step::All | Step::Empty => {}
+                Step::Ask => {
+                    // fuxx-landing's fold opened too, so both ticked rows show.
+                    let landing = root.join("code/fuxx-landing");
+                    cx.update(|cx| {
+                        group.update(cx, |g, cx| {
+                            g.shot_open_fold(&landing, cx);
+                            g.shot_tick_and_delete(&TICKED, cx);
+                        })
+                    });
+                    let asked = settle_until(cx, window, 10, |cx| {
+                        cx.read(|cx| group.read(cx).shot_asking().is_some())
+                    });
+                    assert!(asked, "{n}: Delete asks");
+                    let ids = cx
+                        .read(|cx| group.read(cx).shot_asking())
+                        .unwrap_or_default();
+                    assert_eq!(ids.len(), 2, "{n}: the question names both");
+                }
+                Step::Menu => {
+                    use crate::context_menu::MenuAction;
+                    use crate::workspace_menu::MenuFrom;
+                    let from = |id: &str| MenuFrom::AgentSession {
+                        agent: "claude".into(),
+                        project: root.join("code/fuxx-cli"),
+                        id: id.into(),
+                    };
+                    // Resume: a new Claude tab on that session, focused.
+                    cx.update_window(window, |_, window, cx| {
+                        ws.update(cx, |ws, cx| {
+                            ws.run_menu_action(from(SETUP), MenuAction::ResumeSession, window, cx)
+                        })
+                    })
+                    .expect("the window");
+                    settle(cx, window);
+                    let resumed = cx.read(|cx| {
+                        let ws = ws.read(cx);
+                        let focused = ws.model.focused_tab().expect("a focused tab");
+                        let kind = ws.model.tab(focused).map(|t| t.kind.clone());
+                        (focused != tab, kind)
+                    });
+                    assert!(resumed.0, "{n}: Resume opened a tab");
+                    assert!(
+                        matches!(resumed.1, Some(TabKind::Agent { conversation: Some(ref c), .. }) if c == SETUP),
+                        "{n}: on that session: {:?}",
+                        resumed.1
+                    );
+                    // Delete…: the foot asks about that one; then No.
+                    cx.update_window(window, |_, window, cx| {
+                        ws.update(cx, |ws, cx| {
+                            ws.run_menu_action(
+                                from(TICKED[0]),
+                                MenuAction::DeleteSession,
+                                window,
+                                cx,
+                            )
+                        })
+                    })
+                    .expect("the window");
+                    let asked = settle_until(cx, window, 10, |cx| {
+                        cx.read(|cx| group.read(cx).shot_asking().is_some())
+                    });
+                    assert!(asked, "{n}: Delete… asks");
+                    let ids = cx
+                        .read(|cx| group.read(cx).shot_asking())
+                        .unwrap_or_default();
+                    assert_eq!(ids, [TICKED[0].to_string()], "{n}: about that session");
+                    cx.update(|cx| group.update(cx, |g, cx| g.cancel_ask(cx)));
+                    // A row's menu, over the panel.
+                    cx.update_window(window, |_, window, cx| {
+                        ws.update(cx, |ws, cx| {
+                            ws.open_session_menu(
+                                "claude".into(),
+                                root.join("code/fuxx-cli"),
+                                TICKED[0].into(),
+                                false,
+                                point(px(1180.0), px(170.0)),
+                                window,
+                                cx,
+                            )
+                        })
+                    })
+                    .expect("the window");
+                    settle(cx, window);
+                    assert!(
+                        cx.read(|cx| ws.read(cx).context_menu.is_some()),
+                        "{n}: the menu is open"
+                    );
+                }
+            }
+            slot.borrow_mut().take();
+        };
+        let shot = render_with(&theme, dims, build, act);
+        save_shot(name, slug, &shot);
+    }
+}
+
+fn project() {
+    shoot("agent-sessions-sidebar-project", Step::Project);
+}
+
+fn all() {
+    shoot("agent-sessions-sidebar-all", Step::All);
+}
+
+fn ask() {
+    shoot("agent-sessions-sidebar-ask", Step::Ask);
+}
+
+fn menu() {
+    shoot("agent-sessions-sidebar-menu", Step::Menu);
+}
+
+fn empty() {
+    shoot("agent-sessions-sidebar-empty", Step::Empty);
+}

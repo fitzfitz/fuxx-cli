@@ -189,6 +189,12 @@ impl SessionsGroup {
         .detach();
     }
 
+    /// No to the question.
+    pub(crate) fn cancel_ask(&mut self, cx: &mut Context<Self>) {
+        self.asking = None;
+        cx.notify();
+    }
+
     /// The question's words with Delete and Cancel.
     pub(super) fn question(&self, ask: &Ask, ui: UiColors, cx: &Context<Self>) -> Div {
         let key = ask.agent.clone();
@@ -197,7 +203,8 @@ impl SessionsGroup {
             .flex_wrap()
             .items_center()
             .gap(px(6.0))
-            .child(quiet(ask.text.clone(), ui))
+            // Wraps in a narrow place (the right sidebar) instead of running past it.
+            .child(quiet(ask.text.clone(), ui).min_w(px(0.0)))
             .child(
                 action(
                     "Delete".into(),
@@ -215,10 +222,7 @@ impl SessionsGroup {
                     format!("sessions-no-{key}").into(),
                     ui,
                 )
-                .on_click(cx.listener(|group, _: &ClickEvent, _, cx| {
-                    group.asking = None;
-                    cx.notify();
-                })),
+                .on_click(cx.listener(|group, _: &ClickEvent, _, cx| group.cancel_ask(cx))),
             )
     }
 

@@ -16,12 +16,12 @@
 use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
     agent_festive, agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice,
-    agent_permission, agent_rewind, agent_sessions, agent_shells, agent_subagents,
-    agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end, agent_turn_motion, ask,
-    branch, changes, chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md,
-    file_tab_md_reader, flying, menus, naming, native_agents, notes, overlays, palette, panes,
-    payoff, right_sidebar, shared_commands, sidebar, status_bar, temp_files, terminal, welcome,
-    window,
+    agent_permission, agent_rewind, agent_sessions, agent_sessions_sidebar, agent_shells,
+    agent_subagents, agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end,
+    agent_turn_motion, ask, branch, changes, chrome, chrome_parts, command, compaction_usage,
+    file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, notes,
+    overlays, palette, panes, payoff, right_sidebar, shared_commands, sidebar, status_bar,
+    temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -79,6 +79,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (accounts::FILE, accounts::SCENES),
     (temp_files::FILE, temp_files::SCENES),
     (agent_sessions::FILE, agent_sessions::SCENES),
+    (agent_sessions_sidebar::FILE, agent_sessions_sidebar::SCENES),
     (agent_idle::FILE, agent_idle::SCENES),
     (agent_idle_wake::FILE, agent_idle_wake::SCENES),
     (agent_festive::FILE, agent_festive::SCENES),
@@ -455,6 +456,11 @@ pub(super) const ORDER: &[&str] = &[
     "prefs-temp-files",
     "prefs-agent-sessions",
     "prefs-agent-sessions-list",
+    "agent-sessions-sidebar-project",
+    "agent-sessions-sidebar-all",
+    "agent-sessions-sidebar-ask",
+    "agent-sessions-sidebar-menu",
+    "agent-sessions-sidebar-empty",
     "usage-popover-accounts",
     "welcome-logins",
     "agent-tab-log-in",
