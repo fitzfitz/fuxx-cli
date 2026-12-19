@@ -143,10 +143,14 @@ pub struct SavedState {
     /// The right sidebar's width as you left it; none: the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub right_sidebar_width: Option<f32>,
-    /// The right sidebar's panel as you left it (M11h): `files`, `changes` or `activity`;
-    /// missing or unknown: Files.
+    /// The right sidebar's panel as you left it (M11h): `files`, `changes`, `activity` or
+    /// `agents`; missing or unknown: Files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub right_sidebar_panel: Option<String>,
+    /// The Agents panel's Project / All choice (chore 2026-12-19): `project` or `all`; missing
+    /// or unknown: Project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_sidebar_agents_scope: Option<String>,
     /// The Changes panel's GRAPH share of its room (chore 2026-11-20); none: 1/3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graph_fraction: Option<f32>,
@@ -183,6 +187,7 @@ impl Default for SavedState {
             right_sidebar_hidden: true,
             right_sidebar_width: None,
             right_sidebar_panel: None,
+            right_sidebar_agents_scope: None,
             graph_fraction: None,
             welcomed: false,
             recent_folders: Vec::new(),

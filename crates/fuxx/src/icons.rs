@@ -56,6 +56,7 @@ icon_set! {
     House => "lucide/house.svg",
     GitCompare => "lucide/git-compare.svg",
     Activity => "lucide/activity.svg",
+    Users => "lucide/users.svg",
     Back => "lucide/chevron-left.svg",
     Forward => "lucide/chevron-right.svg",
     Reload => "lucide/rotate-cw.svg",

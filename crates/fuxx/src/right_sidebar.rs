@@ -213,11 +213,13 @@ pub enum Panel {
     Files,
     Changes,
     Activity,
+    /// The followed agent tab's sessions (chore 2026-12-19); only while an agent tab fuxx records is followed.
+    Agents,
 }
 
 impl Panel {
     /// Every panel, in the strip's order.
-    pub const ALL: [Panel; 3] = [Panel::Files, Panel::Changes, Panel::Activity];
+    pub const ALL: [Panel; 4] = [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents];
 
     /// Its segment's icon in the switch (since 2026-11-20 the switch shows icons only).
     pub fn icon(self) -> crate::icons::Icon {
@@ -225,6 +227,7 @@ impl Panel {
             Panel::Files => crate::icons::Icon::Folder,
             Panel::Changes => crate::icons::Icon::GitCompare,
             Panel::Activity => crate::icons::Icon::Activity,
+            Panel::Agents => crate::icons::Icon::Users,
         }
     }
 
@@ -234,6 +237,7 @@ impl Panel {
             Panel::Files => "Files",
             Panel::Changes => "Changes",
             Panel::Activity => "Activity",
+            Panel::Agents => "Agents",
         }
     }
 
@@ -243,22 +247,23 @@ impl Panel {
             Panel::Files => "files",
             Panel::Changes => "changes",
             Panel::Activity => "activity",
+            Panel::Agents => "agents",
         }
     }
 
-    /// The tabs the strip shows: all three, but no Changes (git) tab once the folder is known
-    /// not to be in a repo (`repo`: none while unknown).
-    pub fn shown(repo: Option<bool>) -> Vec<Panel> {
+    /// The tabs the strip shows: no Changes (git) tab once the folder is known not to be in a
+    /// repo (`repo`: none while unknown), and Agents only while an agent tab is followed.
+    pub fn shown(repo: Option<bool>, agents: bool) -> Vec<Panel> {
         Panel::ALL
             .into_iter()
-            .filter(|&p| p != Panel::Changes || repo != Some(false))
+            .filter(|&p| p.shown_as(repo, agents) == p)
             .collect()
     }
 
     /// The panel that shows for this choice: Files when it's Changes and the folder is known not
-    /// to be in a repo.
-    pub fn shown_as(self, repo: Option<bool>) -> Panel {
-        if self == Panel::Changes && repo == Some(false) {
+    /// to be in a repo, or Agents with no agent tab followed.
+    pub fn shown_as(self, repo: Option<bool>, agents: bool) -> Panel {
+        if (self == Panel::Changes && repo == Some(false)) || (self == Panel::Agents && !agents) {
             Panel::Files
         } else {
             self
@@ -1229,7 +1234,7 @@ pub struct RightSidebarState {
     pub(crate) activity_key: std::cell::Cell<Option<crate::activity_panel::ActivityKey>>,
     /// The panel tabs, as last drawn (the screenshots click them).
     #[cfg(feature = "ui-shots")]
-    tabs_at: Rc<Cell<[Option<Bounds<Pixels>>; 3]>>,
+    tabs_at: Rc<Cell<[Option<Bounds<Pixels>>; 4]>>,
 }
 
 impl RightSidebarState {
@@ -1270,7 +1275,7 @@ impl RightSidebarState {
 
     /// The Files, Changes and Activity tabs, as last drawn.
     #[cfg(feature = "ui-shots")]
-    pub(crate) fn panel_tab_bounds(&self) -> [Option<Bounds<Pixels>>; 3] {
+    pub(crate) fn panel_tab_bounds(&self) -> [Option<Bounds<Pixels>>; 4] {
         self.tabs_at.get()
     }
 
@@ -1281,6 +1286,7 @@ impl RightSidebarState {
             Panel::Files => self.files.refreshed = None,
             Panel::Changes => self.changes.refreshed = None,
             Panel::Activity => self.activity_key.set(None),
+            Panel::Agents => {}
         }
     }
 }
@@ -1481,10 +1487,10 @@ impl Workspace {
         // outside one.
         self.root_changes(cx);
         let repo = self.right_sidebar.changes.repo_known();
-        match self.right_sidebar.panel.shown_as(repo) {
+        match self.right_sidebar.panel.shown_as(repo, false) {
             Panel::Files => self.refresh_files(cx),
             Panel::Changes => self.refresh_changes(cx),
-            Panel::Activity => {}
+            Panel::Activity | Panel::Agents => {}
         }
     }
 
@@ -1680,7 +1686,7 @@ impl Workspace {
                 cx.stop_propagation()
             })
             .children(
-                Panel::shown(self.right_sidebar.changes.repo_known())
+                Panel::shown(self.right_sidebar.changes.repo_known(), false)
                     .into_iter()
                     .map(|p| self.render_panel_tab(p, ui, cx)),
             );
@@ -1730,11 +1736,12 @@ impl Workspace {
         let body = match self
             .right_sidebar
             .panel
-            .shown_as(self.right_sidebar.changes.repo_known())
+            .shown_as(self.right_sidebar.changes.repo_known(), false)
         {
             Panel::Files => self.render_files_panel(ui, width, cx),
             Panel::Changes => self.render_changes_panel(ui, width, window, cx),
             Panel::Activity => self.render_activity_panel(ui, width, cx),
+            Panel::Agents => div().into_any_element(),
         };
         let panel = div()
             .flex()
@@ -1774,7 +1781,7 @@ impl Workspace {
     /// panel's name. A click shows its panel.
     fn render_panel_tab(&self, panel: Panel, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let repo = self.right_sidebar.changes.repo_known();
-        let active = self.right_sidebar.panel.shown_as(repo) == panel;
+        let active = self.right_sidebar.panel.shown_as(repo, false) == panel;
         let i = panel as usize;
         let group: SharedString = format!("right-panel-tab-{i}").into();
         let tab = div()

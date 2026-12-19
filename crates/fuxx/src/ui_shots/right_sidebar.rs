@@ -1258,8 +1258,9 @@ fn right_panel_scenes() {
     );
     type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
     let tabs_of = |cx: &mut VisualTestAppContext, ws: &gpui::Entity<Workspace>| {
+        // Files, Changes, Activity (no agent tab here, so no Agents tab).
         let all = cx.read(|cx| ws.read(cx).right_sidebar.panel_tab_bounds());
-        all.map(|b| b.expect("each tab laid out"))
+        [all[0], all[1], all[2]].map(|b| b.expect("each tab laid out"))
     };
     let frame = |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
         cx.update_window(window, |_, window, _| window.refresh())
@@ -1511,7 +1512,7 @@ fn right_panel_comfortable_scenes() {
         more: 0,
         counts_failed: false,
     };
-    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
+    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 4]>>;
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();

@@ -204,7 +204,74 @@ impl ListRow {
     }
 }
 
-/// `agent`'s sessions by project (the folder's name in capitals), newest first, the projects by their newest.
+/// One project's sessions for an agent: its folder, the folder's name as written, and its rows, newest first.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) struct ProjectGroup {
+    pub path: std::path::PathBuf,
+    pub name: String,
+    pub rows: Vec<ListRow>,
+}
+
+/// `agent`'s sessions as rows, newest first.
+fn rows_newest(
+    entries: &[Entry],
+    agent: &str,
+    open: &HashSet<String>,
+    sizes: &HashMap<String, Option<u64>>,
+    now: u64,
+    utc_offset: i64,
+) -> Vec<ListRow> {
+    let mut mine: Vec<&Entry> = entries.iter().filter(|e| e.agent == agent).collect();
+    mine.sort_by_key(|e| std::cmp::Reverse(e.seen));
+    mine.into_iter()
+        .map(|e| ListRow {
+            id: e.id.clone(),
+            title: e.title.clone().unwrap_or_else(|| "Untitled".into()),
+            when: date_label(e.seen, now, utc_offset),
+            size: sizes.get(&e.id).copied().flatten(),
+            open: open.contains(&e.id),
+            from_setup: e.from_setup,
+            project: e.project.clone(),
+        })
+        .collect()
+}
+
+/// A folder's name as written (its whole path when it has none).
+fn folder_name(path: &std::path::Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |n| n.to_string_lossy().into(),
+    )
+}
+
+/// `agent`'s sessions by project folder (the whole path, so two folders of one name stay apart), newest first, the
+/// projects by their newest.
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) fn project_groups(
+    entries: &[Entry],
+    agent: &str,
+    open: &HashSet<String>,
+    sizes: &HashMap<String, Option<u64>>,
+    now: u64,
+    utc_offset: i64,
+) -> Vec<ProjectGroup> {
+    let mut groups: Vec<ProjectGroup> = Vec::new();
+    for row in rows_newest(entries, agent, open, sizes, now, utc_offset) {
+        match groups.iter_mut().find(|g| g.path == row.project) {
+            Some(group) => group.rows.push(row),
+            None => groups.push(ProjectGroup {
+                path: row.project.clone(),
+                name: folder_name(&row.project),
+                rows: vec![row],
+            }),
+        }
+    }
+    groups
+}
+
+/// `agent`'s sessions by project (the folder's name in capitals; folders of one name together), newest first, the
+/// projects by their newest.
 pub(crate) fn list_rows(
     entries: &[Entry],
     agent: &str,
@@ -213,27 +280,9 @@ pub(crate) fn list_rows(
     now: u64,
     utc_offset: i64,
 ) -> Vec<(String, Vec<ListRow>)> {
-    let mut mine: Vec<&Entry> = entries.iter().filter(|e| e.agent == agent).collect();
-    mine.sort_by_key(|e| std::cmp::Reverse(e.seen));
     let mut groups: Vec<(String, Vec<ListRow>)> = Vec::new();
-    for e in mine {
-        let heading = e
-            .project
-            .file_name()
-            .map_or_else(
-                || e.project.display().to_string(),
-                |n| n.to_string_lossy().into(),
-            )
-            .to_uppercase();
-        let row = ListRow {
-            id: e.id.clone(),
-            title: e.title.clone().unwrap_or_else(|| "Untitled".into()),
-            when: date_label(e.seen, now, utc_offset),
-            size: sizes.get(&e.id).copied().flatten(),
-            open: open.contains(&e.id),
-            from_setup: e.from_setup,
-            project: e.project.clone(),
-        };
+    for row in rows_newest(entries, agent, open, sizes, now, utc_offset) {
+        let heading = folder_name(&row.project).to_uppercase();
         match groups.iter_mut().find(|(h, _)| *h == heading) {
             Some((_, rows)) => rows.push(row),
             None => groups.push((heading, vec![row])),

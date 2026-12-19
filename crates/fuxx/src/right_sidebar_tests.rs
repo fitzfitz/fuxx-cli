@@ -49,24 +49,34 @@ fn the_git_tab_hides_outside_a_repo() {
     // Your words: "hide git tab if the folder is not git". Only once that's known: while
     // the folder's root is being looked up the tab stays (no flicker).
     assert_eq!(
-        Panel::shown(Some(false)),
-        vec![Panel::Files, Panel::Activity]
+        Panel::shown(Some(false), true),
+        vec![Panel::Files, Panel::Activity, Panel::Agents]
     );
-    assert_eq!(Panel::shown(Some(true)), Panel::ALL.to_vec());
-    assert_eq!(Panel::shown(None), Panel::ALL.to_vec(), "not known yet");
+    assert_eq!(Panel::shown(Some(true), true), Panel::ALL.to_vec());
+    assert_eq!(
+        Panel::shown(None, true),
+        Panel::ALL.to_vec(),
+        "not known yet"
+    );
     // Changes chosen in a folder that isn't a repo: Files shows.
-    assert_eq!(Panel::Changes.shown_as(Some(false)), Panel::Files);
-    assert_eq!(Panel::Changes.shown_as(None), Panel::Changes);
-    assert_eq!(Panel::Activity.shown_as(Some(false)), Panel::Activity);
+    assert_eq!(Panel::Changes.shown_as(Some(false), false), Panel::Files);
+    assert_eq!(Panel::Changes.shown_as(None, false), Panel::Changes);
+    assert_eq!(
+        Panel::Activity.shown_as(Some(false), false),
+        Panel::Activity
+    );
 }
 
 #[test]
 fn panels_are_files_changes_activity_and_load_by_key() {
-    assert_eq!(Panel::ALL, [Panel::Files, Panel::Changes, Panel::Activity]);
+    assert_eq!(
+        Panel::ALL,
+        [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents]
+    );
     let labels = Panel::ALL.map(Panel::label);
-    assert_eq!(labels, ["Files", "Changes", "Activity"]);
+    assert_eq!(labels, ["Files", "Changes", "Activity", "Agents"]);
     let keys = Panel::ALL.map(Panel::key);
-    assert_eq!(keys, ["files", "changes", "activity"]);
+    assert_eq!(keys, ["files", "changes", "activity", "agents"]);
     for panel in Panel::ALL {
         assert_eq!(Panel::from_key(Some(panel.key())), panel);
     }
@@ -593,11 +603,11 @@ fn the_switch_shows_each_panel_as_an_icon_with_its_name_in_the_tooltip() {
     use crate::icons::Icon;
     assert_eq!(
         Panel::ALL.map(Panel::icon),
-        [Icon::Folder, Icon::GitCompare, Icon::Activity]
+        [Icon::Folder, Icon::GitCompare, Icon::Activity, Icon::Users]
     );
     assert_eq!(
         Panel::ALL.map(Panel::label),
-        ["Files", "Changes", "Activity"]
+        ["Files", "Changes", "Activity", "Agents"]
     );
 }
 
@@ -658,4 +668,20 @@ fn the_root_s_path_is_home_relative_and_cut_at_its_start() {
     // Outside the home folder: the whole path; the home folder itself: ~.
     assert_eq!(root_path_line(Path::new("/tmp/x"), home, all), "/tmp/x");
     assert_eq!(root_path_line(Path::new("/Users/me"), home, all), "~");
+}
+
+#[test]
+fn agents_panel_only_while_an_agent_is_followed() {
+    assert_eq!(
+        Panel::shown(Some(true), false),
+        [Panel::Files, Panel::Changes, Panel::Activity]
+    );
+    assert_eq!(
+        Panel::shown(Some(false), true),
+        [Panel::Files, Panel::Activity, Panel::Agents]
+    );
+    assert_eq!(Panel::Agents.shown_as(Some(true), false), Panel::Files);
+    assert_eq!(Panel::Agents.shown_as(None, true), Panel::Agents);
+    assert_eq!(Panel::Changes.shown_as(Some(false), true), Panel::Files);
+    assert_eq!(Panel::Agents.icon(), crate::icons::Icon::Users);
 }

@@ -1813,7 +1813,10 @@ impl Workspace {
     #[cfg(feature = "ui-shots")]
     pub(crate) fn right_panels_shown(&self) -> (Vec<Panel>, Panel) {
         let repo = self.right_sidebar.changes.repo_known();
-        (Panel::shown(repo), self.right_sidebar.panel.shown_as(repo))
+        (
+            Panel::shown(repo, false),
+            self.right_sidebar.panel.shown_as(repo, false),
+        )
     }
 
     /// What the Changes panel shows in place of its rows, if anything: an SSH terminal's note,

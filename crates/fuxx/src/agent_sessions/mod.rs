@@ -6,6 +6,7 @@
 
 pub(crate) mod delete;
 mod model;
+mod scope;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -22,6 +23,9 @@ use gpui::App;
 use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
+// Used by the right sidebar's Agents panel (chore 2026-12-19, its next commits).
+#[cfg_attr(not(test), expect(unused_imports))]
+pub(crate) use scope::Scope;
 use store::Record;
 #[cfg(test)]
 use views::EMPTY;
@@ -144,6 +148,15 @@ pub(crate) fn tab_started(
         previous,
     };
     change(cx, |record| record_started(record, began, now()));
+}
+
+/// Whether fuxx records `agent`'s sessions (it has a folder for them): Claude, Codex, Gemini, opencode; not agy or
+/// added agents. Only the folder's shape is asked, so any home will do.
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) fn records_sessions(agent: &str) -> bool {
+    fuxx_agent::providers::by_name(agent)
+        .and_then(|p| p.session_home(&[], Path::new("/")))
+        .is_some()
 }
 
 /// The tab showing session `id` closed: it was last used now.

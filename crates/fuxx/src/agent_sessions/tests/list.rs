@@ -4,8 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use crate::agent_sessions::model::Entry;
-use crate::agent_sessions::tidy::{date_label, foot_text, list_rows};
-use crate::agent_sessions::{EMPTY, resume_kind};
+use crate::agent_sessions::tidy::{date_label, foot_text, list_rows, project_groups};
+use crate::agent_sessions::{EMPTY, Scope, records_sessions, resume_kind};
 use crate::layout_model::TabKind;
 
 const DAY: u64 = 86_400;
@@ -143,4 +143,82 @@ fn the_empty_list_says_so() {
         EMPTY,
         "No sessions yet. Agent tabs you open from now on show up here."
     );
+}
+
+/// Two folders named `app` in different places, and one `web`.
+fn two_apps() -> Vec<Entry> {
+    vec![
+        entry("x", "/a/app", NOW - 100, false),
+        entry("y", "/b/app", NOW - 200, false),
+        entry("z", "/a/web", NOW - 300, false),
+    ]
+}
+
+#[test]
+fn project_groups_key_by_path_not_name() {
+    let groups = project_groups(
+        &two_apps(),
+        "claude",
+        &HashSet::new(),
+        &HashMap::new(),
+        NOW,
+        0,
+    );
+    let paths: Vec<PathBuf> = groups.iter().map(|g| g.path.clone()).collect();
+    assert_eq!(
+        paths,
+        [
+            PathBuf::from("/a/app"),
+            PathBuf::from("/b/app"),
+            PathBuf::from("/a/web")
+        ]
+    );
+    let names: Vec<&str> = groups.iter().map(|g| g.name.as_str()).collect();
+    assert_eq!(names, ["app", "app", "web"]);
+    assert_eq!(groups[0].rows[0].id, "x");
+}
+
+#[test]
+fn project_groups_only_that_agent_newest_first() {
+    let groups = project_groups(
+        &entries(),
+        "claude",
+        &HashSet::new(),
+        &HashMap::new(),
+        NOW,
+        0,
+    );
+    assert_eq!(groups[0].path, PathBuf::from("/w/fuxx-cli"));
+    let ids: Vec<&str> = groups[0].rows.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["c", "a"]);
+    assert!(
+        project_groups(
+            &entries(),
+            "codex",
+            &HashSet::new(),
+            &HashMap::new(),
+            NOW,
+            0
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn scope_saves_by_key() {
+    assert_eq!(Scope::ALL, [Scope::Project, Scope::All]);
+    assert_eq!(Scope::ALL.map(Scope::label), ["Project", "All"]);
+    assert_eq!(Scope::from_key(Some("all")), Scope::All);
+    assert_eq!(Scope::from_key(Some("project")), Scope::Project);
+    assert_eq!(Scope::from_key(Some("x")), Scope::Project);
+    assert_eq!(Scope::from_key(None), Scope::Project);
+    assert_eq!(Scope::All.key(), "all");
+    assert_eq!(Scope::default(), Scope::Project);
+}
+
+#[test]
+fn agy_and_unknown_agents_record_nothing() {
+    assert!(records_sessions("claude"));
+    assert!(!records_sessions("agy"));
+    assert!(!records_sessions("my-own-agent"));
 }
