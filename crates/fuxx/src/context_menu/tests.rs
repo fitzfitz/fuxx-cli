@@ -28,6 +28,8 @@ fn every_action_says_its_icon() {
         (A::NewFolder, Some(FolderPlus)),
         (A::OpenInTerminal, Some(Terminal)),
         (A::Trash, Some(Trash)),
+        (A::ResumeSession, Some(Reload)),
+        (A::DeleteSession, Some(Trash)),
     ];
     for (action, icon) in cases {
         assert_eq!(action.icon(), icon, "{action:?}");
@@ -254,4 +256,30 @@ fn it_opens_at_the_pointer_and_flips_where_it_wont_fit() {
     // Flipped left wouldn't fit either: held 8 from the right edge.
     let narrow = Rect { w: 300.0, ..window };
     assert_eq!(place((150.0, 100.0), 220.0, 100.0, narrow).0, 72.0);
+}
+
+/// A session's right-click in the sidebar's Agents panel (chore 2026-12-19).
+#[test]
+fn session_menu_items() {
+    let menu = session_menu(false);
+    assert_eq!(labels(&menu), ["Resume", "-", "Delete\u{2026}"]);
+    let Entry::Item(delete) = &menu[2] else {
+        panic!("an item")
+    };
+    assert!(delete.danger && delete.enabled);
+    assert_eq!(delete.action, MenuAction::DeleteSession);
+    let Entry::Item(resume) = &menu[0] else {
+        panic!("an item")
+    };
+    assert!(!resume.danger && resume.enabled);
+    assert_eq!(resume.action, MenuAction::ResumeSession);
+}
+
+#[test]
+fn session_menu_open_session_disables_both() {
+    for entry in session_menu(true) {
+        if let Entry::Item(i) = entry {
+            assert!(!i.enabled, "{}", i.label);
+        }
+    }
 }

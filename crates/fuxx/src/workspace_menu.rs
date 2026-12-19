@@ -57,6 +57,12 @@ pub(crate) enum MenuFrom {
     },
     /// An agent tab's message box (wave 3).
     AgentBox { tab: TabId },
+    /// A session in the right sidebar's Agents panel (chore 2026-12-19): its agent, folder and id.
+    AgentSession {
+        agent: String,
+        project: PathBuf,
+        id: String,
+    },
 }
 
 /// The open menu.
@@ -276,7 +282,7 @@ impl Workspace {
         let source_tab = match &from {
             MenuFrom::Terminal { session, .. } => self.model.terminal_tab(*session),
             MenuFrom::FileTab { tab, .. } => Some(*tab),
-            MenuFrom::FileTree { .. } => self.model.focused_tab(),
+            MenuFrom::FileTree { .. } | MenuFrom::AgentSession { .. } => self.model.focused_tab(),
             MenuFrom::AgentChat { tab, .. } | MenuFrom::AgentBox { tab } => Some(*tab),
         };
         match (action, from) {
@@ -370,6 +376,14 @@ impl Workspace {
                 if let Some(slot) = self.agents.get(&tab) {
                     let view = slot.view.clone();
                     view.update(cx, |view, cx| view.select_all_in_chat(cx));
+                }
+            }
+            (MenuAction::ResumeSession, MenuFrom::AgentSession { agent, project, id }) => {
+                self.resume_session(&agent, project, id, window, cx);
+            }
+            (MenuAction::DeleteSession, MenuFrom::AgentSession { agent, id, .. }) => {
+                if let Some(group) = self.right_sidebar.agents.clone() {
+                    group.update(cx, |g, cx| g.ask_one(agent, id, cx));
                 }
             }
             (action, MenuFrom::AgentBox { tab }) => {

@@ -1,15 +1,15 @@
 //! The right sidebar's Agents panel (chore 2026-12-19; design `docs/superpowers/specs/2026-12-19-agent-sessions-sidebar-
 //! design.md`): the followed agent tab's sessions from the record — Project, a plain list of its folder's; All, each
 //! project a fold that opens and shuts with the fold motion. A row's click resumes it in a new tab, its tick picks it
-//! for Delete. The foot: what's picked, Delete and Clean, or the
+//! for Delete, a right-click opens its menu (Resume, Delete…) in the workspace. The foot: what's picked, Delete and Clean, or the
 //! question. The rules (which projects, which folds, the words) are `side.rs`.
 
 use std::time::Instant;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    ClickEvent, Context, Div, InteractiveElement, SharedString, Stateful, Window, div, prelude::*,
-    px,
+    ClickEvent, Context, Div, InteractiveElement, MouseButton, MouseDownEvent, SharedString,
+    Stateful, Window, div, prelude::*, px,
 };
 
 use super::super::side::{Side, SideChange, shown_groups, side_change, sidebar_empty};
@@ -50,10 +50,6 @@ impl SessionsGroup {
     }
 
     /// The menu's Delete…: asks about session `id` of `agent` as a tick and Delete would.
-    #[expect(
-        dead_code,
-        reason = "the session menu calls it next (chore 2026-12-19)"
-    )]
     pub(crate) fn ask_one(&mut self, agent: String, id: String, cx: &mut Context<Self>) {
         self.ask(Why::Ticked, agent, Some(vec![id]), cx);
     }
@@ -196,7 +192,7 @@ impl SessionsGroup {
     }
 
     /// One session: tick, title over `when · size`, then `open` or `from your setup`. A click resumes it (not while
-    /// open).
+    /// open); a right-click opens its menu.
     fn side_row(
         &self,
         agent: &str,
@@ -208,6 +204,7 @@ impl SessionsGroup {
             Some(size) => format!("{} · {}", row.when, crate::temp_files::size_label(size)),
             None => row.when.clone(),
         };
+        let menu = (agent.to_string(), row.project.clone(), row.id.clone());
         let (agent, project, id, open) = (
             agent.to_string(),
             row.project.clone(),
@@ -245,5 +242,19 @@ impl SessionsGroup {
                         g.resume_row(agent.clone(), project.clone(), id.clone(), window, cx)
                     }))
             })
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |g, e: &MouseDownEvent, window, cx| {
+                    let (agent, project, id) = menu.clone();
+                    cx.stop_propagation();
+                    let workspace = g.workspace.clone();
+                    let at = e.position;
+                    window.defer(cx, move |window, cx| {
+                        let _ = workspace.update(cx, |w, cx| {
+                            w.open_session_menu(agent, project, id, open, at, window, cx)
+                        });
+                    });
+                }),
+            )
     }
 }

@@ -45,6 +45,9 @@ pub enum MenuAction {
     NewFolder,
     OpenInTerminal,
     Trash,
+    // A session in the right sidebar's Agents panel (chore 2026-12-19).
+    ResumeSession,
+    DeleteSession,
 }
 
 impl MenuAction {
@@ -68,7 +71,8 @@ impl MenuAction {
             A::NewFile => Icon::FilePlus,
             A::NewFolder => Icon::FolderPlus,
             A::OpenInTerminal => Icon::Terminal,
-            A::Trash => Icon::Trash,
+            A::Trash | A::DeleteSession => Icon::Trash,
+            A::ResumeSession => Icon::Reload,
         })
     }
 }
@@ -98,6 +102,21 @@ fn item(label: &str, keys: Option<&'static str>, enabled: bool, action: MenuActi
         danger: false,
         action,
     })
+}
+
+/// A session's menu in the right sidebar's Agents panel: Resume, then Delete… (red); both off while it is open in a tab.
+pub fn session_menu(open: bool) -> Vec<Entry> {
+    vec![
+        item("Resume", None, !open, MenuAction::ResumeSession),
+        Entry::Separator,
+        Entry::Item(MenuItem {
+            label: "Delete\u{2026}".into(),
+            keys: None,
+            enabled: !open,
+            danger: true,
+            action: MenuAction::DeleteSession,
+        }),
+    ]
 }
 
 /// Add to Chat names its agent: "Add to Claude Chat".

@@ -59,6 +59,23 @@ impl Workspace {
         group.update(cx, |g, cx| g.set_side(side, cx));
     }
 
+    /// A session's row right-clicked at window point `at`: Resume and Delete… (off while it is open in a tab).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn open_session_menu(
+        &mut self,
+        agent: String,
+        project: PathBuf,
+        id: String,
+        open: bool,
+        at: gpui::Point<gpui::Pixels>,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
+        let from = crate::workspace_menu::MenuFrom::AgentSession { agent, project, id };
+        let entries = crate::context_menu::session_menu(open);
+        self.open_context_menu(from, entries, at, window, cx);
+    }
+
     /// Project or All chosen: saved, and the panel lists it.
     pub(crate) fn set_agents_scope(&mut self, scope: Scope, cx: &mut Context<Self>) {
         if self.right_sidebar.agents_scope == scope {
