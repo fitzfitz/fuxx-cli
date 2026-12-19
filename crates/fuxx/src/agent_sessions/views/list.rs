@@ -6,7 +6,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::{ClickEvent, Context, Div, div, prelude::*, px};
 
 use super::super::tidy::{ListRow, list_rows, row_line};
-use super::super::{entries, now, open_ids};
+use super::super::{deleting, entries, now};
 use super::group::{EMPTY, SessionsGroup, label};
 use crate::accounts::{quiet, row_box};
 use crate::preferences_plugins::action;
@@ -19,7 +19,7 @@ impl SessionsGroup {
         let list = entries(cx);
         let now = now();
         let offset = fuxx_base::clock::utc_offset(now * 1000);
-        let groups = list_rows(&list, agent, &open_ids(cx), &self.sizes, now, offset);
+        let groups = list_rows(&list, agent, &self.open_here(cx), &self.sizes, now, offset);
         let rows: Vec<&ListRow> = groups.iter().flat_map(|(_, rows)| rows).collect();
         let total: Option<u64> = rows.iter().map(|r| r.size).sum();
         let mut title = format!("{} · {}", label(agent), row_line(rows.len(), 0));
@@ -97,7 +97,7 @@ impl SessionsGroup {
                 b.child(
                     action(
                         "Resume".into(),
-                        row.resumable(&self.deleting),
+                        row.resumable(&deleting(cx)),
                         format!("sessions-resume-{}", row.id).into(),
                         ui,
                     )

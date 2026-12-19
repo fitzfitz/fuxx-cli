@@ -1,8 +1,8 @@
 //! The right sidebar's Agents panel (chore 2026-12-19): a Claude tab in fuxx-cli followed, the sidebar open on Agents,
 //! over M11az's made-up record (`agent_sessions::fill`: three Claude sessions in fuxx-cli — one open in a tab, one from
 //! your setup — and one in fuxx-landing):
-//! - `agent-sessions-sidebar-project`: Project, fuxx-cli's three.
-//! - `agent-sessions-sidebar-all`: All, fuxx-cli open, fuxx-landing folded.
+//! - `agent-sessions-sidebar-project`: Project, fuxx-cli's three; the tab shows one of them (open).
+//! - `agent-sessions-sidebar-all`: All on a Native tab (`claude+native`), fuxx-cli open, fuxx-landing folded.
 //! - `agent-sessions-sidebar-ask`: All with both projects open, two ticked and Delete pressed: the foot's question.
 //! - `agent-sessions-sidebar-menu`: the menu's Resume opens a tab on that session and its Delete… asks about it; then
 //!   a row's menu open.
@@ -28,6 +28,10 @@ pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_sessions/views/sidebar.rs",
+    "crates/fuxx/src/agent_sessions/views/group.rs",
+    "crates/fuxx/src/agent_sessions/tidy.rs",
+    "crates/fuxx/src/agent_sessions/mod.rs",
+    "crates/fuxx/src/right_sidebar.rs",
     "crates/fuxx/src/agent_sessions/views/shared.rs",
     "crates/fuxx/src/agent_sessions/side.rs",
     "crates/fuxx/src/right_sidebar_agents.rs",
@@ -100,8 +104,21 @@ fn shoot(name: &'static str, step: Step) {
                             .new_agent_tab(pane, "claude", window, cx)
                             .expect("a Claude tab");
                         let mut kind = ws.model.tab(tab).expect("the tab").kind.clone();
-                        if let TabKind::Agent { cwd, .. } = &mut kind {
+                        if let TabKind::Agent {
+                            cwd,
+                            conversation,
+                            provider,
+                            ..
+                        } = &mut kind
+                        {
                             *cwd = folder.clone();
+                            // Project: the tab shows a session of the record (seen open from the tab itself, not
+                            // the scene's list); All: a Native tab, whose id names its protocol.
+                            match step {
+                                Step::Project => *conversation = Some(TICKED[0].into()),
+                                Step::All => *provider = "claude+native".into(),
+                                _ => {}
+                            }
                         }
                         ws.model.set_kind(tab, kind);
                         ws.select_tab(tab, window, cx);
@@ -123,7 +140,21 @@ fn shoot(name: &'static str, step: Step) {
                 .read(|cx| ws.read(cx).right_sidebar.agents.clone())
                 .expect("the panel's sessions");
             match step {
-                Step::Project | Step::All | Step::Empty => {}
+                Step::Project => {
+                    let open = cx.read(|cx| group.read(cx).open_here(cx));
+                    assert!(
+                        open.contains(TICKED[0]),
+                        "{n}: the tab's own session is open (review finding 2)"
+                    );
+                }
+                Step::All => {
+                    let listed = cx.read(|cx| group.read(cx).shot_listed(cx));
+                    assert_eq!(
+                        listed, 4,
+                        "{n}: a Native tab lists Claude's sessions (review finding 1)"
+                    );
+                }
+                Step::Empty => {}
                 Step::Ask => {
                     // fuxx-landing's fold opened too, so both ticked rows show.
                     let landing = root.join("code/fuxx-landing");

@@ -382,8 +382,9 @@ impl Workspace {
                 self.resume_session(&agent, project, id, window, cx);
             }
             (MenuAction::DeleteSession, MenuFrom::AgentSession { agent, id, .. }) => {
+                // Outside this update: the question reads this workspace's open sessions (`open_here`).
                 if let Some(group) = self.right_sidebar.agents.clone() {
-                    group.update(cx, |g, cx| g.ask_one(agent, id, cx));
+                    cx.defer(move |cx| group.update(cx, |g, cx| g.ask_one(agent, id, cx)));
                 }
             }
             (action, MenuFrom::AgentBox { tab }) => {

@@ -703,6 +703,15 @@ fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
         agent_sessions_of(&agent("claude")),
         Some(("claude".to_string(), PathBuf::from("/w/api")))
     );
+    // A Native tab's id names its protocol too; the record keeps the agent's plain name (review finding 1).
+    assert_eq!(
+        agent_sessions_of(&agent("claude+native")),
+        Some(("claude".to_string(), PathBuf::from("/w/api")))
+    );
+    assert_eq!(
+        agent_sessions_of(&agent("codex+native")),
+        Some(("codex".to_string(), PathBuf::from("/w/api")))
+    );
     assert_eq!(agent_sessions_of(&agent("agy")), None);
     assert_eq!(agent_sessions_of(&agent("my-own-agent")), None);
     assert_eq!(agent_sessions_of(&TabKind::Terminal(3)), None);

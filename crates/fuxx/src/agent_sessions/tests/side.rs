@@ -66,8 +66,6 @@ fn fold_toggles_per_project() {
     assert!(folds.is_open(Path::new("/p")) && folds.is_open(Path::new("/q")));
     assert!(!folds.toggle(Path::new("/q")), "an open one folds");
     assert!(folds.is_open(Path::new("/p")) && !folds.is_open(Path::new("/q")));
-    folds.clear();
-    assert!(!folds.is_open(Path::new("/p")));
 }
 
 #[test]

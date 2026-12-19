@@ -857,6 +857,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Not one a confirmed delete is taking now, from any list or menu (the review's finding 3).
+        if crate::agent_sessions::is_deleting(&id, cx) {
+            return;
+        }
         let (Some(provider), Some(pane)) = (providers::by_name(agent), self.model.focused_pane())
         else {
             return;

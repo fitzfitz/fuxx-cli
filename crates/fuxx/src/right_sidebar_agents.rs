@@ -21,12 +21,14 @@ const SCOPE_HEIGHT: f32 = 24.0;
 const SCOPE_RADIUS: f32 = 7.0;
 const SCOPE_PAD: f32 = 10.0;
 
-/// The agent and folder an agent tab of `kind` lists in the Agents panel: none for a terminal, a browser or file
-/// tab, or an agent whose sessions fuxx doesn't record (agy, added agents).
+/// The agent and folder an agent tab of `kind` lists in the Agents panel: the agent's plain name, as the record keeps
+/// it (a Native tab's id, `codex+native`, names its protocol too); none for a terminal, a browser or file tab, or an
+/// agent whose sessions fuxx doesn't record (agy, added agents).
 pub(crate) fn agent_sessions_of(kind: &TabKind) -> Option<(String, PathBuf)> {
     match kind {
         TabKind::Agent { provider, cwd, .. } if records_sessions(provider) => {
-            Some((provider.clone(), cwd.clone()))
+            let name = fuxx_agent::providers::by_name(provider)?.info().name;
+            Some((name.to_string(), cwd.clone()))
         }
         _ => None,
     }

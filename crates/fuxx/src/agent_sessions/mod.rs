@@ -158,6 +158,38 @@ pub(crate) fn records_sessions(agent: &str) -> bool {
         .is_some()
 }
 
+/// The sessions a confirmed delete is taking now, across every list (Settings' and the right sidebar's): a Resume of
+/// one waits, wherever it is pressed (`Workspace::resume_session`).
+#[derive(Default)]
+struct Deleting(HashSet<String>);
+
+impl gpui::Global for Deleting {}
+
+/// The sessions being deleted now.
+pub(crate) fn deleting(cx: &App) -> HashSet<String> {
+    cx.try_global::<Deleting>()
+        .map(|d| d.0.clone())
+        .unwrap_or_default()
+}
+
+/// Whether session `id` is being deleted now.
+pub(crate) fn is_deleting(id: &str, cx: &App) -> bool {
+    cx.try_global::<Deleting>()
+        .is_some_and(|d| d.0.contains(id))
+}
+
+/// `ids` start (`on`) or stop being deleted.
+fn mark_deleting(ids: &[String], on: bool, cx: &mut App) {
+    let set = &mut cx.default_global::<Deleting>().0;
+    for id in ids {
+        if on {
+            set.insert(id.clone());
+        } else {
+            set.remove(id);
+        }
+    }
+}
+
 /// The tab showing session `id` closed: it was last used now.
 pub(crate) fn on_closed(id: &str, cx: &mut App) {
     change(cx, |record| record.seen(id, now()));

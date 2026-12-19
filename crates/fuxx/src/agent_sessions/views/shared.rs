@@ -30,8 +30,8 @@ pub(super) fn marker(row: &ListRow, open: &'static str) -> Option<&'static str> 
 }
 
 impl SessionsGroup {
-    /// Resumes session `id` of `agent` (in folder `project`) in a new tab — not while its delete runs (the tab would
-    /// find it gone). Settings' Resume and the sidebar row's click.
+    /// Resumes session `id` of `agent` (in folder `project`) in a new tab, outside this update — not while it is being
+    /// deleted (`Workspace::resume_session` checks). Settings' Resume and the sidebar row's click.
     pub(super) fn resume_row(
         &self,
         agent: String,
@@ -40,9 +40,6 @@ impl SessionsGroup {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.deleting.contains(&id) {
-            return;
-        }
         let workspace = self.workspace.clone();
         window.defer(cx, move |window, cx| {
             let _ = workspace.update(cx, |w, cx| {
@@ -112,8 +109,10 @@ impl SessionsGroup {
             .border_color(hsla(ui.divider));
         let asked = |a: &&super::group::Ask| a.why == Why::Ticked || (clean && a.why == Why::Clean);
         if let Some(ask) = self.asking.as_ref().filter(asked) {
-            // The bar's width, so a narrow panel wraps the words and buttons instead of pushing them out.
-            return bar.child(self.question(ask, ui, cx).w_full());
+            // The sidebar's: the bar's width, so a narrow panel wraps the words and buttons instead of pushing them
+            // out; Settings' stays at the bar's right.
+            let question = self.question(ask, ui, cx);
+            return bar.child(if clean { question.w_full() } else { question });
         }
         let ids: Vec<String> = picked.iter().map(|r| r.id.clone()).collect();
         let (delete_agent, clean_agent) = (agent.to_string(), agent.to_string());

@@ -7,11 +7,11 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{ClickEvent, Context, Div, Subscription, WeakEntity, Window, div, prelude::*, px};
+use gpui::{App, ClickEvent, Context, Div, Subscription, WeakEntity, Window, div, prelude::*, px};
 
 use super::super::side::{Folds, Side};
 use super::super::tidy::{self, Summary, ask_text, row_line, summaries};
-use super::super::{Keep, Sessions, Why, entries, forget, open_ids};
+use super::super::{Keep, Sessions, Why, entries, forget, mark_deleting, open_ids};
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
@@ -40,8 +40,6 @@ pub(crate) struct SessionsGroup {
     /// The agent whose list is shown (Show sessions), and the sessions ticked in it.
     pub(super) listing: Option<String>,
     pub(super) ticked: HashSet<String>,
-    /// The sessions a confirmed delete is taking now (their Resume waits).
-    pub(super) deleting: HashSet<String>,
     /// The right sidebar's group (chore 2026-12-19): what it shows, its open folds and the folds moving.
     pub(super) side: Option<Side>,
     pub(super) folds: Folds,
@@ -55,7 +53,7 @@ impl SessionsGroup {
             .try_global::<Sessions>()
             .is_some()
             .then(|| cx.observe_global::<Sessions>(|group, cx| group.measure(cx)));
-        let mut group = SessionsGroup {
+        let group = SessionsGroup {
             workspace,
             sizes: HashMap::new(),
             asking: None,
@@ -63,14 +61,28 @@ impl SessionsGroup {
             problem: None,
             listing: None,
             ticked: HashSet::new(),
-            deleting: HashSet::new(),
             side: None,
             folds: Folds::default(),
             motion: HashMap::new(),
             _record: record,
         };
-        group.measure(cx);
+        // Measured once made, outside whatever update made it (`open_here` reads the workspace).
+        let this = cx.weak_entity();
+        cx.defer(move |cx| {
+            let _ = this.update(cx, |g, cx| g.measure(cx));
+        });
         group
+    }
+
+    /// The sessions open in a tab: every window's, and this group's own workspace's, read through its handle — a window
+    /// can't be read while it draws or handles a click, so `open_ids` alone misses the one the group is in (the review's
+    /// finding 2). Not to be called while the workspace itself is being updated.
+    pub(crate) fn open_here(&self, cx: &App) -> HashSet<String> {
+        let mut open = open_ids(cx);
+        if let Some(ws) = self.workspace.upgrade() {
+            open.extend(ws.read(cx).agent_conversations(cx));
+        }
+        open
     }
 
     /// Whether an agent's list is shown in place of the page.
@@ -97,7 +109,7 @@ impl SessionsGroup {
     /// Measures every session (and drops those whose files are gone): at once in the screenshots, else off the UI
     /// thread.
     fn measure(&mut self, cx: &mut Context<Self>) {
-        let (list, open) = (entries(cx), open_ids(cx));
+        let (list, open) = (entries(cx), self.open_here(cx));
         if cfg!(feature = "ui-shots") {
             let (sizes, gone) = tidy::measure(&list, &open);
             self.sizes = sizes;
@@ -131,7 +143,9 @@ impl SessionsGroup {
         self.busy = Some(agent.clone());
         self.problem = None;
         cx.notify();
-        let (list, open) = (entries(cx), open_ids(cx));
+        let (list, open) = (entries(cx), self.open_here(cx));
+        // The sidebar's agent when asked: a result for one no longer shown is dropped (the review's finding 4).
+        let shown = self.side.as_ref().map(|s| s.agent.clone());
         cx.spawn(async move |this, cx| {
             let only = agent.clone();
             let (ids, size) = cx
@@ -141,6 +155,10 @@ impl SessionsGroup {
                 .await;
             let _ = this.update(cx, |group, cx| {
                 group.busy = None;
+                if group.side.as_ref().map(|s| s.agent.clone()) != shown {
+                    cx.notify();
+                    return;
+                }
                 if ids.is_empty() {
                     group.problem = Some(NOTHING.to_string());
                 } else {
@@ -164,9 +182,10 @@ impl SessionsGroup {
             return;
         };
         self.busy = Some(ask.agent.clone());
-        self.deleting = ask.ids.iter().cloned().collect();
+        mark_deleting(&ask.ids, true, cx);
+        let taking = ask.ids.clone();
         cx.notify();
-        let (list, open) = (entries(cx), open_ids(cx));
+        let (list, open) = (entries(cx), self.open_here(cx));
         cx.spawn(async move |this, cx| {
             let tidied = cx
                 .background_spawn(async move {
@@ -175,7 +194,7 @@ impl SessionsGroup {
                 .await;
             let _ = this.update(cx, |group, cx| {
                 group.busy = None;
-                group.deleting.clear();
+                mark_deleting(&taking, false, cx);
                 group.problem = tidied
                     .failed
                     .map(|e| format!("Some couldn't be deleted: {e}"));
@@ -311,7 +330,7 @@ impl Render for SessionsGroup {
             return self.list(&agent, ui, cx);
         }
         let list = entries(cx);
-        let mut rows = summaries(&list, &open_ids(cx));
+        let mut rows = summaries(&list, &self.open_here(cx));
         for row in &mut rows {
             row.size = list
                 .iter()

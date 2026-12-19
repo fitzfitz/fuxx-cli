@@ -24,7 +24,7 @@ pub(crate) enum SideChange {
     Scope,
     /// Another folder of the same agent: its fold opens.
     Project,
-    /// Another agent (or the first): ticks, the question and the problem go; its folder's fold opens.
+    /// Another agent (or the first): ticks, the question and the problem go; its folder's fold opens (the rest kept).
     Agent,
 }
 
@@ -76,11 +76,6 @@ impl Folds {
             self.opened.insert(path.to_path_buf());
             true
         }
-    }
-
-    /// Forgets every fold (another agent).
-    pub(crate) fn clear(&mut self) {
-        self.opened.clear();
     }
 }
 

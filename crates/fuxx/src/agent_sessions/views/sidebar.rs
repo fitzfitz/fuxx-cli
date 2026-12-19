@@ -14,33 +14,38 @@ use gpui::{
 
 use super::super::side::{Side, SideChange, shown_groups, side_change, sidebar_empty};
 use super::super::tidy::{ListRow, ProjectGroup, project_groups};
-use super::super::{Scope, Why, entries, now, open_ids};
+use super::super::{Scope, Why, entries, now};
 use super::group::{SessionsGroup, label};
 use crate::accounts::quiet;
 use crate::agent_unfold::Unfold;
-use crate::icons::{Icon, icon};
-use crate::right_sidebar::{CHEVRON, EDGE, NAME};
+use crate::right_sidebar::{EDGE, NAME};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 
 /// A session's row: its title over its date and size.
-pub(crate) const SESSION_ROW: f32 = 44.0;
+const SESSION_ROW: f32 = 44.0;
 /// A project's header in All.
 const FOLD_HEAD: f32 = 30.0;
 
 impl SessionsGroup {
     /// The right sidebar's group shows `side` (the followed agent tab's agent and folder, Project or All). Another
-    /// agent: its ticks, question and problem go and its folds start again; another folder: that folder's fold opens.
+    /// agent: its ticks, question and problem go (folds are kept for the run); another folder: its fold opens and a Delete
+    /// question about the old one goes.
     pub(crate) fn set_side(&mut self, side: Side, cx: &mut Context<Self>) {
         match side_change(self.side.as_ref(), &side) {
             SideChange::Same => return,
             SideChange::Scope => {}
-            SideChange::Project => self.folds.open(&side.project),
+            SideChange::Project => {
+                // A Delete question was about rows of the folder no longer shown.
+                if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
+                    self.asking = None;
+                }
+                self.folds.open(&side.project);
+            }
             SideChange::Agent => {
                 self.ticked.clear();
                 self.asking = None;
                 self.problem = None;
-                self.folds.clear();
                 self.motion.clear();
                 self.folds.open(&side.project);
             }
@@ -72,6 +77,20 @@ impl SessionsGroup {
         cx.notify();
     }
 
+    /// How many sessions the panel lists for its agent (a scene's check).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_listed(&self, cx: &gpui::App) -> usize {
+        let Some(side) = self.side.as_ref() else {
+            return 0;
+        };
+        let list = entries(cx);
+        let open = self.open_here(cx);
+        project_groups(&list, &side.agent, &open, &self.sizes, now(), 0)
+            .iter()
+            .map(|g| g.rows.len())
+            .sum()
+    }
+
     /// The sessions the open question would delete (a scene's check).
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_asking(&self) -> Option<Vec<String>> {
@@ -96,7 +115,14 @@ impl SessionsGroup {
         let any = list.iter().any(|e| e.agent == side.agent);
         let now = now();
         let offset = fuxx_base::clock::utc_offset(now * 1000);
-        let all = project_groups(&list, &side.agent, &open_ids(cx), &self.sizes, now, offset);
+        let all = project_groups(
+            &list,
+            &side.agent,
+            &self.open_here(cx),
+            &self.sizes,
+            now,
+            offset,
+        );
         let groups = shown_groups(all, side);
         let rows: Vec<&ListRow> = groups.iter().flat_map(|g| &g.rows).collect();
         let body = if rows.is_empty() {
@@ -176,15 +202,7 @@ impl SessionsGroup {
             .px(px(EDGE))
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(ui.side_hover)))
-            .child(icon(
-                if open {
-                    Icon::ChevronDown
-                } else {
-                    Icon::ChevronRight
-                },
-                px(CHEVRON),
-                hsla(ui.text_dim),
-            ))
+            .child(crate::right_sidebar::thin_chevron(open, ui.text_dim))
             .child(
                 div()
                     .flex_1()
@@ -193,7 +211,7 @@ impl SessionsGroup {
                     .text_size(px(NAME))
                     .child(group.name.clone()),
             )
-            .child(quiet(group.rows.len().to_string(), ui))
+            .child(quiet(format!("({})", group.rows.len()), ui))
             .tooltip({
                 let whole: SharedString = group.path.display().to_string().into();
                 move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(whole.clone())).into()
