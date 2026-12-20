@@ -11,7 +11,7 @@ use gpui::{AnyElement, ClickEvent, Context, InteractiveElement, div, prelude::*,
 
 use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
 use crate::layout_model::TabKind;
-use crate::right_sidebar::{EDGE, SMALL};
+use crate::right_sidebar::{EDGE, Panel, SMALL};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 use crate::workspace::Workspace;
@@ -34,7 +34,22 @@ pub(crate) fn agent_sessions_of(kind: &TabKind) -> Option<(String, PathBuf)> {
     }
 }
 
+/// Whether the Agents list is worth making: only once its panel shows, so an agent tab with the sidebar closed or on
+/// another panel measures nothing.
+pub(crate) fn agents_group_wanted(panel: Panel, hidden: bool) -> bool {
+    panel == Panel::Agents && !hidden
+}
+
 impl Workspace {
+    /// Whether the sidebar follows an agent tab whose sessions are recorded (the strip's Agents tab), without copying
+    /// its name and folder: asked a few times a frame.
+    pub(crate) fn agents_shown(&self) -> bool {
+        self.right_sidebar
+            .followed_agent
+            .and_then(|tab| self.model.tab(tab))
+            .is_some_and(|t| matches!(&t.kind, TabKind::Agent { provider, .. } if records_sessions(provider)))
+    }
+
     /// The followed agent tab's agent and folder, while that tab is still there and its sessions are recorded: the
     /// strip shows the Agents tab only then.
     pub(crate) fn agents_followed(&self) -> Option<(String, PathBuf)> {
@@ -42,8 +57,12 @@ impl Workspace {
         agent_sessions_of(&self.model.tab(tab)?.kind)
     }
 
-    /// Points the panel's group at the followed agent tab (made the first time one is followed).
+    /// Points the panel's group at the followed agent tab (made the first time its panel shows).
     pub(crate) fn sync_agent_sessions(&mut self, cx: &mut Context<Self>) {
+        let wanted = agents_group_wanted(self.right_sidebar.panel, self.right_sidebar.hidden);
+        if self.right_sidebar.agents.is_none() && !wanted {
+            return;
+        }
         let Some((agent, project)) = self.agents_followed() else {
             return;
         };

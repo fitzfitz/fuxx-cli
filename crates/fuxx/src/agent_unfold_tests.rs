@@ -208,3 +208,22 @@ fn forgetting_from_an_item_takes_its_open_marks() {
         [(UnfoldKind::Turn, 2)]
     );
 }
+
+/// One way to start a motion for any key (the agent tab's turn boxes and cards, the sidebar's folds): it opens, then
+/// turns back from where it got to.
+#[test]
+fn start_moves_a_key_and_turns_back() {
+    let mut map: std::collections::HashMap<&str, Unfold> = std::collections::HashMap::new();
+    let t0 = Instant::now();
+    start(&mut map, "p", true, t0, true);
+    assert!(map["p"].opening());
+    let at = t0 + ms(100);
+    start(&mut map, "p", false, at, true);
+    let u = map["p"];
+    assert!(!u.opening());
+    let s = u.shown(at);
+    assert!(s > 0.0 && s < 1.0, "turned back part-way: {s}");
+    // No motion: lands at once.
+    start(&mut map, "q", true, t0, false);
+    assert!(map["q"].done(t0));
+}

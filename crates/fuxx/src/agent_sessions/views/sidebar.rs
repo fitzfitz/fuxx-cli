@@ -17,7 +17,6 @@ use super::super::tidy::{ListRow, ProjectGroup, project_groups};
 use super::super::{Scope, Why, entries, now};
 use super::group::{SessionsGroup, label};
 use crate::accounts::quiet;
-use crate::agent_unfold::Unfold;
 use crate::right_sidebar::{EDGE, NAME};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
@@ -40,14 +39,14 @@ impl SessionsGroup {
                 if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
                     self.asking = None;
                 }
-                self.folds.open(&side.project);
+                self.open_fold(&side.project, cx);
             }
             SideChange::Agent => {
                 self.ticked.clear();
                 self.asking = None;
                 self.problem = None;
                 self.motion.clear();
-                self.folds.open(&side.project);
+                self.open_fold(&side.project, cx);
             }
         }
         self.side = Some(side);
@@ -164,18 +163,29 @@ impl SessionsGroup {
             .children(foot)
     }
 
+    /// Opens `path`'s project for a new followed folder: with motion when it was folded or folding (so a fold under way
+    /// turns back instead of popping open), nothing when already open.
+    fn open_fold(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
+        let folding = self.motion.get(path).is_some_and(|u| !u.opening());
+        if self.folds.is_open(path) && !folding {
+            return;
+        }
+        self.folds.open(path);
+        let motion = !cx.reduce_motion();
+        crate::agent_unfold::start(
+            &mut self.motion,
+            path.to_path_buf(),
+            true,
+            Instant::now(),
+            motion,
+        );
+    }
+
     /// A header's click in All: opens or folds `path`'s project, with motion (none under Reduce motion).
     fn toggle_fold(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         let opening = self.folds.toggle(&path);
-        let now = Instant::now();
         let motion = !cx.reduce_motion();
-        let current = self.motion.get(&path);
-        let next = if opening {
-            Unfold::open(now, current, motion)
-        } else {
-            Unfold::fold(now, current, motion)
-        };
-        self.motion.insert(path, next);
+        crate::agent_unfold::start(&mut self.motion, path, opening, Instant::now(), motion);
         cx.notify();
     }
 

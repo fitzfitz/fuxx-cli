@@ -196,10 +196,11 @@ tasks, the gate after each), one whole-change review and its fix pass.
   session could be ticked and deleted — this was M11az's too, in Settings — both fixed with a check that failed first;
   3 Important — the menu's Resume skipped the delete guard (now one guard for every list, in `resume_session`), a
   question could land under another agent after a tab switch (dropped now), the Review Focus untested (two scene
-  checks and a unit test added). Deferred minors: the sidebar's group is made on the first agent tab even with the
-  sidebar closed (a second size pass per record change); the followed agent is worked out ~7 times a frame; Files'
-  "refresh now" when it stands in for Agents; the fold toggle repeats the agent tab's; a fold re-opened by a folder
-  change mid-fold pops open.
+  checks and a unit test added). The five Minors, fixed after your "ya perbaikin 1-5" (2026-12-20): the list is made
+  only once the Agents panel shows (no second size pass while it's unused); whether an agent tab is followed is worked
+  out once per draw, without copying its name and folder; Files refreshes at once when it stands in for Agents; one
+  `agent_unfold::start` for the agent tab's folds and the sidebar's (no second copy); a fold re-opened by a folder
+  change mid-fold turns back with motion instead of popping open.
 - **Tests:** app 3918; new scenes `agent-sessions-sidebar-project`, `-all`, `-ask`, `-menu`, `-empty` (both themes;
   the open check seen to fail without its fix); the changed scenes before the review: 463 of 464 (the one,
   `right-panel-comfortable`, expected a fourth tab laid out — fixed).

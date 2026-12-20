@@ -3,7 +3,7 @@
 //! again; while it opens the chat follows its bottom into view (never past its top); a folding's end folds it.
 
 use super::*;
-use crate::agent_unfold::{Unfold, UnfoldKind, reveal_by, unfold_key};
+use crate::agent_unfold::{UnfoldKind, reveal_by, unfold_key};
 
 impl AgentTab {
     /// `kind`'s thing for your message `you` starts opening (or folding), from where it is.
@@ -14,15 +14,14 @@ impl AgentTab {
         opening: bool,
         cx: &mut Context<Self>,
     ) {
-        let now = Instant::now();
         let motion = !cx.reduce_motion();
-        let current = self.unfolds.get(&(kind, you));
-        let next = if opening {
-            Unfold::open(now, current, motion)
-        } else {
-            Unfold::fold(now, current, motion)
-        };
-        self.unfolds.insert((kind, you), next);
+        crate::agent_unfold::start(
+            &mut self.unfolds,
+            (kind, you),
+            opening,
+            Instant::now(),
+            motion,
+        );
         cx.notify();
     }
 

@@ -88,6 +88,24 @@ impl Unfold {
     }
 }
 
+/// Starts `key`'s opening (or folding) at `now` in `map`, from where its motion had got to; instant without `motion`.
+/// The agent tab's turn boxes and Done cards and the right sidebar's session folds start theirs here.
+pub(crate) fn start<K: std::hash::Hash + Eq>(
+    map: &mut std::collections::HashMap<K, Unfold>,
+    key: K,
+    opening: bool,
+    now: Instant,
+    motion: bool,
+) {
+    let current = map.get(&key);
+    let next = if opening {
+        Unfold::open(now, current, motion)
+    } else {
+        Unfold::fold(now, current, motion)
+    };
+    map.insert(key, next);
+}
+
 /// How many frames an opening stays after it lands.
 pub(crate) const SETTLE_FRAMES: u8 = 3;
 

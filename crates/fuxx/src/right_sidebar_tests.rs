@@ -728,3 +728,21 @@ fn the_agents_scope_loads_with_the_sidebar() {
     state.load(&decode(r#"{"version":2}"#).expect("loads"));
     assert_eq!(state.agents_scope, Scope::Project);
 }
+
+#[test]
+fn agents_chosen_refreshes_files_at_once() {
+    // With Agents chosen but no agent tab followed, Files stands in: "refresh now" must reach it.
+    let mut state = RightSidebarState::new();
+    state.panel = Panel::Agents;
+    state.files.refreshed = Some(std::time::Instant::now());
+    state.refresh_now();
+    assert!(state.files.refreshed.is_none());
+}
+
+#[test]
+fn the_agents_list_is_made_only_once_its_panel_shows() {
+    use crate::right_sidebar_agents::agents_group_wanted;
+    assert!(agents_group_wanted(Panel::Agents, false));
+    assert!(!agents_group_wanted(Panel::Agents, true), "sidebar closed");
+    assert!(!agents_group_wanted(Panel::Files, false));
+}

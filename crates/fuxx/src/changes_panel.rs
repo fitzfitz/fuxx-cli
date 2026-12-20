@@ -1814,10 +1814,8 @@ impl Workspace {
     pub(crate) fn right_panels_shown(&self) -> (Vec<Panel>, Panel) {
         let repo = self.right_sidebar.changes.repo_known();
         (
-            Panel::shown(repo, self.agents_followed().is_some()),
-            self.right_sidebar
-                .panel
-                .shown_as(repo, self.agents_followed().is_some()),
+            Panel::shown(repo, self.agents_shown()),
+            self.right_sidebar.panel.shown_as(repo, self.agents_shown()),
         )
     }
 

@@ -168,7 +168,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Review** (Fable, whole change): 2 Critical (Native tab ids never matched the record; the list couldn't see its own
   window's open sessions — M11az's Settings list too), 3 Important (the menu's Resume skipped the delete guard; a
   question could land under another agent; the Review Focus untested): all fixed, the two Criticals with checks seen
-  to fail first. Five Minors deferred (note 107).
+  to fail first. The five Minors fixed too after your "ya perbaikin 1-5" (note 107).
 - **Docs:** note 107 "Chores (2026-12-19)", Scope (the M11az bullet), Features (the Sessions bullet).
 - **Next task:** your check on the Mac (note 107's list); then M11bi (Flying fuxx: Discord).
 

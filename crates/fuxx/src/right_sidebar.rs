@@ -1294,7 +1294,9 @@ impl RightSidebarState {
             Panel::Files => self.files.refreshed = None,
             Panel::Changes => self.changes.refreshed = None,
             Panel::Activity => self.activity_key.set(None),
-            Panel::Agents => {}
+            // Files stands in while no agent tab is followed: it refreshes at once (its own refresh does nothing
+            // unless it shows).
+            Panel::Agents => self.files.refreshed = None,
         }
     }
 }
@@ -1497,11 +1499,7 @@ impl Workspace {
         // outside one.
         self.root_changes(cx);
         let repo = self.right_sidebar.changes.repo_known();
-        match self
-            .right_sidebar
-            .panel
-            .shown_as(repo, self.agents_followed().is_some())
-        {
+        match self.right_sidebar.panel.shown_as(repo, self.agents_shown()) {
             Panel::Files => self.refresh_files(cx),
             Panel::Changes => self.refresh_changes(cx),
             Panel::Activity | Panel::Agents => {}
@@ -1687,6 +1685,8 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let corner = px(CARD_RADIUS - HAIRLINE);
+        // Whether an agent tab is followed, worked out once for the strip, its tabs and the body.
+        let agents = self.agents_shown();
         // The tabs (the designer's redesign): left-aligned icon tabs, no track. A press on them
         // is theirs (the rest of the strip drags the window, below).
         let track = div()
@@ -1700,12 +1700,9 @@ impl Workspace {
                 cx.stop_propagation()
             })
             .children(
-                Panel::shown(
-                    self.right_sidebar.changes.repo_known(),
-                    self.agents_followed().is_some(),
-                )
-                .into_iter()
-                .map(|p| self.render_panel_tab(p, ui, cx)),
+                Panel::shown(self.right_sidebar.changes.repo_known(), agents)
+                    .into_iter()
+                    .map(|p| self.render_panel_tab(p, agents, ui, cx)),
             );
         let strip = div()
             .id("right-sidebar-band")
@@ -1750,10 +1747,11 @@ impl Workspace {
         } else {
             self.drag_window_by(strip, cx)
         };
-        let body = match self.right_sidebar.panel.shown_as(
-            self.right_sidebar.changes.repo_known(),
-            self.agents_followed().is_some(),
-        ) {
+        let body = match self
+            .right_sidebar
+            .panel
+            .shown_as(self.right_sidebar.changes.repo_known(), agents)
+        {
             Panel::Files => self.render_files_panel(ui, width, cx),
             Panel::Changes => self.render_changes_panel(ui, width, window, cx),
             Panel::Activity => self.render_activity_panel(ui, width, cx),
@@ -1795,9 +1793,14 @@ impl Workspace {
     /// middle; the shown panel's on `side_tab_selected` in the text colour, the others unfilled
     /// in `text_dim`, `side_tab_hover` and the text colour under the pointer. Its tooltip is the
     /// panel's name. A click shows its panel.
-    fn render_panel_tab(&self, panel: Panel, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
+    fn render_panel_tab(
+        &self,
+        panel: Panel,
+        agents: bool,
+        ui: UiColors,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let repo = self.right_sidebar.changes.repo_known();
-        let agents = self.agents_followed().is_some();
         let active = self.right_sidebar.panel.shown_as(repo, agents) == panel;
         let i = panel as usize;
         let group: SharedString = format!("right-panel-tab-{i}").into();
