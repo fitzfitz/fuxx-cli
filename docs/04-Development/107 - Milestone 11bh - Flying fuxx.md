@@ -10,7 +10,8 @@ try on telegram?"). Your words: "start m11bh" → "yes add all of them" → "go"
 `/` menu, `/clear` and `/compact` from the phone, a clearer pair hint and guide — built on master, **released in
 v0.16.1** (the updater fix in **v0.16.2**); your check on the phone passed (2026-12-15). **Chore 2026-12-15**
 (below): a typing sign while a tab works, answers formatted — built on master, reviewed and fixed, **released in
-v0.16.3**; waiting for your check on the phone.
+v0.16.3**; waiting for your check on the phone. **Chore 2026-12-19** (below): agent sessions in the right
+sidebar — built on master, reviewed and fixed, **released in v0.16.4**; waiting for your check on the Mac.
 
 - Design: `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md` ("approved", 2026-12-10)
 - Plan: [[M11bh Plan - Flying fuxx]] (written 2026-12-14; the nine edge cases added at your "yes add all of them")
@@ -205,7 +206,10 @@ tasks, the gate after each), one whole-change review and its fix pass.
   the open check seen to fail without its fix); the changed scenes before the review: 463 of 464 (the one,
   `right-panel-comfortable`, expected a fourth tab laid out — fixed).
 
-**Your check on the real Mac (open):** a Claude tab and a Codex tab each show the Agents icon and list their own
+**Released in v0.16.4** (2026-12-20, your "rilis aja sebagai patch"): `chore(release): 0.16.4` (`4168de63`), tag
+`v0.16.4`, run 50642623579 (every job passed first time), `fuxx-0.16.4.zip`.
+
+**Your check on the real Mac (open, with 0.16.4):** a Claude tab and a Codex tab each show the Agents icon and list their own
 sessions; the focused tab's session reads "open" and can't be ticked; Project ↔ All, a fold opening and shutting
 smoothly (instant with Reduce motion); a row's click opens a tab on that session; tick two, Delete, the question, Yes;
 right-click Resume / Delete…; Clean leaves open sessions and yours; a terminal focused → Files, the agent tab → Agents

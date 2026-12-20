@@ -14,10 +14,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-19):** **Chore after M11bh: agent sessions in the right sidebar** (your "pilih A, kerjakan
+- **Latest (2026-12-20):** **v0.16.4 released** (run 50642623579, tag `v0.16.4` on `4168de63`, `fuxx-0.16.4.zip`):
+  agent sessions in the right sidebar. Waiting for your check on the Mac (note 107 "Chores (2026-12-19)").
+- **Before (2026-12-19):** **Chore after M11bh: agent sessions in the right sidebar** (your "pilih A, kerjakan
   sebagai chore", "pastiin bisa manage session juga ya di sana", "sikat"): an Agents tab while an agent tab is
   followed — Project / All, Resume, tick and Delete, Clean, right-click Resume / Delete…; built on master, reviewed
-  (Fable) and fixed (note 107 "Chores (2026-12-19)"). Not released; waiting for your check on the Mac.
+  (Fable) and fixed (note 107 "Chores (2026-12-19)"); the five Minors fixed after your "ya perbaikin 1-5".
 - **Before (2026-12-15):** **v0.16.3 released** (run 49449653315, tag `v0.16.3` on `e7036f8`, `fuxx-0.16.3.zip`):
   a typing sign while a tab works, answers formatted on Telegram; the landing site serves it. Waiting for your check
   on the phone (note 107 "Chores (2026-12-15)").
@@ -156,6 +158,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-20 — v0.16.4 released: agent sessions in the right sidebar
+
+- **What:** your "iya" (push) then "rilis aja sebagai patch". Pushed master (the outgoing diff's privacy grep clean,
+  every commit as the gmail address), `chore(release): 0.16.4` (`4168de63`), tag `v0.16.4`, run 50642623579 (test,
+  both slices, release: all passed first time), https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.4 with
+  `fuxx-0.16.4.zip`.
+- **Landing:** not touched (not asked).
+- **Next task:** your check on the Mac with 0.16.4 (note 107); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-19 — Chore after M11bh: agent sessions in the right sidebar
 
