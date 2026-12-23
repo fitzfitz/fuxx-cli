@@ -12,7 +12,7 @@ use gpui::{
     Stateful, Window, div, prelude::*, px,
 };
 
-use super::super::side::{Side, SideChange, empty_words, shown_groups, side_change};
+use super::super::side::{Side, SideChange, empty_words, menu_case, shown_groups, side_change};
 use super::super::tidy::{ListRow, ProjectGroup, project_groups};
 use super::super::{Scope, Why, entries, now};
 use super::group::{SessionsGroup, label};
@@ -54,10 +54,38 @@ impl SessionsGroup {
     }
 
     /// The panel's problem line says `text` (a classic view that didn't open).
-    #[expect(dead_code)] // from Task 3 of the redesign plan
     pub(crate) fn set_problem(&mut self, text: String, cx: &mut Context<Self>) {
         self.problem = Some(text);
         cx.notify();
+    }
+
+    /// The menu's Select / Deselect: session `id` in or out of the pick (an open one never stays: `trim_pick`).
+    pub(crate) fn toggle_pick(&mut self, id: String, cx: &mut Context<Self>) {
+        if !self.ticked.remove(&id) {
+            self.ticked.insert(id);
+        }
+        self.asking = None;
+        cx.notify();
+    }
+
+    /// Clear / Clear Selection: the pick empties, and a Delete question about it goes.
+    pub(crate) fn clear_pick(&mut self, cx: &mut Context<Self>) {
+        self.ticked.clear();
+        if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
+            self.asking = None;
+        }
+        cx.notify();
+    }
+
+    /// Delete… on the pick: the question about every picked session.
+    pub(crate) fn ask_picked(&mut self, cx: &mut Context<Self>) {
+        let Some(agent) = self.side.as_ref().map(|s| s.agent.clone()) else {
+            return;
+        };
+        let ids: Vec<String> = self.ticked.iter().cloned().collect();
+        if !ids.is_empty() {
+            self.ask(Why::Ticked, agent, Some(ids), cx);
+        }
     }
 
     /// The menu's Delete…: asks about session `id` of `agent` as a tick and Delete would.
@@ -308,11 +336,12 @@ impl SessionsGroup {
                 cx.listener(move |g, e: &MouseDownEvent, window, cx| {
                     let (agent, project, id) = menu.clone();
                     cx.stop_propagation();
+                    let case = menu_case(open, g.ticked.contains(&id), g.ticked.len());
                     let workspace = g.workspace.clone();
                     let at = e.position;
                     window.defer(cx, move |window, cx| {
                         let _ = workspace.update(cx, |w, cx| {
-                            w.open_session_menu(agent, project, id, open, at, window, cx)
+                            w.open_session_menu(agent, project, id, case, at, window, cx)
                         });
                     });
                 }),

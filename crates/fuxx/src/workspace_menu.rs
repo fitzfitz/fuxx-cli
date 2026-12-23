@@ -382,10 +382,22 @@ impl Workspace {
                 self.resume_session(&agent, project, id, window, cx);
             }
             (MenuAction::DeleteSession, MenuFrom::AgentSession { agent, id, .. }) => {
-                // Outside this update: the question reads this workspace's open sessions (`open_here`).
-                if let Some(group) = self.right_sidebar.agents.clone() {
-                    cx.defer(move |cx| group.update(cx, |g, cx| g.ask_one(agent, id, cx)));
-                }
+                self.with_agent_sessions(cx, move |g, cx| g.ask_one(agent, id, cx));
+            }
+            (MenuAction::GoToSession, MenuFrom::AgentSession { agent, project, id }) => {
+                self.go_to_session(&agent, project, id, window, cx);
+            }
+            (MenuAction::ClassicSession, MenuFrom::AgentSession { agent, project, id }) => {
+                self.open_session_classic(&agent, project, id, window, cx);
+            }
+            (MenuAction::SelectSession, MenuFrom::AgentSession { id, .. }) => {
+                self.with_agent_sessions(cx, move |g, cx| g.toggle_pick(id, cx));
+            }
+            (MenuAction::ClearSessions, MenuFrom::AgentSession { .. }) => {
+                self.with_agent_sessions(cx, |g, cx| g.clear_pick(cx));
+            }
+            (MenuAction::DeletePicked, MenuFrom::AgentSession { .. }) => {
+                self.with_agent_sessions(cx, |g, cx| g.ask_picked(cx));
             }
             (action, MenuFrom::AgentBox { tab }) => {
                 if let Some(slot) = self.agents.get(&tab) {

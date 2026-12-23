@@ -80,26 +80,32 @@ impl Workspace {
         group.update(cx, |g, cx| g.set_side(side, cx));
     }
 
-    /// A session's row right-clicked at window point `at`: Resume and Delete… (off while it is open in a tab).
+    /// A session's row right-clicked at window point `at`: its menu for `case`.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn open_session_menu(
         &mut self,
         agent: String,
         project: PathBuf,
         id: String,
-        open: bool,
+        case: crate::context_menu::SessionCase,
         at: gpui::Point<gpui::Pixels>,
         window: &mut gpui::Window,
         cx: &mut Context<Self>,
     ) {
         let from = crate::workspace_menu::MenuFrom::AgentSession { agent, project, id };
-        let case = if open {
-            crate::context_menu::SessionCase::Open
-        } else {
-            crate::context_menu::SessionCase::Closed { picked: false }
-        };
         let entries = crate::context_menu::session_menu(case);
         self.open_context_menu(from, entries, at, window, cx);
+    }
+
+    /// Runs `f` on the Agents panel's sessions, outside this update (they read this workspace's open sessions).
+    pub(crate) fn with_agent_sessions(
+        &self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut SessionsGroup, &mut Context<SessionsGroup>) + 'static,
+    ) {
+        if let Some(group) = self.right_sidebar.agents.clone() {
+            cx.defer(move |cx| group.update(cx, f));
+        }
     }
 
     /// Project or All chosen: saved, and the panel lists it.

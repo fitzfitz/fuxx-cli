@@ -11,7 +11,6 @@ pub enum SessionCase {
     /// Open in a tab (or a classic view of this run).
     Open,
     /// A picked row while this many are picked (two or more).
-    #[cfg_attr(not(test), expect(dead_code))] // made from Task 3 of the redesign plan
     Picked(usize),
 }
 

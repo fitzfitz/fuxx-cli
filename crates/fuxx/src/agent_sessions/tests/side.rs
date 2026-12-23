@@ -158,3 +158,24 @@ fn disk_text_sums_known_sizes() {
     let none = [row("d", false, None)];
     assert_eq!(disk_text(&[&none[0]]), None);
 }
+
+#[test]
+fn menu_case_for_a_row() {
+    use crate::agent_sessions::side::menu_case;
+    use crate::context_menu::SessionCase;
+    assert_eq!(menu_case(true, false, 0), SessionCase::Open);
+    assert_eq!(
+        menu_case(false, false, 1),
+        SessionCase::Closed { picked: false }
+    );
+    assert_eq!(
+        menu_case(false, true, 1),
+        SessionCase::Closed { picked: true }
+    );
+    assert_eq!(menu_case(false, true, 3), SessionCase::Picked(3));
+    // Not picked while others are: its own menu.
+    assert_eq!(
+        menu_case(false, false, 3),
+        SessionCase::Closed { picked: false }
+    );
+}

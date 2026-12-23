@@ -229,7 +229,7 @@ fn shoot(name: &'static str, step: Step) {
                                 "claude".into(),
                                 root.join("code/fuxx-cli"),
                                 TICKED[0].into(),
-                                false,
+                                crate::context_menu::SessionCase::Closed { picked: false },
                                 point(px(1180.0), px(170.0)),
                                 window,
                                 cx,

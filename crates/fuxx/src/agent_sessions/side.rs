@@ -126,3 +126,17 @@ pub(crate) fn trim_pick(pick: &mut HashSet<String>, shown: &[&ListRow]) {
 pub(crate) fn clean_ids(shown: &[&ListRow]) -> Vec<String> {
     shown.iter().map(|r| r.id.clone()).collect()
 }
+
+/// The right-click's menu for a row: open → Open; picked while two or more are → Picked; else Closed.
+pub(crate) fn menu_case(
+    open: bool,
+    picked: bool,
+    n_picked: usize,
+) -> crate::context_menu::SessionCase {
+    use crate::context_menu::SessionCase;
+    match (open, picked) {
+        (true, _) => SessionCase::Open,
+        (false, true) if n_picked >= 2 => SessionCase::Picked(n_picked),
+        (false, picked) => SessionCase::Closed { picked },
+    }
+}

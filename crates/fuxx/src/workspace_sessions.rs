@@ -3,7 +3,6 @@
 //! tab, else a terminal opened as its classic view from the panel (`session_classics`) — in this window or another;
 //! Go to tab shows it (else resumes it); Open in Classic View runs the tab's own, shows the terminal there is, or opens
 //! a terminal on the session's resume command once nothing else holds it.
-#![expect(dead_code)] // the menu and the rows call these from Task 3/4 of the redesign plan
 
 use std::collections::HashMap;
 use std::path::PathBuf;
