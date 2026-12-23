@@ -251,11 +251,18 @@ tasks, the gate after each).
 - **The review** (Fable, whole change): no Critical. Fixed in one pass, each seen to fail first: a Clean or Delete
   question outlived a scope, folder or fold change (it now goes with what it named); Open in Classic View twice
   during the process check opened two terminals (now one: `session_classic_opening`); a classic view opened from
-  an agent tab wasn't counted as open (now noted in `session_classics` too). Deferred minors: `session_classics`
-  is pruned lazily, not when its terminal closes; a stale pick can stay highlighted until Delete… trims it; the
-  "another process" words don't say where it runs; with several windows a classic terminal can win over an agent
-  tab elsewhere; a failed open is silent; the menu scene doesn't draw the open case. Suite 3938/3938, gate green,
+  an agent tab wasn't counted as open (now noted in `session_classics` too). Suite 3938/3938, gate green,
   changed scenes 468/468.
+- **Its minors, fixed too** (your "minor yang ditunda, fix dulu", each seen to fail first): the panel's classic
+  terminal is forgotten when it closes (not pruned later); the pick trims itself as it draws (an opened or hidden
+  session never stays picked, so the foot and the menu count what shows); a refused classic view names the fuxx
+  terminal that runs the session ("Claude already runs this session in api — quit it there…", else "another
+  terminal"), "couldn't check" has its own words, a failed open says so ("Couldn't open a classic view — try
+  again."), and the line goes with the next thing asked of the panel; across windows Go to tab takes an agent tab
+  first and Open in Classic View the classic terminal there is (`reach_in`); scene `agent-sessions-sidebar-menu-open`
+  draws an open session's menu; the pick rules moved to `side_pick.rs` and the header to
+  `right_sidebar_agents_header.rs` (both files back under +50 over the chore). Suite 3938/3938, gate green (its size
+  step against the chore's start, `cdc490be`), changed scenes 469/469.
 
 **Your check on the real Mac (open):** hover a row (↻ 🗑; an open one ↗); click an open row → its tab, also from another
 window; ⌘-click two, Delete…, the question, Delete; right-click each case; Open in Classic View on a closed session (a
