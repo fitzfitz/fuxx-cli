@@ -134,3 +134,14 @@ pub(crate) fn menu_case(
         (false, picked) => SessionCase::Closed { picked },
     }
 }
+
+/// Whether an open Delete or Clean question stays through `change`: only when nothing shown changed (the review's
+/// finding 1: a question about one folder or scope must never be answered under another).
+pub(crate) fn question_survives(change: SideChange) -> bool {
+    change == SideChange::Same
+}
+
+/// Whether a question naming `asked` stays once a fold hides `folded`: not when it names any of them.
+pub(crate) fn question_survives_fold(asked: &[String], folded: &[String]) -> bool {
+    !asked.iter().any(|id| folded.contains(id))
+}

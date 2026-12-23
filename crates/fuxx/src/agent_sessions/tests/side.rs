@@ -214,3 +214,60 @@ fn row_meta_words() {
     r.size = None;
     assert_eq!(row_meta(&r), (None, "Today · your setup".to_string()));
 }
+
+#[test]
+fn a_question_goes_with_any_change_of_what_shows() {
+    use crate::agent_sessions::side::question_survives;
+    assert!(question_survives(SideChange::Same));
+    for change in [SideChange::Scope, SideChange::Project, SideChange::Agent] {
+        assert!(!question_survives(change), "{change:?}");
+    }
+}
+
+#[test]
+fn a_question_goes_when_a_fold_hides_its_sessions() {
+    use crate::agent_sessions::side::question_survives_fold;
+    let asked = ["a".to_string(), "b".to_string()];
+    assert!(question_survives_fold(&asked, &["c".to_string()]));
+    assert!(!question_survives_fold(&asked, &["b".to_string()]));
+}
+
+#[test]
+fn clean_in_this_project_leaves_other_folders() {
+    use crate::agent_sessions::model::{Entry, Facts, Why};
+    use crate::agent_sessions::tidy::{chosen, project_groups};
+    let entry = |id: &str, project: &str| Entry {
+        agent: "claude".into(),
+        home: PathBuf::from("/h"),
+        env: Vec::new(),
+        id: id.into(),
+        project: PathBuf::from(project),
+        title: None,
+        started: 0,
+        seen: 0,
+        from_setup: false,
+    };
+    let list = [entry("a", "/p"), entry("b", "/q")];
+    let none = HashSet::new();
+    let groups = project_groups(&list, "claude", &none, &Default::default(), 1_000_000, 0);
+    let shown = shown_groups(groups, &side("claude", "/p", Scope::Project));
+    let rows: Vec<&ListRow> = shown.iter().flat_map(|g| &g.rows).collect();
+    let ids = clean_ids(&rows);
+    let idle = |_: &Entry| {
+        Some(Facts {
+            open: false,
+            held: false,
+            used: 0,
+        })
+    };
+    let taken = chosen(
+        &list,
+        Why::Clean,
+        Some("claude"),
+        Some(&ids),
+        idle,
+        1_000_000,
+    );
+    let taken: Vec<&str> = taken.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(taken, ["a"], "/q's session stays");
+}

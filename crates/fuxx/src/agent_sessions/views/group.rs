@@ -149,8 +149,9 @@ impl SessionsGroup {
         self.problem = None;
         cx.notify();
         let (list, open) = (entries(cx), self.open_here(cx));
-        // The sidebar's agent when asked: a result for one no longer shown is dropped (the review's finding 4).
-        let shown = self.side.as_ref().map(|s| s.agent.clone());
+        // What the sidebar showed when asked: a result for anything else (agent, folder, scope) is dropped (the
+        // reviews' findings: 2026-12-19's 4, 2026-12-21's 1).
+        let shown = self.side.clone();
         cx.spawn(async move |this, cx| {
             let only = agent.clone();
             let (ids, size) = cx
@@ -160,7 +161,7 @@ impl SessionsGroup {
                 .await;
             let _ = this.update(cx, |group, cx| {
                 group.busy = None;
-                if group.side.as_ref().map(|s| s.agent.clone()) != shown {
+                if group.side != shown {
                     cx.notify();
                     return;
                 }

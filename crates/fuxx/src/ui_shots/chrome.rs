@@ -1481,6 +1481,10 @@ pub(super) fn chrome_agent_tabs() {
             .get(&tab)
             .expect("the classic view's terminal noted")
             .0;
+        assert!(
+            ws.session_classics.values().any(|&sid| sid == classic),
+            "{n}: the panel counts the tab's classic view as open (2026-12-21 review)"
+        );
         assert_eq!(
             ws.model.agent_classic(tab),
             None,

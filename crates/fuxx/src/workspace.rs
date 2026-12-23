@@ -762,6 +762,8 @@ pub struct Workspace {
     pub(crate) classic_opening: HashSet<TabId>,
     /// The terminals Open in Classic View opened from the Agents panel, by session (chore 2026-12-21).
     pub(crate) session_classics: HashMap<String, u64>,
+    /// The sessions whose panel classic view is opening (its process check out): a second ask waits.
+    pub(crate) session_classic_opening: HashSet<String>,
     /// The agent tabs whose send is waiting on its holder check (`ps`): another send from one
     /// (Enter pressed again) is ignored, so a message goes once.
     pub(crate) resume_checks: HashSet<TabId>,
@@ -1114,6 +1116,7 @@ impl Workspace {
             classic_of: HashMap::new(),
             classic_opening: HashSet::new(),
             session_classics: HashMap::new(),
+            session_classic_opening: HashSet::new(),
             resume_checks: HashSet::new(),
             #[cfg(feature = "ui-shots")]
             shot_ps: None,

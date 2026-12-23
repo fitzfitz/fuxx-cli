@@ -184,13 +184,17 @@ impl Workspace {
             .unwrap_or_default();
         let command = crate::accounts::with_env(&env, &command);
         let name = provider.info().name.to_string();
+        if !self.session_classic_opening.insert(id.clone()) {
+            return;
+        }
         self.with_ps(window, cx, move |this, table, window, cx| {
             let held = conversation_holder(table.as_deref(), provider, &id, &[], &Classic::Closed);
-            if held != Holder::Free {
-                this.tell_sessions(HELD.into(), cx);
-                return;
-            }
-            let Some(pane) = this.model.focused_pane() else {
+            let pane = this.model.focused_pane();
+            let Some(pane) = pane.filter(|_| held == Holder::Free) else {
+                this.session_classic_opening.remove(&id);
+                if held != Holder::Free {
+                    this.tell_sessions(HELD.into(), cx);
+                }
                 return;
             };
             let project = (this.places.home.as_ref() != Some(&project)).then_some(project);
@@ -203,6 +207,7 @@ impl Workspace {
                 run_preset: true,
             };
             let then: Opened = Box::new(move |this, opened, _, _| {
+                this.session_classic_opening.remove(&id);
                 if let Some(sid) = opened {
                     this.session_classics.insert(id, sid);
                 }

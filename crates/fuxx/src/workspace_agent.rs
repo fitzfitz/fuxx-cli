@@ -1887,10 +1887,13 @@ impl Workspace {
             },
             run_preset: true,
         };
+        let conversation = id.clone();
         let then: Opened = Box::new(move |this, opened, _, _| {
             this.classic_opening.remove(&tab);
             if let Some(id) = opened {
                 this.classic_of.insert(tab, (id, Instant::now()));
+                // The Agents panel counts it as open, the tab closed or not (2026-12-21).
+                this.session_classics.insert(conversation, id);
                 // A background-service terminal outlives fuxx: noted with the tab, so a
                 // restart still counts on it (a local one ends with fuxx: not noted).
                 let session = this.daemon_backed().then_some(id);

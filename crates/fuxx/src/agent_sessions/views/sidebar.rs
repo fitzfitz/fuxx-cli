@@ -11,7 +11,10 @@ use gpui::{
     ClickEvent, Context, Div, InteractiveElement, SharedString, Window, div, prelude::*, px,
 };
 
-use super::super::side::{Side, SideChange, shown_groups, side_change, trim_pick};
+use super::super::side::{
+    Side, SideChange, question_survives, question_survives_fold, shown_groups, side_change,
+    trim_pick,
+};
 use super::super::tidy::{ListRow, ProjectGroup, project_groups};
 use super::super::{Scope, Why, entries, now};
 use super::group::SessionsGroup;
@@ -25,21 +28,20 @@ use crate::theme::UiColors;
 const FOLD_HEAD: f32 = 30.0;
 
 impl SessionsGroup {
-    /// The right sidebar's group shows `side` (the followed agent tab's agent and folder, Project or All). Another
-    /// agent: its ticks, question and problem go (folds are kept for the run); another folder: its fold opens and a Delete
-    /// question about the old one goes.
+    /// The right sidebar's group shows `side` (the followed agent tab's agent and folder, This project or All projects).
+    /// Anything else shown: the pick and any open question go (they hold only what you see); another agent: its problem
+    /// and folds' motion too; another folder or agent: its fold opens.
     pub(crate) fn set_side(&mut self, side: Side, cx: &mut Context<Self>) {
-        match side_change(self.side.as_ref(), &side) {
+        let change = side_change(self.side.as_ref(), &side);
+        if !question_survives(change) {
+            self.ticked.clear();
+            self.asking = None;
+        }
+        match change {
             SideChange::Same => return,
-            // The pick holds only what you see (the spec's call): another scope or folder empties it, with its question.
-            SideChange::Scope => self.drop_pick(),
-            SideChange::Project => {
-                self.drop_pick();
-                self.open_fold(&side.project, cx);
-            }
+            SideChange::Scope => {}
+            SideChange::Project => self.open_fold(&side.project, cx),
             SideChange::Agent => {
-                self.ticked.clear();
-                self.asking = None;
                 self.problem = None;
                 self.motion.clear();
                 self.open_fold(&side.project, cx);
@@ -47,14 +49,6 @@ impl SessionsGroup {
         }
         self.side = Some(side);
         cx.notify();
-    }
-
-    /// The pick and a Delete question about it go (no redraw: the caller's).
-    fn drop_pick(&mut self) {
-        self.ticked.clear();
-        if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
-            self.asking = None;
-        }
     }
 
     /// The panel's problem line says `text` (a classic view that didn't open).
@@ -74,7 +68,10 @@ impl SessionsGroup {
 
     /// Clear / Clear Selection: the pick empties, and a Delete question about it goes.
     pub(crate) fn clear_pick(&mut self, cx: &mut Context<Self>) {
-        self.drop_pick();
+        self.ticked.clear();
+        if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
+            self.asking = None;
+        }
         cx.notify();
     }
 
@@ -267,6 +264,13 @@ impl SessionsGroup {
                 .map(|e| e.id)
                 .collect();
             self.ticked.retain(|id| !inside.contains(id));
+            if self
+                .asking
+                .as_ref()
+                .is_some_and(|a| !question_survives_fold(&a.ids, &inside))
+            {
+                self.asking = None;
+            }
         }
         let motion = !cx.reduce_motion();
         crate::agent_unfold::start(&mut self.motion, path, opening, Instant::now(), motion);

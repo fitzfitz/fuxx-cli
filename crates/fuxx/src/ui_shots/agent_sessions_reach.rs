@@ -100,7 +100,28 @@ pub(super) fn reach(
             );
         }
         Reach::Classic => {
-            menu(cx, SETUP, MenuAction::ClassicSession);
+            // Twice before the process check answers: one terminal (2026-12-21 review).
+            let from = MenuFrom::AgentSession {
+                agent: "claude".into(),
+                project: project.clone(),
+                id: SETUP.into(),
+            };
+            cx.update_window(window, |_, window, cx| {
+                ws.update(cx, |ws, cx| {
+                    ws.run_menu_action(from.clone(), MenuAction::ClassicSession, window, cx);
+                    ws.run_menu_action(from, MenuAction::ClassicSession, window, cx);
+                })
+            })
+            .expect("the window");
+            settle(cx, window);
+            let opened = cx.read(|cx| {
+                let ws = ws.read(cx);
+                let items = ws.sessions.items().iter();
+                items
+                    .filter(|s| s.preset.as_ref().is_some_and(|p| p.command.contains(SETUP)))
+                    .count()
+            });
+            assert_eq!(opened, 1, "{n}: one classic view, however many asks");
             let (sid, command) = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let sid = *ws
