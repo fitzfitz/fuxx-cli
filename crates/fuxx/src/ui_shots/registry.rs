@@ -465,6 +465,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-sessions-sidebar-goto",
     "agent-sessions-sidebar-classic",
     "agent-sessions-sidebar-classic-held",
+    "agent-sessions-sidebar-menu-open",
     "usage-popover-accounts",
     "welcome-logins",
     "agent-tab-log-in",

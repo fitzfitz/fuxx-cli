@@ -116,6 +116,7 @@ impl SessionsGroup {
             .child(words)
             .child(self.hover_buttons(&key, &of, open, ui, cx))
             .on_click(cx.listener(move |g, _: &ClickEvent, window, cx| {
+                g.clear_problem(cx);
                 if window.modifiers().platform {
                     pick_toggle(&mut g.ticked, &clicked);
                     g.asking = None;
@@ -219,6 +220,7 @@ impl SessionsGroup {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |g, _: &ClickEvent, window, cx| {
                 cx.stop_propagation();
+                g.clear_problem(cx);
                 let (agent, project, id) = of.clone();
                 match pressed {
                     Pressed::Resume => g.resume_row(agent, project, id, window, cx),

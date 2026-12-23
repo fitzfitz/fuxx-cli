@@ -1,8 +1,8 @@
 //! The workspace's reach to a recorded session (the Agents panel redesign, chore 2026-12-21; spec
 //! `docs/superpowers/specs/2026-12-21-agents-panel-redesign-design.md`, goals 3 and 6): which tab shows it — an agent
-//! tab, else a terminal opened as its classic view from the panel (`session_classics`) — in this window or another;
-//! Go to tab shows it (else resumes it); Open in Classic View runs the tab's own, shows the terminal there is, or opens
-//! a terminal on the session's resume command once nothing else holds it.
+//! tab, or a terminal opened as its classic view (`session_classics`) — in any window; Go to tab shows an agent tab
+//! first (else resumes it); Open in Classic View shows the classic terminal there is first, else runs an agent tab's
+//! own, else opens a terminal on the session's resume command once nothing else holds it (else says why not).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -13,14 +13,49 @@ use crate::layout_model::TabId;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_agent::{
-    Classic, Holder, bad_id_notice, classic_command, conversation_holder,
+    Classic, Holder, bad_id_notice, classic_command, conversation_holder, runs_conversation,
 };
 use fuxx_agent::presets::Preset;
-use fuxx_agent::providers;
+use fuxx_agent::providers::{self, Provider};
+use fuxx_term::procs::Proc;
 
-/// What the panel says when another process already runs the session.
-pub(crate) const HELD: &str =
-    "Another process already runs this session, so no classic view opened.";
+/// What the panel says when no classic view opened because of `holder` (`terminal`: fuxx's terminal running it).
+pub(crate) fn classic_refused(label: &str, holder: &Holder, terminal: Option<&str>) -> String {
+    if *holder == Holder::Unchecked {
+        return format!("Couldn't check whether {label} already runs this session — try again.");
+    }
+    let place = terminal.unwrap_or("another terminal");
+    format!("{label} already runs this session in {place} — quit it there to open a classic view.")
+}
+
+/// fuxx's terminal (of `shells`: each one's id and shell pid) whose shell runs session `id` of `provider` in `table`.
+pub(crate) fn holding_terminal(
+    table: &[Proc],
+    provider: &dyn Provider,
+    id: &str,
+    shells: &[(u64, u32)],
+) -> Option<u64> {
+    let parent = |pid: u32| table.iter().find(|p| p.pid == pid).map(|p| p.ppid);
+    table
+        .iter()
+        .filter(|p| runs_conversation(p, provider, id))
+        .find_map(|p| {
+            // Up its parents (as many steps as there are processes: never round a loop) to a shell of fuxx's.
+            let mut pid = Some(p.pid);
+            (0..table.len()).find_map(|_| {
+                let at = pid?;
+                let found = shells
+                    .iter()
+                    .find(|(_, shell)| *shell == at)
+                    .map(|(sid, _)| *sid);
+                pid = parent(at).filter(|&up| up > 1);
+                found
+            })
+        })
+}
+
+/// What the panel says when the classic view's terminal didn't open.
+pub(crate) const NOT_OPENED: &str = "Couldn't open a classic view — try again.";
 
 /// What shows a session in a window: an agent tab, else a terminal opened as its classic view (`sN`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,34 +64,52 @@ pub(crate) enum Reach {
     Classic(u64),
 }
 
-/// Where session `id` shows among `agent_tabs` (each tab's session) and `classics` (a classic view's terminal per
-/// session; `live`: that terminal is still there): an agent tab first.
-pub(crate) fn reach_of(
-    agent_tabs: &[(TabId, String)],
-    classics: &HashMap<String, u64>,
-    live: impl Fn(u64) -> bool,
-    id: &str,
-) -> Option<Reach> {
-    if let Some((tab, _)) = agent_tabs.iter().find(|(_, s)| s == id) {
-        return Some(Reach::Agent(*tab));
-    }
-    classics
-        .get(id)
-        .copied()
-        .filter(|&sid| live(sid))
-        .map(Reach::Classic)
+/// What a window shows of the record: its agent tabs' sessions, its live classic terminals' (by session).
+pub(crate) struct Shows {
+    pub(crate) agent_tabs: Vec<(TabId, String)>,
+    pub(crate) classics: HashMap<String, u64>,
+}
+
+/// A kind of tab that can show a session.
+#[derive(Clone, Copy)]
+pub(crate) enum Kind {
+    Agent,
+    Classic,
+}
+
+/// Go to tab looks for an agent tab first; Open in Classic View, for the classic terminal there is.
+pub(crate) const GO_TO: [Kind; 2] = [Kind::Agent, Kind::Classic];
+pub(crate) const CLASSIC: [Kind; 2] = [Kind::Classic, Kind::Agent];
+
+/// Where session `id` shows among `windows` (this one first): the first kind of `order` any window has, this
+/// window's before another's; its window's index.
+pub(crate) fn reach_in(windows: &[Shows], id: &str, order: [Kind; 2]) -> Option<(usize, Reach)> {
+    order.into_iter().find_map(|kind| {
+        windows.iter().enumerate().find_map(|(i, w)| {
+            let reach = match kind {
+                Kind::Agent => w
+                    .agent_tabs
+                    .iter()
+                    .find(|(_, s)| s == id)
+                    .map(|(t, _)| Reach::Agent(*t)),
+                Kind::Classic => w.classics.get(id).copied().map(Reach::Classic),
+            };
+            reach.map(|r| (i, r))
+        })
+    })
 }
 
 impl Workspace {
-    /// Where session `id` shows in this window.
-    fn reach(&self, id: &str, cx: &App) -> Option<Reach> {
-        let tabs = self.agent_conversation_tabs(cx);
-        reach_of(
-            &tabs,
-            &self.session_classics,
-            |sid| self.index_of(sid).is_some(),
-            id,
-        )
+    /// What this window shows of the record (its classic terminals still there).
+    fn shows(&self, cx: &App) -> Shows {
+        let live = self
+            .session_classics
+            .iter()
+            .filter(|(_, sid)| self.index_of(**sid).is_some());
+        Shows {
+            agent_tabs: self.agent_conversation_tabs(cx),
+            classics: live.map(|(id, sid)| (id.clone(), *sid)).collect(),
+        }
     }
 
     /// Every session a tab of this window shows: its agent tabs', and its live classic terminals' from the panel.
@@ -83,39 +136,31 @@ impl Workspace {
         }
     }
 
-    /// The classic terminals closed since: forgotten (outside drawing).
-    fn forget_closed_classics(&mut self) {
-        let gone: Vec<String> = self
-            .session_classics
-            .iter()
-            .filter(|(_, sid)| self.index_of(**sid).is_none())
-            .map(|(id, _)| id.clone())
-            .collect();
-        for id in gone {
-            self.session_classics.remove(&id);
-        }
-    }
-
-    /// Another fuxx window that shows session `id`: it comes forward, then `then` runs there with its reach.
-    fn in_other_window(
-        &self,
+    /// The window that shows session `id` (by `order`: `reach_in`), brought forward unless it's this one; `then`
+    /// runs there with its reach. None shows it: false.
+    fn at_reach(
+        &mut self,
         id: &str,
-        window: &Window,
+        order: [Kind; 2],
+        window: &mut Window,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Workspace, Reach, &mut Window, &mut Context<Workspace>) + 'static,
     ) -> bool {
         let own = window.window_handle().window_id();
-        let found = cx
-            .windows()
-            .into_iter()
-            .filter(|w| w.window_id() != own)
-            .filter_map(|w| w.downcast::<Workspace>())
-            .find_map(|w| {
-                let reach = w.read(cx).ok()?.reach(id, cx)?;
-                Some((w, reach))
-            });
-        let Some((handle, reach)) = found else {
+        let (mut handles, mut windows) = (vec![None], vec![self.shows(cx)]);
+        let others = cx.windows().into_iter().filter(|w| w.window_id() != own);
+        for handle in others.filter_map(|w| w.downcast::<Workspace>()) {
+            if let Ok(ws) = handle.read(cx) {
+                windows.push(ws.shows(cx));
+                handles.push(Some(handle));
+            }
+        }
+        let Some((i, reach)) = reach_in(&windows, id, order) else {
             return false;
+        };
+        let Some(handle) = handles[i] else {
+            then(self, reach, window, cx);
+            return true;
         };
         cx.defer(move |cx| {
             let _ = handle.update(cx, |ws, window, cx| {
@@ -137,12 +182,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.forget_closed_classics();
-        if let Some(reach) = self.reach(&id, cx) {
-            self.show_reach(reach, window, cx);
-            return;
-        }
-        if self.in_other_window(&id, window, cx, |ws, reach, window, cx| {
+        if self.at_reach(&id, GO_TO, window, cx, |ws, reach, window, cx| {
             ws.show_reach(reach, window, cx)
         }) {
             return;
@@ -160,12 +200,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.forget_closed_classics();
-        if let Some(reach) = self.reach(&id, cx) {
-            self.classic_at(reach, window, cx);
-            return;
-        }
-        if self.in_other_window(&id, window, cx, |ws, reach, window, cx| {
+        if self.at_reach(&id, CLASSIC, window, cx, |ws, reach, window, cx| {
             ws.classic_at(reach, window, cx)
         }) {
             return;
@@ -183,7 +218,7 @@ impl Workspace {
             .map(|e| e.env)
             .unwrap_or_default();
         let command = crate::accounts::with_env(&env, &command);
-        let name = provider.info().name.to_string();
+        let (name, label) = (provider.info().name.to_string(), provider.info().label);
         if !self.session_classic_opening.insert(id.clone()) {
             return;
         }
@@ -192,9 +227,17 @@ impl Workspace {
             let pane = this.model.focused_pane();
             let Some(pane) = pane.filter(|_| held == Holder::Free) else {
                 this.session_classic_opening.remove(&id);
-                if held != Holder::Free {
-                    this.tell_sessions(HELD.into(), cx);
-                }
+                let words = match held {
+                    Holder::Free => NOT_OPENED.to_string(),
+                    _ => {
+                        let shells = this.shell_pids(cx);
+                        let table = table.as_deref().unwrap_or_default();
+                        let terminal = holding_terminal(table, provider, &id, &shells)
+                            .map(|sid| this.terminal_label(sid).to_string());
+                        classic_refused(label, &held, terminal.as_deref())
+                    }
+                };
+                this.tell_sessions(words, cx);
                 return;
             };
             let project = (this.places.home.as_ref() != Some(&project)).then_some(project);
@@ -206,14 +249,23 @@ impl Workspace {
                 },
                 run_preset: true,
             };
-            let then: Opened = Box::new(move |this, opened, _, _| {
+            let then: Opened = Box::new(move |this, opened, _, cx| {
                 this.session_classic_opening.remove(&id);
-                if let Some(sid) = opened {
-                    this.session_classics.insert(id, sid);
+                match opened {
+                    Some(sid) => _ = this.session_classics.insert(id, sid),
+                    None => this.tell_sessions(NOT_OPENED.into(), cx),
                 }
             });
             this.open_session_then(launch, At::Tab(pane), Some(then), window, cx);
         });
+    }
+
+    /// Each local terminal's id and shell pid (a background service's have none here).
+    fn shell_pids(&self, cx: &App) -> Vec<(u64, u32)> {
+        let items = self.sessions.items().iter();
+        items
+            .filter_map(|s| Some((s.id, s.view.read(cx).working_folder().1?)))
+            .collect()
     }
 
     /// The classic view at `reach`: an agent tab's own (it pauses, asking first when busy), or that terminal shown.

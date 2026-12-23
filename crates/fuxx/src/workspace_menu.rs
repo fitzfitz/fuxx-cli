@@ -279,6 +279,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The Agents panel's problem line goes with whatever you ask of it next (2026-12-21 review).
+        if matches!(from, MenuFrom::AgentSession { .. }) {
+            self.with_agent_sessions(cx, |g, cx| g.clear_problem(cx));
+        }
         let source_tab = match &from {
             MenuFrom::Terminal { session, .. } => self.model.terminal_tab(*session),
             MenuFrom::FileTab { tab, .. } => Some(*tab),

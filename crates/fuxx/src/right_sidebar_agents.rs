@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, App, ClickEvent, Context, InteractiveElement, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, InteractiveElement, div, prelude::*, px};
 
-use crate::agent_sessions::{Scope, SessionsGroup, Side, header_count, records_sessions};
+use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
 use crate::layout_model::TabKind;
 use crate::right_sidebar::{EDGE, Panel, SMALL};
 use crate::terminal_view::hsla;
@@ -19,8 +19,6 @@ use crate::workspace::Workspace;
 /// The Project / All switch's segments: height, corners, padding.
 const SCOPE_HEIGHT: f32 = 24.0;
 const SCOPE_RADIUS: f32 = 7.0;
-/// The header's agent mark.
-const MARK: f32 = 18.0;
 
 /// The agent and folder an agent tab of `kind` lists in the Agents panel: the agent's plain name, as the record keeps
 /// it (a Native tab's id, `codex+native`, names its protocol too); none for a terminal, a browser or file tab, or an
@@ -154,53 +152,5 @@ impl Workspace {
             .child(switch)
             .children(self.right_sidebar.agents.clone())
             .into_any_element()
-    }
-
-    /// The agent's badge, its name, and the count on the right ("4 sessions"; This project "3 in fuxx-cli").
-    fn agents_header(&self, ui: UiColors, cx: &App) -> Option<gpui::Div> {
-        let (agent, project) = self.agents_followed()?;
-        let provider = fuxx_agent::providers::by_name(&agent)?;
-        let info = provider.info();
-        let scope = self.right_sidebar.agents_scope;
-        let n = crate::agent_sessions::entries(cx)
-            .iter()
-            .filter(|e| e.agent == agent && (scope == Scope::All || e.project == project))
-            .count();
-        let folder = project
-            .file_name()
-            .map_or(String::new(), |f| f.to_string_lossy().into());
-        let mark = info
-            .logo
-            .and_then(|logo| crate::logos::image(logo, MARK, cx))
-            .map(|img| gpui::img(img).size(px(MARK)).into_any_element())
-            .unwrap_or_else(|| {
-                crate::workspace_agent::agent_badge(info.badge, info.badge_rgb, MARK)
-                    .into_any_element()
-            });
-        Some(
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(8.0))
-                .px(px(EDGE))
-                .pt(px(12.0))
-                .pb(px(10.0))
-                .child(mark)
-                .child(
-                    div()
-                        .text_size(px(crate::right_sidebar::NAME))
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(hsla(ui.text))
-                        .child(info.label),
-                )
-                .child(div().flex_1())
-                .child(
-                    div()
-                        .text_size(px(SMALL))
-                        .text_color(hsla(ui.text_dim))
-                        .child(header_count(scope, n, &folder)),
-                ),
-        )
     }
 }

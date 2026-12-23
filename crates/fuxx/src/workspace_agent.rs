@@ -204,6 +204,14 @@ pub enum Classic {
 /// `conversation_in_args`, e.g. a flag's `=` form), not of the tab's own process groups (`own`: the
 /// groups of the processes it started, each its own group's leader); or the tab's classic view
 /// (`classic`) may run it.
+/// Whether process `p` is `provider`'s agent on conversation `id` (its id in the arguments).
+pub(crate) fn runs_conversation(p: &Proc, provider: &dyn Provider, id: &str) -> bool {
+    !p.is_zombie()
+        && procs::program_name(&p.args) == provider.program()
+        && (p.args.split_whitespace().any(|word| word == id)
+            || provider.conversation_in_args(&p.args).as_deref() == Some(id))
+}
+
 pub fn conversation_holder(
     table: Option<&[Proc]>,
     provider: &dyn Provider,
@@ -218,10 +226,9 @@ pub fn conversation_holder(
     let program = provider.program();
     let runs_it =
         |p: &&Proc| !p.is_zombie() && not_in(p, own) && procs::program_name(&p.args) == program;
-    let with_id = table.iter().filter(runs_it).any(|p| {
-        p.args.split_whitespace().any(|word| word == id)
-            || provider.conversation_in_args(&p.args).as_deref() == Some(id)
-    });
+    let with_id = table
+        .iter()
+        .any(|p| not_in(p, own) && runs_conversation(p, provider, id));
     let in_classic = match classic {
         Classic::Closed => false,
         Classic::Starting => true,

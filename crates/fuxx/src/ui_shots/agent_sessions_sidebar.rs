@@ -7,7 +7,8 @@
 //! - `agent-sessions-sidebar-menu`: the menu's Resume opens a tab on that session and its Delete… asks about it; then
 //!   a row's menu open.
 //! - `agent-sessions-sidebar-empty`: Project in a folder with no sessions.
-//! - `-picked`: a row hovered, two picked (the pick's foot); `-goto`, `-classic`, `-classic-held`: `agent_sessions_reach`.
+//! - `-picked`: a row hovered, two picked (the pick's foot); `-goto`, `-classic`, `-classic-held`, `-menu-open`:
+//!   `agent_sessions_reach`.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -43,19 +44,38 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_sessions/views/side_foot.rs",
     "crates/fuxx/src/agent_sessions/side_words.rs",
     "crates/fuxx/src/workspace_sessions.rs",
+    "crates/fuxx/src/right_sidebar_agents_header.rs",
+    "crates/fuxx/src/agent_sessions/side_pick.rs",
     "crates/fuxx/src/ui_shots/agent_sessions_reach.rs",
 ];
 
+/// A scene of `name` doing `step` (its run never takes the name twice).
+macro_rules! scene {
+    ($name:literal, $step:expr) => {
+        shot($name, || shoot($name, $step))
+    };
+}
+
 pub(super) const SCENES: &[Scene] = &[
-    shot("agent-sessions-sidebar-project", project),
-    shot("agent-sessions-sidebar-all", all),
-    shot("agent-sessions-sidebar-ask", ask),
-    shot("agent-sessions-sidebar-menu", menu),
-    shot("agent-sessions-sidebar-empty", empty),
-    shot("agent-sessions-sidebar-picked", picked),
-    shot("agent-sessions-sidebar-goto", goto),
-    shot("agent-sessions-sidebar-classic", classic),
-    shot("agent-sessions-sidebar-classic-held", classic_held),
+    scene!("agent-sessions-sidebar-project", Step::Project),
+    scene!("agent-sessions-sidebar-all", Step::All),
+    scene!("agent-sessions-sidebar-ask", Step::Ask),
+    scene!("agent-sessions-sidebar-menu", Step::Menu),
+    scene!("agent-sessions-sidebar-empty", Step::Empty),
+    scene!("agent-sessions-sidebar-picked", Step::Picked),
+    scene!("agent-sessions-sidebar-goto", Step::Reach(Reach::GoTo)),
+    scene!(
+        "agent-sessions-sidebar-classic",
+        Step::Reach(Reach::Classic)
+    ),
+    scene!(
+        "agent-sessions-sidebar-classic-held",
+        Step::Reach(Reach::Held)
+    ),
+    scene!(
+        "agent-sessions-sidebar-menu-open",
+        Step::Reach(Reach::MenuOpen)
+    ),
 ];
 
 const fn shot(name: &'static str, run: fn()) -> Scene {
@@ -267,46 +287,4 @@ fn shoot(name: &'static str, step: Step) {
         let shot = render_with(&theme, dims, build, act);
         save_shot(name, slug, &shot);
     }
-}
-
-fn project() {
-    shoot("agent-sessions-sidebar-project", Step::Project);
-}
-
-fn all() {
-    shoot("agent-sessions-sidebar-all", Step::All);
-}
-
-fn ask() {
-    shoot("agent-sessions-sidebar-ask", Step::Ask);
-}
-
-fn menu() {
-    shoot("agent-sessions-sidebar-menu", Step::Menu);
-}
-
-fn empty() {
-    shoot("agent-sessions-sidebar-empty", Step::Empty);
-}
-
-fn picked() {
-    shoot("agent-sessions-sidebar-picked", Step::Picked);
-}
-
-fn goto() {
-    shoot("agent-sessions-sidebar-goto", Step::Reach(Reach::GoTo));
-}
-
-fn classic() {
-    shoot(
-        "agent-sessions-sidebar-classic",
-        Step::Reach(Reach::Classic),
-    );
-}
-
-fn classic_held() {
-    shoot(
-        "agent-sessions-sidebar-classic-held",
-        Step::Reach(Reach::Held),
-    );
 }

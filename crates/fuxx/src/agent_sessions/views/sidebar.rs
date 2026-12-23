@@ -57,6 +57,13 @@ impl SessionsGroup {
         cx.notify();
     }
 
+    /// The problem line goes (the next thing asked of the panel).
+    pub(crate) fn clear_problem(&mut self, cx: &mut Context<Self>) {
+        if self.problem.take().is_some() {
+            cx.notify();
+        }
+    }
+
     /// The menu's Select / Deselect: session `id` in or out of the pick (an open one never stays: `trim_pick`).
     pub(crate) fn toggle_pick(&mut self, id: String, cx: &mut Context<Self>) {
         if !self.ticked.remove(&id) {
@@ -81,32 +88,34 @@ impl SessionsGroup {
             return;
         };
         // Only what's on screen now (open folds, nothing open in a tab): never a session out of sight.
-        let shown = self.shown_rows(cx);
-        trim_pick(&mut self.ticked, &shown.iter().collect::<Vec<_>>());
+        let groups = self.side.as_ref().map(|side| {
+            let all = project_groups(
+                &entries(cx),
+                &side.agent,
+                &self.open_here(cx),
+                &self.sizes,
+                now(),
+                0,
+            );
+            shown_groups(all, side)
+        });
+        let in_sight = self.in_sight(groups.as_deref().unwrap_or_default());
+        trim_pick(&mut self.ticked, &in_sight);
         let ids: Vec<String> = self.ticked.iter().cloned().collect();
-        if !ids.is_empty() {
+        if ids.is_empty() {
+            cx.notify();
+        } else {
             self.ask(Why::Ticked, agent, Some(ids), cx);
         }
     }
 
-    /// The rows on screen now: the shown projects' (in All, only open folds').
-    fn shown_rows(&self, cx: &gpui::App) -> Vec<ListRow> {
-        let Some(side) = self.side.as_ref() else {
-            return Vec::new();
-        };
-        let all = project_groups(
-            &entries(cx),
-            &side.agent,
-            &self.open_here(cx),
-            &self.sizes,
-            now(),
-            0,
-        );
-        shown_groups(all, side)
-            .into_iter()
-            .filter(|g| side.scope == Scope::Project || self.folds.is_open(&g.path))
-            .flat_map(|g| g.rows)
-            .collect()
+    /// The rows on screen of `groups` (the shown projects'): in All, only open folds'.
+    fn in_sight<'a>(&self, groups: &'a [ProjectGroup]) -> Vec<&'a ListRow> {
+        let all = self.side.as_ref().is_some_and(|s| s.scope == Scope::All);
+        let groups = groups
+            .iter()
+            .filter(|g| !all || self.folds.is_open(&g.path));
+        groups.flat_map(|g| &g.rows).collect()
     }
 
     /// The menu's Delete…: asks about session `id` of `agent` as a tick and Delete would.
@@ -197,6 +206,9 @@ impl SessionsGroup {
             offset,
         );
         let groups = shown_groups(all, side);
+        // The pick holds only what's in sight and closed, so what it counts is what shows (2026-12-21 review).
+        let in_sight = self.in_sight(&groups);
+        trim_pick(&mut self.ticked, &in_sight);
         let rows: Vec<&ListRow> = groups.iter().flat_map(|g| &g.rows).collect();
         let body = if rows.is_empty() {
             self.side_empty(side, ui)

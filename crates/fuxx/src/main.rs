@@ -106,6 +106,7 @@ mod reduce_motion;
 mod restore;
 mod right_sidebar;
 mod right_sidebar_agents;
+mod right_sidebar_agents_header;
 mod scroll_trace;
 mod scrollbar;
 mod session_list;

@@ -2931,6 +2931,8 @@ impl Workspace {
         };
         // A sign-in tab closed by hand isn't waited on any more (M11aw review).
         self.sign_in_closed(session_id, cx);
+        // The Agents panel's classic view in it: forgotten (2026-12-21 review).
+        self.session_classics.retain(|_, sid| *sid != session_id);
         // Its workspace learns its folder before its terminal goes (an older save's).
         if let Some((ws, _)) = self
             .model

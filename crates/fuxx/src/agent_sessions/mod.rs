@@ -8,6 +8,7 @@ pub(crate) mod delete;
 mod model;
 mod scope;
 mod side;
+mod side_pick;
 mod side_words;
 mod store;
 #[cfg(test)]
@@ -26,6 +27,8 @@ use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
 pub(crate) use scope::Scope;
+#[cfg(feature = "ui-shots")]
+pub(crate) use side::menu_case;
 pub(crate) use side::{Side, header_count};
 use store::Record;
 #[cfg(test)]
