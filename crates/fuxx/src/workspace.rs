@@ -760,6 +760,8 @@ pub struct Workspace {
     /// The agent tabs whose classic view is opening (from the pause until its terminal is
     /// noted in `classic_of`, or it doesn't open): a send from one is held (R13).
     pub(crate) classic_opening: HashSet<TabId>,
+    /// The terminals Open in Classic View opened from the Agents panel, by session (chore 2026-12-21).
+    pub(crate) session_classics: HashMap<String, u64>,
     /// The agent tabs whose send is waiting on its holder check (`ps`): another send from one
     /// (Enter pressed again) is ignored, so a message goes once.
     pub(crate) resume_checks: HashSet<TabId>,
@@ -1111,6 +1113,7 @@ impl Workspace {
             agents_ended: Vec::new(),
             classic_of: HashMap::new(),
             classic_opening: HashSet::new(),
+            session_classics: HashMap::new(),
             resume_checks: HashSet::new(),
             #[cfg(feature = "ui-shots")]
             shot_ps: None,

@@ -152,6 +152,7 @@ mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
+mod workspace_sessions;
 mod workspace_ssh;
 
 use std::io::{IsTerminal, Read, Write};

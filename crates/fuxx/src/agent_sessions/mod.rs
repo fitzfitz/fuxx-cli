@@ -251,7 +251,7 @@ pub(crate) fn open_ids(cx: &App) -> HashSet<String> {
         .windows()
         .into_iter()
         .filter_map(|w| w.downcast::<crate::workspace::Workspace>())
-        .filter_map(|w| w.read(cx).ok().map(|ws| ws.agent_conversations(cx)))
+        .filter_map(|w| w.read(cx).ok().map(|ws| ws.open_session_ids(cx)))
         .flatten();
     #[cfg(feature = "ui-shots")]
     let open = open.chain(

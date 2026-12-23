@@ -1979,7 +1979,7 @@ impl Workspace {
 
     /// This Mac's process table, read once on the background executor (`ps`, capped at 2 s;
     /// `None`: it failed), then `then` (the scenes give their own table: `shot_ps`).
-    fn with_ps(
+    pub(crate) fn with_ps(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,

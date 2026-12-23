@@ -53,6 +53,13 @@ impl SessionsGroup {
         cx.notify();
     }
 
+    /// The panel's problem line says `text` (a classic view that didn't open).
+    #[expect(dead_code)] // from Task 3 of the redesign plan
+    pub(crate) fn set_problem(&mut self, text: String, cx: &mut Context<Self>) {
+        self.problem = Some(text);
+        cx.notify();
+    }
+
     /// The menu's Delete…: asks about session `id` of `agent` as a tick and Delete would.
     pub(crate) fn ask_one(&mut self, agent: String, id: String, cx: &mut Context<Self>) {
         self.ask(Why::Ticked, agent, Some(vec![id]), cx);

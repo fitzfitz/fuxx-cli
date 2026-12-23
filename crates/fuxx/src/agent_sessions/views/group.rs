@@ -80,7 +80,7 @@ impl SessionsGroup {
     pub(crate) fn open_here(&self, cx: &App) -> HashSet<String> {
         let mut open = open_ids(cx);
         if let Some(ws) = self.workspace.upgrade() {
-            open.extend(ws.read(cx).agent_conversations(cx));
+            open.extend(ws.read(cx).open_session_ids(cx));
         }
         open
     }
