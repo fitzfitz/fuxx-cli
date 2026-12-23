@@ -149,6 +149,25 @@ impl SessionsGroup {
             .sum()
     }
 
+    /// A scene's row drawn as under the pointer, and its pick.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_hover_and_pick(
+        &mut self,
+        hover: Option<&str>,
+        pick: &[&str],
+        cx: &mut Context<Self>,
+    ) {
+        self.hover_shot = hover.map(str::to_string);
+        self.ticked = pick.iter().map(|id| id.to_string()).collect();
+        cx.notify();
+    }
+
+    /// The pick and the problem line (a scene's checks).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_pick_and_problem(&self) -> (usize, Option<String>) {
+        (self.ticked.len(), self.problem.clone())
+    }
+
     /// The sessions the open question would delete (a scene's check).
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_asking(&self) -> Option<Vec<String>> {

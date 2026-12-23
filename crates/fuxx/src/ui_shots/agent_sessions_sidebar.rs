@@ -7,6 +7,7 @@
 //! - `agent-sessions-sidebar-menu`: the menu's Resume opens a tab on that session and its Delete… asks about it; then
 //!   a row's menu open.
 //! - `agent-sessions-sidebar-empty`: Project in a folder with no sessions.
+//! - `-picked`: a row hovered, two picked (the pick's foot); `-goto`, `-classic`, `-classic-held`: `agent_sessions_reach`.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -15,6 +16,7 @@ use std::rc::Rc;
 use gpui::{AnyView, AnyWindowHandle, App, VisualTestAppContext, Window, point, px, size};
 
 use super::agent_sessions::{OPEN, SETUP, TICKED, fill};
+use super::agent_sessions_reach::{Reach, reach};
 use super::branch::settle_until;
 use super::{
     Kind, Scene, Slot, Themes, palette_build, render_with, save_shot, settle, shot_theme,
@@ -36,6 +38,12 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_sessions/side.rs",
     "crates/fuxx/src/right_sidebar_agents.rs",
     "crates/fuxx/src/context_menu.rs",
+    "crates/fuxx/src/context_menu/session.rs",
+    "crates/fuxx/src/agent_sessions/views/side_row.rs",
+    "crates/fuxx/src/agent_sessions/views/side_foot.rs",
+    "crates/fuxx/src/agent_sessions/side_words.rs",
+    "crates/fuxx/src/workspace_sessions.rs",
+    "crates/fuxx/src/ui_shots/agent_sessions_reach.rs",
 ];
 
 pub(super) const SCENES: &[Scene] = &[
@@ -44,6 +52,10 @@ pub(super) const SCENES: &[Scene] = &[
     shot("agent-sessions-sidebar-ask", ask),
     shot("agent-sessions-sidebar-menu", menu),
     shot("agent-sessions-sidebar-empty", empty),
+    shot("agent-sessions-sidebar-picked", picked),
+    shot("agent-sessions-sidebar-goto", goto),
+    shot("agent-sessions-sidebar-classic", classic),
+    shot("agent-sessions-sidebar-classic-held", classic_held),
 ];
 
 const fn shot(name: &'static str, run: fn()) -> Scene {
@@ -65,6 +77,8 @@ enum Step {
     Ask,
     Menu,
     Empty,
+    Picked,
+    Reach(Reach),
 }
 
 /// Shoots `name` in both themes: a Claude tab followed in fuxx-cli (an empty folder for `Empty`), the right sidebar
@@ -93,7 +107,7 @@ fn shoot(name: &'static str, step: Step) {
         let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
             let ws = slotted(&slot);
             let scope = match step {
-                Step::Project | Step::Empty => Scope::Project,
+                Step::Project | Step::Empty | Step::Reach(_) => Scope::Project,
                 _ => Scope::All,
             };
             let tab = cx
@@ -115,7 +129,9 @@ fn shoot(name: &'static str, step: Step) {
                             // Project: the tab shows a session of the record (seen open from the tab itself, not
                             // the scene's list); All: a Native tab, whose id names its protocol.
                             match step {
-                                Step::Project => *conversation = Some(TICKED[0].into()),
+                                Step::Project | Step::Reach(_) => {
+                                    *conversation = Some(TICKED[0].into())
+                                }
                                 Step::All => *provider = "claude+native".into(),
                                 _ => {}
                             }
@@ -155,6 +171,8 @@ fn shoot(name: &'static str, step: Step) {
                     );
                 }
                 Step::Empty => {}
+                Step::Picked => super::agent_sessions_reach::picked(cx, window, &group, &root, &n),
+                Step::Reach(what) => reach(what, cx, window, &ws, &group, tab, &root, &n),
                 Step::Ask => {
                     // fuxx-landing's fold opened too, so both ticked rows show.
                     let landing = root.join("code/fuxx-landing");
@@ -269,4 +287,26 @@ fn menu() {
 
 fn empty() {
     shoot("agent-sessions-sidebar-empty", Step::Empty);
+}
+
+fn picked() {
+    shoot("agent-sessions-sidebar-picked", Step::Picked);
+}
+
+fn goto() {
+    shoot("agent-sessions-sidebar-goto", Step::Reach(Reach::GoTo));
+}
+
+fn classic() {
+    shoot(
+        "agent-sessions-sidebar-classic",
+        Step::Reach(Reach::Classic),
+    );
+}
+
+fn classic_held() {
+    shoot(
+        "agent-sessions-sidebar-classic-held",
+        Step::Reach(Reach::Held),
+    );
 }
