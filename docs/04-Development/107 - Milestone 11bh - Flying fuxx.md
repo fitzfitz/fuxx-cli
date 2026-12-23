@@ -215,6 +215,45 @@ smoothly (instant with Reduce motion); a row's click opens a tab on that session
 right-click Resume / Delete…; Clean leaves open sessions and yours; a terminal focused → Files, the agent tab → Agents
 again; quit and relaunch → Project / All as left.
 
+## Chores (2026-12-21): the Agents panel redesigned
+
+Your words: "tinggal UInya masih hancur banget, tolong redesign tab subagents di right sidebar... bikin mockupnya dulu"
+→ of three mockups "A tapi poles lagi" → "oke mantap" → "kalo ada session yang udah kebuka trus di klik, langsung ke
+sesi itu? di this project dan all projects?" → the right-click menu agreed → "tambah open in classic view" → Clean up's
+scope "A" → "oke sikat" → "oke gas". Design `docs/superpowers/specs/2026-12-21-agents-panel-redesign-design.md`, plan
+`docs/superpowers/plans/2026-12-21-agents-panel-redesign.md`; built on master with superpowers:executing-plans (5
+tasks, the gate after each).
+
+- **The look (mockup A, polished).** A header with the agent's badge, name and count ("4 sessions", "3 in fuxx-cli");
+  a full-width **This project · All projects** switch; quiet 46 px rows — a green dot and "Open now" for an open one,
+  `when · size · your setup` dim under the title, no tick boxes; folds with a "this tab" pill on the followed folder;
+  the foot "<size> on disk" and **Clean up…**; the empty panel centred with the Users icon.
+- **Hover:** ↻ Resume and 🗑 Delete… on a closed row, ↗ Go to tab on an open one.
+- **Go to tab:** an open row's click (and its menu's Go to Tab) shows the tab that runs it — its project, pane and
+  tab, in another fuxx window too (it comes forward); closed meanwhile, it resumes.
+- **Picking:** ⌘-click or the menu's Select; picked rows in the selection wash; the foot "2 selected · 16.4 MB",
+  Clear and Delete…, then the two-line question (Cancel · Delete in red). The pick only holds what you see: another
+  scope, folder or agent empties it, a shut fold drops its rows, and Delete… trims it to the rows on screen.
+- **Right-click:** closed — Resume · Open in Classic View · Select · Delete…; open — Go to Tab · Open in Classic View
+  · Delete… (off); on a picked row with two or more picked — Delete n Sessions… · Clear Selection.
+- **Open in Classic View:** an agent tab's own (it pauses, asking first when busy); a classic terminal already open,
+  shown; else, once no other process holds the session, a terminal tab in the focused pane on the agent's resume
+  command with the session's account. Such a terminal counts as open while it's there (Go to tab reaches it). Held:
+  the panel says "Another process already runs this session, so no classic view opened."
+- **Clean up… follows the switch** (your "A"): This project cleans the followed folder only; Settings still cleans
+  every project.
+- **Pieces:** `agent_sessions/side.rs` (row click, picks, menu case), `side_words.rs` (the words),
+  `context_menu/session.rs` (the menu per case), `views/side_row.rs` and `views/side_foot.rs` (drawing),
+  `workspace_sessions.rs` (the workspace's reach to a session, `session_classics`).
+- **Tests:** unit tests for every rule (row click, pick, trim, Clean's ids, the counts, empty words, sizes, the
+  question's lines, the row's line, the menu per case, `reach_of`); scenes `agent-sessions-sidebar-picked`, `-goto`,
+  `-classic`, `-classic-held` beside the five, both themes, each asserting before it shoots.
+
+**Your check on the real Mac (open):** hover a row (↻ 🗑; an open one ↗); click an open row → its tab, also from another
+window; ⌘-click two, Delete…, the question, Delete; right-click each case; Open in Classic View on a closed session (a
+terminal tab on `claude --resume …`, the row then "Open now") and on an open one (the tab pauses); This project's
+Clean up… leaves other folders; both themes.
+
 ## Calls made while building (the ledger's rulings, each with its cost)
 
 - T1→T2 (view types, Remote, Out): TabView now made in T1 (plan edited). Ruling: Out carries no `retried` field; the sender hands a failed Out back with `retried: bool` to `post_failed` — keeps Out a pure description — cost if wrong: one extra arg.

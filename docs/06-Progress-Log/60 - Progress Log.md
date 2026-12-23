@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-20):** **v0.16.4 released** (run 50642623579, tag `v0.16.4` on `4168de63`, `fuxx-0.16.4.zip`):
+- **Latest (2026-12-23):** **Chore after M11bh: the Agents panel redesigned** (your "A tapi poles lagi", "tambah open
+  in classic view", "oke sikat", "oke gas"): mockup A's quiet rows, Go to tab for an open session, ⌘-click picks,
+  Open in Classic View, Clean up… of the shown folder (note 107 "Chores (2026-12-21)"). Built on master; review next.
+- **Before (2026-12-20):** **v0.16.4 released** (run 50642623579, tag `v0.16.4` on `4168de63`, `fuxx-0.16.4.zip`):
   agent sessions in the right sidebar. Waiting for your check on the Mac (note 107 "Chores (2026-12-19)").
 - **Before (2026-12-19):** **Chore after M11bh: agent sessions in the right sidebar** (your "pilih A, kerjakan
   sebagai chore", "pastiin bisa manage session juga ya di sana", "sikat"): an Agents tab while an agent tab is
@@ -158,6 +161,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-23 — Chore after M11bh: the Agents panel redesigned
+
+- **What:** your "tinggal UInya masih hancur banget … bikin mockupnya dulu" → mockup A polished → Go to tab, the
+  right-click menu, Open in Classic View, Clean up's scope → "oke sikat", "oke gas". Spec and plan under
+  `docs/superpowers/` (2026-12-21); built on master, 5 tasks with the gate after each (note 107 "Chores (2026-12-21)").
+- **Next task:** the changed scenes, one whole-change review, its fix pass; then your check on the Mac.
 
 ### 2026-12-20 — v0.16.4 released: agent sessions in the right sidebar
 
