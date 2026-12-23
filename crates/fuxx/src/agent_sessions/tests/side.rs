@@ -3,10 +3,13 @@
 use std::path::{Path, PathBuf};
 
 use crate::agent_sessions::Scope;
+use std::collections::HashSet;
+
 use crate::agent_sessions::side::{
-    Folds, Side, SideChange, shown_groups, side_change, sidebar_empty,
+    Folds, RowClick, Side, SideChange, clean_ids, disk_text, empty_words, header_count,
+    pick_toggle, row_click, shown_groups, side_change, trim_pick,
 };
-use crate::agent_sessions::tidy::ProjectGroup;
+use crate::agent_sessions::tidy::{ListRow, ProjectGroup};
 
 fn side(agent: &str, project: &str, scope: Scope) -> Side {
     Side {
@@ -68,14 +71,90 @@ fn fold_toggles_per_project() {
     assert!(folds.is_open(Path::new("/p")) && !folds.is_open(Path::new("/q")));
 }
 
+fn row(id: &str, open: bool, size: Option<u64>) -> ListRow {
+    ListRow {
+        id: id.into(),
+        title: id.into(),
+        when: "Today".into(),
+        size,
+        open,
+        from_setup: false,
+        project: PathBuf::from("/p"),
+    }
+}
+
 #[test]
-fn sidebar_empty_words() {
+fn row_click_goes_to_an_open_session() {
+    assert_eq!(row_click(true), RowClick::GoTo);
+    assert_eq!(row_click(false), RowClick::Resume);
+}
+
+#[test]
+fn pick_refuses_open_rows() {
+    let mut pick = HashSet::new();
+    assert!(!pick_toggle(&mut pick, &row("a", true, None)));
+    assert!(pick.is_empty());
+    assert!(pick_toggle(&mut pick, &row("b", false, None)));
+    assert!(pick.contains("b"));
+    assert!(!pick_toggle(&mut pick, &row("b", false, None)));
+    assert!(pick.is_empty());
+}
+
+#[test]
+fn pick_trims_to_shown_closed_rows() {
+    let mut pick: HashSet<String> = ["a", "b", "c"].map(String::from).into();
+    let (a, b) = (row("a", false, None), row("b", true, None));
+    trim_pick(&mut pick, &[&a, &b]);
+    assert_eq!(pick, HashSet::from(["a".to_string()]));
+}
+
+#[test]
+fn clean_ids_are_the_folders_rows() {
+    let (a, b) = (row("a", false, None), row("b", true, None));
+    assert_eq!(clean_ids(&[&a, &b]), ["a", "b"]);
+}
+
+#[test]
+fn header_count_words() {
+    assert_eq!(header_count(Scope::All, 4, "fuxx-cli"), "4 sessions");
+    assert_eq!(header_count(Scope::All, 1, "fuxx-cli"), "1 session");
+    assert_eq!(header_count(Scope::Project, 3, "fuxx-cli"), "3 in fuxx-cli");
+    assert_eq!(header_count(Scope::Project, 0, "empty"), "0 in empty");
+}
+
+#[test]
+fn empty_words_per_scope() {
     assert_eq!(
-        sidebar_empty("Claude", Scope::Project),
-        "No sessions fuxx started for Claude in this project yet."
+        empty_words("Claude", Scope::Project),
+        (
+            "No sessions here yet",
+            "Sessions fuxx starts for Claude in this folder show up here.".to_string()
+        )
     );
     assert_eq!(
-        sidebar_empty("Claude", Scope::All),
-        "No sessions fuxx started for Claude yet."
+        empty_words("Claude", Scope::All),
+        (
+            "No sessions yet",
+            "Sessions fuxx starts for Claude show up here.".to_string()
+        )
     );
+}
+
+#[test]
+fn disk_text_sums_known_sizes() {
+    let rows = [
+        row("a", false, Some(2_400_000)),
+        row("b", false, None),
+        row("c", false, Some(860_000)),
+    ];
+    let refs: Vec<&ListRow> = rows.iter().collect();
+    assert_eq!(
+        disk_text(&refs),
+        Some(format!(
+            "{} on disk",
+            crate::temp_files::size_label(3_260_000)
+        ))
+    );
+    let none = [row("d", false, None)];
+    assert_eq!(disk_text(&[&none[0]]), None);
 }

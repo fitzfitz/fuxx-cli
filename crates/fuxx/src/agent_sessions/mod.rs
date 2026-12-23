@@ -8,6 +8,7 @@ pub(crate) mod delete;
 mod model;
 mod scope;
 mod side;
+mod side_words;
 mod store;
 #[cfg(test)]
 mod tests;

@@ -12,7 +12,7 @@ use gpui::{
     Stateful, Window, div, prelude::*, px,
 };
 
-use super::super::side::{Side, SideChange, shown_groups, side_change, sidebar_empty};
+use super::super::side::{Side, SideChange, empty_words, shown_groups, side_change};
 use super::super::tidy::{ListRow, ProjectGroup, project_groups};
 use super::super::{Scope, Why, entries, now};
 use super::group::{SessionsGroup, label};
@@ -128,7 +128,7 @@ impl SessionsGroup {
             div()
                 .px(px(EDGE))
                 .py(px(12.0))
-                .child(quiet(sidebar_empty(label(&side.agent), side.scope), ui))
+                .child(quiet(empty_words(label(&side.agent), side.scope).1, ui))
         } else if side.scope == Scope::All {
             div().flex().flex_col().children(
                 groups

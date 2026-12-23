@@ -16,8 +16,8 @@ impl Scope {
     /// Its words in the switch.
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Scope::Project => "Project",
-            Scope::All => "All",
+            Scope::Project => "This project",
+            Scope::All => "All projects",
         }
     }
 

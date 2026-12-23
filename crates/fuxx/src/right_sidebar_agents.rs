@@ -93,7 +93,12 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let from = crate::workspace_menu::MenuFrom::AgentSession { agent, project, id };
-        let entries = crate::context_menu::session_menu(open);
+        let case = if open {
+            crate::context_menu::SessionCase::Open
+        } else {
+            crate::context_menu::SessionCase::Closed { picked: false }
+        };
+        let entries = crate::context_menu::session_menu(case);
         self.open_context_menu(from, entries, at, window, cx);
     }
 

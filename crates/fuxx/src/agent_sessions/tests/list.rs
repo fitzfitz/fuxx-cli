@@ -207,7 +207,10 @@ fn project_groups_only_that_agent_newest_first() {
 #[test]
 fn scope_saves_by_key() {
     assert_eq!(Scope::ALL, [Scope::Project, Scope::All]);
-    assert_eq!(Scope::ALL.map(Scope::label), ["Project", "All"]);
+    assert_eq!(
+        Scope::ALL.map(Scope::label),
+        ["This project", "All projects"]
+    );
     assert_eq!(Scope::from_key(Some("all")), Scope::All);
     assert_eq!(Scope::from_key(Some("project")), Scope::Project);
     assert_eq!(Scope::from_key(Some("x")), Scope::Project);

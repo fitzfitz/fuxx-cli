@@ -48,6 +48,12 @@ pub enum MenuAction {
     // A session in the right sidebar's Agents panel (chore 2026-12-19).
     ResumeSession,
     DeleteSession,
+    // The redesign (chore 2026-12-21): an open one's tab, its classic view, the pick.
+    GoToSession,
+    ClassicSession,
+    SelectSession,
+    ClearSessions,
+    DeletePicked,
 }
 
 impl MenuAction {
@@ -71,8 +77,12 @@ impl MenuAction {
             A::NewFile => Icon::FilePlus,
             A::NewFolder => Icon::FolderPlus,
             A::OpenInTerminal => Icon::Terminal,
-            A::Trash | A::DeleteSession => Icon::Trash,
-            A::ResumeSession => Icon::Reload,
+            A::Trash | A::DeleteSession | A::DeletePicked => Icon::Trash,
+            A::ResumeSession => Icon::RotateCcw,
+            A::GoToSession => Icon::ArrowUpRight,
+            A::ClassicSession => Icon::Terminal,
+            A::SelectSession => Icon::Check,
+            A::ClearSessions => return None,
         })
     }
 }
@@ -102,21 +112,6 @@ fn item(label: &str, keys: Option<&'static str>, enabled: bool, action: MenuActi
         danger: false,
         action,
     })
-}
-
-/// A session's menu in the right sidebar's Agents panel: Resume, then Delete… (red); both off while it is open in a tab.
-pub fn session_menu(open: bool) -> Vec<Entry> {
-    vec![
-        item("Resume", None, !open, MenuAction::ResumeSession),
-        Entry::Separator,
-        Entry::Item(MenuItem {
-            label: "Delete\u{2026}".into(),
-            keys: None,
-            enabled: !open,
-            danger: true,
-            action: MenuAction::DeleteSession,
-        }),
-    ]
 }
 
 /// Add to Chat names its agent: "Add to Claude Chat".
@@ -310,6 +305,10 @@ pub fn place(at: (f32, f32), w: f32, h: f32, window: Rect) -> (f32, f32) {
         along(at.1, h, window.y, window.h),
     )
 }
+
+mod session;
+
+pub use session::{SessionCase, session_menu};
 
 #[cfg(test)]
 mod tests;

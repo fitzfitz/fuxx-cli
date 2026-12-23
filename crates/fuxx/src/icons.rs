@@ -60,6 +60,8 @@ icon_set! {
     Back => "lucide/chevron-left.svg",
     Forward => "lucide/chevron-right.svg",
     Reload => "lucide/rotate-cw.svg",
+    RotateCcw => "lucide/rotate-ccw.svg",
+    ArrowUpRight => "lucide/arrow-up-right.svg",
     Stop => "lucide/x.svg",
     Search => "lucide/search.svg",
     Bell => "lucide/bell.svg",

@@ -5,7 +5,11 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::scope::Scope;
-use super::tidy::ProjectGroup;
+use super::tidy::{ListRow, ProjectGroup};
+
+pub(crate) use super::side_words::empty_words;
+#[cfg_attr(not(test), expect(unused_imports))]
+pub(crate) use super::side_words::{disk_text, header_count};
 
 /// What the panel shows: the followed agent tab's agent and folder, and Project or All.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,10 +83,46 @@ impl Folds {
     }
 }
 
-/// The panel's words when it lists nothing.
-pub(crate) fn sidebar_empty(label: &str, scope: Scope) -> String {
-    match scope {
-        Scope::Project => format!("No sessions fuxx started for {label} in this project yet."),
-        Scope::All => format!("No sessions fuxx started for {label} yet."),
+/// What a row's own click does: an open session's goes to its tab, another's resumes it.
+#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RowClick {
+    GoTo,
+    Resume,
+}
+
+/// The click for a row open (or not) in a tab.
+#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
+pub(crate) fn row_click(open: bool) -> RowClick {
+    if open {
+        RowClick::GoTo
+    } else {
+        RowClick::Resume
     }
+}
+
+/// ⌘-click or the menu's Select on `row`: in the pick or out of it; an open row is never picked. Whether it's picked now.
+#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
+pub(crate) fn pick_toggle(pick: &mut HashSet<String>, row: &ListRow) -> bool {
+    if row.open {
+        return false;
+    }
+    if pick.remove(&row.id) {
+        false
+    } else {
+        pick.insert(row.id.clone());
+        true
+    }
+}
+
+/// The pick holds only rows you can see: shown and not open (one opened since drops out).
+#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
+pub(crate) fn trim_pick(pick: &mut HashSet<String>, shown: &[&ListRow]) {
+    pick.retain(|id| shown.iter().any(|r| &r.id == id && !r.open));
+}
+
+/// This project's Clean up…: the listed rows (the rules of what goes still decide).
+#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
+pub(crate) fn clean_ids(shown: &[&ListRow]) -> Vec<String> {
+    shown.iter().map(|r| r.id.clone()).collect()
 }

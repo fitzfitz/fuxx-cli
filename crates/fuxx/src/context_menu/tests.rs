@@ -28,8 +28,13 @@ fn every_action_says_its_icon() {
         (A::NewFolder, Some(FolderPlus)),
         (A::OpenInTerminal, Some(Terminal)),
         (A::Trash, Some(Trash)),
-        (A::ResumeSession, Some(Reload)),
+        (A::ResumeSession, Some(RotateCcw)),
         (A::DeleteSession, Some(Trash)),
+        (A::GoToSession, Some(ArrowUpRight)),
+        (A::ClassicSession, Some(Terminal)),
+        (A::SelectSession, Some(Check)),
+        (A::ClearSessions, None),
+        (A::DeletePicked, Some(Trash)),
     ];
     for (action, icon) in cases {
         assert_eq!(action.icon(), icon, "{action:?}");
@@ -259,27 +264,60 @@ fn it_opens_at_the_pointer_and_flips_where_it_wont_fit() {
 }
 
 /// A session's right-click in the sidebar's Agents panel (chore 2026-12-19).
-#[test]
-fn session_menu_items() {
-    let menu = session_menu(false);
-    assert_eq!(labels(&menu), ["Resume", "-", "Delete\u{2026}"]);
-    let Entry::Item(delete) = &menu[2] else {
-        panic!("an item")
+fn item_at(menu: &[Entry], at: usize) -> &MenuItem {
+    let Entry::Item(i) = &menu[at] else {
+        panic!("an item at {at}")
     };
-    assert!(delete.danger && delete.enabled);
-    assert_eq!(delete.action, MenuAction::DeleteSession);
-    let Entry::Item(resume) = &menu[0] else {
-        panic!("an item")
-    };
-    assert!(!resume.danger && resume.enabled);
-    assert_eq!(resume.action, MenuAction::ResumeSession);
+    i
 }
 
 #[test]
-fn session_menu_open_session_disables_both() {
-    for entry in session_menu(true) {
-        if let Entry::Item(i) = entry {
-            assert!(!i.enabled, "{}", i.label);
-        }
+fn session_menu_closed() {
+    let menu = session_menu(SessionCase::Closed { picked: false });
+    assert_eq!(
+        labels(&menu),
+        [
+            "Resume",
+            "Open in Classic View",
+            "Select",
+            "-",
+            "Delete\u{2026}"
+        ]
+    );
+    for at in [0, 1, 2, 4] {
+        assert!(item_at(&menu, at).enabled, "{at}");
     }
+    let delete = item_at(&menu, 4);
+    assert!(delete.danger);
+    assert_eq!(delete.action, MenuAction::DeleteSession);
+    assert_eq!(item_at(&menu, 0).action, MenuAction::ResumeSession);
+    assert_eq!(item_at(&menu, 1).action, MenuAction::ClassicSession);
+    assert_eq!(item_at(&menu, 2).action, MenuAction::SelectSession);
+    let picked = session_menu(SessionCase::Closed { picked: true });
+    assert_eq!(item_at(&picked, 2).label, "Deselect");
+}
+
+#[test]
+fn session_menu_open() {
+    let menu = session_menu(SessionCase::Open);
+    assert_eq!(
+        labels(&menu),
+        ["Go to Tab", "Open in Classic View", "-", "Delete\u{2026}"]
+    );
+    assert_eq!(item_at(&menu, 0).action, MenuAction::GoToSession);
+    assert!(item_at(&menu, 0).enabled && item_at(&menu, 1).enabled);
+    assert!(!item_at(&menu, 3).enabled);
+}
+
+#[test]
+fn session_menu_picked() {
+    let menu = session_menu(SessionCase::Picked(2));
+    assert_eq!(
+        labels(&menu),
+        ["Delete 2 Sessions\u{2026}", "Clear Selection"]
+    );
+    let delete = item_at(&menu, 0);
+    assert!(delete.danger && delete.enabled);
+    assert_eq!(delete.action, MenuAction::DeletePicked);
+    assert_eq!(item_at(&menu, 1).action, MenuAction::ClearSessions);
 }
