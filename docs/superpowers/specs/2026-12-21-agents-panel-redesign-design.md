@@ -1,6 +1,6 @@
 # The Agents panel, redesigned (chore after M11bh)
 
-**Status:** approved 2026-12-21 (your "oke sikat"; builder-checked; Clean up's scope your "A"). Size: a small change to
+**Status:** approved 2026-12-21 (your "oke sikat"; builder-checked; Clean up's scope your "A"); built, reviewed and fixed 2026-12-23. Size: a small change to
 the 2026-12-19 chore
 (`2026-12-19-agent-sessions-sidebar-design.md`), one chore under note 107, built on master.
 

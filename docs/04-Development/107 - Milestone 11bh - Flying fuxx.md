@@ -248,6 +248,14 @@ tasks, the gate after each).
 - **Tests:** unit tests for every rule (row click, pick, trim, Clean's ids, the counts, empty words, sizes, the
   question's lines, the row's line, the menu per case, `reach_of`); scenes `agent-sessions-sidebar-picked`, `-goto`,
   `-classic`, `-classic-held` beside the five, both themes, each asserting before it shoots.
+- **The review** (Fable, whole change): no Critical. Fixed in one pass, each seen to fail first: a Clean or Delete
+  question outlived a scope, folder or fold change (it now goes with what it named); Open in Classic View twice
+  during the process check opened two terminals (now one: `session_classic_opening`); a classic view opened from
+  an agent tab wasn't counted as open (now noted in `session_classics` too). Deferred minors: `session_classics`
+  is pruned lazily, not when its terminal closes; a stale pick can stay highlighted until Delete… trims it; the
+  "another process" words don't say where it runs; with several windows a classic terminal can win over an agent
+  tab elsewhere; a failed open is silent; the menu scene doesn't draw the open case. Suite 3938/3938, gate green,
+  changed scenes 468/468.
 
 **Your check on the real Mac (open):** hover a row (↻ 🗑; an open one ↗); click an open row → its tab, also from another
 window; ⌘-click two, Delete…, the question, Delete; right-click each case; Open in Classic View on a closed session (a
