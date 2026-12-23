@@ -1,5 +1,5 @@
-//! What Settings' Show sessions and the right sidebar's Agents panel draw alike (chore 2026-12-19): a session's tick,
-//! its marker, and the foot — what's ticked with Delete (and Clean in the sidebar), or the open question.
+//! Settings' Show sessions pieces (chore 2026-12-19; the right sidebar's Agents panel has its own since the 2026-12-21
+//! redesign, sharing Resume): a session's tick, its marker, and the foot — what's ticked with Delete, or the question.
 
 use std::path::PathBuf;
 
@@ -82,13 +82,11 @@ impl SessionsGroup {
             }))
     }
 
-    /// "{n} selected · {size}" and Delete (and Clean for `agent` with `clean`), or the open question: a Delete's, or
-    /// with `clean` a Clean's too.
+    /// "{n} selected · {size}" and Delete, or a Delete's open question.
     pub(super) fn foot(
         &self,
         agent: &str,
         rows: &[&ListRow],
-        clean: bool,
         ui: UiColors,
         cx: &Context<Self>,
     ) -> Div {
@@ -107,44 +105,23 @@ impl SessionsGroup {
             .py(px(10.0))
             .border_t_1()
             .border_color(hsla(ui.divider));
-        let asked = |a: &&super::group::Ask| a.why == Why::Ticked || (clean && a.why == Why::Clean);
-        if let Some(ask) = self.asking.as_ref().filter(asked) {
-            // The sidebar's: the bar's width, so a narrow panel wraps the words and buttons instead of pushing them
-            // out; Settings' stays at the bar's right.
-            let question = self.question(ask, ui, cx);
-            return bar.child(if clean { question.w_full() } else { question });
+        if let Some(ask) = self.asking.as_ref().filter(|a| a.why == Why::Ticked) {
+            return bar.child(self.question(ask, ui, cx));
         }
         let ids: Vec<String> = picked.iter().map(|r| r.id.clone()).collect();
-        let (delete_agent, clean_agent) = (agent.to_string(), agent.to_string());
-        let busy = self.busy.as_deref() == Some(agent);
-        bar.child(quiet(foot_text(picked.len(), size), ui))
-            .child(
-                action(
-                    "Delete".into(),
-                    !ids.is_empty() && self.busy.is_none(),
-                    "sessions-delete".into(),
-                    ui,
-                )
-                .on_click(cx.listener(move |group, _: &ClickEvent, _, cx| {
-                    if !ids.is_empty() {
-                        group.ask(Why::Ticked, delete_agent.clone(), Some(ids.clone()), cx)
-                    }
-                })),
+        let delete_agent = agent.to_string();
+        bar.child(quiet(foot_text(picked.len(), size), ui)).child(
+            action(
+                "Delete".into(),
+                !ids.is_empty() && self.busy.is_none(),
+                "sessions-delete".into(),
+                ui,
             )
-            .when(clean, |bar| {
-                bar.child(
-                    action(
-                        if busy { "Cleaning…" } else { "Clean" }.into(),
-                        self.busy.is_none(),
-                        "sessions-side-clean".into(),
-                        ui,
-                    )
-                    .on_click(cx.listener(
-                        move |group, _: &ClickEvent, _, cx| {
-                            group.ask(Why::Clean, clean_agent.clone(), None, cx)
-                        },
-                    )),
-                )
-            })
+            .on_click(cx.listener(move |group, _: &ClickEvent, _, cx| {
+                if !ids.is_empty() {
+                    group.ask(Why::Ticked, delete_agent.clone(), Some(ids.clone()), cx)
+                }
+            })),
+        )
     }
 }

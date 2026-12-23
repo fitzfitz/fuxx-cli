@@ -25,6 +25,8 @@ pub(super) struct Ask {
     pub why: Why,
     pub ids: Vec<String>,
     pub text: String,
+    /// Their size, as far as known (the sidebar's question says it apart).
+    pub size: Option<u64>,
 }
 
 pub(crate) struct SessionsGroup {
@@ -40,6 +42,8 @@ pub(crate) struct SessionsGroup {
     /// The agent whose list is shown (Show sessions), and the sessions ticked in it.
     pub(super) listing: Option<String>,
     pub(super) ticked: HashSet<String>,
+    /// A scene's row drawn as under the pointer (its hover buttons shown).
+    pub(super) hover_shot: Option<String>,
     /// The right sidebar's group (chore 2026-12-19): what it shows, its open folds and the folds moving.
     pub(super) side: Option<Side>,
     pub(super) folds: Folds,
@@ -61,6 +65,7 @@ impl SessionsGroup {
             problem: None,
             listing: None,
             ticked: HashSet::new(),
+            hover_shot: None,
             side: None,
             folds: Folds::default(),
             motion: HashMap::new(),
@@ -168,6 +173,7 @@ impl SessionsGroup {
                         why,
                         ids,
                         text,
+                        size,
                     });
                 }
                 cx.notify();

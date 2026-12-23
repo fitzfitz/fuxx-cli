@@ -26,7 +26,7 @@ use fuxx_agent::providers::Provider;
 use model::Entry;
 pub(crate) use model::{Keep, Why};
 pub(crate) use scope::Scope;
-pub(crate) use side::Side;
+pub(crate) use side::{Side, header_count};
 use store::Record;
 #[cfg(test)]
 use views::EMPTY;

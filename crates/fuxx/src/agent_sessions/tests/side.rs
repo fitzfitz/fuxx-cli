@@ -179,3 +179,38 @@ fn menu_case_for_a_row() {
         SessionCase::Closed { picked: false }
     );
 }
+
+#[test]
+fn ask_lines_two_lines() {
+    use crate::agent_sessions::side::ask_lines;
+    let size = crate::temp_files::size_label(16_400_000);
+    assert_eq!(
+        ask_lines(2, Some(16_400_000)),
+        (
+            format!("Delete 2 sessions ({size})?"),
+            "They can't be resumed afterwards."
+        )
+    );
+    assert_eq!(
+        ask_lines(1, None),
+        (
+            "Delete 1 session?".to_string(),
+            "It can't be resumed afterwards."
+        )
+    );
+}
+
+#[test]
+fn row_meta_words() {
+    use crate::agent_sessions::views::row_meta;
+    let mut r = row("a", true, Some(2_400_000));
+    let size = crate::temp_files::size_label(2_400_000);
+    assert_eq!(
+        row_meta(&r),
+        (Some("Open now · "), format!("Today · {size}"))
+    );
+    r.open = false;
+    r.from_setup = true;
+    r.size = None;
+    assert_eq!(row_meta(&r), (None, "Today · your setup".to_string()));
+}

@@ -5,7 +5,6 @@ use super::scope::Scope;
 use super::tidy::ListRow;
 
 /// The header's count: All "4 sessions"; This project "3 in fuxx-cli".
-#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
 pub(crate) fn header_count(scope: Scope, n: usize, folder: &str) -> String {
     match scope {
         Scope::All if n == 1 => "1 session".into(),
@@ -29,7 +28,6 @@ pub(crate) fn empty_words(label: &str, scope: Scope) -> (&'static str, String) {
 }
 
 /// The foot's "<size> on disk": the shown rows' known sizes; none known, nothing.
-#[cfg_attr(not(test), expect(dead_code))] // used from Task 3/4 of the redesign plan
 pub(crate) fn disk_text(rows: &[&ListRow]) -> Option<String> {
     let known: Vec<u64> = rows.iter().filter_map(|r| r.size).collect();
     (!known.is_empty()).then(|| {
@@ -38,4 +36,22 @@ pub(crate) fn disk_text(rows: &[&ListRow]) -> Option<String> {
             crate::temp_files::size_label(known.iter().sum())
         )
     })
+}
+
+/// The panel's Delete question, as two lines: "Delete 2 sessions (16.4 MB)?" over "They can't be resumed afterwards."
+pub(crate) fn ask_lines(n: usize, size: Option<u64>) -> (String, &'static str) {
+    let what = if n == 1 {
+        "1 session".to_string()
+    } else {
+        format!("{n} sessions")
+    };
+    let size = size.map_or(String::new(), |s| {
+        format!(" ({})", crate::temp_files::size_label(s))
+    });
+    let they = if n == 1 {
+        "It can't be resumed afterwards."
+    } else {
+        "They can't be resumed afterwards."
+    };
+    (format!("Delete {what}{size}?"), they)
 }

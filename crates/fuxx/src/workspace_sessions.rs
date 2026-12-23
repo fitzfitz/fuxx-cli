@@ -219,6 +219,20 @@ impl Workspace {
         }
     }
 
+    /// Runs `f` on the Agents panel's sessions, outside this update (they read this workspace's open sessions).
+    pub(crate) fn with_agent_sessions(
+        &self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(
+            &mut crate::agent_sessions::SessionsGroup,
+            &mut Context<crate::agent_sessions::SessionsGroup>,
+        ) + 'static,
+    ) {
+        if let Some(group) = self.right_sidebar.agents.clone() {
+            cx.defer(move |cx| group.update(cx, f));
+        }
+    }
+
     /// The Agents panel's problem line says `text` (outside this update).
     fn tell_sessions(&self, text: String, cx: &mut Context<Self>) {
         if let Some(group) = self.right_sidebar.agents.clone() {

@@ -1,28 +1,26 @@
-//! The right sidebar's Agents panel (chore 2026-12-19; design `docs/superpowers/specs/2026-12-19-agent-sessions-sidebar-
-//! design.md`): the followed agent tab's sessions from the record — Project, a plain list of its folder's; All, each
-//! project a fold that opens and shuts with the fold motion. A row's click resumes it in a new tab, its tick picks it
-//! for Delete, a right-click opens its menu (Resume, Delete…) in the workspace. The foot: what's picked, Delete and Clean, or the
-//! question. The rules (which projects, which folds, the words) are `side.rs`.
+//! The right sidebar's Agents panel (chore 2026-12-19; redesigned 2026-12-21, spec
+//! `docs/superpowers/specs/2026-12-21-agents-panel-redesign-design.md`): the followed agent tab's sessions from the
+//! record — This project, a plain list of its folder's; All projects, each project a fold that opens and shuts with the
+//! fold motion (the tab's own marked "this tab"). A row (`side_row.rs`) resumes or goes to its tab, ⌘-click picks it,
+//! right-click opens its menu; the foot, the question and the empty panel are `side_foot.rs`; the rules `side.rs`.
 
 use std::time::Instant;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    ClickEvent, Context, Div, InteractiveElement, MouseButton, MouseDownEvent, SharedString,
-    Stateful, Window, div, prelude::*, px,
+    ClickEvent, Context, Div, InteractiveElement, SharedString, Window, div, prelude::*, px,
 };
 
-use super::super::side::{Side, SideChange, empty_words, menu_case, shown_groups, side_change};
+use super::super::side::{Side, SideChange, shown_groups, side_change, trim_pick};
 use super::super::tidy::{ListRow, ProjectGroup, project_groups};
 use super::super::{Scope, Why, entries, now};
-use super::group::{SessionsGroup, label};
+use super::group::SessionsGroup;
+use super::side_row::SESSION_ROW;
 use crate::accounts::quiet;
 use crate::right_sidebar::{EDGE, NAME};
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
 
-/// A session's row: its title over its date and size.
-const SESSION_ROW: f32 = 44.0;
 /// A project's header in All.
 const FOLD_HEAD: f32 = 30.0;
 
@@ -33,12 +31,10 @@ impl SessionsGroup {
     pub(crate) fn set_side(&mut self, side: Side, cx: &mut Context<Self>) {
         match side_change(self.side.as_ref(), &side) {
             SideChange::Same => return,
-            SideChange::Scope => {}
+            // The pick holds only what you see (the spec's call): another scope or folder empties it, with its question.
+            SideChange::Scope => self.drop_pick(),
             SideChange::Project => {
-                // A Delete question was about rows of the folder no longer shown.
-                if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
-                    self.asking = None;
-                }
+                self.drop_pick();
                 self.open_fold(&side.project, cx);
             }
             SideChange::Agent => {
@@ -51,6 +47,14 @@ impl SessionsGroup {
         }
         self.side = Some(side);
         cx.notify();
+    }
+
+    /// The pick and a Delete question about it go (no redraw: the caller's).
+    fn drop_pick(&mut self) {
+        self.ticked.clear();
+        if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
+            self.asking = None;
+        }
     }
 
     /// The panel's problem line says `text` (a classic view that didn't open).
@@ -70,10 +74,7 @@ impl SessionsGroup {
 
     /// Clear / Clear Selection: the pick empties, and a Delete question about it goes.
     pub(crate) fn clear_pick(&mut self, cx: &mut Context<Self>) {
-        self.ticked.clear();
-        if self.asking.as_ref().is_some_and(|a| a.why == Why::Ticked) {
-            self.asking = None;
-        }
+        self.drop_pick();
         cx.notify();
     }
 
@@ -82,10 +83,33 @@ impl SessionsGroup {
         let Some(agent) = self.side.as_ref().map(|s| s.agent.clone()) else {
             return;
         };
+        // Only what's on screen now (open folds, nothing open in a tab): never a session out of sight.
+        let shown = self.shown_rows(cx);
+        trim_pick(&mut self.ticked, &shown.iter().collect::<Vec<_>>());
         let ids: Vec<String> = self.ticked.iter().cloned().collect();
         if !ids.is_empty() {
             self.ask(Why::Ticked, agent, Some(ids), cx);
         }
+    }
+
+    /// The rows on screen now: the shown projects' (in All, only open folds').
+    fn shown_rows(&self, cx: &gpui::App) -> Vec<ListRow> {
+        let Some(side) = self.side.as_ref() else {
+            return Vec::new();
+        };
+        let all = project_groups(
+            &entries(cx),
+            &side.agent,
+            &self.open_here(cx),
+            &self.sizes,
+            now(),
+            0,
+        );
+        shown_groups(all, side)
+            .into_iter()
+            .filter(|g| side.scope == Scope::Project || self.folds.is_open(&g.path))
+            .flat_map(|g| g.rows)
+            .collect()
     }
 
     /// The menu's Delete…: asks about session `id` of `agent` as a tick and Delete would.
@@ -146,7 +170,6 @@ impl SessionsGroup {
             window.request_animation_frame();
         }
         let list = entries(cx);
-        let any = list.iter().any(|e| e.agent == side.agent);
         let now = now();
         let offset = fuxx_base::clock::utc_offset(now * 1000);
         let all = project_groups(
@@ -160,25 +183,23 @@ impl SessionsGroup {
         let groups = shown_groups(all, side);
         let rows: Vec<&ListRow> = groups.iter().flat_map(|g| &g.rows).collect();
         let body = if rows.is_empty() {
-            div()
-                .px(px(EDGE))
-                .py(px(12.0))
-                .child(quiet(empty_words(label(&side.agent), side.scope).1, ui))
+            self.side_empty(side, ui)
         } else if side.scope == Scope::All {
-            div().flex().flex_col().children(
-                groups
-                    .iter()
-                    .enumerate()
-                    .map(|(i, g)| self.fold(i, g, &side.agent, ui, cx)),
-            )
+            div()
+                .flex()
+                .flex_col()
+                .children(groups.iter().enumerate().map(|(i, g)| {
+                    let here = g.path == side.project;
+                    self.fold(i, g, here, &side.agent, ui, cx)
+                }))
         } else {
             div().flex().flex_col().children(
                 rows.iter()
                     .map(|row| self.side_row(&side.agent, row, ui, cx)),
             )
         };
-        let foot =
-            (any || self.asking.is_some()).then(|| self.foot(&side.agent, &rows, true, ui, cx));
+        let foot = (!rows.is_empty() || self.asking.is_some())
+            .then(|| self.side_foot(side, &rows, ui, cx));
         div()
             .flex()
             .flex_col()
@@ -219,16 +240,26 @@ impl SessionsGroup {
     /// A header's click in All: opens or folds `path`'s project, with motion (none under Reduce motion).
     fn toggle_fold(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         let opening = self.folds.toggle(&path);
+        if !opening {
+            // Its rows go out of sight: out of the pick too.
+            let inside: Vec<String> = entries(cx)
+                .into_iter()
+                .filter(|e| e.project == path)
+                .map(|e| e.id)
+                .collect();
+            self.ticked.retain(|id| !inside.contains(id));
+        }
         let motion = !cx.reduce_motion();
         crate::agent_unfold::start(&mut self.motion, path, opening, Instant::now(), motion);
         cx.notify();
     }
 
-    /// One project in All: its header (chevron, name, count), then its rows while open or folding.
+    /// One project in All: its header (chevron, name, "this tab" when `here`, count), then its rows while open or folding.
     fn fold(
         &self,
         i: usize,
         group: &ProjectGroup,
+        here: bool,
         agent: &str,
         ui: UiColors,
         cx: &Context<Self>,
@@ -250,13 +281,15 @@ impl SessionsGroup {
             .child(crate::right_sidebar::thin_chevron(open, ui.text_dim))
             .child(
                 div()
-                    .flex_1()
                     .min_w(px(0.0))
                     .truncate()
                     .text_size(px(NAME))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
                     .child(group.name.clone()),
             )
-            .child(quiet(format!("({})", group.rows.len()), ui))
+            .when(here, |h| h.child(this_tab(ui)))
+            .child(div().flex_1())
+            .child(quiet(group.rows.len().to_string(), ui))
             .tooltip({
                 let whole: SharedString = group.path.display().to_string().into();
                 move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(whole.clone())).into()
@@ -279,72 +312,16 @@ impl SessionsGroup {
         });
         div().flex().flex_col().child(head).children(rows)
     }
+}
 
-    /// One session: tick, title over `when · size`, then `open` or `from your setup`. A click resumes it (not while
-    /// open); a right-click opens its menu.
-    fn side_row(
-        &self,
-        agent: &str,
-        row: &ListRow,
-        ui: UiColors,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
-        let when = match row.size {
-            Some(size) => format!("{} · {}", row.when, crate::temp_files::size_label(size)),
-            None => row.when.clone(),
-        };
-        let menu = (agent.to_string(), row.project.clone(), row.id.clone());
-        let (agent, project, id, open) = (
-            agent.to_string(),
-            row.project.clone(),
-            row.id.clone(),
-            row.open,
-        );
-        div()
-            .id(SharedString::from(format!("sessions-row-{}", row.id)))
-            .flex()
-            .items_center()
-            .gap(px(10.0))
-            .h(px(SESSION_ROW))
-            .px(px(EDGE))
-            .child(self.tick_box(row, ui, cx))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.0))
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(NAME))
-                            .child(row.title.clone()),
-                    )
-                    .child(quiet(when, ui).truncate()),
-            )
-            .children(super::shared::marker(row, "open").map(|m| quiet(m, ui).flex_none()))
-            .when(!open, |r| {
-                r.cursor_pointer()
-                    .hover(move |s| s.bg(hsla(ui.side_hover)))
-                    .on_click(cx.listener(move |g, _: &ClickEvent, window, cx| {
-                        g.resume_row(agent.clone(), project.clone(), id.clone(), window, cx)
-                    }))
-            })
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |g, e: &MouseDownEvent, window, cx| {
-                    let (agent, project, id) = menu.clone();
-                    cx.stop_propagation();
-                    let case = menu_case(open, g.ticked.contains(&id), g.ticked.len());
-                    let workspace = g.workspace.clone();
-                    let at = e.position;
-                    window.defer(cx, move |window, cx| {
-                        let _ = workspace.update(cx, |w, cx| {
-                            w.open_session_menu(agent, project, id, case, at, window, cx)
-                        });
-                    });
-                }),
-            )
-    }
+/// The "this tab" pill on the followed tab's own project.
+fn this_tab(ui: UiColors) -> Div {
+    div()
+        .flex_none()
+        .px(px(7.0))
+        .rounded(px(9.0))
+        .bg(hsla(ui.row_selected))
+        .text_size(px(crate::right_sidebar::SMALL))
+        .text_color(hsla(ui.accent))
+        .child("this tab")
 }

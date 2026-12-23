@@ -61,7 +61,7 @@ impl SessionsGroup {
                     )
                     .children(rows.iter().map(|row| self.list_row(agent, row, ui, cx)))
             }))
-            .child(self.foot(agent, &rows, false, ui, cx));
+            .child(self.foot(agent, &rows, ui, cx));
         div().flex().flex_col().child(header).child(card)
     }
 
