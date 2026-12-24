@@ -4,9 +4,10 @@ tags: [milestone]
 
 # 109 - Milestone 11bb - Resource Manager
 
-**Status:** 🟡 **in progress since 2026-12-24.** Designed and planned on branch `m11bb-resource-manager`; built with
-executing-plans, the gate after each task, one whole-branch review at the end. Your words: "ayo mulai M11bb… kalo ga
-[ada pertanyaan], lanjut aja, pilih best recommendations": the open points are my calls, listed below.
+**Status:** 🟡 **built and reviewed 2026-12-24, waiting for your check on the Mac.** Tasks 1–5 built on branch
+`m11bb-resource-manager` with the gate after each; one whole-branch review (Opus), one fix pass, the full screenshot
+run again. Your words: "ayo mulai M11bb… kalo ga [ada pertanyaan], lanjut aja, pilih best recommendations": the open
+points are my calls, listed below.
 
 - Design: `docs/superpowers/specs/2026-12-24-resource-manager-design.md` (builder-checked)
 - Plan: [[M11bb Plan - Resource Manager]] (6 tasks)
@@ -31,10 +32,56 @@ M11ba would let sleep shows **Sleep**.
 
 ## Checklist
 
-- [ ] Task 1 — `fuxx_term::resources`: the reads and the breakdown
-- [ ] Task 2 — the background service tells each session's shell pid
-- [ ] Task 3 — the app samples: roots, cadence, energy while open
-- [ ] Task 4 — the status bar's new left side
-- [ ] Task 5 — the popover: rows, go to a tab, Sleep, the foot line
-- [ ] Task 6 — screenshots, one review, one fix wave, docs
-- [ ] Your check on the real Mac (the design's "Testing")
+- [x] Task 1 — `fuxx_term::resources`: the reads and the breakdown
+- [x] Task 2 — the background service tells each session's shell pid
+- [x] Task 3 — the app samples: roots, cadence, energy while open
+- [x] Task 4 — the status bar's new left side
+- [x] Task 5 — the popover: rows, go to a tab, Sleep, the foot line
+- [x] Task 6 — screenshots, one review, one fix wave, docs
+- [ ] Your check on the real Mac (below)
+
+## Built (2026-12-24)
+
+Commits `a34bfb45` (Task 1), `ef472c80` (2), `ccb368e5` (3), `483c0d72` (4), `64913a58` (5), `ee728f7b` and
+`34028799` (6: a nanoseconds test, the status bar's scenes), then the fix pass `1c208040`.
+
+- **`fuxx_term::resources`** (GPUI-free): each process's footprint and CPU time from the kernel (`proc_pid_rusage`,
+  declared by hand; Mach units turned into nanoseconds), `ps` for the tree, `top`'s POWER for Energy Impact (4 s cap);
+  the breakdown groups every process under fuxx, a terminal tab or an agent tab, CPU % from two reads.
+- **The background service** says each session's shell pid (`SessionInfo.pid`, optional, JSON; no protocol bump), asked
+  once per terminal the app doesn't know yet.
+- **The app** reads every 5 s while the window is seen and the status bar is on; `top` only while the popover is open.
+- **The status bar's left side** is a gauge and `1.8 GB · 12%`; narrow windows drop the CPU, then the words. The old
+  left side (mark, word, branch, folder) and its code are gone.
+- **The popover**: fuxx, then each workspace (open) with its terminal and agent tabs (closed) and, opened, their
+  processes; Memory, CPU, Energy; rows hold their order within 10%; a tab's name goes to it; Sleep on a finished agent
+  tab M11ba would let sleep; the foot line while a browser tab is open. Esc or a click outside closes it.
+- **Not listed:** a workspace with only browser tabs (its pages aren't fuxx's processes).
+- Scenes: `status-bar` reworked, `resources` and `resources-energy` new (both themes).
+
+### Review and fixes
+
+One whole-branch review (Opus): no Critical, 3 Important, 6 Minor; I graded one Minor up to Important (a failed relist).
+All four fixed in one pass, each test seen to fail first:
+
+- The reads ignored Settings' status bar switch, and the popover could stay open with the bar off (so `top` kept
+  running): the bar off now stops the reads and closes the popover.
+- Workspace rows could swap on every read when close in size: they now hold their order within 10%, like tabs and
+  processes.
+- Sleep decided on a process list up to 5 s old: it now reads the list afresh and decides by the 5-minute timer's own
+  rule (one shared function).
+- A failed ask to the background service was never repeated (that terminal stayed counted under fuxx until a restart):
+  the next read asks again.
+
+Deferred minors (yours to call): a reused pid is only half guarded; CPU right after the window is shown again is an
+average over the hidden time; a read redraws the whole window when the bar's words change; no test that an older app
+reads a session entry with a pid.
+
+My call, for you to confirm: while the popover is open `top` runs back to back (about 0.9 s of system CPU each run,
+≈45% of a core). Spacing it to every 5 s would cut that to about a fifth.
+
+### Your check
+
+On the real Mac: the bar's total against Activity Monitor's for the same processes (fuxx, `fuxx daemon`, `claude`);
+open the popover, open a tab's row, click a tab's name; Sleep on a finished agent tab; the status bar switched off in
+Settings and back on; fuxx's own CPU at rest no higher than before.

@@ -92,6 +92,12 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   the agent; `/status`, `/tasks`, `/subagents`, `/model`, `/mode`, `/clear`, `/compact`, `/land`, `/list` answer
   there. The token stays in the Keychain; the Mac is kept from idle-sleeping while a tab is remote. *(M11bh; Discord
   M11bi, done 2026-12-24.)*
+- **Resource manager**: the status bar's left side is a gauge with what fuxx and everything it started uses —
+  `1.8 GB · 12%` (Activity Monitor's Memory and CPU). A click opens a popover: fuxx itself, then each workspace and
+  its terminal and agent tabs, largest first, with Memory, CPU and Energy Impact; a tab opens to its processes (the
+  agent, its MCP servers, the commands it started; a terminal's shell and programs), its name goes to the tab, and a
+  finished agent tab that could sleep now shows **Sleep**. Read every 5 s while the window can be seen; the energy
+  only while the popover is open. Web pages (macOS's own processes) aren't counted. *(M11bb.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |

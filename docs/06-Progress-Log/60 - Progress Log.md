@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
+- **Latest (2026-12-24):** **M11bb (Resource manager) built and reviewed** on branch `m11bb-resource-manager` (your
+  "lanjut aja, pilih best recommendations"): Tasks 1–5, one review (Opus), one fix pass, suite 4050/4050, screenshots
+  471/471. Waiting for your check on the Mac (note 109 "Your check").
+- **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
   cek, aman"), merged to master and pushed (your "push tapi jangan rilis dulu"); not released.
 - **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) built and reviewed** on branch `m11bi-flying-fuxx-discord`
   (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470; the seven
@@ -169,6 +172,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bb built and reviewed: the resource manager
+
+- **What:** Tasks 1–5 on branch `m11bb-resource-manager` (note 109 "Built"): fuxx's memory and CPU in the status bar's
+  left side, a popover by workspace, tab and process with Energy Impact, Sleep on a finished agent tab. One
+  whole-branch review (Opus): no Critical; four Important fixed in one pass (the status bar switch, workspace order,
+  Sleep on a fresh process list, a failed ask to the background service retried), each test seen to fail first. Gate
+  green, suite 4050/4050, screenshots 471/471.
+- **Open for you:** four deferred minors, and whether `top` should run every 5 s instead of back to back while the
+  popover is open (note 109 "Review and fixes").
+- **Next task:** your check on the real Mac (note 109 "Your check"); then merge to master.
 
 ### 2026-12-24 — M11bb started: designed and planned
 
