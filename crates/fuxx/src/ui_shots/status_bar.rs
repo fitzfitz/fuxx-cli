@@ -160,7 +160,7 @@ pub(super) fn shot_port_rows(
 
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
 /// branch, listening on 6 ports, beside the narrowest sidebar.
-fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
+pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
     use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];

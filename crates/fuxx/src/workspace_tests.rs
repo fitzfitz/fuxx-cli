@@ -157,7 +157,7 @@ fn programs_are_read_from_the_ps_table_and_kept_steady() {
     assert_eq!(programs.state(2), ProgramState::Prompt);
     assert_eq!(programs.state(3), ProgramState::Prompt);
     // ps failing: the last good names are kept (not wiped to their folders); the table
-    // goes (the ports lookup waits for a good one).
+    // goes (the agent checks that read it wait for a good one).
     assert!(!programs.take(None, &shells), "nothing shown changed");
     assert_eq!(programs.state(1), ProgramState::Prompt);
     assert_eq!(programs.state(2), ProgramState::Prompt);

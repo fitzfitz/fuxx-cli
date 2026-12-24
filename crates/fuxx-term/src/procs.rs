@@ -4,7 +4,8 @@
 //!
 //! A shell's row says which process group has its terminal (`tpgid`): its own (or 0) means it
 //! is at its prompt; another is the program in the foreground, named by that group's leader
-//! (`foreground`). `descendants` gives a shell's whole tree (for the ports lookup).
+//! (`foreground`). `descendants` gives a process's whole tree (the resources' sample, the jobs
+//! stopped below a shell, Force Stop's holders).
 //!
 //! The ports manager's listeners (M11bc): which of fuxx's processes listen on which TCP port,
 //! from one `/usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -a -p <pids> -Fpn` run (capped at 2 s, off

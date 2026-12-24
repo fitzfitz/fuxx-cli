@@ -88,8 +88,11 @@ impl Workspace {
             loop {
                 let wait = this
                     .update(cx, |this, cx| {
-                        this.refresh_resources(cx);
+                        // Checked first: the bar off or the window hidden reads nothing more.
                         this.resources.ticking = this.resources_seen(cx);
+                        if this.resources.ticking {
+                            this.refresh_resources(cx);
+                        }
                         let now = Instant::now();
                         this.resources.ticking.then(|| this.resources.sleep(now))
                     })
@@ -116,7 +119,7 @@ impl Workspace {
 
     /// Start whichever read is due: the sample (with the service asked about new sessions), and
     /// `top` while the popover is open. Each answer redraws.
-    fn refresh_resources(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn refresh_resources(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
         if self.resources.due(now) {
             self.resources.ask();
@@ -160,7 +163,7 @@ impl Workspace {
                         super::bar_text(r.shown().map(|b| b.total), super::ResourcesShown::Full)
                     };
                     let before = said(&this.resources);
-                    let chip_before = chip_text(this.ports.rows());
+                    let chip_before = chip_text(this.ports.rows(), this.ports.open());
                     this.resources.take(sample, &roots, Instant::now());
                     if let Some(b) = this.resources.shown() {
                         let prev = &this.resources.ws_order;
@@ -171,7 +174,7 @@ impl Workspace {
                     this.note_ports(found, cx);
                     // Drawn again only when the bar's words change or a popover shows the rows.
                     let words = said(&this.resources) != before
-                        || chip_text(this.ports.rows()) != chip_before;
+                        || chip_text(this.ports.rows(), this.ports.open()) != chip_before;
                     if this.resources.open() || this.ports.open() || words {
                         this.redraw_resources(cx);
                     }

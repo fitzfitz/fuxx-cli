@@ -149,10 +149,12 @@ impl Workspace {
                 this.open_port_for(port, owner, window, cx);
             },
         ));
+        // The row clicked (its process, not whatever holds the port by the time it lands).
+        let (pid, started) = (row.pid, row.started);
         let stop = |force: bool| {
             cx.listener(move |this: &mut Workspace, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
-                this.stop_port(port, force, cx);
+                this.stop_port(port, pid, started, force, cx);
             })
         };
         let action = match self.ports.action(row, now) {
@@ -180,11 +182,12 @@ impl Workspace {
                     }))
             });
         let label = row.label.clone();
-        let helper = match &row.stop {
-            StopOffer::Helper(agent) => Some(format!(
-                "Part of {agent}: stopping it would break the agent."
-            )),
-            _ => None,
+        // An agent's helper: its full label, and why it has no Stop.
+        let label_tip = match &row.stop {
+            StopOffer::Helper(agent) => {
+                format!("{label}\nPart of {agent}: stopping it would break the agent.")
+            }
+            _ => label.clone(),
         };
         div()
             .id(("ports-row", ix))
@@ -212,7 +215,7 @@ impl Workspace {
                     .min_w_0()
                     .flex()
                     .child(words(label.clone().into(), ui.text))
-                    .tooltip(tip(helper.clone().unwrap_or(label))),
+                    .tooltip(tip(label_tip)),
             )
             .child(owner_el)
             .child(open)
@@ -247,10 +250,22 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Stop (or, `force`, Force Stop) the process on `port`: off the UI thread, only if it's
-    /// still the one the row showed (`ports_stop::send`); then `Stopping…`, and a redraw
-    /// `FORCE_AFTER` later so Force Stop shows if it still listens.
-    fn stop_port(&mut self, port: u16, force: bool, cx: &mut Context<Self>) {
+    /// Stop (or, `force`, Force Stop) process `pid` (started `started`) on `port`: only while
+    /// it's the row shown with that button (`Ports::press`, which shows `Stopping…` at once),
+    /// off the UI thread, and only if it's still that process (`ports_stop::send`); then a redraw
+    /// `FORCE_AFTER` later so Force Stop shows if it still listens. Nothing sent: the button
+    /// shows again and the list is read again at once.
+    fn stop_port(
+        &mut self,
+        port: u16,
+        pid: u32,
+        started: u64,
+        force: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.ports.press(port, pid, started, force, Instant::now()) {
+            return;
+        }
         let Some(row) = self.ports.rows().iter().find(|r| r.port == port).cloned() else {
             return;
         };
@@ -271,17 +286,17 @@ impl Workspace {
             }
             _ => None,
         };
-        let (pid, started) = (row.pid, row.started);
+        self.redraw_resources(cx);
         cx.spawn(async move |this, cx| {
             let sent = cx
                 .background_executor()
-                .spawn(async move { ports_stop::send(pid, started, shell, force) })
+                .spawn(async move { ports_stop::send(pid, started, port, shell, force) })
                 .await;
             this.update(cx, |this, cx| {
-                match (sent, force) {
-                    (true, true) => this.ports.forced(port),
-                    (true, false) => this.ports.stopped(port, pid, started, Instant::now()),
-                    (false, _) => {}
+                if !sent {
+                    this.ports.not_sent(port, force);
+                    this.resources.read_now();
+                    this.refresh_resources(cx);
                 }
                 this.redraw_resources(cx);
             })

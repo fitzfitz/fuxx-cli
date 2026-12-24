@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 
-use fuxx_term::procs::{Listener, Proc, is_known_agent, program_name};
-use fuxx_term::resources::{Breakdown, Owner, Roots, Sample, process_label};
+use fuxx_term::procs::{Listener, Proc, descendants, is_known_agent, program_name};
+use fuxx_term::resources::{Owner, Roots, Sample, breakdown, process_label};
 
 use crate::layout_model::TabId;
 
@@ -42,20 +42,31 @@ pub(crate) enum StopSignal {
 }
 
 /// The rows for `listeners` (all under fuxx: `sample`'s processes): one per port, its topmost
-/// holder (whose parent doesn't hold that port too), sorted by port. A holder with no usage read
+/// holder (none above it holds that port too), sorted by port, each under the tab it was
+/// under in `sample` itself (not a breakdown from another read). A holder with no usage read
 /// (gone since) is skipped. `agent_roots`: each agent tab's agent process and its name.
 pub(crate) fn port_rows(
     listeners: &[Listener],
     sample: &Sample,
-    b: &Breakdown<TabId>,
     roots: &Roots<TabId>,
     agent_roots: &[(u32, String)],
 ) -> Vec<PortRow> {
+    let b = breakdown(sample, None, roots);
     let find = |pid: u32| sample.procs.iter().find(|p| p.pid == pid);
     let mut rows: Vec<PortRow> = Vec::new();
     for l in listeners {
         let holds = |pid: u32| listeners.iter().any(|o| o.port == l.port && o.pid == pid);
-        let topmost = find(l.pid).is_none_or(|p| !holds(p.ppid));
+        // Topmost: no process above it holds the port (through a `sh -c` between them too).
+        let mut seen = HashSet::from([l.pid]);
+        let mut up = find(l.pid).and_then(|p| find(p.ppid));
+        let mut topmost = true;
+        while let Some(p) = up.filter(|p| seen.insert(p.pid)) {
+            if holds(p.pid) {
+                topmost = false;
+                break;
+            }
+            up = find(p.ppid);
+        }
         if !topmost || rows.iter().any(|r| r.port == l.port) {
             continue;
         }
@@ -136,9 +147,27 @@ pub(crate) fn stop_signal(procs: &[Proc], pid: u32, shell: Option<u32>) -> Optio
     })
 }
 
-/// The chip's words: `:3000` for one port, `3 ports` for several, none for none.
-pub(crate) fn chip_text(rows: &[PortRow]) -> Option<String> {
+/// Force Stop's processes: `pid`, then those below it in `procs` that hold `port` too (a
+/// reloader's worker, which would else be left listening on its own), by `listening` (an `lsof`
+/// of them read just now).
+pub(crate) fn force_targets(
+    procs: &[Proc],
+    listening: &[Listener],
+    pid: u32,
+    port: u16,
+) -> Vec<u32> {
+    let below = descendants(procs, pid);
+    let holds = |p: &u32| (listening.iter()).any(|l| l.pid == *p && l.port == port);
+    std::iter::once(pid)
+        .chain(below.into_iter().filter(holds))
+        .collect()
+}
+
+/// The chip's words: `:3000` for one port, `3 ports` for several; for none, `0 ports` while the
+/// popover is `open` (the chip is what it hangs from), else none.
+pub(crate) fn chip_text(rows: &[PortRow], open: bool) -> Option<String> {
     match rows {
+        [] if open => Some("0 ports".into()),
         [] => None,
         [one] => Some(format!(":{}", one.port)),
         many => Some(format!("{} ports", many.len())),

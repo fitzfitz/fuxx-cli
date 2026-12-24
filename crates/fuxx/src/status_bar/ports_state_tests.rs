@@ -87,3 +87,66 @@ fn take_while_closed_keeps_rows() {
     assert!(!p.open());
     assert_eq!(p.rows().len(), 1, "the chip counts them while closed");
 }
+
+#[test]
+fn press_stop_twice_sends_once() {
+    let t0 = Instant::now();
+    let mut p = Ports::default();
+    let r = row(3000, 12, StopOffer::Yes);
+    p.take(vec![r.clone()]);
+    assert!(p.press(3000, 12, 84, false, t0), "the first click sends");
+    assert_eq!(p.action(&r, t0), RowAction::Stopping, "shown at once");
+    assert!(
+        !p.press(3000, 12, 84, false, t0),
+        "a second click sends nothing"
+    );
+}
+
+#[test]
+fn press_needs_the_row_shown() {
+    let t0 = Instant::now();
+    let mut p = Ports::default();
+    // The row the click was on (pid 12); a read since put a new process (13) on the port.
+    p.take(vec![row(3000, 13, StopOffer::Yes)]);
+    assert!(!p.press(3000, 12, 84, false, t0), "not the process clicked");
+    assert!(!p.press(4000, 12, 84, false, t0), "the port gone");
+    p.take(vec![row(3000, 12, StopOffer::Root)]);
+    assert!(!p.press(3000, 12, 84, false, t0), "no Stop offered");
+}
+
+#[test]
+fn press_force_only_when_offered() {
+    let t0 = Instant::now();
+    let mut p = Ports::default();
+    let r = row(3000, 12, StopOffer::Yes);
+    p.take(vec![r.clone()]);
+    assert!(
+        !p.press(3000, 12, 84, true, t0),
+        "Force Stop isn't offered yet"
+    );
+    assert!(p.press(3000, 12, 84, false, t0));
+    let later = t0 + FORCE_AFTER;
+    assert_eq!(p.action(&r, later), RowAction::ForceStop);
+    assert!(p.press(3000, 12, 84, true, later), "offered now");
+    assert_eq!(p.action(&r, later), RowAction::Stopping);
+    assert!(
+        !p.press(3000, 12, 84, true, later),
+        "a second click sends nothing"
+    );
+}
+
+#[test]
+fn not_sent_shows_the_button_again() {
+    let t0 = Instant::now();
+    let mut p = Ports::default();
+    let r = row(3000, 12, StopOffer::Yes);
+    p.take(vec![r.clone()]);
+    assert!(p.press(3000, 12, 84, false, t0));
+    p.not_sent(3000, false);
+    assert_eq!(p.action(&r, t0), RowAction::Stop);
+    assert!(p.press(3000, 12, 84, false, t0));
+    let later = t0 + FORCE_AFTER;
+    assert!(p.press(3000, 12, 84, true, later));
+    p.not_sent(3000, true);
+    assert_eq!(p.action(&r, later), RowAction::ForceStop);
+}

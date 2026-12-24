@@ -128,6 +128,11 @@ impl Resources {
         !self.frozen && !self.asking && self.next.is_none_or(|next| now >= next)
     }
 
+    /// The next read is due at once (a Stop that sent nothing: the list is read again).
+    pub fn read_now(&mut self) {
+        self.next = None;
+    }
+
     /// A read starts.
     pub fn ask(&mut self) {
         self.asking = true;

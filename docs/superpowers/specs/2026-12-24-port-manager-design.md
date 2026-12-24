@@ -122,7 +122,7 @@ How it reads (my call: **beside M11bb's read**):
 
 - Above the chip, its right edge at the chip's right; rows as sketched: port, label, `Workspace › Tab`, Open, Stop.
   Long labels and names end in `…`; the full text in a tooltip.
-- A tab's name: go to the tab (M11bb's `go_to_resources_tab`, shared). `fuxx` (the app's or service's own) isn't a
+- A tab's name: go to the tab (M11bb's, shared as `go_to_bar_tab`). `fuxx` (the app's or service's own) isn't a
   link.
 - Every port of the list shown; the popover scrolls past a window's height.
 - The last port gone while it's open: "No ports are listening." (it stays open until you close it).
@@ -149,7 +149,10 @@ How it reads (my call: **beside M11bb's read**):
 - **The same process, or nothing**: before sending, the pid's start time (`read_usage(pid).started`) must equal the
   one the row was read with; else nothing is sent and the list is read again.
 - **After**: the row shows `Stopping…` (no button) until the next reads; the port gone, it leaves. Still listening 5
-  s after Stop: **Force Stop** in its place, which sends `SIGKILL` to that pid (same start-time check). No dialog for
+  s after Stop: **Force Stop** in its place, which sends `SIGKILL` to that pid (same start-time check) and to any
+  process below it holding the same port (a reloader's worker, which would else stay listening outside fuxx's tree;
+  built after review). A click lands only on the row it was on (same pid and start), and shows `Stopping…` at once,
+  so a double click sends one signal; nothing sent, the button comes back and the list is read again. No dialog for
   either (my call: Stop is what Ctrl-C does; Force is a second click on purpose).
 - The signal is sent from the app (`kill(2)`, declared by hand as `fuxx-base` already does): the service's terminals
   run as you too.
@@ -170,11 +173,12 @@ How it reads (my call: **beside M11bb's read**):
 ## Testing
 
 - Pure: `-Fpn` text (fixture from this Mac: IPv4+IPv6 pairs, two processes, a connection line) → listeners;
-  listeners + breakdown → rows (owner, label, `fuxx` rows, sorted, one per port with the topmost holder); Stop
+  listeners + sample → rows (owner, label, `fuxx` rows, sorted, one per port with the topmost holder); Stop
   offered or not (fuxx, service, shell, agent, an agent's helper in its group, a server a turn started in its own
   session, a server under `claude` run in a terminal); what Stop sends (foreground group → `SIGINT` to the group, background → `SIGTERM` to the pid, a changed
-  start time → nothing); `Stopping…` → Force Stop after 5 s → gone; the chip's words (`:3000`, `3 ports`, none) and
-  its fitting.
+  start time → nothing); `Stopping…` → Force Stop after 5 s → gone; the chip's words (`:3000`, `3 ports`, none; `0 ports` while the
+  popover is open over none, so it stays drawn under the popover: built after review) and its fitting (never
+  dropped while the popover is open).
 - A real-process test: a child that listens on port 0 (the system picks one) is found by `listeners` with its pid.
 - ui-shots: `status-bar` scenes updated (the one chip); new `ports` scene (the popover: three rows, a `fuxx` row with
   no Stop, a `Stopping…` row, a Force Stop row) × 2 themes; the chip's click, Esc, a click outside.

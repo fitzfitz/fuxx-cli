@@ -208,6 +208,19 @@ fn bar_off_stops_reads_and_closes_popover() {
     assert!(!r.wanted(true, true), "the screenshots read nothing");
 }
 
+/// A Stop that sent nothing (M11bc): the list is read again at once, not 5 s later.
+#[test]
+fn read_now_makes_a_read_due() {
+    let t0 = Instant::now();
+    let mut r = Resources::default();
+    let (s, roots) = sample(100, 50, t0);
+    r.ask();
+    r.take(Some(s), &roots, t0);
+    assert!(!r.due(t0), "the next read is 5 s away");
+    r.read_now();
+    assert!(r.due(t0));
+}
+
 #[test]
 fn a_failed_relist_is_asked_again() {
     let mut r = Resources::default();

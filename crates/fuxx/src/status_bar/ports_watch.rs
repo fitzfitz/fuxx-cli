@@ -33,15 +33,13 @@ impl Workspace {
     }
 
     /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed and
-    /// the last rows stay) over that sample and the breakdown shown.
+    /// the last rows stay) over that sample.
     pub(super) fn note_ports(&mut self, found: Option<Vec<Listener>>, cx: &App) {
-        let (Some(found), Some(sample), Some(b)) =
-            (found, self.resources.sample(), self.resources.shown())
-        else {
+        let (Some(found), Some(sample)) = (found, self.resources.sample()) else {
             return;
         };
         let roots = self.resource_roots(cx);
-        let rows = port_rows(&found, sample, b, &roots, &self.agent_roots(cx));
+        let rows = port_rows(&found, sample, &roots, &self.agent_roots(cx));
         self.ports.take(rows);
     }
 }

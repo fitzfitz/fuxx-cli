@@ -74,7 +74,20 @@ const LONG: Measured = Measured {
     usage_full: 0.0,
     usage_short: 0.0,
     usage_one: 0.0,
+    ports_pinned: false,
 };
+
+/// M11bc: the ports popover open, its chip (what it hangs from) stays, down to its count.
+#[test]
+fn ports_chip_stays_while_its_popover_is_open() {
+    let at = |m: &Measured| fit_status_bar(m, 10.0).ports;
+    assert_eq!(at(&LONG), PortsShown::None);
+    let open = Measured {
+        ports_pinned: true,
+        ..LONG
+    };
+    assert_eq!(at(&open), PortsShown::Count);
+}
 
 #[test]
 fn bar_text_full() {

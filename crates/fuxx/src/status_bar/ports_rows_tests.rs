@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use fuxx_term::procs::{Listener, Proc};
-use fuxx_term::resources::{Owner, Roots, Sample, Usage, breakdown};
+use fuxx_term::resources::{Owner, Roots, Sample, Usage};
 
 use super::*;
 use crate::layout_model::TabId;
@@ -71,9 +71,7 @@ fn sample(procs: Vec<Proc>) -> Sample {
 }
 
 fn rows(listeners: &[Listener]) -> Vec<PortRow> {
-    let s = sample(table());
-    let b = breakdown(&s, None, &roots());
-    port_rows(listeners, &s, &b, &roots(), &agents())
+    port_rows(listeners, &sample(table()), &roots(), &agents())
 }
 
 fn on(pid: u32, port: u16) -> Listener {
@@ -107,10 +105,8 @@ fn rows_sorted_with_owners() {
 
 #[test]
 fn a_listener_with_no_usage_is_skipped() {
-    let s = sample(table());
-    let b = breakdown(&s, None, &roots());
     let gone = [on(99, 4000), on(12, 3000)];
-    let got = port_rows(&gone, &s, &b, &roots(), &agents());
+    let got = port_rows(&gone, &sample(table()), &roots(), &agents());
     assert_eq!(got.iter().map(|r| r.port).collect::<Vec<_>>(), [3000]);
 }
 
@@ -207,9 +203,54 @@ fn stop_signal_gone_is_none() {
 
 #[test]
 fn chip_text_words() {
-    assert_eq!(chip_text(&[]), None);
+    assert_eq!(chip_text(&[], false), None);
     let one = rows(&[on(12, 3000)]);
-    assert_eq!(chip_text(&one).as_deref(), Some(":3000"));
+    assert_eq!(chip_text(&one, false).as_deref(), Some(":3000"));
     let three = rows(&[on(12, 3000), on(23, 5173), on(1, 7777)]);
-    assert_eq!(chip_text(&three).as_deref(), Some("3 ports"));
+    assert_eq!(chip_text(&three, false).as_deref(), Some("3 ports"));
+}
+
+/// The popover open over no ports (its last server just stopped): the chip, its anchor, stays.
+#[test]
+fn chip_text_while_open_with_none() {
+    assert_eq!(chip_text(&[], true).as_deref(), Some("0 ports"));
+    let one = rows(&[on(12, 3000)]);
+    assert_eq!(chip_text(&one, true).as_deref(), Some(":3000"));
+}
+
+/// A reloader (40) under terminal 1's shell runs `sh -c` (41), which runs the worker (39, its pid
+/// wrapped round); the reloader and the worker hold :8000, the shell between them doesn't.
+fn reloader_table() -> Vec<Proc> {
+    let mut t = table();
+    t.extend([
+        proc(40, 10, 40, 11, "python3 -m uvicorn app:app --reload"),
+        proc(41, 40, 40, 11, "/bin/sh -c python3 worker.py"),
+        proc(39, 41, 40, 11, "python3 worker.py"),
+    ]);
+    t
+}
+
+#[test]
+fn topmost_holder_through_a_shell() {
+    let got = port_rows(
+        &[on(39, 8000), on(40, 8000)],
+        &sample(reloader_table()),
+        &roots(),
+        &agents(),
+    );
+    let seen: Vec<_> = got.iter().map(|r| (r.port, r.pid)).collect();
+    assert_eq!(seen, [(8000, 40)], "the reloader, not its worker");
+}
+
+#[test]
+fn force_targets_the_holder_and_its_holders_below() {
+    let listening = [on(12, 8000), on(39, 8000), on(40, 8000), on(39, 9000)];
+    let got = force_targets(&reloader_table(), &listening, 40, 8000);
+    assert_eq!(
+        got,
+        [40, 39],
+        "the reloader first, then its worker on that port"
+    );
+    // A holder that isn't below it (12, another tree) is never one.
+    assert_eq!(force_targets(&reloader_table(), &listening, 12, 8000), [12]);
 }

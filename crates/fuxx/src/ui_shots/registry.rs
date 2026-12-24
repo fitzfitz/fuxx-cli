@@ -294,6 +294,8 @@ pub(super) const ORDER: &[&str] = &[
     "resources",
     "resources-redraw",
     "ports",
+    "ports-empty",
+    "ports-count",
     "ports-open",
     "update-button",
     "cursor",

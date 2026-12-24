@@ -82,6 +82,48 @@ impl Ports {
         self.stopping.insert(port, s);
     }
 
+    /// Stop (or, `force`, Force Stop) clicked on `port`'s row for `pid` (started `started`):
+    /// true when it's still the row shown with that button, and it's marked `Stopping…` at once
+    /// (a second click sends nothing). False: nothing to send (a read since put another process
+    /// on the port, or the button isn't that one).
+    pub(crate) fn press(
+        &mut self,
+        port: u16,
+        pid: u32,
+        started: u64,
+        force: bool,
+        now: Instant,
+    ) -> bool {
+        let row =
+            (self.rows.iter()).find(|r| r.port == port && r.pid == pid && r.started == started);
+        let want = match force {
+            true => RowAction::ForceStop,
+            false => RowAction::Stop,
+        };
+        if row.is_none_or(|row| self.action(row, now) != want) {
+            return false;
+        }
+        match force {
+            true => self.forced(port),
+            false => self.stopped(port, pid, started, now),
+        }
+        true
+    }
+
+    /// `press`'s signal didn't go (the process changed or `ps` failed): the button shows again.
+    pub(crate) fn not_sent(&mut self, port: u16, force: bool) {
+        match force {
+            true => {
+                if let Some(s) = self.stopping.get_mut(&port) {
+                    s.forced = false;
+                }
+            }
+            false => {
+                self.stopping.remove(&port);
+            }
+        }
+    }
+
     /// Force Stop was sent on `port`.
     pub(crate) fn forced(&mut self, port: u16) {
         if let Some(s) = self.stopping.get_mut(&port) {

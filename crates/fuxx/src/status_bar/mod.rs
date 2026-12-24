@@ -173,6 +173,8 @@ pub struct Measured {
     pub usage_full: f32,
     pub usage_short: f32,
     pub usage_one: f32,
+    /// The ports popover is open: its chip (what it hangs from) stays, down to its count.
+    pub ports_pinned: bool,
 }
 
 /// The usage strip as shown (M11ap).
@@ -261,8 +263,8 @@ pub fn needed(m: &Measured, shown: &Shown) -> f32 {
 /// What fits in `room` (the bar's width less its end padding): everything if it can; else
 /// pieces go in this order until the rest fits: the update pill's version, the ports chip down
 /// to its count, the usage strip's resets (M11ap), the CPU, the usage strip down to its
-/// tightest agent, the memory, the usage strip, and last the ports chip. The gauge and the
-/// update pill (its short form) always show.
+/// tightest agent, the memory, the usage strip, and last the ports chip (not while its popover is
+/// open). The gauge and the update pill (its short form) always show.
 pub fn fit_status_bar(m: &Measured, room: f32) -> Shown {
     let mut shown = ALL;
     let steps: [fn(&mut Shown); 8] = [
@@ -282,6 +284,9 @@ pub fn fit_status_bar(m: &Measured, room: f32) -> Shown {
             break;
         }
         if m.usage_full == 0.0 && usage_steps.contains(&i) {
+            continue;
+        }
+        if m.ports_pinned && i == steps.len() - 1 {
             continue;
         }
         step(&mut shown);
@@ -728,7 +733,7 @@ impl Workspace {
             })
         };
         // The ports chip (M11bc): its icon and `:3000` / `3 ports`, or the count alone.
-        let port_words = ports_rows::chip_text(self.ports.rows());
+        let port_words = ports_rows::chip_text(self.ports.rows(), self.ports.open());
         let port_count = self.ports.rows().len().to_string();
         let port_chip = |t: &str| {
             CHIP_PAD
@@ -797,6 +802,7 @@ impl Workspace {
             usage_full: usage_widths.0,
             usage_short: usage_widths.1,
             usage_one: usage_widths.2,
+            ports_pinned: self.ports.open(),
         };
         let bar_width = f32::from(window.viewport_size().width);
         let room = bar_width - 2.0 * PAD - SLACK;
