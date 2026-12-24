@@ -19,7 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -33,7 +33,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
@@ -51,7 +51,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/split_tree.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -66,7 +66,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -80,7 +80,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/mark_view.rs",
@@ -100,7 +100,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx-term/src/status.rs",
         ],
     },
@@ -115,7 +115,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/mark_view.rs",
             "crates/fuxx/src/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -131,7 +131,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
         ],
     },
     Scene {
@@ -142,7 +142,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/right_sidebar.rs",
         ],
     },
@@ -1129,7 +1129,7 @@ fn chrome_pixels_same() {
             cx.run_until_parked();
             draw(&mut cx, window);
         }
-        let phase = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).phase(cx));
+        let phase = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).clock.read(cx).phase);
         let at = phase(&mut cx);
         // A breath: the parts' reused frame.
         let view = focused_view(&mut cx, &ws);
@@ -1302,7 +1302,9 @@ fn chrome_folder_polled() {
                     SidebarRow::Header(_) => None,
                 })
                 .flatten();
-            let bar = ws.status_bar_facts().and_then(|f| f.folder);
+            let bar = (ws.right_sidebar.followed)
+                .and_then(|id| ws.places.folder(id))
+                .map(Path::to_path_buf);
             (row, bar)
         })
     };

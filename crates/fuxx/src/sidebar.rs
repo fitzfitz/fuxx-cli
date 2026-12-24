@@ -54,7 +54,7 @@ use crate::ui_tokens::size::{
     SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
 };
 use crate::ui_tokens::text;
-use crate::workspace::{POP_SHOWN, Renaming, Session, Workspace};
+use crate::workspace::{Renaming, Workspace};
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
@@ -411,76 +411,6 @@ fn sub_line(progress: Option<&(u8, Option<String>)>, note: Option<&str>) -> Opti
         (Some(t), None) | (None, Some(t)) => Some(t.to_string()),
         (None, None) => None,
     }
-}
-
-/// The place line, `branch • folder`, fitted to its room (`fits` says whether a line does).
-/// As it is when it fits; else the branch loses its end first (down to `BRANCH_KEEP`
-/// characters), then the folder its start, down to its own name; past that the line is cut at
-/// its end as drawn.
-pub fn fit_place(
-    branch: Option<&str>,
-    folder: Option<&str>,
-    fits: impl Fn(&str) -> bool,
-) -> String {
-    let line = |b: Option<&str>, f: Option<&str>| {
-        [b, f]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(PLACE_SEP)
-    };
-    let fits = |b: Option<&str>, f: Option<&str>| fits(&line(b, f));
-    if fits(branch, folder) {
-        return line(branch, folder);
-    }
-    // The longest `cut(n)` (n from `least` up to `most`) that fits, if any: shorter ones are
-    // narrower, so a binary search finds it.
-    let longest = |least: usize, most: usize, ok: &dyn Fn(usize) -> bool| {
-        let (mut lo, mut hi) = (least, most);
-        if !ok(lo) {
-            return None;
-        }
-        while lo < hi {
-            let mid = (lo + hi).div_ceil(2);
-            if ok(mid) { lo = mid } else { hi = mid - 1 }
-        }
-        Some(lo)
-    };
-    // The branch: its first n characters and an ellipsis.
-    let branch_len = branch.map_or(0, |b| b.chars().count());
-    let cut_branch = |n: usize| {
-        branch.map(|b| match b.chars().count() > n {
-            true => format!("{}…", b.chars().take(n).collect::<String>()),
-            false => b.to_string(),
-        })
-    };
-    if branch_len > BRANCH_KEEP {
-        let ok = |n: usize| fits(cut_branch(n).as_deref(), folder);
-        if let Some(n) = longest(BRANCH_KEEP, branch_len - 1, &ok) {
-            return line(cut_branch(n).as_deref(), folder);
-        }
-    }
-    let branch = cut_branch(BRANCH_KEEP);
-    // The folder: an ellipsis and its last n characters, never fewer than its own name's.
-    let Some(folder) = folder else {
-        return line(branch.as_deref(), None);
-    };
-    let folder_len = folder.chars().count();
-    let name_len = folder
-        .rsplit('/')
-        .next()
-        .map_or(0, |n| n.chars().count())
-        .max(1);
-    let cut_folder = |n: usize| {
-        let tail: String = folder.chars().skip(folder_len - n).collect();
-        format!("…{tail}")
-    };
-    if folder_len <= name_len {
-        return line(branch.as_deref(), Some(folder));
-    }
-    let ok = |n: usize| fits(branch.as_deref(), Some(&cut_folder(n)));
-    let n = longest(name_len, folder_len - 1, &ok).unwrap_or(name_len);
-    line(branch.as_deref(), Some(&cut_folder(n)))
 }
 
 /// Whether a waiting row `row_width` wide has room for its question after "Needs input" (else
@@ -921,14 +851,10 @@ pub(crate) const AGE_MIN_ROW: f32 = 240.0;
 /// The tab colour dot, and the space before it and before the shortcut.
 const COLOR_DOT: f32 = 8.0;
 const META_GAP: f32 = 6.0;
-/// Between a row's branch and folder (`fit_place`, the right panel's).
-const PLACE_SEP: &str = " • ";
 /// Between line two's who and where.
 const WHO_SEP: &str = " \u{b7} ";
 /// A shell whose name isn't known.
 const SHELL_NAME: &str = "shell";
-/// A long branch keeps this many characters before the folder gives way.
-const BRANCH_KEEP: usize = 8;
 /// A waiting row narrower than this leaves the question out ("Needs input" alone).
 const QUESTION_MIN_ROW: f32 = 200.0;
 /// A pinned row's mark, right of its name.
@@ -1554,8 +1480,7 @@ impl Workspace {
     /// The status marks on screen that are their own views (`mark_view`), by their key in
     /// `Workspace::marks`: a closed group's header in the scrolled view (its live mark,
     /// `ClosedMark::Live`; none with the sidebar hidden), each terminal tab
-    /// and each agent tab (R2: `AGENT_MARK`, its `aN`) in the panes' tab bars, and the status
-    /// bar's terminal (the followed one, M11i); none for Idle (a glyph or dot is drawn then). A
+    /// and each agent tab (R2: `AGENT_MARK`, its `aN`) in the panes' tab bars; none for Idle (a glyph or dot is drawn then). A
     /// workspace's row draws a still badge (M11r): none.
     pub(crate) fn marks_on_screen(&self) -> Vec<((&'static str, u64), Status)> {
         let sessions = self.sessions.items();
@@ -1576,30 +1501,11 @@ impl Workspace {
             .into_iter()
             .map(|i| &sessions[i])
             .map(|s| (("tab", s.id), s.status));
-        let followed = self
-            .right_sidebar
-            .followed
-            .and_then(|id| sessions.iter().find(|s| s.id == id))
-            .map(|s| (("status-bar", s.id), s.status));
         let agents =
             (self.tab_agents().into_iter()).map(|(_, id, status)| ((AGENT_MARK, id), status));
-        // The status bar's agent tab, when it follows one (else its terminal).
-        let bar_agent = self
-            .right_sidebar
-            .followed_agent
-            .and_then(|tab| self.agents.get(&tab))
-            .map(|slot| {
-                (
-                    (crate::status_bar::STATUS_BAR_AGENT_MARK, slot.id),
-                    slot.status,
-                )
-            });
-        let followed = followed.filter(|_| bar_agent.is_none());
         headers
             .chain(tabs)
             .chain(agents)
-            .chain(followed)
-            .chain(bar_agent)
             .filter(|(_, status)| *status != Status::Idle)
             .collect()
     }
@@ -2476,79 +2382,6 @@ impl Workspace {
             })
             .collect();
         row_offsets(&in_run, own, self.sidebar.drop_slot, row_height(dragged))
-    }
-
-    /// A session's mark in a `size` box on its surface's `fill` (the status bar's, M11i;
-    /// `place` keeps its animations and views apart from the tab bars'); a Done one that just
-    /// arrived pops (keyed by its pop, so it plays once; after it, the mark is drawn plain, in
-    /// its own view).
-    pub(crate) fn session_mark_sized(
-        &self,
-        place: &'static str,
-        session: &Session,
-        ui: UiColors,
-        fill: Rgb,
-        size: f32,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        self.status_mark(
-            place,
-            session.id,
-            session.status,
-            session.pop,
-            ui,
-            fill,
-            size,
-            cx,
-        )
-    }
-
-    /// The mark drawing of `session_mark_sized`, by parts: `place` and `key` pick its
-    /// `MarkView` (a session's `sN`, an agent tab's `aN`), `pop` its Done pop (it plays once,
-    /// keyed by its number; after it, the mark is drawn plain, in its own view).
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn status_mark(
-        &self,
-        place: &'static str,
-        key: u64,
-        status: Status,
-        pop: Option<(u64, Instant)>,
-        ui: UiColors,
-        fill: Rgb,
-        size: f32,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let size = px(size);
-        let popping = pop.filter(|(_, at)| status == Status::Done && at.elapsed() < POP_SHOWN);
-        match popping {
-            Some((pop, _)) => {
-                let phase = self.phase(cx);
-                div()
-                    .flex_none()
-                    .size(size)
-                    .with_animation(
-                        (place, pop),
-                        Animation::new(status_mark::POP),
-                        move |slot, t| {
-                            slot.child(status_mark::mark_on(
-                                Status::Done,
-                                &ui,
-                                phase,
-                                Some(t),
-                                size,
-                                fill,
-                            ))
-                        },
-                    )
-                    .into_any_element()
-            }
-            None => self.mark_view(place, key, status, size, fill, cx),
-        }
-    }
-
-    /// The marks' clock now (`status_mark`'s phase).
-    pub(crate) fn phase(&self, cx: &App) -> f32 {
-        self.clock.read(cx).phase
     }
 
     /// The mark at (`place`, `key`) as its own view (M11p, `mark_view`): made the first time,

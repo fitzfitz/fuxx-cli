@@ -63,7 +63,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx-term/src/procs.rs",
@@ -385,8 +385,8 @@ fn branch_switcher_scene() {
 /// The ways to open the branch switcher (M11o Task 5), over `switcher_workspace` with claude (its
 /// first, with a program running in it), tests and shell (the focused one) pointed at a real scratch
 /// repo (`main` and `feature`, reached through `/var`, which git sees as `/private/var`), in the
-/// first theme: `branch-switcher-open`, the status bar's branch clicked, `feature` chosen, the
-/// confirmation up.
+/// first theme: `branch-switcher-open`, ⌘K's switcher open, `feature` chosen, the confirmation
+/// up.
 ///
 /// Panics unless:
 /// - outside a repo, ⌘K for `switch branch` lists no `Switch branch…`;
@@ -396,15 +396,12 @@ fn branch_switcher_scene() {
 ///   repo) and leaves the selected workspace as it was (not a row click, no drag); Escape closes it;
 /// - ⌘K with `switch branch` typed lists `Switch branch…`; Enter opens the switcher for the
 ///   focused terminal;
-/// - a click on the status bar's branch opens it; choosing `feature` shows `Switch to feature?`
+/// - ⌘K again opens it; choosing `feature` shows `Switch to feature?`
 ///   and `claude is running in this folder` (the program in claude's terminal, found in the
 ///   repo by its real path).
 fn branch_switcher_open_scene() {
     use crate::palette_items::{Key, Line, Scope};
     use crate::sidebar::SidebarRow;
-    use crate::status_bar::{BRANCH_GAP, BRANCH_GLYPH, ITEM_GAP, MARK, MARK_GAP, PAD};
-    use crate::ui_tokens::size::STATUS_BAR;
-    use gpui::{FontWeight, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Instant;
@@ -553,26 +550,10 @@ fn branch_switcher_open_scene() {
         press_keys(cx, window, "escape");
         assert!(branch_switcher_of(cx, &ws).is_none(), "{n}: Escape closes");
 
-        // The status bar's branch (shell's, the focused one): after the mark, the word and the
-        // glyph.
-        let facts = cx
-            .read(|cx| ws.read(cx).status_bar_facts())
-            .expect("the bar's facts");
-        assert_eq!(
-            facts.branch.as_deref(),
-            Some("main"),
-            "{n}: the bar's branch"
-        );
-        let word = cx
-            .update_window(window, |_, window, _| {
-                crate::status_bar::text_width(&facts.text, FontWeight::NORMAL, false, window)
-            })
-            .expect("measure the word");
-        let x = PAD + MARK + MARK_GAP + word + ITEM_GAP + BRANCH_GLYPH + BRANCH_GAP + 6.0;
-        let y = f32::from(dims.height) - STATUS_BAR / 2.0;
-        cx.simulate_click(window, gpui::point(px(x), px(y)), Modifiers::none());
-        settle(cx, window);
-        let sw = branch_switcher_of(cx, &ws).expect("a click on the bar's branch opens it");
+        // ⌘K again (the status bar's branch is gone, M11bb), then `feature` chosen.
+        ask_palette(cx);
+        press_keys(cx, window, "enter");
+        let sw = branch_switcher_of(cx, &ws).expect("the command opens it again");
         assert!(
             settle_until(cx, window, 10, |cx| cx.read(|cx| sw
                 .read(cx)
@@ -584,7 +565,7 @@ fn branch_switcher_open_scene() {
         assert_eq!(
             cx.read(|cx| sw.read(cx).title()),
             "Switch branch \u{b7} repo",
-            "{n}: the bar opens the followed terminal's repo"
+            "{n}: ⌘K opens the focused terminal's repo"
         );
         for _ in 0..4 {
             if cx.read(|cx| sw.read(cx).selected_label()).as_deref() == Some("feature") {

@@ -149,22 +149,6 @@ impl RenderOnce for Mark {
     }
 }
 
-/// A sidebar row's Idle mark (M11i): 6 pt across; the ring's line as wide as the other marks'.
-const IDLE_MARK: f32 = 6.0;
-const IDLE_RING: f32 = 1.5;
-
-/// A sidebar row's Idle mark (M11i): a filled 6 pt dot in `text_dim` while a program other than
-/// the shell runs there but is quiet (a server, an idle agent); a hollow 6 pt ring in
-/// `text_faint` when the shell is at its prompt, or what runs isn't known.
-pub fn idle_mark(running: bool, ui: &UiColors) -> impl IntoElement {
-    let mark = div().flex_none().size(px(IDLE_MARK)).rounded_full();
-    if running {
-        mark.bg(hsla(ui.text_dim))
-    } else {
-        mark.border(px(IDLE_RING)).border_color(hsla(ui.text_faint))
-    }
-}
-
 /// The sidebar's Done (chore, 2026-11-17: colour means activity, so a finished one isn't a
 /// bright dot): the check alone in `color` (a muted one), in a `size` box. Drawn still.
 pub fn done_check(color: Rgb, size: Pixels) -> impl IntoElement {

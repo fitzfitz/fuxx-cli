@@ -1148,48 +1148,6 @@ fn an_idle_row_knows_whether_a_program_runs() {
 }
 
 #[test]
-fn the_place_line_fits_by_cutting_the_branch_then_the_folder_start() {
-    // One unit per character.
-    let fit = |b: Option<&str>, f: Option<&str>, w: f32| {
-        fit_place(b, f, |s: &str| s.chars().count() as f32 <= w)
-    };
-    let (branch, folder) = (Some("feature/payments-retry"), Some("~/code/shop/payments"));
-    // Room for all of it ("feature/payments-retry • ~/code/shop/payments" is 45).
-    assert_eq!(
-        fit(branch, folder, 45.0),
-        "feature/payments-retry • ~/code/shop/payments"
-    );
-    // The branch gives way first, down to 8 characters and an ellipsis.
-    assert_eq!(
-        fit(branch, folder, 35.0),
-        "feature/pay… • ~/code/shop/payments"
-    );
-    assert_eq!(
-        fit(branch, folder, 32.0),
-        "feature/… • ~/code/shop/payments"
-    );
-    // Then the folder loses its start, keeping its own name.
-    assert_eq!(fit(branch, folder, 26.0), "feature/… • …shop/payments");
-    assert_eq!(fit(branch, folder, 21.0), "feature/… • …payments");
-    // Past that, as short as it goes (the drawn line cuts its end).
-    assert_eq!(fit(branch, folder, 10.0), "feature/… • …payments");
-    // A short branch is never cut; a folder alone, a branch alone.
-    assert_eq!(fit(Some("main"), folder, 16.0), "main • …payments");
-    assert_eq!(fit(None, Some("/tmp/scratch"), 30.0), "/tmp/scratch");
-    assert_eq!(
-        fit(None, Some("~/code/shop/payments"), 12.0),
-        "…op/payments"
-    );
-    assert_eq!(fit(Some("main"), None, 2.0), "main");
-    assert_eq!(fit(None, None, 50.0), "");
-    // Characters, not bytes.
-    assert_eq!(
-        fit(Some("café-branché-x"), Some("~/é"), 15.0),
-        "café-bra… • ~/é"
-    );
-}
-
-#[test]
 fn a_narrow_waiting_row_shows_the_pill_alone() {
     assert!(shows_question(228.0));
     assert!(shows_question(200.0));

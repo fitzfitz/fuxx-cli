@@ -88,7 +88,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
         ],
     },
     Scene {
@@ -104,7 +104,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -216,7 +216,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -845,17 +845,6 @@ pub(super) fn chrome_places_programs_ports() {
             });
         },
     );
-    let facts = cx.read(|cx| ws.read(cx).status_bar_facts()).expect("facts");
-    assert_eq!(
-        facts.folder.as_deref(),
-        Some(b.as_path()),
-        "{n}: the bar's folder"
-    );
-    assert_eq!(
-        facts.branch.as_deref(),
-        Some("m11p-branch"),
-        "{n}: the bar's branch"
-    );
     steps.step(&mut cx, window, "a program starts", Seen::Changes, |cx| {
         line(cx);
         until(cx, "the program", &|cx| {
@@ -885,7 +874,10 @@ pub(super) fn chrome_places_programs_ports() {
         "ui-shots: {n}: the bar: {:?}, ports {:?}",
         facts.text, facts.ports
     );
-    assert!(facts.running, "{n}: the bar says a program runs");
+    assert_eq!(
+        facts.text, "Running",
+        "{n}: the Activity header says a program runs"
+    );
     steps.done();
 }
 
@@ -3202,12 +3194,18 @@ pub(super) fn chrome_row_sources() {
             )
         },
     );
-    let facts = cx.read(|cx| ws.read(cx).status_bar_facts()).expect("facts");
-    assert!(facts.ssh, "{n}: the bar's terminal is an SSH one");
+    let followed = |cx: &mut VisualTestAppContext| {
+        cx.read(|cx| {
+            let ws = ws.read(cx);
+            let id = ws.right_sidebar.followed;
+            let s = ws.sessions.items().iter().find(|s| Some(s.id) == id)?;
+            Some((s.ssh.as_ref().map(|t| t.host.clone()), s.project.clone()))
+        })
+    };
     assert_eq!(
-        facts.branch.as_deref(),
-        Some("ssh build.example"),
-        "{n}: the bar says its host"
+        followed(&mut cx).and_then(|f| f.0).as_deref(),
+        Some("build.example"),
+        "{n}: the followed terminal is the SSH one"
     );
     let docs = std::path::PathBuf::from("/Users/me/code/docs");
     steps.step(
@@ -3225,11 +3223,10 @@ pub(super) fn chrome_row_sources() {
             )
         },
     );
-    let facts = cx.read(|cx| ws.read(cx).status_bar_facts()).expect("facts");
     assert_eq!(
-        facts.folder.as_deref(),
+        followed(&mut cx).and_then(|f| f.1).as_deref(),
         Some(docs.as_path()),
-        "{n}: its folder"
+        "{n}: the followed terminal is the new one"
     );
     steps.done();
 }

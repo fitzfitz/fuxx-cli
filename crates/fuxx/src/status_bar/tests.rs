@@ -19,16 +19,6 @@ fn the_update_pill_is_blue_rounded_and_readable() {
 }
 
 #[test]
-fn a_long_branch_is_cut_to_eight_characters() {
-    assert_eq!(cut_branch("main"), "main");
-    assert_eq!(cut_branch("feature/"), "feature/");
-    assert_eq!(cut_branch("feature/rows"), "feature/\u{2026}");
-    // An SSH terminal's host is cut, `ssh` kept.
-    assert_eq!(cut_branch("ssh build-box"), "ssh build-bo\u{2026}");
-    assert_eq!(cut_branch("ssh pi"), "ssh pi");
-}
-
-#[test]
 fn the_word_follows_the_status_and_when_idle_what_runs() {
     let running = ProgramState::Running("npm run dev".into());
     for program in [&running, &ProgramState::Prompt, &ProgramState::Unknown] {
@@ -72,13 +62,11 @@ fn the_words_say_how_long_only_while_there_is_news() {
     assert_eq!(word_text(StatusWord::Idle, None), "Idle");
 }
 
-/// A long branch, a deep folder, five ports and an update with its version.
+/// The resources' total (90 wide, 45 with the memory alone), five ports and an update with its
+/// version.
 const LONG: Measured = Measured {
-    status_word: 80.0,
-    branch: 260.0,
-    branch_cut: 70.0,
-    folder: 240.0,
-    folder_min: 60.0,
+    resources_full: 90.0,
+    resources_memory: 45.0,
     ports: 160.0,
     ports_collapsed: 50.0,
     update_wide: 170.0,
@@ -88,8 +76,53 @@ const LONG: Measured = Measured {
     usage_one: 0.0,
 };
 
+#[test]
+fn bar_text_full() {
+    let total = Some(Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    });
+    assert_eq!(
+        bar_text(total, ResourcesShown::Full).as_deref(),
+        Some("1.8 GB \u{b7} 12%")
+    );
+}
+
+#[test]
+fn bar_text_memory_only() {
+    let total = Some(Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    });
+    assert_eq!(
+        bar_text(total, ResourcesShown::MemoryOnly).as_deref(),
+        Some("1.8 GB")
+    );
+}
+
+#[test]
+fn bar_text_icon_only() {
+    let total = Some(Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    });
+    assert_eq!(bar_text(total, ResourcesShown::IconOnly), None);
+}
+
+#[test]
+fn no_read_yet_icon_only() {
+    assert_eq!(bar_text(None, ResourcesShown::Full), None);
+    // Nothing measured: the icon's room alone on the left.
+    let m = Measured {
+        update_wide: 170.0,
+        update_narrow: 120.0,
+        ..Measured::default()
+    };
+    assert_eq!(needed(&m, &ALL), RESOURCE_ICON + ITEM_GAP + 170.0);
+}
+
 /// M11ap: the usage strip gives way in the lead designer's order — its resets after the
-/// ports collapse, one agent after the folder is cut, gone just before the ports.
+/// ports collapse, one agent once the CPU has gone, gone just before the ports.
 #[test]
 fn the_usage_strip_gives_way_in_its_order() {
     let m = Measured {
@@ -100,19 +133,15 @@ fn the_usage_strip_gives_way_in_its_order() {
     };
     let at = |room: f32| fit_status_bar(&m, room);
     // Everything: the strip whole, before the ports (+ 14).
-    assert_eq!(needed(&m, &ALL), 982.0 + 200.0 + 14.0);
-    assert_eq!(at(1196.0).usage, UsageShown::Full);
+    assert_eq!(needed(&m, &ALL), 466.0 + 200.0 + 14.0);
+    assert_eq!(at(680.0).usage, UsageShown::Full);
     // Short of room: the version, the ports collapse, then the strip's resets.
-    let s = at(1196.0 - 50.0 - 110.0 - 1.0);
+    let s = at(680.0 - 50.0 - 110.0 - 1.0);
     assert_eq!(
         (s.update_wide, s.ports, s.usage),
         (false, PortsShown::Collapsed, UsageShown::Short)
     );
-    assert_eq!(s.branch, Cut::Full, "the branch waits");
-    // Much less: one agent once the folder is cut.
-    let tight = at(400.0);
-    assert!(matches!(tight.usage, UsageShown::One | UsageShown::Hidden));
-    assert_eq!(tight.folder, Cut::Hidden);
+    assert_eq!(s.resources, ResourcesShown::Full, "the total waits");
     // Least of all: gone before the ports.
     let least = at(10.0);
     assert_eq!(
@@ -123,15 +152,15 @@ fn the_usage_strip_gives_way_in_its_order() {
 
 #[test]
 fn with_room_for_everything_everything_shows() {
-    // mark 10 + 6 + word 80, + 14 + branch 260, + 14 + folder 240 = 624 on the left;
-    // ports 160 + 14 + update 170 = 344 on the right; 14 between: 982.
-    assert_eq!(needed(&LONG, &ALL), 982.0);
-    assert_eq!(fit_status_bar(&LONG, 982.0), ALL);
+    // icon 12 + 6 + total 90 = 108 on the left; ports 160 + 14 + update 170 = 344 on the
+    // right; 14 between: 466.
+    assert_eq!(needed(&LONG, &ALL), 466.0);
+    assert_eq!(fit_status_bar(&LONG, 466.0), ALL);
     assert_eq!(fit_status_bar(&LONG, 5000.0), ALL);
 }
 
 #[test]
-fn short_of_room_pieces_go_in_the_stated_order() {
+fn fit_drops_cpu_then_memory() {
     let narrow = Shown {
         update_wide: false,
         ..ALL
@@ -140,45 +169,29 @@ fn short_of_room_pieces_go_in_the_stated_order() {
         ports: PortsShown::Collapsed,
         ..narrow
     };
-    let branch_cut = Shown {
-        branch: Cut::Short,
+    let memory_only = Shown {
+        resources: ResourcesShown::MemoryOnly,
         ..collapsed
     };
-    let folder_cut = Shown {
-        folder: Cut::Short,
-        ..branch_cut
-    };
-    let no_word = Shown {
-        status_word: false,
-        ..folder_cut
-    };
-    let no_folder = Shown {
-        folder: Cut::Hidden,
-        ..no_word
-    };
-    let no_branch = Shown {
-        branch: Cut::Hidden,
-        ..no_folder
+    let icon_only = Shown {
+        resources: ResourcesShown::IconOnly,
+        ..memory_only
     };
     let no_ports = Shown {
         ports: PortsShown::None,
-        ..no_branch
+        ..icon_only
     };
     // Each step's width: the one before less what it saves.
     let steps = [
-        (narrow, 932.0),     // the version: 170 → 120
-        (collapsed, 822.0),  // the ports: 160 → 50
-        (branch_cut, 632.0), // the branch: 260 → 70
-        (folder_cut, 452.0), // the folder: 240 → its least, 60
-        (no_word, 366.0),    // the word and its gap: 86
-        (no_folder, 292.0),  // the cut folder and its gap: 74
-        (no_branch, 208.0),  // the cut branch and its gap: 84
-        (no_ports, 144.0),   // the ports chip and its gap: 64
+        (narrow, 416.0),      // the version: 170 → 120
+        (collapsed, 306.0),   // the ports: 160 → 50
+        (memory_only, 261.0), // the CPU: 90 → 45
+        (icon_only, 210.0),   // the memory and its gap: 51
+        (no_ports, 146.0),    // the ports chip and its gap: 64
     ];
-    let mut above = 982.0;
+    let mut above = 466.0;
     for (shown, width) in steps {
         assert_eq!(needed(&LONG, &shown), width, "{shown:?}");
-        // Just short of the step before: this step.
         assert_eq!(
             fit_status_bar(&LONG, above - 1.0),
             shown,
@@ -188,42 +201,12 @@ fn short_of_room_pieces_go_in_the_stated_order() {
         assert_eq!(fit_status_bar(&LONG, width), shown, "room {width}");
         above = width;
     }
-    // The mark and the short update pill always show, however little room there is.
+    // The icon and the short update pill always show, however little room there is.
     assert_eq!(
         needed(&LONG, &no_ports),
-        MARK + ITEM_GAP + LONG.update_narrow
+        RESOURCE_ICON + ITEM_GAP + LONG.update_narrow
     );
-    assert_eq!(fit_status_bar(&LONG, 50.0), no_ports);
     assert_eq!(fit_status_bar(&LONG, 0.0), no_ports);
-}
-
-#[test]
-fn pieces_that_are_not_there_take_no_room() {
-    // A terminal at a prompt outside a repo, no ports, nothing to update.
-    let m = Measured {
-        status_word: 40.0,
-        folder: 100.0,
-        folder_min: 50.0,
-        ..Measured::default()
-    };
-    assert_eq!(needed(&m, &ALL), MARK + MARK_GAP + 40.0 + ITEM_GAP + 100.0);
-    assert_eq!(fit_status_bar(&m, 170.0), ALL);
-    // No terminal at all: the update pill alone (and the mark's room, kept).
-    let m = Measured {
-        update_wide: 170.0,
-        update_narrow: 120.0,
-        ..Measured::default()
-    };
-    assert_eq!(needed(&m, &ALL), MARK + ITEM_GAP + 170.0);
-}
-
-#[test]
-fn a_cut_folder_gets_the_room_the_rest_leaves() {
-    let shown = fit_status_bar(&LONG, 500.0);
-    assert_eq!(shown.folder, Cut::Short);
-    // 500 less the rest (452 less the folder's least 60 and its gap 14 = 378) and its gap.
-    assert_eq!(folder_room(&LONG, &shown, 500.0), 500.0 - 378.0 - ITEM_GAP);
-    assert!(folder_room(&LONG, &shown, 500.0) >= LONG.folder_min);
 }
 
 #[test]

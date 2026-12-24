@@ -140,10 +140,6 @@ actions!(
     ]
 );
 
-/// How long after a session turns Done its mark is drawn as a pop: the pop, plus a margin for the
-/// frame it starts on. After that the mark is drawn plain, so the pop never plays twice.
-pub(crate) const POP_SHOWN: std::time::Duration = std::time::Duration::from_millis(450);
-
 /// How often what runs in the terminals (`program_subjects`) is looked up again (one `ps`), at
 /// most.
 pub(crate) const PROGRAMS_REFRESH: Duration = Duration::from_secs(3);
@@ -4622,6 +4618,7 @@ impl Workspace {
         this.places.home = Some(PathBuf::from("/Users/me"));
         this.programs.frozen = true;
         this.ports.frozen = true;
+        this.resources.frozen = true;
         this.palette_files.frozen = true;
         this.agents_frozen = true;
         this.agents_offline = true;
