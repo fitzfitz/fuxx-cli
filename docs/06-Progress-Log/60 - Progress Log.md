@@ -15,7 +15,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ## Current status snapshot
 
 - **Latest (2026-12-24):** **M11bi (Flying fuxx: Discord) built and reviewed** on branch `m11bi-flying-fuxx-discord`
-  (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470. Waiting for your check on
+  (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470; the seven
+  minors fixed too (your "minor yang ditunda, fix dulu"). Waiting for your check on
   the Mac and phone (note 108 "Your check").
 - **Before (2026-12-24):** **v0.16.5 released** (run 51484687738, tag `v0.16.5` on `601cdfe8`, `fuxx-0.16.5.zip`):
   the Agents panel redesigned. Waiting for your check on the Mac (note 107 "Chores (2026-12-21)").
@@ -166,6 +167,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bi: the review's seven minors fixed
+
+- **What:** your "minor yang ditunda, fix dulu". All seven, each test seen to fail first (note 108 "Review and
+  fixes"): the app switch waits while a check runs; a server added while fuxx was off is left, not Trouble; a codeless
+  403 isn't "removed"; editing a card reopens an archived thread; the last button row survives Discord's 25; the
+  catch-up pages; Discord's own notes aren't read as messages. fuxx-remote 206/206, flying_fuxx 31/31, gate green,
+  the `remote` and `remote-discord` scenes pass.
+- **Next task:** your check on the real Mac and phone (note 108 "Your check"); then merge to master.
 
 ### 2026-12-24 — M11bi built and reviewed: Flying fuxx on Discord
 

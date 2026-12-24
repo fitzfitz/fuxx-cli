@@ -65,10 +65,17 @@ test seen to fail first:
 - Found while ruling on the reviewer's "declined to judge" list: an empty PUT or POST went out without
   `Content-Length` (Discord answers 411): now `Content-Length: 0`.
 
-Deferred minors: switching apps while a check runs isn't blocked; a server added while fuxx was off is refused rather
-than left quietly; any 403 without a Discord code counts as removed; editing a card doesn't reopen an archived thread
-first; repacking buttons into Discord's 5×5 cuts the last ones; the catch-up reads 100 messages per place (no paging);
-system messages (pins, joins) read as text.
+The seven minors, fixed after your "minor yang ditunda, fix dulu" (2026-12-24), each test seen to fail first:
+
+- Switching apps while a token check or pairing runs now waits (`AppChoice::Wait`).
+- A server the bot was added to while fuxx was off no longer turns the launch check into Trouble: the Gateway lists it
+  and fuxx leaves it, as it would live.
+- A 403 without a Discord code (an edge block) is an API error, not "removed" (which forgets the pairing); an unknown
+  server (404 10004) is.
+- Editing a card in a thread Discord archived for quiet reopens it and edits again, as a post does.
+- Past Discord's 25 buttons, the core's last row stays (a multi-pick's Done).
+- The catch-up reads a page of 100 at a time, up to 10 pages per place.
+- Discord's own notes (a thread made, a channel renamed, a pin) aren't read as your messages; a reply is.
 
 ### Your check (to do)
 
