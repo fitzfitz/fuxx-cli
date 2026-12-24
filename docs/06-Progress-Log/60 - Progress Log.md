@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bb merged and pushed** (your "merge ke master", "push tapi jangan rilis dulu"); not
+- **Latest (2026-12-24):** **M11bc (Port manager) started**: designed (your "A aja, pilih best recommendations") and
+  planned on branch `m11bc-port-manager` (note 110).
+- **Before (2026-12-24):** **M11bb merged and pushed** (your "merge ke master", "push tapi jangan rilis dulu"); not
   released. Your check on the Mac still open (note 109 "Your check").
 - **Before (2026-12-24):** **M11bb: Energy every 5 s and the review's minors fixed** (your "iya buat tiap 5 detik aja,
   minor juga fix dulu"), suite 4054/4054. Waiting for your check on the Mac (note 109 "Your check").
@@ -176,6 +178,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bc started: designed and planned
+
+- **What:** your "lanjut M11bc" → "A aja, pilih best recommendations" → "oke gas, lanjut plan dan inplementasi saja".
+  On branch `m11bc-port-manager`: the design (`docs/superpowers/specs/2026-12-24-port-manager-design.md`,
+  builder-checked: an agent's helpers get no Stop, one row per port, servers that left fuxx's tree not listed) and
+  [[M11bc Plan - Port Manager]] (5 tasks). My calls are in note 110.
+- **Next task:** Task 1 — read the listeners; one way to send a signal.
 
 ### 2026-12-24 — M11bb merged to master
 
