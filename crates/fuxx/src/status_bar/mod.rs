@@ -18,6 +18,8 @@
 //! `status_word`, `word_text`, `fit_status_bar`, `port_chips` and `Ports` are pure and tested
 //! here; the drawing is checked by the `status-bar` ui-shots.
 
+mod resources_popover;
+pub(crate) mod resources_rows;
 pub(crate) mod resources_state;
 mod resources_watch;
 
@@ -977,6 +979,13 @@ impl Workspace {
                 .text_color(hsla(ui.text_dim))
                 .hover(move |s| s.text_color(hsla(ui.text)))
                 .child(icon(Icon::Gauge, px(RESOURCE_ICON), hsla(ui.text_dim)))
+                // Where it is: a press on it isn't "outside" the popover.
+                .child({
+                    let at = self.resources.gauge_at.clone();
+                    gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
+                        .absolute()
+                        .size_full()
+                })
                 .when_some(words, |d, words| {
                     d.child(
                         div()
@@ -993,6 +1002,10 @@ impl Workspace {
                     cx.stop_propagation();
                     this.toggle_resources(cx);
                 }))
+                .when(self.resources.open(), |d| {
+                    let window_h = f32::from(window.viewport_size().height);
+                    d.child(self.resources_popover(ui, window_h, cx))
+                })
         };
 
         // The right side: the port chips, then the update pill.

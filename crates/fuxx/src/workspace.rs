@@ -4256,6 +4256,12 @@ impl Render for Workspace {
                     cx.stop_propagation();
                     cx.notify();
                 }
+                // And the resources popover (M11bb).
+                if this.resources.open() && event.keystroke.key == "escape" {
+                    this.resources.set_open(false);
+                    cx.stop_propagation();
+                    cx.notify();
+                }
             }))
             // Esc during a tab drag cancels it, before the terminal (or a box) takes the key.
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {

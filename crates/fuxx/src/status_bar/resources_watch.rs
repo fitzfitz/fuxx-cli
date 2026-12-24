@@ -46,6 +46,18 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).
+    fn note_sleepy(&mut self, cx: &App) {
+        let Some(table) = self.resources.sample().map(|s| &s.procs) else {
+            return;
+        };
+        let sleepy = (self.agents.iter())
+            .filter(|(_, slot)| slot.view.read(cx).can_sleep_now(table))
+            .map(|(tab, _)| *tab)
+            .collect();
+        self.resources.sleepy = sleepy;
+    }
+
     /// Whether the reads run: the window can be seen and they aren't frozen (the screenshots).
     fn resources_seen(&self, cx: &App) -> bool {
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
@@ -118,6 +130,7 @@ impl Workspace {
                     };
                     let before = said(&this.resources);
                     this.resources.take(sample, &roots, Instant::now());
+                    this.note_sleepy(cx);
                     // The whole window redraws only when the bar's words change or the popover
                     // shows the rows.
                     if this.resources.open() || said(&this.resources) != before {

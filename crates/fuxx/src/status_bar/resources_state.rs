@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 use fuxx_term::resources::{Breakdown, Roots, Sample, breakdown};
 
+use super::resources_rows::OpenKey;
+
 /// The breakdown's tab key.
 pub type TabKey = crate::layout_model::TabId;
 
@@ -41,6 +43,12 @@ pub struct Resources {
     energy_asking: bool,
     service_pids: HashMap<u64, u32>,
     asked: HashSet<u64>,
+    /// The popover's rows you opened or closed (`resources_rows::pop_rows`).
+    pub toggled: HashSet<OpenKey>,
+    /// The agent tabs Sleep is offered for (M11ba would let them sleep now), as of the last read.
+    pub sleepy: HashSet<TabKey>,
+    /// Where the gauge was drawn: a press there isn't "outside" the popover.
+    pub gauge_at: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
     /// Nothing is read (the UI screenshots set what they show).
     pub frozen: bool,
     /// Whether the refresh runs (`Workspace::tick_resources`).
@@ -60,6 +68,9 @@ impl Default for Resources {
             energy_asking: false,
             service_pids: HashMap::new(),
             asked: HashSet::new(),
+            toggled: HashSet::new(),
+            sleepy: HashSet::new(),
+            gauge_at: Default::default(),
             frozen: false,
             ticking: false,
         }

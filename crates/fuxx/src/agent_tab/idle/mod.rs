@@ -5,10 +5,12 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
+use fuxx_term::procs::Proc;
+
 use super::*;
 
 mod own;
-pub(crate) use own::{may_sleep, new_descendants};
+pub(crate) use own::{new_descendants, sleepable};
 
 /// How long a tab stays quiet before its agent's process is ended (your call: "go with 5
 /// minutes"; Claude's prompt cache lives 5 minutes, OpenAI's at least as long).
@@ -212,14 +214,8 @@ impl AgentTab {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.idle.timer = None;
-                let still = this.agent_pid() == Some(pid)
-                    && !this.paused
-                    && !this.idle.asleep
-                    && quiet(&this.busy());
-                let sleeps = still
-                    && (this.idle.baseline.as_ref())
-                        .filter(|(p, _)| *p == pid)
-                        .is_some_and(|(_, own)| may_sleep(table.as_deref(), pid, own));
+                let sleeps = this.agent_pid() == Some(pid)
+                    && table.as_deref().is_some_and(|t| this.can_sleep_now(t));
                 if sleeps {
                     this.fall_asleep(cx);
                 } else {
@@ -229,6 +225,23 @@ impl AgentTab {
                 }
             });
         }));
+    }
+
+    /// Whether the tab may sleep now, by the timer's own rule (`sleepable`) on `table`.
+    pub(crate) fn can_sleep_now(&self, table: &[Proc]) -> bool {
+        let still = !self.paused && !self.idle.asleep && quiet(&self.busy());
+        sleepable(self.agent_pid(), still, self.idle.baseline.as_ref(), table)
+    }
+
+    /// M11bb's Sleep: the tab falls asleep now, only when `can_sleep_now` (nothing it started is
+    /// left running). True when it did.
+    pub(crate) fn sleep_now(&mut self, table: &[Proc], cx: &mut Context<Self>) -> bool {
+        let sleeps = self.can_sleep_now(table);
+        if sleeps {
+            self.idle.timer = None;
+            self.fall_asleep(cx);
+        }
+        sleeps
     }
 
     /// The agent's own helpers, read once (per process) `SETTLE` after it started, off the UI
