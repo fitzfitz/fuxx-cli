@@ -4,12 +4,10 @@
 //! nothing counted still listed so every tab can be found. The foot line while a browser tab is
 //! open (its pages aren't counted). Pure.
 
-use std::collections::HashSet;
-
 use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use gpui::SharedString;
 
-use super::resources_state::EnergyShown;
+use super::resources_state::{EnergyShown, Resources, steady};
 use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
 
 /// A row you open or close (`toggled`: workspaces start open, the rest closed).
@@ -59,16 +57,17 @@ type WorkspaceTabs = (WorkspaceId, Vec<(TabId, bool)>, Line);
 /// The foot line's words (the spec's, verbatim).
 pub(crate) const FOOT: &str = "Web pages run in macOS's own processes and aren't counted.";
 
-/// The popover's rows from `b` over `model`'s workspaces.
+/// The popover's rows from `b` over `model`'s workspaces, with `state`'s opened rows, Sleep
+/// offers and workspace order.
 pub(crate) fn pop_rows(
     b: &Breakdown<TabId>,
     model: &Model,
     ws_name: impl Fn(WorkspaceId) -> SharedString,
     tab_name: impl Fn(TabId) -> SharedString,
-    toggled: &HashSet<OpenKey>,
+    state: &Resources,
     browsers: bool,
-    sleepy: &HashSet<TabId>,
 ) -> Vec<PopRow> {
+    let (toggled, sleepy) = (&state.toggled, &state.sleepy);
     let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
     let mut rows = Vec::new();
     let fuxx = of(Owner::Fuxx);
@@ -83,33 +82,7 @@ pub(crate) fn pop_rows(
                 .flat_map(|o| o.rows.iter().cloned().map(PopRow::Process)),
         );
     }
-    // Each workspace's terminal and agent tabs, in the breakdown's (steady) order, then the
-    // ones with nothing counted in tab-bar order.
-    let place = |tab: TabId| {
-        let at = b.owners.iter().position(|o| o.owner == Owner::Tab(tab));
-        at.unwrap_or(usize::MAX)
-    };
-    let mut workspaces: Vec<WorkspaceTabs> = model
-        .workspaces()
-        .iter()
-        .map(|w| {
-            let mut tabs: Vec<(TabId, bool)> = model
-                .tabs_of(w.id)
-                .into_iter()
-                .filter_map(|t| match model.tab(t)?.kind {
-                    TabKind::Terminal(_) => Some((t, false)),
-                    TabKind::Agent { .. } => Some((t, true)),
-                    TabKind::Browser { .. } | TabKind::File { .. } => None,
-                })
-                .collect();
-            tabs.sort_by_key(|(t, _)| place(*t));
-            let line = line_of(tabs.iter().filter_map(|(t, _)| of(Owner::Tab(*t))));
-            (w.id, tabs, line)
-        })
-        .filter(|(_, tabs, _)| !tabs.is_empty())
-        .collect();
-    workspaces.sort_by_key(|(_, _, line)| std::cmp::Reverse(line.cost.footprint));
-    for (id, tabs, line) in workspaces {
+    for (id, tabs, line) in workspaces(b, model, &state.ws_order) {
         let open = !toggled.contains(&OpenKey::Workspace(id));
         let name = ws_name(id);
         rows.push(PopRow::Workspace {
@@ -145,6 +118,52 @@ pub(crate) fn pop_rows(
         rows.push(PopRow::Foot);
     }
     rows
+}
+
+/// The workspaces' order in the popover: largest first, but one moves above another only
+/// once it's 10% bigger than in `prev` (`resources_state::steady`), so close ones don't swap
+/// on every read.
+pub(crate) fn workspace_order(
+    b: &Breakdown<TabId>,
+    model: &Model,
+    prev: &[WorkspaceId],
+) -> Vec<WorkspaceId> {
+    workspaces(b, model, prev)
+        .into_iter()
+        .map(|(id, _, _)| id)
+        .collect()
+}
+
+/// Each workspace with a terminal or agent tab, in `prev`'s steady order: its tabs in the
+/// breakdown's (steady) order, then the ones with nothing counted in tab-bar order.
+fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<WorkspaceTabs> {
+    let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
+    let place = |tab: TabId| {
+        let at = b.owners.iter().position(|o| o.owner == Owner::Tab(tab));
+        at.unwrap_or(usize::MAX)
+    };
+    let mut workspaces: Vec<WorkspaceTabs> = model
+        .workspaces()
+        .iter()
+        .map(|w| {
+            let mut tabs: Vec<(TabId, bool)> = model
+                .tabs_of(w.id)
+                .into_iter()
+                .filter_map(|t| match model.tab(t)?.kind {
+                    TabKind::Terminal(_) => Some((t, false)),
+                    TabKind::Agent { .. } => Some((t, true)),
+                    TabKind::Browser { .. } | TabKind::File { .. } => None,
+                })
+                .collect();
+            tabs.sort_by_key(|(t, _)| place(*t));
+            let line = line_of(tabs.iter().filter_map(|(t, _)| of(Owner::Tab(*t))));
+            (w.id, tabs, line)
+        })
+        .filter(|(_, tabs, _)| !tabs.is_empty())
+        .collect();
+    workspaces.sort_by_key(|(_, _, line)| std::cmp::Reverse(line.cost.footprint));
+    steady(prev, &mut workspaces, |w| w.0, |w| w.2.cost.footprint);
+    workspaces
 }
 
 /// The sum of `owners`' costs and their processes.

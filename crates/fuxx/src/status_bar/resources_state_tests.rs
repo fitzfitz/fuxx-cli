@@ -186,3 +186,26 @@ fn steady_keeps_rows_too() {
     steady(&prev, &mut items, |i| i.0, |i| i.1);
     assert_eq!(items, vec![(2, 120), (1, 100), (3, 50)]);
 }
+
+#[test]
+fn bar_off_stops_reads_and_closes_popover() {
+    let mut r = Resources::default();
+    r.set_open(true);
+    assert!(r.wanted(true, true));
+    assert!(r.open(), "the bar on keeps it open");
+    assert!(!r.wanted(false, true), "the window hidden");
+    assert!(r.open(), "hiding the window doesn't close it");
+    assert!(!r.wanted(true, false), "the status bar off");
+    assert!(!r.open(), "no bar, no popover (and no top)");
+    r.frozen = true;
+    assert!(!r.wanted(true, true), "the screenshots read nothing");
+}
+
+#[test]
+fn a_failed_relist_is_asked_again() {
+    let mut r = Resources::default();
+    assert_eq!(r.relist(&[7, 8]), vec![7, 8]);
+    r.relist_failed(&[7, 8]);
+    assert_eq!(r.relist(&[7, 8]), vec![7, 8], "the next read asks again");
+    assert_eq!(r.relist(&[7, 8]), Vec::<u64>::new());
+}

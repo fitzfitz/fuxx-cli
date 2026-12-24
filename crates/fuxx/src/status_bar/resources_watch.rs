@@ -9,6 +9,7 @@ use std::time::Instant;
 use gpui::{App, Context};
 
 use super::resources_state::TabKey;
+use crate::appearance::Appearance;
 use crate::reduce_motion::WindowVisible;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{self, Roots};
@@ -58,16 +59,19 @@ impl Workspace {
         self.resources.sleepy = sleepy;
     }
 
-    /// Whether the reads run: the window can be seen and they aren't frozen (the screenshots).
-    fn resources_seen(&self, cx: &App) -> bool {
+    /// Whether the reads run: the window can be seen, the status bar is on and they aren't
+    /// frozen (the screenshots). The bar off closes the popover (`Resources::wanted`).
+    fn resources_seen(&mut self, cx: &App) -> bool {
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
-        seen && !self.resources.frozen
+        let bar = cx.try_global::<Appearance>().is_none_or(|a| a.status_bar);
+        self.resources.wanted(seen, bar)
     }
 
-    /// Start the reads unless they run or the window can't be seen; they stop once it can't.
-    /// `render` calls it, so the window shown again starts them.
+    /// Start the reads unless they run or aren't wanted; they stop once they aren't. `render`
+    /// calls it, so the window shown again (or the bar back on) starts them.
     pub(crate) fn tick_resources(&mut self, cx: &mut Context<Self>) {
-        if self.resources.ticking || !self.resources_seen(cx) {
+        let wanted = self.resources_seen(cx);
+        if self.resources.ticking || !wanted {
             return;
         }
         self.resources.ticking = true;
@@ -105,10 +109,11 @@ impl Workspace {
                 .iter()
                 .filter_map(|s| s.view.read(cx).daemon_id())
                 .collect();
-            let relist = match client {
-                Some(client) if !self.resources.relist(&service_ids).is_empty() => Some(client),
-                _ => None,
+            let asked = match client {
+                Some(_) => self.resources.relist(&service_ids),
+                None => Vec::new(),
             };
+            let relist = client.filter(|_| !asked.is_empty());
             let (app, service) = (roots.app, roots.service);
             cx.spawn(async move |this, cx| {
                 let (sample, listed) = cx
@@ -119,9 +124,12 @@ impl Workspace {
                     })
                     .await;
                 this.update(cx, |this, cx| {
-                    if let Some(listed) = listed {
-                        let pids = listed.iter().filter_map(|s| Some((s.id, s.pid?)));
-                        this.resources.set_service_pids(pids);
+                    match listed {
+                        Some(listed) => {
+                            let pids = listed.iter().filter_map(|s| Some((s.id, s.pid?)));
+                            this.resources.set_service_pids(pids);
+                        }
+                        None => this.resources.relist_failed(&asked),
                     }
                     // The roots as they are now (a pid the service just said is used next read).
                     let roots = this.resource_roots(cx);
@@ -130,6 +138,11 @@ impl Workspace {
                     };
                     let before = said(&this.resources);
                     this.resources.take(sample, &roots, Instant::now());
+                    if let Some(b) = this.resources.shown() {
+                        let prev = &this.resources.ws_order;
+                        let order = super::resources_rows::workspace_order(b, &this.model, prev);
+                        this.resources.ws_order = order;
+                    }
                     this.note_sleepy(cx);
                     // The whole window redraws only when the bar's words change or the popover
                     // shows the rows.

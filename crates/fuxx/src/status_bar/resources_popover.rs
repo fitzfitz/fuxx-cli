@@ -53,9 +53,8 @@ impl Workspace {
                 &self.model,
                 |w| self.workspace_label(w),
                 |t| self.resources_tab_name(t),
-                &self.resources.toggled,
+                &self.resources,
                 browsers,
-                &self.resources.sleepy,
             )
             .into_iter()
             .enumerate()
@@ -300,13 +299,10 @@ impl Workspace {
     }
 
     /// Sleep was clicked on agent tab `tab`'s row: it falls asleep if M11ba's rule still lets it
-    /// (on the last read's processes).
+    /// on the processes read afresh (`AgentTab::sleep_now`).
     fn sleep_resources_tab(&mut self, tab: TabId, cx: &mut Context<Self>) {
-        let Some(table) = self.resources.sample().map(|s| s.procs.clone()) else {
-            return;
-        };
         if let Some(slot) = self.agents.get(&tab) {
-            slot.view.update(cx, |t, cx| t.sleep_now(&table, cx));
+            slot.view.update(cx, |t, cx| t.sleep_now(cx));
         }
         self.resources.sleepy.remove(&tab);
         cx.notify();

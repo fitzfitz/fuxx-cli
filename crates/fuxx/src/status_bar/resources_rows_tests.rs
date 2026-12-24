@@ -5,6 +5,7 @@ use gpui::SharedString;
 
 use super::*;
 use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
+use crate::status_bar::Resources;
 
 const MB: u64 = 1024 * 1024;
 
@@ -83,15 +84,10 @@ fn rows(
 ) -> Vec<PopRow> {
     let ws_name = |w: WorkspaceId| SharedString::from(format!("ws{}", w.0));
     let tab_name = |t: TabId| SharedString::from(format!("tab{}", t.0));
-    pop_rows(
-        &f.breakdown,
-        &f.model,
-        ws_name,
-        tab_name,
-        toggled,
-        browsers,
-        sleepy,
-    )
+    let mut state = Resources::default();
+    state.toggled = toggled.clone();
+    state.sleepy = sleepy.clone();
+    pop_rows(&f.breakdown, &f.model, ws_name, tab_name, &state, browsers)
 }
 
 /// Each row's kind and id, for comparing.
@@ -208,4 +204,30 @@ fn energy_cell_reads_pending_failed_and_summed() {
     assert_eq!(energy_text(&EnergyShown::Failed, &[1]), "\u{2014}");
     let read = EnergyShown::Ready(HashMap::from([(1, 2.25), (2, 1.0)]));
     assert_eq!(energy_text(&read, &[1, 2, 3]), "3.2");
+}
+
+#[test]
+fn workspaces_hold_their_order_within_ten_percent() {
+    let mut f = fixture();
+    let (w1, w2) = f.ws;
+    // Workspace two grows to 480 MB: close to workspace one's 500.
+    let c = f.tabs.2;
+    for o in &mut f.breakdown.owners {
+        if o.owner == Owner::Tab(c) {
+            *o = owner(Owner::Tab(c), vec![row(30, 480)]);
+        }
+    }
+    assert_eq!(workspace_order(&f.breakdown, &f.model, &[]), vec![w1, w2]);
+    let held = workspace_order(&f.breakdown, &f.model, &[w2, w1]);
+    assert_eq!(held, vec![w2, w1], "500 isn't 10% past 480");
+    let ws_name = |w: WorkspaceId| SharedString::from(format!("ws{}", w.0));
+    let tab_name = |t: TabId| SharedString::from(format!("tab{}", t.0));
+    let mut state = Resources::default();
+    state.ws_order = held;
+    let got = pop_rows(&f.breakdown, &f.model, ws_name, tab_name, &state, false);
+    let ws: Vec<String> = keys(&got)
+        .into_iter()
+        .filter(|k| k.starts_with('w'))
+        .collect();
+    assert_eq!(ws, [format!("w{}", w2.0), format!("w{}", w1.0)]);
 }

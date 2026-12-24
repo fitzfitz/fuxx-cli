@@ -305,3 +305,32 @@ fn can_sleep_now_false_when_not_still_or_no_agent() {
     ));
     assert!(!sleepable(None, true, Some(&baseline), &agent_with(None)));
 }
+
+#[test]
+fn sleep_decides_on_a_table_read_just_now() {
+    let baseline = (100, HashSet::from([101]));
+    let clean = agent_with(None);
+    let busy = agent_with(Some(Proc {
+        args: "node server.js".into(),
+        ..proc(200, 100, "S")
+    }));
+    assert!(sleeps_on(
+        100,
+        Some(100),
+        true,
+        Some(&baseline),
+        Some(&clean)
+    ));
+    assert!(
+        !sleeps_on(100, Some(100), true, Some(&baseline), Some(&busy)),
+        "a server started since the last read keeps it awake"
+    );
+    assert!(
+        !sleeps_on(100, Some(100), true, Some(&baseline), None),
+        "the list couldn't be read"
+    );
+    assert!(
+        !sleeps_on(100, Some(300), true, Some(&baseline), Some(&clean)),
+        "the agent restarted meanwhile"
+    );
+}

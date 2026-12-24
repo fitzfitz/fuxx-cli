@@ -86,6 +86,19 @@ pub(crate) fn sleepable(
             .is_some_and(|(_, own)| may_sleep(Some(table), pid, own))
 }
 
+/// The tab falls asleep on `fresh` (the process list read just now; none: it couldn't be): its
+/// agent is still the process `asked` about and `sleepable` holds on it. The 5-minute timer and
+/// M11bb's Sleep both decide here.
+pub(crate) fn sleeps_on(
+    asked: u32,
+    pid: Option<u32>,
+    still: bool,
+    baseline: Option<&(u32, HashSet<u32>)>,
+    fresh: Option<&[Proc]>,
+) -> bool {
+    pid == Some(asked) && fresh.is_some_and(|t| sleepable(pid, still, baseline, t))
+}
+
 /// A shell (what a tool's command runs in), by its command line's program.
 fn is_shell(args: &str) -> bool {
     let program = args.split_whitespace().next().unwrap_or_default();

@@ -45,6 +45,8 @@ pub struct Resources {
     asked: HashSet<u64>,
     /// The popover's rows you opened or closed (`resources_rows::pop_rows`).
     pub toggled: HashSet<OpenKey>,
+    /// The popover's workspaces in the order last shown (`resources_rows::workspace_order`).
+    pub ws_order: Vec<crate::layout_model::WorkspaceId>,
     /// The agent tabs Sleep is offered for (M11ba would let them sleep now), as of the last read.
     pub sleepy: HashSet<TabKey>,
     /// Where the gauge was drawn: a press there isn't "outside" the popover.
@@ -70,6 +72,7 @@ impl Default for Resources {
             asked: HashSet::new(),
             toggled: HashSet::new(),
             sleepy: HashSet::new(),
+            ws_order: Vec::new(),
             gauge_at: Default::default(),
             frozen: false,
             ticking: false,
@@ -103,6 +106,16 @@ impl Resources {
             self.energy = EnergyShown::Pending;
             self.energy_next = None;
         }
+    }
+
+    /// Whether the reads run: the window seen and the status bar (which shows them) on
+    /// (`agent_catalog::reads_wanted`), not frozen. The bar off closes the popover too, so its
+    /// `top` stops and it doesn't come back with the bar.
+    pub fn wanted(&mut self, window_seen: bool, bar_shown: bool) -> bool {
+        if !bar_shown && self.open {
+            self.set_open(false);
+        }
+        crate::agent_catalog::reads_wanted(window_seen, bar_shown) && !self.frozen
     }
 
     /// Whether a read is due `now`: none running, not frozen, the wait over.
@@ -171,6 +184,13 @@ impl Resources {
         let unknown = unknown_sessions(&self.asked, ids, &self.service_pids);
         self.asked.extend(&unknown);
         unknown
+    }
+
+    /// Asking the service about `ids` failed: the next read asks again.
+    pub fn relist_failed(&mut self, ids: &[u64]) {
+        for id in ids {
+            self.asked.remove(id);
+        }
     }
 
     /// The service's answer: each session's shell pid.
