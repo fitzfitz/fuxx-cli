@@ -15,7 +15,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ## Current status snapshot
 
 - **Latest (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
-  cek, aman"), merged to master. Not pushed or released (your word next).
+  cek, aman"), merged to master and pushed (your "push tapi jangan rilis dulu"); not released.
 - **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) built and reviewed** on branch `m11bi-flying-fuxx-discord`
   (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470; the seven
   minors fixed too (your "minor yang ditunda, fix dulu"). Waiting for your check on
@@ -174,8 +174,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **What:** your "udah gw cek, aman. merge ke master". Note 108, Roadmap, Scope and Features say done; the branch
   `m11bi-flying-fuxx-discord` merged into master (a merge commit, as M11bh), the suite run again on the merged tree.
-- **Next task:** your word on pushing master and releasing (a minor: Discord is a new feature); then the next
-  milestone in the Roadmap's order (M11bb, design first).
+- **Push:** your "push tapi jangan rilis dulu": master pushed (the outgoing diff's privacy grep clean, every commit as
+  the gmail address); no release, no tag.
+- **Next task:** a release on your word; then the next milestone in the Roadmap's order (M11bb, design first).
 
 ### 2026-12-24 — M11bi: the review's seven minors fixed
 

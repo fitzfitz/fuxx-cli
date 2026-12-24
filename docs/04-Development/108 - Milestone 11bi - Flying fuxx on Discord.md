@@ -5,7 +5,7 @@ tags: [milestone]
 # 108 - Milestone 11bi - Flying fuxx on Discord
 
 **Status:** ✅ **done 2026-12-24** — built, reviewed, fixed (and its seven minors), your check on the Mac and phone
-passed ("udah gw cek, aman"), merged to master. Not pushed or released yet (on your word). Tasks 1–5 built on
+passed ("udah gw cek, aman"), merged to master and pushed. Not released yet (your "jangan rilis dulu"). Tasks 1–5 built on
 branch `m11bi-flying-fuxx-discord` with the gate after each; one whole-branch review (Opus), one fix pass, the full
 screenshot run again. Your words: "lanjut M11bi" → "komunitasku lebih banyak di discord, samain aja kayak telegram" →
 a private server of your own ("A") → our own adapter ("1 aja, sesuai saranmu") → "oke sikat, lanjut plan" → "oke gas".
