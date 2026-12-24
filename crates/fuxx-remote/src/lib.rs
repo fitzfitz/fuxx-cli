@@ -9,6 +9,7 @@ mod cards;
 mod chat;
 mod commands;
 mod curl;
+mod discord;
 mod error;
 mod error_words;
 mod ids;

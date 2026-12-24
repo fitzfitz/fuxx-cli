@@ -1,0 +1,1 @@
+{"op":0,"s":6,"t":"GUILD_CREATE","d":{"id":"1200000000000000001","name":"fuxx","member_count":2,"unavailable":false,"channels":[{"id":"1300000000000000001","type":0,"name":"agents"},{"id":"1300000000000000003","type":2,"name":"Voice"}],"threads":[{"id":"1300000000000000002","type":11,"guild_id":"1200000000000000001","parent_id":"1300000000000000001","name":"✈ docs · claude"}]}}
