@@ -31,6 +31,7 @@ fn info() -> SessionInfo {
         dims: dims(),
         alive: true,
         created_at: 1_700_000_000,
+        pid: None,
     }
 }
 
@@ -549,4 +550,40 @@ fn daemon_frames_encode_as_before() {
     insta::with_settings!({ prepend_module_to_snapshot => false }, {
         insta::assert_snapshot!("daemon_frames", lines.join("\n"));
     });
+}
+
+#[test]
+fn session_info_without_pid_decodes() {
+    let mut value = serde_json::to_value(info()).unwrap();
+    value.as_object_mut().unwrap().remove("pid");
+    let back: SessionInfo = serde_json::from_value(value).unwrap();
+    assert_eq!(back.pid, None);
+}
+
+#[test]
+fn session_info_pid_round_trips() {
+    let f = Frame::Sessions(vec![SessionInfo {
+        pid: Some(4242),
+        ..info()
+    }]);
+    let mut d = Decoder::new();
+    d.push(&encode(&f));
+    assert_eq!(d.next(), Some(Ok(f)));
+}
+
+/// An app from before M11bb reads a new service's entry: fields it doesn't know (`pid` to it)
+/// are skipped, not an error.
+#[test]
+fn session_info_with_a_field_it_doesnt_know_decodes() {
+    let mut value = serde_json::to_value(SessionInfo {
+        pid: Some(4242),
+        ..info()
+    })
+    .unwrap();
+    value
+        .as_object_mut()
+        .unwrap()
+        .insert("later".into(), serde_json::json!(1));
+    let back: SessionInfo = serde_json::from_value(value).unwrap();
+    assert_eq!(back.pid, Some(4242));
 }

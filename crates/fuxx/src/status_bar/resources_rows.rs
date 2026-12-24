@@ -1,0 +1,199 @@
+//! The resources popover's rows (M11bb), worked out from a breakdown: fuxx's own row, then
+//! each workspace (open unless you closed it) with its terminal and agent tabs (closed unless
+//! you opened one) and, opened, their processes; workspaces and tabs largest first, a tab with
+//! nothing counted still listed so every tab can be found. The foot line while a browser tab is
+//! open (its pages aren't counted). Pure.
+
+use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
+use gpui::SharedString;
+
+use super::resources_state::{EnergyShown, Resources, steady};
+use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
+
+/// A row you open or close (`toggled`: workspaces start open, the rest closed).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum OpenKey {
+    Fuxx,
+    Workspace(WorkspaceId),
+    Tab(TabId),
+}
+
+/// What a row costs, and the processes it sums (for the Energy column).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Line {
+    pub cost: Cost,
+    pub pids: Vec<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum PopRow {
+    Fuxx {
+        line: Line,
+        open: bool,
+    },
+    Workspace {
+        id: WorkspaceId,
+        name: SharedString,
+        line: Line,
+        open: bool,
+    },
+    Tab {
+        id: TabId,
+        name: SharedString,
+        agent: bool,
+        line: Line,
+        open: bool,
+        /// Sleep is offered (an agent tab M11ba would let sleep now).
+        sleep: bool,
+    },
+    Process(Row),
+    /// "Web pages run in macOS's own processes and aren't counted."
+    Foot,
+}
+
+/// A workspace's terminal and agent tabs (`true`: an agent tab) and their sum.
+type WorkspaceTabs = (WorkspaceId, Vec<(TabId, bool)>, Line);
+
+/// The foot line's words (the spec's, verbatim).
+pub(crate) const FOOT: &str = "Web pages run in macOS's own processes and aren't counted.";
+
+/// The popover's rows from `b` over `model`'s workspaces, with `state`'s opened rows, Sleep
+/// offers and workspace order.
+pub(crate) fn pop_rows(
+    b: &Breakdown<TabId>,
+    model: &Model,
+    ws_name: impl Fn(WorkspaceId) -> SharedString,
+    tab_name: impl Fn(TabId) -> SharedString,
+    state: &Resources,
+    browsers: bool,
+) -> Vec<PopRow> {
+    let (toggled, sleepy) = (&state.toggled, &state.sleepy);
+    let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
+    let mut rows = Vec::new();
+    let fuxx = of(Owner::Fuxx);
+    let open = toggled.contains(&OpenKey::Fuxx);
+    rows.push(PopRow::Fuxx {
+        line: line_of(fuxx.into_iter()),
+        open,
+    });
+    if open {
+        rows.extend(
+            fuxx.into_iter()
+                .flat_map(|o| o.rows.iter().cloned().map(PopRow::Process)),
+        );
+    }
+    for (id, tabs, line) in workspaces(b, model, &state.ws_order) {
+        let open = !toggled.contains(&OpenKey::Workspace(id));
+        let name = ws_name(id);
+        rows.push(PopRow::Workspace {
+            id,
+            name,
+            line,
+            open,
+        });
+        if !open {
+            continue;
+        }
+        for (tab, agent) in tabs {
+            let owned = of(Owner::Tab(tab));
+            let open = toggled.contains(&OpenKey::Tab(tab));
+            rows.push(PopRow::Tab {
+                id: tab,
+                name: tab_name(tab),
+                agent,
+                line: line_of(owned.into_iter()),
+                open,
+                sleep: sleepy.contains(&tab),
+            });
+            if open {
+                rows.extend(
+                    owned
+                        .into_iter()
+                        .flat_map(|o| o.rows.iter().cloned().map(PopRow::Process)),
+                );
+            }
+        }
+    }
+    if browsers {
+        rows.push(PopRow::Foot);
+    }
+    rows
+}
+
+/// The workspaces' order in the popover: largest first, but one moves above another only
+/// once it's 10% bigger than in `prev` (`resources_state::steady`), so close ones don't swap
+/// on every read.
+pub(crate) fn workspace_order(
+    b: &Breakdown<TabId>,
+    model: &Model,
+    prev: &[WorkspaceId],
+) -> Vec<WorkspaceId> {
+    workspaces(b, model, prev)
+        .into_iter()
+        .map(|(id, _, _)| id)
+        .collect()
+}
+
+/// Each workspace with a terminal or agent tab, in `prev`'s steady order: its tabs in the
+/// breakdown's (steady) order, then the ones with nothing counted in tab-bar order.
+fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<WorkspaceTabs> {
+    let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
+    let place = |tab: TabId| {
+        let at = b.owners.iter().position(|o| o.owner == Owner::Tab(tab));
+        at.unwrap_or(usize::MAX)
+    };
+    let mut workspaces: Vec<WorkspaceTabs> = model
+        .workspaces()
+        .iter()
+        .map(|w| {
+            let mut tabs: Vec<(TabId, bool)> = model
+                .tabs_of(w.id)
+                .into_iter()
+                .filter_map(|t| match model.tab(t)?.kind {
+                    TabKind::Terminal(_) => Some((t, false)),
+                    TabKind::Agent { .. } => Some((t, true)),
+                    TabKind::Browser { .. } | TabKind::File { .. } => None,
+                })
+                .collect();
+            tabs.sort_by_key(|(t, _)| place(*t));
+            let line = line_of(tabs.iter().filter_map(|(t, _)| of(Owner::Tab(*t))));
+            (w.id, tabs, line)
+        })
+        .filter(|(_, tabs, _)| !tabs.is_empty())
+        .collect();
+    workspaces.sort_by_key(|(_, _, line)| std::cmp::Reverse(line.cost.footprint));
+    steady(prev, &mut workspaces, |w| w.0, |w| w.2.cost.footprint);
+    workspaces
+}
+
+/// The sum of `owners`' costs and their processes.
+fn line_of<'a>(owners: impl Iterator<Item = &'a OwnerCost<TabId>>) -> Line {
+    owners.fold(Line::default(), |mut line, o| {
+        line.cost.footprint += o.cost.footprint;
+        line.cost.cpu += o.cost.cpu;
+        line.pids.extend(o.rows.iter().map(|r| r.pid));
+        line
+    })
+}
+
+/// Whether a tab row still goes somewhere (a tab closed since the last read doesn't).
+pub(crate) fn reachable(model: &Model, tab: TabId) -> bool {
+    model.locate(tab).is_some()
+}
+
+/// The Energy cell for `pids`: `…` before the first read, `—` when it failed, else their
+/// Energy Impact summed, one decimal.
+pub(crate) fn energy_text(energy: &EnergyShown, pids: &[u32]) -> String {
+    match energy {
+        EnergyShown::Pending => "\u{2026}".into(),
+        EnergyShown::Failed => "\u{2014}".into(),
+        EnergyShown::Ready(by_pid) => {
+            let sum: f32 = pids.iter().filter_map(|p| by_pid.get(p)).sum();
+            format!("{sum:.1}")
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "resources_rows_tests.rs"]
+mod tests;

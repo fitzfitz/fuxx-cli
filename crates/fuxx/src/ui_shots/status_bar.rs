@@ -15,7 +15,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/usage_strip.rs",
             "crates/fuxx/src/usage_view.rs",
             "crates/fuxx/src/agent_catalog.rs",
@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
@@ -61,7 +61,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
@@ -77,7 +77,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -92,7 +92,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar.rs",
+            "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
         ],
@@ -142,10 +142,28 @@ pub(super) fn bar_workspace(
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
 /// branch, listening on 6 ports, beside the narrowest sidebar.
 fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
+    use crate::status_bar::resources_state::EnergyShown;
+    use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];
     let width = crate::ui_tokens::size::SIDEBAR_MIN_WIDTH;
-    bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx)
+    let mut ws = bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx);
+    // The resources' total on the left (M11bb), as read.
+    let total = Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    };
+    let b = Breakdown {
+        total,
+        owners: Vec::new(),
+    };
+    ws.resources.set_for_shots(b, EnergyShown::Pending);
+    ws
 }
+
+/// The narrow scenes' window width: short of room for the bar's whole right side once the
+/// left side is the resources' total (M11bb; it was 720 pt while the left side was a word, a
+/// branch and a folder).
+const NARROW: f32 = 400.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
@@ -209,14 +227,14 @@ fn chip_corner_inset() -> f32 {
 }
 
 /// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bar along the
-/// window's bottom (no folder words where it was); the cards reach down instead.
+/// window's bottom; the cards reach down instead.
 fn status_bar_hidden_scenes() {
     use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
 
     let dims = size(px(1000.0), px(480.0));
-    let (w, h) = (f32::from(dims.width), f32::from(dims.height));
+    let h = f32::from(dims.height);
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -229,8 +247,6 @@ fn status_bar_hidden_scenes() {
                     status_bar: shown,
                     ..sidebar_appearance(theme, cx)
                 });
-                // A deep folder and a long branch: the words run on right of the (290 pt) sidebar,
-                // where nothing but the bar draws faint text.
                 let ws = cx.new(|cx| {
                     bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (DEEP, BRANCH_40), &[], window, cx)
                 });
@@ -244,23 +260,19 @@ fn status_bar_hidden_scenes() {
             if !shown {
                 save_shot("status-bar-hidden", slug, &shot);
             }
-            // The bar's folder words (faint) sit right of the sidebar, along the bottom 22 pt.
-            let rows = ((STATUS_BAR - 6.0) * 2.0) as usize;
-            let cols = ((w - 40.0 - SIDEBAR_DEFAULT_WIDTH) * 2.0) as usize;
-            let faint = (0..rows).any(|dy| {
-                (0..cols).any(|dx| {
-                    let p = pixel_at(
-                        &shot,
-                        dims,
-                        SIDEBAR_DEFAULT_WIDTH + dx as f32 * 0.5,
-                        h - STATUS_BAR + 3.0 + dy as f32 * 0.5,
-                    );
-                    p.iter()
-                        .zip([ui.text_faint.r, ui.text_faint.g, ui.text_faint.b])
-                        .all(|(a, b)| a.abs_diff(b) <= 10)
-                })
-            });
-            assert_eq!(faint, shown, "{n}: the bar's words along the bottom");
+            // The bar's band, right of the sidebar: canvas while it shows; the card's inside once
+            // it's off (the cards reach down).
+            let band = pixel_at(
+                &shot,
+                dims,
+                SIDEBAR_DEFAULT_WIDTH + 40.0,
+                h - STATUS_BAR + 4.0,
+            );
+            assert_eq!(
+                near_by(band, ui.card, 4),
+                !shown,
+                "{n}: the card reaches into the bar's band only with the bar off: {band:?}"
+            );
         }
     }
 }
@@ -408,22 +420,19 @@ fn status_bar_usage_scenes() {
     }
 }
 
-/// The status bar over a real workspace, in both themes:
-/// - `status-bar`: claude working: its mark, `Working · 4m` in `text_dim`, the branch glyph and
-///   `main`, `~/code/fuxx-cli` in `text_faint`;
-/// - `status-bar-waiting`: agent waiting: `Needs input · 2m` in `ring_waiting`;
-/// - `status-bar-file`: a file tab focused in claude's pane: the bar keeps claude's facts;
-/// - `status-bar-still`: Reduce motion on: claude's mark is the still one, its open quarter at
-///   the top left whatever the clock (moving, at a tenth of the beat, it has turned away).
+/// The status bar over a real workspace, in both themes (M11bb):
+/// - `status-bar`: fuxx's total read: the gauge, then `1.8 GB · 12%` in `text_dim`;
+/// - `status-bar-reading`: nothing read yet: the gauge alone.
 ///
-/// Panics unless the bar is `STATUS_BAR` pt of canvas (the card's shadow over it) along the window's whole bottom, under the cards
-/// (6 pt between), says what it should (`status_bar_facts`) and draws it: the left side's ink
-/// as wide as its pieces measured, in their colours.
+/// Panics unless the bar is `STATUS_BAR` pt of canvas (the card's shadow over it) along the
+/// window's whole bottom, under the cards (6 pt between), and its left side's ink starts at
+/// `PAD` and is as wide as the gauge and the total measured, the total in `text_dim`.
 fn status_bar_scenes() {
     use crate::status_bar::{
-        BRANCH_GAP, BRANCH_GLYPH, ITEM_GAP, MARK, MARK_GAP, PAD, StatusWord, text_width,
+        ITEM_GAP, PAD, RESOURCE_GAP, RESOURCE_ICON, ResourcesShown, bar_text, text_width,
     };
     use crate::ui_tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_term::resources::{Breakdown, Cost};
     use gpui::FontWeight;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -431,109 +440,55 @@ fn status_bar_scenes() {
     let dims = size(px(1000.0), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
-    let file = PathBuf::from(format!("{FUXX}/src/main.rs"));
+    let total = Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    };
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
-        for scene in [
-            "status-bar",
-            "status-bar-waiting",
-            "status-bar-file",
-            "status-bar-still",
-        ] {
+        for scene in ["status-bar", "status-bar-reading"] {
             let n = format!("{scene}-{slug}");
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
-            let active = if scene == "status-bar-waiting" { 1 } else { 0 };
-            let still = scene == "status-bar-still";
+            let read = scene == "status-bar";
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
                 cx.set_global(sidebar_appearance(theme, cx));
-                cx.set_reduce_motion(still);
                 let ws = cx.new(|cx| {
-                    let ws = bar_workspace(
-                        active,
-                        SIDEBAR_DEFAULT_WIDTH,
-                        (FUXX, "main"),
-                        &[],
-                        window,
-                        cx,
-                    );
-                    // A tenth into the beat: a moving Working mark has turned 144°.
-                    ws.clock.update(cx, |clock, _| clock.phase = 0.1);
+                    let mut ws =
+                        bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);
+                    if read {
+                        let b = Breakdown {
+                            total,
+                            owners: Vec::new(),
+                        };
+                        ws.resources.set_for_shots(
+                            b,
+                            crate::status_bar::resources_state::EnergyShown::Pending,
+                        );
+                    }
                     ws
                 });
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
             };
-            // The left side's pieces as measured: the word, the branch and the folder.
-            let widths: Rc<Cell<(f32, f32, f32)>> = Rc::default();
+            // The total's width as drawn (tabular figures); 0 before a read.
+            let text_w: Rc<Cell<f32>> = Rc::default();
             let act = {
                 let n = n.clone();
-                let file = file.clone();
-                let widths = widths.clone();
+                let text_w = text_w.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
-                    let claude = cx.read(|cx| ws.read(cx).status_bar_facts());
-                    if scene == "status-bar" {
-                        // The marks' ticker counts the bar's mark (M11p: with the tab's; the
-                        // rows' badges are still).
-                        let marks = cx.read(|cx| ws.read(cx).marks_on_screen());
-                        assert!(
-                            marks.iter().any(|((place, _), _)| *place == "status-bar"),
-                            "{n}: the bar's mark is on screen: {marks:?}"
-                        );
-                    }
-                    if scene == "status-bar-file" {
-                        cx.update_window(window, |_, window, cx| {
-                            ws.update(cx, |ws, cx| {
-                                ws.open_file_tab(
-                                    file.clone(),
-                                    crate::layout_model::FileMode::Plain,
-                                    window,
-                                    cx,
-                                )
-                            })
-                        })
-                        .expect("open the file");
-                        cx.run_until_parked();
-                        let focused = cx.read(|cx| ws.read(cx).focused_terminal());
-                        assert_eq!(focused, None, "{n}: the file tab is focused");
-                    }
-                    let facts = cx
-                        .read(|cx| ws.read(cx).status_bar_facts())
-                        .expect("the bar's terminal");
-                    let (word, text, branch, folder) = match scene {
-                        "status-bar-waiting" => (
-                            StatusWord::NeedsInput,
-                            "Needs input \u{b7} 2m",
-                            None,
-                            "~/code/web",
-                        ),
-                        _ => (
-                            StatusWord::Working,
-                            "Cultivating \u{b7} 4m",
-                            Some("main"),
-                            "~/code/fuxx-cli",
-                        ),
-                    };
-                    assert_eq!(facts.word, word, "{n}");
-                    assert_eq!(facts.text, text, "{n}");
-                    assert_eq!(facts.branch.as_deref(), branch, "{n}");
-                    let shown = facts
-                        .folder
-                        .as_deref()
-                        .map(|f| fuxx_base::paths::home_relative(f, Some("/Users/me".as_ref())));
-                    assert_eq!(shown.as_deref(), Some(folder), "{n}");
-                    if scene == "status-bar-file" {
-                        assert_eq!(Some(facts.clone()), claude, "{n}: claude's facts kept");
-                    }
+                    let shown = cx.read(|cx| ws.read(cx).resources.shown().map(|b| b.total));
+                    assert_eq!(shown.is_some(), read, "{n}: read or not");
+                    let words = bar_text(shown, ResourcesShown::Full);
+                    let want = read.then_some("1.8 GB \u{b7} 12%");
+                    assert_eq!(words.as_deref(), want, "{n}");
                     cx.update_window(window, |_, window, _| {
-                        let plain = |t: &str| text_width(t, FontWeight::NORMAL, false, window);
-                        widths.set((
-                            plain(text),
-                            branch.map_or(0.0, |b| BRANCH_GLYPH + BRANCH_GAP + plain(b)),
-                            plain(folder),
-                        ));
+                        let width = words
+                            .as_deref()
+                            .map_or(0.0, |t| text_width(t, FontWeight::NORMAL, true, window));
+                        text_w.set(width);
                     })
                     .expect("measure");
                     slot.borrow_mut().take();
@@ -597,15 +552,13 @@ fn status_bar_scenes() {
                 "{n}: the card's inside ends at {inside}, {} above the bar",
                 top - inside
             );
-            // The left side's ink, from the mark to the folder's end, as wide as measured.
-            let (word_w, branch_w, folder_w) = widths.get();
+            // The left side's ink, from the gauge to the total's end, as wide as measured.
             // (The bar's upper rows: the window's edge, 2026-11-20, rounds its bottom corners
             // through the lower ones.)
             let ys: Vec<f32> = (0..((STATUS_BAR / 2.0 - 2.0) * scale) as usize)
                 .map(|dy| top + 2.0 + dy as f32 / scale)
                 .collect();
-            // Ink is where a pixel differs from the one before it: the card's shadow over the bar
-            // only shades it smoothly.
+            // Ink is where a pixel differs from the one before it.
             let inked = |x: f32| ys.iter().any(|&y| apart(at(x, y), at(x - 1.0 / scale, y)));
             // (Past the window's one-pixel edge, 2026-11-20.)
             let edge = crate::panes::window_edge_width(scale) + 1.0;
@@ -614,70 +567,35 @@ fn status_bar_scenes() {
                 .collect();
             let ink: Vec<f32> = xs.iter().copied().filter(|&x| inked(x)).collect();
             let (first, last) = (ink[0], ink[ink.len() - 1] + 1.0 / scale);
-            let mut expected = MARK + MARK_GAP + word_w + ITEM_GAP + folder_w;
-            if branch_w > 0.0 {
-                expected += ITEM_GAP + branch_w;
-            }
+            let text_w = text_w.get();
+            let expected = match text_w > 0.0 {
+                true => RESOURCE_ICON + RESOURCE_GAP + text_w,
+                false => RESOURCE_ICON,
+            };
             println!(
                 "ui-shots: {n}: left ink {first}..{last}, expected {PAD}..{}",
                 PAD + expected
             );
             assert!(
                 (first - PAD).abs() <= 2.5,
-                "{n}: the mark starts at {first}"
+                "{n}: the gauge starts at {first}"
             );
             assert!(
                 (last - (PAD + expected)).abs() <= 2.5,
                 "{n}: the left side ends at {last}, expected {}",
                 PAD + expected
             );
-            // Each piece in its colour: some of its ink at full strength.
-            let any_in = |x0: f32, x1: f32, c, tol| {
-                xs.iter()
-                    .filter(|&&x| x >= x0 && x < x1)
-                    .any(|&x| ys.iter().any(|&y| near_by(at(x, y), c, tol)))
-            };
-            let word_x = PAD + MARK + MARK_GAP;
-            let word_color = if scene == "status-bar-waiting" {
-                ui.ring_waiting
-            } else {
-                ui.text_dim
-            };
             assert!(
-                any_in(word_x, word_x + word_w, word_color, 12),
-                "{n}: the word in {word_color:?}"
+                last + ITEM_GAP < w / 2.0,
+                "{n}: the left side keeps to the left"
             );
-            let folder_x = PAD + expected - folder_w;
-            assert!(
-                any_in(folder_x, folder_x + folder_w, ui.text_faint, 12),
-                "{n}: the folder in text_faint"
-            );
-            // (In a theme where both are pushed to the same 4.5:1 floor, they're one colour.)
-            let faint = [ui.text_faint.r, ui.text_faint.g, ui.text_faint.b];
-            if !near_by(faint, ui.text_dim, 12) {
-                assert!(
-                    !any_in(folder_x, folder_x + folder_w, ui.text_dim, 4),
-                    "{n}: the folder not in text_dim"
-                );
-            }
-            if branch_w > 0.0 {
-                let branch_x = word_x + word_w + ITEM_GAP;
-                assert!(
-                    any_in(branch_x, branch_x + BRANCH_GLYPH, ui.text_dim, 12),
-                    "{n}: the branch glyph in text_dim"
-                );
-            }
-            // The Working mark: a three-quarter arc from the top, clockwise. Still, its open
-            // quarter is at the top left; moving, a tenth into the beat it has turned 144° and
-            // the arc is there.
-            if scene != "status-bar-waiting" {
-                let r = 4.25 * MARK / 12.0 * std::f32::consts::FRAC_1_SQRT_2;
-                let top_left = at(PAD + MARK / 2.0 - r, mid - r);
-                assert_eq!(
-                    canvas(top_left),
-                    still,
-                    "{n}: the mark's top left {top_left:?} (still: {still})"
-                );
+            if text_w > 0.0 {
+                let x0 = PAD + RESOURCE_ICON + RESOURCE_GAP;
+                let in_dim = xs
+                    .iter()
+                    .filter(|&&x| x >= x0 && x < x0 + text_w)
+                    .any(|&x| ys.iter().any(|&y| near_by(at(x, y), ui.text_dim, 12)));
+                assert!(in_dim, "{n}: the total in text_dim");
             }
         }
     }
@@ -797,8 +715,8 @@ fn status_bar_ports_scenes() {
     }
 }
 
-/// The status bar short of room (Review Focus 4), in both themes: a 720 pt window, the
-/// narrowest sidebar, a 40-character branch, a deep folder, 6 ports and an update pending.
+/// The status bar short of room (Review Focus 4), in both themes: a `NARROW` window, the
+/// narrowest sidebar, fuxx's total on the left, 6 ports and an update pending.
 ///
 /// Panics unless the update pill is whole at the bar's right end with its short label
 /// ("Update Available", the version dropped), the ports are one `6 ports` chip, and the left
@@ -813,7 +731,7 @@ fn status_bar_narrow_scenes() {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    let dims = size(px(720.0), px(480.0));
+    let dims = size(px(NARROW), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
     for &(slug, name) in shot_themes() {
@@ -907,8 +825,8 @@ fn status_bar_narrow_scenes() {
             "{n}: only {gap} pt between the left side and the right"
         );
         assert!(
-            x > w / 3.0,
-            "{n}: the left side shows (its ink ends at {x})"
+            x >= crate::status_bar::PAD + crate::status_bar::RESOURCE_ICON + 20.0,
+            "{n}: the gauge and its total show (their ink ends at {x})"
         );
     }
 }
@@ -922,7 +840,7 @@ fn status_bar_narrow_scenes() {
 /// - `update-hover`: the pointer on it: the darker blue;
 /// - `update-downloading`: "Downloading v0.3.2…", with the pointer on it and a click: still
 ///   the plain blue (no hover) and still downloading;
-/// - `update-narrow`: a 720 pt window short of room (`narrow_bar_workspace`): the version left
+/// - `update-narrow`: a `NARROW` window short of room (`narrow_bar_workspace`): the version left
 ///   out, "Update Available" whole.
 ///
 /// Panics unless the pill shows exactly when there is something to say, and nowhere above the
@@ -958,7 +876,7 @@ fn update_button_scenes() {
         ] {
             let narrow = scene == "update-narrow";
             let dims = if narrow {
-                size(px(720.0), px(480.0))
+                size(px(NARROW), px(480.0))
             } else {
                 size(px(760.0), px(420.0))
             };

@@ -14,7 +14,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
+- **Latest (2026-12-24):** **M11bb: Energy every 5 s and the review's minors fixed** (your "iya buat tiap 5 detik aja,
+  minor juga fix dulu"), suite 4054/4054. Waiting for your check on the Mac (note 109 "Your check").
+- **Before (2026-12-24):** **M11bb (Resource manager) built and reviewed** on branch `m11bb-resource-manager` (your
+  "lanjut aja, pilih best recommendations"): Tasks 1–5, one review (Opus), one fix pass, suite 4050/4050, screenshots
+  471/471. Waiting for your check on the Mac (note 109 "Your check").
+- **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
   cek, aman"), merged to master and pushed (your "push tapi jangan rilis dulu"); not released.
 - **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) built and reviewed** on branch `m11bi-flying-fuxx-discord`
   (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470; the seven
@@ -169,6 +174,33 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bb: Energy every 5 s, the minors fixed
+
+- **What:** your "iya buat tiap 5 detik aja, minor juga fix dulu". `top` every 5 s while the popover is open; a
+  reused pid's CPU; a base read after the window was hidden; a read redraws the status bar alone (new scene
+  `resources-redraw`); a test that an older app reads a `pid`. Each test seen to fail first (note 109 "Review and
+  fixes"). Gate green, suite 4054/4054.
+- **Next task:** your check on the real Mac (note 109 "Your check"); then merge to master.
+
+### 2026-12-24 — M11bb built and reviewed: the resource manager
+
+- **What:** Tasks 1–5 on branch `m11bb-resource-manager` (note 109 "Built"): fuxx's memory and CPU in the status bar's
+  left side, a popover by workspace, tab and process with Energy Impact, Sleep on a finished agent tab. One
+  whole-branch review (Opus): no Critical; four Important fixed in one pass (the status bar switch, workspace order,
+  Sleep on a fresh process list, a failed ask to the background service retried), each test seen to fail first. Gate
+  green, suite 4050/4050, screenshots 471/471.
+- **Open for you:** four deferred minors, and whether `top` should run every 5 s instead of back to back while the
+  popover is open (note 109 "Review and fixes").
+- **Next task:** your check on the real Mac (note 109 "Your check"); then merge to master.
+
+### 2026-12-24 — M11bb started: designed and planned
+
+- **What:** your "ayo mulai M11bb… kalo ga [ada pertanyaan], lanjut aja, pilih best recommendations". On branch
+  `m11bb-resource-manager`: the design (`docs/superpowers/specs/2026-12-24-resource-manager-design.md`,
+  builder-checked: three answers folded in — new terminals' pids, Sleep only when M11ba allows, the classic view's own
+  row) and [[M11bb Plan - Resource Manager]] (6 tasks). My calls are listed in note 109.
+- **Next task:** Task 1 — `fuxx_term::resources` (the reads and the breakdown).
 
 ### 2026-12-24 — M11bi done: your check passed, merged
 

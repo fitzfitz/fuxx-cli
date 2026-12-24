@@ -274,8 +274,9 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   breaking it down by workspace, tab and process (an agent, its MCP servers, the commands and background jobs it
   started; a terminal's shell and its programs), largest first, a tab's row going to that tab, with each row's energy
   impact (macOS's own figure; your "love all these ideas!", 2026-12-08). Read only while seen, like the ports. The
-  ports and the update pill stay on the right. Open until its design: whether the popover can act (stop a process,
-  put an idle agent to sleep) or only shows.
+  ports and the update pill stay on the right. Settled in its design (2026-12-24, your "pilih best
+  recommendations"): the popover's one action is **Sleep** for a finished agent tab M11ba would let sleep; it never
+  stops or kills a process (the Port manager's "stop" is M11bc's). Web pages' WebKit processes aren't counted.
 
 - **Port manager** (M11bc, your words 2026-12-08: "love all these ideas!"): every port listening under fuxx, across
   all workspaces (today's chips show only the followed terminal's), each with the process and tab that holds it, an

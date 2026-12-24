@@ -5,10 +5,12 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
+use fuxx_term::procs::Proc;
+
 use super::*;
 
 mod own;
-pub(crate) use own::{may_sleep, new_descendants};
+pub(crate) use own::{new_descendants, sleepable, sleeps_on};
 
 /// How long a tab stays quiet before its agent's process is ended (your call: "go with 5
 /// minutes"; Claude's prompt cache lives 5 minutes, OpenAI's at least as long).
@@ -185,7 +187,7 @@ impl AgentTab {
         self.idle.asleep
     }
 
-    fn agent_pid(&self) -> Option<u32> {
+    pub(crate) fn agent_pid(&self) -> Option<u32> {
         self.process.as_ref()?.pid().map(|pid| pid as u32)
     }
 
@@ -212,15 +214,7 @@ impl AgentTab {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.idle.timer = None;
-                let still = this.agent_pid() == Some(pid)
-                    && !this.paused
-                    && !this.idle.asleep
-                    && quiet(&this.busy());
-                let sleeps = still
-                    && (this.idle.baseline.as_ref())
-                        .filter(|(p, _)| *p == pid)
-                        .is_some_and(|(_, own)| may_sleep(table.as_deref(), pid, own));
-                if sleeps {
+                if this.sleeps_on(pid, table.as_deref()) {
                     this.fall_asleep(cx);
                 } else {
                     // Something of its own still runs, or the list couldn't be read: another
@@ -229,6 +223,45 @@ impl AgentTab {
                 }
             });
         }));
+    }
+
+    /// Not paused, not asleep, nothing running: the timer's "still".
+    fn still(&self) -> bool {
+        !self.paused && !self.idle.asleep && quiet(&self.busy())
+    }
+
+    /// Whether the tab may sleep now, by the timer's own rule (`sleepable`) on `table` (the
+    /// last read's: whether Sleep is offered).
+    pub(crate) fn can_sleep_now(&self, table: &[Proc]) -> bool {
+        let baseline = self.idle.baseline.as_ref();
+        sleepable(self.agent_pid(), self.still(), baseline, table)
+    }
+
+    /// Whether agent `pid` sleeps on `fresh`, the list read just now (`own::sleeps_on`).
+    fn sleeps_on(&self, pid: u32, fresh: Option<&[Proc]>) -> bool {
+        let baseline = self.idle.baseline.as_ref();
+        sleeps_on(pid, self.agent_pid(), self.still(), baseline, fresh)
+    }
+
+    /// M11bb's Sleep: the process list read afresh (off the UI thread), then the tab falls
+    /// asleep only when the timer's rule holds on it (nothing it started is left running).
+    pub(crate) fn sleep_now(&mut self, cx: &mut Context<Self>) {
+        let Some(pid) = self.agent_pid() else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let table = cx
+                .background_executor()
+                .spawn(async { fuxx_term::procs::ps_table() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this.sleeps_on(pid, table.as_deref()) {
+                    this.idle.timer = None;
+                    this.fall_asleep(cx);
+                }
+            });
+        })
+        .detach();
     }
 
     /// The agent's own helpers, read once (per process) `SETTLE` after it started, off the UI

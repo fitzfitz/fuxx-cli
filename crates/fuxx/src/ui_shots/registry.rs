@@ -20,8 +20,8 @@ use super::{
     agent_subagents, agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end,
     agent_turn_motion, ask, branch, changes, chrome, chrome_parts, command, compaction_usage,
     file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, notes,
-    overlays, palette, panes, payoff, remote_discord, right_sidebar, shared_commands, sidebar,
-    status_bar, temp_files, terminal, welcome, window,
+    overlays, palette, panes, payoff, remote_discord, resources, right_sidebar, shared_commands,
+    sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -53,6 +53,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (welcome::FILE, welcome::SCENES),
     (overlays::FILE, overlays::SCENES),
     (status_bar::FILE, status_bar::SCENES),
+    (resources::FILE, resources::SCENES),
     (terminal::FILE, terminal::SCENES),
     (command::FILE, command::SCENES),
     (agent::FILE, agent::SCENES),
@@ -289,6 +290,8 @@ pub(super) const ORDER: &[&str] = &[
     "status-bar-hidden",
     "status-bar-ports",
     "status-bar-narrow",
+    "resources",
+    "resources-redraw",
     "update-button",
     "cursor",
     "cursor-flood",

@@ -719,6 +719,7 @@ impl DaemonSession {
             dims: wire_dims(s.dims),
             alive: s.alive,
             created_at: s.created_at,
+            pid: s.pty.as_ref().filter(|_| s.alive).and_then(Pty::pid),
         }
     }
 

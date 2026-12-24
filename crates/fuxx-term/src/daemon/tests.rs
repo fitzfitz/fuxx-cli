@@ -226,6 +226,7 @@ fn sample_info() -> SessionInfo {
         dims: Dims { cols: 80, rows: 24 },
         alive: true,
         created_at: 0,
+        pid: None,
     }
 }
 
@@ -546,6 +547,20 @@ fn create_list_close_and_ids_are_never_reused() {
     assert!(eventually(|| ids(&list(&mut c)) == vec![2]));
     // A new session gets a new number, never 1 again.
     assert_eq!(create(&mut c, "three"), 3);
+}
+
+#[test]
+fn listed_session_has_its_shell_pid() {
+    let (_d, path) = daemon("pid");
+    let mut c = connect(&path, Role::Ui);
+    create(&mut c, "one");
+    let pid = list(&mut c)[0].pid.expect("the shell's pid");
+    // SAFETY: signal 0 only checks that the process exists.
+    assert_eq!(unsafe { kill(pid as i32, 0) }, 0, "pid {pid} is alive");
+}
+
+unsafe extern "C" {
+    fn kill(pid: i32, sig: i32) -> i32;
 }
 
 #[test]

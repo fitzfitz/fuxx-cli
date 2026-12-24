@@ -196,7 +196,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   clock, no dead code or lint allows, a deterministic screenshot suite, `scripts/gate.sh`); your checks on the real app
   passed 2026-12-14. Big files split as they move. The steps, turns, ledger and subagents stay in the app until Arch 4 (your word,
   2026-12-14).
-- **M11bb — Resource manager** — ⬜ not started, design first, after M11bi (was "after Arch 2b" until 2026-12-10). Added 2026-12-08 by you
+- **M11bb — Resource manager** — 🟡 built and reviewed 2026-12-24, waiting for your check on the Mac ([[109 - Milestone 11bb - Resource Manager]], branch `m11bb-resource-manager`; the open question answered: Sleep only, no stop), after M11bi. Added 2026-12-08 by you
   ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
   left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,

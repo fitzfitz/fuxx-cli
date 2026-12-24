@@ -128,6 +128,10 @@ pub struct SessionInfo {
     pub alive: bool,
     /// Unix seconds.
     pub created_at: u64,
+    /// The shell's (or program's) pid while it runs (M11bb: the resources popover finds the
+    /// terminal's processes by it). Absent from an older daemon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

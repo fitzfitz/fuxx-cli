@@ -1,3 +1,4 @@
+use super::own::may_sleep;
 use super::*;
 use fuxx_term::procs::Proc;
 
@@ -250,4 +251,86 @@ fn a_never_messaged_tab_wakes_on_a_new_conversation() {
     assert_eq!(resume_on_start(false, s("empty"), None), None);
     assert_eq!(resume_on_start(false, s("empty"), s("old")), s("old"));
     assert_eq!(resume_on_start(true, s("s-1"), s("old")), s("s-1"));
+}
+
+/// M11bb's Sleep: offered only when the 5-minute timer itself would let the tab sleep now.
+fn agent_with(child: Option<Proc>) -> Vec<Proc> {
+    let mut table = vec![proc(100, 1, "S"), proc(101, 100, "S")];
+    table.extend(child);
+    table
+}
+
+#[test]
+fn can_sleep_now_true_when_quiet_and_own_only() {
+    let baseline = (100, HashSet::from([101]));
+    assert!(sleepable(
+        Some(100),
+        true,
+        Some(&baseline),
+        &agent_with(None)
+    ));
+}
+
+#[test]
+fn can_sleep_now_false_with_a_leftover_process() {
+    let baseline = (100, HashSet::from([101]));
+    let server = Some(Proc {
+        args: "node server.js".into(),
+        ..proc(200, 100, "S")
+    });
+    assert!(!sleepable(
+        Some(100),
+        true,
+        Some(&baseline),
+        &agent_with(server)
+    ));
+}
+
+#[test]
+fn can_sleep_now_false_before_baseline() {
+    assert!(!sleepable(Some(100), true, None, &agent_with(None)));
+    // A baseline from an earlier process of the tab's doesn't count.
+    let old = (99, HashSet::new());
+    assert!(!sleepable(Some(100), true, Some(&old), &agent_with(None)));
+}
+
+#[test]
+fn can_sleep_now_false_when_not_still_or_no_agent() {
+    let baseline = (100, HashSet::from([101]));
+    assert!(!sleepable(
+        Some(100),
+        false,
+        Some(&baseline),
+        &agent_with(None)
+    ));
+    assert!(!sleepable(None, true, Some(&baseline), &agent_with(None)));
+}
+
+#[test]
+fn sleep_decides_on_a_table_read_just_now() {
+    let baseline = (100, HashSet::from([101]));
+    let clean = agent_with(None);
+    let busy = agent_with(Some(Proc {
+        args: "node server.js".into(),
+        ..proc(200, 100, "S")
+    }));
+    assert!(sleeps_on(
+        100,
+        Some(100),
+        true,
+        Some(&baseline),
+        Some(&clean)
+    ));
+    assert!(
+        !sleeps_on(100, Some(100), true, Some(&baseline), Some(&busy)),
+        "a server started since the last read keeps it awake"
+    );
+    assert!(
+        !sleeps_on(100, Some(100), true, Some(&baseline), None),
+        "the list couldn't be read"
+    );
+    assert!(
+        !sleeps_on(100, Some(300), true, Some(&baseline), Some(&clean)),
+        "the agent restarted meanwhile"
+    );
 }

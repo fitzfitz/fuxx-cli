@@ -644,33 +644,6 @@ fn the_panels_share_one_set_of_sizes() {
 }
 
 #[test]
-fn the_root_s_path_is_home_relative_and_cut_at_its_start() {
-    let home = Some(Path::new("/Users/me"));
-    let root = Path::new("/Users/me/code/proj/fuxx-cli");
-    let all = |_: &str| true;
-    assert_eq!(root_path_line(root, home, all), "~/code/proj/fuxx-cli");
-    // Room for 17 characters: its start cut at a folder boundary (not `…de/proj/fuxx-cli`,
-    // which a cut by characters would give).
-    let room = |n: usize| move |s: &str| s.chars().count() <= n;
-    assert_eq!(root_path_line(root, home, room(17)), "…/proj/fuxx-cli");
-    assert_eq!(root_path_line(root, home, room(14)), "…/fuxx-cli");
-    assert_eq!(root_path_line(root, home, room(10)), "…/fuxx-cli");
-    // No whole folder fits: cut by characters, never shorter than the folder's own name.
-    assert_eq!(root_path_line(root, home, room(9)), "…fuxx-cli");
-    let none = |_: &str| false;
-    assert_eq!(root_path_line(root, home, none), "…fuxx-cli");
-    // A full path outside the home folder is cut the same way.
-    let long = Path::new("/private/var/folders/5n96dq4xpg82l70gnjh0000gp/T/fuxx-ui-shots-files");
-    assert_eq!(
-        root_path_line(long, home, room(30)),
-        "…/T/fuxx-ui-shots-files"
-    );
-    // Outside the home folder: the whole path; the home folder itself: ~.
-    assert_eq!(root_path_line(Path::new("/tmp/x"), home, all), "/tmp/x");
-    assert_eq!(root_path_line(Path::new("/Users/me"), home, all), "~");
-}
-
-#[test]
 fn agents_panel_only_while_an_agent_is_followed() {
     assert_eq!(
         Panel::shown(Some(true), false),

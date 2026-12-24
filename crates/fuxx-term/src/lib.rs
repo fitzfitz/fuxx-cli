@@ -22,6 +22,7 @@ pub mod mouse;
 pub mod process_cwd;
 pub mod procs;
 pub mod pty;
+pub mod resources;
 pub mod session_name;
 pub mod shell_integration;
 pub mod shell_marks;

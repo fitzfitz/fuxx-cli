@@ -1,0 +1,187 @@
+//! The resources' reads (M11bb), run for the window: every `RESOURCES_REFRESH` while it can be
+//! seen, one `resources::sample` of the app, its background service and everything under them,
+//! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
+//! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
+//! pid isn't known is asked about once, alongside a read.
+
+use std::time::Instant;
+
+use gpui::{App, Context};
+
+use super::resources_state::TabKey;
+use crate::appearance::Appearance;
+use crate::reduce_motion::WindowVisible;
+use crate::workspace::Workspace;
+use fuxx_term::resources::{self, Roots};
+
+impl Workspace {
+    /// The processes the breakdown starts from: the app, its service, each terminal's shell (a
+    /// service terminal's as the service said it) and each agent tab's agent.
+    pub(crate) fn resource_roots(&self, cx: &App) -> Roots<TabKey> {
+        let mut tabs = Vec::new();
+        for s in self.sessions.items() {
+            let Some(tab) = self.model.terminal_tab(s.id) else {
+                continue;
+            };
+            let view = s.view.read(cx);
+            let pid = match view.daemon_id() {
+                Some(id) => self.resources.service_pid(id),
+                None => view.working_folder().1,
+            };
+            tabs.extend(pid.map(|pid| (pid, tab)));
+        }
+        for (tab, slot) in &self.agents {
+            tabs.extend(slot.view.read(cx).agent_pid().map(|pid| (pid, *tab)));
+        }
+        Roots {
+            app: std::process::id(),
+            service: self.service.client().map(|c| c.pid()),
+            tabs,
+        }
+    }
+
+    /// The status bar's gauge was clicked: the resources popover opens or closes.
+    pub(crate) fn toggle_resources(&mut self, cx: &mut Context<Self>) {
+        let open = !self.resources.open();
+        self.resources.set_open(open);
+        cx.notify();
+    }
+
+    /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).
+    fn note_sleepy(&mut self, cx: &App) {
+        let Some(table) = self.resources.sample().map(|s| &s.procs) else {
+            return;
+        };
+        let sleepy = (self.agents.iter())
+            .filter(|(_, slot)| slot.view.read(cx).can_sleep_now(table))
+            .map(|(tab, _)| *tab)
+            .collect();
+        self.resources.sleepy = sleepy;
+    }
+
+    /// Whether the reads run: the window can be seen, the status bar is on and they aren't
+    /// frozen (the screenshots). The bar off closes the popover (`Resources::wanted`).
+    fn resources_seen(&mut self, cx: &App) -> bool {
+        let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
+        let bar = cx.try_global::<Appearance>().is_none_or(|a| a.status_bar);
+        self.resources.wanted(seen, bar)
+    }
+
+    /// Start the reads unless they run or aren't wanted; they stop once they aren't. `render`
+    /// calls it, so the window shown again (or the bar back on) starts them.
+    pub(crate) fn tick_resources(&mut self, cx: &mut Context<Self>) {
+        let wanted = self.resources_seen(cx);
+        if self.resources.ticking || !wanted {
+            return;
+        }
+        self.resources.ticking = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let wait = this
+                    .update(cx, |this, cx| {
+                        this.refresh_resources(cx);
+                        this.resources.ticking = this.resources_seen(cx);
+                        let now = Instant::now();
+                        this.resources.ticking.then(|| this.resources.sleep(now))
+                    })
+                    .ok()
+                    .flatten();
+                let Some(wait) = wait else {
+                    break;
+                };
+                cx.background_executor().timer(wait).await;
+            }
+        })
+        .detach();
+    }
+
+    /// A read changed what the status bar or its popover (drawn inside it) shows: its cached
+    /// part alone is drawn again, not the sidebar, the tab bars or the title (`chrome_cache`);
+    /// with the cache off, the window.
+    pub(crate) fn redraw_resources(&mut self, cx: &mut Context<Self>) {
+        match &self.chrome.status_bar {
+            Some(part) => part.update(cx, |_, cx| cx.notify()),
+            None => cx.notify(),
+        }
+    }
+
+    /// Start whichever read is due: the sample (with the service asked about new sessions), and
+    /// `top` while the popover is open. Each answer redraws.
+    fn refresh_resources(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        if self.resources.due(now) {
+            self.resources.ask();
+            let roots = self.resource_roots(cx);
+            let client = self.service.client();
+            let service_ids: Vec<u64> = self
+                .sessions
+                .items()
+                .iter()
+                .filter_map(|s| s.view.read(cx).daemon_id())
+                .collect();
+            let asked = match client {
+                Some(_) => self.resources.relist(&service_ids),
+                None => Vec::new(),
+            };
+            let relist = client.filter(|_| !asked.is_empty());
+            let (app, service) = (roots.app, roots.service);
+            cx.spawn(async move |this, cx| {
+                let (sample, listed) = cx
+                    .background_executor()
+                    .spawn(async move {
+                        let listed = relist.and_then(|c| c.list().ok());
+                        (resources::sample(app, service), listed)
+                    })
+                    .await;
+                this.update(cx, |this, cx| {
+                    match listed {
+                        Some(listed) => {
+                            let pids = listed.iter().filter_map(|s| Some((s.id, s.pid?)));
+                            this.resources.set_service_pids(pids);
+                        }
+                        None => this.resources.relist_failed(&asked),
+                    }
+                    // The roots as they are now (a pid the service just said is used next read).
+                    let roots = this.resource_roots(cx);
+                    let said = |r: &super::Resources| {
+                        super::bar_text(r.shown().map(|b| b.total), super::ResourcesShown::Full)
+                    };
+                    let before = said(&this.resources);
+                    this.resources.take(sample, &roots, Instant::now());
+                    if let Some(b) = this.resources.shown() {
+                        let prev = &this.resources.ws_order;
+                        let order = super::resources_rows::workspace_order(b, &this.model, prev);
+                        this.resources.ws_order = order;
+                    }
+                    this.note_sleepy(cx);
+                    // Drawn again only when the bar's words change or the popover shows the rows.
+                    if this.resources.open() || said(&this.resources) != before {
+                        this.redraw_resources(cx);
+                    }
+                })
+                .ok();
+            })
+            .detach();
+        }
+        if self.resources.energy_due(now) {
+            let pids: Vec<u32> = self
+                .resources
+                .sample()
+                .map(|s| s.procs.iter().map(|p| p.pid).collect())
+                .unwrap_or_default();
+            self.resources.ask_energy();
+            cx.spawn(async move |this, cx| {
+                let found = cx
+                    .background_executor()
+                    .spawn(async move { resources::energy(&pids) })
+                    .await;
+                this.update(cx, |this, cx| {
+                    this.resources.take_energy(found, Instant::now());
+                    this.redraw_resources(cx);
+                })
+                .ok();
+            })
+            .detach();
+        }
+    }
+}

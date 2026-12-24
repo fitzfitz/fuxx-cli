@@ -316,35 +316,6 @@ pub fn guides(depth: usize) -> Vec<f32> {
         .collect()
 }
 
-/// The root's path as the header's second line shows it: home-relative; if it doesn't `fit`,
-/// its start cut at a folder boundary (`…/proj/fuxx-cli`, as many whole folders as fit); when
-/// not even `…/<name>` fits, cut by characters, never shorter than the folder's own name.
-pub fn root_path_line(root: &Path, home: Option<&Path>, fits: impl Fn(&str) -> bool) -> String {
-    let path = fuxx_base::paths::home_relative(root, home);
-    if fits(&path) {
-        return path;
-    }
-    let length = path.chars().count();
-    // From the most folders kept to the fewest; only cuts shorter than the path (not `~`'s or
-    // the leading `/`'s).
-    let cuts = path
-        .match_indices('/')
-        .map(|(at, _)| format!("\u{2026}{}", &path[at..]))
-        .filter(|cut| cut.chars().count() < length);
-    let mut last = None;
-    for cut in cuts {
-        if fits(&cut) {
-            return cut;
-        }
-        last = Some(cut);
-    }
-    match last {
-        // Not even `…/<name>`: by characters (`fit_place`, its own name kept).
-        Some(_) => crate::sidebar::fit_place(None, Some(&path), fits),
-        None => path,
-    }
-}
-
 /// The colours the tree's rows are drawn in, worked out once per frame (not per row): the
 /// chrome's, and each git mark's (`mark_color`).
 struct RowInks {

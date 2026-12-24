@@ -59,7 +59,7 @@ use crate::sidebar::{
 };
 use crate::sidebar_toggle::{self, Slide};
 use crate::split_tree::{Axis, Dir, Node, Rect};
-use crate::status_bar::Ports;
+use crate::status_bar::{Ports, Resources};
 use crate::status_mark;
 use crate::tab_bar::TabGrab;
 use crate::terminal_view::{TerminalEvent, TerminalView, hsla};
@@ -139,10 +139,6 @@ actions!(
         AnswerWaitingQuestion,
     ]
 );
-
-/// How long after a session turns Done its mark is drawn as a pop: the pop, plus a margin for the
-/// frame it starts on. After that the mark is drawn plain, so the pop never plays twice.
-pub(crate) const POP_SHOWN: std::time::Duration = std::time::Duration::from_millis(450);
 
 /// How often what runs in the terminals (`program_subjects`) is looked up again (one `ps`), at
 /// most.
@@ -934,6 +930,8 @@ pub struct Workspace {
     pub(crate) programs_ticking: bool,
     /// The followed terminal's listening ports, for the status bar (`status_bar::Ports`).
     pub(crate) ports: Ports,
+    /// fuxx's processes and what they cost, for the status bar (M11bb, `status_bar::Resources`).
+    pub(crate) resources: Resources,
     /// The name the rename box was opened with: Enter on it unchanged keeps the name automatic.
     pub(crate) renamed_from: String,
     /// This run's notifications, for the title area's 🔔 (`title_area`).
@@ -1206,6 +1204,7 @@ impl Workspace {
             programs: Programs::default(),
             programs_ticking: false,
             ports: Ports::default(),
+            resources: Resources::default(),
             renamed_from: String::new(),
             notifications: NotificationList::default(),
             notifications_popover: None,
@@ -4100,6 +4099,7 @@ impl Render for Workspace {
         self.prepare_commit_line(window, cx);
         self.tick_right_sidebar(cx);
         self.tick_ports(cx);
+        self.tick_resources(cx);
         let title = self
             .model
             .focused_workspace()
@@ -4253,6 +4253,12 @@ impl Render for Workspace {
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                 if this.usage_hover.is_open() && event.keystroke.key == "escape" {
                     this.usage_hover.close();
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+                // And the resources popover (M11bb).
+                if this.resources.open() && event.keystroke.key == "escape" {
+                    this.resources.set_open(false);
                     cx.stop_propagation();
                     cx.notify();
                 }
@@ -4618,6 +4624,7 @@ impl Workspace {
         this.places.home = Some(PathBuf::from("/Users/me"));
         this.programs.frozen = true;
         this.ports.frozen = true;
+        this.resources.frozen = true;
         this.palette_files.frozen = true;
         this.agents_frozen = true;
         this.agents_offline = true;

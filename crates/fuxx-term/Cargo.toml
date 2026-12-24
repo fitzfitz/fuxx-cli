@@ -26,6 +26,7 @@ objc2-foundation = { workspace = true, features = ["std", "NSDate", "NSRunLoop"]
 
 [dev-dependencies]
 insta = { workspace = true }
+proptest = { workspace = true }
 block2 = { workspace = true }
 # The run-loop test posts a block to it.
 objc2-foundation = { workspace = true, features = ["block2"] }

@@ -517,6 +517,7 @@ fn the_list_s_entries_become_live_infos() {
         dims: Dims { cols: 80, rows: 24 },
         alive: true,
         created_at: 0,
+        pid: None,
     };
     let l = LiveInfo::from_list(&info).unwrap();
     assert_eq!(l.name, None, "empty means no name");
