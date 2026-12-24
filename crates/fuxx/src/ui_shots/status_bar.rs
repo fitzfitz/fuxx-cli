@@ -181,8 +181,8 @@ fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Wor
 
 /// The narrow scenes' window width: short of room for the bar's whole right side once the
 /// left side is the resources' total (M11bb; it was 720 pt while the left side was a word, a
-/// branch and a folder).
-const NARROW: f32 = 400.0;
+/// branch and a folder, and 400 pt while every port had its own chip, before M11bc's one).
+const NARROW: f32 = 370.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
@@ -649,7 +649,16 @@ fn status_bar_ports_scenes() {
                 .into()
         };
         let plain = render(&theme, dims, build);
-        let chips = runs_over(&plain, dims, line, ui.row_hover, Some(-4.0));
+        // The `p` of `5 ports` reaches this line: runs a descender apart are one chip.
+        let chips = runs_over(&plain, dims, line, ui.row_hover, Some(-4.0))
+            .into_iter()
+            .fold(Vec::<(f32, f32)>::new(), |mut runs, (a, b)| {
+                match runs.last_mut() {
+                    Some(last) if a - last.1 <= 2.5 => last.1 = b,
+                    _ => runs.push((a, b)),
+                }
+                runs
+            });
         println!("ui-shots: status-bar-ports-{slug}: chips {chips:?}");
         assert_eq!(chips.len(), 1, "{slug}: one chip for every port: {chips:?}");
         let chip = chips[0];

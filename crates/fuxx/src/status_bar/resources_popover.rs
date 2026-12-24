@@ -300,12 +300,16 @@ impl Workspace {
 }
 
 /// A popover over the status bar (resources, ports): drawn under its piece's element, `anchor`
-/// (its bottom left or right) 6 pt above it, kept 8 pt inside the window.
+/// (its bottom left or right) 6 pt above that element's same corner, kept 8 pt inside the window.
 pub(super) fn above_bar(panel: impl IntoElement, anchor: gpui::Anchor) -> AnyElement {
-    div()
-        .absolute()
-        .top_0()
-        .left_0()
+    // A point at the element's top left or top right corner: the anchored panel's own corner
+    // goes there.
+    let corner = div().absolute().top_0();
+    let corner = match anchor {
+        gpui::Anchor::BottomRight | gpui::Anchor::TopRight => corner.right_0(),
+        _ => corner.left_0(),
+    };
+    corner
         .child(deferred(
             anchored()
                 .anchor(anchor)

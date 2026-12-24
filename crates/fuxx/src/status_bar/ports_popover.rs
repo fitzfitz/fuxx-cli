@@ -24,11 +24,14 @@ use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
 
-/// The popover's width, a row's height, and the port's and the owner's columns.
+/// The popover's width, a row's height, and the port's, the owner's and the action's columns
+/// (the action's fits `Force Stop`, and holds its place on a row with none, so the columns line
+/// up).
 const WIDTH: f32 = 480.0;
 const ROW: f32 = 26.0;
 const PORT_W: f32 = 52.0;
 const OWNER_W: f32 = 170.0;
+const ACTION_W: f32 = 76.0;
 /// The words with no port listening.
 const EMPTY: &str = "No ports are listening.";
 
@@ -213,13 +216,20 @@ impl Workspace {
             )
             .child(owner_el)
             .child(open)
-            .children(action)
+            .child(
+                div()
+                    .w(px(ACTION_W))
+                    .flex_none()
+                    .flex()
+                    .justify_end()
+                    .children(action),
+            )
             .into_any_element()
     }
 
     /// Open `http://localhost:<port>` in a browser tab of its tab's workspace, next to that tab's
     /// pane (`browser_in`, as you asked for it); fuxx's own: the focused tab's place.
-    fn open_port_for(
+    pub(crate) fn open_port_for(
         &mut self,
         port: u16,
         owner: Owner<TabId>,
