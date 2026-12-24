@@ -170,6 +170,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-24 — M11bb started: designed and planned
+
+- **What:** your "ayo mulai M11bb… kalo ga [ada pertanyaan], lanjut aja, pilih best recommendations". On branch
+  `m11bb-resource-manager`: the design (`docs/superpowers/specs/2026-12-24-resource-manager-design.md`,
+  builder-checked: three answers folded in — new terminals' pids, Sleep only when M11ba allows, the classic view's own
+  row) and [[M11bb Plan - Resource Manager]] (6 tasks). My calls are listed in note 109.
+- **Next task:** Task 1 — `fuxx_term::resources` (the reads and the breakdown).
+
 ### 2026-12-24 — M11bi done: your check passed, merged
 
 - **What:** your "udah gw cek, aman. merge ke master". Note 108, Roadmap, Scope and Features say done; the branch
