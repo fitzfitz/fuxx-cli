@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bb merged to master** (your "merge ke master"), gate green on the merged tree; not
-  pushed, not released. Your check on the Mac still open (note 109 "Your check").
+- **Latest (2026-12-24):** **M11bb merged and pushed** (your "merge ke master", "push tapi jangan rilis dulu"); not
+  released. Your check on the Mac still open (note 109 "Your check").
 - **Before (2026-12-24):** **M11bb: Energy every 5 s and the review's minors fixed** (your "iya buat tiap 5 detik aja,
   minor juga fix dulu"), suite 4054/4054. Waiting for your check on the Mac (note 109 "Your check").
 - **Before (2026-12-24):** **M11bb (Resource manager) built and reviewed** on branch `m11bb-resource-manager` (your
@@ -180,8 +180,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ### 2026-12-24 — M11bb merged to master
 
 - **What:** your "merge ke master". The branch `m11bb-resource-manager` merged into master (a merge commit, as
-  M11bi); the gate run again on the merged tree, green. Not pushed, not released.
-- **Next task:** your check on the real Mac (note 109 "Your check"); a push and a release on your word; then the
+  M11bi); the gate run again on the merged tree, green.
+- **Push:** your "push tapi jangan rilis dulu": master pushed (the outgoing diff's privacy grep clean, every commit as
+  the gmail address); no release, no tag.
+- **Next task:** your check on the real Mac (note 109 "Your check"); a release on your word; then the
   next milestone in the Roadmap's order (M11bc, design first).
 
 ### 2026-12-24 — M11bb: Energy every 5 s, the minors fixed
