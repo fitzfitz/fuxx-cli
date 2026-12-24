@@ -17,8 +17,10 @@
 //! `status_word`, `word_text` and `fit_status_bar` are pure and tested here; the drawing is
 //! checked by the `status-bar` ui-shots.
 
+mod ports_popover;
 pub(crate) mod ports_rows;
 pub(crate) mod ports_state;
+mod ports_stop;
 mod ports_watch;
 mod resources_popover;
 pub(crate) mod resources_rows;
@@ -884,7 +886,11 @@ impl Workspace {
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         cx.stop_propagation();
                         this.toggle_ports(cx);
-                    }));
+                    }))
+                    .when(self.ports.open(), |d| {
+                        let window_h = f32::from(window.viewport_size().height);
+                        d.child(self.ports_popover(ui, window_h, cx))
+                    });
                 Some(chip.into_any_element())
             }
         };
