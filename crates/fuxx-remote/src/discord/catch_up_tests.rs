@@ -71,3 +71,26 @@ fn a_deleted_thread_is_skipped() {
     let got = catch_up(&rest, &[4000, 4001], 11, &at).expect("caught up");
     assert_eq!(got.len(), 1);
 }
+
+#[test]
+fn more_than_a_page_is_read_page_by_page() {
+    let page: Vec<serde_json::Value> = (12..112).rev().map(|id| message(id, false)).collect();
+    let rest = FakeRest::answering(&[
+        ("GET", "/channels/4000/messages?after=11&", 200, json!(page)),
+        (
+            "GET",
+            "/channels/4000/messages?after=111&",
+            200,
+            json!([message(112, false)]),
+        ),
+    ]);
+    let at = Seen {
+        paired_channel: Some(4000),
+        bot_user: 111,
+        ..Seen::default()
+    };
+    let got = catch_up(&rest, &[4000], 11, &at).expect("caught up");
+    assert_eq!(got.len(), 101);
+    assert_eq!(got.last().map(|(id, _)| *id), Some(112));
+    assert_eq!(rest.calls().len(), 2, "a short page is the last");
+}

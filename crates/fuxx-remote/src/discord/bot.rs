@@ -213,6 +213,25 @@ impl<R: Rest> DiscordBot<R> {
         self.add_you(thread)
     }
 
+    /// A call in `to`; when Discord archived that thread for quiet, it is reopened and the call made again.
+    fn call_in(
+        &self,
+        to: Place,
+        method: &str,
+        path: &str,
+        body: &Value,
+        attach: Option<(&str, &std::path::Path)>,
+    ) -> Result<(u16, String), RemoteError> {
+        let answer = self.rest.call(method, path, Some(body), attach)?;
+        match to {
+            Place::Thread(thread) if answer.0 == 400 && code_of(&answer.1) == Some(ARCHIVED) => {
+                self.reopen(thread)?;
+                self.rest.call(method, path, Some(body), attach)
+            }
+            _ => Ok(answer),
+        }
+    }
+
     /// A post (a file attached when there is one); a thread Discord archived for quiet is reopened and posted again.
     fn post(
         &self,
@@ -245,14 +264,7 @@ impl<R: Rest> DiscordBot<R> {
         } else {
             "Send Messages"
         };
-        let mut answer = self.rest.call("POST", &path, Some(&body), attach)?;
-        if let Place::Thread(thread) = to
-            && answer.0 == 400
-            && code_of(&answer.1) == Some(ARCHIVED)
-        {
-            self.reopen(thread)?;
-            answer = self.rest.call("POST", &path, Some(&body), attach)?;
-        }
+        let answer = self.call_in(to, "POST", &path, &body, attach)?;
         let sent = json_of(answer, needs).map_err(|e| match (e, to) {
             (RemoteError::ThreadGone, Place::Main) => RemoteError::ChannelGone,
             (e, _) => e,
@@ -465,10 +477,9 @@ impl<R: Rest> ChatApp for DiscordBot<R> {
                     Place::Thread(thread) => thread.0,
                 };
                 let path = format!("/channels/{channel}/messages/{}", sent.message.0);
-                self.send(
-                    "PATCH",
-                    &path,
-                    Some(&message(text, buttons, self.link_server(chat, buttons))),
+                let body = message(text, buttons, self.link_server(chat, buttons));
+                json_of(
+                    self.call_in(sent.to, "PATCH", &path, &body, None)?,
                     "Send Messages",
                 )?;
                 Ok(Done::Nothing)

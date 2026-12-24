@@ -738,3 +738,56 @@ fn what_a_replaced_link_read_comes_back() {
     b.unread(vec![fly.clone()]);
     assert_eq!(b.poll(0, None).expect("polled").incoming, [fly]);
 }
+
+#[test]
+fn editing_a_card_in_an_archived_thread_reopens_it() {
+    let b = bot(FakeRest::answering(&[(
+        "PATCH",
+        "/channels/4001/messages/77",
+        400,
+        json!({"code": 50083}),
+    )]));
+    let edit = Out::EditCard {
+        card: CardId(3),
+        text: "Allowed".into(),
+        buttons: Vec::new(),
+    };
+    assert!(matches!(run(&b, &edit), Ok(Done::Nothing)));
+    let paths: Vec<(String, String)> = calls(&b).into_iter().map(|(m, p, _)| (m, p)).collect();
+    assert_eq!(
+        paths,
+        [
+            ("PATCH".into(), "/channels/4001/messages/77".into()),
+            ("PATCH".into(), "/channels/4001".into()),
+            ("PUT".into(), "/channels/4001/thread-members/222".into()),
+            ("PATCH".into(), "/channels/4001/messages/77".into()),
+        ]
+    );
+}
+
+#[test]
+fn a_long_list_keeps_its_last_row() {
+    let b = bot(FakeRest::default());
+    let mut many: Vec<Vec<Button>> = taps(30).into_iter().map(|b| vec![b]).collect();
+    many.push(vec![Button::Tap {
+        label: "Done".into(),
+        card: CardId(3),
+        choice: 255,
+    }]);
+    run(&b, &post(Place::Main, "Pick some", many)).expect("posted");
+    let rows = calls(&b)[0].2["components"].clone();
+    let labels: Vec<String> = rows
+        .as_array()
+        .expect("rows")
+        .iter()
+        .flat_map(|r| r["components"].as_array().expect("buttons").clone())
+        .map(|b| b["label"].as_str().expect("label").to_string())
+        .collect();
+    assert_eq!(labels.len(), 25);
+    assert_eq!(labels[0], "Option 0");
+    assert_eq!(
+        labels.last().map(String::as_str),
+        Some("Done"),
+        "a multi-pick's Done stays"
+    );
+}

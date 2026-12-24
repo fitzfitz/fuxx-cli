@@ -65,9 +65,9 @@ pub(super) fn app_row(f: &Flying, ui: UiColors, cx: &Context<RemotePage>) -> Div
     );
     let question =
         f.asking.and_then(
-            |wanted| match app_choice::app_choice(&f.state, now, wanted) {
+            |wanted| match app_choice::app_choice(&f.state, now, wanted, f.busy) {
                 AppChoice::Ask(question) => Some(question),
-                AppChoice::Same | AppChoice::Switch => None,
+                AppChoice::Same | AppChoice::Switch | AppChoice::Wait => None,
             },
         );
     let Some(question) = question else {

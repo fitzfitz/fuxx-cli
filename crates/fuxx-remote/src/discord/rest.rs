@@ -13,6 +13,7 @@ pub(crate) const API: &str = "https://discord.com/api/v10";
 /// Discord's error code for a post into an archived thread.
 pub(crate) const ARCHIVED: u64 = 50_083;
 const UNKNOWN_CHANNEL: u64 = 10_003;
+const UNKNOWN_GUILD: u64 = 10_004;
 const MISSING_ACCESS: u64 = 50_001;
 const MISSING_PERMISSIONS: u64 = 50_013;
 
@@ -130,7 +131,8 @@ pub(crate) fn classify(status: u16, body: &str, needs: &str) -> RemoteError {
         (401, _) => RemoteError::TokenRevoked,
         (403, Some(MISSING_PERMISSIONS)) => RemoteError::MissingPermission(needs.into()),
         (403, Some(MISSING_ACCESS)) => RemoteError::MissingPermission("View Channel".into()),
-        (403, _) => RemoteError::Kicked,
+        // Any other 403 (an edge block, a code fuxx doesn't know) isn't a removal: that forgets the pairing.
+        (404, Some(UNKNOWN_GUILD)) => RemoteError::Kicked,
         (404, Some(UNKNOWN_CHANNEL)) => RemoteError::ThreadGone,
         (429, _) => {
             let wait = json["retry_after"]

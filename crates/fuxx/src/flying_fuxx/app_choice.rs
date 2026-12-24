@@ -35,11 +35,19 @@ pub(super) enum AppChoice {
     /// Paired with the other: ask first (the question).
     Ask(String),
     Switch,
+    /// A token check or pairing is running: nothing changes until it ends.
+    Wait,
 }
 
-/// Choosing `wanted` while `current` is in use and Flying fuxx is in `state`.
-pub(super) fn app_choice(state: &PairingState, current: ChatKind, wanted: ChatKind) -> AppChoice {
+/// Choosing `wanted` while `current` is in use, Flying fuxx is in `state`, and a check is running (`busy`).
+pub(super) fn app_choice(
+    state: &PairingState,
+    current: ChatKind,
+    wanted: ChatKind,
+    busy: bool,
+) -> AppChoice {
     match state {
+        _ if busy && wanted != current => AppChoice::Wait,
         _ if wanted == current => AppChoice::Same,
         PairingState::Paired { group, .. } => {
             AppChoice::Ask(format!("Unpair from {group} to use {}?", wanted.label()))
@@ -51,8 +59,8 @@ pub(super) fn app_choice(state: &PairingState, current: ChatKind, wanted: ChatKi
 /// Settings' app switch: the other app (asking first while paired).
 pub(crate) fn choose_app(wanted: ChatKind, cx: &mut App) {
     let f = cx.global::<Flying>();
-    match app_choice(&f.state, f.kind(), wanted) {
-        AppChoice::Same => {}
+    match app_choice(&f.state, f.kind(), wanted, f.busy) {
+        AppChoice::Same | AppChoice::Wait => {}
         AppChoice::Ask(_) => cx.global_mut::<Flying>().asking = Some(wanted),
         AppChoice::Switch => switch_app(wanted, cx),
     }

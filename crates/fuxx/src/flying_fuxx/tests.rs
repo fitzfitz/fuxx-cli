@@ -452,19 +452,24 @@ fn choosing_the_other_app_while_paired_asks_first() {
         group: "fuxx remote".into(),
     };
     assert_eq!(
-        app_choice(&paired, ChatKind::Telegram, ChatKind::Discord),
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Discord, false),
         AppChoice::Ask("Unpair from fuxx remote to use Discord?".into())
     );
     assert_eq!(
-        app_choice(&paired, ChatKind::Telegram, ChatKind::Telegram),
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Telegram, false),
         AppChoice::Same
     );
     let unpaired = PairingState::Unpaired {
         bot: "my_bot".into(),
     };
     assert_eq!(
-        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord),
+        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord, false),
         AppChoice::Switch
+    );
+    assert_eq!(
+        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord, true),
+        AppChoice::Wait,
+        "a token check or pairing is running for this app"
     );
 }
 
@@ -499,4 +504,16 @@ fn discord_refusals_read_in_discord_words() {
     ] {
         assert!(guide.contains(step), "{step}");
     }
+}
+
+#[test]
+fn a_server_added_while_fuxx_was_off_is_left_not_refused() {
+    use super::host::stops_at_launch;
+    assert!(
+        !stops_at_launch(&RemoteError::OtherServers(vec!["Gaming".into()])),
+        "the Gateway lists it and the core leaves it"
+    );
+    assert!(!stops_at_launch(&RemoteError::Offline));
+    assert!(stops_at_launch(&RemoteError::NotAlone));
+    assert!(stops_at_launch(&RemoteError::Kicked));
 }

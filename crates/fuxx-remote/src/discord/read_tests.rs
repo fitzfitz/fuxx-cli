@@ -186,3 +186,26 @@ fn someone_joining_and_another_server() {
         "while pairing, check_place names other servers"
     );
 }
+
+#[test]
+fn system_messages_are_not_read_as_text() {
+    let (name, d) = fixture!("message_create");
+    for (kind, content) in [(18, "my own thread"), (4, "new channel name"), (6, "")] {
+        let mut system = d.clone();
+        system["type"] = json!(kind);
+        system["content"] = json!(content);
+        assert!(read(&name, &system, &paired()).is_none(), "type {kind}");
+    }
+    let mut reply = d.clone();
+    reply["type"] = json!(19);
+    assert!(
+        matches!(
+            read(&name, &reply, &paired())
+                .expect("a reply")
+                .incoming
+                .kind,
+            Kind::Text(_)
+        ),
+        "a reply is a message"
+    );
+}

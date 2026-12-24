@@ -50,7 +50,9 @@ pub(crate) fn incoming_of(name: &str, data: &Value, at: &Seen) -> Option<Read> {
     };
     match name {
         "MESSAGE_CREATE" | "MESSAGE_UPDATE" => {
-            let m: Message = serde_json::from_value(data.clone()).ok()?;
+            let m: Message = serde_json::from_value(data.clone())
+                .ok()
+                .filter(|m: &Message| matches!(m.kind, 0 | 19))?;
             let author = m
                 .author
                 .as_ref()

@@ -38,17 +38,19 @@ pub(crate) fn fit(text: &str, max: usize) -> String {
 }
 
 /// The core's rows as Discord's: each split into rows of 5; when that is more than 5 rows, all buttons packed 5 a
-/// row; at most 5 rows. Whether any button was left out.
+/// row; at most 5 rows, and when some must go, the core's last row stays (a multi-pick's Done). Whether any button
+/// was left out.
 fn rows(buttons: &[Vec<Button>], server: u64) -> (Vec<Value>, bool) {
-    let mut rows: Vec<Vec<&Button>> = buttons
-        .iter()
-        .flat_map(|row| row.chunks(ROW_MAX).map(|chunk| chunk.iter().collect()))
-        .collect();
+    let mut rows = split(buttons);
     if rows.len() > ROWS_MAX {
-        let all: Vec<&Button> = rows.into_iter().flatten().collect();
-        rows = all.chunks(ROW_MAX).map(<[&Button]>::to_vec).collect();
+        rows = packed(buttons);
     }
     let cut = rows.len() > ROWS_MAX;
+    if let (true, Some((last, rest))) = (cut, buttons.split_last()) {
+        let room = (ROWS_MAX * ROW_MAX).saturating_sub(last.len());
+        let kept: Vec<&Button> = rest.iter().flatten().take(room).chain(last).collect();
+        rows = kept.chunks(ROW_MAX).map(<[&Button]>::to_vec).collect();
+    }
     let rows = rows
         .into_iter()
         .take(ROWS_MAX)
@@ -57,6 +59,19 @@ fn rows(buttons: &[Vec<Button>], server: u64) -> (Vec<Value>, bool) {
         )
         .collect();
     (rows, cut)
+}
+
+/// Each row split into rows of 5.
+fn split(rows: &[Vec<Button>]) -> Vec<Vec<&Button>> {
+    rows.iter()
+        .flat_map(|row| row.chunks(ROW_MAX).map(|chunk| chunk.iter().collect()))
+        .collect()
+}
+
+/// All buttons packed 5 a row.
+fn packed(rows: &[Vec<Button>]) -> Vec<Vec<&Button>> {
+    let all: Vec<&Button> = rows.iter().flatten().collect();
+    all.chunks(ROW_MAX).map(<[&Button]>::to_vec).collect()
 }
 
 fn button(b: &Button, server: u64) -> Value {

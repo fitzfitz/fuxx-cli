@@ -180,10 +180,7 @@ fn loaded(l: Loaded, cx: &mut App) {
     };
     // The group changed while fuxx was off (someone joined, the bot lost its rights): say so, don't reach it.
     // Offline: it can't be checked now; the threads will find out.
-    if let Some(Err(e)) = l
-        .checked
-        .filter(|c| !matches!(c, Err(RemoteError::Offline)))
-    {
+    if let Some(Err(e)) = l.checked.filter(|c| c.as_ref().is_err_and(stops_at_launch)) {
         let f = cx.global_mut::<Flying>();
         if forgets_pairing(&e) {
             files::forget_pairing(&f.dir);
@@ -210,6 +207,12 @@ fn loaded(l: Loaded, cx: &mut App) {
 }
 
 /// A failure after which the pairing is no good: the group has someone else in it, or the bot is out of it.
+/// Whether the launch check's `e` keeps remote off. Not when offline (the threads find out), nor for a server the
+/// bot was added to while fuxx was off (the Gateway lists it, and it is left as it would be live).
+pub(super) fn stops_at_launch(e: &RemoteError) -> bool {
+    !matches!(e, RemoteError::Offline | RemoteError::OtherServers(_))
+}
+
 fn forgets_pairing(e: &RemoteError) -> bool {
     matches!(
         e,

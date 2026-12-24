@@ -84,6 +84,9 @@ pub(crate) struct Message {
     /// this still empty.
     #[serde(default)]
     pub(crate) edited_timestamp: Option<String>,
+    /// 0 a message, 19 a reply; the others are Discord's own notes (a pin, a join, a thread made).
+    #[serde(default, rename = "type")]
+    pub(crate) kind: u8,
 }
 
 /// `INTERACTION_CREATE`: a button tap (type 3) or a slash command (type 2).

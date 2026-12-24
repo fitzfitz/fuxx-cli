@@ -100,3 +100,23 @@ fn a_put_without_a_body_still_says_its_length() {
     let get = config(API, &token(), "GET", "/channels/4001/messages", None, None);
     assert!(!get.contains("data-binary"), "a GET sends no body");
 }
+
+#[test]
+fn only_an_unknown_server_means_the_bot_was_removed() {
+    let e = |status: u16, body: &str| classify(status, body, "View Channel");
+    assert_eq!(
+        e(404, &json!({"code": 10004}).to_string()),
+        RemoteError::Kicked
+    );
+    assert!(
+        matches!(
+            e(403, "<html>blocked</html>"),
+            RemoteError::Api { code: 403, .. }
+        ),
+        "a 403 from the edge isn't a removal (Kicked forgets the pairing)"
+    );
+    assert!(matches!(
+        e(403, &json!({"code": 20001}).to_string()),
+        RemoteError::Api { code: 403, .. }
+    ));
+}
