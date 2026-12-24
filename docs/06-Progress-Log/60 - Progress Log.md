@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bb (Resource manager) built and reviewed** on branch `m11bb-resource-manager` (your
+- **Latest (2026-12-24):** **M11bb: Energy every 5 s and the review's minors fixed** (your "iya buat tiap 5 detik aja,
+  minor juga fix dulu"), suite 4054/4054. Waiting for your check on the Mac (note 109 "Your check").
+- **Before (2026-12-24):** **M11bb (Resource manager) built and reviewed** on branch `m11bb-resource-manager` (your
   "lanjut aja, pilih best recommendations"): Tasks 1–5, one review (Opus), one fix pass, suite 4050/4050, screenshots
   471/471. Waiting for your check on the Mac (note 109 "Your check").
 - **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
@@ -172,6 +174,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bb: Energy every 5 s, the minors fixed
+
+- **What:** your "iya buat tiap 5 detik aja, minor juga fix dulu". `top` every 5 s while the popover is open; a
+  reused pid's CPU; a base read after the window was hidden; a read redraws the status bar alone (new scene
+  `resources-redraw`); a test that an older app reads a `pid`. Each test seen to fail first (note 109 "Review and
+  fixes"). Gate green, suite 4054/4054.
+- **Next task:** your check on the real Mac (note 109 "Your check"); then merge to master.
 
 ### 2026-12-24 — M11bb built and reviewed: the resource manager
 

@@ -24,7 +24,7 @@ M11ba would let sleep shows **Sleep**.
 
 - Numbers as Activity Monitor's: footprint, CPU % per core, `top`'s POWER for energy.
 - `ps` + one kernel call per process every 5 s for the bar; `top` (≈0.9 s of system CPU per run) only while the
-  popover is open.
+  popover is open, every 5 s (your call after the review).
 - No stop/kill; the only action is Sleep, and only when M11ba's own rule allows it (nothing left running).
 - Web pages (WebKit's processes, not fuxx's) aren't counted; a foot line says so while a browser tab is open.
 - The background service now says each session's shell pid (`SessionInfo.pid`, optional; no protocol bump).
@@ -43,14 +43,17 @@ M11ba would let sleep shows **Sleep**.
 ## Built (2026-12-24)
 
 Commits `a34bfb45` (Task 1), `ef472c80` (2), `ccb368e5` (3), `483c0d72` (4), `64913a58` (5), `ee728f7b` and
-`34028799` (6: a nanoseconds test, the status bar's scenes), then the fix pass `1c208040`.
+`34028799` (6: a nanoseconds test, the status bar's scenes), then the fix pass `1c208040` and, after your word, the
+Energy cadence and the minors `7fa6e6aa`.
 
 - **`fuxx_term::resources`** (GPUI-free): each process's footprint and CPU time from the kernel (`proc_pid_rusage`,
   declared by hand; Mach units turned into nanoseconds), `ps` for the tree, `top`'s POWER for Energy Impact (4 s cap);
   the breakdown groups every process under fuxx, a terminal tab or an agent tab, CPU % from two reads.
 - **The background service** says each session's shell pid (`SessionInfo.pid`, optional, JSON; no protocol bump), asked
   once per terminal the app doesn't know yet.
-- **The app** reads every 5 s while the window is seen and the status bar is on; `top` only while the popover is open.
+- **The app** reads every 5 s while the window is seen and the status bar is on; `top` every 5 s, only while the
+  popover is open. After the window was hidden, the first read is only a base and the next comes a second later (no
+  long average shown as CPU). A read redraws the status bar alone, not the rest of the chrome.
 - **The status bar's left side** is a gauge and `1.8 GB · 12%`; narrow windows drop the CPU, then the words. The old
   left side (mark, word, branch, folder) and its code are gone.
 - **The popover**: fuxx, then each workspace (open) with its terminal and agent tabs (closed) and, opened, their
@@ -73,12 +76,15 @@ All four fixed in one pass, each test seen to fail first:
 - A failed ask to the background service was never repeated (that terminal stayed counted under fuxx until a restart):
   the next read asks again.
 
-Deferred minors (yours to call): a reused pid is only half guarded; CPU right after the window is shown again is an
-average over the hidden time; a read redraws the whole window when the bar's words change; no test that an older app
-reads a session entry with a pid.
+After your "iya buat tiap 5 detik aja, minor juga fix dulu" (2026-12-24), `7fa6e6aa`, each test seen to fail first:
 
-My call, for you to confirm: while the popover is open `top` runs back to back (about 0.9 s of system CPU each run,
-≈45% of a core). Spacing it to every 5 s would cut that to about a fifth.
+- `top` runs every 5 s while the popover is open, not back to back (≈45% of a core before).
+- A reused pid isn't taken for the same process: CPU % compares reads only with the same start time
+  (`ri_proc_start_abstime`, offset 80 checked against the SDK).
+- After the window was hidden (over 10 s since the last read), the read is only a base: the shown numbers stay and the
+  next read comes a second later, so CPU isn't a long average.
+- A read draws the status bar's cached part alone (scene `resources-redraw`: the sidebar and title aren't drawn).
+- A test that an older app reads a session entry with a field it doesn't know (`pid`).
 
 ### Your check
 

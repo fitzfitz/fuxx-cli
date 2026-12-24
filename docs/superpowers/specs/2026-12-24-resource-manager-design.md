@@ -118,7 +118,8 @@ as it is.
   Mach absolute units on Apple silicon**: convert with `mach_timebase_info`.
 - CPU % = Δ(user+system) / Δ(wall) × 100, per pid, from the previous read (a new pid reads 0 until its second read).
 - Energy: `top -l 2 -s 1 -stats pid,power -pid …` (one `-pid` per process of fuxx's; the second sample's rows),
-  capped at 4 s, while the popover is open, the next run starting when the last answers. Until the first answer the
+  capped at 4 s, while the popover is open, every 5 s (your call, 2026-12-24: "buat tiap 5 detik aja"; back to back
+  cost ≈45% of a core). Until the first answer the
   column shows `…`. A failed `top` shows `—` and waits 30 s.
 - Grouping and sorting are pure functions over the table, the numbers and the roots (`proptest`: the parts always
   add up to the total; every pid counted once).
