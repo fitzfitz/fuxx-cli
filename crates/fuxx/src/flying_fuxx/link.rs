@@ -10,8 +10,7 @@
 use futures::channel::mpsc::UnboundedSender;
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
-    Bot, CardId, ChatId, CurlApi, Done, Incoming, Out, Place, RemoteError, Sent, ThreadId,
-    ThreadState,
+    CardId, ChatApp, ChatId, Done, Incoming, Out, Place, RemoteError, Sent, ThreadId, ThreadState,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -79,7 +78,7 @@ impl Drop for Link {
 
 /// What both threads share.
 struct Shared {
-    bot: Arc<Bot<CurlApi>>,
+    bot: Arc<dyn ChatApp>,
     stop: Arc<AtomicBool>,
     paired: Arc<Mutex<Option<ChatId>>>,
     events: Events,
@@ -105,7 +104,7 @@ impl Shared {
 
 /// Starts both threads, generation `generation`.
 pub(super) fn start(
-    bot: Arc<Bot<CurlApi>>,
+    bot: Arc<dyn ChatApp>,
     paired: Option<ChatId>,
     events: Events,
     generation: u64,
@@ -179,7 +178,7 @@ fn send(s: &Shared, queue: &Receiver<(ChatId, Out)>) {
 fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>) -> Option<Event> {
     let mut tries = 0;
     loop {
-        let e = match s.bot.run(chat, &out, |card| sent.get(&card).copied()) {
+        let e = match s.bot.run(chat, &out, &|card| sent.get(&card).copied()) {
             Ok(Done::ThreadMade(thread)) => {
                 return match &out {
                     Out::MakeThread { tab, .. } => Some(Event::ThreadMade { tab: *tab, thread }),
@@ -227,7 +226,7 @@ fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>)
 /// Runs `outs` now, each topic's on a thread of its own, giving up at `deadline`: the topics whose close didn't
 /// go. For quitting, when the sender won't get to them.
 pub(super) fn run_before(
-    bot: &Arc<Bot<CurlApi>>,
+    bot: &Arc<dyn ChatApp>,
     chat: ChatId,
     outs: Vec<Out>,
     deadline: Instant,
@@ -254,7 +253,7 @@ pub(super) fn run_before(
         let (bot, done) = (bot.clone(), done.clone());
         std::thread::spawn(move || {
             for out in &outs {
-                let _ = bot.run(chat, out, |_| None);
+                let _ = bot.run(chat, out, &|_| None);
             }
             if let Some(Out::CloseThread { thread }) = outs.last() {
                 let _ = done.send(*thread);
@@ -271,7 +270,8 @@ pub(super) fn run_before(
     closing
 }
 
-/// A failure retrying won't fix: the token, the group or the bot's place in it changed, or another program polls.
+/// A failure retrying won't fix: the token, the group (Discord: the channel) or the bot's place in it changed, a
+/// Discord intent or permission is off, or another program polls.
 pub(super) fn fatal(e: &RemoteError) -> bool {
     matches!(
         e,
@@ -279,6 +279,9 @@ pub(super) fn fatal(e: &RemoteError) -> bool {
             | RemoteError::Kicked
             | RemoteError::Moved(_)
             | RemoteError::Conflict
+            | RemoteError::IntentsOff
+            | RemoteError::ChannelGone
+            | RemoteError::MissingPermission(_)
     )
 }
 

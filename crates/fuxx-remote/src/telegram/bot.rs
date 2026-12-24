@@ -5,7 +5,7 @@
 
 use crate::telegram::html::{html, plain_text, refused_formatting};
 use crate::telegram::wire::{incoming, keyboard};
-use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, ThreadId};
+use crate::{CardId, ChatId, Done, MessageId, Out, Place, Polled, RemoteError, Sent, ThreadId};
 use frankenstein::ParseMode;
 use frankenstein::TelegramApi;
 use frankenstein::input_file::InputFile;
@@ -32,31 +32,6 @@ const CAPTION_MAX: usize = 1024;
 /// An API that knows the time on the server's clock from its last reply.
 pub trait Clocked {
     fn server_time(&self) -> Option<u64>;
-}
-
-/// A post as sent: its message, and whether it was a file (edited through its caption).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sent {
-    pub message: MessageId,
-    pub file: bool,
-    /// Where it went (Discord edits a message by its channel).
-    pub to: Place,
-}
-
-/// What running an `Out` gave.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Done {
-    ThreadMade(ThreadId),
-    Posted(Option<CardId>, Sent),
-    Nothing,
-}
-
-/// A poll's updates, the offset for the next poll, and how far the server's clock is ahead of the Mac's.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Polled {
-    pub incoming: Vec<Incoming>,
-    pub next: i64,
-    pub clock_offset: Option<i64>,
 }
 
 /// The bot.

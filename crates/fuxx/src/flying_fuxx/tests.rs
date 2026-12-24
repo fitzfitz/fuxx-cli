@@ -7,8 +7,8 @@ use super::link::{backoff, coalesce, fatal, fatal_in, is_gap, retries, retry_wai
 use super::pairing::{PairStep, pair_step, refused};
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
-    ChatId, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError, TabView,
-    ThreadId, UserId,
+    ChatId, ChatKind, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError,
+    TabView, ThreadId, UserId,
 };
 use std::time::Duration;
 
@@ -94,7 +94,7 @@ fn pairing_accepts_only_a_live_code() {
 fn a_group_without_topics_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     match pair_step(&code, &says("FLY-0007", false), 1_001) {
-        PairStep::Refused(why) => assert!(why.contains("Topics"), "{why}"),
+        PairStep::Refused(e) => assert_eq!(e, RemoteError::ThreadsOff),
         other => panic!("{other:?}"),
     }
 }
@@ -112,8 +112,13 @@ fn problem(state: PairingState) -> String {
 fn a_bot_that_isnt_admin_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     assert!(
-        problem(refused("my_bot", code, &RemoteError::NotAdmin))
-            .contains("admin with Manage topics")
+        problem(refused(
+            "my_bot",
+            code,
+            &RemoteError::NotAdmin,
+            ChatKind::Telegram
+        ))
+        .contains("admin with Manage topics")
     );
 }
 
@@ -121,7 +126,13 @@ fn a_bot_that_isnt_admin_is_refused_with_why() {
 fn a_group_with_others_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     assert!(
-        problem(refused("my_bot", code, &RemoteError::NotAlone)).contains("only you and the bot")
+        problem(refused(
+            "my_bot",
+            code,
+            &RemoteError::NotAlone,
+            ChatKind::Telegram
+        ))
+        .contains("only you and the bot")
     );
 }
 
@@ -148,14 +159,25 @@ fn why(state: PairingState) -> String {
 #[test]
 fn a_revoked_token_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::TokenRevoked));
-    assert!(why(trouble("my_bot", &RemoteError::TokenRevoked)).contains("Paste a new one"));
+    assert!(
+        why(trouble(
+            "my_bot",
+            &RemoteError::TokenRevoked,
+            ChatKind::Telegram
+        ))
+        .contains("Paste a new one")
+    );
 }
 
 #[test]
 fn a_conflict_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::Conflict));
     assert_eq!(
-        why(trouble("my_bot", &RemoteError::Conflict)),
+        why(trouble(
+            "my_bot",
+            &RemoteError::Conflict,
+            ChatKind::Telegram
+        )),
         "Another program is reading this bot's messages (fuxx on another Mac?). Stop it, then Pair again."
     );
 }
@@ -163,7 +185,14 @@ fn a_conflict_stops_polling_and_says_why() {
 #[test]
 fn a_kicked_or_moved_bot_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::Kicked) && fatal(&RemoteError::Moved(ChatId(-1009))));
-    assert!(why(trouble("my_bot", &RemoteError::Moved(ChatId(-1009)))).contains("Pair again"));
+    assert!(
+        why(trouble(
+            "my_bot",
+            &RemoteError::Moved(ChatId(-1009)),
+            ChatKind::Telegram
+        ))
+        .contains("Pair again")
+    );
     assert!(
         !fatal(&RemoteError::Offline)
             && !fatal(&RemoteError::ThreadClosed)
@@ -361,4 +390,18 @@ fn a_batch_keeps_one_typing_sign_per_topic_the_last() {
         ]),
         vec![post9, typing(7), typing(8)]
     );
+}
+
+#[test]
+fn discords_stopping_errors_are_fatal() {
+    for e in [
+        RemoteError::IntentsOff,
+        RemoteError::ChannelGone,
+        RemoteError::MissingPermission("Send Messages".into()),
+    ] {
+        assert!(fatal(&e), "{e:?}");
+        assert!(fatal_in(&e, CHAT, Some(CHAT)), "{e:?}");
+        assert!(!fatal_in(&e, ChatId(-1), Some(CHAT)), "{e:?}");
+    }
+    assert!(!fatal(&RemoteError::NotTextChannel) && !fatal(&RemoteError::OtherServers(Vec::new())));
 }

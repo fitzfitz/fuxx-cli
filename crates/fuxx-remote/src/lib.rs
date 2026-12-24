@@ -8,7 +8,9 @@
 mod cards;
 mod chat;
 mod commands;
+mod curl;
 mod error;
+mod error_words;
 mod ids;
 mod incoming;
 pub mod keychain;
@@ -24,7 +26,7 @@ mod token;
 mod typing;
 mod view;
 
-pub use chat::{ChatKind, Limits};
+pub use chat::{ChatApp, ChatKind, Done, Limits, Polled, Sent};
 pub use commands::{MENU, Phone, parse};
 pub use error::RemoteError;
 pub use ids::{CardId, ChatId, MessageId, ThreadId, UserId};
@@ -34,7 +36,7 @@ pub use out::{Button, Look, Out, PhoneAnswer, PhoneRun, Pick, Place, Step, ToTab
 pub use pairing::{CODE_LIFETIME, PairCode, Pairing, try_pair};
 pub use push::ThreadState;
 pub use remote::{LATE_AFTER, Remote, thread_name};
-pub use telegram::{Bot, Clocked, CurlApi, Done, Polled, Sent};
+pub use telegram::{Bot, Clocked, CurlApi};
 pub use token::Token;
 pub use view::{Choice, OpenAsk, Part, Settled, TabView, Tick, TurnEnd};
 

@@ -7,7 +7,7 @@
 
 use futures::StreamExt;
 use futures::channel::mpsc::unbounded;
-use fuxx_remote::{Bot, CurlApi, Remote};
+use fuxx_remote::{ChatApp, ChatKind, Remote};
 use gpui::{App, Global};
 use std::path::PathBuf;
 use std::process::{Child, Command};
@@ -37,7 +37,7 @@ pub(crate) struct Flying {
     busy: bool,
     /// The core, while paired.
     remote: Option<Remote>,
-    bot: Option<Arc<Bot<CurlApi>>>,
+    bot: Option<Arc<dyn ChatApp>>,
     /// The threads, while pairing or paired.
     link: Option<link::Link>,
     /// `caffeinate`, while a tab is remote.
@@ -51,6 +51,15 @@ pub(crate) struct Flying {
 }
 
 impl Global for Flying {}
+
+impl Flying {
+    /// The chat app in use: its bot's, else Telegram (Settings' choice comes with M11bi Task 5).
+    pub(super) fn kind(&self) -> ChatKind {
+        self.bot
+            .as_ref()
+            .map_or(ChatKind::Telegram, |bot| bot.kind())
+    }
+}
 
 /// Starts Flying fuxx in the bundled app: the token and pairing are read off the UI thread, and a paired fuxx polls.
 pub fn start(cx: &mut App) {

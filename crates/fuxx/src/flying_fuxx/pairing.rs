@@ -4,7 +4,7 @@
 
 use super::host::{self, PairingState};
 use super::{Flying, files};
-use fuxx_remote::{ChatId, Incoming, PairCode, Pairing, RemoteError, try_pair};
+use fuxx_remote::{ChatId, ChatKind, Incoming, PairCode, Pairing, RemoteError, try_pair};
 use gpui::App;
 
 const PAIRED: &str = "fuxx is paired with this group. At the Mac, type /flying-fuxx in an agent tab to reach it from here.";
@@ -13,24 +13,24 @@ const PAIRED: &str = "fuxx is paired with this group. At the Mac, type /flying-f
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum PairStep {
     Ignore,
-    Refused(String),
+    Refused(RemoteError),
     Check(Pairing),
 }
 
 pub(super) fn pair_step(code: &PairCode, msg: &Incoming, now: u64) -> PairStep {
     match try_pair(code, msg, now) {
         None => PairStep::Ignore,
-        Some(Err(e)) => PairStep::Refused(e.to_string()),
+        Some(Err(e)) => PairStep::Refused(e),
         Some(Ok(pairing)) => PairStep::Check(pairing),
     }
 }
 
-/// Pairing refused for `e`: the code stays up, with why.
-pub(super) fn refused(bot: &str, code: PairCode, e: &RemoteError) -> PairingState {
+/// Pairing refused for `e`: the code stays up, with why (in `kind`'s words).
+pub(super) fn refused(bot: &str, code: PairCode, e: &RemoteError, kind: ChatKind) -> PairingState {
     PairingState::Pairing {
         bot: bot.into(),
         code,
-        problem: Some(e.to_string()),
+        problem: Some(e.words(kind)),
     }
 }
 
@@ -63,13 +63,9 @@ pub(crate) fn cancel_pairing(cx: &mut App) {
 pub(super) fn arrived(code: &PairCode, msg: Incoming, now: u64, cx: &mut App) {
     match pair_step(code, &msg, now) {
         PairStep::Ignore => {}
-        PairStep::Refused(why) => {
-            let bot = cx.global::<Flying>().state.bot().to_string();
-            let state = PairingState::Pairing {
-                bot,
-                code: *code,
-                problem: Some(why),
-            };
+        PairStep::Refused(e) => {
+            let f = cx.global::<Flying>();
+            let state = refused(f.state.bot(), *code, &e, f.kind());
             refuse(msg.chat, state, cx);
         }
         PairStep::Check(pairing) => check(pairing, *code, cx),
@@ -99,8 +95,8 @@ fn check(pairing: Pairing, code: PairCode, cx: &mut App) {
     };
     cx.global_mut::<Flying>().busy = true;
     let task = cx.background_executor().spawn(async move {
-        bot.check_group(pairing.chat)?;
-        bot.group_name(pairing.chat)
+        bot.check_place(pairing.chat)?;
+        bot.place_name(pairing.chat)
     });
     cx.spawn(async move |cx| {
         let result = task.await;
@@ -109,8 +105,9 @@ fn check(pairing: Pairing, code: PairCode, cx: &mut App) {
             match result {
                 Ok(group) => paired(pairing, group, cx),
                 Err(e) => {
-                    let bot = cx.global::<Flying>().state.bot().to_string();
-                    refuse(pairing.chat, refused(&bot, code, &e), cx);
+                    let f = cx.global::<Flying>();
+                    let state = refused(f.state.bot(), code, &e, f.kind());
+                    refuse(pairing.chat, state, cx);
                 }
             }
         });

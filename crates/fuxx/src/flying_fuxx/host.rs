@@ -7,10 +7,11 @@
 
 use super::{Flying, files, link, pairing, tabs};
 use fuxx_remote::{
-    Bot, ChatId, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote, RemoteError, ThreadId,
-    Token, keychain,
+    Bot, ChatApp, ChatId, ChatKind, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote,
+    RemoteError, ThreadId, Token, keychain,
 };
 use gpui::App;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -54,10 +55,10 @@ impl PairingState {
     }
 }
 
-pub(super) fn trouble(bot: &str, e: &RemoteError) -> PairingState {
+pub(super) fn trouble(bot: &str, e: &RemoteError, kind: ChatKind) -> PairingState {
     PairingState::Trouble {
         bot: bot.into(),
-        why: e.to_string(),
+        why: e.words(kind),
     }
 }
 
@@ -83,10 +84,18 @@ pub(super) fn stops_remote(msg: &Incoming, paired: ChatId) -> Option<RemoteError
     (msg.kind == Kind::Joined && msg.chat == paired).then_some(RemoteError::NotAlone)
 }
 
-fn new_bot(token: Token, cx: &App) -> Arc<Bot<CurlApi>> {
-    let id = token.bot_id();
-    let outgoing = files::outgoing(&cx.global::<Flying>().dir);
-    Arc::new(Bot::new(CurlApi::new(token), id, outgoing))
+/// The bot for `token`'s app (`outgoing`: fuxx's folder for files on their way out).
+fn new_bot(token: Token, outgoing: PathBuf) -> Result<Arc<dyn ChatApp>, RemoteError> {
+    match token.kind() {
+        ChatKind::Telegram => {
+            let id = token.bot_id();
+            Ok(Arc::new(Bot::new(CurlApi::new(token), id, outgoing)))
+        }
+        ChatKind::Discord => Err(RemoteError::Api {
+            code: 0,
+            about: "Discord comes in M11bi Task 4".into(),
+        }),
+    }
 }
 
 /// The phone commands as `chat`'s `/` menu (`on`), or that menu gone, off the UI thread. A convenience: a failure is
@@ -116,7 +125,7 @@ pub(super) fn new_remote(pairing: Pairing) -> Remote {
 }
 
 /// Starts a new link (the old one, if any, stops and is never heard again).
-pub(super) fn start_link(cx: &mut App, bot: Arc<Bot<CurlApi>>, paired: Option<ChatId>) {
+pub(super) fn start_link(cx: &mut App, bot: Arc<dyn ChatApp>, paired: Option<ChatId>) {
     let f = cx.global_mut::<Flying>();
     f.link_gen += 1;
     f.link = Some(link::start(bot, paired, f.events.clone(), f.link_gen));
@@ -124,7 +133,7 @@ pub(super) fn start_link(cx: &mut App, bot: Arc<Bot<CurlApi>>, paired: Option<Ch
 
 /// What launch reads off the UI thread.
 struct Loaded {
-    token: Token,
+    bot: Arc<dyn ChatApp>,
     name: String,
     pairing: Option<(Pairing, String)>,
     topics: Option<(ChatId, Vec<ThreadId>)>,
@@ -136,20 +145,16 @@ struct Loaded {
 pub(super) fn load(cx: &mut App) {
     let dir = cx.global::<Flying>().dir.clone();
     let task = cx.background_executor().spawn(async move {
-        let token = keychain::load()?;
-        let bot = Bot::new(
-            CurlApi::new(token.clone()),
-            token.bot_id(),
-            files::outgoing(&dir),
-        );
+        let token = keychain::load(ChatKind::Telegram)?;
+        let bot = new_bot(token, files::outgoing(&dir)).ok()?;
         let name = bot
             .me()
             .map_or_else(|_| "your bot".to_string(), |(_, name)| name);
         let pairing = files::load_pairing(&dir);
-        let checked = pairing.as_ref().map(|(p, _)| bot.check_group(p.chat));
+        let checked = pairing.as_ref().map(|(p, _)| bot.check_place(p.chat));
         let topics = files::load_topics(&dir);
         Some(Loaded {
-            token,
+            bot,
             name,
             pairing,
             topics,
@@ -165,7 +170,7 @@ pub(super) fn load(cx: &mut App) {
 }
 
 fn loaded(l: Loaded, cx: &mut App) {
-    let bot = new_bot(l.token, cx);
+    let bot = l.bot;
     cx.global_mut::<Flying>().bot = Some(bot.clone());
     let Some((pairing, group)) = l.pairing else {
         cx.global_mut::<Flying>().state = PairingState::Unpaired { bot: l.name };
@@ -181,7 +186,7 @@ fn loaded(l: Loaded, cx: &mut App) {
         if forgets_pairing(&e) {
             files::forget_pairing(&f.dir);
         }
-        f.state = trouble(&l.name, &e);
+        f.state = trouble(&l.name, &e, bot.kind());
         return;
     }
     start_link(cx, bot, Some(pairing.chat));
@@ -212,35 +217,30 @@ fn forgets_pairing(e: &RemoteError) -> bool {
 /// Settings' Paste token: the clipboard's token, checked with Telegram, then kept in the Keychain.
 pub(crate) fn paste_token(cx: &mut App) {
     let pasted = cx.read_from_clipboard().and_then(|item| item.text());
-    let Some(token) = pasted.and_then(|text| Token::parse(&text).ok()) else {
+    let kind = ChatKind::Telegram;
+    let Some(token) = pasted.and_then(|text| Token::parse(kind, &text).ok()) else {
         cx.global_mut::<Flying>().note = Some(NOT_A_TOKEN.into());
         return;
     };
     let dir = cx.global::<Flying>().dir.clone();
     cx.global_mut::<Flying>().busy = true;
-    let checked = token.clone();
     let task = cx.background_executor().spawn(async move {
-        let bot = Bot::new(
-            CurlApi::new(checked.clone()),
-            checked.bot_id(),
-            files::outgoing(&dir),
-        );
+        let bot = new_bot(token.clone(), files::outgoing(&dir))?;
         let (_, name) = bot.me()?;
-        keychain::save(&checked)?;
-        Ok::<_, RemoteError>(name)
+        keychain::save(&token)?;
+        Ok::<_, RemoteError>((bot, name))
     });
     cx.spawn(async move |cx| {
         let result = task.await;
         cx.update(|cx| {
-            let bot = result.is_ok().then(|| new_bot(token, cx));
             let f = cx.global_mut::<Flying>();
             f.busy = false;
             match result {
-                Ok(name) => {
-                    (f.bot, f.note) = (bot, None);
+                Ok((bot, name)) => {
+                    (f.bot, f.note) = (Some(bot), None);
                     f.state = PairingState::Unpaired { bot: name };
                 }
-                Err(e) => f.note = Some(e.to_string()),
+                Err(e) => f.note = Some(e.words(kind)),
             }
         });
     })
@@ -277,11 +277,12 @@ pub(crate) fn unpair(cx: &mut App) {
 
 /// Settings' Forget token: unpaired, and the token out of the Keychain.
 pub(crate) fn forget_token(cx: &mut App) {
+    let kind = cx.global::<Flying>().kind();
     unpair(cx);
     let f = cx.global_mut::<Flying>();
     (f.bot, f.state, f.note) = (None, PairingState::NoToken, None);
     cx.background_executor()
-        .spawn(async move { keychain::forget() })
+        .spawn(async move { keychain::forget(kind) })
         .detach();
 }
 
@@ -396,7 +397,7 @@ pub(super) fn stopped(e: &RemoteError, cx: &mut App) {
     if forgets_pairing(e) {
         files::forget_pairing(&f.dir);
     }
-    f.state = trouble(f.state.bot(), e);
+    f.state = trouble(f.state.bot(), e, f.kind());
     super::hold_awake(cx, false);
 }
 

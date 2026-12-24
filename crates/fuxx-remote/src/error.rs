@@ -1,4 +1,5 @@
-//! What can go wrong between fuxx and the chat app, in words Settings can show.
+//! What can go wrong between fuxx and the chat app. `Display` is Telegram's words (and the words of what only Discord
+//! has); `words` (in `error_words.rs`) gives each app its own, for Settings.
 
 /// A remote failure.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -35,4 +36,16 @@ pub enum RemoteError {
     Api { code: u16, about: String },
     #[error("The Keychain said: {0}")]
     Keychain(String),
+    #[error("This isn't a text channel. Send the code in a text channel of your server.")]
+    NotTextChannel,
+    #[error("The bot is also in {}. Remove it from them (or make a new bot for fuxx), then pair again.", .0.join(", "))]
+    OtherServers(Vec<String>),
+    #[error("The bot lacks the {0} permission in this channel. Give it back, then pair again.")]
+    MissingPermission(String),
+    #[error(
+        "The bot needs the Message Content and Server Members intents. Turn both on in the Developer Portal's Bot page, then pair again."
+    )]
+    IntentsOff,
+    #[error("The channel fuxx posts in was deleted. Pair again in a text channel.")]
+    ChannelGone,
 }
