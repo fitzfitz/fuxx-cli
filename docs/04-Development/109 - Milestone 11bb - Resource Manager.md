@@ -4,7 +4,8 @@ tags: [milestone]
 
 # 109 - Milestone 11bb - Resource Manager
 
-**Status:** 🟡 **built and reviewed 2026-12-24, waiting for your check on the Mac.** Tasks 1–5 built on branch
+**Status:** 🟡 **merged to master 2026-12-24 (your "merge ke master"); your check on the Mac still open.** Not pushed,
+not released. Tasks 1–5 built on branch
 `m11bb-resource-manager` with the gate after each; one whole-branch review (Opus), one fix pass, the full screenshot
 run again. Your words: "ayo mulai M11bb… kalo ga [ada pertanyaan], lanjut aja, pilih best recommendations": the open
 points are my calls, listed below.
