@@ -4,7 +4,8 @@ tags: [milestone]
 
 # 108 - Milestone 11bi - Flying fuxx on Discord
 
-**Status:** 🟡 **built and reviewed 2026-12-24 — waiting for your check on the Mac and phone.** Tasks 1–5 built on
+**Status:** ✅ **done 2026-12-24** — built, reviewed, fixed (and its seven minors), your check on the Mac and phone
+passed ("udah gw cek, aman"), merged to master. Not pushed or released yet (on your word). Tasks 1–5 built on
 branch `m11bi-flying-fuxx-discord` with the gate after each; one whole-branch review (Opus), one fix pass, the full
 screenshot run again. Your words: "lanjut M11bi" → "komunitasku lebih banyak di discord, samain aja kayak telegram" →
 a private server of your own ("A") → our own adapter ("1 aja, sesuai saranmu") → "oke sikat, lanjut plan" → "oke gas".
@@ -28,7 +29,7 @@ questions, questions and finished plans come there with buttons; `/status`, `/ta
 - [x] Task 4 — the Discord bot: threads, posts, buttons, commands, catch-up
 - [x] Task 5 — Settings → Remote picks the app; Discord's guide; scenes
 - [x] Task 6 — review, one fix pass, the screenshot runs, docs
-- [ ] Your check on the real Mac and phone (below)
+- [x] Your check on the real Mac and phone (below) — passed 2026-12-24 ("udah gw cek, aman")
 
 ## Built (2026-12-24)
 
@@ -77,7 +78,7 @@ The seven minors, fixed after your "minor yang ditunda, fix dulu" (2026-12-24), 
 - The catch-up reads a page of 100 at a time, up to 10 pages per place.
 - Discord's own notes (a thread made, a channel renamed, a pin) aren't read as your messages; a reply is.
 
-### Your check (to do)
+### Your check (passed 2026-12-24)
 
 On the real Mac and phone: make the bot and a private server (the guide), paste the token, pair with the code, turn a
 tab remote with `/flying-fuxx`, send a message from the phone, get an answer, tap a permission button, a finished plan,

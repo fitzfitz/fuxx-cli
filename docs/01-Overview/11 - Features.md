@@ -91,7 +91,7 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   own topic or thread, where final answers, questions, permission asks and plans come with buttons and you type to
   the agent; `/status`, `/tasks`, `/subagents`, `/model`, `/mode`, `/clear`, `/compact`, `/land`, `/list` answer
   there. The token stays in the Keychain; the Mac is kept from idle-sleeping while a tab is remote. *(M11bh; Discord
-  M11bi, built 2026-12-24, waiting for your check.)*
+  M11bi, done 2026-12-24.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
