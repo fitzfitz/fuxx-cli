@@ -1,6 +1,6 @@
 //! The resources' state (M11bb): the last sample and its breakdown, when the next read is due
 //! (every `RESOURCES_REFRESH` while the window is seen), the popover's Energy column (`top`,
-//! only while it's open; `ENERGY_RETRY` after a failure), and the background service's shell
+//! only while it's open, every `RESOURCES_REFRESH`; `ENERGY_RETRY` after a failure), and the background service's shell
 //! pids (asked once per session the app doesn't know). Pure: `Workspace` runs the reads
 //! (`resources_watch`).
 
@@ -18,6 +18,11 @@ pub type TabKey = crate::layout_model::TabId;
 pub const RESOURCES_REFRESH: Duration = Duration::from_secs(5);
 /// The wait after a failed (or slow) `top`.
 pub const ENERGY_RETRY: Duration = Duration::from_secs(30);
+/// Past this since the last read (the window was hidden), a read is only the base the next CPU
+/// % is worked from: a long average isn't what's running now.
+const STALE: Duration = Duration::from_secs(10);
+/// The read after such a base: soon, so the numbers come back quickly.
+const AFTER_BASE: Duration = Duration::from_secs(1);
 /// A row moves above the one before it only once it's this much bigger (no jumping on noise).
 const STEADY: f64 = 1.1;
 
@@ -129,13 +134,20 @@ impl Resources {
     }
 
     /// A read answered `sample` (none: `ps` failed) at `now`, grouped under `roots`; the order
-    /// shown moves only past `STEADY`.
+    /// shown moves only past `STEADY`. One `STALE` after the last is only kept as a base (what
+    /// was shown stays), and the next read comes `AFTER_BASE` later.
     pub fn take(&mut self, sample: Option<Sample>, roots: &Roots<TabKey>, now: Instant) {
         self.asking = false;
         self.next = Some(now + RESOURCES_REFRESH);
         let Some(sample) = sample else {
             return;
         };
+        let stale = |last: &Sample| sample.at.saturating_duration_since(last.at) > STALE;
+        if self.last.as_ref().is_some_and(stale) {
+            self.last = Some(sample);
+            self.next = Some(now + AFTER_BASE);
+            return;
+        }
         let mut b = breakdown(&sample, self.last.as_ref(), roots);
         if let Some(prev) = &self.shown {
             let owners: Vec<_> = prev.owners.iter().map(|o| o.owner).collect();
@@ -165,14 +177,15 @@ impl Resources {
     }
 
     /// `top` answered `found` (none: it failed) at `now`. Closed meanwhile: dropped. Read: the
-    /// next starts at once; failed: after `ENERGY_RETRY`.
+    /// next after `RESOURCES_REFRESH` (each run costs ~0.9 s of system CPU); failed: after
+    /// `ENERGY_RETRY`.
     pub fn take_energy(&mut self, found: Option<HashMap<u32, f32>>, now: Instant) {
         self.energy_asking = false;
         if !self.open {
             return;
         }
         self.energy_next = Some(match found.is_some() {
-            true => now,
+            true => now + RESOURCES_REFRESH,
             false => now + ENERGY_RETRY,
         });
         self.energy = found.map_or(EnergyShown::Failed, EnergyShown::Ready);

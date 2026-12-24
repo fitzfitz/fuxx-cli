@@ -26,6 +26,8 @@ pub struct Usage {
     /// Bytes.
     pub footprint: u64,
     pub cpu_ns: u64,
+    /// When the process started (Mach units): another process on a reused pid has another.
+    pub started: u64,
 }
 
 /// Whose a process is: fuxx's own (the app, the service, a helper) or a tab's.

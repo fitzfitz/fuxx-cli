@@ -29,6 +29,7 @@ fn sample(a_mb: u64, b_mb: u64, at: Instant) -> (Sample, Roots<TabKey>) {
             Usage {
                 footprint: 0,
                 cpu_ns: 0,
+                started: 1,
             },
         ),
         (
@@ -36,6 +37,7 @@ fn sample(a_mb: u64, b_mb: u64, at: Instant) -> (Sample, Roots<TabKey>) {
             Usage {
                 footprint: a_mb * MB,
                 cpu_ns: 0,
+                started: 1,
             },
         ),
         (
@@ -43,6 +45,7 @@ fn sample(a_mb: u64, b_mb: u64, at: Instant) -> (Sample, Roots<TabKey>) {
             Usage {
                 footprint: b_mb * MB,
                 cpu_ns: 0,
+                started: 1,
             },
         ),
     ]);
@@ -120,14 +123,18 @@ fn energy_failed_waits_thirty_seconds() {
 }
 
 #[test]
-fn energy_answered_runs_again_at_once() {
+fn energy_read_every_five_seconds() {
     let t0 = Instant::now();
     let mut r = Resources::default();
     r.set_open(true);
     r.ask_energy();
     r.take_energy(Some(HashMap::from([(1, 2.5)])), t0);
     assert_eq!(*r.energy(), EnergyShown::Ready(HashMap::from([(1, 2.5)])));
-    assert!(r.energy_due(t0));
+    assert!(
+        !r.energy_due(t0 + Duration::from_secs(4)),
+        "not back to back"
+    );
+    assert!(r.energy_due(t0 + RESOURCES_REFRESH));
 }
 
 #[test]
@@ -208,4 +215,28 @@ fn a_failed_relist_is_asked_again() {
     r.relist_failed(&[7, 8]);
     assert_eq!(r.relist(&[7, 8]), vec![7, 8], "the next read asks again");
     assert_eq!(r.relist(&[7, 8]), Vec::<u64>::new());
+}
+
+#[test]
+fn a_read_after_a_long_gap_is_only_a_baseline() {
+    let t0 = Instant::now();
+    let mut r = Resources::default();
+    let cpu = |r: &Resources| r.shown().unwrap().total.cpu;
+    let with_cpu = |at: Instant, ns: u64| {
+        let (mut s, roots) = sample(100, 50, at);
+        s.usage.get_mut(&10).unwrap().cpu_ns = ns;
+        (s, roots)
+    };
+    let (s, roots) = with_cpu(t0, 0);
+    r.take(Some(s), &roots, t0);
+    // The window hidden a minute: tab 10 busy 30 s of it, then idle once shown again.
+    let t1 = t0 + Duration::from_secs(60);
+    let (s, roots) = with_cpu(t1, 30_000_000_000);
+    r.take(Some(s), &roots, t1);
+    assert_eq!(cpu(&r), 0.0, "no minute-long average shown");
+    assert!(r.due(t1 + Duration::from_secs(1)), "the next read soon");
+    let t2 = t1 + Duration::from_secs(1);
+    let (s, roots) = with_cpu(t2, 30_000_000_000);
+    r.take(Some(s), &roots, t2);
+    assert_eq!(cpu(&r), 0.0, "idle over the last second");
 }

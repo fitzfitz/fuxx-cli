@@ -95,6 +95,16 @@ impl Workspace {
         .detach();
     }
 
+    /// A read changed what the status bar or its popover (drawn inside it) shows: its cached
+    /// part alone is drawn again, not the sidebar, the tab bars or the title (`chrome_cache`);
+    /// with the cache off, the window.
+    pub(crate) fn redraw_resources(&mut self, cx: &mut Context<Self>) {
+        match &self.chrome.status_bar {
+            Some(part) => part.update(cx, |_, cx| cx.notify()),
+            None => cx.notify(),
+        }
+    }
+
     /// Start whichever read is due: the sample (with the service asked about new sessions), and
     /// `top` while the popover is open. Each answer redraws.
     fn refresh_resources(&mut self, cx: &mut Context<Self>) {
@@ -144,10 +154,9 @@ impl Workspace {
                         this.resources.ws_order = order;
                     }
                     this.note_sleepy(cx);
-                    // The whole window redraws only when the bar's words change or the popover
-                    // shows the rows.
+                    // Drawn again only when the bar's words change or the popover shows the rows.
                     if this.resources.open() || said(&this.resources) != before {
-                        cx.notify();
+                        this.redraw_resources(cx);
                     }
                 })
                 .ok();
@@ -168,7 +177,7 @@ impl Workspace {
                     .await;
                 this.update(cx, |this, cx| {
                     this.resources.take_energy(found, Instant::now());
-                    cx.notify();
+                    this.redraw_resources(cx);
                 })
                 .ok();
             })

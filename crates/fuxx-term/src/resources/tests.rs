@@ -34,6 +34,7 @@ fn sample_of(procs: Vec<Proc>, at: Instant) -> Sample {
             let usage = Usage {
                 footprint: MB * u64::from(p.pid) / 100,
                 cpu_ns: 0,
+                started: 1,
             };
             (p.pid, usage)
         })
@@ -160,6 +161,27 @@ fn cpu_comes_from_the_same_pid_before() {
 }
 
 #[test]
+fn cpu_ignores_another_process_on_the_same_pid() {
+    let t0 = Instant::now();
+    let t1 = t0 + Duration::from_secs(1);
+    let procs = vec![proc(100, 1, "fuxx")];
+    let mut before = sample_of(procs.clone(), t0);
+    before.usage.get_mut(&100).unwrap().cpu_ns = 1_000_000_000;
+    let mut now = sample_of(procs, t1);
+    let usage = now.usage.get_mut(&100).unwrap();
+    // A process started since, on the old one's pid, already past its CPU time.
+    usage.cpu_ns = 1_500_000_000;
+    usage.started = 2;
+    let roots: Roots<char> = Roots {
+        app: 100,
+        service: None,
+        tabs: vec![],
+    };
+    let b = breakdown(&now, Some(&before), &roots);
+    assert_eq!(b.total.cpu, 0.0, "not 50%: another process's time");
+}
+
+#[test]
 fn cpu_from_two_reads() {
     let t0 = Instant::now();
     let t1 = t0 + Duration::from_secs(1);
@@ -283,4 +305,12 @@ fn cpu_time_is_in_nanoseconds() {
         spent <= wall * cores,
         "{spent} ns in {wall} ns of wall time"
     );
+}
+
+#[test]
+fn start_time_is_read_and_steady() {
+    let me = std::process::id();
+    let first = read_usage(me).expect("first").started;
+    assert_ne!(first, 0, "this process's start time");
+    assert_eq!(read_usage(me).expect("again").started, first);
 }

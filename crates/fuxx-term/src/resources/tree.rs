@@ -45,7 +45,11 @@ pub fn breakdown<T: Clone + Eq + Hash>(
             .get(&pid)
             .map_or(inherited, |t| Owner::Tab((*t).clone()));
         if let Some(usage) = now.usage.get(&pid) {
-            let earlier = before.and_then(|b| Some((b.usage.get(&pid)?.cpu_ns, b.at)));
+            // The same process before: same pid, same start (a reused pid is another one).
+            let earlier = before.and_then(|b| {
+                let was = b.usage.get(&pid).filter(|u| u.started == usage.started)?;
+                Some((was.cpu_ns, b.at))
+            });
             let row = Row {
                 pid,
                 name: process_label(&p.args),

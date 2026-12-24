@@ -8,21 +8,53 @@ use super::*;
 pub(super) const FILE: &str = file!();
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
-pub(super) const SCENES: &[Scene] = &[Scene {
-    name: "resources",
-    run: resources_scenes,
-    themes: Themes::Both,
-    serial: false,
-    kind: Kind::Visual,
-    sources: &[
-        "crates/fuxx/src/status_bar/mod.rs",
-        "crates/fuxx/src/status_bar/resources_popover.rs",
-        "crates/fuxx/src/status_bar/resources_rows.rs",
-        "crates/fuxx/src/status_bar/resources_state.rs",
-        "crates/fuxx/src/overlay_panel.rs",
-        "crates/fuxx-term/src/resources/tree.rs",
-    ],
-}];
+pub(super) const SCENES: &[Scene] = &[
+    Scene {
+        name: "resources",
+        run: resources_scenes,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: &[
+            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/resources_popover.rs",
+            "crates/fuxx/src/status_bar/resources_rows.rs",
+            "crates/fuxx/src/status_bar/resources_state.rs",
+            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-term/src/resources/tree.rs",
+        ],
+    },
+    Scene {
+        name: "resources-redraw",
+        run: resources_redraw,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
+        sources: &[
+            "crates/fuxx/src/status_bar/resources_watch.rs",
+            "crates/fuxx/src/chrome_cache.rs",
+        ],
+    },
+];
+
+/// A read that changes the bar's words (or the open popover's rows) draws the status bar
+/// again, and nothing else of the chrome: not the sidebar, the tab bars or the title.
+fn resources_redraw() {
+    use super::chrome_parts::chrome_window;
+    use crate::chrome_cache::{self, Counted};
+
+    let n = "resources-redraw";
+    let (mut cx, window, ws) = chrome_window(|_, _, _| {});
+    settle_frames(&mut cx, window);
+    chrome_cache::reset();
+    cx.update(|cx| ws.update(cx, |ws, cx| ws.redraw_resources(cx)));
+    settle_frames(&mut cx, window);
+    let bar = chrome_cache::get(Counted::StatusBar);
+    let others = [Counted::Sidebar, Counted::TabBar, Counted::Title].map(chrome_cache::get);
+    println!("ui-shots: {n}: status bar {bar}; sidebar, tab bars, title {others:?}");
+    assert!(bar >= 1, "{n}: the status bar drawn again");
+    assert_eq!(others, [0, 0, 0], "{n}: the rest of the chrome drawn again");
+}
 
 const MB: u64 = 1024 * 1024;
 

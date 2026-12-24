@@ -13,7 +13,7 @@ use super::Usage;
 const RUSAGE_INFO_V2: c_int = 2;
 
 /// `struct rusage_info_v2` (160 bytes; the SDK's offsets checked in `check_layout`). Only the
-/// times and the footprint are read; the rest is kept as padding.
+/// times, the footprint and the start are read; the rest is kept as padding.
 #[repr(C)]
 pub(super) struct RusageInfoV2 {
     uuid: [u8; 16],
@@ -22,8 +22,9 @@ pub(super) struct RusageInfoV2 {
     /// `ri_pkg_idle_wkups` … `ri_resident_size`.
     _wakeups_to_resident: [u64; 5],
     phys_footprint: u64,
-    /// `ri_proc_start_abstime` … `ri_diskio_byteswritten`.
-    _rest: [u64; 10],
+    proc_start_abstime: u64,
+    /// `ri_proc_exit_abstime` … `ri_diskio_byteswritten`.
+    _rest: [u64; 9],
 }
 
 /// `struct mach_timebase_info`.
@@ -54,6 +55,7 @@ pub fn read_usage(pid: u32) -> Option<Usage> {
     Some(Usage {
         footprint: info.phys_footprint,
         cpu_ns: to_nanos(ticks),
+        started: info.proc_start_abstime,
     })
 }
 
@@ -73,7 +75,8 @@ fn to_nanos(ticks: u64) -> u64 {
 }
 
 /// The struct's size and offsets against the SDK's (measured from `<libproc.h>` on
-/// 2026-12-24: 160 bytes; `ri_user_time` 16, `ri_system_time` 24, `ri_phys_footprint` 72).
+/// 2026-12-24: 160 bytes; `ri_user_time` 16, `ri_system_time` 24, `ri_phys_footprint` 72,
+/// `ri_proc_start_abstime` 80).
 #[cfg(test)]
 pub(super) fn check_layout() {
     use std::mem::{offset_of, size_of};
@@ -82,4 +85,5 @@ pub(super) fn check_layout() {
     assert_eq!(offset_of!(RusageInfoV2, user_time), 16);
     assert_eq!(offset_of!(RusageInfoV2, system_time), 24);
     assert_eq!(offset_of!(RusageInfoV2, phys_footprint), 72);
+    assert_eq!(offset_of!(RusageInfoV2, proc_start_abstime), 80);
 }

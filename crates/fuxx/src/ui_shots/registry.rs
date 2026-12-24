@@ -291,6 +291,7 @@ pub(super) const ORDER: &[&str] = &[
     "status-bar-ports",
     "status-bar-narrow",
     "resources",
+    "resources-redraw",
     "update-button",
     "cursor",
     "cursor-flood",

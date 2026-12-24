@@ -570,3 +570,20 @@ fn session_info_pid_round_trips() {
     d.push(&encode(&f));
     assert_eq!(d.next(), Some(Ok(f)));
 }
+
+/// An app from before M11bb reads a new service's entry: fields it doesn't know (`pid` to it)
+/// are skipped, not an error.
+#[test]
+fn session_info_with_a_field_it_doesnt_know_decodes() {
+    let mut value = serde_json::to_value(SessionInfo {
+        pid: Some(4242),
+        ..info()
+    })
+    .unwrap();
+    value
+        .as_object_mut()
+        .unwrap()
+        .insert("later".into(), serde_json::json!(1));
+    let back: SessionInfo = serde_json::from_value(value).unwrap();
+    assert_eq!(back.pid, Some(4242));
+}
