@@ -17,6 +17,7 @@ mod incoming;
 pub mod keychain;
 mod md;
 mod out;
+mod outgoing;
 mod pairing;
 mod push;
 mod questions;
@@ -29,6 +30,7 @@ mod view;
 
 pub use chat::{ChatApp, ChatKind, Done, Limits, Polled, Sent};
 pub use commands::{MENU, Phone, parse};
+pub use discord::{CurlRest, DiscordBot, Rest};
 pub use error::RemoteError;
 pub use ids::{CardId, ChatId, MessageId, ThreadId, UserId};
 pub use incoming::{Incoming, Kind, read_tap_data, tap_data};

@@ -7,8 +7,8 @@
 
 use super::{Flying, files, link, pairing, tabs};
 use fuxx_remote::{
-    Bot, ChatApp, ChatId, ChatKind, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote,
-    RemoteError, ThreadId, Token, keychain,
+    Bot, ChatApp, ChatId, ChatKind, CurlApi, CurlRest, DiscordBot, Incoming, Kind, Out, Pairing,
+    Place, Remote, RemoteError, ThreadId, Token, keychain,
 };
 use gpui::App;
 use std::path::PathBuf;
@@ -91,10 +91,11 @@ fn new_bot(token: Token, outgoing: PathBuf) -> Result<Arc<dyn ChatApp>, RemoteEr
             let id = token.bot_id();
             Ok(Arc::new(Bot::new(CurlApi::new(token), id, outgoing)))
         }
-        ChatKind::Discord => Err(RemoteError::Api {
-            code: 0,
-            about: "Discord comes in M11bi Task 4".into(),
-        }),
+        ChatKind::Discord => Ok(Arc::new(DiscordBot::new(
+            CurlRest::new(token.clone()),
+            token,
+            outgoing,
+        ))),
     }
 }
 
@@ -189,6 +190,7 @@ fn loaded(l: Loaded, cx: &mut App) {
         f.state = trouble(&l.name, &e, bot.kind());
         return;
     }
+    let _ = bot.set_pairing(Some(pairing));
     start_link(cx, bot, Some(pairing.chat));
     menu(cx, pairing.chat, true);
     let f = cx.global_mut::<Flying>();
@@ -256,6 +258,9 @@ pub(crate) fn unpair(cx: &mut App) {
         .map(|r| r.pairing().chat);
     if let Some(chat) = chat {
         menu(cx, chat, false);
+    }
+    if let Some(bot) = &cx.global::<Flying>().bot {
+        let _ = bot.set_pairing(None);
     }
     with_remote(cx, |remote, _| {
         let tabs = remote.remote_tabs();

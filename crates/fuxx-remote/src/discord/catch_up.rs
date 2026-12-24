@@ -1,0 +1,39 @@
+//! After a fresh Gateway session (a resume replays what was missed; a fresh one doesn't), what was sent in the
+//! paired channel and its open threads since the last message fuxx saw is read over REST: oldest first, nothing at
+//! or before `after`, read by the same rules as live messages (the core then applies its 10-minute rule).
+
+use crate::discord::read::{Seen, incoming_of};
+use crate::discord::rest::{Rest, json_of};
+use crate::discord::wire::Snowflake;
+use crate::{Incoming, RemoteError};
+
+/// Messages after `after` (a message id) in each of `places`, each with its id (the poll's cursor moves to the newest).
+pub(crate) fn catch_up(
+    rest: &impl Rest,
+    places: &[i64],
+    after: u64,
+    at: &Seen,
+) -> Result<Vec<(u64, Incoming)>, RemoteError> {
+    let mut found: Vec<(u64, Incoming)> = Vec::new();
+    for place in places {
+        let path = format!("/channels/{place}/messages?after={after}&limit=100");
+        let answer = json_of(rest.call("GET", &path, None, None)?, "Read Message History")?;
+        for message in answer.as_array().into_iter().flatten() {
+            let Some(id) = serde_json::from_value::<Snowflake>(message["id"].clone())
+                .ok()
+                .filter(|id| id.0 > after)
+            else {
+                continue;
+            };
+            if let Some(read) = incoming_of("MESSAGE_CREATE", message, at) {
+                found.push((id.0, read.incoming));
+            }
+        }
+    }
+    found.sort_by_key(|(id, _)| *id);
+    Ok(found)
+}
+
+#[cfg(test)]
+#[path = "catch_up_tests.rs"]
+mod tests;

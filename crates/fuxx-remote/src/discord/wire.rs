@@ -59,8 +59,6 @@ pub(crate) struct Ready {
 pub(crate) struct User {
     pub(crate) id: Snowflake,
     #[serde(default)]
-    pub(crate) username: String,
-    #[serde(default)]
     pub(crate) bot: bool,
 }
 
@@ -75,8 +73,6 @@ pub(crate) struct Message {
     pub(crate) id: Snowflake,
     pub(crate) channel_id: Snowflake,
     #[serde(default)]
-    pub(crate) guild_id: Option<Snowflake>,
-    #[serde(default)]
     pub(crate) author: Option<User>,
     #[serde(default)]
     pub(crate) content: String,
@@ -90,12 +86,9 @@ pub(crate) struct Message {
 #[derive(Clone, Debug, Deserialize)]
 pub(crate) struct Interaction {
     pub(crate) id: Snowflake,
-    pub(crate) application_id: Snowflake,
     #[serde(rename = "type")]
     pub(crate) kind: u8,
     pub(crate) token: String,
-    #[serde(default)]
-    pub(crate) guild_id: Option<Snowflake>,
     #[serde(default)]
     pub(crate) channel_id: Option<Snowflake>,
     #[serde(default)]
@@ -104,8 +97,6 @@ pub(crate) struct Interaction {
     pub(crate) user: Option<User>,
     #[serde(default)]
     pub(crate) data: Option<InteractionData>,
-    #[serde(default)]
-    pub(crate) message: Option<MessageRef>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -125,25 +116,14 @@ pub(crate) struct InteractionData {
 
 #[derive(Clone, Debug, Deserialize)]
 pub(crate) struct CommandOption {
-    pub(crate) name: String,
     #[serde(default)]
     pub(crate) value: Value,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub(crate) struct MessageRef {
-    pub(crate) id: Snowflake,
-    pub(crate) channel_id: Snowflake,
 }
 
 /// `GUILD_CREATE`: a server the bot is in, at each connection, or one it was just added to.
 #[derive(Clone, Debug, Deserialize)]
 pub(crate) struct GuildCreate {
     pub(crate) id: Snowflake,
-    #[serde(default)]
-    pub(crate) name: String,
-    #[serde(default)]
-    pub(crate) member_count: Option<u64>,
     #[serde(default)]
     pub(crate) channels: Vec<Channel>,
     #[serde(default)]
@@ -164,19 +144,12 @@ pub(crate) struct GuildMemberAdd {
     pub(crate) user: User,
 }
 
-/// A channel or thread (`CHANNEL_DELETE`, `THREAD_CREATE`, and a server's lists): type 0 a text channel, 11 a public
-/// thread.
+/// A channel or thread (`THREAD_CREATE`, and a server's lists): a thread has its channel as parent.
 #[derive(Clone, Debug, Deserialize)]
 pub(crate) struct Channel {
     pub(crate) id: Snowflake,
-    #[serde(rename = "type")]
-    pub(crate) kind: u8,
-    #[serde(default)]
-    pub(crate) guild_id: Option<Snowflake>,
     #[serde(default)]
     pub(crate) parent_id: Option<Snowflake>,
-    #[serde(default)]
-    pub(crate) name: Option<String>,
 }
 
 #[cfg(test)]

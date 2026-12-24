@@ -117,6 +117,9 @@ fn check(pairing: Pairing, code: PairCode, cx: &mut App) {
 
 fn paired(pairing: Pairing, group: String, cx: &mut App) {
     let f = cx.global_mut::<Flying>();
+    if let Some(bot) = &f.bot {
+        let _ = bot.set_pairing(Some(pairing));
+    }
     let _ = files::save_pairing(&f.dir, &pairing, &group);
     f.remote = Some(host::new_remote(pairing));
     f.state = PairingState::Paired {
