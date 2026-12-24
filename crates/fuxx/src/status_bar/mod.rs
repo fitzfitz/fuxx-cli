@@ -18,6 +18,8 @@
 //! `status_word`, `word_text`, `fit_status_bar`, `port_chips` and `Ports` are pure and tested
 //! here; the drawing is checked by the `status-bar` ui-shots.
 
+pub(crate) mod ports_rows;
+pub(crate) mod ports_state;
 mod resources_popover;
 pub(crate) mod resources_rows;
 pub(crate) mod resources_state;
