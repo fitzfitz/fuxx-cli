@@ -100,6 +100,8 @@ icon_set! {
     ListChecks => "lucide/list-checks.svg",
     Zap => "lucide/zap.svg",
     Gauge => "lucide/gauge.svg",
+    /// The status bar's ports chip (M11bc).
+    EthernetPort => "lucide/ethernet-port.svg",
     /// The agent box's cost and context (the 2026-11-24 chores).
     Clock => "lucide/clock.svg",
     /// The agent box's plan tab (the 2026-11-24 chores).

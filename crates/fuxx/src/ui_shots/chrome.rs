@@ -89,6 +89,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/resources_watch.rs",
+            "crates/fuxx/src/status_bar/ports_rows.rs",
         ],
     },
     Scene {
@@ -787,7 +789,8 @@ pub(super) fn chrome_places_programs_ports() {
         // Looked up for real here.
         ws.places.frozen = false;
         ws.programs.frozen = false;
-        ws.ports.frozen = false;
+        // The ports come with the resources' read (M11bc).
+        ws.resources.frozen = false;
         let api = std::path::Path::new(super::API);
         ws.open_shot_session("api", api, super::SHELL_TEXT, None, window, cx);
         ws.open_shot_program(
@@ -855,8 +858,18 @@ pub(super) fn chrome_places_programs_ports() {
         "ui-shots: {n}: running {:?}",
         cx.read(|cx| ws.read(cx).programs.state(id))
     );
+    // The program's ports: the rows under its terminal's tab (M11bc).
+    let tab = cx
+        .read(|cx| ws.read(cx).model.terminal_tab(id))
+        .expect("its tab");
+    let ports_of = move |ws: &Workspace| -> Vec<u16> {
+        (ws.ports.rows().iter())
+            .filter(|r| r.owner == fuxx_term::resources::Owner::Tab(tab))
+            .map(|r| r.port)
+            .collect()
+    };
     assert!(
-        cx.read(|cx| ws.read(cx).ports.of(id).is_empty()),
+        cx.read(|cx| ports_of(ws.read(cx)).is_empty()),
         "{n}: no port yet"
     );
     steps.step(
@@ -866,14 +879,12 @@ pub(super) fn chrome_places_programs_ports() {
         Seen::Changes,
         |cx| {
             line(cx);
-            until(cx, "its port", &|cx| !ws.read(cx).ports.of(id).is_empty())
+            until(cx, "its port", &|cx| !ports_of(ws.read(cx)).is_empty())
         },
     );
     let facts = cx.read(|cx| ws.read(cx).status_bar_facts()).expect("facts");
-    println!(
-        "ui-shots: {n}: the bar: {:?}, ports {:?}",
-        facts.text, facts.ports
-    );
+    let ports = cx.read(|cx| ports_of(ws.read(cx)));
+    println!("ui-shots: {n}: the bar: {:?}, ports {ports:?}", facts.text);
     assert_eq!(
         facts.text, "Running",
         "{n}: the Activity header says a program runs"

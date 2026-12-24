@@ -6,18 +6,18 @@
 //! is at its prompt; another is the program in the foreground, named by that group's leader
 //! (`foreground`). `descendants` gives a shell's whole tree (for the ports lookup).
 //!
-//! The status bar's ports: the TCP ports a terminal's processes listen on, from one
-//! `/usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -a -p <pids> -Fpn` run (capped at 2 s, off the UI
-//! thread).
+//! The ports manager's listeners (M11bc): which of fuxx's processes listen on which TCP port,
+//! from one `/usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -a -p <pids> -Fpn` run (capped at 2 s, off
+//! the UI thread).
 //!
-//! What runs in a terminal (`ProgramState`) drives the status bar's word (Running or Ready),
-//! its ports (looked up only while a program runs) and an idle row's dot or ring; never a
+//! What runs in a terminal (`ProgramState`) drives the status bar's word (Running or Ready)
+//! and an idle row's dot or ring; never a
 //! name. `program_name` says which program it is (only to tell one from another) and `Stable`
 //! keeps the answer from flickering.
 //!
-//! `parse_ps`, `foreground`, `descendants`, `parse_lsof` and `read_lsof` are pure and tested on
-//! the tools' output as text; `ps_table` and `listening_ports` run them and block, so they are
-//! called on the background executor.
+//! `parse_ps`, `foreground`, `descendants`, `parse_listeners` and `read_listeners` are pure and
+//! tested on the tools' output as text; `ps_table` and `listeners` run them and block, so they
+//! are called on the background executor.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::process::Command;
@@ -270,42 +270,6 @@ fn ps_command() -> Command {
     ps
 }
 
-/// `lsof -Fpn`'s output read: the port of each `n` line (`n*:3000`, `n127.0.0.1:5173`,
-/// `n[::1]:8080`), sorted, each once (a server on IPv4 and IPv6 is one port). The `p` and `f`
-/// lines, and any line that doesn't read so, are skipped.
-pub fn parse_lsof(stdout: &str) -> Vec<u16> {
-    let mut ports: Vec<u16> = stdout
-        .lines()
-        .filter_map(|line| line.strip_prefix('n'))
-        // A connection (`local->remote`) isn't a listening socket.
-        .filter(|name| !name.contains("->"))
-        .filter_map(|name| name.rsplit_once(':')?.1.parse().ok())
-        .collect();
-    ports.sort_unstable();
-    ports.dedup();
-    ports
-}
-
-/// What an `lsof` run said, read: its ports when it ran to its end (1 too: lsof says 1 when one
-/// of the pids has ended or none listens, yet lists the rest); none when it failed, wasn't
-/// there, or ran past the cap.
-pub(crate) fn read_lsof(ran: Ran) -> Option<Vec<u16>> {
-    match ran {
-        Ran::Exited(Some(0 | 1), out) => Some(parse_lsof(&out)),
-        _ => None,
-    }
-}
-
-/// The TCP ports processes `pids` listen on, now; none when `lsof` fails or takes longer than
-/// `GIT_CAP` (2 s). No pids: none listen, and nothing is run. Blocks: call it off the UI
-/// thread.
-pub fn listening_ports(pids: &[u32]) -> Option<Vec<u16>> {
-    let Some(lsof) = lsof_command(pids) else {
-        return Some(Vec::new());
-    };
-    read_lsof(run_capped_outcome(lsof, None, GIT_CAP))
-}
-
 /// A process listening on a TCP port (M11bc).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Listener {
@@ -341,8 +305,14 @@ pub fn listeners(pids: &[u32]) -> Option<Vec<Listener>> {
     let Some(lsof) = lsof_command(pids) else {
         return Some(Vec::new());
     };
-    match run_capped_outcome(lsof, None, GIT_CAP) {
-        // 1 too: lsof says 1 when one of the pids has ended or none listens, yet lists the rest.
+    read_listeners(run_capped_outcome(lsof, None, GIT_CAP))
+}
+
+/// What an `lsof` run said, read: its listeners when it ran to its end (1 too: lsof says 1 when
+/// one of the pids has ended or none listens, yet lists the rest); none when it failed, wasn't
+/// there, or ran past the cap.
+pub(crate) fn read_listeners(ran: Ran) -> Option<Vec<Listener>> {
+    match ran {
         Ran::Exited(Some(0 | 1), out) => Some(parse_listeners(&out)),
         _ => None,
     }

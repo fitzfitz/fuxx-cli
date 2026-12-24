@@ -264,39 +264,50 @@ fn descendants_are_the_whole_tree_below_without_the_root() {
     assert_eq!(descendants(&procs, 999), Vec::<u32>::new());
 }
 
+/// The ports of `out`'s listeners, in order.
+fn ports_of(out: &str) -> Vec<u16> {
+    parse_listeners(out).iter().map(|l| l.port).collect()
+}
+
 #[test]
 fn lsof_ports_merge_ipv4_ipv6_and_any_and_come_sorted() {
     // As `lsof -Fpn` prints them: a `p` line per process, `f` and `n` lines per socket.
     let out = "p501\nf3\nn*:3000\nf4\nn[::1]:3000\nf5\nn127.0.0.1:3000\n\
                    p502\nf7\nn[::]:8080\nf8\nn127.0.0.1:5173\n";
-    assert_eq!(parse_lsof(out), [3000, 5173, 8080]);
+    assert_eq!(ports_of(out), [3000, 5173, 8080]);
 }
 
 #[test]
 fn lsof_lines_that_dont_name_a_port_are_skipped() {
     // A process with no socket listed: its `p` line alone.
-    assert_eq!(parse_lsof("p501\n"), Vec::<u16>::new());
-    let out =
-        "garbage\nn*:abc\nn*:99999\nnlocalhost\nn*:\n\nn10.0.0.1:22->10.0.0.2:5000\nn*:4000\n";
-    assert_eq!(parse_lsof(out), [4000]);
-    assert_eq!(parse_lsof(""), Vec::<u16>::new());
+    assert_eq!(ports_of("p501\n"), Vec::<u16>::new());
+    let out = "p7\ngarbage\nn*:abc\nn*:99999\nnlocalhost\nn*:\n\nn10.0.0.1:22->10.0.0.2:5000\n\
+               n*:4000\n";
+    assert_eq!(ports_of(out), [4000]);
+    assert_eq!(ports_of(""), Vec::<u16>::new());
+    // An `n` line before any `p` line has no process: skipped.
+    assert_eq!(ports_of("n*:4000\n"), Vec::<u16>::new());
 }
 
 #[test]
 fn an_lsof_that_ran_to_its_end_is_read_and_anything_else_is_none() {
     let listed = "p501\nf3\nn*:3000\n".to_string();
-    assert_eq!(
-        read_lsof(Ran::Exited(Some(0), listed.clone())),
-        Some(vec![3000])
-    );
+    let found = Some(vec![Listener {
+        pid: 501,
+        port: 3000,
+    }]);
+    assert_eq!(read_listeners(Ran::Exited(Some(0), listed.clone())), found);
     // 1: a pid had ended (or nothing listened); what it found still counts.
-    assert_eq!(read_lsof(Ran::Exited(Some(1), listed)), Some(vec![3000]));
-    assert_eq!(read_lsof(Ran::Exited(Some(1), String::new())), Some(vec![]));
-    assert_eq!(read_lsof(Ran::Exited(Some(2), String::new())), None);
-    assert_eq!(read_lsof(Ran::Exited(None, String::new())), None);
-    assert_eq!(read_lsof(Ran::TimedOut), None);
+    assert_eq!(read_listeners(Ran::Exited(Some(1), listed)), found);
+    assert_eq!(
+        read_listeners(Ran::Exited(Some(1), String::new())),
+        Some(vec![])
+    );
+    assert_eq!(read_listeners(Ran::Exited(Some(2), String::new())), None);
+    assert_eq!(read_listeners(Ran::Exited(None, String::new())), None);
+    assert_eq!(read_listeners(Ran::TimedOut), None);
     // Missing (not on this Mac) or unreadable.
-    assert_eq!(read_lsof(Ran::Failed), None);
+    assert_eq!(read_listeners(Ran::Failed), None);
 }
 
 #[test]
@@ -304,7 +315,7 @@ fn no_pids_listen_on_nothing_and_run_nothing() {
     // No lsof run for no pids...
     assert!(lsof_command(&[]).is_none());
     // ...and Some, not None (a failure).
-    assert_eq!(listening_ports(&[]), Some(vec![]));
+    assert_eq!(listeners(&[]), Some(vec![]));
 }
 
 #[test]

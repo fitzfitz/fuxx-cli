@@ -62,13 +62,13 @@ fn the_words_say_how_long_only_while_there_is_news() {
     assert_eq!(word_text(StatusWord::Idle, None), "Idle");
 }
 
-/// The resources' total (90 wide, 45 with the memory alone), five ports and an update with its
-/// version.
+/// The resources' total (90 wide, 45 with the memory alone), the ports chip (160 wide, 50 as
+/// its count alone) and an update with its version.
 const LONG: Measured = Measured {
     resources_full: 90.0,
     resources_memory: 45.0,
     ports: 160.0,
-    ports_collapsed: 50.0,
+    ports_count: 50.0,
     update_wide: 170.0,
     update_narrow: 120.0,
     usage_full: 0.0,
@@ -139,7 +139,7 @@ fn the_usage_strip_gives_way_in_its_order() {
     let s = at(680.0 - 50.0 - 110.0 - 1.0);
     assert_eq!(
         (s.update_wide, s.ports, s.usage),
-        (false, PortsShown::Collapsed, UsageShown::Short)
+        (false, PortsShown::Count, UsageShown::Short)
     );
     assert_eq!(s.resources, ResourcesShown::Full, "the total waits");
     // Least of all: gone before the ports.
@@ -166,7 +166,7 @@ fn fit_drops_cpu_then_memory() {
         ..ALL
     };
     let collapsed = Shown {
-        ports: PortsShown::Collapsed,
+        ports: PortsShown::Count,
         ..narrow
     };
     let memory_only = Shown {
@@ -184,7 +184,7 @@ fn fit_drops_cpu_then_memory() {
     // Each step's width: the one before less what it saves.
     let steps = [
         (narrow, 416.0),      // the version: 170 → 120
-        (collapsed, 306.0),   // the ports: 160 → 50
+        (collapsed, 306.0),   // the ports chip to its count: 160 → 50
         (memory_only, 261.0), // the CPU: 90 → 45
         (icon_only, 210.0),   // the memory and its gap: 51
         (no_ports, 146.0),    // the ports chip and its gap: 64
@@ -207,137 +207,4 @@ fn fit_drops_cpu_then_memory() {
         RESOURCE_ICON + ITEM_GAP + LONG.update_narrow
     );
     assert_eq!(fit_status_bar(&LONG, 0.0), no_ports);
-}
-
-#[test]
-fn at_most_three_port_chips_then_how_many_more() {
-    assert_eq!(
-        port_chips(&[3000, 5173, 8080, 9000, 9229]),
-        (
-            vec![":3000".into(), ":5173".into(), ":8080".into()],
-            Some(2)
-        )
-    );
-    assert_eq!(
-        port_chips(&[3000, 5173, 8080]),
-        (vec![":3000".into(), ":5173".into(), ":8080".into()], None)
-    );
-    assert_eq!(port_chips(&[4000]), (vec![":4000".into()], None));
-    assert_eq!(port_chips(&[]), (Vec::<String>::new(), None));
-    assert_eq!(ports_collapsed(6), "6 ports");
-    assert_eq!(ports_collapsed(1), "1 port");
-}
-
-#[test]
-fn a_failed_lsof_waits_30_s_and_a_good_one_5_s() {
-    assert_eq!(ports_wait(false), Duration::from_secs(30));
-    assert_eq!(ports_wait(true), Duration::from_secs(5));
-    assert_eq!(ports_wait(true), PORTS_REFRESH);
-
-    let t = Instant::now();
-    let s = Duration::from_secs;
-    let mut ports = Ports::default();
-    assert!(ports.due(7, t), "never looked up: at once");
-    ports.ask(7);
-    assert!(!ports.due(7, t), "not while it runs");
-    assert_eq!(ports.wait(t), PORTS_ASKING, "a short sleep while it runs");
-    // It fails: nothing shown, and the next try 30 s on.
-    assert!(!ports.take(7, None, t));
-    assert_eq!(ports.of(7), &[] as &[u16]);
-    assert!(!ports.due(7, t + s(5)));
-    assert!(!ports.due(7, t + s(29)));
-    assert!(ports.due(7, t + s(30)));
-    assert_eq!(ports.wait(t + s(10)), s(20));
-    // It works again: shown, and back to every 5 s.
-    ports.ask(7);
-    assert!(ports.take(7, Some(vec![3000]), t + s(30)));
-    assert_eq!(ports.of(7), &[3000]);
-    assert!(!ports.due(7, t + s(34)));
-    assert!(ports.due(7, t + s(35)));
-    // The same answer again: nothing changed.
-    ports.ask(7);
-    assert!(!ports.take(7, Some(vec![3000]), t + s(35)));
-}
-
-#[test]
-fn another_terminal_is_looked_up_at_once_and_shows_only_its_own_ports() {
-    let t = Instant::now();
-    let mut ports = Ports::default();
-    ports.ask(7);
-    ports.take(7, Some(vec![3000]), t);
-    assert_eq!(ports.of(8), &[] as &[u16], "not 7's");
-    assert!(ports.due(8, t), "a newly followed terminal: at once");
-    ports.ask(8);
-    assert_eq!(ports.of(7), &[] as &[u16], "7's are let go");
-    ports.take(8, Some(vec![5173]), t);
-    assert_eq!(ports.of(8), &[5173]);
-    // Cleared (its program ended): nothing shown, and it's looked up at once again.
-    assert!(ports.clear());
-    assert!(!ports.clear());
-    assert_eq!(ports.of(8), &[] as &[u16]);
-    assert!(ports.due(8, t));
-    // Frozen (the screenshots): never.
-    ports.frozen = true;
-    assert!(!ports.due(9, t));
-}
-
-#[test]
-fn an_answer_for_a_terminal_no_longer_asked_about_is_dropped() {
-    let t = Instant::now();
-    let mut ports = Ports::default();
-    ports.ask(7);
-    ports.clear();
-    assert!(!ports.take(7, Some(vec![3000]), t));
-    assert_eq!(ports.of(7), &[] as &[u16]);
-}
-
-/// The refresh (`Workspace::tick_ports`) sleeps `Ports::sleep` between looks: the next
-/// lookup lands 5 s after the last answer, not a clamp's second later.
-#[test]
-fn the_next_lookup_lands_5_s_after_the_answer() {
-    let t = Instant::now();
-    let ms = Duration::from_millis;
-    assert!(PORTS_ASKING <= Duration::from_secs(1));
-    let mut ports = Ports::default();
-    ports.ask(7);
-    // Asleep while lsof runs; it answers 300 ms in.
-    let first = ports.sleep(t);
-    assert!(ports.take(7, Some(vec![3000]), t + ms(300)));
-    let mut now = t + first;
-    while !ports.due(7, now) {
-        now += ports.sleep(now);
-    }
-    assert_eq!(now, t + ms(300) + PORTS_REFRESH);
-    // Never sooner than a second, never later than the retry.
-    let mut idle = Ports::default();
-    assert_eq!(idle.sleep(t), Duration::from_secs(1));
-    idle.ask(7);
-    idle.take(7, None, t);
-    assert_eq!(idle.sleep(t), PORTS_RETRY);
-}
-
-/// Note 60 §7: the followed terminal's ports are looked up at once when it changes. One
-/// lookup runs at a time, so a terminal followed while another's runs is asked when that
-/// answer comes: the answer redraws, and the redraw asks.
-#[test]
-fn an_answer_for_a_terminal_no_longer_followed_asks_the_followed_one_at_once() {
-    let t = Instant::now();
-    let mut ports = Ports::default();
-    ports.ask(7);
-    // Terminal 8 is followed while 7's lookup runs: not asked yet.
-    assert!(!ports.due(8, t));
-    let changed = ports.take(7, Some(vec![]), t);
-    assert!(!changed, "nothing shown changed");
-    assert!(ports.due(8, t));
-    assert!(
-        ports.redraw_after_answer(changed, Some(8), t),
-        "8 is asked at once"
-    );
-    // Still 7 (or nothing followed): nothing to redraw for.
-    assert!(!ports.redraw_after_answer(changed, Some(7), t));
-    assert!(!ports.redraw_after_answer(changed, None, t));
-    assert!(
-        ports.redraw_after_answer(true, Some(7), t),
-        "what's shown changed"
-    );
 }
