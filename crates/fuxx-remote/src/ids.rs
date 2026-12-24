@@ -13,11 +13,11 @@ pub struct UserId(pub u64);
 
 /// A topic in the group (Telegram's `message_thread_id`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct TopicId(pub i32);
+pub struct ThreadId(pub i64);
 
 /// A message the bot posted, so it can be edited later.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct MessageId(pub i32);
+pub struct MessageId(pub i64);
 
 /// A card with buttons (a permission, a question part, a plan, a list of choices), counted per run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

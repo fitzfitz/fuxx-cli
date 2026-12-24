@@ -1,34 +1,17 @@
-//! `frankenstein`'s `TelegramApi` on the system's curl. The URL (which holds the token) and the body go in curl's
-//! config on its stdin (`-K -`), so no process list or log shows the token. curl prints the reply, then the HTTP
-//! status and the server's `Date` header (kept, so fuxx can judge lateness on Telegram's clock). Failed calls come
-//! back sorted into `RemoteError`s (token revoked, kicked, moved, polled elsewhere, topic closed or gone, too fast).
+//! `frankenstein`'s `TelegramApi` on the system's curl (`crate::curl`). The URL (which holds the token) and the body
+//! go in curl's config on its stdin, so no process list or log shows the token. The server's `Date` is kept, so fuxx
+//! can judge lateness on Telegram's clock. Failed calls come back sorted into `RemoteError`s (token revoked, kicked,
+//! moved, polled elsewhere, topic closed or gone, too fast).
 
+use crate::curl::{self, escape};
 use crate::telegram::bot::Clocked;
 use crate::{ChatId, RemoteError, Token};
 use frankenstein::response::ErrorResponse;
-use fuxx_base::proc::{self, Ran, RunOptions};
 use serde_json::Value;
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
 
 pub(crate) const API: &str = "https://api.telegram.org";
-const CURL: &str = "/usr/bin/curl";
-/// Above curl's own `--max-time 35` (a long poll waits 25 s), so curl's limit is the one that acts.
-const CAP: Duration = Duration::from_secs(40);
-pub(crate) const CURL_ARGS: [&str; 7] = [
-    "-sS",
-    "--max-time",
-    "35",
-    "-K",
-    "-",
-    "-w",
-    "\n%{http_code}\n%header{date}",
-];
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 /// The Bot API through curl.
 pub struct CurlApi {
@@ -51,24 +34,13 @@ impl CurlApi {
         }
     }
 
-    /// Runs curl with `config` on its stdin: the status and the body.
+    /// Runs curl with `config`, keeping the server's clock: the status and the body.
     fn call(&self, config: &str) -> Result<(u16, String), RemoteError> {
-        let mut command = Command::new(CURL);
-        command.args(CURL_ARGS);
-        let Ran::Exited(_, (out, _)) =
-            proc::run(command, Some(config.as_bytes()), &RunOptions::git(CAP))
-        else {
-            return Err(RemoteError::Offline);
-        };
-        let out = String::from_utf8_lossy(&out);
-        let (code, date, body) = read_reply(&out).ok_or(RemoteError::Offline)?;
-        if let Some(date) = date {
+        let curled = curl::run(config)?;
+        if let Some(date) = curled.date {
             self.server_time.store(date, Ordering::Relaxed);
         }
-        if code == 0 {
-            return Err(RemoteError::Offline);
-        }
-        Ok((code, body.to_string()))
+        Ok((curled.status, curled.body))
     }
 }
 
@@ -195,42 +167,6 @@ fn url_line(base: &str, token: &Token, method: &str) -> String {
     )
 }
 
-/// A value for a quoted curl config string: `\` and `"` escaped, and the line breaks and tab curl reads back.
-pub(crate) fn escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// curl's output read from the end: the status (0 when it got none), the `Date` header's time, and the body.
-pub(crate) fn read_reply(out: &str) -> Option<(u16, Option<u64>, &str)> {
-    let mut parts = out.rsplitn(3, '\n');
-    let date = parts.next()?;
-    let code = parts.next()?.trim().parse().ok()?;
-    Some((code, http_date(date.trim()), parts.next().unwrap_or("")))
-}
-
-/// An HTTP date (`Mon, 14 Dec 2026 10:00:00 GMT`) as Unix seconds.
-pub(crate) fn http_date(s: &str) -> Option<u64> {
-    let [_, day, month, year, time, _] = s.split_whitespace().collect::<Vec<_>>()[..] else {
-        return None;
-    };
-    let month = u32::try_from(MONTHS.iter().position(|m| *m == month)? + 1).ok()?;
-    let days = fuxx_base::dates::days_from_civil(year.parse().ok()?, month, day.parse().ok()?);
-    let mut hms = time.split(':').map(str::parse::<i64>);
-    let (h, m, sec) = (hms.next()?.ok()?, hms.next()?.ok()?, hms.next()?.ok()?);
-    u64::try_from(days * 86_400 + h * 3_600 + m * 60 + sec).ok()
-}
-
 /// A failed call, sorted.
 pub(crate) fn classify(code: u16, body: &str) -> RemoteError {
     let Ok(error) = serde_json::from_str::<ErrorResponse>(body) else {
@@ -251,12 +187,12 @@ pub(crate) fn classify(code: u16, body: &str) -> RemoteError {
         401 => RemoteError::TokenRevoked,
         403 => RemoteError::Kicked,
         409 => RemoteError::Conflict,
-        _ if lower.contains("topic_closed") => RemoteError::TopicClosed,
+        _ if lower.contains("topic_closed") => RemoteError::ThreadClosed,
         _ if ["thread not found", "topic_deleted", "topic_id_invalid"]
             .iter()
             .any(|t| lower.contains(t)) =>
         {
-            RemoteError::TopicGone
+            RemoteError::ThreadGone
         }
         _ if lower.contains("not enough rights") => RemoteError::NotAdmin,
         _ => RemoteError::Api { code, about },

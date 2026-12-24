@@ -2,7 +2,7 @@
 //! doesn't take; an edit; someone joining; the bot added to another chat — service messages and other bots are
 //! nothing), and the core's buttons as an inline keyboard.
 
-use crate::{Button, CardId, ChatId, Incoming, Kind, TopicId, UserId, read_tap_data, tap_data};
+use crate::{Button, CardId, ChatId, Incoming, Kind, ThreadId, UserId, read_tap_data, tap_data};
 use frankenstein::types::{
     CallbackQuery, ChatMember, ChatMemberUpdated, InlineKeyboardButton, InlineKeyboardMarkup,
     MaybeInaccessibleMessage, Message,
@@ -30,11 +30,16 @@ pub(crate) fn incoming(update: Update, bot: u64, paired: Option<ChatId>) -> Opti
     }
 }
 
-/// The core's buttons as Telegram's inline keyboard; `None` for no buttons.
-pub(crate) fn keyboard(buttons: &[Vec<Button>]) -> Option<InlineKeyboardMarkup> {
+/// The core's buttons as Telegram's inline keyboard (a thread's link is `t.me/c/{group}/{topic}` in `chat`); `None`
+/// for no buttons.
+pub(crate) fn keyboard(buttons: &[Vec<Button>], chat: i64) -> Option<InlineKeyboardMarkup> {
     if buttons.is_empty() {
         return None;
     }
+    let chat = chat.to_string();
+    let short = chat
+        .strip_prefix("-100")
+        .unwrap_or(chat.trim_start_matches('-'));
     let rows = buttons
         .iter()
         .map(|row| {
@@ -48,9 +53,9 @@ pub(crate) fn keyboard(buttons: &[Vec<Button>]) -> Option<InlineKeyboardMarkup> 
                         .text(label.clone())
                         .callback_data(tap_data(*card, *choice))
                         .build(),
-                    Button::Link { label, url } => InlineKeyboardButton::builder()
+                    Button::Thread { label, thread } => InlineKeyboardButton::builder()
                         .text(label.clone())
-                        .url(url.clone())
+                        .url(format!("https://t.me/c/{short}/{}", thread.0))
                         .build(),
                 })
                 .collect()
@@ -80,9 +85,9 @@ fn message(m: &Message, bot: u64) -> Option<Incoming> {
     Some(Incoming {
         chat: ChatId(m.chat.id),
         user: UserId(from.id),
-        topic: topic_of(m),
+        thread: topic_of(m),
         date: m.date,
-        chat_is_forum: m.chat.is_forum.unwrap_or(false),
+        threads_on: m.chat.is_forum.unwrap_or(false),
         kind,
     })
 }
@@ -100,16 +105,16 @@ fn media(m: &Message) -> bool {
 }
 
 /// A message's topic: only a topic message's thread (a reply in General has a thread id too).
-fn topic_of(m: &Message) -> Option<TopicId> {
+fn topic_of(m: &Message) -> Option<ThreadId> {
     m.is_topic_message
         .unwrap_or(false)
         .then_some(m.message_thread_id)
         .flatten()
-        .map(TopicId)
+        .map(|id| ThreadId(id.into()))
 }
 
 fn tap(q: CallbackQuery) -> Incoming {
-    let (chat, topic, forum, date) = match &q.message {
+    let (chat, thread, forum, date) = match &q.message {
         Some(MaybeInaccessibleMessage::Message(m)) => (
             m.chat.id,
             topic_of(m),
@@ -127,9 +132,9 @@ fn tap(q: CallbackQuery) -> Incoming {
     Incoming {
         chat: ChatId(chat),
         user: UserId(q.from.id),
-        topic,
+        thread,
         date,
-        chat_is_forum: forum,
+        threads_on: forum,
         kind: Kind::Tap {
             tap: q.id,
             card,
@@ -168,9 +173,9 @@ fn member_event(u: &ChatMemberUpdated, kind: Kind) -> Incoming {
     Incoming {
         chat: ChatId(u.chat.id),
         user: UserId(u.from.id),
-        topic: None,
+        thread: None,
         date: u.date,
-        chat_is_forum: u.chat.is_forum.unwrap_or(false),
+        threads_on: u.chat.is_forum.unwrap_or(false),
         kind,
     }
 }

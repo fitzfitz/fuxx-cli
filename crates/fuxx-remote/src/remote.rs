@@ -3,19 +3,16 @@
 //! Must not: obey anyone but the paired person in the paired chat, or reach a tab that isn't remote.
 
 use crate::commands::{Phone, parse};
-use crate::{Button, CardId, Incoming, Kind, Look, Out, Pairing, Place, Step, ToTab, TopicId};
+use crate::{Button, CardId, Incoming, Kind, Look, Out, Pairing, Place, Step, ThreadId, ToTab};
 use fuxx_base::ids::TabId;
 use std::collections::BTreeMap;
 
 /// A message sent longer ago than this when it arrives (seconds, by the chat app's clock) is dropped.
 pub const LATE_AFTER: u64 = 600;
-/// Telegram's longest topic name.
-const NAME_MAX: usize = 128;
 
 const LANDED: &str = "✈ landed: remote off";
 const TAB_CLOSED: &str = "✕ tab closed";
 const QUIT: &str = "fuxx quit: remote off";
-const JOINED: &str = "✈ landed: someone joined this group";
 const LATE: &str = "This came in over 10 minutes late (the Mac may have been asleep or offline), so fuxx dropped \
                     it. Send it again if you still want it.";
 const AWAY: &str = "This tap came in while the Mac was away, so fuxx dropped it. Tap again.";
@@ -24,17 +21,16 @@ const EDITED: &str = "Edits aren't sent to the agent — send it again.";
 const AT_THE_MAC: &str = "Do this at the Mac.";
 pub(crate) const NOT_REMOTE: &str =
     "This tab isn't remote any more. Turn it on at the Mac with /flying-fuxx.";
-const IN_GENERAL: &str = "Type in a tab's topic. Here in General, /list shows them.";
 const NO_TABS: &str = "No remote tabs. Turn one on at the Mac with /flying-fuxx.";
 const TABS: &str = "Remote tabs:";
 
 /// A topic's name: `✈ {title} · {agent}`, cut to the chat app's limit with `…`.
-pub fn topic_name(title: &str, agent: &str) -> String {
+pub fn thread_name(title: &str, agent: &str, max: usize) -> String {
     let full = format!("✈ {title} · {agent}");
-    if full.chars().count() <= NAME_MAX {
+    if full.chars().count() <= max {
         return full;
     }
-    let mut cut: String = full.chars().take(NAME_MAX - 1).collect();
+    let mut cut: String = full.chars().take(max - 1).collect();
     cut.push('…');
     cut
 }
@@ -78,7 +74,7 @@ impl Draft {
 /// One tab fuxx has made a topic for (or is making one for) this run.
 #[derive(Debug, Default)]
 pub(crate) struct TabRemote {
-    pub(crate) topic: Option<TopicId>,
+    pub(crate) thread: Option<ThreadId>,
     pub(crate) on: bool,
     /// The tab closed while its topic was being made: close the topic once it exists.
     pub(crate) gone: bool,
@@ -109,13 +105,18 @@ impl Remote {
         }
     }
 
+    /// What the paired chat app allows.
+    pub fn limits(&self) -> crate::Limits {
+        crate::Limits::of(self.pairing.app)
+    }
+
     pub fn pairing(&self) -> Pairing {
         self.pairing
     }
 
     /// Remote on for `tab`: a new topic the first time, the same one reopened after.
     pub fn tab_on(&mut self, tab: TabId, title: &str, agent: &str) -> Vec<Out> {
-        let name = topic_name(title, agent);
+        let name = thread_name(title, agent, self.limits().name_max);
         let Some(t) = self.tabs.get_mut(&tab).filter(|t| !t.gone) else {
             let t = TabRemote {
                 on: true,
@@ -124,18 +125,18 @@ impl Remote {
                 ..TabRemote::default()
             };
             self.tabs.insert(tab, t);
-            return vec![Out::MakeTopic { tab, name }];
+            return vec![Out::MakeThread { tab, name }];
         };
         if t.on {
             return Vec::new();
         }
         t.on = true;
         t.name = name;
-        let Some(topic) = t.topic else {
+        let Some(thread) = t.thread else {
             return Vec::new();
         };
-        let mut out = vec![Out::ReopenTopic { topic }];
-        out.extend(rename_if_needed(t, topic));
+        let mut out = vec![Out::ReopenThread { thread }];
+        out.extend(rename_if_needed(t, thread));
         out
     }
 
@@ -146,12 +147,13 @@ impl Remote {
 
     /// The tab was renamed (by you, or its first message).
     pub fn tab_renamed(&mut self, tab: TabId, title: &str, agent: &str) -> Vec<Out> {
+        let max = self.limits().name_max;
         let Some(t) = self.tabs.get_mut(&tab) else {
             return Vec::new();
         };
-        t.name = topic_name(title, agent);
-        match t.topic {
-            Some(topic) if t.on => rename_if_needed(t, topic).into_iter().collect(),
+        t.name = thread_name(title, agent, max);
+        match t.thread {
+            Some(thread) if t.on => rename_if_needed(t, thread).into_iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -161,7 +163,7 @@ impl Remote {
         let Some(t) = self.tabs.get_mut(&tab) else {
             return Vec::new();
         };
-        if t.topic.is_none() {
+        if t.thread.is_none() {
             t.gone = true;
             t.on = false;
             t.queued.clear();
@@ -173,30 +175,50 @@ impl Remote {
     }
 
     /// The chat app made `tab`'s topic: send what waited for it (or close it, if the tab landed or closed since).
-    pub fn topic_made(&mut self, tab: TabId, topic: TopicId) -> Vec<Out> {
+    pub fn thread_made(&mut self, tab: TabId, thread: ThreadId) -> Vec<Out> {
         let Some(t) = self.tabs.get_mut(&tab) else {
-            return vec![Out::CloseTopic { topic }];
+            return vec![Out::CloseThread { thread }];
         };
-        t.topic = Some(topic);
+        t.thread = Some(thread);
         if t.gone {
             self.tabs.remove(&tab);
-            return vec![Out::CloseTopic { topic }];
+            return vec![Out::CloseThread { thread }];
         }
         if !t.on {
-            return vec![Out::CloseTopic { topic }];
+            return vec![Out::CloseThread { thread }];
         }
-        let mut out: Vec<Out> = rename_if_needed(t, topic).into_iter().collect();
-        out.extend(t.queued.drain(..).map(|d| d.to(Place::Topic(topic))));
+        let mut out: Vec<Out> = rename_if_needed(t, thread).into_iter().collect();
+        out.extend(t.queued.drain(..).map(|d| d.to(Place::Thread(thread))));
         out
     }
 
     /// The chat app wouldn't make `tab`'s topic: remote goes off for it (what waited is dropped); turning it on
     /// again tries a new topic.
-    pub fn topic_failed(&mut self, tab: TabId) -> Vec<Out> {
-        if self.tabs.get(&tab).is_some_and(|t| t.topic.is_none()) {
+    pub fn thread_failed(&mut self, tab: TabId) -> Vec<Out> {
+        if self.tabs.get(&tab).is_some_and(|t| t.thread.is_none()) {
             self.tabs.remove(&tab);
         }
         Vec::new()
+    }
+
+    /// Why every tab landed when someone joined, in the app's words.
+    fn joined(&self) -> &'static str {
+        match self.pairing.app {
+            crate::ChatKind::Telegram => "✈ landed: someone joined this group",
+            crate::ChatKind::Discord => "✈ landed: someone joined this server",
+        }
+    }
+
+    /// Words typed in the main place, which reaches no tab.
+    fn in_main(&self) -> &'static str {
+        match self.pairing.app {
+            crate::ChatKind::Telegram => {
+                "Type in a tab's topic. Here in General, /list shows them."
+            }
+            crate::ChatKind::Discord => {
+                "Type in a tab's thread. Here in the channel, /list shows them."
+            }
+        }
     }
 
     /// fuxx is quitting: every remote tab lands, saying so.
@@ -206,7 +228,7 @@ impl Remote {
 
     /// Someone joined the group: every remote tab lands, saying why.
     pub fn someone_joined(&mut self) -> Vec<Out> {
-        self.land_all(JOINED).0
+        self.land_all(self.joined()).0
     }
 
     /// The bot can't reach the group any more (token revoked, kicked, …): every tab off, nothing posted.
@@ -219,11 +241,11 @@ impl Remote {
     }
 
     /// The topics of the tabs that are remote (closed after a crash).
-    pub fn open_topics(&self) -> Vec<TopicId> {
+    pub fn open_threads(&self) -> Vec<ThreadId> {
         self.tabs
             .values()
             .filter(|t| t.on)
-            .filter_map(|t| t.topic)
+            .filter_map(|t| t.thread)
             .collect()
     }
 
@@ -236,10 +258,10 @@ impl Remote {
     }
 
     /// The tab a topic belongs to, remote or not.
-    pub(crate) fn tab_of(&self, topic: TopicId) -> Option<TabId> {
+    pub(crate) fn tab_of(&self, thread: ThreadId) -> Option<TabId> {
         self.tabs
             .iter()
-            .find(|(_, t)| t.topic == Some(topic))
+            .find(|(_, t)| t.thread == Some(thread))
             .map(|(tab, _)| *tab)
     }
 
@@ -256,7 +278,7 @@ impl Remote {
         }
         match msg.kind {
             Kind::Joined => {
-                let (out, tabs) = self.land_all(JOINED);
+                let (out, tabs) = self.land_all(self.joined());
                 return Step {
                     out,
                     to_tab: tabs.into_iter().map(|tab| ToTab::Land { tab }).collect(),
@@ -266,10 +288,10 @@ impl Remote {
             _ if msg.user != self.pairing.user => return Step::default(),
             _ => {}
         }
-        let place = msg.topic.map_or(Place::General, Place::Topic);
+        let place = msg.thread.map_or(Place::Main, Place::Thread);
         match msg.kind {
             Kind::Tap { tap, .. } if gap => ack(tap, AWAY),
-            Kind::Tap { tap, card, choice } => self.tapped(tap, card, choice, msg.topic),
+            Kind::Tap { tap, card, choice } => self.tapped(tap, card, choice, msg.thread),
             _ if now.saturating_sub(msg.date) > LATE_AFTER => reply(place, LATE),
             Kind::NotText => reply(place, NOT_TEXT),
             Kind::Edited => reply(place, EDITED),
@@ -281,11 +303,11 @@ impl Remote {
     /// Words typed in `place`.
     fn text(&mut self, place: Place, text: String, look: &impl Look) -> Step {
         let tab = match place {
-            Place::Topic(topic) => self.tab_of(topic).filter(|tab| self.tabs[tab].on),
-            Place::General => None,
+            Place::Thread(thread) => self.tab_of(thread).filter(|tab| self.tabs[tab].on),
+            Place::Main => None,
         };
-        let away = if place == Place::General {
-            IN_GENERAL
+        let away = if place == Place::Main {
+            self.in_main()
         } else {
             NOT_REMOTE
         };
@@ -304,19 +326,15 @@ impl Remote {
 
     /// `/list`: a link to each remote tab's topic.
     fn list(&self, place: Place) -> Step {
-        let chat = self.pairing.chat.0.to_string();
-        let short = chat
-            .strip_prefix("-100")
-            .unwrap_or(chat.trim_start_matches('-'));
         let buttons: Vec<Vec<Button>> = self
             .tabs
             .values()
             .filter(|t| t.on)
             .filter_map(|t| {
-                let topic = t.topic?;
-                Some(vec![Button::Link {
+                let thread = t.thread?;
+                Some(vec![Button::Thread {
                     label: t.named.clone(),
-                    url: format!("https://t.me/c/{short}/{}", topic.0),
+                    thread,
                 }])
             })
             .collect();
@@ -336,10 +354,10 @@ impl Remote {
         };
         let was_on = std::mem::take(&mut t.on);
         t.queued.clear();
-        match t.topic {
-            Some(topic) if was_on => vec![
-                Draft::text(why).to(Place::Topic(topic)),
-                Out::CloseTopic { topic },
+        match t.thread {
+            Some(thread) if was_on => vec![
+                Draft::text(why).to(Place::Thread(thread)),
+                Out::CloseThread { thread },
             ],
             _ => Vec::new(),
         }
@@ -353,11 +371,11 @@ impl Remote {
 }
 
 /// The topic's rename, when its name changed since it was last sent.
-fn rename_if_needed(t: &mut TabRemote, topic: TopicId) -> Option<Out> {
+fn rename_if_needed(t: &mut TabRemote, thread: ThreadId) -> Option<Out> {
     (t.named != t.name).then(|| {
         t.named = t.name.clone();
-        Out::RenameTopic {
-            topic,
+        Out::RenameThread {
+            thread,
             name: t.name.clone(),
         }
     })

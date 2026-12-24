@@ -2,7 +2,7 @@
 //! group that is exactly that code binds fuxx to whoever sent it, in that group. The group must have Topics on. The
 //! app checks the rest (the bot is an admin there, no one else is in it) through the adapter.
 
-use crate::{ChatId, Incoming, Kind, RemoteError, UserId};
+use crate::{ChatId, ChatKind, Incoming, Kind, RemoteError, UserId};
 use serde::{Deserialize, Serialize};
 
 /// How long a code works, in seconds.
@@ -40,6 +40,9 @@ impl PairCode {
 pub struct Pairing {
     pub chat: ChatId,
     pub user: UserId,
+    /// The chat app (a pairing saved before M11bi is Telegram's).
+    #[serde(default)]
+    pub app: ChatKind,
 }
 
 /// What a message means while pairing: `None` when it isn't the live code; the code in a group without Topics is
@@ -51,12 +54,13 @@ pub fn try_pair(code: &PairCode, msg: &Incoming, now: u64) -> Option<Result<Pair
     if !code.live(now) || !text.trim().eq_ignore_ascii_case(&code.text()) {
         return None;
     }
-    if !msg.chat_is_forum {
-        return Some(Err(RemoteError::TopicsOff));
+    if !msg.threads_on {
+        return Some(Err(RemoteError::ThreadsOff));
     }
     Some(Ok(Pairing {
         chat: msg.chat,
         user: msg.user,
+        app: ChatKind::Telegram,
     }))
 }
 

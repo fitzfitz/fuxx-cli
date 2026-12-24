@@ -1,20 +1,18 @@
-//! Settings → Remote (M11bh): the Telegram bot and its group. No token: Paste token. A token: Pair (a one-time code
+//! Settings → Remote (M11bh; Discord since M11bi, `page_app`): the chat app's bot and where it is paired. No token: Paste token. A token: Pair (a one-time code
 //! to send in the group) and Forget token. Paired: the group's name, Unpair. Stopped (the token revoked, the bot
 //! removed, another program reading it): why, and Pair again. A setup guide beside it. The token is never shown.
 
+use super::page_app::{app_row, words_of};
 use super::{Flying, PairingState, guide, host, pairing};
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
 use crate::terminal_view::hsla;
 use crate::theme::UiColors;
+use fuxx_remote::ChatKind;
 use gpui::{App, ClickEvent, Context, Div, Subscription, Window, div, prelude::*, px};
 
 const APP_ONLY: &str = "Flying fuxx works in the installed fuxx app.";
-const NO_TOKEN: &str = "Not set. Make a bot with @BotFather and copy its token.";
-const UNPAIRED: &str = "Its token is in your Keychain. Pair it with your group next.";
-const REACH: &str = "Type /flying-fuxx in an agent tab to reach it from Telegram.";
-const GUIDE_LINE: &str = "Making the bot and the group, step by step.";
 
 /// The Remote page's card.
 pub(crate) struct RemotePage {
@@ -29,7 +27,15 @@ impl RemotePage {
         RemotePage { _watch: watch }
     }
 
-    fn bot_row(&self, state: &PairingState, busy: bool, ui: UiColors, cx: &Context<Self>) -> Div {
+    fn bot_row(
+        &self,
+        state: &PairingState,
+        busy: bool,
+        app: ChatKind,
+        ui: UiColors,
+        cx: &Context<Self>,
+    ) -> Div {
+        let words_of = words_of(app);
         let go = |f: fn(&mut App)| {
             move |_: &mut RemotePage,
                   _: &ClickEvent,
@@ -46,7 +52,7 @@ impl RemotePage {
                     .on_click(cx.listener(go(host::paste_token)));
                 (
                     "Bot token".to_string(),
-                    NO_TOKEN.to_string(),
+                    words_of.no_token.to_string(),
                     buttons.child(paste),
                 )
             }
@@ -55,12 +61,12 @@ impl RemotePage {
                     .on_click(cx.listener(go(pairing::pair)));
                 (
                     handle(bot),
-                    UNPAIRED.to_string(),
+                    words_of.unpaired.to_string(),
                     buttons.child(pair).child(forget),
                 )
             }
             PairingState::Pairing { bot, code, .. } => {
-                let line = pair_hint(&code.text());
+                let line = pair_hint(&code.text(), app);
                 let label = if busy { "Checking…" } else { "Cancel" };
                 let cancel = button(label, !busy, "remote-cancel", ui)
                     .on_click(cx.listener(go(pairing::cancel_pairing)));
@@ -69,7 +75,7 @@ impl RemotePage {
             PairingState::Paired { bot, group } => {
                 let unpair = button("Unpair", true, "remote-unpair", ui)
                     .on_click(cx.listener(go(host::unpair)));
-                let line = format!("{} · {REACH}", handle(bot));
+                let line = format!("{} · {}", handle(bot), words_of.reach);
                 (
                     format!("Paired with {group}"),
                     line,
@@ -91,7 +97,12 @@ impl RemotePage {
 }
 
 /// One of the page's buttons.
-fn button(label: &str, enabled: bool, id: &'static str, ui: UiColors) -> gpui::Stateful<Div> {
+pub(super) fn button(
+    label: &str,
+    enabled: bool,
+    id: &'static str,
+    ui: UiColors,
+) -> gpui::Stateful<Div> {
     action(label.into(), enabled, id.into(), ui)
 }
 
@@ -116,9 +127,14 @@ fn handle(bot: &str) -> String {
 }
 
 /// The line under the pair code: where it goes, and for how long.
-pub(super) fn pair_hint(code: &str) -> String {
+pub(super) fn pair_hint(code: &str, app: ChatKind) -> String {
+    let place = match app {
+        ChatKind::Telegram => "in your group's General topic",
+        ChatKind::Discord => "in your server's channel for fuxx",
+    };
     format!(
-        "In Telegram, send {code} as a message in your group's General topic. The code works for 10 minutes."
+        "In {}, send {code} as a message {place}. The code works for 10 minutes.",
+        app.label()
     )
 }
 
@@ -135,14 +151,18 @@ fn problem(text: String, ui: UiColors) -> Div {
 impl Render for RemotePage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.global::<Appearance>().theme.ui();
-        let guide_button = button("Setup guide", true, "remote-guide", ui)
-            .on_click(cx.listener(|_, _: &ClickEvent, window, cx| guide::show(window, cx)));
+        let app = cx
+            .try_global::<Flying>()
+            .map_or(ChatKind::Telegram, Flying::kind);
+        let guide_button = button("Setup guide", true, "remote-guide", ui).on_click(
+            cx.listener(move |_, _: &ClickEvent, window, cx| guide::show(app, window, cx)),
+        );
         let guide_row = row_box(
-            words("Setup guide".into(), GUIDE_LINE.into(), ui),
+            words("Setup guide".into(), words_of(app).guide.into(), ui),
             div().child(guide_button),
         );
         let Some(f) = cx.try_global::<Flying>() else {
-            let app_only = row_box(words("Telegram".into(), APP_ONLY.into(), ui), div());
+            let app_only = row_box(words(app.label().into(), APP_ONLY.into(), ui), div());
             return div().flex().flex_col().child(app_only).child(guide_row);
         };
         let (state, busy, note) = (f.state.clone(), f.busy, f.note.clone());
@@ -153,10 +173,16 @@ impl Render for RemotePage {
             PairingState::Trouble { why, .. } => Some(why.clone()),
             _ => note,
         };
+        let switch = app_row(f, ui, cx);
         div()
             .flex()
             .flex_col()
-            .child(self.bot_row(&state, busy, ui, cx))
+            .child(switch)
+            .child(
+                self.bot_row(&state, busy, app, ui, cx)
+                    .border_t_1()
+                    .border_color(hsla(ui.divider)),
+            )
             .children(trouble.map(|t| problem(t, ui)))
             .child(guide_row.border_t_1().border_color(hsla(ui.divider)))
     }

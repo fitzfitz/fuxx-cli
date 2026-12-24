@@ -1,15 +1,15 @@
 //! What the core asks for: `Out` for the chat app (the adapter runs it), `ToTab` for an agent tab (the app runs
 //! it), and `Look`, how the core reads a tab when a command needs it. Plain descriptions; nothing here does I/O.
 
-use crate::{CardId, ChatId, TabView, TopicId};
+use crate::{CardId, ChatId, TabView, ThreadId};
 use fuxx_base::ids::TabId;
 
 /// Where a post goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
-    /// The group's General topic.
-    General,
-    Topic(TopicId),
+    /// The chat's main place: Telegram's General topic, Discord's channel.
+    Main,
+    Thread(ThreadId),
 }
 
 /// A button under a post.
@@ -21,28 +21,26 @@ pub enum Button {
         card: CardId,
         choice: u8,
     },
-    Link {
-        label: String,
-        url: String,
-    },
+    /// A link that opens a tab's thread (each app builds its own link).
+    Thread { label: String, thread: ThreadId },
 }
 
 /// One thing to do in the chat app, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Out {
-    MakeTopic {
+    MakeThread {
         tab: TabId,
         name: String,
     },
-    RenameTopic {
-        topic: TopicId,
+    RenameThread {
+        thread: ThreadId,
         name: String,
     },
-    CloseTopic {
-        topic: TopicId,
+    CloseThread {
+        thread: ThreadId,
     },
-    ReopenTopic {
-        topic: TopicId,
+    ReopenThread {
+        thread: ThreadId,
     },
     /// A post; `file` is `(name, text)` sent as an attachment with `text` as its caption; `card` when it has buttons
     /// that may be edited later.
@@ -69,7 +67,7 @@ pub enum Out {
     },
     /// "typing…" in a topic for a few seconds (its tab is working). Best effort: never retried.
     Typing {
-        topic: TopicId,
+        thread: ThreadId,
     },
 }
 

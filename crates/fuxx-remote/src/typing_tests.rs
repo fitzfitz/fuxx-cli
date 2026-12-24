@@ -1,7 +1,7 @@
 //! The typing sign: a working remote tab's topic, every 4 s, and only while it works.
 
-use super::*;
-use crate::fixture::{TAB, TOPIC, flying, view};
+use crate::fixture::{TAB, TOPIC, flying, flying_on, view};
+use crate::{ChatKind, Limits};
 use crate::{OpenAsk, Out, TabView};
 use fuxx_base::ids::TabId;
 use fuxx_wire::status::Status;
@@ -29,7 +29,7 @@ fn asking() -> TabView {
 fn working_tab_gets_a_typing_sign() {
     let mut r = flying();
     r.observe(TAB, &working());
-    assert_eq!(r.typing(0), vec![Out::Typing { topic: TOPIC }]);
+    assert_eq!(r.typing(0), vec![Out::Typing { thread: TOPIC }]);
 }
 
 #[test]
@@ -37,11 +37,9 @@ fn not_again_within_four_seconds() {
     let mut r = flying();
     r.observe(TAB, &working());
     assert_eq!(r.typing(0).len(), 1);
-    assert!(r.typing(TYPING_EVERY_MS - 1).is_empty());
-    assert_eq!(
-        r.typing(TYPING_EVERY_MS),
-        vec![Out::Typing { topic: TOPIC }]
-    );
+    let every = Limits::of(ChatKind::Telegram).typing_every_ms;
+    assert!(r.typing(every - 1).is_empty());
+    assert_eq!(r.typing(every), vec![Out::Typing { thread: TOPIC }]);
 }
 
 #[test]
@@ -82,4 +80,13 @@ fn off_or_topicless_tab_gets_none() {
     r.tab_on(other, "docs", "claude");
     r.observe(other, &working());
     assert!(r.typing(0).is_empty());
+}
+
+#[test]
+fn discord_typing_every_8s() {
+    let mut r = flying_on(ChatKind::Discord);
+    r.observe(TAB, &working());
+    assert_eq!(r.typing(0), vec![Out::Typing { thread: TOPIC }]);
+    assert!(r.typing(7_999).is_empty());
+    assert_eq!(r.typing(8_000), vec![Out::Typing { thread: TOPIC }]);
 }

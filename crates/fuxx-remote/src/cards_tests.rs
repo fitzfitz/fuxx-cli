@@ -82,7 +82,7 @@ fn labels(rows: &[Vec<Button>]) -> Vec<Vec<String>> {
         .map(|row| {
             row.iter()
                 .map(|b| match b {
-                    Button::Tap { label, .. } | Button::Link { label, .. } => label.clone(),
+                    Button::Tap { label, .. } | Button::Thread { label, .. } => label.clone(),
                 })
                 .collect()
         })
@@ -395,9 +395,9 @@ fn a_tap_from_another_topic_is_refused() {
     let mut msg = crate::Incoming {
         chat: crate::fixture::CHAT,
         user: crate::fixture::YOU,
-        topic: Some(crate::TopicId(99)),
+        thread: Some(crate::ThreadId(99)),
         date: crate::fixture::NOW,
-        chat_is_forum: true,
+        threads_on: true,
         kind: crate::Kind::Tap {
             tap: "t".into(),
             card,
@@ -406,7 +406,7 @@ fn a_tap_from_another_topic_is_refused() {
     };
     let step = r.incoming(msg.clone(), crate::fixture::NOW, false, &Sees(view()));
     assert!(step.to_tab.is_empty(), "{step:?}");
-    msg.topic = Some(crate::fixture::TOPIC);
+    msg.thread = Some(crate::fixture::TOPIC);
     assert_eq!(
         r.incoming(msg, crate::fixture::NOW, false, &Sees(view()))
             .to_tab

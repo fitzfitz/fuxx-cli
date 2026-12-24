@@ -3,9 +3,10 @@
 //! clock), leaving other chats, setting or clearing the group's `/` menu, and running each `Out` (texts formatted as Telegram HTML, plain if refused). A post with a file goes as a document from a private
 //! scratch folder, removed right after.
 
+use crate::outgoing::Outgoing;
 use crate::telegram::html::{html, plain_text, refused_formatting};
 use crate::telegram::wire::{incoming, keyboard};
-use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, TopicId};
+use crate::{CardId, ChatId, Done, MessageId, Out, Place, Polled, RemoteError, Sent, ThreadId};
 use frankenstein::ParseMode;
 use frankenstein::TelegramApi;
 use frankenstein::input_file::InputFile;
@@ -20,9 +21,7 @@ use frankenstein::types::{
     AllowedUpdate, BotCommand, BotCommandScope, BotCommandScopeChat, ChatAction, ChatMember,
     InlineKeyboardMarkup, ReplyMarkup,
 };
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::path::PathBuf;
 
 /// How long a poll waits for updates (seconds).
 const POLL_WAIT: u32 = 25;
@@ -34,35 +33,11 @@ pub trait Clocked {
     fn server_time(&self) -> Option<u64>;
 }
 
-/// A post as sent: its message, and whether it was a file (edited through its caption).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sent {
-    pub message: MessageId,
-    pub file: bool,
-}
-
-/// What running an `Out` gave.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Done {
-    TopicMade(TopicId),
-    Posted(Option<CardId>, Sent),
-    Nothing,
-}
-
-/// A poll's updates, the offset for the next poll, and how far the server's clock is ahead of the Mac's.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Polled {
-    pub incoming: Vec<Incoming>,
-    pub next: i64,
-    pub clock_offset: Option<i64>,
-}
-
 /// The bot.
 pub struct Bot<A> {
     api: A,
     bot_id: u64,
-    scratch: PathBuf,
-    posts: AtomicU32,
+    outgoing: Outgoing,
 }
 
 impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
@@ -71,8 +46,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
         Bot {
             api,
             bot_id,
-            scratch,
-            posts: AtomicU32::new(0),
+            outgoing: Outgoing::new(scratch),
         }
     }
 
@@ -203,37 +177,38 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
     ) -> Result<Done, RemoteError> {
         let c = chat.0;
         match out {
-            Out::MakeTopic { name, .. } => {
+            Out::MakeThread { name, .. } => {
                 let params = CreateForumTopicParams::builder()
                     .chat_id(c)
                     .name(name.clone())
                     .build();
-                Ok(Done::TopicMade(TopicId(
+                Ok(Done::ThreadMade(ThreadId(
                     self.api
                         .create_forum_topic(&params)?
                         .result
-                        .message_thread_id,
+                        .message_thread_id
+                        .into(),
                 )))
             }
-            Out::RenameTopic { topic, name } => {
+            Out::RenameThread { thread, name } => {
                 let params = EditForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .name(name.clone())
                     .build();
                 self.api.edit_forum_topic(&params).map(|_| Done::Nothing)
             }
-            Out::CloseTopic { topic } => {
+            Out::CloseThread { thread } => {
                 let params = CloseForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .build();
                 self.api.close_forum_topic(&params).map(|_| Done::Nothing)
             }
-            Out::ReopenTopic { topic } => {
+            Out::ReopenThread { thread } => {
                 let params = ReopenForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .build();
                 self.api.reopen_forum_topic(&params).map(|_| Done::Nothing)
             }
@@ -244,15 +219,17 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 buttons,
                 card,
             } => {
-                let markup = keyboard(buttons);
+                let markup = keyboard(buttons, c);
                 let sent = match file {
                     None => Sent {
                         message: self.send_text(c, *to, text, markup)?,
                         file: false,
+                        to: *to,
                     },
                     Some((name, body)) => Sent {
                         message: self.send_file(c, *to, text, name, body, markup)?,
                         file: true,
+                        to: *to,
                     },
                 };
                 Ok(Done::Posted(*card, sent))
@@ -263,7 +240,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 buttons,
             } => match sent_of(*card) {
                 Some(sent) => self
-                    .edit(c, sent, text, keyboard(buttons))
+                    .edit(c, sent, text, keyboard(buttons, c))
                     .map(|()| Done::Nothing),
                 None => Ok(Done::Nothing),
             },
@@ -277,10 +254,10 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                     .map(|_| Done::Nothing)
             }
             Out::Leave { chat } => self.leave(*chat).map(|()| Done::Nothing),
-            Out::Typing { topic } => {
+            Out::Typing { thread } => {
                 let params = SendChatActionParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .action(ChatAction::Typing)
                     .build();
                 self.api.send_chat_action(&params).map(|_| Done::Nothing)
@@ -305,7 +282,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 .build();
             self.api.send_message(&params)
         })?;
-        Ok(MessageId(sent.result.message_id))
+        Ok(MessageId(sent.result.message_id.into()))
     }
 
     /// A card's text (a file's caption) and buttons, changed.
@@ -320,7 +297,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             formatted(text, CAPTION_MAX, |text, mode| {
                 let params = EditMessageCaptionParams::builder()
                     .chat_id(chat)
-                    .message_id(sent.message.0)
+                    .message_id(tg(sent.message.0))
                     .caption(text)
                     .maybe_parse_mode(mode)
                     .maybe_reply_markup(markup.clone())
@@ -331,7 +308,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             formatted(text, TEXT_MAX, |text, mode| {
                 let params = EditMessageTextParams::builder()
                     .chat_id(chat)
-                    .message_id(sent.message.0)
+                    .message_id(tg(sent.message.0))
                     .text(text)
                     .maybe_parse_mode(mode)
                     .maybe_reply_markup(markup.clone())
@@ -352,15 +329,8 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
         body: &str,
         markup: Option<InlineKeyboardMarkup>,
     ) -> Result<MessageId, RemoteError> {
-        let n = self.posts.fetch_add(1, Ordering::Relaxed);
-        let folder = self
-            .scratch
-            .join(format!("post-{}-{n}", std::process::id()));
-        let path = folder.join(file_name(name));
-        write_private(&folder, &path, body).map_err(|e| RemoteError::Api {
-            code: 0,
-            about: e.to_string(),
-        })?;
+        let file = self.outgoing.file(name, body)?;
+        let path = file.path.clone();
         let sent = formatted(text, CAPTION_MAX, |text, mode| {
             let params = SendDocumentParams::builder()
                 .chat_id(chat)
@@ -372,15 +342,20 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 .build();
             self.api.send_document(&params)
         });
-        let _ = std::fs::remove_dir_all(&folder);
-        Ok(MessageId(sent?.result.message_id))
+        drop(file);
+        Ok(MessageId(sent?.result.message_id.into()))
     }
+}
+
+/// A Telegram id: the core's ids are 64-bit for Discord; Telegram's own are 32-bit, and only Telegram's reach here.
+fn tg(id: i64) -> i32 {
+    id as i32
 }
 
 fn thread(place: Place) -> Option<i32> {
     match place {
-        Place::Topic(topic) => Some(topic.0),
-        Place::General => None,
+        Place::Thread(thread) => Some(tg(thread.0)),
+        Place::Main => None,
     }
 }
 
@@ -398,38 +373,6 @@ fn formatted<T>(
 }
 
 /// A file name of letters, digits, `.`, `-` and `_` only.
-fn file_name(name: &str) -> String {
-    let safe: String = name
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || ".-_".contains(c) {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    if safe.trim_matches('.').is_empty() {
-        "file.md".into()
-    } else {
-        safe
-    }
-}
-
-/// `body` written to `path` in a new folder only you can read.
-fn write_private(folder: &Path, path: &Path, body: &str) -> std::io::Result<()> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(folder)?;
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)?;
-    std::io::Write::write_all(&mut file, body.as_bytes())
-}
-
 /// A menu scope of the one group.
 fn in_group(chat: ChatId) -> BotCommandScope {
     BotCommandScope::Chat(BotCommandScopeChat::builder().chat_id(chat.0).build())

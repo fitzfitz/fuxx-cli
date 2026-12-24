@@ -68,6 +68,12 @@ agent browser (M10c), the in-pane browser (M11b) and the hidden view that render
   its blocking `TelegramApi` trait only; no HTTP client, no tokio) — Flying fuxx (M11bh) in `crates/fuxx-remote`, run on
   `/usr/bin/curl` with the token on curl's stdin. Checked 2026-12-14 (crates.io; Context7 had only its changelog, the
   shapes were read from the 0.54.0 source). 0.54 changes: `getMe` returns `BotFullInfo`.
+- `tungstenite = "0.30.0"` (`default-features = false, features = ["handshake", "native-tls"]`) — Flying fuxx on
+  Discord (M11bi): the Gateway, Discord's live connection, which alone brings button taps without a server of fuxx's
+  own; `/usr/bin/curl` 8.7.1 has no WebSocket support. A blocking socket on a plain thread (no async runtime), its TLS
+  macOS's own (`native-tls` 0.2.18 → `security-framework`, pulled in by the feature, not a direct dependency).
+  Discord's REST calls stay on curl. Checked 2026-12-24 (crates.io; Context7 had only the README, so `connect`,
+  `MaybeTlsStream` and the close frame were read from the 0.30.0 source).
 
 ## Bundled assets
 

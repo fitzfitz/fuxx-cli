@@ -99,6 +99,7 @@ mod panes;
 mod payoff;
 mod processes;
 mod registry;
+mod remote_discord;
 mod right_sidebar;
 mod shared_commands;
 mod sidebar;

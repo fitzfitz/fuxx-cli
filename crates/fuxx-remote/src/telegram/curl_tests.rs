@@ -5,84 +5,22 @@ use super::*;
 use crate::{ChatId, RemoteError, Token};
 use frankenstein::TelegramApi;
 use frankenstein::methods::GetChatMemberCountParams;
-use proptest::prelude::*;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 
 const RAW: &str = "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw";
 
 fn token() -> Token {
-    Token::parse(RAW).expect("a token")
-}
-
-/// curl's own reading of a quoted config value (its `\\`, `\"`, `\n`, `\r`, `\t`).
-fn unescape(s: &str) -> String {
-    let mut out = String::new();
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some(other) => out.push(other),
-            None => {}
-        }
-    }
-    out
+    Token::parse(crate::ChatKind::Telegram, RAW).expect("a token")
 }
 
 #[test]
 fn the_token_never_reaches_argv() {
-    assert_eq!(
-        CURL_ARGS,
-        [
-            "-sS",
-            "--max-time",
-            "35",
-            "-K",
-            "-",
-            "-w",
-            "\n%{http_code}\n%header{date}"
-        ]
-    );
-    assert!(CURL_ARGS.iter().all(|a| !a.contains("AAH")));
+    assert!(crate::curl::CURL_ARGS.iter().all(|a| !a.contains("AAH")));
     let config = json_config(API, &token(), "sendMessage", Some("{}"));
     assert!(config.contains(&format!(
         "url = \"https://api.telegram.org/bot{RAW}/sendMessage\""
     )));
-}
-
-proptest! {
-    #[test]
-    fn curl_config_escapes_the_body(body in "\\PC*", newline in any::<bool>()) {
-        let body = if newline { format!("{body}\n\"\\") } else { body };
-        prop_assert_eq!(unescape(&escape(&body)), body);
-    }
-}
-
-#[test]
-fn replies_are_read_from_the_end() {
-    let out = "{\"ok\":true,\"result\":2}\n200\nMon, 14 Dec 2026 10:00:00 GMT";
-    assert_eq!(
-        read_reply(out),
-        Some((200, Some(1_797_242_400), "{\"ok\":true,\"result\":2}"))
-    );
-    assert_eq!(read_reply("\n000\n"), Some((0, None, "")));
-    assert_eq!(read_reply("garbage"), None);
-}
-
-#[test]
-fn the_date_header_gives_the_server_clock() {
-    assert_eq!(
-        http_date("Mon, 14 Dec 2026 10:00:00 GMT"),
-        Some(1_797_242_400)
-    );
-    assert_eq!(http_date("Thu, 01 Jan 1970 00:00:10 GMT"), Some(10));
-    assert_eq!(http_date("yesterday"), None);
 }
 
 fn error(code: u16, description: &str, parameters: &str) -> RemoteError {
@@ -117,15 +55,15 @@ fn errors_are_sorted() {
     );
     assert_eq!(
         error(400, "Bad Request: TOPIC_CLOSED", ""),
-        RemoteError::TopicClosed
+        RemoteError::ThreadClosed
     );
     assert_eq!(
         error(400, "Bad Request: message thread not found", ""),
-        RemoteError::TopicGone
+        RemoteError::ThreadGone
     );
     assert_eq!(
         error(400, "Bad Request: TOPIC_DELETED", ""),
-        RemoteError::TopicGone
+        RemoteError::ThreadGone
     );
     assert_eq!(
         error(400, "Bad Request: not enough rights to manage topics", ""),

@@ -10,8 +10,7 @@
 use futures::channel::mpsc::UnboundedSender;
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
-    Bot, CardId, ChatId, CurlApi, Done, Incoming, Out, Place, RemoteError, Sent, TopicId,
-    TopicState,
+    CardId, ChatApp, ChatId, Done, Incoming, Out, Place, RemoteError, Sent, ThreadId, ThreadState,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,9 +32,9 @@ pub(super) enum Event {
         gap: bool,
         clock_offset: Option<i64>,
     },
-    TopicMade {
+    ThreadMade {
         tab: TabId,
-        topic: TopicId,
+        thread: ThreadId,
     },
     /// Its topic couldn't be made (not offline: refused).
     TopicFailed {
@@ -43,7 +42,7 @@ pub(super) enum Event {
     },
     PostFailed {
         out: Out,
-        why: TopicState,
+        why: ThreadState,
     },
     Fatal(RemoteError),
 }
@@ -79,7 +78,7 @@ impl Drop for Link {
 
 /// What both threads share.
 struct Shared {
-    bot: Arc<Bot<CurlApi>>,
+    bot: Arc<dyn ChatApp>,
     stop: Arc<AtomicBool>,
     paired: Arc<Mutex<Option<ChatId>>>,
     events: Events,
@@ -105,7 +104,7 @@ impl Shared {
 
 /// Starts both threads, generation `generation`.
 pub(super) fn start(
-    bot: Arc<Bot<CurlApi>>,
+    bot: Arc<dyn ChatApp>,
     paired: Option<ChatId>,
     events: Events,
     generation: u64,
@@ -140,6 +139,8 @@ fn poll(s: &Shared) {
     let (mut offset, mut failures, mut last_good) = (0, 0, fuxx_base::clock::now_unix());
     while !s.stopped() {
         match s.bot.poll(offset, s.paired()) {
+            // Replaced while this poll ran: what it read goes back for the next link's poll.
+            Ok(polled) if s.stopped() => return s.bot.unread(polled.incoming),
             Ok(polled) => {
                 let now = fuxx_base::clock::now_unix();
                 let gap = is_gap(last_good, now);
@@ -179,10 +180,10 @@ fn send(s: &Shared, queue: &Receiver<(ChatId, Out)>) {
 fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>) -> Option<Event> {
     let mut tries = 0;
     loop {
-        let e = match s.bot.run(chat, &out, |card| sent.get(&card).copied()) {
-            Ok(Done::TopicMade(topic)) => {
+        let e = match s.bot.run(chat, &out, &|card| sent.get(&card).copied()) {
+            Ok(Done::ThreadMade(thread)) => {
                 return match &out {
-                    Out::MakeTopic { tab, .. } => Some(Event::TopicMade { tab: *tab, topic }),
+                    Out::MakeThread { tab, .. } => Some(Event::ThreadMade { tab: *tab, thread }),
                     _ => None,
                 };
             }
@@ -204,17 +205,17 @@ fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>)
             continue;
         }
         return match e {
-            RemoteError::TopicClosed => Some(Event::PostFailed {
+            RemoteError::ThreadClosed => Some(Event::PostFailed {
                 out,
-                why: TopicState::Closed,
+                why: ThreadState::Closed,
             }),
-            RemoteError::TopicGone => Some(Event::PostFailed {
+            RemoteError::ThreadGone => Some(Event::PostFailed {
                 out,
-                why: TopicState::Gone,
+                why: ThreadState::Gone,
             }),
             e if fatal_in(&e, chat, s.paired()) => Some(Event::Fatal(e)),
             e => match out {
-                Out::MakeTopic { tab, .. } => Some(Event::TopicFailed { tab }),
+                Out::MakeThread { tab, .. } => Some(Event::TopicFailed { tab }),
                 _ => {
                     eprintln!("[fuxx] flying fuxx: {e}");
                     None
@@ -227,14 +228,14 @@ fn run_one(s: &Shared, chat: ChatId, out: Out, sent: &mut HashMap<CardId, Sent>)
 /// Runs `outs` now, each topic's on a thread of its own, giving up at `deadline`: the topics whose close didn't
 /// go. For quitting, when the sender won't get to them.
 pub(super) fn run_before(
-    bot: &Arc<Bot<CurlApi>>,
+    bot: &Arc<dyn ChatApp>,
     chat: ChatId,
     outs: Vec<Out>,
     deadline: Instant,
-) -> Vec<TopicId> {
+) -> Vec<ThreadId> {
     let mut per_topic: Vec<Vec<Out>> = vec![Vec::new()];
     for out in outs {
-        let closes = matches!(out, Out::CloseTopic { .. });
+        let closes = matches!(out, Out::CloseThread { .. });
         if let Some(open) = per_topic.last_mut() {
             open.push(out);
         }
@@ -242,10 +243,10 @@ pub(super) fn run_before(
             per_topic.push(Vec::new());
         }
     }
-    let mut closing: Vec<TopicId> = per_topic
+    let mut closing: Vec<ThreadId> = per_topic
         .iter()
         .filter_map(|outs| match outs.last() {
-            Some(Out::CloseTopic { topic }) => Some(*topic),
+            Some(Out::CloseThread { thread }) => Some(*thread),
             _ => None,
         })
         .collect();
@@ -254,24 +255,25 @@ pub(super) fn run_before(
         let (bot, done) = (bot.clone(), done.clone());
         std::thread::spawn(move || {
             for out in &outs {
-                let _ = bot.run(chat, out, |_| None);
+                let _ = bot.run(chat, out, &|_| None);
             }
-            if let Some(Out::CloseTopic { topic }) = outs.last() {
-                let _ = done.send(*topic);
+            if let Some(Out::CloseThread { thread }) = outs.last() {
+                let _ = done.send(*thread);
             }
         });
     }
     drop(done);
     while let Some(left) = deadline.checked_duration_since(Instant::now()) {
         match finished.recv_timeout(left) {
-            Ok(topic) => closing.retain(|t| *t != topic),
+            Ok(thread) => closing.retain(|t| *t != thread),
             Err(_) => break,
         }
     }
     closing
 }
 
-/// A failure retrying won't fix: the token, the group or the bot's place in it changed, or another program polls.
+/// A failure retrying won't fix: the token, the group (Discord: the channel) or the bot's place in it changed, a
+/// Discord intent or permission is off, or another program polls.
 pub(super) fn fatal(e: &RemoteError) -> bool {
     matches!(
         e,
@@ -279,6 +281,11 @@ pub(super) fn fatal(e: &RemoteError) -> bool {
             | RemoteError::Kicked
             | RemoteError::Moved(_)
             | RemoteError::Conflict
+            | RemoteError::IntentsOff
+            | RemoteError::ChannelGone
+            | RemoteError::MissingPermission(_)
+            // Discord's Gateway closing with 4010–4013 (a bad shard, intents or API version): retrying won't help.
+            | RemoteError::Api { code: 4010..=4013, .. }
     )
 }
 
@@ -311,30 +318,30 @@ pub(super) fn is_gap(last_good: u64, now: u64) -> bool {
 /// A queued batch with each topic's renames but the last dropped, and a typing sign dropped when its topic gets a
 /// post in the same batch (the post ends the sign anyway).
 pub(super) fn coalesce(batch: Vec<(ChatId, Out)>) -> Vec<(ChatId, Out)> {
-    let posted: HashSet<TopicId> = batch
+    let posted: HashSet<ThreadId> = batch
         .iter()
         .filter_map(|(_, out)| match out {
             Out::Post {
-                to: Place::Topic(topic),
+                to: Place::Thread(thread),
                 ..
-            } => Some(*topic),
+            } => Some(*thread),
             _ => None,
         })
         .collect();
-    let last_rename: HashMap<TopicId, usize> = batch
+    let last_rename: HashMap<ThreadId, usize> = batch
         .iter()
         .enumerate()
         .filter_map(|(i, (_, out))| match out {
-            Out::RenameTopic { topic, .. } => Some((*topic, i)),
+            Out::RenameThread { thread, .. } => Some((*thread, i)),
             _ => None,
         })
         .collect();
     // Signs that queued while the sender waited (offline, "slow down"): one per topic, the last.
-    let last_typing: HashMap<TopicId, usize> = batch
+    let last_typing: HashMap<ThreadId, usize> = batch
         .iter()
         .enumerate()
         .filter_map(|(i, (_, out))| match out {
-            Out::Typing { topic } => Some((*topic, i)),
+            Out::Typing { thread } => Some((*thread, i)),
             _ => None,
         })
         .collect();
@@ -342,8 +349,10 @@ pub(super) fn coalesce(batch: Vec<(ChatId, Out)>) -> Vec<(ChatId, Out)> {
         .into_iter()
         .enumerate()
         .filter(|(i, (_, out))| match out {
-            Out::RenameTopic { topic, .. } => last_rename.get(topic) == Some(i),
-            Out::Typing { topic } => !posted.contains(topic) && last_typing.get(topic) == Some(i),
+            Out::RenameThread { thread, .. } => last_rename.get(thread) == Some(i),
+            Out::Typing { thread } => {
+                !posted.contains(thread) && last_typing.get(thread) == Some(i)
+            }
             _ => true,
         })
         .map(|(_, item)| item)
@@ -361,3 +370,7 @@ fn sleep_unless_stopped(wait: Duration, stop: &AtomicBool) {
 pub(super) fn retries(out: &Out) -> bool {
     !matches!(out, Out::Typing { .. })
 }
+
+#[cfg(test)]
+#[path = "link_tests.rs"]
+mod tests;

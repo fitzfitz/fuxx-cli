@@ -7,18 +7,16 @@
 
 use super::{Flying, files, link, pairing, tabs};
 use fuxx_remote::{
-    Bot, ChatId, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote, RemoteError, Token, TopicId,
-    keychain,
+    Bot, ChatApp, ChatId, ChatKind, CurlApi, CurlRest, DiscordBot, Incoming, Kind, Out, Pairing,
+    Place, Remote, RemoteError, ThreadId, Token, keychain,
 };
 use gpui::App;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// How long quitting waits for the topics to close.
 const QUIT_WAIT: Duration = Duration::from_secs(3);
-const NOT_A_TOKEN: &str =
-    "The clipboard doesn't hold a bot token. Copy the one @BotFather gave you, then try again.";
-const NO_TOPIC: &str = "✈ Telegram didn't make this tab's topic, so remote is off.";
 
 /// Where Flying fuxx stands, as Settings shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,10 +52,10 @@ impl PairingState {
     }
 }
 
-pub(super) fn trouble(bot: &str, e: &RemoteError) -> PairingState {
+pub(super) fn trouble(bot: &str, e: &RemoteError, kind: ChatKind) -> PairingState {
     PairingState::Trouble {
         bot: bot.into(),
-        why: e.to_string(),
+        why: e.words(kind),
     }
 }
 
@@ -83,10 +81,19 @@ pub(super) fn stops_remote(msg: &Incoming, paired: ChatId) -> Option<RemoteError
     (msg.kind == Kind::Joined && msg.chat == paired).then_some(RemoteError::NotAlone)
 }
 
-fn new_bot(token: Token, cx: &App) -> Arc<Bot<CurlApi>> {
-    let id = token.bot_id();
-    let outgoing = files::outgoing(&cx.global::<Flying>().dir);
-    Arc::new(Bot::new(CurlApi::new(token), id, outgoing))
+/// The bot for `token`'s app (`outgoing`: fuxx's folder for files on their way out).
+fn new_bot(token: Token, outgoing: PathBuf) -> Result<Arc<dyn ChatApp>, RemoteError> {
+    match token.kind() {
+        ChatKind::Telegram => {
+            let id = token.bot_id();
+            Ok(Arc::new(Bot::new(CurlApi::new(token), id, outgoing)))
+        }
+        ChatKind::Discord => Ok(Arc::new(DiscordBot::new(
+            CurlRest::new(token.clone()),
+            token,
+            outgoing,
+        ))),
+    }
 }
 
 /// The phone commands as `chat`'s `/` menu (`on`), or that menu gone, off the UI thread. A convenience: a failure is
@@ -116,7 +123,7 @@ pub(super) fn new_remote(pairing: Pairing) -> Remote {
 }
 
 /// Starts a new link (the old one, if any, stops and is never heard again).
-pub(super) fn start_link(cx: &mut App, bot: Arc<Bot<CurlApi>>, paired: Option<ChatId>) {
+pub(super) fn start_link(cx: &mut App, bot: Arc<dyn ChatApp>, paired: Option<ChatId>) {
     let f = cx.global_mut::<Flying>();
     f.link_gen += 1;
     f.link = Some(link::start(bot, paired, f.events.clone(), f.link_gen));
@@ -124,32 +131,32 @@ pub(super) fn start_link(cx: &mut App, bot: Arc<Bot<CurlApi>>, paired: Option<Ch
 
 /// What launch reads off the UI thread.
 struct Loaded {
-    token: Token,
+    bot: Arc<dyn ChatApp>,
     name: String,
     pairing: Option<(Pairing, String)>,
-    topics: Option<(ChatId, Vec<TopicId>)>,
+    topics: Option<(ChatId, Vec<ThreadId>)>,
     checked: Option<Result<(), RemoteError>>,
 }
 
 /// At launch, off the UI thread: the token, the bot's name, the pairing (its group checked again) and the topics
 /// left open.
 pub(super) fn load(cx: &mut App) {
-    let dir = cx.global::<Flying>().dir.clone();
+    let (dir, app) = (
+        cx.global::<Flying>().dir.clone(),
+        cx.global::<Flying>().kind(),
+    );
     let task = cx.background_executor().spawn(async move {
-        let token = keychain::load()?;
-        let bot = Bot::new(
-            CurlApi::new(token.clone()),
-            token.bot_id(),
-            files::outgoing(&dir),
-        );
+        let token = keychain::load(app)?;
+        let bot = new_bot(token, files::outgoing(&dir)).ok()?;
         let name = bot
             .me()
             .map_or_else(|_| "your bot".to_string(), |(_, name)| name);
-        let pairing = files::load_pairing(&dir);
-        let checked = pairing.as_ref().map(|(p, _)| bot.check_group(p.chat));
+        // A pairing made with the other app isn't this one's.
+        let pairing = files::load_pairing(&dir).filter(|(p, _)| p.app == app);
+        let checked = pairing.as_ref().map(|(p, _)| bot.check_place(p.chat));
         let topics = files::load_topics(&dir);
         Some(Loaded {
-            token,
+            bot,
             name,
             pairing,
             topics,
@@ -165,7 +172,7 @@ pub(super) fn load(cx: &mut App) {
 }
 
 fn loaded(l: Loaded, cx: &mut App) {
-    let bot = new_bot(l.token, cx);
+    let bot = l.bot;
     cx.global_mut::<Flying>().bot = Some(bot.clone());
     let Some((pairing, group)) = l.pairing else {
         cx.global_mut::<Flying>().state = PairingState::Unpaired { bot: l.name };
@@ -173,17 +180,15 @@ fn loaded(l: Loaded, cx: &mut App) {
     };
     // The group changed while fuxx was off (someone joined, the bot lost its rights): say so, don't reach it.
     // Offline: it can't be checked now; the threads will find out.
-    if let Some(Err(e)) = l
-        .checked
-        .filter(|c| !matches!(c, Err(RemoteError::Offline)))
-    {
+    if let Some(Err(e)) = l.checked.filter(|c| c.as_ref().is_err_and(stops_at_launch)) {
         let f = cx.global_mut::<Flying>();
         if forgets_pairing(&e) {
             files::forget_pairing(&f.dir);
         }
-        f.state = trouble(&l.name, &e);
+        f.state = trouble(&l.name, &e, bot.kind());
         return;
     }
+    let _ = bot.set_pairing(Some(pairing));
     start_link(cx, bot, Some(pairing.chat));
     menu(cx, pairing.chat, true);
     let f = cx.global_mut::<Flying>();
@@ -193,7 +198,7 @@ fn loaded(l: Loaded, cx: &mut App) {
         link.send(
             chat,
             open.into_iter()
-                .map(|topic| Out::CloseTopic { topic })
+                .map(|thread| Out::CloseThread { thread })
                 .collect(),
         );
     }
@@ -202,6 +207,12 @@ fn loaded(l: Loaded, cx: &mut App) {
 }
 
 /// A failure after which the pairing is no good: the group has someone else in it, or the bot is out of it.
+/// Whether the launch check's `e` keeps remote off. Not when offline (the threads find out), nor for a server the
+/// bot was added to while fuxx was off (the Gateway lists it, and it is left as it would be live).
+pub(super) fn stops_at_launch(e: &RemoteError) -> bool {
+    !matches!(e, RemoteError::Offline | RemoteError::OtherServers(_))
+}
+
 fn forgets_pairing(e: &RemoteError) -> bool {
     matches!(
         e,
@@ -212,35 +223,30 @@ fn forgets_pairing(e: &RemoteError) -> bool {
 /// Settings' Paste token: the clipboard's token, checked with Telegram, then kept in the Keychain.
 pub(crate) fn paste_token(cx: &mut App) {
     let pasted = cx.read_from_clipboard().and_then(|item| item.text());
-    let Some(token) = pasted.and_then(|text| Token::parse(&text).ok()) else {
-        cx.global_mut::<Flying>().note = Some(NOT_A_TOKEN.into());
+    let kind = cx.global::<Flying>().kind();
+    let Some(token) = pasted.and_then(|text| Token::parse(kind, &text).ok()) else {
+        cx.global_mut::<Flying>().note = Some(super::app_choice::not_a_token(kind).into());
         return;
     };
     let dir = cx.global::<Flying>().dir.clone();
     cx.global_mut::<Flying>().busy = true;
-    let checked = token.clone();
     let task = cx.background_executor().spawn(async move {
-        let bot = Bot::new(
-            CurlApi::new(checked.clone()),
-            checked.bot_id(),
-            files::outgoing(&dir),
-        );
+        let bot = new_bot(token.clone(), files::outgoing(&dir))?;
         let (_, name) = bot.me()?;
-        keychain::save(&checked)?;
-        Ok::<_, RemoteError>(name)
+        keychain::save(&token)?;
+        Ok::<_, RemoteError>((bot, name))
     });
     cx.spawn(async move |cx| {
         let result = task.await;
         cx.update(|cx| {
-            let bot = result.is_ok().then(|| new_bot(token, cx));
             let f = cx.global_mut::<Flying>();
             f.busy = false;
             match result {
-                Ok(name) => {
-                    (f.bot, f.note) = (bot, None);
+                Ok((bot, name)) => {
+                    (f.bot, f.note) = (Some(bot), None);
                     f.state = PairingState::Unpaired { bot: name };
                 }
-                Err(e) => f.note = Some(e.to_string()),
+                Err(e) => f.note = Some(e.words(kind)),
             }
         });
     })
@@ -256,6 +262,9 @@ pub(crate) fn unpair(cx: &mut App) {
         .map(|r| r.pairing().chat);
     if let Some(chat) = chat {
         menu(cx, chat, false);
+    }
+    if let Some(bot) = &cx.global::<Flying>().bot {
+        let _ = bot.set_pairing(None);
     }
     with_remote(cx, |remote, _| {
         let tabs = remote.remote_tabs();
@@ -277,11 +286,12 @@ pub(crate) fn unpair(cx: &mut App) {
 
 /// Settings' Forget token: unpaired, and the token out of the Keychain.
 pub(crate) fn forget_token(cx: &mut App) {
+    let kind = cx.global::<Flying>().kind();
     unpair(cx);
     let f = cx.global_mut::<Flying>();
     (f.bot, f.state, f.note) = (None, PairingState::NoToken, None);
     cx.background_executor()
-        .spawn(async move { keychain::forget() })
+        .spawn(async move { keychain::forget(kind) })
         .detach();
 }
 
@@ -298,7 +308,7 @@ pub(crate) fn with_remote<R>(
     let (outs, result) = change(&mut remote, cx);
     let (chat, open, any) = (
         remote.pairing().chat,
-        remote.open_topics(),
+        remote.open_threads(),
         !remote.remote_tabs().is_empty(),
     );
     let f = cx.global_mut::<Flying>();
@@ -346,12 +356,13 @@ pub(super) fn on_event(of: u64, event: link::Event, cx: &mut App) {
                 arrived(msg, gap, cx);
             }
         }
-        link::Event::TopicMade { tab, topic } => {
-            with_remote(cx, |remote, _| (remote.topic_made(tab, topic), ()));
+        link::Event::ThreadMade { tab, thread } => {
+            with_remote(cx, |remote, _| (remote.thread_made(tab, thread), ()));
         }
         link::Event::TopicFailed { tab } => {
-            with_remote(cx, |remote, _| (remote.topic_failed(tab), ()));
-            tabs::land_one(tab, NO_TOPIC, cx);
+            with_remote(cx, |remote, _| (remote.thread_failed(tab), ()));
+            let app = cx.global::<Flying>().kind();
+            tabs::land_one(tab, super::app_choice::no_thread(app), cx);
         }
         link::Event::PostFailed { out, why } => {
             with_remote(cx, |remote, _| (remote.post_failed(out, why), ()));
@@ -396,7 +407,7 @@ pub(super) fn stopped(e: &RemoteError, cx: &mut App) {
     if forgets_pairing(e) {
         files::forget_pairing(&f.dir);
     }
-    f.state = trouble(f.state.bot(), e);
+    f.state = trouble(f.state.bot(), e, f.kind());
     super::hold_awake(cx, false);
 }
 
@@ -417,7 +428,7 @@ pub(super) fn quit(cx: &mut App) {
 /// fuxx's own words in General, shown exactly as written.
 pub(super) fn post(text: &str) -> Out {
     Out::Post {
-        to: Place::General,
+        to: Place::Main,
         text: fuxx_remote::plain(text),
         file: None,
         buttons: Vec::new(),

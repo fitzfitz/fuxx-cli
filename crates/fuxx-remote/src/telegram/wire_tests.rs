@@ -2,7 +2,7 @@
 //! elsewhere; service messages and other bots ignored.
 
 use super::*;
-use crate::{CardId, ChatId, Incoming, Kind, TopicId, UserId};
+use crate::{CardId, ChatId, Incoming, Kind, ThreadId, UserId};
 use frankenstein::updates::Update;
 
 const BOT: u64 = 123_456_789;
@@ -34,9 +34,9 @@ fn an_update_message_becomes_incoming() {
         Some(Incoming {
             chat: ChatId(-1_001_234_567_890),
             user: UserId(42),
-            topic: Some(TopicId(7)),
+            thread: Some(ThreadId(7)),
             date: 2_000_000,
-            chat_is_forum: true,
+            threads_on: true,
             kind: Kind::Text("fix the tests".into()),
         })
     );
@@ -50,7 +50,7 @@ fn a_message_in_general_has_no_topic() {
         &message(r#","message_thread_id":3,"text":"/list""#),
     )
     .expect("incoming");
-    assert_eq!(got.topic, None);
+    assert_eq!(got.thread, None);
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn a_callback_query_becomes_a_tap() {
     let body =
         format!(r#"{{"id":"cb1","from":{ME},"message":{msg},"chat_instance":"x","data":"3:1"}}"#);
     let got = read("callback_query", &body).expect("incoming");
-    assert_eq!(got.topic, Some(TopicId(7)));
+    assert_eq!(got.thread, Some(ThreadId(7)));
     assert_eq!(
         got.kind,
         Kind::Tap {

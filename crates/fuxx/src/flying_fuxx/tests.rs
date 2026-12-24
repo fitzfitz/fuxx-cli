@@ -7,8 +7,8 @@ use super::link::{backoff, coalesce, fatal, fatal_in, is_gap, retries, retry_wai
 use super::pairing::{PairStep, pair_step, refused};
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
-    ChatId, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError, TabView,
-    TopicId, UserId,
+    ChatId, ChatKind, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError,
+    TabView, ThreadId, UserId,
 };
 use std::time::Duration;
 
@@ -24,9 +24,9 @@ fn says(text: &str, forum: bool) -> Incoming {
     Incoming {
         chat: CHAT,
         user: UserId(42),
-        topic: None,
+        thread: None,
         date: 1_000,
-        chat_is_forum: forum,
+        threads_on: forum,
         kind: Kind::Text(text.into()),
     }
 }
@@ -38,6 +38,7 @@ fn pairing_file_round_trips() {
     let pairing = Pairing {
         chat: CHAT,
         user: UserId(42),
+        app: fuxx_remote::ChatKind::Telegram,
     };
     save_pairing(&dir, &pairing, "fuxx remote").expect("saved");
     assert_eq!(
@@ -53,10 +54,10 @@ fn pairing_file_round_trips() {
 #[test]
 fn topics_file_round_trips() {
     let dir = dir("flying-topics");
-    save_topics(&dir, CHAT, &[TopicId(7), TopicId(9)]).expect("saved");
+    save_topics(&dir, CHAT, &[ThreadId(7), ThreadId(9)]).expect("saved");
     assert_eq!(
         load_topics(&dir),
-        Some((CHAT, vec![TopicId(7), TopicId(9)]))
+        Some((CHAT, vec![ThreadId(7), ThreadId(9)]))
     );
 }
 
@@ -83,7 +84,8 @@ fn pairing_accepts_only_a_live_code() {
         pair_step(&code, &says("FLY-0007", true), 1_001),
         PairStep::Check(Pairing {
             chat: CHAT,
-            user: UserId(42)
+            user: UserId(42),
+            app: fuxx_remote::ChatKind::Telegram,
         })
     );
 }
@@ -92,7 +94,7 @@ fn pairing_accepts_only_a_live_code() {
 fn a_group_without_topics_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     match pair_step(&code, &says("FLY-0007", false), 1_001) {
-        PairStep::Refused(why) => assert!(why.contains("Topics"), "{why}"),
+        PairStep::Refused(e) => assert_eq!(e, RemoteError::ThreadsOff),
         other => panic!("{other:?}"),
     }
 }
@@ -110,8 +112,13 @@ fn problem(state: PairingState) -> String {
 fn a_bot_that_isnt_admin_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     assert!(
-        problem(refused("my_bot", code, &RemoteError::NotAdmin))
-            .contains("admin with Manage topics")
+        problem(refused(
+            "my_bot",
+            code,
+            &RemoteError::NotAdmin,
+            ChatKind::Telegram
+        ))
+        .contains("admin with Manage topics")
     );
 }
 
@@ -119,7 +126,13 @@ fn a_bot_that_isnt_admin_is_refused_with_why() {
 fn a_group_with_others_is_refused_with_why() {
     let code = PairCode::new([0, 7], 1_000);
     assert!(
-        problem(refused("my_bot", code, &RemoteError::NotAlone)).contains("only you and the bot")
+        problem(refused(
+            "my_bot",
+            code,
+            &RemoteError::NotAlone,
+            ChatKind::Telegram
+        ))
+        .contains("only you and the bot")
     );
 }
 
@@ -146,14 +159,25 @@ fn why(state: PairingState) -> String {
 #[test]
 fn a_revoked_token_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::TokenRevoked));
-    assert!(why(trouble("my_bot", &RemoteError::TokenRevoked)).contains("Paste a new one"));
+    assert!(
+        why(trouble(
+            "my_bot",
+            &RemoteError::TokenRevoked,
+            ChatKind::Telegram
+        ))
+        .contains("Paste a new one")
+    );
 }
 
 #[test]
 fn a_conflict_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::Conflict));
     assert_eq!(
-        why(trouble("my_bot", &RemoteError::Conflict)),
+        why(trouble(
+            "my_bot",
+            &RemoteError::Conflict,
+            ChatKind::Telegram
+        )),
         "Another program is reading this bot's messages (fuxx on another Mac?). Stop it, then Pair again."
     );
 }
@@ -161,10 +185,17 @@ fn a_conflict_stops_polling_and_says_why() {
 #[test]
 fn a_kicked_or_moved_bot_stops_polling_and_says_why() {
     assert!(fatal(&RemoteError::Kicked) && fatal(&RemoteError::Moved(ChatId(-1009))));
-    assert!(why(trouble("my_bot", &RemoteError::Moved(ChatId(-1009)))).contains("Pair again"));
+    assert!(
+        why(trouble(
+            "my_bot",
+            &RemoteError::Moved(ChatId(-1009)),
+            ChatKind::Telegram
+        ))
+        .contains("Pair again")
+    );
     assert!(
         !fatal(&RemoteError::Offline)
-            && !fatal(&RemoteError::TopicClosed)
+            && !fatal(&RemoteError::ThreadClosed)
             && !fatal(&RemoteError::TooFast { wait: 3 })
     );
 }
@@ -186,13 +217,14 @@ fn the_clock_offset_moves_now() {
         Pairing {
             chat: CHAT,
             user: UserId(42),
+            app: fuxx_remote::ChatKind::Telegram,
         },
         1,
     );
     remote.tab_on(TabId(1), "api-refactor", "claude");
-    remote.topic_made(TabId(1), TopicId(7));
+    remote.thread_made(TabId(1), ThreadId(7));
     let mut msg = says("fix the tests", true);
-    msg.topic = Some(TopicId(7));
+    msg.thread = Some(ThreadId(7));
     msg.date = server_now;
     let step = remote.incoming(msg, telegram_now(local, -900), false, &NoLook);
     assert_eq!(step.to_tab.len(), 1);
@@ -200,11 +232,11 @@ fn the_clock_offset_moves_now() {
 
 #[test]
 fn queued_renames_of_one_topic_keep_the_last() {
-    let rename = |topic: i32, name: &str| {
+    let rename = |thread: i64, name: &str| {
         (
             CHAT,
-            Out::RenameTopic {
-                topic: TopicId(topic),
+            Out::RenameThread {
+                thread: ThreadId(thread),
                 name: name.into(),
             },
         )
@@ -212,7 +244,7 @@ fn queued_renames_of_one_topic_keep_the_last() {
     let post = (
         CHAT,
         Out::Post {
-            to: Place::General,
+            to: Place::Main,
             text: "hi".into(),
             file: None,
             buttons: Vec::new(),
@@ -229,11 +261,11 @@ fn queued_renames_of_one_topic_keep_the_last() {
     assert_eq!(coalesce(batch), vec![post, rename(8, "x"), rename(7, "c")]);
 }
 
-fn topic_post(topic: i32) -> (ChatId, Out) {
+fn topic_post(thread: i64) -> (ChatId, Out) {
     (
         CHAT,
         Out::Post {
-            to: Place::Topic(TopicId(topic)),
+            to: Place::Thread(ThreadId(thread)),
             text: "done".into(),
             file: None,
             buttons: Vec::new(),
@@ -242,11 +274,11 @@ fn topic_post(topic: i32) -> (ChatId, Out) {
     )
 }
 
-fn typing(topic: i32) -> (ChatId, Out) {
+fn typing(thread: i64) -> (ChatId, Out) {
     (
         CHAT,
         Out::Typing {
-            topic: TopicId(topic),
+            thread: ThreadId(thread),
         },
     )
 }
@@ -306,7 +338,7 @@ fn offline_posts_are_retried() {
         retry_wait(&RemoteError::TooFast { wait: 7 }, 1),
         Some(Duration::from_secs(7))
     );
-    assert_eq!(retry_wait(&RemoteError::TopicClosed, 1), None);
+    assert_eq!(retry_wait(&RemoteError::ThreadClosed, 1), None);
     assert_eq!(
         retry_wait(
             &RemoteError::Api {
@@ -322,7 +354,7 @@ fn offline_posts_are_retried() {
 #[test]
 fn pair_hint_says_where_to_send_the_code() {
     assert_eq!(
-        super::page::pair_hint("FLY-0421"),
+        super::page::pair_hint("FLY-0421", ChatKind::Telegram),
         "In Telegram, send FLY-0421 as a message in your group's General topic. The code works for 10 minutes."
     );
 }
@@ -358,4 +390,130 @@ fn a_batch_keeps_one_typing_sign_per_topic_the_last() {
         ]),
         vec![post9, typing(7), typing(8)]
     );
+}
+
+#[test]
+fn discords_stopping_errors_are_fatal() {
+    for e in [
+        RemoteError::IntentsOff,
+        RemoteError::ChannelGone,
+        RemoteError::MissingPermission("Send Messages".into()),
+    ] {
+        assert!(fatal(&e), "{e:?}");
+        assert!(fatal_in(&e, CHAT, Some(CHAT)), "{e:?}");
+        assert!(!fatal_in(&e, ChatId(-1), Some(CHAT)), "{e:?}");
+    }
+    assert!(!fatal(&RemoteError::NotTextChannel) && !fatal(&RemoteError::OtherServers(Vec::new())));
+    for code in 4010..=4013 {
+        let gateway = RemoteError::Api {
+            code,
+            about: "closed".into(),
+        };
+        assert!(
+            fatal(&gateway),
+            "Discord's Gateway refused for good ({code}): retrying burns identifies"
+        );
+    }
+    assert!(!fatal(&RemoteError::Api {
+        code: 400,
+        about: "bad".into()
+    }));
+}
+
+#[test]
+fn the_app_choice_is_kept() {
+    let dir = dir("flying-app");
+    let _ = std::fs::remove_file(dir.join("flying-app.json"));
+    assert_eq!(
+        super::files::load_app(&dir),
+        ChatKind::Telegram,
+        "Telegram until you choose"
+    );
+    super::files::save_app(&dir, ChatKind::Discord).expect("saved");
+    assert_eq!(super::files::load_app(&dir), ChatKind::Discord);
+    let pairing = Pairing {
+        chat: ChatId(4000),
+        user: UserId(42),
+        app: ChatKind::Discord,
+    };
+    save_pairing(&dir, &pairing, "fuxx").expect("saved");
+    assert_eq!(
+        load_pairing(&dir),
+        Some((pairing, "fuxx".to_string())),
+        "a pairing keeps its app"
+    );
+}
+
+#[test]
+fn choosing_the_other_app_while_paired_asks_first() {
+    use super::app_choice::{AppChoice, app_choice};
+    let paired = PairingState::Paired {
+        bot: "my_bot".into(),
+        group: "fuxx remote".into(),
+    };
+    assert_eq!(
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Discord, false),
+        AppChoice::Ask("Unpair from fuxx remote to use Discord?".into())
+    );
+    assert_eq!(
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Telegram, false),
+        AppChoice::Same
+    );
+    let unpaired = PairingState::Unpaired {
+        bot: "my_bot".into(),
+    };
+    assert_eq!(
+        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord, false),
+        AppChoice::Switch
+    );
+    assert_eq!(
+        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord, true),
+        AppChoice::Wait,
+        "a token check or pairing is running for this app"
+    );
+}
+
+#[test]
+fn discord_refusals_read_in_discord_words() {
+    let code = PairCode::new([0, 7], 1_000);
+    let state = refused(
+        "my_bot",
+        code,
+        &RemoteError::OtherServers(vec!["Gaming".into()]),
+        ChatKind::Discord,
+    );
+    let PairingState::Pairing {
+        problem: Some(why), ..
+    } = state
+    else {
+        panic!("a refusal");
+    };
+    assert!(why.contains("Gaming") && !why.contains("group"), "{why}");
+    let hint = super::page::pair_hint("FLY-0421", ChatKind::Discord);
+    assert!(
+        hint.starts_with("In Discord, send FLY-0421") && !hint.contains("topic"),
+        "{hint}"
+    );
+    let guide = super::guide::GUIDE_DISCORD;
+    for step in [
+        "Message Content Intent",
+        "Server Members Intent",
+        "Public Bot off",
+        "All messages",
+        "Manage Threads",
+    ] {
+        assert!(guide.contains(step), "{step}");
+    }
+}
+
+#[test]
+fn a_server_added_while_fuxx_was_off_is_left_not_refused() {
+    use super::host::stops_at_launch;
+    assert!(
+        !stops_at_launch(&RemoteError::OtherServers(vec!["Gaming".into()])),
+        "the Gateway lists it and the core leaves it"
+    );
+    assert!(!stops_at_launch(&RemoteError::Offline));
+    assert!(stops_at_launch(&RemoteError::NotAlone));
+    assert!(stops_at_launch(&RemoteError::Kicked));
 }

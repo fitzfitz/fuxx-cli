@@ -7,9 +7,9 @@ fn says(text: &str, forum: bool) -> Incoming {
     Incoming {
         chat: ChatId(-100_123),
         user: UserId(42),
-        topic: None,
+        thread: None,
         date: 1_000,
-        chat_is_forum: forum,
+        threads_on: forum,
         kind: Kind::Text(text.into()),
     }
 }
@@ -41,7 +41,7 @@ fn pairing_needs_a_forum() {
     let code = PairCode::new([0, 7], 1_000);
     assert_eq!(
         try_pair(&code, &says("FLY-0007", false), 1_001),
-        Some(Err(RemoteError::TopicsOff))
+        Some(Err(RemoteError::ThreadsOff))
     );
 }
 
@@ -53,7 +53,8 @@ fn pairing_binds_the_sender_and_the_group() {
         paired,
         Some(Ok(Pairing {
             chat: ChatId(-100_123),
-            user: UserId(42)
+            user: UserId(42),
+            app: crate::ChatKind::Telegram,
         }))
     );
 }

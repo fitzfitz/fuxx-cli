@@ -14,7 +14,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **v0.16.5 released** (run 51484687738, tag `v0.16.5` on `601cdfe8`, `fuxx-0.16.5.zip`):
+- **Latest (2026-12-24):** **M11bi (Flying fuxx: Discord) done**: your check on the Mac and phone passed ("udah gw
+  cek, aman"), merged to master. Not pushed or released (your word next).
+- **Before (2026-12-24):** **M11bi (Flying fuxx: Discord) built and reviewed** on branch `m11bi-flying-fuxx-discord`
+  (your "oke gas", "lanjut"): Tasks 1–5, one review (Opus), one fix pass, screenshots 470/470; the seven
+  minors fixed too (your "minor yang ditunda, fix dulu"). Waiting for your check on
+  the Mac and phone (note 108 "Your check").
+- **Before (2026-12-24):** **v0.16.5 released** (run 51484687738, tag `v0.16.5` on `601cdfe8`, `fuxx-0.16.5.zip`):
   the Agents panel redesigned. Waiting for your check on the Mac (note 107 "Chores (2026-12-21)").
 - **Before (2026-12-23):** **Chore after M11bh: the Agents panel redesigned** (your "A tapi poles lagi", "tambah open
   in classic view", "oke sikat", "oke gas"): mockup A's quiet rows, Go to tab for an open session, ⌘-click picks,
@@ -163,6 +169,36 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — M11bi done: your check passed, merged
+
+- **What:** your "udah gw cek, aman. merge ke master". Note 108, Roadmap, Scope and Features say done; the branch
+  `m11bi-flying-fuxx-discord` merged into master (a merge commit, as M11bh), the suite run again on the merged tree.
+- **Next task:** your word on pushing master and releasing (a minor: Discord is a new feature); then the next
+  milestone in the Roadmap's order (M11bb, design first).
+
+### 2026-12-24 — M11bi: the review's seven minors fixed
+
+- **What:** your "minor yang ditunda, fix dulu". All seven, each test seen to fail first (note 108 "Review and
+  fixes"): the app switch waits while a check runs; a server added while fuxx was off is left, not Trouble; a codeless
+  403 isn't "removed"; editing a card reopens an archived thread; the last button row survives Discord's 25; the
+  catch-up pages; Discord's own notes aren't read as messages. fuxx-remote 206/206, flying_fuxx 31/31, gate green,
+  the `remote` and `remote-discord` scenes pass.
+- **Next task:** your check on the real Mac and phone (note 108 "Your check"); then merge to master.
+
+### 2026-12-24 — M11bi built and reviewed: Flying fuxx on Discord
+
+- **What:** your "lanjut M11bi" → "samain aja kayak telegram" → a private server ("A") → our own adapter ("1 aja") →
+  "oke sikat, lanjut plan" → "oke gas" → "lanjut". Built with executing-plans on `m11bi-flying-fuxx-discord`, the gate
+  after each task: the core speaks threads and per-app limits (Task 1), one `ChatApp` shape with per-app tokens and
+  Keychain (2), Discord's Gateway sans-IO on `tungstenite` (3), the Discord bot (4), Settings → Remote picks the app
+  with Discord's guide and scene `remote-discord` (5). Commits `0e9210ae`..`efedcaed`.
+- **Review:** one whole-branch review (Opus): 1 Critical (the catch-up read from id 0), 7 Important. One fix pass, each
+  test seen to fail first (`57c07a61`), plus one found while ruling on the reviewer's "declined to judge" list: an empty
+  PUT/POST without `Content-Length` (`8ce13b9d`, curl's request checked locally). fuxx-remote 201/201, flying_fuxx
+  30/30, gate green, screenshots 470/470. Seven minors deferred (note 108).
+- **Next task:** your check on the real Mac and phone (note 108 "Your check"); then merge to master. Push and release
+  on your word.
 
 ### 2026-12-24 — v0.16.5 released: the Agents panel redesigned
 
