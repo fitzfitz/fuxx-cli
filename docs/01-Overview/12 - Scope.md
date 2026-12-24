@@ -279,8 +279,11 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   stops or kills a process (the Port manager's "stop" is M11bc's). Web pages' WebKit processes aren't counted.
 
 - **Port manager** (M11bc, your words 2026-12-08: "love all these ideas!"): every port listening under fuxx, across
-  all workspaces (today's chips show only the followed terminal's), each with the process and tab that holds it, an
-  open and a stop. Details at its design.
+  all workspaces (the followed terminal's chips went with it), each with the process and tab that holds it, an
+  open and a stop. Settled (M11bc): TCP only, only processes under fuxx (not an SSH host's, not one that left fuxx's
+  tree); one row per port; no Stop on fuxx, its service, a tab's shell or agent, or an agent's own helpers; Stop is
+  Ctrl-C or `SIGTERM`, `SIGKILL` only as Force Stop, a second click 5 s later; every signal only to the process the
+  row showed. Details at its design.
 
 - **Network monitor** (M11bd, same words): per agent, the hosts it is connected to now, how many connections and how
   much it has sent (agents open connections even while quiet: M11ba's Task 0). Shows only; details at its design.

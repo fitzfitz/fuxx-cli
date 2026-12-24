@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-24):** **M11bc (Port manager) started**: designed (your "A aja, pilih best recommendations") and
+- **Latest (2026-12-25):** **M11bc (Port manager) built and reviewed** on branch `m11bc-port-manager` (not merged):
+  one review, 1 Important and 12 Minor all fixed; gate green, suite 4078/4078, screenshots 476/476. Waiting for your
+  check on the Mac (note 110 "Your check").
+- **Before (2026-12-24):** **M11bc (Port manager) started**: designed (your "A aja, pilih best recommendations") and
   planned on branch `m11bc-port-manager` (note 110).
 - **Before (2026-12-24):** **M11bb merged and pushed** (your "merge ke master", "push tapi jangan rilis dulu"); not
   released. Your check on the Mac still open (note 109 "Your check").
@@ -178,6 +181,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — M11bc built and reviewed: the port manager
+
+- **What:** Tasks 1–5 on branch `m11bc-port-manager` (note 110 "Built"): one chip for every port listening under fuxx,
+  a popover with each port's process and tab, Open, Stop and Force Stop; the followed terminal's chips and their
+  lookup gone. One whole-branch review (Opus): no Critical, 1 Important (the popover vanished but stayed open after
+  the last port stopped), 12 Minor; your "fix jika ada leftover small sampai big" put all of them in the one fix pass,
+  each test seen to fail first (note 110 "Review and fixes"). Gate green, suite 4078/4078, screenshots 476/476.
+- **Next task:** your check on the real Mac (note 110 "Your check"); then merge to master (your word).
 
 ### 2026-12-24 — M11bc started: designed and planned
 

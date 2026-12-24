@@ -98,6 +98,11 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   agent, its MCP servers, the commands it started; a terminal's shell and programs), its name goes to the tab, and a
   finished agent tab that could sleep now shows **Sleep**. Read every 5 s while the window can be seen; the energy
   only while the popover is open. Web pages (macOS's own processes) aren't counted. *(M11bb.)*
+- **Port manager**: the status bar's right side shows every TCP port listening under fuxx, in every workspace
+  (`:3000`, `3 ports`). A click opens a popover: each port with its process and `Workspace › Tab` (a click goes
+  there), **Open** in a browser tab, **Stop** (Ctrl-C for a terminal's foreground program, a polite end otherwise)
+  and, 5 s later if it still listens, **Force Stop**. No Stop on fuxx, a tab's shell or agent, or an agent's own MCP
+  servers. Read with the resources every 5 s. *(M11bc.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
