@@ -353,14 +353,28 @@ fn buttons_fit_discords_rows() {
             .expect("text")
             .ends_with("(more options at the Mac)")
     );
-    let link = Button::Link {
-        label: "Open".into(),
-        url: "https://example.test".into(),
+}
+
+#[test]
+fn a_threads_link_opens_it_in_discord() {
+    let link = Button::Thread {
+        label: "✈ docs".into(),
+        thread: ThreadId(4001),
     };
+    let b = bot(FakeRest::answering(&[(
+        "GET",
+        "/channels/4000",
+        200,
+        json!({"id": "4000", "type": 0, "guild_id": "3000"}),
+    )]));
     run(&b, &post(Place::Main, "See", vec![vec![link]])).expect("posted");
+    let posted = calls(&b)
+        .into_iter()
+        .find(|c| c.0 == "POST")
+        .expect("the post");
     assert_eq!(
-        calls(&b)[2].2["components"][0]["components"][0],
-        json!({"type": 2, "style": 5, "label": "Open", "url": "https://example.test"})
+        posted.2["components"][0]["components"][0],
+        json!({"type": 2, "style": 5, "label": "✈ docs", "url": "https://discord.com/channels/3000/4001"})
     );
 }
 
@@ -493,7 +507,7 @@ fn tap_and_command() -> FakeWire {
 fn taps_and_commands_are_answered_before_they_are_returned() {
     let wire = tap_and_command();
     let b = bot_with(FakeRest::default(), wire.clone());
-    let polled = b.poll(0, Some(ChatId(4000))).expect("polled");
+    let polled = b.poll(8000, Some(ChatId(4000))).expect("polled");
     let kinds: Vec<&Kind> = polled.incoming.iter().map(|i| &i.kind).collect();
     assert!(
         matches!(
@@ -583,7 +597,7 @@ fn a_fresh_session_after_the_first_catches_up() {
             json!({"id": GUILD, "channels": [{"id": CHANNEL, "type": 0}],
             "threads": [{"id": THREAD, "type": 11, "parent_id": CHANNEL}]}),
         ),
-        json!({"op": 9, "d": false}),
+        json!({"close": 1000}),
         hello(),
         ready(&[GUILD]),
     ]);
@@ -608,4 +622,119 @@ fn a_fresh_session_after_the_first_catches_up() {
         ]
     );
     assert_eq!(wire.opened.lock().expect("opened").len(), 2);
+}
+
+fn guild_with_thread() -> Value {
+    dispatch(
+        "GUILD_CREATE",
+        2,
+        json!({"id": GUILD, "channels": [{"id": CHANNEL, "type": 0}],
+        "threads": [{"id": THREAD, "type": 11, "parent_id": CHANNEL}]}),
+    )
+}
+
+#[test]
+fn a_first_poll_starts_from_now_not_from_the_start() {
+    let wire = FakeWire::playing(&[
+        hello(),
+        ready(&[GUILD]),
+        guild_with_thread(),
+        json!({"close": 1000}),
+        hello(),
+        ready(&[GUILD]),
+    ]);
+    let b = bot_with(FakeRest::default(), wire);
+    let polled = b.poll(0, Some(ChatId(4000))).expect("polled");
+    let asked: Vec<String> = b.rest().calls().into_iter().map(|c| c.path).collect();
+    assert!(!asked.is_empty(), "the fresh session caught up");
+    assert!(asked.iter().all(|p| !p.contains("after=0&")), "{asked:?}");
+    let now_id = (fuxx_base::clock::now_unix() * 1000 - 1_420_070_400_000 - 60_000) << 22;
+    assert!(
+        polled.next >= i64::try_from(now_id).expect("fits"),
+        "the cursor is this run's start"
+    );
+}
+
+#[test]
+fn an_error_keeps_what_the_poll_had_read() {
+    let wire = FakeWire::playing(&[
+        hello(),
+        ready(&[GUILD]),
+        guild_with_thread(),
+        dispatch(
+            "MESSAGE_CREATE",
+            3,
+            json!({"id": "9000", "channel_id": THREAD, "author": {"id": "222"}, "content": "hi"}),
+        ),
+        json!({"close": 1000}),
+        hello(),
+        ready(&[GUILD]),
+    ]);
+    let rest = FakeRest::answering(&[("GET", "/channels/4000/messages", 500, json!({}))]);
+    let b = bot_with(rest, wire);
+    assert_eq!(
+        b.poll(9000, Some(ChatId(4000))).err(),
+        Some(RemoteError::Offline)
+    );
+    let polled = b.poll(9000, Some(ChatId(4000))).expect("the next poll");
+    assert_eq!(
+        polled.incoming.iter().map(|i| &i.kind).collect::<Vec<_>>(),
+        [&Kind::Text("hi".into())]
+    );
+    let tries = b
+        .rest()
+        .calls()
+        .into_iter()
+        .filter(|c| c.path.starts_with("/channels/4000/messages"))
+        .count();
+    assert_eq!(tries, 2, "the catch-up is tried again");
+}
+
+#[test]
+fn an_invalid_session_waits_before_identifying() {
+    let wire = FakeWire::playing(&[
+        hello(),
+        ready(&[GUILD]),
+        json!({"op": 9, "d": false}),
+        hello(),
+    ]);
+    let b = bot_with(FakeRest::default(), wire.clone());
+    b.poll(0, Some(ChatId(4000))).expect("polled");
+    b.poll(0, Some(ChatId(4000))).expect("polled");
+    assert_eq!(
+        wire.opened.lock().expect("opened").len(),
+        1,
+        "Discord asks for 1–5 s first"
+    );
+}
+
+#[test]
+fn quick_closes_back_off() {
+    let wire = FakeWire::playing(&[
+        json!({"close": null}),
+        json!({"close": null}),
+        json!({"close": null}),
+    ]);
+    let b = bot_with(FakeRest::default(), wire.clone());
+    b.poll(0, Some(ChatId(4000))).expect("polled");
+    assert_eq!(
+        wire.opened.lock().expect("opened").len(),
+        2,
+        "once at once, then a pause"
+    );
+}
+
+#[test]
+fn what_a_replaced_link_read_comes_back() {
+    let b = bot_with(FakeRest::default(), FakeWire::playing(&[hello()]));
+    let fly = crate::Incoming {
+        chat: ChatId(4000),
+        user: UserId(222),
+        thread: None,
+        date: 0,
+        threads_on: true,
+        kind: Kind::Text("FLY-0001".into()),
+    };
+    b.unread(vec![fly.clone()]);
+    assert_eq!(b.poll(0, None).expect("polled").incoming, [fly]);
 }

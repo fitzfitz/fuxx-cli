@@ -1,6 +1,6 @@
 //! After a fresh Gateway session (a resume replays what was missed; a fresh one doesn't), what was sent in the
 //! paired channel and its open threads since the last message fuxx saw is read over REST: oldest first, nothing at
-//! or before `after`, read by the same rules as live messages (the core then applies its 10-minute rule).
+//! or before `after`, read by the same rules as live messages; a deleted thread is skipped (the core then applies its 10-minute rule).
 
 use crate::discord::read::{Seen, incoming_of};
 use crate::discord::rest::{Rest, json_of};
@@ -17,7 +17,15 @@ pub(crate) fn catch_up(
     let mut found: Vec<(u64, Incoming)> = Vec::new();
     for place in places {
         let path = format!("/channels/{place}/messages?after={after}&limit=100");
-        let answer = json_of(rest.call("GET", &path, None, None)?, "Read Message History")?;
+        let answer = match json_of(rest.call("GET", &path, None, None)?, "Read Message History") {
+            Ok(answer) => answer,
+            // A thread deleted while fuxx was away: the others are still read (the paired channel's own loss isn't
+            // skipped).
+            Err(RemoteError::ThreadGone) if at.paired_channel != u64::try_from(*place).ok() => {
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         for message in answer.as_array().into_iter().flatten() {
             let Some(id) = serde_json::from_value::<Snowflake>(message["id"].clone())
                 .ok()

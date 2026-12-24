@@ -41,7 +41,8 @@ fn a_socket_sends_reads_times_out_and_closes() {
         };
         (heard, ended)
     });
-    let mut socket = open(&url, Duration::from_millis(200)).expect("open");
+    let mut socket =
+        open(&url, Duration::from_millis(200), Duration::from_millis(200)).expect("open");
     socket.send("hi").expect("send");
     assert_eq!(socket.read(), Ok(Some(Frame::Text("yo".into()))));
     assert_eq!(socket.read(), Ok(None), "nothing within the wait");
@@ -60,9 +61,31 @@ fn nobody_listening_is_offline() {
     assert_eq!(
         open(
             &format!("ws://127.0.0.1:{port}"),
+            Duration::from_millis(200),
             Duration::from_millis(200)
         )
         .err(),
         Some(RemoteError::Offline)
     );
+}
+
+#[test]
+fn a_handshake_that_never_comes_is_offline() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+    let url = format!("ws://{}", listener.local_addr().expect("an address"));
+    let held = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().expect("a connection");
+        std::thread::sleep(Duration::from_secs(2));
+        drop(stream);
+    });
+    let started = std::time::Instant::now();
+    assert_eq!(
+        open(&url, Duration::from_millis(200), Duration::from_millis(200)).err(),
+        Some(RemoteError::Offline)
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(1),
+        "it gave up within the wait"
+    );
+    held.join().expect("held");
 }

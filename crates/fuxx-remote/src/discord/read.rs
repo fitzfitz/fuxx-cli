@@ -56,8 +56,8 @@ pub(crate) fn incoming_of(name: &str, data: &Value, at: &Seen) -> Option<Read> {
                 .as_ref()
                 .filter(|a| !a.bot && a.id.0 != at.bot_user)?;
             let kind = match (name, m.content.trim().is_empty()) {
-                ("MESSAGE_UPDATE", false) => Kind::Edited,
-                ("MESSAGE_UPDATE", true) => return None,
+                ("MESSAGE_UPDATE", false) if m.edited_timestamp.is_some() => Kind::Edited,
+                ("MESSAGE_UPDATE", _) => return None,
                 (_, false) => Kind::Text(m.content.clone()),
                 (_, true) if !m.attachments.is_empty() || !m.sticker_items.is_empty() => {
                     Kind::NotText

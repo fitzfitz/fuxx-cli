@@ -70,8 +70,8 @@ impl Rest for FakeRest {
         }
     }
 
-    fn server_time(&self) -> Option<u64> {
-        Some(1_800_000_000)
+    fn clock_offset(&self) -> Option<i64> {
+        Some(0)
     }
 }
 
@@ -90,7 +90,10 @@ impl FakeWire {
         wire.frames
             .lock()
             .expect("frames")
-            .extend(frames.iter().map(|f| Frame::Text(f.to_string())));
+            .extend(frames.iter().map(|f| match f.get("close") {
+                Some(code) => Frame::Closed(code.as_u64().and_then(|c| u16::try_from(c).ok())),
+                None => Frame::Text(f.to_string()),
+            }));
         wire
     }
 }

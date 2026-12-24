@@ -256,9 +256,9 @@ fn tap_buttons_carry_card_and_choice_and_links_are_urls() {
                 choice: 1,
             },
         ],
-        vec![Button::Link {
+        vec![Button::Thread {
             label: "✈ docs".into(),
-            url: "https://t.me/c/1234567890/7".into(),
+            thread: ThreadId(7),
         }],
     ];
     b.run(

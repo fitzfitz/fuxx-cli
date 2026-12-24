@@ -21,10 +21,8 @@ pub enum Button {
         card: CardId,
         choice: u8,
     },
-    Link {
-        label: String,
-        url: String,
-    },
+    /// A link that opens a tab's thread (each app builds its own link).
+    Thread { label: String, thread: ThreadId },
 }
 
 /// One thing to do in the chat app, in order.

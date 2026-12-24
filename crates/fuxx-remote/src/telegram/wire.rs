@@ -30,11 +30,16 @@ pub(crate) fn incoming(update: Update, bot: u64, paired: Option<ChatId>) -> Opti
     }
 }
 
-/// The core's buttons as Telegram's inline keyboard; `None` for no buttons.
-pub(crate) fn keyboard(buttons: &[Vec<Button>]) -> Option<InlineKeyboardMarkup> {
+/// The core's buttons as Telegram's inline keyboard (a thread's link is `t.me/c/{group}/{topic}` in `chat`); `None`
+/// for no buttons.
+pub(crate) fn keyboard(buttons: &[Vec<Button>], chat: i64) -> Option<InlineKeyboardMarkup> {
     if buttons.is_empty() {
         return None;
     }
+    let chat = chat.to_string();
+    let short = chat
+        .strip_prefix("-100")
+        .unwrap_or(chat.trim_start_matches('-'));
     let rows = buttons
         .iter()
         .map(|row| {
@@ -48,9 +53,9 @@ pub(crate) fn keyboard(buttons: &[Vec<Button>]) -> Option<InlineKeyboardMarkup> 
                         .text(label.clone())
                         .callback_data(tap_data(*card, *choice))
                         .build(),
-                    Button::Link { label, url } => InlineKeyboardButton::builder()
+                    Button::Thread { label, thread } => InlineKeyboardButton::builder()
                         .text(label.clone())
-                        .url(url.clone())
+                        .url(format!("https://t.me/c/{short}/{}", thread.0))
                         .build(),
                 })
                 .collect()

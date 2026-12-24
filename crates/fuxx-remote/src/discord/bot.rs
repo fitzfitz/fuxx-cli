@@ -13,8 +13,8 @@ use crate::discord::rest::{ARCHIVED, Rest, code_of, json_of};
 use crate::discord::wire::{Channel, GuildCreate};
 use crate::outgoing::Outgoing;
 use crate::{
-    CardId, ChatApp, ChatId, ChatKind, Done, MessageId, Out, Pairing, Place, Polled, RemoteError,
-    Sent, ThreadId, Token,
+    CardId, ChatApp, ChatId, ChatKind, Done, Incoming, MessageId, Out, Pairing, Place, Polled,
+    RemoteError, Sent, ThreadId, Token,
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -36,6 +36,8 @@ pub struct DiscordBot<R: Rest> {
     pub(super) window: Duration,
     seen: Mutex<Seen>,
     pub(super) live: Mutex<Live>,
+    /// What a replaced link's poll read (not under `live`, which a running poll holds).
+    pub(super) handed_back: Mutex<Vec<Incoming>>,
     /// You (added to each thread).
     you: Mutex<Option<u64>>,
     /// Each channel's server, as learned.
@@ -65,7 +67,8 @@ impl<R: Rest> DiscordBot<R> {
                 bot_user: token.bot_id(),
                 ..Seen::default()
             }),
-            live: Mutex::new(Live::new(Gateway::new(token.clone(), jitter))),
+            live: Mutex::new(Live::new(Gateway::new(token.clone(), jitter), jitter)),
+            handed_back: Mutex::default(),
             token,
             you: Mutex::new(None),
             servers: Mutex::new(HashMap::new()),
@@ -87,9 +90,7 @@ impl<R: Rest> DiscordBot<R> {
 
     /// Now on Discord's clock (its REST answers' `Date`), else the Mac's.
     pub(super) fn discord_now(&self) -> u64 {
-        self.rest
-            .server_time()
-            .unwrap_or_else(fuxx_base::clock::now_unix)
+        fuxx_base::clock::now_unix().saturating_add_signed(self.rest.clock_offset().unwrap_or(0))
     }
 
     /// The paired channel as each poll gives it, and its server once known.
@@ -152,6 +153,19 @@ impl<R: Rest> DiscordBot<R> {
             servers.insert(chat.0 as u64, server);
         }
         Ok(server)
+    }
+
+    /// The server a post's thread links open in (looked up only when it has one).
+    fn link_server(&self, chat: ChatId, buttons: &[Vec<crate::Button>]) -> u64 {
+        let links = buttons
+            .iter()
+            .flatten()
+            .any(|b| matches!(b, crate::Button::Thread { .. }));
+        if links {
+            self.server_of(chat).unwrap_or(0)
+        } else {
+            0
+        }
     }
 
     fn get(&self, path: &str, needs: &str) -> Result<Value, RemoteError> {
@@ -382,6 +396,10 @@ impl<R: Rest> ChatApp for DiscordBot<R> {
         self.poll_gateway(cursor, paired)
     }
 
+    fn unread(&self, incoming: Vec<Incoming>) {
+        self.keep_unread(incoming);
+    }
+
     fn run(
         &self,
         chat: ChatId,
@@ -430,7 +448,8 @@ impl<R: Rest> ChatApp for DiscordBot<R> {
                 buttons,
                 card,
             } => {
-                let sent = self.post(chat, *to, message(text, buttons), file.as_ref())?;
+                let body = message(text, buttons, self.link_server(chat, buttons));
+                let sent = self.post(chat, *to, body, file.as_ref())?;
                 Ok(Done::Posted(*card, sent))
             }
             Out::EditCard {
@@ -449,7 +468,7 @@ impl<R: Rest> ChatApp for DiscordBot<R> {
                 self.send(
                     "PATCH",
                     &path,
-                    Some(&message(text, buttons)),
+                    Some(&message(text, buttons, self.link_server(chat, buttons))),
                     "Send Messages",
                 )?;
                 Ok(Done::Nothing)

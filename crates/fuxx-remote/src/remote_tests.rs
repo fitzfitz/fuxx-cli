@@ -267,9 +267,9 @@ fn list_in_general_links_each_tab() {
             },
         ] => assert_eq!(
             buttons,
-            &vec![vec![Button::Link {
+            &vec![vec![Button::Thread {
                 label: "✈ api-refactor · claude".into(),
-                url: "https://t.me/c/1234567890/7".into(),
+                thread: ThreadId(7),
             }]]
         ),
         other => panic!("{other:?}"),

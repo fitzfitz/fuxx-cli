@@ -82,7 +82,7 @@ fn labels(rows: &[Vec<Button>]) -> Vec<Vec<String>> {
         .map(|row| {
             row.iter()
                 .map(|b| match b {
-                    Button::Tap { label, .. } | Button::Link { label, .. } => label.clone(),
+                    Button::Tap { label, .. } | Button::Thread { label, .. } => label.clone(),
                 })
                 .collect()
         })

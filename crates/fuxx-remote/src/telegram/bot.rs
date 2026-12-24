@@ -219,7 +219,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 buttons,
                 card,
             } => {
-                let markup = keyboard(buttons);
+                let markup = keyboard(buttons, c);
                 let sent = match file {
                     None => Sent {
                         message: self.send_text(c, *to, text, markup)?,
@@ -240,7 +240,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 buttons,
             } => match sent_of(*card) {
                 Some(sent) => self
-                    .edit(c, sent, text, keyboard(buttons))
+                    .edit(c, sent, text, keyboard(buttons, c))
                     .map(|()| Done::Nothing),
                 None => Ok(Done::Nothing),
             },

@@ -1,8 +1,9 @@
 //! `poll` on Discord: the Gateway kept open across polls (a socket and its `Gateway` state), read for up to the poll's
 //! window with the heartbeat ticked between reads, and each dispatch read into `Incoming`. A tap or command is
 //! answered at once (Discord shows "This interaction failed" after 3 s), before it is handed on. After a fresh
-//! session that isn't the first since fuxx started, what was sent meanwhile is caught up over REST. The paired
-//! server or channel gone stops remote.
+//! session that isn't the first since fuxx started, what was sent meanwhile is caught up over REST, from the newest id
+//! seen (at first, the moment fuxx connected). A fresh identify waits Discord's 1–5 s, and closes in a row back off. What a
+//! failed poll read comes with the next. The paired server or channel gone stops remote.
 
 use crate::discord::bot::DiscordBot;
 use crate::discord::catch_up::catch_up;
@@ -11,13 +12,15 @@ use crate::discord::post::no_pings;
 use crate::discord::read::{Answer, incoming_of};
 use crate::discord::rest::Rest;
 use crate::discord::socket::{self, Frame};
-use crate::discord::wire::{Channel, GuildCreate, GuildDelete, Snowflake};
+use crate::discord::wire::{Channel, DISCORD_EPOCH_MS, GuildCreate, GuildDelete, Snowflake};
 use crate::{ChatId, Incoming, Polled, RemoteError};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 /// How long one socket read waits (the heartbeat is ticked between reads).
 const READ_WAIT: Duration = Duration::from_millis(500);
+/// How long connecting (TCP, TLS and the WebSocket handshake) may take.
+const HANDSHAKE_WAIT: Duration = Duration::from_secs(10);
 
 /// A Gateway connection.
 pub(crate) trait Conn: Send {
@@ -45,7 +48,7 @@ impl Conn for socket::Socket {
 
 impl Wire for SocketWire {
     fn open(&self, url: &str) -> Result<Box<dyn Conn>, RemoteError> {
-        Ok(Box::new(socket::open(url, READ_WAIT)?))
+        Ok(Box::new(socket::open(url, READ_WAIT, HANDSHAKE_WAIT)?))
     }
 }
 
@@ -55,32 +58,64 @@ pub(crate) struct Live {
     conn: Option<Box<dyn Conn>>,
     readies: u32,
     started: Instant,
+    /// The newest message or interaction id seen; on the first session it starts at that moment, so a catch-up never
+    /// reads the channel's whole past.
+    cursor: u64,
+    /// What a poll had read when it failed, handed on by the next.
+    pending: Vec<Incoming>,
+    /// A catch-up is due (a fresh session that isn't the first); kept until one succeeds.
+    owed: bool,
+    /// No new connection before this (ms on `now_ms`): Discord asks for 1–5 s before a fresh identify, and closes
+    /// that come one after another back off.
+    not_before: u64,
+    /// Closes since the last session started (`READY` or `RESUMED`).
+    quick_closes: u32,
+    /// In [0, 1): where in Discord's 1–5 s a fresh identify waits.
+    jitter: f64,
 }
 
 impl Live {
-    pub(crate) fn new(gateway: Gateway) -> Live {
+    pub(crate) fn new(gateway: Gateway, jitter: f64) -> Live {
         Live {
             gateway,
             conn: None,
             readies: 0,
             started: Instant::now(),
+            cursor: 0,
+            pending: Vec::new(),
+            owed: false,
+            not_before: 0,
+            quick_closes: 0,
+            jitter,
         }
     }
 
     fn now_ms(&self) -> u64 {
         u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
     }
+
+    fn wait_at_least(&mut self, ms: u64) {
+        self.not_before = self.not_before.max(self.now_ms().saturating_add(ms));
+    }
+
+    /// The socket closed: a second close (and on) without a session between waits 1 s, doubling to a minute.
+    fn closed(&mut self) {
+        self.conn = None;
+        self.quick_closes += 1;
+        if let Some(doubled) = self.quick_closes.checked_sub(2) {
+            self.wait_at_least((1000u64 << doubled.min(6)).min(60_000));
+        }
+    }
 }
 
 /// What one poll gathers.
 struct Got {
     incoming: Vec<Incoming>,
-    next: u64,
 }
 
 impl<R: Rest> DiscordBot<R> {
     /// Reads the Gateway for up to the window (returning early once something came), from `cursor` (the newest
-    /// message id seen).
+    /// message id seen). What a failed poll had read comes with the next.
     pub(crate) fn poll_gateway(
         &self,
         cursor: i64,
@@ -88,55 +123,107 @@ impl<R: Rest> DiscordBot<R> {
     ) -> Result<Polled, RemoteError> {
         self.follow_pairing(paired);
         let mut live = self.live.lock().map_err(|_| poisoned())?;
-        let deadline = Instant::now() + self.window;
+        live.cursor = live.cursor.max(u64::try_from(cursor).unwrap_or(0));
         let mut got = Got {
-            incoming: Vec::new(),
-            next: u64::try_from(cursor).unwrap_or(0),
+            incoming: std::mem::take(&mut live.pending),
         };
-        loop {
-            if live.conn.is_none() {
-                let conn = self.wire.open(&live.gateway.url())?;
-                live.conn = Some(conn);
-                let now = live.now_ms();
-                let dos = live.gateway.opened(now);
-                self.act(&mut live, dos, &mut got)?;
-            }
-            let now = live.now_ms();
-            let dos = live.gateway.tick(now);
-            self.act(&mut live, dos, &mut got)?;
-            let read = match live.conn.as_mut() {
-                Some(conn) => conn.read()?,
-                None => continue,
-            };
-            let now = live.now_ms();
-            match read {
-                Some(Frame::Text(text)) => {
-                    let dos = live.gateway.frame(&text, now);
-                    self.act(&mut live, dos, &mut got)?;
-                }
-                Some(Frame::Closed(code)) => {
-                    live.conn = None;
-                    let dos = live.gateway.closed(code);
-                    self.act(&mut live, dos, &mut got)?;
-                }
-                None if !got.incoming.is_empty() => break,
-                None => {}
-            }
-            if Instant::now() >= deadline {
-                break;
-            }
+        if let Err(e) = self.read_window(&mut live, &mut got) {
+            live.pending = got.incoming;
+            return Err(e);
         }
-        let local = i64::try_from(fuxx_base::clock::now_unix()).unwrap_or(i64::MAX);
-        let clock_offset = self
-            .rest
-            .server_time()
-            .and_then(|t| i64::try_from(t).ok())
-            .map(|t| t - local);
+        let clock_offset = self.rest.clock_offset();
         Ok(Polled {
             incoming: got.incoming,
-            next: i64::try_from(got.next).unwrap_or(i64::MAX),
+            next: i64::try_from(live.cursor).unwrap_or(i64::MAX),
             clock_offset,
         })
+    }
+
+    fn read_window(&self, live: &mut Live, got: &mut Got) -> Result<(), RemoteError> {
+        let deadline = Instant::now() + self.window;
+        loop {
+            got.incoming.extend(self.take_handed_back());
+            let now = live.now_ms();
+            if live.conn.is_none() && now < live.not_before {
+                if !got.incoming.is_empty() {
+                    return Ok(());
+                }
+                let left = deadline.saturating_duration_since(Instant::now());
+                std::thread::sleep(
+                    left.min(READ_WAIT)
+                        .min(Duration::from_millis(live.not_before - now)),
+                );
+            } else {
+                if live.conn.is_none() {
+                    live.conn = Some(self.wire.open(&live.gateway.url())?);
+                    let dos = live.gateway.opened(live.now_ms());
+                    self.act(live, dos, got)?;
+                }
+                let dos = live.gateway.tick(live.now_ms());
+                self.act(live, dos, got)?;
+                if live.owed {
+                    self.catch_up_now(live, got)?;
+                }
+                let read = match live.conn.as_mut() {
+                    Some(conn) => conn.read()?,
+                    None => continue,
+                };
+                let now = live.now_ms();
+                match read {
+                    Some(Frame::Text(text)) => {
+                        let dos = live.gateway.frame(&text, now);
+                        self.act(live, dos, got)?;
+                    }
+                    Some(Frame::Closed(code)) => {
+                        live.closed();
+                        let dos = live.gateway.closed(code);
+                        self.act(live, dos, got)?;
+                    }
+                    None if !got.incoming.is_empty() => return Ok(()),
+                    None => {}
+                }
+            }
+            if Instant::now() >= deadline {
+                return Ok(());
+            }
+        }
+    }
+
+    /// Reads what was sent in the paired channel and its threads since the cursor.
+    fn catch_up_now(&self, live: &mut Live, got: &mut Got) -> Result<(), RemoteError> {
+        let seen = self.with_seen(|seen| seen.clone());
+        let Some(paired) = seen.paired_channel else {
+            live.owed = false;
+            return Ok(());
+        };
+        let mut places = vec![paired as i64];
+        places.extend(
+            seen.threads
+                .iter()
+                .filter(|(_, p)| **p == paired)
+                .map(|(t, _)| *t as i64),
+        );
+        places.sort_unstable();
+        for (id, incoming) in catch_up(&self.rest, &places, live.cursor, &seen)? {
+            live.cursor = live.cursor.max(id);
+            got.incoming.push(incoming);
+        }
+        live.owed = false;
+        Ok(())
+    }
+
+    /// What a replaced link's poll read, handed to the next poll.
+    pub(super) fn keep_unread(&self, incoming: Vec<Incoming>) {
+        if let Ok(mut kept) = self.handed_back.lock() {
+            kept.extend(incoming);
+        }
+    }
+
+    fn take_handed_back(&self) -> Vec<Incoming> {
+        self.handed_back
+            .lock()
+            .map(|mut kept| std::mem::take(&mut *kept))
+            .unwrap_or_default()
     }
 
     fn act(&self, live: &mut Live, dos: Vec<GwDo>, got: &mut Got) -> Result<(), RemoteError> {
@@ -149,40 +236,39 @@ impl<R: Rest> DiscordBot<R> {
                         live.conn = None;
                     }
                 }
-                GwDo::Reconnect { .. } => live.conn = None,
+                GwDo::Reconnect { resume } => {
+                    live.conn = None;
+                    if !resume {
+                        live.wait_at_least(1000 + (4000.0 * live.jitter) as u64);
+                    }
+                }
                 GwDo::Stop(e) => return Err(e),
                 GwDo::Event(GwEvent::Ready { user, guilds, .. }) => {
                     live.readies += 1;
-                    let seen = self.with_seen(|seen| {
-                        (seen.bot_user, seen.ready_guilds) = (user, guilds);
-                        seen.clone()
-                    });
-                    let Some(paired) = seen.paired_channel.filter(|_| live.readies > 1) else {
-                        continue;
-                    };
-                    let mut places = vec![paired as i64];
-                    places.extend(
-                        seen.threads
-                            .iter()
-                            .filter(|(_, p)| **p == paired)
-                            .map(|(t, _)| *t as i64),
-                    );
-                    places.sort_unstable();
-                    for (id, incoming) in catch_up(&self.rest, &places, got.next, &seen)? {
-                        got.next = got.next.max(id);
-                        got.incoming.push(incoming);
+                    live.quick_closes = 0;
+                    self.with_seen(|seen| (seen.bot_user, seen.ready_guilds) = (user, guilds));
+                    if live.cursor == 0 {
+                        live.cursor =
+                            (self.discord_now() * 1000).saturating_sub(DISCORD_EPOCH_MS) << 22;
                     }
+                    live.owed |= live.readies > 1;
                 }
-                GwDo::Event(GwEvent::Resumed) => {}
+                GwDo::Event(GwEvent::Resumed) => live.quick_closes = 0,
                 GwDo::Event(GwEvent::Dispatch { name, data }) => {
-                    self.dispatch(&name, &data, got)?
+                    self.dispatch(&name, &data, live, got)?
                 }
             }
         }
         Ok(())
     }
 
-    fn dispatch(&self, name: &str, data: &Value, got: &mut Got) -> Result<(), RemoteError> {
+    fn dispatch(
+        &self,
+        name: &str,
+        data: &Value,
+        live: &mut Live,
+        got: &mut Got,
+    ) -> Result<(), RemoteError> {
         let id = |v: &Value| {
             serde_json::from_value::<Snowflake>(v.clone())
                 .ok()
@@ -230,10 +316,10 @@ impl<R: Rest> DiscordBot<R> {
         if let Some(answer) = &read.answer {
             self.answer(answer);
         }
-        if name == "MESSAGE_CREATE"
-            && let Some(message) = id(&data["id"])
+        if matches!(name, "MESSAGE_CREATE" | "INTERACTION_CREATE")
+            && let Some(seen_id) = id(&data["id"])
         {
-            got.next = got.next.max(message);
+            live.cursor = live.cursor.max(seen_id);
         }
         got.incoming.push(read.incoming);
         Ok(())

@@ -139,6 +139,8 @@ fn poll(s: &Shared) {
     let (mut offset, mut failures, mut last_good) = (0, 0, fuxx_base::clock::now_unix());
     while !s.stopped() {
         match s.bot.poll(offset, s.paired()) {
+            // Replaced while this poll ran: what it read goes back for the next link's poll.
+            Ok(polled) if s.stopped() => return s.bot.unread(polled.incoming),
             Ok(polled) => {
                 let now = fuxx_base::clock::now_unix();
                 let gap = is_gap(last_good, now);
@@ -282,6 +284,8 @@ pub(super) fn fatal(e: &RemoteError) -> bool {
             | RemoteError::IntentsOff
             | RemoteError::ChannelGone
             | RemoteError::MissingPermission(_)
+            // Discord's Gateway closing with 4010–4013 (a bad shard, intents or API version): retrying won't help.
+            | RemoteError::Api { code: 4010..=4013, .. }
     )
 }
 
@@ -366,3 +370,7 @@ fn sleep_unless_stopped(wait: Duration, stop: &AtomicBool) {
 pub(super) fn retries(out: &Out) -> bool {
     !matches!(out, Out::Typing { .. })
 }
+
+#[cfg(test)]
+#[path = "link_tests.rs"]
+mod tests;

@@ -95,6 +95,12 @@ fn bots_other_channels_and_files() {
         read(&name, &d, &paired()).expect("read").incoming.kind,
         Kind::Edited
     );
+    let mut preview = d.clone();
+    preview["edited_timestamp"] = Value::Null;
+    assert!(
+        read(&name, &preview, &paired()).is_none(),
+        "a link preview added by Discord isn't an edit"
+    );
 }
 
 #[test]

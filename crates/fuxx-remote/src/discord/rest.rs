@@ -7,7 +7,7 @@ use crate::curl::{self, escape};
 use crate::{RemoteError, Token};
 use serde_json::Value;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
 pub(crate) const API: &str = "https://discord.com/api/v10";
 /// Discord's error code for a post into an archived thread.
@@ -25,15 +25,15 @@ pub trait Rest: Send + Sync {
         body: Option<&Value>,
         file: Option<(&str, &Path)>,
     ) -> Result<(u16, String), RemoteError>;
-    /// The last answer's server time (Unix seconds).
-    fn server_time(&self) -> Option<u64>;
+    /// How far Discord's clock is ahead of the Mac's (seconds), as of the last answer.
+    fn clock_offset(&self) -> Option<i64>;
 }
 
 /// The REST API through curl.
 pub struct CurlRest {
     base: String,
     token: Token,
-    server_time: AtomicU64,
+    offset: Mutex<Option<i64>>,
 }
 
 impl CurlRest {
@@ -41,7 +41,16 @@ impl CurlRest {
         CurlRest {
             base: API.into(),
             token,
-            server_time: AtomicU64::new(0),
+            offset: Mutex::new(None),
+        }
+    }
+
+    /// An answer dated `date` (Discord's clock) arrived at `local` (the Mac's).
+    pub(crate) fn record(&self, date: u64, local: u64) {
+        let offset =
+            i64::try_from(date).unwrap_or(i64::MAX) - i64::try_from(local).unwrap_or(i64::MAX);
+        if let Ok(mut kept) = self.offset.lock() {
+            *kept = Some(offset);
         }
     }
 }
@@ -56,13 +65,13 @@ impl Rest for CurlRest {
     ) -> Result<(u16, String), RemoteError> {
         let curled = curl::run(&config(&self.base, &self.token, method, path, body, file))?;
         if let Some(date) = curled.date {
-            self.server_time.store(date, Ordering::Relaxed);
+            self.record(date, fuxx_base::clock::now_unix());
         }
         Ok((curled.status, curled.body))
     }
 
-    fn server_time(&self) -> Option<u64> {
-        Some(self.server_time.load(Ordering::Relaxed)).filter(|t| *t > 0)
+    fn clock_offset(&self) -> Option<i64> {
+        self.offset.lock().ok().and_then(|o| *o)
     }
 }
 

@@ -70,3 +70,15 @@ fn failures_are_sorted() {
     ));
     assert_eq!(code_of(&json!({"code": 50083}).to_string()), Some(50_083));
 }
+
+#[test]
+fn the_clock_offset_is_taken_when_the_answer_arrives() {
+    let rest = CurlRest::new(token());
+    assert_eq!(rest.clock_offset(), None);
+    rest.record(1_800_000_100, 1_800_000_000);
+    assert_eq!(
+        rest.clock_offset(),
+        Some(100),
+        "Discord 100 s ahead, however long ago that answer came"
+    );
+}

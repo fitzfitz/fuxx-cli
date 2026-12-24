@@ -5,7 +5,7 @@
 
 use crate::RemoteError;
 use std::io::ErrorKind;
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Error, Message, WebSocket};
@@ -21,9 +21,22 @@ pub(crate) struct Socket {
     ws: WebSocket<MaybeTlsStream<TcpStream>>,
 }
 
-/// Connects to `url` (`wss://` or, in tests, `ws://`); each read and write then waits at most `wait`.
-pub(crate) fn open(url: &str, wait: Duration) -> Result<Socket, RemoteError> {
-    let (ws, _) = tungstenite::connect(url).map_err(|_| RemoteError::Offline)?;
+/// Connects to `url` (`wss://` or, in tests, `ws://`), giving up after `handshake` to connect and to finish the TLS
+/// and WebSocket handshakes (a Mac asleep mid-connect, a network dropping packets); each read and write then waits at
+/// most `wait`.
+pub(crate) fn open(url: &str, wait: Duration, handshake: Duration) -> Result<Socket, RemoteError> {
+    let offline = |_| RemoteError::Offline;
+    let (host, port) = host_port(url).ok_or(RemoteError::Offline)?;
+    let addr = (host.as_str(), port)
+        .to_socket_addrs()
+        .map_err(offline)?
+        .next()
+        .ok_or(RemoteError::Offline)?;
+    let tcp = TcpStream::connect_timeout(&addr, handshake).map_err(offline)?;
+    tcp.set_read_timeout(Some(handshake))
+        .and_then(|()| tcp.set_write_timeout(Some(handshake)))
+        .map_err(offline)?;
+    let (ws, _) = tungstenite::client_tls(url, tcp).map_err(|_| RemoteError::Offline)?;
     let tcp = match ws.get_ref() {
         MaybeTlsStream::Plain(tcp) => tcp,
         MaybeTlsStream::NativeTls(tls) => tls.get_ref(),
@@ -31,8 +44,19 @@ pub(crate) fn open(url: &str, wait: Duration) -> Result<Socket, RemoteError> {
     };
     tcp.set_read_timeout(Some(wait))
         .and_then(|()| tcp.set_write_timeout(Some(wait)))
-        .map_err(|_| RemoteError::Offline)?;
+        .map_err(offline)?;
     Ok(Socket { ws })
+}
+
+/// The host and port of a `ws://` or `wss://` URL.
+fn host_port(url: &str) -> Option<(String, u16)> {
+    let (scheme, rest) = url.split_once("://")?;
+    let authority = rest.split(['/', '?']).next()?;
+    let default = if scheme == "wss" { 443 } else { 80 };
+    match authority.rsplit_once(':') {
+        Some((host, port)) => Some((host.to_string(), port.parse().ok()?)),
+        None => Some((authority.to_string(), default)),
+    }
 }
 
 impl Socket {

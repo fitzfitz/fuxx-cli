@@ -326,19 +326,15 @@ impl Remote {
 
     /// `/list`: a link to each remote tab's topic.
     fn list(&self, place: Place) -> Step {
-        let chat = self.pairing.chat.0.to_string();
-        let short = chat
-            .strip_prefix("-100")
-            .unwrap_or(chat.trim_start_matches('-'));
         let buttons: Vec<Vec<Button>> = self
             .tabs
             .values()
             .filter(|t| t.on)
             .filter_map(|t| {
                 let thread = t.thread?;
-                Some(vec![Button::Link {
+                Some(vec![Button::Thread {
                     label: t.named.clone(),
-                    url: format!("https://t.me/c/{short}/{}", thread.0),
+                    thread,
                 }])
             })
             .collect();

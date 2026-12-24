@@ -73,6 +73,9 @@ pub trait ChatApp: Send + Sync {
     fn drop_waiting(&self) -> Result<(), RemoteError>;
     /// Waits a while for what came in after `cursor`.
     fn poll(&self, cursor: i64, paired: Option<ChatId>) -> Result<Polled, RemoteError>;
+    /// What a poll read for a link that was replaced before it heard it: given back, to come with the next poll.
+    /// (Telegram needs nothing: what isn't confirmed comes again.)
+    fn unread(&self, _incoming: Vec<Incoming>) {}
     /// Runs one `Out` in `chat`; `sent_of` finds a card's message (for edits).
     fn run(
         &self,

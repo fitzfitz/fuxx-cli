@@ -404,6 +404,20 @@ fn discords_stopping_errors_are_fatal() {
         assert!(!fatal_in(&e, ChatId(-1), Some(CHAT)), "{e:?}");
     }
     assert!(!fatal(&RemoteError::NotTextChannel) && !fatal(&RemoteError::OtherServers(Vec::new())));
+    for code in 4010..=4013 {
+        let gateway = RemoteError::Api {
+            code,
+            about: "closed".into(),
+        };
+        assert!(
+            fatal(&gateway),
+            "Discord's Gateway refused for good ({code}): retrying burns identifies"
+        );
+    }
+    assert!(!fatal(&RemoteError::Api {
+        code: 400,
+        about: "bad".into()
+    }));
 }
 
 #[test]

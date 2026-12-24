@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 /// Discord's epoch (2015-01-01, Unix ms): a snowflake's top 42 bits count ms from it.
-const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
+pub(crate) const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
 
 /// A Discord id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -80,6 +80,10 @@ pub(crate) struct Message {
     pub(crate) attachments: Vec<Value>,
     #[serde(default)]
     pub(crate) sticker_items: Vec<Value>,
+    /// Set when a person edited the message; `MESSAGE_UPDATE` also comes for a link preview Discord adds, with
+    /// this still empty.
+    #[serde(default)]
+    pub(crate) edited_timestamp: Option<String>,
 }
 
 /// `INTERACTION_CREATE`: a button tap (type 3) or a slash command (type 2).

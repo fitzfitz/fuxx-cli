@@ -46,3 +46,28 @@ fn catch_up_skips_what_was_seen() {
         "/channels/4000/messages?after=11&limit=100"
     );
 }
+
+#[test]
+fn a_deleted_thread_is_skipped() {
+    let rest = FakeRest::answering(&[
+        (
+            "GET",
+            "/channels/4001/messages",
+            404,
+            json!({"code": 10003}),
+        ),
+        (
+            "GET",
+            "/channels/4000/messages",
+            200,
+            json!([message(12, false)]),
+        ),
+    ]);
+    let at = Seen {
+        paired_channel: Some(4000),
+        bot_user: 111,
+        ..Seen::default()
+    };
+    let got = catch_up(&rest, &[4000, 4001], 11, &at).expect("caught up");
+    assert_eq!(got.len(), 1);
+}

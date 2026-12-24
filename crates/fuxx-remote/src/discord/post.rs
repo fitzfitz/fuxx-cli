@@ -16,9 +16,9 @@ pub(crate) fn no_pings() -> Value {
     json!({"parse": []})
 }
 
-/// A message's body: content, buttons and no pings.
-pub(crate) fn message(text: &str, buttons: &[Vec<Button>]) -> Value {
-    let (rows, cut) = rows(buttons);
+/// A message's body: content, buttons (a thread's link opens it in `server`) and no pings.
+pub(crate) fn message(text: &str, buttons: &[Vec<Button>], server: u64) -> Value {
+    let (rows, cut) = rows(buttons, server);
     let content = if cut {
         format!("{}\n\n{MORE}", fit(text, CONTENT_MAX - MORE.len() - 2))
     } else {
@@ -39,7 +39,7 @@ pub(crate) fn fit(text: &str, max: usize) -> String {
 
 /// The core's rows as Discord's: each split into rows of 5; when that is more than 5 rows, all buttons packed 5 a
 /// row; at most 5 rows. Whether any button was left out.
-fn rows(buttons: &[Vec<Button>]) -> (Vec<Value>, bool) {
+fn rows(buttons: &[Vec<Button>], server: u64) -> (Vec<Value>, bool) {
     let mut rows: Vec<Vec<&Button>> = buttons
         .iter()
         .flat_map(|row| row.chunks(ROW_MAX).map(|chunk| chunk.iter().collect()))
@@ -53,13 +53,13 @@ fn rows(buttons: &[Vec<Button>]) -> (Vec<Value>, bool) {
         .into_iter()
         .take(ROWS_MAX)
         .map(
-            |row| json!({"type": 1, "components": row.into_iter().map(button).collect::<Vec<_>>()}),
+            |row| json!({"type": 1, "components": row.into_iter().map(|b| button(b, server)).collect::<Vec<_>>()}),
         )
         .collect();
     (rows, cut)
 }
 
-fn button(b: &Button) -> Value {
+fn button(b: &Button, server: u64) -> Value {
     match b {
         Button::Tap {
             label,
@@ -68,8 +68,9 @@ fn button(b: &Button) -> Value {
         } => {
             json!({"type": 2, "style": 2, "label": fit(label, LABEL_MAX), "custom_id": tap_data(*card, *choice)})
         }
-        Button::Link { label, url } => {
-            json!({"type": 2, "style": 5, "label": fit(label, LABEL_MAX), "url": url})
+        Button::Thread { label, thread } => {
+            json!({"type": 2, "style": 5, "label": fit(label, LABEL_MAX),
+            "url": format!("https://discord.com/channels/{server}/{}", thread.0)})
         }
     }
 }
