@@ -17,9 +17,6 @@ use std::time::{Duration, Instant};
 
 /// How long quitting waits for the topics to close.
 const QUIT_WAIT: Duration = Duration::from_secs(3);
-const NOT_A_TOKEN: &str =
-    "The clipboard doesn't hold a bot token. Copy the one @BotFather gave you, then try again.";
-const NO_TOPIC: &str = "✈ Telegram didn't make this tab's topic, so remote is off.";
 
 /// Where Flying fuxx stands, as Settings shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -144,14 +141,18 @@ struct Loaded {
 /// At launch, off the UI thread: the token, the bot's name, the pairing (its group checked again) and the topics
 /// left open.
 pub(super) fn load(cx: &mut App) {
-    let dir = cx.global::<Flying>().dir.clone();
+    let (dir, app) = (
+        cx.global::<Flying>().dir.clone(),
+        cx.global::<Flying>().kind(),
+    );
     let task = cx.background_executor().spawn(async move {
-        let token = keychain::load(ChatKind::Telegram)?;
+        let token = keychain::load(app)?;
         let bot = new_bot(token, files::outgoing(&dir)).ok()?;
         let name = bot
             .me()
             .map_or_else(|_| "your bot".to_string(), |(_, name)| name);
-        let pairing = files::load_pairing(&dir);
+        // A pairing made with the other app isn't this one's.
+        let pairing = files::load_pairing(&dir).filter(|(p, _)| p.app == app);
         let checked = pairing.as_ref().map(|(p, _)| bot.check_place(p.chat));
         let topics = files::load_topics(&dir);
         Some(Loaded {
@@ -219,9 +220,9 @@ fn forgets_pairing(e: &RemoteError) -> bool {
 /// Settings' Paste token: the clipboard's token, checked with Telegram, then kept in the Keychain.
 pub(crate) fn paste_token(cx: &mut App) {
     let pasted = cx.read_from_clipboard().and_then(|item| item.text());
-    let kind = ChatKind::Telegram;
+    let kind = cx.global::<Flying>().kind();
     let Some(token) = pasted.and_then(|text| Token::parse(kind, &text).ok()) else {
-        cx.global_mut::<Flying>().note = Some(NOT_A_TOKEN.into());
+        cx.global_mut::<Flying>().note = Some(super::app_choice::not_a_token(kind).into());
         return;
     };
     let dir = cx.global::<Flying>().dir.clone();
@@ -357,7 +358,8 @@ pub(super) fn on_event(of: u64, event: link::Event, cx: &mut App) {
         }
         link::Event::TopicFailed { tab } => {
             with_remote(cx, |remote, _| (remote.thread_failed(tab), ()));
-            tabs::land_one(tab, NO_TOPIC, cx);
+            let app = cx.global::<Flying>().kind();
+            tabs::land_one(tab, super::app_choice::no_thread(app), cx);
         }
         link::Event::PostFailed { out, why } => {
             with_remote(cx, |remote, _| (remote.post_failed(out, why), ()));

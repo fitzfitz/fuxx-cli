@@ -7,7 +7,17 @@ use super::{Flying, files};
 use fuxx_remote::{ChatId, ChatKind, Incoming, PairCode, Pairing, RemoteError, try_pair};
 use gpui::App;
 
-const PAIRED: &str = "fuxx is paired with this group. At the Mac, type /flying-fuxx in an agent tab to reach it from here.";
+/// Said where you paired.
+fn paired_words(app: ChatKind) -> &'static str {
+    match app {
+        ChatKind::Telegram => {
+            "fuxx is paired with this group. At the Mac, type /flying-fuxx in an agent tab to reach it from here."
+        }
+        ChatKind::Discord => {
+            "fuxx is paired with this server. At the Mac, type /flying-fuxx in an agent tab to reach it from here."
+        }
+    }
+}
 
 /// What a message means while pairing.
 #[derive(Debug, PartialEq, Eq)]
@@ -117,6 +127,11 @@ fn check(pairing: Pairing, code: PairCode, cx: &mut App) {
 
 fn paired(pairing: Pairing, group: String, cx: &mut App) {
     let f = cx.global_mut::<Flying>();
+    // The pairing is the chosen app's.
+    let pairing = Pairing {
+        app: f.kind(),
+        ..pairing
+    };
     if let Some(bot) = &f.bot {
         let _ = bot.set_pairing(Some(pairing));
     }
@@ -128,7 +143,7 @@ fn paired(pairing: Pairing, group: String, cx: &mut App) {
     };
     if let Some(link) = &f.link {
         link.set_paired(Some(pairing.chat));
-        link.send(pairing.chat, vec![host::post(PAIRED)]);
+        link.send(pairing.chat, vec![host::post(paired_words(pairing.app))]);
     }
     host::menu(cx, pairing.chat, true);
 }

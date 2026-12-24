@@ -368,3 +368,31 @@ fn thread_names_fit_the_app() {
         assert!(name.starts_with("✈ "), "{name}");
     }
 }
+
+#[test]
+fn discord_hears_its_own_words() {
+    let texts = |outs: &[Out]| -> Vec<String> {
+        outs.iter()
+            .filter_map(|o| match o {
+                Out::Post { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut r = crate::fixture::flying_on(crate::ChatKind::Discord);
+    let main = r.incoming(text(None, "hello"), NOW, false, &NoLook);
+    assert!(
+        texts(&main.out)
+            .iter()
+            .any(|t| t.contains("Here in the channel")),
+        "{:?}",
+        main.out
+    );
+    let landed = texts(&r.someone_joined());
+    assert!(
+        landed
+            .iter()
+            .all(|t| t.contains("this server") && !t.contains("group")),
+        "{landed:?}"
+    );
+}

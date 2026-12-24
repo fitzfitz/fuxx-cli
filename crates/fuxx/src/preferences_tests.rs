@@ -591,7 +591,7 @@ fn sections_list_every_control_once() {
         ]
     );
     assert_eq!(Section::Plugins.controls(), [PluginInstall, PluginList]);
-    assert_eq!(Section::Remote.controls(), [RemoteTelegram]);
+    assert_eq!(Section::Remote.controls(), [RemoteChat]);
     assert_eq!(
         Section::Agents.controls(),
         [
@@ -642,7 +642,7 @@ fn sections_list_every_control_once() {
         TempKeep,
         AgentSessions,
         AgentSessionsKeep,
-        RemoteTelegram,
+        RemoteChat,
     ];
     let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
     for control in every {

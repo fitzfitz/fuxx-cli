@@ -354,7 +354,7 @@ fn offline_posts_are_retried() {
 #[test]
 fn pair_hint_says_where_to_send_the_code() {
     assert_eq!(
-        super::page::pair_hint("FLY-0421"),
+        super::page::pair_hint("FLY-0421", ChatKind::Telegram),
         "In Telegram, send FLY-0421 as a message in your group's General topic. The code works for 10 minutes."
     );
 }
@@ -404,4 +404,85 @@ fn discords_stopping_errors_are_fatal() {
         assert!(!fatal_in(&e, ChatId(-1), Some(CHAT)), "{e:?}");
     }
     assert!(!fatal(&RemoteError::NotTextChannel) && !fatal(&RemoteError::OtherServers(Vec::new())));
+}
+
+#[test]
+fn the_app_choice_is_kept() {
+    let dir = dir("flying-app");
+    let _ = std::fs::remove_file(dir.join("flying-app.json"));
+    assert_eq!(
+        super::files::load_app(&dir),
+        ChatKind::Telegram,
+        "Telegram until you choose"
+    );
+    super::files::save_app(&dir, ChatKind::Discord).expect("saved");
+    assert_eq!(super::files::load_app(&dir), ChatKind::Discord);
+    let pairing = Pairing {
+        chat: ChatId(4000),
+        user: UserId(42),
+        app: ChatKind::Discord,
+    };
+    save_pairing(&dir, &pairing, "fuxx").expect("saved");
+    assert_eq!(
+        load_pairing(&dir),
+        Some((pairing, "fuxx".to_string())),
+        "a pairing keeps its app"
+    );
+}
+
+#[test]
+fn choosing_the_other_app_while_paired_asks_first() {
+    use super::app_choice::{AppChoice, app_choice};
+    let paired = PairingState::Paired {
+        bot: "my_bot".into(),
+        group: "fuxx remote".into(),
+    };
+    assert_eq!(
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Discord),
+        AppChoice::Ask("Unpair from fuxx remote to use Discord?".into())
+    );
+    assert_eq!(
+        app_choice(&paired, ChatKind::Telegram, ChatKind::Telegram),
+        AppChoice::Same
+    );
+    let unpaired = PairingState::Unpaired {
+        bot: "my_bot".into(),
+    };
+    assert_eq!(
+        app_choice(&unpaired, ChatKind::Telegram, ChatKind::Discord),
+        AppChoice::Switch
+    );
+}
+
+#[test]
+fn discord_refusals_read_in_discord_words() {
+    let code = PairCode::new([0, 7], 1_000);
+    let state = refused(
+        "my_bot",
+        code,
+        &RemoteError::OtherServers(vec!["Gaming".into()]),
+        ChatKind::Discord,
+    );
+    let PairingState::Pairing {
+        problem: Some(why), ..
+    } = state
+    else {
+        panic!("a refusal");
+    };
+    assert!(why.contains("Gaming") && !why.contains("group"), "{why}");
+    let hint = super::page::pair_hint("FLY-0421", ChatKind::Discord);
+    assert!(
+        hint.starts_with("In Discord, send FLY-0421") && !hint.contains("topic"),
+        "{hint}"
+    );
+    let guide = super::guide::GUIDE_DISCORD;
+    for step in [
+        "Message Content Intent",
+        "Server Members Intent",
+        "Public Bot off",
+        "All messages",
+        "Manage Threads",
+    ] {
+        assert!(guide.contains(step), "{step}");
+    }
 }

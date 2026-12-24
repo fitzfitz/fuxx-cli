@@ -13,7 +13,6 @@ pub const LATE_AFTER: u64 = 600;
 const LANDED: &str = "✈ landed: remote off";
 const TAB_CLOSED: &str = "✕ tab closed";
 const QUIT: &str = "fuxx quit: remote off";
-const JOINED: &str = "✈ landed: someone joined this group";
 const LATE: &str = "This came in over 10 minutes late (the Mac may have been asleep or offline), so fuxx dropped \
                     it. Send it again if you still want it.";
 const AWAY: &str = "This tap came in while the Mac was away, so fuxx dropped it. Tap again.";
@@ -22,7 +21,6 @@ const EDITED: &str = "Edits aren't sent to the agent — send it again.";
 const AT_THE_MAC: &str = "Do this at the Mac.";
 pub(crate) const NOT_REMOTE: &str =
     "This tab isn't remote any more. Turn it on at the Mac with /flying-fuxx.";
-const IN_GENERAL: &str = "Type in a tab's topic. Here in General, /list shows them.";
 const NO_TABS: &str = "No remote tabs. Turn one on at the Mac with /flying-fuxx.";
 const TABS: &str = "Remote tabs:";
 
@@ -203,6 +201,26 @@ impl Remote {
         Vec::new()
     }
 
+    /// Why every tab landed when someone joined, in the app's words.
+    fn joined(&self) -> &'static str {
+        match self.pairing.app {
+            crate::ChatKind::Telegram => "✈ landed: someone joined this group",
+            crate::ChatKind::Discord => "✈ landed: someone joined this server",
+        }
+    }
+
+    /// Words typed in the main place, which reaches no tab.
+    fn in_main(&self) -> &'static str {
+        match self.pairing.app {
+            crate::ChatKind::Telegram => {
+                "Type in a tab's topic. Here in General, /list shows them."
+            }
+            crate::ChatKind::Discord => {
+                "Type in a tab's thread. Here in the channel, /list shows them."
+            }
+        }
+    }
+
     /// fuxx is quitting: every remote tab lands, saying so.
     pub fn quit(&mut self) -> Vec<Out> {
         self.land_all(QUIT).0
@@ -210,7 +228,7 @@ impl Remote {
 
     /// Someone joined the group: every remote tab lands, saying why.
     pub fn someone_joined(&mut self) -> Vec<Out> {
-        self.land_all(JOINED).0
+        self.land_all(self.joined()).0
     }
 
     /// The bot can't reach the group any more (token revoked, kicked, …): every tab off, nothing posted.
@@ -260,7 +278,7 @@ impl Remote {
         }
         match msg.kind {
             Kind::Joined => {
-                let (out, tabs) = self.land_all(JOINED);
+                let (out, tabs) = self.land_all(self.joined());
                 return Step {
                     out,
                     to_tab: tabs.into_iter().map(|tab| ToTab::Land { tab }).collect(),
@@ -289,7 +307,7 @@ impl Remote {
             Place::Main => None,
         };
         let away = if place == Place::Main {
-            IN_GENERAL
+            self.in_main()
         } else {
             NOT_REMOTE
         };

@@ -17,11 +17,13 @@ use std::time::{Duration, Instant};
 /// How often the typing sign is looked at (a sign goes at the app's `fuxx_remote::Limits::typing_every_ms`).
 const TICK: Duration = Duration::from_secs(1);
 
+mod app_choice;
 mod files;
 mod guide;
 mod host;
 mod link;
 mod page;
+mod page_app;
 mod pairing;
 mod tabs;
 
@@ -35,6 +37,10 @@ pub(crate) struct Flying {
     note: Option<String>,
     /// A check with Telegram is running.
     busy: bool,
+    /// The chat app chosen in Settings (M11bi).
+    app: ChatKind,
+    /// The other app, while Settings asks whether to unpair for it.
+    asking: Option<ChatKind>,
     /// The core, while paired.
     remote: Option<Remote>,
     bot: Option<Arc<dyn ChatApp>>,
@@ -53,11 +59,9 @@ pub(crate) struct Flying {
 impl Global for Flying {}
 
 impl Flying {
-    /// The chat app in use: its bot's, else Telegram (Settings' choice comes with M11bi Task 5).
+    /// The chat app in use (Settings' choice).
     pub(super) fn kind(&self) -> ChatKind {
-        self.bot
-            .as_ref()
-            .map_or(ChatKind::Telegram, |bot| bot.kind())
+        self.app
     }
 }
 
@@ -74,6 +78,8 @@ pub fn start(cx: &mut App) {
         state: PairingState::NoToken,
         note: None,
         busy: false,
+        app: files::load_app(&dir),
+        asking: None,
         remote: None,
         bot: None,
         link: None,
@@ -115,12 +121,14 @@ pub(crate) fn paired(cx: &App) -> bool {
 
 /// The screenshot scenes' Flying fuxx: shown as `state`, with nothing running.
 #[cfg(feature = "ui-shots")]
-pub(crate) fn shown_as(state: PairingState, cx: &mut App) {
+pub(crate) fn shown_as(state: PairingState, app: ChatKind, cx: &mut App) {
     let (events, _) = unbounded();
     cx.set_global(Flying {
         state,
         note: None,
         busy: false,
+        app,
+        asking: None,
         remote: None,
         bot: None,
         link: None,
@@ -130,6 +138,13 @@ pub(crate) fn shown_as(state: PairingState, cx: &mut App) {
         events,
         link_gen: 0,
     });
+}
+
+/// The screenshot scenes' check: the state and app Settings → Remote shows.
+#[cfg(feature = "ui-shots")]
+pub(crate) fn shown_state(cx: &mut App) -> (PairingState, ChatKind) {
+    let f = cx.global::<Flying>();
+    (f.state.clone(), f.kind())
 }
 
 /// Keeps the Mac from idle-sleeping while `on` (a tab is remote); lets it sleep again when not.

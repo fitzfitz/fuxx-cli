@@ -175,7 +175,7 @@ impl Section {
                 "Add themes and helper programs from a GitHub link. Uninstalling removes everything a plugin added."
             }
             Section::Remote => {
-                "Reach agent tabs from Telegram on your phone, through a bot of your own."
+                "Reach agent tabs from Telegram or Discord on your phone, through a bot of your own."
             }
         }
     }
@@ -290,8 +290,8 @@ impl Section {
                 },
             ],
             Section::Remote => &[Group {
-                title: "Telegram",
-                rows: &[RemoteTelegram],
+                title: "Your bot",
+                rows: &[RemoteChat],
             }],
         }
     }
@@ -378,7 +378,7 @@ pub(crate) enum Control {
     /// Each agent's accounts, each with its buttons (M11aw).
     AgentAccounts,
     /// The Telegram bot, its pairing and the setup guide (M11bh).
-    RemoteTelegram,
+    RemoteChat,
     /// The temp folders' size, Open folder and Clean (the temp-files chore).
     TempFiles,
     /// How long closed tabs' temp folders stay (`temp-files-keep`).
@@ -411,7 +411,7 @@ impl Control {
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
             Control::AgentAccounts => "Agent accounts",
-            Control::RemoteTelegram => "Telegram",
+            Control::RemoteChat => "Chat app",
             Control::Switch(OnOff::Animations) => "Animations",
             Control::Switch(OnOff::AgentSweep) => "Agent box sweep",
             Control::Switch(OnOff::Festive) => "Festive",
@@ -459,7 +459,7 @@ impl Control {
             Control::PluginList
             | Control::AgentAccounts
             | Control::AgentSessions
-            | Control::RemoteTelegram => "",
+            | Control::RemoteChat => "",
             Control::AgentSessionsKeep => {
                 "Off keeps them until you press Clean. A deleted session can't be resumed."
             }
@@ -548,7 +548,10 @@ impl Control {
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
             Control::AgentAccounts => (None, &["account", "login", "sign in", "api key"]),
-            Control::RemoteTelegram => (None, &["telegram", "remote", "phone", "bot", "flying"]),
+            Control::RemoteChat => (
+                None,
+                &["telegram", "discord", "remote", "phone", "bot", "flying"],
+            ),
             Control::Sound(SoundKey::Banner) => (
                 Some(SoundKey::Banner.key()),
                 &["sound", "audio", "notification", "banner"],
@@ -1340,7 +1343,7 @@ impl PreferencesView {
         if control == Control::AgentSessions {
             return div().child(self.agent_sessions.clone());
         }
-        if control == Control::RemoteTelegram {
+        if control == Control::RemoteChat {
             return div().child(self.remote_page.clone());
         }
         let problem = match control {
@@ -1397,7 +1400,7 @@ impl PreferencesView {
             Control::PluginList
             | Control::AgentAccounts
             | Control::AgentSessions
-            | Control::RemoteTelegram => div().into_any_element(),
+            | Control::RemoteChat => div().into_any_element(),
         };
         div()
             .flex()
@@ -2243,7 +2246,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 /// The box a switch's options sit in, side by side, only as wide as they are.
-fn switch(ui: UiColors) -> Div {
+pub(crate) fn switch(ui: UiColors) -> Div {
     div()
         // The control column would otherwise stretch it to its width.
         .self_start()
@@ -2259,7 +2262,7 @@ fn switch(ui: UiColors) -> Div {
 }
 
 /// One option of a switch, filled when it is the current choice.
-fn option(id: impl Into<ElementId>, current: bool, ui: UiColors) -> Stateful<Div> {
+pub(crate) fn option(id: impl Into<ElementId>, current: bool, ui: UiColors) -> Stateful<Div> {
     div()
         .id(id)
         .h(px(SWITCH - 2.0 * (1.0 + SWITCH_INSET)))
