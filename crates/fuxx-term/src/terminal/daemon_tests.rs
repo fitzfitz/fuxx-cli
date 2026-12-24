@@ -481,6 +481,7 @@ fn scripted_daemon_with_input(
                         dims: Dims { cols: 20, rows: 3 },
                         alive: true,
                         created_at: 0,
+                        pid: None,
                     }])],
                     Frame::Attach { id: 7 } => {
                         attaches += 1;
