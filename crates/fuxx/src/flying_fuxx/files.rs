@@ -3,7 +3,7 @@
 //! run (`{"chat":…,"topics":[…]}`), so a fuxx that crashed closes them when it comes back. Both written atomically.
 //! The token is never here (the Keychain has it).
 
-use fuxx_remote::{ChatId, Pairing, TopicId, UserId};
+use fuxx_remote::{ChatId, Pairing, ThreadId, UserId};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -24,7 +24,7 @@ struct PairingFile {
 #[derive(Serialize, Deserialize)]
 struct TopicsFile {
     chat: i64,
-    topics: Vec<i32>,
+    topics: Vec<i64>,
 }
 
 /// fuxx's folder for what it keeps between launches.
@@ -52,6 +52,7 @@ pub(super) fn load_pairing(dir: &Path) -> Option<(Pairing, String)> {
     let pairing = Pairing {
         chat: ChatId(file.chat),
         user: UserId(file.user),
+        app: fuxx_remote::ChatKind::Telegram,
     };
     (file.app == "telegram").then_some((pairing, file.group))
 }
@@ -60,7 +61,7 @@ pub(super) fn forget_pairing(dir: &Path) {
     let _ = std::fs::remove_file(dir.join(PAIRING));
 }
 
-pub(super) fn save_topics(dir: &Path, chat: ChatId, topics: &[TopicId]) -> std::io::Result<()> {
+pub(super) fn save_topics(dir: &Path, chat: ChatId, topics: &[ThreadId]) -> std::io::Result<()> {
     let file = TopicsFile {
         chat: chat.0,
         topics: topics.iter().map(|t| t.0).collect(),
@@ -68,11 +69,11 @@ pub(super) fn save_topics(dir: &Path, chat: ChatId, topics: &[TopicId]) -> std::
     fuxx_base::config::write_atomic(&dir.join(TOPICS), &serde_json::to_string(&file)?)
 }
 
-pub(super) fn load_topics(dir: &Path) -> Option<(ChatId, Vec<TopicId>)> {
+pub(super) fn load_topics(dir: &Path) -> Option<(ChatId, Vec<ThreadId>)> {
     let file: TopicsFile =
         serde_json::from_str(&std::fs::read_to_string(dir.join(TOPICS)).ok()?).ok()?;
     Some((
         ChatId(file.chat),
-        file.topics.into_iter().map(TopicId).collect(),
+        file.topics.into_iter().map(ThreadId).collect(),
     ))
 }

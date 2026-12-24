@@ -8,8 +8,6 @@ use crate::{CardId, Out, Place, Remote, TabView, TurnEnd};
 use fuxx_base::ids::TabId;
 use std::collections::BTreeMap;
 
-/// A final output longer than this (characters) goes as a file.
-pub(crate) const LONG_OUTPUT: usize = 3500;
 /// How much of a long output shows as the file's caption.
 pub(crate) const CAPTION: usize = 300;
 const NEW_CONVERSATION: &str = "— new conversation —";
@@ -18,7 +16,7 @@ const RETRIED_KEPT: usize = 32;
 
 /// Why a post to a topic failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TopicState {
+pub enum ThreadState {
     /// Closed in the chat app.
     Closed,
     /// Deleted in the chat app.
@@ -65,7 +63,7 @@ impl Remote {
             )));
         }
         if let Some(text) = end.text.filter(|t| !t.trim().is_empty()) {
-            drafts.push(output(text));
+            drafts.push(output(text, self.limits().long_output));
         }
         drafts
             .into_iter()
@@ -100,9 +98,9 @@ impl Remote {
 
     /// A post failed because its topic was closed or deleted in the chat app: reopen it or make a new one, and send
     /// it again; a post that fails a second time is dropped.
-    pub fn post_failed(&mut self, out: Out, why: TopicState) -> Vec<Out> {
+    pub fn post_failed(&mut self, out: Out, why: ThreadState) -> Vec<Out> {
         let Out::Post {
-            to: Place::Topic(topic),
+            to: Place::Thread(thread),
             text,
             file,
             buttons,
@@ -126,19 +124,22 @@ impl Remote {
             buttons,
             card,
         };
-        let Some(tab) = self.tab_of(topic) else {
+        let Some(tab) = self.tab_of(thread) else {
             return Vec::new();
         };
         match why {
-            TopicState::Closed => vec![Out::ReopenTopic { topic }, draft.to(Place::Topic(topic))],
-            TopicState::Gone => {
+            ThreadState::Closed => vec![
+                Out::ReopenThread { thread },
+                draft.to(Place::Thread(thread)),
+            ],
+            ThreadState::Gone => {
                 let Some(t) = self.tabs.get_mut(&tab).filter(|t| t.on) else {
                     return Vec::new();
                 };
-                t.topic = None;
+                t.thread = None;
                 t.named = t.name.clone();
                 t.queued.push(draft);
-                vec![Out::MakeTopic {
+                vec![Out::MakeThread {
                     tab,
                     name: t.name.clone(),
                 }]
@@ -155,8 +156,8 @@ impl Remote {
         let Some(t) = self.tabs.get_mut(&tab).filter(|t| t.on) else {
             return Vec::new();
         };
-        match t.topic {
-            Some(topic) => vec![draft.to(Place::Topic(topic))],
+        match t.thread {
+            Some(thread) => vec![draft.to(Place::Thread(thread))],
             None => {
                 t.queued.push(draft);
                 Vec::new()
@@ -165,9 +166,9 @@ impl Remote {
     }
 }
 
-/// A final output: as it is, or as `output.md` with its start as the caption.
-fn output(text: String) -> Draft {
-    if text.chars().count() <= LONG_OUTPUT {
+/// A final output: as it is, or (over `long` characters) as `output.md` with its start as the caption.
+fn output(text: String, long: usize) -> Draft {
+    if text.chars().count() <= long {
         return Draft::markdown(text);
     }
     let mut caption: String = text.chars().take(CAPTION).collect();

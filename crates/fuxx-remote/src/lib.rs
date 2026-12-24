@@ -6,6 +6,7 @@
 //! the app; reach a tab that isn't remote; obey anyone but the paired person in the paired chat.
 
 mod cards;
+mod chat;
 mod commands;
 mod error;
 mod ids;
@@ -23,18 +24,18 @@ mod token;
 mod typing;
 mod view;
 
+pub use chat::{ChatKind, Limits};
 pub use commands::{MENU, Phone, parse};
 pub use error::RemoteError;
-pub use ids::{CardId, ChatId, MessageId, TopicId, UserId};
+pub use ids::{CardId, ChatId, MessageId, ThreadId, UserId};
 pub use incoming::{Incoming, Kind, read_tap_data, tap_data};
 pub use md::plain;
 pub use out::{Button, Look, Out, PhoneAnswer, PhoneRun, Pick, Place, Step, ToTab};
 pub use pairing::{CODE_LIFETIME, PairCode, Pairing, try_pair};
-pub use push::TopicState;
-pub use remote::{LATE_AFTER, Remote, topic_name};
+pub use push::ThreadState;
+pub use remote::{LATE_AFTER, Remote, thread_name};
 pub use telegram::{Bot, Clocked, CurlApi, Done, Polled, Sent};
 pub use token::Token;
-pub use typing::TYPING_EVERY_MS;
 pub use view::{Choice, OpenAsk, Part, Settled, TabView, Tick, TurnEnd};
 
 #[cfg(test)]

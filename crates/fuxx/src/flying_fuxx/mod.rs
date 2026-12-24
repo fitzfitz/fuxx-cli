@@ -14,7 +14,7 @@ use std::process::{Child, Command};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// How often the typing sign is looked at (a sign goes every `fuxx_remote::TYPING_EVERY_MS`).
+/// How often the typing sign is looked at (a sign goes at the app's `fuxx_remote::Limits::typing_every_ms`).
 const TICK: Duration = Duration::from_secs(1);
 
 mod files;

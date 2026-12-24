@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::telegram::curl::classify;
-use crate::{Button, CardId, ChatId, MessageId, Out, Place, RemoteError, TopicId};
+use crate::{Button, CardId, ChatId, MessageId, Out, Place, RemoteError, ThreadId};
 use fuxx_base::ids::TabId;
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -118,11 +118,14 @@ fn make_topic() {
         "createForumTopic",
         r#"{"ok":true,"result":{"message_thread_id":9,"name":"x","icon_color":0}}"#,
     )]));
-    let out = Out::MakeTopic {
+    let out = Out::MakeThread {
         tab: TabId(1),
         name: "✈ api-refactor · claude".into(),
     };
-    assert_eq!(b.run(CHAT, &out, no_cards), Ok(Done::TopicMade(TopicId(9))));
+    assert_eq!(
+        b.run(CHAT, &out, no_cards),
+        Ok(Done::ThreadMade(ThreadId(9)))
+    );
     assert_eq!(
         call(&b, 0).1,
         json!({"chat_id": -1_001_234_567_890_i64, "name": "✈ api-refactor · claude"})
@@ -132,19 +135,19 @@ fn make_topic() {
 #[test]
 fn rename_close_and_reopen_topic() {
     let b = bot(Fake::default());
-    let topic = TopicId(7);
+    let thread = ThreadId(7);
     b.run(
         CHAT,
-        &Out::RenameTopic {
-            topic,
+        &Out::RenameThread {
+            thread,
             name: "✈ docs · codex".into(),
         },
         no_cards,
     )
     .expect("renamed");
-    b.run(CHAT, &Out::CloseTopic { topic }, no_cards)
+    b.run(CHAT, &Out::CloseThread { thread }, no_cards)
         .expect("closed");
-    b.run(CHAT, &Out::ReopenTopic { topic }, no_cards)
+    b.run(CHAT, &Out::ReopenThread { thread }, no_cards)
         .expect("reopened");
     let methods: Vec<String> = b.api().calls.borrow().iter().map(|c| c.0.clone()).collect();
     assert_eq!(
@@ -160,7 +163,7 @@ fn post_in_a_topic_sets_message_thread_id() {
     let b = bot(Fake::answering(&[("sendMessage", MESSAGE)]));
     let done = b.run(
         CHAT,
-        &post(Place::Topic(TopicId(7)), Vec::new(), None),
+        &post(Place::Thread(ThreadId(7)), Vec::new(), None),
         no_cards,
     );
     assert_eq!(
@@ -169,7 +172,8 @@ fn post_in_a_topic_sets_message_thread_id() {
             Some(CardId(3)),
             Sent {
                 message: MessageId(11),
-                file: false
+                file: false,
+                to: Place::Thread(ThreadId(7)),
             }
         ))
     );
@@ -179,7 +183,7 @@ fn post_in_a_topic_sets_message_thread_id() {
     assert_eq!(params["text"], "All green.");
     assert_eq!(params["parse_mode"], "HTML");
     let b = bot(Fake::answering(&[("sendMessage", MESSAGE)]));
-    b.run(CHAT, &post(Place::General, Vec::new(), None), no_cards)
+    b.run(CHAT, &post(Place::Main, Vec::new(), None), no_cards)
         .expect("posted");
     assert!(call(&b, 0).1.get("message_thread_id").is_none());
 }
@@ -193,7 +197,7 @@ fn formatting_refused_sends_plain_once() {
             .into(),
     );
     let b = bot(fake);
-    let mut out = post(Place::Topic(TopicId(7)), Vec::new(), None);
+    let mut out = post(Place::Thread(ThreadId(7)), Vec::new(), None);
     if let Out::Post { text, .. } = &mut out {
         *text = "**All** green.".into();
     }
@@ -213,7 +217,7 @@ fn other_failures_are_not_sent_again_as_plain() {
         r#"ERR 400 {"ok":false,"error_code":400,"description":"Bad Request: message is too long"}"#,
     )]));
     assert!(
-        b.run(CHAT, &post(Place::General, Vec::new(), None), no_cards)
+        b.run(CHAT, &post(Place::Main, Vec::new(), None), no_cards)
             .is_err()
     );
     assert_eq!(b.api().calls.borrow().len(), 1);
@@ -222,7 +226,13 @@ fn other_failures_are_not_sent_again_as_plain() {
 #[test]
 fn typing_is_a_chat_action_in_the_topic() {
     let b = bot(Fake::default());
-    let done = b.run(CHAT, &Out::Typing { topic: TopicId(7) }, no_cards);
+    let done = b.run(
+        CHAT,
+        &Out::Typing {
+            thread: ThreadId(7),
+        },
+        no_cards,
+    );
     assert_eq!(done, Ok(Done::Nothing));
     let (method, params, _) = call(&b, 0);
     assert_eq!(method, "sendChatAction");
@@ -253,7 +263,7 @@ fn tap_buttons_carry_card_and_choice_and_links_are_urls() {
     ];
     b.run(
         CHAT,
-        &post(Place::Topic(TopicId(7)), buttons, None),
+        &post(Place::Thread(ThreadId(7)), buttons, None),
         no_cards,
     )
     .expect("posted");
@@ -272,7 +282,7 @@ fn a_post_with_a_file_sends_a_document_and_cleans_up() {
     let done = b.run(
         CHAT,
         &post(
-            Place::Topic(TopicId(7)),
+            Place::Thread(ThreadId(7)),
             Vec::new(),
             Some(("plan.md", "# Plan")),
         ),
@@ -284,7 +294,8 @@ fn a_post_with_a_file_sends_a_document_and_cleans_up() {
             Some(CardId(3)),
             Sent {
                 message: MessageId(11),
-                file: true
+                file: true,
+                to: Place::Thread(ThreadId(7)),
             }
         ))
     );
@@ -309,6 +320,7 @@ fn edit_card_clears_buttons() {
         Some(Sent {
             message: MessageId(11),
             file: false,
+            to: Place::Main,
         })
     })
     .expect("edited");
@@ -321,6 +333,7 @@ fn edit_card_clears_buttons() {
         Some(Sent {
             message: MessageId(12),
             file: true,
+            to: Place::Main,
         })
     })
     .expect("edited");
@@ -447,10 +460,10 @@ fn errors_come_back_sorted() {
     assert_eq!(
         b.run(
             CHAT,
-            &post(Place::Topic(TopicId(7)), Vec::new(), None),
+            &post(Place::Thread(ThreadId(7)), Vec::new(), None),
             no_cards
         ),
-        Err(RemoteError::TopicClosed)
+        Err(RemoteError::ThreadClosed)
     );
 }
 

@@ -117,15 +117,15 @@ fn errors_are_sorted() {
     );
     assert_eq!(
         error(400, "Bad Request: TOPIC_CLOSED", ""),
-        RemoteError::TopicClosed
+        RemoteError::ThreadClosed
     );
     assert_eq!(
         error(400, "Bad Request: message thread not found", ""),
-        RemoteError::TopicGone
+        RemoteError::ThreadGone
     );
     assert_eq!(
         error(400, "Bad Request: TOPIC_DELETED", ""),
-        RemoteError::TopicGone
+        RemoteError::ThreadGone
     );
     assert_eq!(
         error(400, "Bad Request: not enough rights to manage topics", ""),

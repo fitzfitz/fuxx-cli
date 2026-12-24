@@ -7,8 +7,8 @@
 
 use super::{Flying, files, link, pairing, tabs};
 use fuxx_remote::{
-    Bot, ChatId, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote, RemoteError, Token, TopicId,
-    keychain,
+    Bot, ChatId, CurlApi, Incoming, Kind, Out, Pairing, Place, Remote, RemoteError, ThreadId,
+    Token, keychain,
 };
 use gpui::App;
 use std::sync::Arc;
@@ -127,7 +127,7 @@ struct Loaded {
     token: Token,
     name: String,
     pairing: Option<(Pairing, String)>,
-    topics: Option<(ChatId, Vec<TopicId>)>,
+    topics: Option<(ChatId, Vec<ThreadId>)>,
     checked: Option<Result<(), RemoteError>>,
 }
 
@@ -193,7 +193,7 @@ fn loaded(l: Loaded, cx: &mut App) {
         link.send(
             chat,
             open.into_iter()
-                .map(|topic| Out::CloseTopic { topic })
+                .map(|thread| Out::CloseThread { thread })
                 .collect(),
         );
     }
@@ -298,7 +298,7 @@ pub(crate) fn with_remote<R>(
     let (outs, result) = change(&mut remote, cx);
     let (chat, open, any) = (
         remote.pairing().chat,
-        remote.open_topics(),
+        remote.open_threads(),
         !remote.remote_tabs().is_empty(),
     );
     let f = cx.global_mut::<Flying>();
@@ -346,11 +346,11 @@ pub(super) fn on_event(of: u64, event: link::Event, cx: &mut App) {
                 arrived(msg, gap, cx);
             }
         }
-        link::Event::TopicMade { tab, topic } => {
-            with_remote(cx, |remote, _| (remote.topic_made(tab, topic), ()));
+        link::Event::ThreadMade { tab, thread } => {
+            with_remote(cx, |remote, _| (remote.thread_made(tab, thread), ()));
         }
         link::Event::TopicFailed { tab } => {
-            with_remote(cx, |remote, _| (remote.topic_failed(tab), ()));
+            with_remote(cx, |remote, _| (remote.thread_failed(tab), ()));
             tabs::land_one(tab, NO_TOPIC, cx);
         }
         link::Event::PostFailed { out, why } => {
@@ -417,7 +417,7 @@ pub(super) fn quit(cx: &mut App) {
 /// fuxx's own words in General, shown exactly as written.
 pub(super) fn post(text: &str) -> Out {
     Out::Post {
-        to: Place::General,
+        to: Place::Main,
         text: fuxx_remote::plain(text),
         file: None,
         buttons: Vec::new(),

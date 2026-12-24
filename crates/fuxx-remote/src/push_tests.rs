@@ -1,8 +1,9 @@
 //! What is sent by itself: final outputs, errors, the new-conversation line; and what happens when a post can't go.
 
 use super::*;
-use crate::fixture::{TAB, TOPIC, flying, posts, view};
-use crate::{Out, Pairing, Place, Remote, TopicId, TurnEnd};
+use crate::fixture::{TAB, TOPIC, flying, flying_on, posts, view};
+use crate::{ChatKind, Limits};
+use crate::{Out, Pairing, Place, Remote, ThreadId, TurnEnd};
 use fuxx_base::ids::TabId;
 
 fn ended(text: &str) -> TurnEnd {
@@ -19,7 +20,7 @@ fn final_output_is_posted_in_the_topic() {
     assert_eq!(
         r.turn_ended(TAB, ended("All green.")),
         vec![Out::Post {
-            to: Place::Topic(TOPIC),
+            to: Place::Thread(TOPIC),
             text: "All green.".into(),
             file: None,
             buttons: Vec::new(),
@@ -31,7 +32,8 @@ fn final_output_is_posted_in_the_topic() {
 #[test]
 fn long_final_output_goes_as_a_file() {
     let mut r = flying();
-    let long = "a".repeat(LONG_OUTPUT + 1);
+    let long_output = Limits::of(ChatKind::Telegram).long_output;
+    let long = "a".repeat(long_output + 1);
     match &r.turn_ended(TAB, ended(&long))[..] {
         [
             Out::Post {
@@ -46,10 +48,10 @@ fn long_final_output_goes_as_a_file() {
         }
         other => panic!("{other:?}"),
     }
-    assert_eq!((LONG_OUTPUT, CAPTION), (3500, 300));
+    assert_eq!((long_output, CAPTION), (3500, 300));
     // At the threshold it is still a plain post.
     assert!(matches!(
-        &r.turn_ended(TAB, ended(&"a".repeat(LONG_OUTPUT)))[..],
+        &r.turn_ended(TAB, ended(&"a".repeat(long_output)))[..],
         [Out::Post { file: None, .. }]
     ));
 }
@@ -91,12 +93,13 @@ fn posts_wait_for_the_topic() {
         Pairing {
             chat: crate::fixture::CHAT,
             user: crate::fixture::YOU,
+            app: crate::ChatKind::Telegram,
         },
         1,
     );
     r.tab_on(TAB, "api-refactor", "claude");
     assert!(r.turn_ended(TAB, ended("All green.")).is_empty());
-    assert_eq!(posts(&r.topic_made(TAB, TOPIC)), vec!["All green."]);
+    assert_eq!(posts(&r.thread_made(TAB, TOPIC)), vec!["All green."]);
 }
 
 #[test]
@@ -105,6 +108,7 @@ fn a_tab_closed_before_its_topic_exists() {
         Pairing {
             chat: crate::fixture::CHAT,
             user: crate::fixture::YOU,
+            app: crate::ChatKind::Telegram,
         },
         1,
     );
@@ -112,8 +116,8 @@ fn a_tab_closed_before_its_topic_exists() {
     r.turn_ended(TAB, ended("All green."));
     assert!(r.tab_closed(TAB).is_empty());
     assert_eq!(
-        r.topic_made(TAB, TOPIC),
-        vec![Out::CloseTopic { topic: TOPIC }]
+        r.thread_made(TAB, TOPIC),
+        vec![Out::CloseThread { thread: TOPIC }]
     );
 }
 
@@ -135,8 +139,8 @@ fn a_closed_topic_is_reopened_and_the_post_sent_again() {
     let mut r = flying();
     let post = r.turn_ended(TAB, ended("All green.")).remove(0);
     assert_eq!(
-        r.post_failed(post.clone(), TopicState::Closed),
-        vec![Out::ReopenTopic { topic: TOPIC }, post]
+        r.post_failed(post.clone(), ThreadState::Closed),
+        vec![Out::ReopenThread { thread: TOPIC }, post]
     );
 }
 
@@ -145,22 +149,22 @@ fn a_deleted_topic_is_made_again_and_the_post_sent_again() {
     let mut r = flying();
     let post = r.turn_ended(TAB, ended("All green.")).remove(0);
     assert_eq!(
-        r.post_failed(post, TopicState::Gone),
-        vec![Out::MakeTopic {
+        r.post_failed(post, ThreadState::Gone),
+        vec![Out::MakeThread {
             tab: TAB,
             name: "✈ api-refactor · claude".into()
         }]
     );
-    assert_eq!(posts(&r.topic_made(TAB, TopicId(9))), vec!["All green."]);
-    assert_eq!(r.open_topics(), vec![TopicId(9)]);
+    assert_eq!(posts(&r.thread_made(TAB, ThreadId(9))), vec!["All green."]);
+    assert_eq!(r.open_threads(), vec![ThreadId(9)]);
 }
 
 #[test]
 fn a_post_is_retried_once_only() {
     let mut r = flying();
     let post = r.turn_ended(TAB, ended("All green.")).remove(0);
-    r.post_failed(post.clone(), TopicState::Closed);
-    assert!(r.post_failed(post, TopicState::Closed).is_empty());
+    r.post_failed(post.clone(), ThreadState::Closed);
+    assert!(r.post_failed(post, ThreadState::Closed).is_empty());
 }
 
 #[test]
@@ -207,16 +211,30 @@ fn a_topic_that_cant_be_made_lands_its_tab() {
         Pairing {
             chat: crate::fixture::CHAT,
             user: crate::fixture::YOU,
+            app: crate::ChatKind::Telegram,
         },
         1,
     );
     r.tab_on(TAB, "api-refactor", "claude");
     r.turn_ended(TAB, ended("All green."));
-    assert!(r.topic_failed(TAB).is_empty());
+    assert!(r.thread_failed(TAB).is_empty());
     assert!(r.remote_tabs().is_empty());
     // On again: a new try at its topic.
     assert!(matches!(
         &r.tab_on(TAB, "api-refactor", "claude")[..],
-        [Out::MakeTopic { .. }]
+        [Out::MakeThread { .. }]
+    ));
+}
+
+#[test]
+fn a_discord_answer_over_1900_goes_as_a_file() {
+    let mut r = flying_on(ChatKind::Discord);
+    assert!(matches!(
+        &r.turn_ended(TAB, ended(&"b".repeat(1901)))[..],
+        [Out::Post { file: Some((name, _)), .. }] if name == "output.md"
+    ));
+    assert!(matches!(
+        &r.turn_ended(TAB, ended(&"c".repeat(1900)))[..],
+        [Out::Post { file: None, .. }]
     ));
 }

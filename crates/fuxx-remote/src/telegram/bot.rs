@@ -5,7 +5,7 @@
 
 use crate::telegram::html::{html, plain_text, refused_formatting};
 use crate::telegram::wire::{incoming, keyboard};
-use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, TopicId};
+use crate::{CardId, ChatId, Incoming, MessageId, Out, Place, RemoteError, ThreadId};
 use frankenstein::ParseMode;
 use frankenstein::TelegramApi;
 use frankenstein::input_file::InputFile;
@@ -39,12 +39,14 @@ pub trait Clocked {
 pub struct Sent {
     pub message: MessageId,
     pub file: bool,
+    /// Where it went (Discord edits a message by its channel).
+    pub to: Place,
 }
 
 /// What running an `Out` gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Done {
-    TopicMade(TopicId),
+    ThreadMade(ThreadId),
     Posted(Option<CardId>, Sent),
     Nothing,
 }
@@ -203,37 +205,38 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
     ) -> Result<Done, RemoteError> {
         let c = chat.0;
         match out {
-            Out::MakeTopic { name, .. } => {
+            Out::MakeThread { name, .. } => {
                 let params = CreateForumTopicParams::builder()
                     .chat_id(c)
                     .name(name.clone())
                     .build();
-                Ok(Done::TopicMade(TopicId(
+                Ok(Done::ThreadMade(ThreadId(
                     self.api
                         .create_forum_topic(&params)?
                         .result
-                        .message_thread_id,
+                        .message_thread_id
+                        .into(),
                 )))
             }
-            Out::RenameTopic { topic, name } => {
+            Out::RenameThread { thread, name } => {
                 let params = EditForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .name(name.clone())
                     .build();
                 self.api.edit_forum_topic(&params).map(|_| Done::Nothing)
             }
-            Out::CloseTopic { topic } => {
+            Out::CloseThread { thread } => {
                 let params = CloseForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .build();
                 self.api.close_forum_topic(&params).map(|_| Done::Nothing)
             }
-            Out::ReopenTopic { topic } => {
+            Out::ReopenThread { thread } => {
                 let params = ReopenForumTopicParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .build();
                 self.api.reopen_forum_topic(&params).map(|_| Done::Nothing)
             }
@@ -249,10 +252,12 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                     None => Sent {
                         message: self.send_text(c, *to, text, markup)?,
                         file: false,
+                        to: *to,
                     },
                     Some((name, body)) => Sent {
                         message: self.send_file(c, *to, text, name, body, markup)?,
                         file: true,
+                        to: *to,
                     },
                 };
                 Ok(Done::Posted(*card, sent))
@@ -277,10 +282,10 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                     .map(|_| Done::Nothing)
             }
             Out::Leave { chat } => self.leave(*chat).map(|()| Done::Nothing),
-            Out::Typing { topic } => {
+            Out::Typing { thread } => {
                 let params = SendChatActionParams::builder()
                     .chat_id(c)
-                    .message_thread_id(topic.0)
+                    .message_thread_id(tg(thread.0))
                     .action(ChatAction::Typing)
                     .build();
                 self.api.send_chat_action(&params).map(|_| Done::Nothing)
@@ -305,7 +310,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
                 .build();
             self.api.send_message(&params)
         })?;
-        Ok(MessageId(sent.result.message_id))
+        Ok(MessageId(sent.result.message_id.into()))
     }
 
     /// A card's text (a file's caption) and buttons, changed.
@@ -320,7 +325,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             formatted(text, CAPTION_MAX, |text, mode| {
                 let params = EditMessageCaptionParams::builder()
                     .chat_id(chat)
-                    .message_id(sent.message.0)
+                    .message_id(tg(sent.message.0))
                     .caption(text)
                     .maybe_parse_mode(mode)
                     .maybe_reply_markup(markup.clone())
@@ -331,7 +336,7 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             formatted(text, TEXT_MAX, |text, mode| {
                 let params = EditMessageTextParams::builder()
                     .chat_id(chat)
-                    .message_id(sent.message.0)
+                    .message_id(tg(sent.message.0))
                     .text(text)
                     .maybe_parse_mode(mode)
                     .maybe_reply_markup(markup.clone())
@@ -373,14 +378,19 @@ impl<A: TelegramApi<Error = RemoteError> + Clocked> Bot<A> {
             self.api.send_document(&params)
         });
         let _ = std::fs::remove_dir_all(&folder);
-        Ok(MessageId(sent?.result.message_id))
+        Ok(MessageId(sent?.result.message_id.into()))
     }
+}
+
+/// A Telegram id: the core's ids are 64-bit for Discord; Telegram's own are 32-bit, and only Telegram's reach here.
+fn tg(id: i64) -> i32 {
+    id as i32
 }
 
 fn thread(place: Place) -> Option<i32> {
     match place {
-        Place::Topic(topic) => Some(topic.0),
-        Place::General => None,
+        Place::Thread(thread) => Some(tg(thread.0)),
+        Place::Main => None,
     }
 }
 

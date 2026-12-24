@@ -3,7 +3,7 @@
 //! ([Approve] [Keep planning]), and a list of models or modes. First answer wins: a card answered on the phone stops
 //! taking taps, and one answered at the Mac (or by your typed message) is edited to say how.
 
-use crate::TopicId;
+use crate::ThreadId;
 use crate::md::code;
 use crate::plain;
 use crate::questions::part_rows;
@@ -246,10 +246,10 @@ impl Remote {
         tap: String,
         card: CardId,
         choice: u8,
-        topic: Option<TopicId>,
+        thread: Option<ThreadId>,
     ) -> Step {
         // A card is answered only from its own tab's topic.
-        let here = |c: &Card, r: &Remote| r.tabs.get(&c.tab).and_then(|t| t.topic) == topic;
+        let here = |c: &Card, r: &Remote| r.tabs.get(&c.tab).and_then(|t| t.thread) == thread;
         let Some(c) = self.push.cards.get(&card).filter(|c| here(c, self)) else {
             return ack(tap, EARLIER);
         };

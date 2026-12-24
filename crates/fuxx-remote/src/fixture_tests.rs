@@ -1,7 +1,7 @@
 //! Shared test fixtures: a paired core with one remote tab whose topic exists, a tab's view, and updates from you.
 
 use crate::{
-    CardId, ChatId, Incoming, Kind, Look, Out, Pairing, Remote, Step, TabView, TopicId, UserId,
+    CardId, ChatId, Incoming, Kind, Look, Out, Pairing, Remote, Step, TabView, ThreadId, UserId,
 };
 use fuxx_base::ids::TabId;
 use fuxx_wire::status::Status;
@@ -10,19 +10,25 @@ pub(crate) const CHAT: ChatId = ChatId(-1_001_234_567_890);
 pub(crate) const YOU: UserId = UserId(42);
 pub(crate) const NOW: u64 = 2_000_000;
 pub(crate) const TAB: TabId = TabId(1);
-pub(crate) const TOPIC: TopicId = TopicId(7);
+pub(crate) const TOPIC: ThreadId = ThreadId(7);
 
 /// A core with `TAB` remote and its topic made.
 pub(crate) fn flying() -> Remote {
+    flying_on(crate::ChatKind::Telegram)
+}
+
+/// `flying` paired on `app`.
+pub(crate) fn flying_on(app: crate::ChatKind) -> Remote {
     let mut r = Remote::new(
         Pairing {
             chat: CHAT,
             user: YOU,
+            app,
         },
         1,
     );
     r.tab_on(TAB, "api-refactor", "claude");
-    r.topic_made(TAB, TOPIC);
+    r.thread_made(TAB, TOPIC);
     r
 }
 
@@ -60,9 +66,9 @@ pub(crate) fn typed(r: &mut Remote, words: &str, look: &impl Look) -> Step {
     let msg = Incoming {
         chat: CHAT,
         user: YOU,
-        topic: Some(TOPIC),
+        thread: Some(TOPIC),
         date: NOW,
-        chat_is_forum: true,
+        threads_on: true,
         kind: Kind::Text(words.into()),
     };
     r.incoming(msg, NOW, false, look)
@@ -72,9 +78,9 @@ pub(crate) fn tap(r: &mut Remote, card: CardId, choice: u8) -> Step {
     let msg = Incoming {
         chat: CHAT,
         user: YOU,
-        topic: Some(TOPIC),
+        thread: Some(TOPIC),
         date: NOW,
-        chat_is_forum: true,
+        threads_on: true,
         kind: Kind::Tap {
             tap: "t".into(),
             card,

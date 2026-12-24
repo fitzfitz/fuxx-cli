@@ -251,12 +251,12 @@ pub(crate) fn classify(code: u16, body: &str) -> RemoteError {
         401 => RemoteError::TokenRevoked,
         403 => RemoteError::Kicked,
         409 => RemoteError::Conflict,
-        _ if lower.contains("topic_closed") => RemoteError::TopicClosed,
+        _ if lower.contains("topic_closed") => RemoteError::ThreadClosed,
         _ if ["thread not found", "topic_deleted", "topic_id_invalid"]
             .iter()
             .any(|t| lower.contains(t)) =>
         {
-            RemoteError::TopicGone
+            RemoteError::ThreadGone
         }
         _ if lower.contains("not enough rights") => RemoteError::NotAdmin,
         _ => RemoteError::Api { code, about },

@@ -2,7 +2,7 @@
 //! words, a tap on a card's button, or something fuxx doesn't take. Also the tap's data, which the adapter puts on
 //! each button (chat apps cap it, so it is just the card and the choice).
 
-use crate::{CardId, ChatId, TopicId, UserId};
+use crate::{CardId, ChatId, ThreadId, UserId};
 
 /// One update.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10,10 +10,10 @@ pub struct Incoming {
     pub chat: ChatId,
     pub user: UserId,
     /// The topic it was sent in; `None` is the group's General topic.
-    pub topic: Option<TopicId>,
+    pub thread: Option<ThreadId>,
     /// When it was sent, by the chat app's clock (Unix seconds).
     pub date: u64,
-    pub chat_is_forum: bool,
+    pub threads_on: bool,
     pub kind: Kind,
 }
 

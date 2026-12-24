@@ -8,7 +8,7 @@ use super::pairing::{PairStep, pair_step, refused};
 use fuxx_base::ids::TabId;
 use fuxx_remote::{
     ChatId, Incoming, Kind, Look, Out, PairCode, Pairing, Place, Remote, RemoteError, TabView,
-    TopicId, UserId,
+    ThreadId, UserId,
 };
 use std::time::Duration;
 
@@ -24,9 +24,9 @@ fn says(text: &str, forum: bool) -> Incoming {
     Incoming {
         chat: CHAT,
         user: UserId(42),
-        topic: None,
+        thread: None,
         date: 1_000,
-        chat_is_forum: forum,
+        threads_on: forum,
         kind: Kind::Text(text.into()),
     }
 }
@@ -38,6 +38,7 @@ fn pairing_file_round_trips() {
     let pairing = Pairing {
         chat: CHAT,
         user: UserId(42),
+        app: fuxx_remote::ChatKind::Telegram,
     };
     save_pairing(&dir, &pairing, "fuxx remote").expect("saved");
     assert_eq!(
@@ -53,10 +54,10 @@ fn pairing_file_round_trips() {
 #[test]
 fn topics_file_round_trips() {
     let dir = dir("flying-topics");
-    save_topics(&dir, CHAT, &[TopicId(7), TopicId(9)]).expect("saved");
+    save_topics(&dir, CHAT, &[ThreadId(7), ThreadId(9)]).expect("saved");
     assert_eq!(
         load_topics(&dir),
-        Some((CHAT, vec![TopicId(7), TopicId(9)]))
+        Some((CHAT, vec![ThreadId(7), ThreadId(9)]))
     );
 }
 
@@ -83,7 +84,8 @@ fn pairing_accepts_only_a_live_code() {
         pair_step(&code, &says("FLY-0007", true), 1_001),
         PairStep::Check(Pairing {
             chat: CHAT,
-            user: UserId(42)
+            user: UserId(42),
+            app: fuxx_remote::ChatKind::Telegram,
         })
     );
 }
@@ -164,7 +166,7 @@ fn a_kicked_or_moved_bot_stops_polling_and_says_why() {
     assert!(why(trouble("my_bot", &RemoteError::Moved(ChatId(-1009)))).contains("Pair again"));
     assert!(
         !fatal(&RemoteError::Offline)
-            && !fatal(&RemoteError::TopicClosed)
+            && !fatal(&RemoteError::ThreadClosed)
             && !fatal(&RemoteError::TooFast { wait: 3 })
     );
 }
@@ -186,13 +188,14 @@ fn the_clock_offset_moves_now() {
         Pairing {
             chat: CHAT,
             user: UserId(42),
+            app: fuxx_remote::ChatKind::Telegram,
         },
         1,
     );
     remote.tab_on(TabId(1), "api-refactor", "claude");
-    remote.topic_made(TabId(1), TopicId(7));
+    remote.thread_made(TabId(1), ThreadId(7));
     let mut msg = says("fix the tests", true);
-    msg.topic = Some(TopicId(7));
+    msg.thread = Some(ThreadId(7));
     msg.date = server_now;
     let step = remote.incoming(msg, telegram_now(local, -900), false, &NoLook);
     assert_eq!(step.to_tab.len(), 1);
@@ -200,11 +203,11 @@ fn the_clock_offset_moves_now() {
 
 #[test]
 fn queued_renames_of_one_topic_keep_the_last() {
-    let rename = |topic: i32, name: &str| {
+    let rename = |thread: i64, name: &str| {
         (
             CHAT,
-            Out::RenameTopic {
-                topic: TopicId(topic),
+            Out::RenameThread {
+                thread: ThreadId(thread),
                 name: name.into(),
             },
         )
@@ -212,7 +215,7 @@ fn queued_renames_of_one_topic_keep_the_last() {
     let post = (
         CHAT,
         Out::Post {
-            to: Place::General,
+            to: Place::Main,
             text: "hi".into(),
             file: None,
             buttons: Vec::new(),
@@ -229,11 +232,11 @@ fn queued_renames_of_one_topic_keep_the_last() {
     assert_eq!(coalesce(batch), vec![post, rename(8, "x"), rename(7, "c")]);
 }
 
-fn topic_post(topic: i32) -> (ChatId, Out) {
+fn topic_post(thread: i64) -> (ChatId, Out) {
     (
         CHAT,
         Out::Post {
-            to: Place::Topic(TopicId(topic)),
+            to: Place::Thread(ThreadId(thread)),
             text: "done".into(),
             file: None,
             buttons: Vec::new(),
@@ -242,11 +245,11 @@ fn topic_post(topic: i32) -> (ChatId, Out) {
     )
 }
 
-fn typing(topic: i32) -> (ChatId, Out) {
+fn typing(thread: i64) -> (ChatId, Out) {
     (
         CHAT,
         Out::Typing {
-            topic: TopicId(topic),
+            thread: ThreadId(thread),
         },
     )
 }
@@ -306,7 +309,7 @@ fn offline_posts_are_retried() {
         retry_wait(&RemoteError::TooFast { wait: 7 }, 1),
         Some(Duration::from_secs(7))
     );
-    assert_eq!(retry_wait(&RemoteError::TopicClosed, 1), None);
+    assert_eq!(retry_wait(&RemoteError::ThreadClosed, 1), None);
     assert_eq!(
         retry_wait(
             &RemoteError::Api {

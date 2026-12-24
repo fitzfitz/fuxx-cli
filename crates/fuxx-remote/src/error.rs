@@ -4,7 +4,7 @@
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RemoteError {
     #[error("This group has Topics off. Turn Topics on in the group's settings, then pair again.")]
-    TopicsOff,
+    ThreadsOff,
     #[error(
         "The bot isn't an admin with Manage topics in this group. Make it one, then pair again."
     )]
@@ -28,9 +28,9 @@ pub enum RemoteError {
     #[error("Telegram asked fuxx to slow down for {wait} s.")]
     TooFast { wait: u16 },
     #[error("The topic is closed.")]
-    TopicClosed,
+    ThreadClosed,
     #[error("The topic is gone.")]
-    TopicGone,
+    ThreadGone,
     #[error("Telegram answered {code}: {about}")]
     Api { code: u16, about: String },
     #[error("The Keychain said: {0}")]

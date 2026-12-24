@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{
-    Button, ChatId, Incoming, Kind, Look, Out, Pairing, Place, TabView, ToTab, TopicId, UserId,
+    Button, ChatId, Incoming, Kind, Look, Out, Pairing, Place, TabView, ThreadId, ToTab, UserId,
 };
 use fuxx_base::ids::TabId;
 
@@ -10,7 +10,7 @@ const CHAT: ChatId = ChatId(-1_001_234_567_890);
 const YOU: UserId = UserId(42);
 const NOW: u64 = 2_000_000;
 const TAB: TabId = TabId(1);
-const TOPIC: TopicId = TopicId(7);
+const TOPIC: ThreadId = ThreadId(7);
 
 struct NoLook;
 impl Look for NoLook {
@@ -24,6 +24,7 @@ fn remote() -> Remote {
         Pairing {
             chat: CHAT,
             user: YOU,
+            app: crate::ChatKind::Telegram,
         },
         1,
     )
@@ -33,23 +34,23 @@ fn remote() -> Remote {
 fn flying() -> Remote {
     let mut r = remote();
     r.tab_on(TAB, "api-refactor", "claude");
-    r.topic_made(TAB, TOPIC);
+    r.thread_made(TAB, TOPIC);
     r
 }
 
-fn from_you(topic: Option<TopicId>, kind: Kind) -> Incoming {
+fn from_you(thread: Option<ThreadId>, kind: Kind) -> Incoming {
     Incoming {
         chat: CHAT,
         user: YOU,
-        topic,
+        thread,
         date: NOW,
-        chat_is_forum: true,
+        threads_on: true,
         kind,
     }
 }
 
-fn text(topic: Option<TopicId>, words: &str) -> Incoming {
-    from_you(topic, Kind::Text(words.into()))
+fn text(thread: Option<ThreadId>, words: &str) -> Incoming {
+    from_you(thread, Kind::Text(words.into()))
 }
 
 /// A post as the phone shows it.
@@ -65,7 +66,7 @@ fn tab_on_makes_a_topic_named_after_the_tab() {
     let mut r = remote();
     assert_eq!(
         r.tab_on(TAB, "api-refactor", "claude"),
-        vec![Out::MakeTopic {
+        vec![Out::MakeThread {
             tab: TAB,
             name: "✈ api-refactor · claude".into()
         }]
@@ -75,7 +76,7 @@ fn tab_on_makes_a_topic_named_after_the_tab() {
 
 #[test]
 fn topic_names_are_capped_at_128_chars() {
-    let name = topic_name(&"x".repeat(300), "claude");
+    let name = thread_name(&"x".repeat(300), "claude", 128);
     assert_eq!(name.chars().count(), 128);
     assert!(name.ends_with('…'));
 }
@@ -86,11 +87,11 @@ fn off_then_on_reopens_the_same_topic() {
     let off = r.tab_off(TAB);
     assert_eq!(off.len(), 2);
     assert_eq!(post_text(&off[0]), "✈ landed: remote off");
-    assert_eq!(off[1], Out::CloseTopic { topic: TOPIC });
+    assert_eq!(off[1], Out::CloseThread { thread: TOPIC });
     assert!(r.remote_tabs().is_empty());
     assert_eq!(
         r.tab_on(TAB, "api-refactor", "claude"),
-        vec![Out::ReopenTopic { topic: TOPIC }]
+        vec![Out::ReopenThread { thread: TOPIC }]
     );
 }
 
@@ -99,20 +100,20 @@ fn closing_a_tab_posts_and_closes() {
     let mut r = flying();
     let out = r.tab_closed(TAB);
     assert_eq!(post_text(&out[0]), "✕ tab closed");
-    assert_eq!(out[1], Out::CloseTopic { topic: TOPIC });
+    assert_eq!(out[1], Out::CloseThread { thread: TOPIC });
     assert!(r.remote_tabs().is_empty());
-    assert!(r.open_topics().is_empty());
+    assert!(r.open_threads().is_empty());
 }
 
 #[test]
 fn quit_closes_every_open_topic() {
     let mut r = flying();
     r.tab_on(TabId(2), "docs", "codex");
-    r.topic_made(TabId(2), TopicId(8));
+    r.thread_made(TabId(2), ThreadId(8));
     let out = r.quit();
     assert_eq!(
         out.iter()
-            .filter(|o| matches!(o, Out::CloseTopic { .. }))
+            .filter(|o| matches!(o, Out::CloseThread { .. }))
             .count(),
         2
     );
@@ -121,7 +122,7 @@ fn quit_closes_every_open_topic() {
             .filter(|o| matches!(o, Out::Post { .. }))
             .all(|o| post_text(o) == "fuxx quit: remote off")
     );
-    assert!(r.open_topics().is_empty());
+    assert!(r.open_threads().is_empty());
 }
 
 #[test]
@@ -129,8 +130,8 @@ fn rename_renames_the_topic() {
     let mut r = flying();
     assert_eq!(
         r.tab_renamed(TAB, "flaky tests", "claude"),
-        vec![Out::RenameTopic {
-            topic: TOPIC,
+        vec![Out::RenameThread {
+            thread: TOPIC,
             name: "✈ flaky tests · claude".into()
         }]
     );
@@ -142,9 +143,9 @@ fn a_rename_before_the_topic_exists_is_applied_when_it_does() {
     r.tab_on(TAB, "api-refactor", "claude");
     assert!(r.tab_renamed(TAB, "flaky tests", "claude").is_empty());
     assert_eq!(
-        r.topic_made(TAB, TOPIC),
-        vec![Out::RenameTopic {
-            topic: TOPIC,
+        r.thread_made(TAB, TOPIC),
+        vec![Out::RenameThread {
+            thread: TOPIC,
             name: "✈ flaky tests · claude".into()
         }]
     );
@@ -156,8 +157,8 @@ fn landing_before_the_topic_exists_closes_it_when_it_does() {
     r.tab_on(TAB, "api-refactor", "claude");
     assert!(r.tab_off(TAB).is_empty());
     assert_eq!(
-        r.topic_made(TAB, TOPIC),
-        vec![Out::CloseTopic { topic: TOPIC }]
+        r.thread_made(TAB, TOPIC),
+        vec![Out::CloseThread { thread: TOPIC }]
     );
 }
 
@@ -241,7 +242,7 @@ fn land_turns_remote_off() {
     let step = r.incoming(text(Some(TOPIC), "/land"), NOW, false, &NoLook);
     assert_eq!(step.to_tab, vec![ToTab::Land { tab: TAB }]);
     assert_eq!(post_text(&step.out[0]), "✈ landed: remote off");
-    assert_eq!(step.out[1], Out::CloseTopic { topic: TOPIC });
+    assert_eq!(step.out[1], Out::CloseThread { thread: TOPIC });
     assert!(r.remote_tabs().is_empty());
 }
 
@@ -260,7 +261,7 @@ fn list_in_general_links_each_tab() {
     match &step.out[..] {
         [
             Out::Post {
-                to: Place::General,
+                to: Place::Main,
                 buttons,
                 ..
             },
@@ -285,7 +286,7 @@ fn someone_joining_lands_every_tab() {
         post_text(&step.out[0]),
         "✈ landed: someone joined this group"
     );
-    assert_eq!(step.out[1], Out::CloseTopic { topic: TOPIC });
+    assert_eq!(step.out[1], Out::CloseThread { thread: TOPIC });
     assert_eq!(step.to_tab, vec![ToTab::Land { tab: TAB }]);
     assert!(r.remote_tabs().is_empty());
 }
@@ -341,4 +342,29 @@ fn clear_in_general_gets_the_same_reply_as_status() {
     let clear = r.incoming(text(None, "/clear"), NOW, false, &NoLook);
     assert!(clear.to_tab.is_empty());
     assert_eq!(post_text(&clear.out[0]), post_text(&status.out[0]));
+}
+
+#[test]
+fn thread_names_fit_the_app() {
+    let title = "t".repeat(200);
+    for (app, max) in [
+        (crate::ChatKind::Discord, 100),
+        (crate::ChatKind::Telegram, 128),
+    ] {
+        let mut r = crate::fixture::flying_on(app);
+        let made = r.tab_on(TabId(5), &title, "claude");
+        let name = made
+            .iter()
+            .find_map(|o| match o {
+                Out::MakeThread { name, .. } => Some(name.clone()),
+                _ => None,
+            })
+            .expect("a thread made");
+        assert!(
+            name.chars().count() <= max,
+            "{app:?}: {}",
+            name.chars().count()
+        );
+        assert!(name.starts_with("✈ "), "{name}");
+    }
 }
