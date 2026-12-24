@@ -109,6 +109,10 @@ pub(crate) fn config(
             config.push_str(&line("header", "Content-Type: application/json"));
             config.push_str(&line("data-binary", &body.to_string()));
         }
+        // An empty body still says `Content-Length: 0` (Discord answers a PUT or POST without one with 411).
+        (None, None) if matches!(method, "PUT" | "POST" | "PATCH") => {
+            config.push_str(&line("data-binary", ""));
+        }
         (None, None) => {}
     }
     config

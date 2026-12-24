@@ -82,3 +82,21 @@ fn the_clock_offset_is_taken_when_the_answer_arrives() {
         "Discord 100 s ahead, however long ago that answer came"
     );
 }
+
+#[test]
+fn a_put_without_a_body_still_says_its_length() {
+    let put = config(
+        API,
+        &token(),
+        "PUT",
+        "/channels/4001/thread-members/222",
+        None,
+        None,
+    );
+    assert!(
+        put.contains("data-binary = \"\""),
+        "no Content-Length gets a 411: {put}"
+    );
+    let get = config(API, &token(), "GET", "/channels/4001/messages", None, None);
+    assert!(!get.contains("data-binary"), "a GET sends no body");
+}
