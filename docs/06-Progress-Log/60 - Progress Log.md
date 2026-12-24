@@ -14,9 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-23):** **Chore after M11bh: the Agents panel redesigned** (your "A tapi poles lagi", "tambah open
+- **Latest (2026-12-24):** **v0.16.5 released** (run 51484687738, tag `v0.16.5` on `601cdfe8`, `fuxx-0.16.5.zip`):
+  the Agents panel redesigned. Waiting for your check on the Mac (note 107 "Chores (2026-12-21)").
+- **Before (2026-12-23):** **Chore after M11bh: the Agents panel redesigned** (your "A tapi poles lagi", "tambah open
   in classic view", "oke sikat", "oke gas"): mockup A's quiet rows, Go to tab for an open session, ⌘-click picks,
-  Open in Classic View, Clean up… of the shown folder (note 107 "Chores (2026-12-21)"). Built on master, reviewed, fixed (`1aa810e3`), its minors fixed too; not pushed.
+  Open in Classic View, Clean up… of the shown folder (note 107 "Chores (2026-12-21)"). Built on master, reviewed, fixed (`1aa810e3`), its minors fixed too.
 - **Before (2026-12-20):** **v0.16.4 released** (run 50642623579, tag `v0.16.4` on `4168de63`, `fuxx-0.16.4.zip`):
   agent sessions in the right sidebar. Waiting for your check on the Mac (note 107 "Chores (2026-12-19)").
 - **Before (2026-12-19):** **Chore after M11bh: agent sessions in the right sidebar** (your "pilih A, kerjakan
@@ -161,6 +163,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-24 — v0.16.5 released: the Agents panel redesigned
+
+- **What:** your "iya push, rilis sebagai patch". Pushed master (the outgoing diff's privacy grep clean, every commit
+  as the gmail address), `chore(release): 0.16.5` (`601cdfe8`), tag `v0.16.5`. Runs 51356238341 and 51473293998 had
+  their jobs cancelled unstarted (no macOS runner: "not acquired by Runner … capacity constraints"); on your "2 aja,
+  push ulang tagnya" and "push ulang tagnya sekarang" the tag was deleted and pushed again on the same commit. Run
+  51484687738: test, both slices, release all passed; https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.16.5 with
+  `fuxx-0.16.5.zip`.
+- **Landing:** not touched (not asked).
+- **Next task:** your check on the Mac with 0.16.5 (note 107); then M11bi (Flying fuxx: Discord).
 
 ### 2026-12-23 — Chore after M11bh: the Agents panel redesigned
 
