@@ -263,3 +263,24 @@ proptest! {
         }
     }
 }
+
+/// The CPU time is in nanoseconds on this Mac (Apple silicon's Mach units are 125/3 ns): a
+/// 300 ms spin adds at least 250 ms and no more than every core's share of the wall time.
+#[test]
+fn cpu_time_is_in_nanoseconds() {
+    let me = std::process::id();
+    let before = read_usage(me).expect("before").cpu_ns;
+    let start = Instant::now();
+    let mut x = 0u64;
+    while start.elapsed() < Duration::from_millis(300) {
+        x = std::hint::black_box(x.wrapping_add(1));
+    }
+    let wall = start.elapsed().as_nanos() as u64;
+    let spent = read_usage(me).expect("after").cpu_ns - before;
+    let cores = std::thread::available_parallelism().map_or(8, |n| n.get()) as u64;
+    assert!(spent >= 250_000_000, "{spent} ns for a 300 ms spin");
+    assert!(
+        spent <= wall * cores,
+        "{spent} ns in {wall} ns of wall time"
+    );
+}
