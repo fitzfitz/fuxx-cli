@@ -86,6 +86,12 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   and then goes. After 5 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
   starts it again on the same conversation. A turn, a question for you, a subagent, a tool, a background shell or a
   process the agent started keeps it awake. *(M11ba.)*
+- **Flying fuxx**: agent tabs from your phone. Settings → Remote pairs your own bot — in a private Telegram group with
+  Topics, or (since M11bi) a private Discord server of your own — and `/flying-fuxx` turns a tab remote: it gets its
+  own topic or thread, where final answers, questions, permission asks and plans come with buttons and you type to
+  the agent; `/status`, `/tasks`, `/subagents`, `/model`, `/mode`, `/clear`, `/compact`, `/land`, `/list` answer
+  there. The token stays in the Keychain; the Mac is kept from idle-sleeping while a tab is remote. *(M11bh; Discord
+  M11bi, built 2026-12-24, waiting for your check.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |

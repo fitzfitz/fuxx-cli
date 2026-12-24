@@ -331,7 +331,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   server. Design `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`.
 - **Flying fuxx — Discord** (M11bi, right after M11bh; your word "record discord as next"): the same core with a Discord
   adapter (one channel, a thread per tab). Designed 2026-12-24 (your "samain aja kayak telegram", a private server of
-  your own, our own adapter on the Gateway; "oke sikat"): `docs/superpowers/specs/2026-12-24-flying-fuxx-discord-design.md`.
+  your own, our own adapter on the Gateway; "oke sikat"): `docs/superpowers/specs/2026-12-24-flying-fuxx-discord-design.md`. Built and reviewed
+  2026-12-24 (note 108), waiting for your check. Settings → Remote picks Telegram or Discord, one at a time.
 - **One door: plans, subagents, shells** (M11bj, right after Arch 2b; your words 2026-12-10: "we want plans,
   subagents, shell commands in 1 door only", "B seems reasonable and trustworthy", "i'd go with 2", "yes approved"):
   every agent keeps the wire it has; its translator turns what it really sends into one shared shape per thing, and
