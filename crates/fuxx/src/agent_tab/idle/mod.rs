@@ -185,7 +185,7 @@ impl AgentTab {
         self.idle.asleep
     }
 
-    fn agent_pid(&self) -> Option<u32> {
+    pub(crate) fn agent_pid(&self) -> Option<u32> {
         self.process.as_ref()?.pid().map(|pid| pid as u32)
     }
 

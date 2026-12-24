@@ -1,0 +1,137 @@
+//! The resources' reads (M11bb), run for the window: every `RESOURCES_REFRESH` while it can be
+//! seen, one `resources::sample` of the app, its background service and everything under them,
+//! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
+//! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
+//! pid isn't known is asked about once, alongside a read.
+
+use std::time::Instant;
+
+use gpui::{App, Context};
+
+use super::resources_state::TabKey;
+use crate::reduce_motion::WindowVisible;
+use crate::workspace::Workspace;
+use fuxx_term::resources::{self, Roots};
+
+impl Workspace {
+    /// The processes the breakdown starts from: the app, its service, each terminal's shell (a
+    /// service terminal's as the service said it) and each agent tab's agent.
+    pub(crate) fn resource_roots(&self, cx: &App) -> Roots<TabKey> {
+        let mut tabs = Vec::new();
+        for s in self.sessions.items() {
+            let Some(tab) = self.model.terminal_tab(s.id) else {
+                continue;
+            };
+            let view = s.view.read(cx);
+            let pid = match view.daemon_id() {
+                Some(id) => self.resources.service_pid(id),
+                None => view.working_folder().1,
+            };
+            tabs.extend(pid.map(|pid| (pid, tab)));
+        }
+        for (tab, slot) in &self.agents {
+            tabs.extend(slot.view.read(cx).agent_pid().map(|pid| (pid, *tab)));
+        }
+        Roots {
+            app: std::process::id(),
+            service: self.service.client().map(|c| c.pid()),
+            tabs,
+        }
+    }
+
+    /// Whether the reads run: the window can be seen and they aren't frozen (the screenshots).
+    fn resources_seen(&self, cx: &App) -> bool {
+        let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
+        seen && !self.resources.frozen
+    }
+
+    /// Start the reads unless they run or the window can't be seen; they stop once it can't.
+    /// `render` calls it, so the window shown again starts them.
+    pub(crate) fn tick_resources(&mut self, cx: &mut Context<Self>) {
+        if self.resources.ticking || !self.resources_seen(cx) {
+            return;
+        }
+        self.resources.ticking = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let wait = this
+                    .update(cx, |this, cx| {
+                        this.refresh_resources(cx);
+                        this.resources.ticking = this.resources_seen(cx);
+                        let now = Instant::now();
+                        this.resources.ticking.then(|| this.resources.sleep(now))
+                    })
+                    .ok()
+                    .flatten();
+                let Some(wait) = wait else {
+                    break;
+                };
+                cx.background_executor().timer(wait).await;
+            }
+        })
+        .detach();
+    }
+
+    /// Start whichever read is due: the sample (with the service asked about new sessions), and
+    /// `top` while the popover is open. Each answer redraws.
+    fn refresh_resources(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        if self.resources.due(now) {
+            self.resources.ask();
+            let roots = self.resource_roots(cx);
+            let client = self.service.client();
+            let service_ids: Vec<u64> = self
+                .sessions
+                .items()
+                .iter()
+                .filter_map(|s| s.view.read(cx).daemon_id())
+                .collect();
+            let relist = match client {
+                Some(client) if !self.resources.relist(&service_ids).is_empty() => Some(client),
+                _ => None,
+            };
+            let (app, service) = (roots.app, roots.service);
+            cx.spawn(async move |this, cx| {
+                let (sample, listed) = cx
+                    .background_executor()
+                    .spawn(async move {
+                        let listed = relist.and_then(|c| c.list().ok());
+                        (resources::sample(app, service), listed)
+                    })
+                    .await;
+                this.update(cx, |this, cx| {
+                    if let Some(listed) = listed {
+                        let pids = listed.iter().filter_map(|s| Some((s.id, s.pid?)));
+                        this.resources.set_service_pids(pids);
+                    }
+                    // The roots as they are now (a pid the service just said is used next read).
+                    let roots = this.resource_roots(cx);
+                    this.resources.take(sample, &roots, Instant::now());
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+        }
+        if self.resources.energy_due(now) {
+            let pids: Vec<u32> = self
+                .resources
+                .sample()
+                .map(|s| s.procs.iter().map(|p| p.pid).collect())
+                .unwrap_or_default();
+            self.resources.ask_energy();
+            cx.spawn(async move |this, cx| {
+                let found = cx
+                    .background_executor()
+                    .spawn(async move { resources::energy(&pids) })
+                    .await;
+                this.update(cx, |this, cx| {
+                    this.resources.take_energy(found, Instant::now());
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+        }
+    }
+}

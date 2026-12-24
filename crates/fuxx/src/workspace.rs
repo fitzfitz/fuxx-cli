@@ -59,7 +59,7 @@ use crate::sidebar::{
 };
 use crate::sidebar_toggle::{self, Slide};
 use crate::split_tree::{Axis, Dir, Node, Rect};
-use crate::status_bar::Ports;
+use crate::status_bar::{Ports, Resources};
 use crate::status_mark;
 use crate::tab_bar::TabGrab;
 use crate::terminal_view::{TerminalEvent, TerminalView, hsla};
@@ -934,6 +934,8 @@ pub struct Workspace {
     pub(crate) programs_ticking: bool,
     /// The followed terminal's listening ports, for the status bar (`status_bar::Ports`).
     pub(crate) ports: Ports,
+    /// fuxx's processes and what they cost, for the status bar (M11bb, `status_bar::Resources`).
+    pub(crate) resources: Resources,
     /// The name the rename box was opened with: Enter on it unchanged keeps the name automatic.
     pub(crate) renamed_from: String,
     /// This run's notifications, for the title area's 🔔 (`title_area`).
@@ -1206,6 +1208,7 @@ impl Workspace {
             programs: Programs::default(),
             programs_ticking: false,
             ports: Ports::default(),
+            resources: Resources::default(),
             renamed_from: String::new(),
             notifications: NotificationList::default(),
             notifications_popover: None,
@@ -4100,6 +4103,7 @@ impl Render for Workspace {
         self.prepare_commit_line(window, cx);
         self.tick_right_sidebar(cx);
         self.tick_ports(cx);
+        self.tick_resources(cx);
         let title = self
             .model
             .focused_workspace()

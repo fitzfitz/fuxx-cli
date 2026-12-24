@@ -18,6 +18,11 @@
 //! `status_word`, `word_text`, `fit_status_bar`, `port_chips` and `Ports` are pure and tested
 //! here; the drawing is checked by the `status-bar` ui-shots.
 
+mod resources_state;
+mod resources_watch;
+
+pub(crate) use resources_state::{EnergyShown, Resources, TabKey};
+
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -1369,5 +1374,4 @@ impl Workspace {
 }
 
 #[cfg(test)]
-#[path = "status_bar_tests.rs"]
 mod tests;
