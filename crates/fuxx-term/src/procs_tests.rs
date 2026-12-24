@@ -325,3 +325,40 @@ fn lsof_asks_for_the_pids_listening_tcp_sockets_by_absolute_path() {
         ]
     );
 }
+
+#[test]
+fn listeners_one_per_pid_and_port() {
+    let out = "p100\nf5\nn*:3000\nf6\nn[::]:3000\np200\nf7\nn127.0.0.1:5173\nf8\n\
+               n127.0.0.1:5173->127.0.0.1:61000\n";
+    let want = [
+        Listener {
+            pid: 100,
+            port: 3000,
+        },
+        Listener {
+            pid: 200,
+            port: 5173,
+        },
+    ];
+    assert_eq!(parse_listeners(out), want);
+}
+
+#[test]
+fn listeners_two_pids_one_port() {
+    let out = "p300\nf3\nn*:8000\np250\nf3\nn*:8000\n";
+    let pids: Vec<u32> = parse_listeners(out).iter().map(|l| l.pid).collect();
+    assert_eq!(pids, [250, 300]);
+}
+
+#[test]
+fn listeners_finds_a_real_server() {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = server.local_addr().expect("addr").port();
+    let me = std::process::id();
+    let found = listeners(&[me]).expect("lsof ran");
+    assert!(
+        found.contains(&Listener { pid: me, port }),
+        "{found:?} lacks {me}:{port}"
+    );
+    assert_eq!(listeners(&[]), Some(Vec::new()), "no pids: nothing run");
+}

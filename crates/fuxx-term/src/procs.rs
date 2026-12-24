@@ -306,6 +306,48 @@ pub fn listening_ports(pids: &[u32]) -> Option<Vec<u16>> {
     read_lsof(run_capped_outcome(lsof, None, GIT_CAP))
 }
 
+/// A process listening on a TCP port (M11bc).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Listener {
+    pub pid: u32,
+    pub port: u16,
+}
+
+/// `lsof -Fpn`'s output read with each `n` line's process (the `p` line above it): one listener
+/// per process and port (a server on IPv4 and IPv6 is one), sorted by port then pid. Connections
+/// (`local->remote`) and lines that don't read so are skipped.
+pub fn parse_listeners(stdout: &str) -> Vec<Listener> {
+    let mut pid = None;
+    let mut found = Vec::new();
+    for line in stdout.lines() {
+        if let Some(p) = line.strip_prefix('p') {
+            pid = p.parse().ok();
+        } else if let Some(name) = line.strip_prefix('n').filter(|n| !n.contains("->")) {
+            let port = name.rsplit_once(':').and_then(|(_, p)| p.parse().ok());
+            if let (Some(pid), Some(port)) = (pid, port) {
+                found.push(Listener { pid, port });
+            }
+        }
+    }
+    found.sort_unstable_by_key(|l| (l.port, l.pid));
+    found.dedup();
+    found
+}
+
+/// Which of processes `pids` listen on which TCP port, now; none when `lsof` fails or takes
+/// longer than `GIT_CAP` (2 s). No pids: none listen, and nothing is run. Blocks: call it off
+/// the UI thread.
+pub fn listeners(pids: &[u32]) -> Option<Vec<Listener>> {
+    let Some(lsof) = lsof_command(pids) else {
+        return Some(Vec::new());
+    };
+    match run_capped_outcome(lsof, None, GIT_CAP) {
+        // 1 too: lsof says 1 when one of the pids has ended or none listens, yet lists the rest.
+        Ran::Exited(Some(0 | 1), out) => Some(parse_listeners(&out)),
+        _ => None,
+    }
+}
+
 /// The `lsof` run for `pids`: listening TCP sockets (`-a`: and) of those processes, numbers
 /// left as numbers (`-nP`), one field per line (`-Fpn`); none for no pids (nothing to run).
 fn lsof_command(pids: &[u32]) -> Option<Command> {
