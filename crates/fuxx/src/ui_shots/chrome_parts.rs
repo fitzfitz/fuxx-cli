@@ -211,11 +211,11 @@ fn assert_shown_current(cx: &mut VisualTestAppContext, window: AnyWindowHandle, 
 /// M11p Task 4, fix round 1 (Ruling 8): ages never go stale with the chrome cached, with
 /// nothing breathing and frames only as the app would get them (`settle_frames`).
 /// - Done and Idle terminals only, animations off: as an age label turns, the row and the
-///   status bar show it; the tooltip of a Done tab that is neither its row's subject nor the
-///   status bar's terminal (so no age timer covers it) says its age as it opens, not as the
-///   bar was last drawn.
+///   followed terminal's words (`status_bar_facts`, the Activity header's) show it; the tooltip
+///   of a Done tab that is neither its row's subject nor the followed terminal (so no age timer
+///   covers it) says its age as it opens, not as it was last drawn.
 /// - The last Working terminal turns Done (the marks' ticker stops on its next tick): the
-///   row's and the status bar's age still turn on time.
+///   row's and the followed terminal's age still turn on time.
 ///
 /// Panics unless all of that holds.
 fn chrome_ages_current() {
@@ -416,7 +416,7 @@ fn chrome_ages_current() {
 ///
 /// The limit (GPUI, pinned rev): a notify of a view marks every view above it dirty too
 /// (`Window::mark_view_dirty`, window.rs:1814), and a dirty cached view is drawn again
-/// (view.rs:390). So a part holding a moving mark (api's tab bar, the status bar) is still drawn
+/// (view.rs:390). So a part holding a moving mark (api's tab bar) is still drawn
 /// once per tick; every other part isn't (the title area, web's tab bar, the sidebar, whose rows
 /// show still badges), and the rows aren't built again.
 ///
@@ -493,8 +493,8 @@ fn chrome_working_marks() {
     let keys: Vec<_> = before.iter().map(|(key, _)| *key).collect();
     assert_eq!(
         keys,
-        [("status-bar", api_id), ("tab", api_id)],
-        "{n}: api's moving marks: the status bar's and its tab's"
+        [("tab", api_id)],
+        "{n}: api's moving mark: its tab's (the status bar has none since M11bb)"
     );
     chrome_cache::reset();
     for _ in 0..10 {
@@ -528,9 +528,8 @@ fn chrome_working_marks() {
         );
     }
 
-    // The status bar follows web (Done) now: api's mark there is no longer drawn. Its view is
-    // kept, parked: not counted as on screen nor read each frame (its notifies redraw nothing).
-    // Only api's tab moves; the status bar isn't drawn by the ticks.
+    // The status bar follows web (Done) now: only api's tab moves; the status bar isn't drawn
+    // by the ticks.
     cx.update_window(window, |_, window, cx| {
         ws.update(cx, |ws, cx| {
             let id = ws.sessions.items()[1].id;
@@ -541,14 +540,6 @@ fn chrome_working_marks() {
     })
     .expect("focus web");
     settle_frames(&mut cx, window);
-    let parked = cx.read(|cx| {
-        let ws = ws.read(cx);
-        let key = ("status-bar", ws.sessions.items()[0].id);
-        let kept = ws.marks.borrow().contains_key(&key);
-        let shown = ws.marks_on_screen().iter().any(|(k, _)| *k == key);
-        (kept, shown)
-    });
-    assert_eq!(parked, (true, false), "{n}: api's status-bar mark parked");
     let before = moving(&mut cx);
     chrome_cache::reset();
     for _ in 0..10 {
@@ -1108,10 +1099,10 @@ fn chrome_pixels_same() {
     });
     println!("ui-shots: {n}: moving marks {moving:?}");
     assert!(
-        ["tab", "status-bar", crate::sidebar::AGENT_MARK]
+        ["tab", crate::sidebar::AGENT_MARK]
             .iter()
             .all(|place| moving.iter().any(|(p, _)| p == place)),
-        "{n}: codex's Working mark is a view in its tab and the status bar, its Claude's in its tab"
+        "{n}: codex's Working mark is a view in its tab, its Claude's in its tab"
     );
     for hidden in [false, true] {
         let step = if hidden {

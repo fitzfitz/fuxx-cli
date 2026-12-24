@@ -142,10 +142,28 @@ pub(super) fn bar_workspace(
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
 /// branch, listening on 6 ports, beside the narrowest sidebar.
 fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
+    use crate::status_bar::resources_state::EnergyShown;
+    use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];
     let width = crate::ui_tokens::size::SIDEBAR_MIN_WIDTH;
-    bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx)
+    let mut ws = bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx);
+    // The resources' total on the left (M11bb), as read.
+    let total = Cost {
+        footprint: 1_932_735_283,
+        cpu: 12.4,
+    };
+    let b = Breakdown {
+        total,
+        owners: Vec::new(),
+    };
+    ws.resources.set_for_shots(b, EnergyShown::Pending);
+    ws
 }
+
+/// The narrow scenes' window width: short of room for the bar's whole right side once the
+/// left side is the resources' total (M11bb; it was 720 pt while the left side was a word, a
+/// branch and a folder).
+const NARROW: f32 = 400.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
@@ -209,7 +227,7 @@ fn chip_corner_inset() -> f32 {
 }
 
 /// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bar along the
-/// window's bottom (no gauge where it was, M11bb); the cards reach down instead.
+/// window's bottom; the cards reach down instead.
 fn status_bar_hidden_scenes() {
     use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
@@ -229,8 +247,6 @@ fn status_bar_hidden_scenes() {
                     status_bar: shown,
                     ..sidebar_appearance(theme, cx)
                 });
-                // A deep folder and a long branch: the words run on right of the (290 pt) sidebar,
-                // where nothing but the bar draws faint text.
                 let ws = cx.new(|cx| {
                     bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (DEEP, BRANCH_40), &[], window, cx)
                 });
@@ -244,22 +260,19 @@ fn status_bar_hidden_scenes() {
             if !shown {
                 save_shot("status-bar-hidden", slug, &shot);
             }
-            // The bar's gauge (`text_dim`) sits at its left end, along the bottom 22 pt.
-            use crate::status_bar::{PAD, RESOURCE_ICON};
-            let rows = ((STATUS_BAR - 6.0) * 2.0) as usize;
-            let cols = (RESOURCE_ICON * 2.0) as usize;
-            let gauge = (0..rows).any(|dy| {
-                (0..cols).any(|dx| {
-                    let p = pixel_at(
-                        &shot,
-                        dims,
-                        PAD + dx as f32 * 0.5,
-                        h - STATUS_BAR + 3.0 + dy as f32 * 0.5,
-                    );
-                    near_by(p, ui.text_dim, 24)
-                })
-            });
-            assert_eq!(gauge, shown, "{n}: the bar's gauge at the bottom left");
+            // The bar's band, right of the sidebar: canvas while it shows; the card's inside once
+            // it's off (the cards reach down).
+            let band = pixel_at(
+                &shot,
+                dims,
+                SIDEBAR_DEFAULT_WIDTH + 40.0,
+                h - STATUS_BAR + 4.0,
+            );
+            assert_eq!(
+                near_by(band, ui.card, 4),
+                !shown,
+                "{n}: the card reaches into the bar's band only with the bar off: {band:?}"
+            );
         }
     }
 }
@@ -702,8 +715,8 @@ fn status_bar_ports_scenes() {
     }
 }
 
-/// The status bar short of room (Review Focus 4), in both themes: a 720 pt window, the
-/// narrowest sidebar, a 40-character branch, a deep folder, 6 ports and an update pending.
+/// The status bar short of room (Review Focus 4), in both themes: a `NARROW` window, the
+/// narrowest sidebar, fuxx's total on the left, 6 ports and an update pending.
 ///
 /// Panics unless the update pill is whole at the bar's right end with its short label
 /// ("Update Available", the version dropped), the ports are one `6 ports` chip, and the left
@@ -718,7 +731,7 @@ fn status_bar_narrow_scenes() {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    let dims = size(px(720.0), px(480.0));
+    let dims = size(px(NARROW), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
     for &(slug, name) in shot_themes() {
@@ -812,8 +825,8 @@ fn status_bar_narrow_scenes() {
             "{n}: only {gap} pt between the left side and the right"
         );
         assert!(
-            x >= crate::status_bar::PAD + crate::status_bar::RESOURCE_ICON - 2.0,
-            "{n}: the gauge shows (its ink ends at {x})"
+            x >= crate::status_bar::PAD + crate::status_bar::RESOURCE_ICON + 20.0,
+            "{n}: the gauge and its total show (their ink ends at {x})"
         );
     }
 }
@@ -827,7 +840,7 @@ fn status_bar_narrow_scenes() {
 /// - `update-hover`: the pointer on it: the darker blue;
 /// - `update-downloading`: "Downloading v0.3.2…", with the pointer on it and a click: still
 ///   the plain blue (no hover) and still downloading;
-/// - `update-narrow`: a 720 pt window short of room (`narrow_bar_workspace`): the version left
+/// - `update-narrow`: a `NARROW` window short of room (`narrow_bar_workspace`): the version left
 ///   out, "Update Available" whole.
 ///
 /// Panics unless the pill shows exactly when there is something to say, and nowhere above the
@@ -863,7 +876,7 @@ fn update_button_scenes() {
         ] {
             let narrow = scene == "update-narrow";
             let dims = if narrow {
-                size(px(720.0), px(480.0))
+                size(px(NARROW), px(480.0))
             } else {
                 size(px(760.0), px(420.0))
             };
