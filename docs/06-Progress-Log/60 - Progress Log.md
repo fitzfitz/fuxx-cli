@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **v0.17.0 released** (your "push dan rilis"): M11bi, M11bb–M11be, Arch 3a and Arch 3b;
+- **Latest (2026-12-26):** **Arch 3c (shell parts) designed** on branch `arch3c-shell-parts` (note 115; your "gas mulai
+  desain Arch 3c, lu yang pilih aja"), builder-checked; what was left for it splits into Arch 3c and Arch 3d. Waiting
+  for your word on the design; nothing built.
+- **Before (2026-12-26):** **v0.17.0 released** (your "push dan rilis"): M11bi, M11bb–M11be, Arch 3a and Arch 3b;
   release commit `c730d7a8`, tag `v0.17.0`, run 51818443043 (the release job re-run once: no macOS arm64 runner),
   asset `fuxx-0.17.0.zip`. Your checks on the Mac still open (notes 109–114).
 - **Before (2026-12-26):** **Arch 3b merged to master** (your "1": merge locally) as `ff8391c2`, gate green on the
@@ -218,6 +221,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — Arch 3c designed: the shell's other parts
+
+- **What:** your "gas mulai desain Arch 3c, lu yang pilih aja". Measured: `TabKind` named in 16 code files outside the
+  model, 13 overlays each with its own field and edited in 5 places, 4 panels matched 7 ways, a status bar fitted by
+  one hand-written 8-step rule. What 3b left for 3c is ~2 milestones, so it splits (my call): Arch 3c (the terminal
+  tab, the end of `TabKind`, the model into `fuxx-workspace`, overlays, panels, status items) and Arch 3d
+  (`Appearance` by feature with `Setting`, one status fact as the bus's first event, the per-kind state off
+  `Workspace`), both before M11bf. Design `docs/superpowers/specs/2026-12-26-arch3c-shell-parts-design.md`. The
+  builder check found five gaps, all verified in the code and settled; the one that mattered most: a restore reuses
+  tab ids, so a terminal's view kept under an old id would have shown in a file's tab. Docs only, no code changed.
+- **Next task:** your word on the design; then the plan (7 tasks). Your checks on the real Mac (notes 109–114) are
+  still open; 113 and 114 are what Arch 3c builds on.
 
 ### 2026-12-26 — v0.17.0 released
 
