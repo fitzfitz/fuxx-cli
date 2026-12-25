@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3b (tab registry) built and reviewed** on branch `arch3b-workspace-shell`:
+- **Latest (2026-12-26):** **Arch 3b merged to master** (your "1": merge locally) as `ff8391c2`, gate green on the
+  merged tree, suite 4233/4233; not pushed, not released. Your check on the Mac still open (note 114 "Your check").
+- **Before (2026-12-26):** **Arch 3b (tab registry) built and reviewed** on branch `arch3b-workspace-shell`:
   `fuxx-workspace` holds the tab registry, the file, browser and agent tabs moved onto it, and the chrome asks
   each kind instead of naming it (gate rules hold it); the terminal tab, `TabKind`'s end and the model's move went
   to Arch 3c with `Session`. One review (Opus), one fix pass; gate green, suite 4233/4233, screenshots 481/481 all the same.
@@ -213,6 +215,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — Arch 3b merged to master
+
+- **What:** your "1" (merge locally): `arch3b-workspace-shell` merged as `ff8391c2` (master hadn't moved since the
+  branch started); the gate on the merged tree green, suite 4233/4233; the branch deleted. Not pushed, not released.
+- **Next task:** your check on the real Mac (note 114 "Your check"); a push or release only on your word; then Arch 3c
+  (design first).
 
 ### 2026-12-26 — Arch 3b built and reviewed: the tab registry
 
