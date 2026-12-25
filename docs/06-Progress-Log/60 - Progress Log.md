@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11bd merged to master** (your "merge ke master"), gate green on the merged tree, suite
-  4115/4115; not pushed, not released. Your check on the Mac still open (note 111 "Your check").
+- **Latest (2026-12-25):** **M11bd merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
+  dulu"), gate green on the merged tree, suite 4115/4115; not released. Your check on the Mac still open (note 111 "Your check").
 - **Before (2026-12-25):** **M11bd (Network monitor) built and reviewed** on branch `m11bd-network-monitor`: one
   review, 1 Important and 11 Minor all fixed; gate green, suite 4115/4115, screenshots 478/478. Waiting for your
   check on the Mac (note 111 "Your check").
@@ -194,7 +194,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ### 2026-12-25 — M11bd merged to master
 
 - **What:** your "merge ke master": `m11bd-network-monitor` merged as `db6b78f7` (master hadn't moved since the
-  branch started). The gate on the merged tree: green, suite 4115/4115. Not pushed, not released.
+  branch started). The gate on the merged tree: green, suite 4115/4115. Pushed on your "push tapi jangan rilis dulu"
+  (the outgoing diff's privacy grep clean, every commit as the gmail address); not released, no tag.
 - **Next task:** your check on the real Mac (note 111 "Your check"); a push or release only on your word; then the
   next milestone in the Roadmap's order (M11be, design first).
 
