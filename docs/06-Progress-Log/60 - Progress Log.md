@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3c (shell parts) designed** on branch `arch3c-shell-parts` (note 115; your "gas mulai
+- **Latest (2026-12-26):** **Arch 3c (shell parts) built and reviewed** on branch `arch3c-shell-parts`: the terminal tab on
+  the registry and `TabKind` gone, the layout model in `fuxx-workspace`, overlays in one slot, panels and status items
+  as lists. One review (Opus), one fix pass; gate green, suite 4273/4273, screenshots 482/482 with all 841 parts the same. Not
+  merged, not pushed: waiting for your check on the Mac (note 115 "Your check") and your word to merge.
+- **Before (2026-12-26):** **Arch 3c (shell parts) designed** on branch `arch3c-shell-parts` (note 115; your "gas mulai
   desain Arch 3c, lu yang pilih aja"), builder-checked; what was left for it splits into Arch 3c and Arch 3d. Waiting
   for your word on the design; nothing built.
 - **Before (2026-12-26):** **v0.17.0 released** (your "push dan rilis"): M11bi, M11bb–M11be, Arch 3a and Arch 3b;
@@ -221,6 +225,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — Arch 3c built and reviewed: the shell's other parts
+
+- **What:** your "oke gas, tulis plan terus langsung bangun Arch 3c": Tasks 1–7 on branch `arch3c-shell-parts` (note 115
+  "Built"). The terminal tab joined the registry and `TabKind` went; the layout model moved into `fuxx-workspace`; 13
+  overlay fields became one slot; the right sidebar's panels and the status bar's items are lists with one door each. Gate
+  rules hold all of it. The review (Opus) found one Important: a rename box that fell with its subject left the keyboard
+  with nobody; fixed with a scene seen failing first, and five of its six Minors fixed (one kept, note 115).
+- **Checked:** gate green, suite 4273/4273, screenshots 482/482 with all 841 parts the same, the old status bar rule and the new
+  one the same on 4096 random bars. Not seen on a real window yet.
+- **Found, not fixed:** the Agents panel's empty list after a file or browser tab is focused; three process tests in
+  `fuxx-base` that can fail once on a busy Mac (note 115).
+- **Next task:** your checks on the real Mac (notes 109–115; 113 and 114 best before this merges); a merge or push only
+  on your word; then Arch 3d (design first).
 
 ### 2026-12-26 — Arch 3c designed: the shell's other parts
 

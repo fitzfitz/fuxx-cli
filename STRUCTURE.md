@@ -51,14 +51,17 @@ fuxx-cli/
 │                         reduce motion, sounds), settings.rs (`KitPrefs`: the kit's own settings). The plain filter
 │                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
 │                         added.
-├── crates/fuxx-workspace/ Arch 3b · the shell: tab/ (the tab registry: `TabData` the model's per-kind data and
-│                         `serde_tab_data!`, `TabItem` a kind's view with `KIND` and `CLOSE`, `TabHandle` and
-│                         `downcast`, `TabViews` the drawn views and keep-alive release, `TabRegistry<H>` with
-│                         `Kind::new` and its close / rename / busy hooks, `SavedTab` and `SaveSink`). Of fuxx's crates
-│                         it uses only `fuxx-base`. The app's side: `workspace_tabs.rs` (the kinds table, views made at
-│                         the first frame, close / rename / busy as the kind does), `tab_facts.rs` (what the chrome
-│                         shows), each kind's own module (`file_tab/tab_item.rs`, `browser_tab_item.rs`,
-│                         `agent_tab/tab_item.rs`); `tab_kinds.rs` keeps the terminal's saved form until Arch 3c.
+├── crates/fuxx-workspace/ Arch 3b, 3c · the shell, generic over its host, naming no feature; of fuxx's crates it uses
+│                         only `fuxx-base` and `fuxx-ui`. tab/ (the tab registry: `TabData`, `TabItem`, `TabHandle`,
+│                         `TabViews`, `TabRegistry<H>` with `Kind::new` / `Kind::seated`, `SavedTab`), model/ (the
+│                         layout: workspaces → panes → tabs, split tree, drag gaps, group rows, the saved file;
+│                         GPUI-free), overlay/ (`Overlay`, the one `OverlaySlot`), panel/ (`PanelKind`, `PanelList`),
+│                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), drag.rs (paths dragged onto a tab).
+│                         The app's side: `workspace_tabs.rs` (the kinds table), `workspace_seats.rs` (terminals' views
+│                         put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
+│                         (`terminal_tab_item.rs`, `file_tab/tab_item.rs`, `browser_tab_item.rs`,
+│                         `agent_tab/tab_item.rs`) with its layout rules (`terminal_layout.rs`, `agent_tab/layout.rs`),
+│                         `workspace_panels.rs` (the right sidebar's list), `status_bar/mod.rs` (the bar's list).
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
@@ -131,11 +134,11 @@ src/
 ├── workspace.rs          M3 · root view: sidebar, active pane, session lifecycle, actions
 │                         M4 · per-session status rings, window focus, notifications
 │                         M7 · groups, rename, drag/move, presets, save/restore   M8 · split layouts
-├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules
+├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names and ring in `session_words.rs`)
 ├── name_input.rs         M7 · the rename text box (emoji / IME input)
 ├── presets.rs            M7 · agent presets (claude / opencode / codex + agent-preset lines)
 ├── restore.rs            M7 · session-restore setting, sessions.json format   M8 · layouts
-├── split_tree.rs         M8 · nested split tree: split, close, neighbours, ratios, sanitize
+├── split_tree.rs         M8 · nested split tree: split, close, neighbours, ratios, sanitize (since Arch 3c `crates/fuxx-workspace/src/model/split_tree.rs`)
 ├── panes.rs              M8 · draws a layout: nested panes, dividers, dimming   M11i · rounded cards, 6 pt gaps as grab strips, the focus ring
 │
 │   scripting (M9)
@@ -200,9 +203,8 @@ src/
 ├── tab_color.rs          Follow-up · the 11 tab colours and their saved names
 │
 │   workspaces, pane tabs and the in-pane browser (M11b)
-├── layout_model.rs       M11b · workspaces → panes → tabs: every rule (new, split, close cascades, move, roll-up, pinning, ⌘1–9, old-file loader), GPUI-free
 ├── tab_bar.rs            M11b · the tab bar over each pane (replaces pane headers): tabs, marks, ×, buttons, drag, scroll   M11i · 30 pt, tabs merge into the pane, +, sidebar toggle   chores after M11ar · the + opens `new_tab_menu`; Split Right / Split Down buttons replace the ⋯
-├── drag_gap.rs           M11b · Task 7b: where a dragged tab or row lands (the gap nearest its copy), the others' offsets, the 150 ms ease-out slides; GPUI-free
+├── drag_gap.rs           M11b · Task 7b: where a dragged tab or row lands (the gap nearest its copy), the others' offsets, the 150 ms ease-out slides; GPUI-free (since Arch 3c `crates/fuxx-workspace/src/model/drag_gap.rs`)
 ├── pane_tab_menu.rs      M11b · a pane tab's right-click menu: Close Tab, Close Other Tabs in Pane, Rename Tab…, Pop Out
 ├── pane_browser.rs       M11b · the web view placed over a pane each frame, and the rule for hiding it behind fuxx's own menus
 │   └── pane_browser/probe.rs  M11b · hidden `fuxx __pane-browser-probe` self-test: placing, hiding, keys, focus, a real off-screen page
@@ -214,7 +216,7 @@ src/
 │
 │   settings window
 ├── prefs.rs              M6b · the window's choices (themes, fonts, size, ligatures), GPUI-free
-├── preferences.rs        M6b · the Preferences window   M7 · Restore sessions row   Follow-up · vertical section tabs
+├── preferences.rs        M6b · the Preferences window   M7 · Restore sessions row   Follow-up · vertical section tabs   Arch 3c · its overlay in `preferences_overlay.rs`; the rename box in `rename_box.rs`
 │
 │   notifications
 ├── native_notify.rs      M11c · fuxx's own banners (UserNotifications, app bundle only), banner ids (terminal + run), the click delegate, PendingShow
@@ -235,9 +237,10 @@ src/
 ├── branch_git.rs         M11o · the switcher's git: refs, dirty files, files a branch would change, fetch (auto and button), switch (background, capped)
 ├── branch_switcher.rs    M11o · the branch switcher modal: list, box, Fetch, confirm step, switch, refresh after; opened from the row's branch, the status bar, ⌘K
 ├── file_tree.rs          M11g · the Files panel's lazy tree model: rows (cached), marks, filter, keyboard selection (pure)
-├── right_sidebar.rs      M11g · the right sidebar: toggle, pane icon, resize, follows the focused terminal, the Files panel   M11i · type icons, guides, root header, collapse all
+├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
+├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (`panel_kit.rs`: the sizes and pieces the panels share)
 ├── procs.rs              M11i · the `ps` table and `lsof` listening ports (absolute paths, capped, background), parsing, what runs in a terminal and the stable rule (pure)
-├── status_bar.rs         M11i · the status bar: status word, branch, folder, port chips, the update pill; fitting by drop order (pure core)
+├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
 ├── changes_panel.rs      M11h · the right sidebar's Changes panel: files changed since the last commit, counts, click → diff
 ├── activity.rs           M11h · each terminal's activity log: status changes, notes, progress (in memory, last 200; pure)

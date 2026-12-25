@@ -205,12 +205,12 @@ TabDrop, Placed, SavedWorkspace, SavedPane, SAVED_VERSION, …}`, items unchange
 
 ### Task 7: Measure, screenshots, review, docs
 
-- [ ] **Step 1:** delete `fit_status_bar`, `Measured`, `Shown` and the oracle test (its fixed cases stay, against `fit`).
+- [x] **Step 1:** delete `fit_status_bar`, `Measured`, `Shown` and the oracle test (its fixed cases stay, against `fit`).
   Measure as in Task 1; write what a new overlay, panel and status item each need, checked against the code.
-- [ ] **Step 2:** the full `scripts/ui-shots.sh`: 0 look different.
-- [ ] **Step 3:** one whole-branch review on the most capable model; one fix pass, each fix with a test seen to fail first
+- [x] **Step 2:** the full `scripts/ui-shots.sh`: 0 look different.
+- [x] **Step 3:** one whole-branch review on the most capable model; one fix pass, each fix with a test seen to fail first
   where one can exist; the gate and the full screenshots again.
-- [ ] **Step 4:** docs: note 115, the Roadmap, the Progress Log, STRUCTURE.md, note 50's architecture rules (the overlay,
+- [x] **Step 4:** docs: note 115, the Roadmap, the Progress Log, STRUCTURE.md, note 50's architecture rules (the overlay,
   panel and status doors). Commit `docs: Arch 3c built and reviewed`.
 
 ## Ledger
