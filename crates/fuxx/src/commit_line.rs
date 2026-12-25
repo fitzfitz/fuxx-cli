@@ -637,7 +637,7 @@ impl Workspace {
                         div()
                             .absolute()
                             // Clear of the caret at the start (its width and 1 pt).
-                            .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                            .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                             .right_0()
                             .overflow_hidden()
                             .whitespace_nowrap()

@@ -28,12 +28,11 @@ use gpui::{
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
+use crate::appearance::{Appearance, CursorFun};
 use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
-use crate::cursor_look::{self, Frames, Glide, PaintShape, Spark};
 use crate::sidebar_toggle::Tip;
 use fuxx_term::blocks::{Block, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
@@ -46,6 +45,8 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
@@ -2398,12 +2399,12 @@ impl Render for TerminalView {
             .detach();
         }
         let cursor = CursorSettings {
-            setting: appearance.cursor_style,
+            setting: CursorPrefs::get(cx).shape,
             focused,
             key_window,
             motion: appearance.animations && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
-            glow: appearance.cursor_glow,
+            glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,
             color: cursor_look::cursor_color(
                 self.status,
@@ -4084,7 +4085,7 @@ fn paint_cards(
                     // takes its letter colour (as a typed one does).
                     let block = look
                         .as_ref()
-                        .filter(|c| c.shape == crate::cursor_look::PaintShape::Block)
+                        .filter(|c| c.shape == fuxx_ui::components::cursor_look::PaintShape::Block)
                         .map(|c| (c.text, c.alpha, c.at));
                     // (No fill: the inner box shows through the cells' default background.)
                     let none = Bounds::new(origin, size(px(0.0), px(0.0)));

@@ -1098,7 +1098,7 @@ impl FileTab {
             .outline_entries(read, look, true, cx)
             .h(px(shown as f32 * OUTLINE_ROW))
             .w_full();
-        let panel = crate::overlay_panel::shell(&ui, OUTLINE_W)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, OUTLINE_W)
             .id("md-outline-panel")
             .gap(px(0.0))
             .text_size(px(OUTLINE_TEXT))

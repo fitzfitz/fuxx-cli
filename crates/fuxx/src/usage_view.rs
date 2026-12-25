@@ -218,7 +218,7 @@ pub fn limits_panel(
     items: Vec<AnyElement>,
     ui: &UiColors,
 ) -> gpui::Div {
-    crate::overlay_panel::shell(ui, crate::agent_box::USAGE_WIDTH)
+    fuxx_ui::components::overlay_panel::shell(ui, crate::agent_box::USAGE_WIDTH)
         .p(px(4.))
         .gap(px(0.))
         .children(header)

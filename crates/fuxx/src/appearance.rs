@@ -15,6 +15,7 @@ use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_fro
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
 use fuxx_ui::KitPrefs;
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::festive::Festive;
 use fuxx_ui::theme;
 
@@ -67,13 +68,8 @@ pub struct Appearance {
     /// `usage-ping = on|off`: whether a bundled fuxx sends its anonymous daily usage ping (M11bg; default on;
     /// nothing goes before you have seen the notice).
     pub usage_ping: bool,
-    /// `cursor-style = bar|underline|hollow|block`: the terminal cursor's shape when no program
-    /// has chosen one (default bar).
-    pub cursor_style: CursorShapeSetting,
     /// `cursor-glide = on|off`: the cursor slides to where it goes (default on).
     pub cursor_glide: bool,
-    /// `cursor-glow = on|off`: the cursor breathes instead of blinking (default on).
-    pub cursor_glow: bool,
     /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
     pub confirm_close: bool,
     /// `cursor-color = status|theme`: the cursor takes its terminal's status colour (`status`,
@@ -104,46 +100,6 @@ pub struct Appearance {
 }
 
 impl Global for Appearance {}
-
-/// The `cursor-style` setting: the shape fuxx draws when no program has chosen one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum CursorShapeSetting {
-    #[default]
-    Bar,
-    Underline,
-    Hollow,
-    Block,
-}
-
-impl CursorShapeSetting {
-    /// In Preferences' order.
-    pub const ALL: [CursorShapeSetting; 4] = [
-        CursorShapeSetting::Bar,
-        CursorShapeSetting::Underline,
-        CursorShapeSetting::Hollow,
-        CursorShapeSetting::Block,
-    ];
-
-    /// As written in the settings file.
-    pub fn value(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "bar",
-            CursorShapeSetting::Underline => "underline",
-            CursorShapeSetting::Hollow => "hollow",
-            CursorShapeSetting::Block => "block",
-        }
-    }
-
-    /// As Preferences shows it.
-    pub fn label(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "Bar",
-            CursorShapeSetting::Underline => "Underline",
-            CursorShapeSetting::Hollow => "Hollow",
-            CursorShapeSetting::Block => "Block",
-        }
-    }
-}
 
 /// The `cursor-fun` setting: an optional effect on the cursor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -590,9 +546,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         browser_keep_data,
         check_updates,
         usage_ping,
-        cursor_style,
         cursor_glide,
-        cursor_glow,
         confirm_close,
         cursor_follows_status,
         cursor_fun,
@@ -608,6 +562,10 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
     let kit = KitPrefs {
         theme,
         festive: Festive(festive),
+        cursor: CursorPrefs {
+            shape: cursor_style,
+            glow: cursor_glow,
+        },
     };
     (appearance, kit)
 }

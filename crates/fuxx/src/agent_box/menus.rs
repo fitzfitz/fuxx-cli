@@ -352,7 +352,8 @@ impl AgentTab {
             return (div().into_any_element(), None);
         };
         let empty = picker.search.read(cx).text().is_empty();
-        let field = crate::overlay_panel::filter_box(&ui, &picker.search, empty, SEARCH);
+        let field =
+            fuxx_ui::components::overlay_panel::filter_box(&ui, &picker.search, empty, SEARCH);
         let selected = picker.selected;
         let rows: Vec<AnyElement> = picker
             .rows
@@ -450,7 +451,7 @@ impl AgentTab {
             } else if items.is_empty() {
                 items.push(quiet("No folders", &ui));
             }
-            let panel = crate::overlay_panel::shell(&ui, MENU_WIDTH)
+            let panel = fuxx_ui::components::overlay_panel::shell(&ui, MENU_WIDTH)
                 .p(px(4.))
                 .gap(px(0.))
                 .occlude()

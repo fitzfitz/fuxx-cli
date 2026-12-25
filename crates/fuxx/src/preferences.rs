@@ -26,9 +26,8 @@ use gpui::{
     anchored, canvas, deferred, div, font, point, prelude::*, px,
 };
 
-use crate::appearance::{self, Appearance, CursorFun, CursorShapeSetting, OpenLinksIn};
+use crate::appearance::{self, Appearance, CursorFun, OpenLinksIn};
 use crate::fonts;
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::plugins;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
@@ -41,6 +40,8 @@ use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{Theme, UiColors};
@@ -682,7 +683,7 @@ impl OnOff {
             OnOff::AddressBar => a.browser_address_bar,
             OnOff::KeepData => a.browser_keep_data,
             OnOff::CursorGlide => a.cursor_glide,
-            OnOff::CursorGlow => a.cursor_glow,
+            OnOff::CursorGlow => CursorPrefs::get(cx).glow,
             OnOff::CursorColor => a.cursor_follows_status,
         }
     }
@@ -1953,23 +1954,23 @@ fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 }
 
 /// A segmented choice for `key` (the shared shape of the choices below): one option per `all`, the one `read` from
-/// the settings marked; a click on another writes its `values`.
+/// the settings in use marked (the app's or the UI kit's); a click on another writes its `values`.
 pub(crate) fn choice_switch<T: Copy + PartialEq + 'static>(
     key: &'static str,
     all: &[T],
     label: fn(T) -> &'static str,
-    read: fn(&Appearance) -> T,
+    read: fn(&App) -> T,
     values: fn(T) -> Vec<String>,
     ui: UiColors,
     cx: &Context<PreferencesView>,
 ) -> Div {
-    let now = read(cx.global::<Appearance>());
+    let now = read(cx);
     switch(ui).children(all.iter().copied().enumerate().map(|(i, c)| {
         option((key, i), c == now, ui)
             .child(label(c))
             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                 // Clicking the option already chosen changes nothing.
-                if read(cx.global::<Appearance>()) != c {
+                if read(cx) != c {
                     apply(cx, key, &values(c));
                 }
             }))
@@ -1978,7 +1979,7 @@ pub(crate) fn choice_switch<T: Copy + PartialEq + 'static>(
 
 /// The cursor's shape when no program has chosen one: Bar, Underline, Hollow or Block.
 fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.cursor_style;
+    let read = |cx: &App| CursorPrefs::get(cx).shape;
     choice_switch(
         "cursor-style",
         &CursorShapeSetting::ALL,
@@ -1992,7 +1993,7 @@ fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// The cursor's Fun: Off, Trail or Sparks.
 fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.cursor_fun;
+    let read = |cx: &App| cx.global::<Appearance>().cursor_fun;
     choice_switch(
         "cursor-fun",
         &CursorFun::ALL,
@@ -2006,7 +2007,7 @@ fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// Where a clicked link opens: a split on the right, a tab in this pane, the default browser.
 fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.open_links_in;
+    let read = |cx: &App| cx.global::<Appearance>().open_links_in;
     choice_switch(
         "open-links-in",
         &OpenLinksIn::ALL,
@@ -2020,7 +2021,7 @@ fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// How new agent tabs talk to their agent: Terminal Agentic or ACP (M11av).
 fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.agent_protocol;
+    let read = |cx: &App| cx.global::<Appearance>().agent_protocol;
     choice_switch(
         "agent-protocol",
         &Protocol::ALL,

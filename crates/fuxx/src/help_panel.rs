@@ -19,10 +19,10 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_commands::{CommandEntry, Reference, entry_matches, reference};
 use crate::help_shortcuts::{ShortcutRow, binding_pairs, row_matches, shortcut_rows};
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::switcher::{LIST_MAX_HEIGHT, ROW, ROW_GAP};
 use crate::workspace::{Overlay, Workspace};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

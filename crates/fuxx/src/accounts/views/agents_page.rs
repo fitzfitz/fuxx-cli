@@ -12,8 +12,8 @@ use gpui::{
 };
 
 use crate::accounts::{self, AccountId, AccountRow, RemoveAsk, Shown, SignInAsk, Store};
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::preferences_plugins::action;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 

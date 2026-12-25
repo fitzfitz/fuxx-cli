@@ -24,13 +24,16 @@ use gpui::{
     actions, div, fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
-use crate::cursor_look::{self, Frames, PaintShape};
-use crate::name_input::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
+use crate::appearance::{Appearance, CursorFun};
 use crate::terminal_view::CellMetrics;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
+use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::name_input::{
+    next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
+};
 use fuxx_ui::theme::hsla;
 
 /// Rows shown before the box scrolls.
@@ -767,7 +770,7 @@ impl Composer {
             seen,
             focused,
             key,
-            cx.global::<Appearance>().cursor_glow,
+            CursorPrefs::get(cx).glow,
             Instant::now(),
         );
         if let Some(wait) = wait {
@@ -1949,12 +1952,12 @@ impl Element for ComposerText {
         let theme = *cx.theme();
         let ui = theme.ui();
         let settings = CursorSettings {
-            setting: appearance.cursor_style,
+            setting: CursorPrefs::get(cx).shape,
             focused: false,
             key_window: false,
             motion: appearance.animations && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
-            glow: appearance.cursor_glow,
+            glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,
             // The box's typing is idle: the theme's cursor, or the idle status colour.
             color: cursor_look::cursor_color(

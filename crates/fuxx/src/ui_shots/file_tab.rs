@@ -25,7 +25,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx-ui/src/components/scrollbar.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
     Scene {
@@ -42,7 +42,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
     Scene {

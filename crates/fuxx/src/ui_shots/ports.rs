@@ -14,7 +14,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/status_bar/ports_rows.rs",
     "crates/fuxx/src/status_bar/ports_state.rs",
     "crates/fuxx/src/status_bar/resources_popover.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
 ];
 
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).

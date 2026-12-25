@@ -388,7 +388,7 @@ pub(crate) fn keep_switch(ui: UiColors, cx: &Context<crate::preferences::Prefere
         "agent-sessions-keep",
         &Keep::ALL,
         Keep::label,
-        |a: &Appearance| a.agent_sessions_keep,
+        |cx: &gpui::App| cx.global::<Appearance>().agent_sessions_keep,
         crate::prefs::agent_sessions_keep_values,
         ui,
         cx,

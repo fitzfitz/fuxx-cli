@@ -56,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
@@ -72,7 +72,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/groups.rs",
@@ -89,7 +89,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
     },
@@ -472,7 +472,7 @@ fn names() {
             cx.update(|cx| {
                 cx.bind_keys([KeyBinding::new(
                     "enter",
-                    crate::name_input::Confirm,
+                    fuxx_ui::components::name_input::Confirm,
                     Some("NameInput"),
                 )])
             });
@@ -659,7 +659,11 @@ fn renames() {
             let ids = ids.get();
             cx.update(|cx| {
                 cx.bind_keys([
-                    KeyBinding::new("enter", crate::name_input::Confirm, Some("NameInput")),
+                    KeyBinding::new(
+                        "enter",
+                        fuxx_ui::components::name_input::Confirm,
+                        Some("NameInput"),
+                    ),
                     KeyBinding::new("cmd-r", RenameSession, None),
                 ])
             });

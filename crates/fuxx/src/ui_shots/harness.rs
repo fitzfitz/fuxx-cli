@@ -898,6 +898,13 @@ pub(super) fn check_shot_scale() {
     set_fingerprint_scale(measured);
 }
 
+/// Changes the UI kit's settings in use as `f` says, installed as a settings reload would.
+pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::KitPrefs)) {
+    let mut kit = fuxx_ui::KitPrefs::current(cx);
+    f(&mut kit);
+    kit.install(cx);
+}
+
 /// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
 pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
@@ -944,9 +951,7 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         browser_keep_data: false,
         check_updates: true,
         usage_ping: true,
-        cursor_style: Default::default(),
         cursor_glide: true,
-        cursor_glow: true,
         // The scenes close tabs as they always have (the ask is a native sheet; its rule is
         // `tab_menu::asks_to_close_tab`, tested).
         confirm_close: false,

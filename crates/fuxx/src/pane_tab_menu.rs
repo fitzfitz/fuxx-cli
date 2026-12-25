@@ -15,10 +15,10 @@ use gpui::{
 };
 
 use crate::layout_model::{Pane, TabId, TabKind};
-use crate::overlay_panel;
 use crate::tab_menu::{self, Dismiss};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
+use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 

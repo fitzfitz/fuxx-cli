@@ -30,8 +30,6 @@ use crate::help_shortcuts::binding_pairs;
 use crate::host_picker::move_selection;
 use crate::layout_model::{FileMode, TabKind, WorkspaceId};
 use crate::mark_view::MarkClock;
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
     ActionRow, COMMANDS, FILE_RESULTS, FileHit, Files, Focused, HINT, Key, Line, NO_FOLDER, Recent,
@@ -45,6 +43,8 @@ use crate::tab_bar::{Glyph, glyph};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

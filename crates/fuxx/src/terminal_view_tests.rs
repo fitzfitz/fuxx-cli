@@ -149,7 +149,7 @@ fn no_glide_after_a_clear_or_a_resize_but_a_line_feed_glides() {
 
 #[test]
 fn the_breath_sleeps_through_its_hold() {
-    use crate::cursor_look::{BREATH_MIN, HOLD, breath_wait};
+    use fuxx_ui::components::cursor_look::{BREATH_MIN, HOLD, breath_wait};
     let ms = Duration::from_millis;
     // While the breath holds, one sleep to its end, not a wake-up every 50 ms.
     assert_eq!(breath_sleep(Duration::ZERO), HOLD);

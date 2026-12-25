@@ -622,7 +622,7 @@ impl Workspace {
                     .into_any_element()
             })
             .collect();
-        let list = crate::overlay_panel::shell(&ui, crate::agent_box::USAGE_WIDTH)
+        let list = fuxx_ui::components::overlay_panel::shell(&ui, crate::agent_box::USAGE_WIDTH)
             .id("usage-popover")
             .p(px(4.))
             .gap(px(0.))

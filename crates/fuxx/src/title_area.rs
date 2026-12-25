@@ -39,7 +39,6 @@ use gpui::{
 };
 
 use crate::notification_list::Entry;
-use crate::overlay_panel;
 use crate::preferences;
 use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
 use crate::sidebar_toggle::{self, HIT, Tip, band_button};
@@ -48,6 +47,7 @@ use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::overlay_panel;
 use fuxx_ui::marks;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;

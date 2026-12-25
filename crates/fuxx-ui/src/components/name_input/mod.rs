@@ -4,8 +4,16 @@
 //! Typed text, ⌥ accents, the emoji picker and IME composition all arrive through
 //! `EntityInputHandler` (macOS speaks UTF-16 offsets; the text is kept as UTF-8).
 
-use fuxx_ui::theme::ActiveTheme;
+use crate::theme::ActiveTheme;
 use std::ops::Range;
+
+mod paint;
+mod text;
+
+pub use text::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
+
+use paint::NameText;
+use text::{erase, printable};
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, ElementId, ElementInputHandler, Entity,
@@ -15,8 +23,8 @@ use gpui::{
     fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::Appearance;
-use fuxx_ui::theme::hsla;
+use crate::components::cursor_prefs::CursorPrefs;
+use crate::theme::hsla;
 
 // Bound in main.rs with the "NameInput" key context, so these keys never reach the terminal.
 actions!(
@@ -77,13 +85,13 @@ pub struct NameInput {
     bare: bool,
     /// Its caret's blink (the 2026-11-24 chores; `caret_blink::Blinker` since chore 28): one
     /// timer at a time, only while the caret will flip again.
-    blink: fuxx_ui::components::caret_blink::Blinker,
+    blink: crate::components::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
     /// The frame as last painted (scenes measure the text's inset in it, chore 29).
     #[cfg(feature = "ui-shots")]
     frame: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// ⌘Z / ⇧⌘Z (the 2026-11-24 chores): the text and selection before each step.
-    history: fuxx_ui::components::undo_history::UndoHistory<(String, Range<usize>)>,
+    history: crate::components::undo_history::UndoHistory<(String, Range<usize>)>,
     _blur: Subscription,
 }
 
@@ -113,7 +121,7 @@ impl NameInput {
             last_origin: None,
             last_bounds: None,
             bare: false,
-            blink: fuxx_ui::components::caret_blink::Blinker::new(std::time::Instant::now()),
+            blink: crate::components::caret_blink::Blinker::new(std::time::Instant::now()),
             blink_timer: None,
             #[cfg(feature = "ui-shots")]
             frame: Default::default(),
@@ -149,7 +157,7 @@ impl NameInput {
     }
 
     /// A step for ⌘Z before an edit of `kind`.
-    fn remember(&mut self, kind: fuxx_ui::components::undo_history::EditKind) {
+    fn remember(&mut self, kind: crate::components::undo_history::EditKind) {
         let now = (self.text.clone(), self.selected.clone());
         self.history.record(now, kind);
     }
@@ -358,7 +366,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
+        self.remember(crate::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -370,7 +378,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
+        self.remember(crate::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -382,7 +390,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
+        self.remember(crate::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -413,7 +421,7 @@ impl NameInput {
             self.text[range.clone()].to_string(),
         ));
         self.forget_run_if_selected();
-        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
+        self.remember(crate::components::undo_history::EditKind::Delete);
         self.put(range, "");
         cx.notify();
     }
@@ -424,7 +432,7 @@ impl NameInput {
             return;
         };
         let range = self.edit_range(None);
-        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
+        self.remember(crate::components::undo_history::EditKind::Paste);
         self.put(range, &printable(&text));
         cx.notify();
     }
@@ -459,82 +467,6 @@ impl NameInput {
     fn x_for(&self, index: usize) -> Option<Pixels> {
         Some(self.last_origin?.x + self.last_line.as_ref()?.x_for_index(index))
     }
-}
-
-/// The byte offset of UTF-16 offset `utf16` in `s` (clamped to the end).
-pub(crate) fn utf8_offset(s: &str, utf16: usize) -> usize {
-    let mut count = 0;
-    for (i, c) in s.char_indices() {
-        if count >= utf16 {
-            return i;
-        }
-        count += c.len_utf16();
-    }
-    s.len()
-}
-
-/// The UTF-16 offset of byte offset `utf8` in `s`.
-pub(crate) fn utf16_offset(s: &str, utf8: usize) -> usize {
-    s.char_indices()
-        .take_while(|(i, _)| *i < utf8)
-        .map(|(_, c)| c.len_utf16())
-        .sum()
-}
-
-/// What an erasing key takes from `text`: the selection if there is one, else from the caret
-/// (`selected`'s place) to where `to` goes from it (one character back, forward, or to the start).
-fn erase(text: &str, selected: &Range<usize>, to: fn(&str, usize) -> usize) -> Range<usize> {
-    if !selected.is_empty() {
-        return selected.clone();
-    }
-    let (caret, other) = (selected.start, to(text, selected.start));
-    caret.min(other)..caret.max(other)
-}
-
-/// The character boundary before byte `i` of `s` (the start stays put).
-pub(crate) fn prev_char(s: &str, i: usize) -> usize {
-    s[..i].char_indices().next_back().map_or(0, |(j, _)| j)
-}
-
-/// The character boundary after byte `i` of `s` (the end stays put).
-pub(crate) fn next_char(s: &str, i: usize) -> usize {
-    s[i..].chars().next().map_or(i, |c| i + c.len_utf8())
-}
-
-/// Part of a word, for ⌥←/⌥→.
-fn in_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
-
-/// ⌥←: back over spaces and punctuation, then to the start of the word before them.
-pub(crate) fn word_start(s: &str, i: usize) -> usize {
-    let before = |j: usize| s[..j].chars().next_back();
-    let mut j = i;
-    while before(j).is_some_and(|c| !in_word(c)) {
-        j = prev_char(s, j);
-    }
-    while before(j).is_some_and(in_word) {
-        j = prev_char(s, j);
-    }
-    j
-}
-
-/// ⌥→: on over spaces and punctuation, then to the end of the word after them.
-pub(crate) fn word_end(s: &str, i: usize) -> usize {
-    let after = |j: usize| s[j..].chars().next();
-    let mut j = i;
-    while after(j).is_some_and(|c| !in_word(c)) {
-        j = next_char(s, j);
-    }
-    while after(j).is_some_and(in_word) {
-        j = next_char(s, j);
-    }
-    j
-}
-
-/// A name is one line: control characters (tab, newline) are dropped.
-fn printable(text: &str) -> String {
-    text.chars().filter(|c| !c.is_control()).collect()
 }
 
 impl EntityInputHandler for NameInput {
@@ -587,9 +519,9 @@ impl EntityInputHandler for NameInput {
         let mut chars = text.chars();
         let kind = match (chars.next(), chars.next()) {
             (Some(c), None) if self.marked.is_none() => {
-                fuxx_ui::components::undo_history::EditKind::Typed(c)
+                crate::components::undo_history::EditKind::Typed(c)
             }
-            _ => fuxx_ui::components::undo_history::EditKind::Paste,
+            _ => crate::components::undo_history::EditKind::Paste,
         };
         // Typing over a selection is a step of its own, not the end of the last word.
         if !range.is_empty() {
@@ -674,8 +606,8 @@ impl Render for NameInput {
             // anything (the selected row's accent, with its ink).
             .when(!self.bare, |d| {
                 // Chore 29: the text and caret clear of the edge.
-                d.px(px(fuxx_ui::theme::tokens::input::PAD_X))
-                    .py(px(fuxx_ui::theme::tokens::input::PAD_Y))
+                d.px(px(crate::theme::tokens::input::PAD_X))
+                    .py(px(crate::theme::tokens::input::PAD_Y))
                     .rounded_sm()
                     .border_1()
                     .border_color(hsla(edge))
@@ -746,14 +678,14 @@ impl NameInput {
     /// The caret's blink for this render: a change of text, selection or focus makes it solid
     /// again; the next flip, if any, is one timer that redraws only this field.
     fn blink(&mut self, window: &Window, cx: &mut Context<Self>) {
-        use fuxx_ui::components::caret_blink::{drive, seen_of};
+        use crate::components::caret_blink::{drive, seen_of};
         let focused = self.focus_handle.is_focused(window);
         let seen = seen_of((&self.text, self.selected.start, self.selected.end, focused));
         let wait = self.blink.update(
             seen,
             focused,
             window.is_window_active(),
-            cx.global::<Appearance>().cursor_glow,
+            CursorPrefs::get(cx).glow,
             std::time::Instant::now(),
         );
         if let Some(wait) = wait {
@@ -762,163 +694,5 @@ impl NameInput {
     }
 }
 
-/// Paints the text and caret, and registers the box as the window's text input while focused.
-struct NameText {
-    input: Entity<NameInput>,
-}
-
-impl IntoElement for NameText {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
-impl Element for NameText {
-    type RequestLayoutState = ();
-    type PrepaintState = Option<ShapedLine>;
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Self::RequestLayoutState) {
-        let mut style = Style::default();
-        style.size.width = relative(1.).into();
-        style.size.height = window.line_height().into();
-        (window.request_layout(style, [], cx), ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut Self::RequestLayoutState,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self::PrepaintState {
-        let input = self.input.read(cx);
-        let style = window.text_style();
-        let run = TextRun {
-            len: input.text.len(),
-            font: style.font(),
-            color: style.color,
-            background_color: None,
-            underline: None,
-            strikethrough: None,
-        };
-        // The IME's marked text is underlined, as macOS expects.
-        let runs: Vec<TextRun> = match input.marked.clone() {
-            Some(marked) => [
-                TextRun {
-                    len: marked.start,
-                    ..run.clone()
-                },
-                TextRun {
-                    len: marked.len(),
-                    underline: Some(UnderlineStyle {
-                        color: Some(run.color),
-                        thickness: px(1.0),
-                        wavy: false,
-                    }),
-                    ..run.clone()
-                },
-                TextRun {
-                    len: input.text.len() - marked.end,
-                    ..run
-                },
-            ]
-            .into_iter()
-            .filter(|r| r.len > 0)
-            .collect(),
-            None => vec![run],
-        };
-        let font_size = style.font_size.to_pixels(window.rem_size());
-        Some(
-            window
-                .text_system()
-                .shape_line(input.text.clone().into(), font_size, &runs, None),
-        )
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut Self::RequestLayoutState,
-        line: &mut Self::PrepaintState,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let Some(line) = line.take() else { return };
-        let (focus_handle, caret_index, selection, caret_on) = {
-            let input = self.input.read(cx);
-            (
-                input.focus_handle.clone(),
-                input.caret(),
-                input.selection(),
-                input.blink.on(),
-            )
-        };
-        window.handle_input(
-            &focus_handle,
-            ElementInputHandler::new(bounds, self.input.clone()),
-            cx,
-        );
-        // A name wider than the box scrolls left so the caret stays visible (at the end: the
-        // end; nearer the start, less).
-        let caret_width = px(crate::cursor_look::BAR);
-        let overflow = (line.width() + caret_width - bounds.size.width).max(px(0.));
-        let to_caret = line.x_for_index(caret_index) + caret_width - bounds.size.width;
-        let origin = point(
-            bounds.left() - to_caret.clamp(px(0.), overflow),
-            bounds.top(),
-        );
-        let line_height = window.line_height();
-        // A selection is shaded behind the text.
-        if !selection.is_empty() {
-            let left = origin.x + line.x_for_index(selection.start);
-            let right = origin.x + line.x_for_index(selection.end);
-            let shade = cx.theme().ui().selection;
-            window.paint_quad(fill(
-                Bounds::from_corners(point(left, bounds.top()), point(right, bounds.bottom())),
-                hsla(shade),
-            ));
-        }
-        line.paint(origin, line_height, TextAlign::Left, None, window, cx)
-            .ok();
-        if focus_handle.is_focused(window) && caret_on {
-            let x = origin.x + line.x_for_index(caret_index);
-            let color = window.text_style().color;
-            window.paint_quad(fill(
-                Bounds::new(
-                    point(x, bounds.top()),
-                    size(caret_width, bounds.size.height),
-                ),
-                color,
-            ));
-        }
-        self.input.update(cx, |input, _| {
-            input.last_line = Some(line);
-            input.last_origin = Some(origin);
-            input.last_bounds = Some(bounds);
-        });
-    }
-}
-
 #[cfg(test)]
-#[path = "name_input_tests.rs"]
 mod tests;

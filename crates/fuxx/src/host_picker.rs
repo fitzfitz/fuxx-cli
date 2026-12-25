@@ -15,10 +15,10 @@ use gpui::{
     ScrollHandle, Subscription, Task, Window, actions, div, prelude::*, px,
 };
 
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use fuxx_term::ssh_hosts::{self, Recent};
 use fuxx_term::ssh_target::{self, Effective, SshTarget};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 

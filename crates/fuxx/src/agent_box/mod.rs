@@ -22,7 +22,6 @@ use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
     computer_folders, folder_row, picker_rows,
 };
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::palette::name_cell;
 use crate::palette_items::FileHit;
 pub use crate::shared_commands::{SlashRow, slash_rows};
@@ -31,6 +30,7 @@ use fuxx_agent::providers::{
     Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
 };
 use fuxx_text::fuzzy::fuzzy;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

@@ -16,8 +16,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/branch_switcher.rs",
             "crates/fuxx/src/help_panel.rs",
@@ -42,8 +42,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/help_panel.rs",
             "crates/fuxx/src/help_shortcuts.rs",
             "crates/fuxx/src/help_commands.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
@@ -59,8 +59,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/ssh_hosts.rs",
             "crates/fuxx-term/src/ssh_target.rs",
             "crates/fuxx/src/workspace_browser.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
     Scene {
@@ -76,7 +76,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-plugins/src/store.rs",
             "crates/fuxx-plugins/src/source.rs",
             "crates/fuxx/src/prefs.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
 ];
@@ -357,11 +357,19 @@ fn help_scenes() {
                     cx.bind_keys([
                         KeyBinding::new("up", ScrollUp, Some("HelpPanel")),
                         KeyBinding::new("down", ScrollDown, Some("HelpPanel")),
-                        KeyBinding::new("enter", crate::name_input::Confirm, Some("NameInput")),
-                        KeyBinding::new("escape", crate::name_input::Cancel, Some("NameInput")),
+                        KeyBinding::new(
+                            "enter",
+                            fuxx_ui::components::name_input::Confirm,
+                            Some("NameInput"),
+                        ),
+                        KeyBinding::new(
+                            "escape",
+                            fuxx_ui::components::name_input::Cancel,
+                            Some("NameInput"),
+                        ),
                         KeyBinding::new(
                             "cmd-backspace",
-                            crate::name_input::Clear,
+                            fuxx_ui::components::name_input::Clear,
                             Some("NameInput"),
                         ),
                     ])

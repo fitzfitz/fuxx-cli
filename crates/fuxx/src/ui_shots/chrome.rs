@@ -144,7 +144,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
@@ -165,7 +165,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -1253,7 +1253,7 @@ pub(super) fn chrome_renaming() {
     cx.update(|cx| {
         cx.bind_keys([gpui::KeyBinding::new(
             "enter",
-            crate::name_input::Confirm,
+            fuxx_ui::components::name_input::Confirm,
             Some("NameInput"),
         )])
     });
@@ -1332,7 +1332,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         cx.bind_keys([gpui::KeyBinding::new(
             "enter",
-            crate::name_input::Confirm,
+            fuxx_ui::components::name_input::Confirm,
             Some("NameInput"),
         )])
     });

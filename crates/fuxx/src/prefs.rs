@@ -4,9 +4,10 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::appearance::{CursorFun, CursorShapeSetting, OpenLinksIn};
+use crate::appearance::{CursorFun, OpenLinksIn};
 use crate::fonts;
 use fuxx_base::config::Entry;
+use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
 use fuxx_ui::theme::{self, BUILTIN_THEMES, Theme};
 
 pub use fuxx_base::config::DEFAULT_CHOICE;

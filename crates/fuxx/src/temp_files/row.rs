@@ -116,7 +116,7 @@ pub(crate) fn keep_switch(
     cx: &Context<crate::preferences::PreferencesView>,
 ) -> gpui::Div {
     use super::Keep;
-    let read = |a: &Appearance| a.temp_files_keep;
+    let read = |cx: &gpui::App| cx.global::<Appearance>().temp_files_keep;
     let values = crate::prefs::temp_files_keep_values;
     crate::preferences::choice_switch(
         "temp-files-keep",

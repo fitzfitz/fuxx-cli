@@ -518,4 +518,6 @@ fn usage_ping_is_on_by_default() {
 fn no_settings_give_the_kits_defaults() {
     let kit = fuxx_ui::KitPrefs::default();
     assert_eq!(festive_from_entries(&[]).0, kit.festive.0);
+    assert_eq!(cursor_style_from_entries(&[]).0, kit.cursor.shape);
+    assert_eq!(cursor_glow_from_entries(&[]).0, kit.cursor.glow);
 }

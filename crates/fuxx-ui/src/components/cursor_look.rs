@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::{CursorShape, CursorStyle, Rgb};
 
-use crate::appearance::CursorShapeSetting;
+use crate::components::cursor_prefs::CursorShapeSetting;
+use crate::theme::{Theme, UiColors};
 use fuxx_term::status::Status;
-use fuxx_ui::theme::{Theme, UiColors};
 
 /// What the view paints. Not alacritty's `CursorShape`: the user's "Hollow" shape must not
 /// collide with `CursorShape::HollowBlock`, which fuxx uses as the "no program has chosen"

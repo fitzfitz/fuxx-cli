@@ -63,7 +63,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/commit_line.rs",
             "crates/fuxx-git/src/commit.rs",
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx-ui/src/components/caret_blink.rs",
         ],
@@ -2242,7 +2242,7 @@ fn changes_commit_scenes() {
                     // Chore 28: the field's caret is the one-line boxes' thin bar (the branch
                     // picker's), never the terminal's glowing cursor: no breath frames.
                     if state == "focused" {
-                        use crate::cursor_look::{BAR, Frames, PaintShape};
+                        use fuxx_ui::components::cursor_look::{BAR, Frames, PaintShape};
                         let (shape, at) = cx
                             .read(|cx| input.read(cx).shot_caret())
                             .unwrap_or_else(|| panic!("{n}: a caret drawn"));

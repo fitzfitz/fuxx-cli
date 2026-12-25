@@ -33,10 +33,10 @@ use crate::appearance::Appearance;
 use crate::browser::{Page, PageEvent, follow_system_appearance};
 use crate::browser_history::{self, BrowserHistory, Visit, enter_target, search_label};
 use crate::layout_model::TabId;
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{BROWSER_TITLE, Glyph, glyph};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
@@ -702,7 +702,7 @@ impl BrowserTab {
                             div()
                                 .absolute()
                                 // Clear of the caret at the start (its width and 1 pt).
-                                .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                                .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                                 .text_color(hsla(ui.text_dim))
                                 .child(PLACEHOLDER),
                         )

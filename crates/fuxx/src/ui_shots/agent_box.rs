@@ -13,8 +13,8 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, frame_fresh, install_shot, render_with, shoot_with, shot_appearance,
-    shot_theme, shot_themes,
+    Kind, Scene, Themes, frame_fresh, install_shot, render_with, set_kit, shoot_with,
+    shot_appearance, shot_theme, shot_themes,
 };
 use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
@@ -58,7 +58,7 @@ const LAYOUT: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -73,7 +73,7 @@ const ATTACH: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -105,9 +105,9 @@ const FOLDER: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/folder_picker.rs",
-    "crates/fuxx/src/name_input.rs",
+    "crates/fuxx-ui/src/components/name_input/mod.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -122,7 +122,7 @@ const MODEL: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -900,15 +900,14 @@ pub(super) fn agent_box_send_notch() {
 /// hollow without focus); a `❯` 14 in from the box's left, the typing two cells after it, the
 /// first line 12 down; the placeholder from the caret's own cell (no gap: your words, 2026-11-22).
 pub(super) fn agent_box_terminal_text() {
-    use crate::appearance::{Appearance, CursorShapeSetting};
-    use crate::cursor_look::PaintShape;
+    use crate::appearance::Appearance;
+    use fuxx_ui::components::cursor_look::PaintShape;
+    use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
     layout_scene("agent-box-terminal-text", |n, cx, window, tab| {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| {
-                a.cursor_style = CursorShapeSetting::Block;
-                a.animations = false;
-            })
+            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block);
+            cx.update_global::<Appearance, _>(|a, _| a.animations = false)
         });
         let composer = cx.read(|cx| tab.read(cx).shot_composer());
         cx.update(|cx| composer.update(cx, |c, _| c.shot_be_key()));
@@ -946,9 +945,7 @@ pub(super) fn agent_box_terminal_text() {
         // designer, 2026-11-23: "Send your answers…" read like "$end"), as a macOS field's caret
         // does: the words start the beam's width and 1 pt to its right, focused or not (they
         // don't move); without focus the hollow cell moves with them.
-        cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Bar)
-        });
+        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Bar));
         let _ = frame_fresh(cx, window);
         let (shape, beam) = caret(cx).unwrap_or_else(|| panic!("{n}: no caret"));
         assert_eq!(shape, PaintShape::Bar, "{n}: a beam");
@@ -977,7 +974,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         cx.update(|cx| {
             composer.update(cx, |c, _| c.shot_be_key());
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Block)
+            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block)
         });
         cx.update_window(window, |_, w, _| w.refresh()).ok();
         let _ = frame_fresh(cx, window);
@@ -1007,9 +1004,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         // The cursor setting changed: the box redraws with it (your words: "it doesn't respect
         // the cursor setting").
-        cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Underline)
-        });
+        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Underline));
         let _ = frame_fresh(cx, window);
         assert_eq!(
             caret(cx).map(|c| c.0),
@@ -1030,7 +1025,7 @@ pub(super) fn agent_box_terminal_text() {
         let _ = frame_fresh(cx, window);
         assert_eq!(
             cx.read(|cx| composer.read(cx).shot_frames()),
-            crate::cursor_look::Frames::EveryFrame,
+            fuxx_ui::components::cursor_look::Frames::EveryFrame,
             "{n}: gliding"
         );
         cx.update(|cx| composer.update(cx, |c, _| c.shot_not_key()));
@@ -4574,7 +4569,7 @@ const SLASH: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx/src/palette.rs",
     "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx-agent/src/providers/mod.rs",

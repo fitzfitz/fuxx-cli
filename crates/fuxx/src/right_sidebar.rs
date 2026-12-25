@@ -70,7 +70,6 @@ use gpui::{Bounds, Pixels};
 
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::panes;
 use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
@@ -81,6 +80,7 @@ use crate::workspace_git::is_this_mac;
 use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status, DirEntry, Mark};
 use fuxx_term::process_cwd::process_cwd;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::tokens::size::{
@@ -2342,7 +2342,7 @@ impl Workspace {
                                         .top_0()
                                         // Clear of the caret at the start (its
                                         // width and 1 pt).
-                                        .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                                        .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                                         .text_color(hsla(ui.text_dim))
                                         .child(FILTER_PLACEHOLDER),
                                 )

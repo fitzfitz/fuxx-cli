@@ -466,7 +466,7 @@ impl Workspace {
                 })
                 .into_any_element()
         });
-        let panel = crate::overlay_panel::shell(&ui, context_menu::WIDTH)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, context_menu::WIDTH)
             .p(px(context_menu::PAD))
             .gap(px(0.0))
             .track_focus(&menu.focus)

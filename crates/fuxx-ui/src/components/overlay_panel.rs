@@ -7,10 +7,10 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::name_input::NameInput;
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
-use fuxx_ui::theme::tokens::text;
+use crate::components::name_input::NameInput;
+use crate::theme::UiColors;
+use crate::theme::hsla;
+use crate::theme::tokens::text;
 
 /// The panel itself: `width` wide (less in a narrow window), raised above the window. Children
 /// are the filter box (`filter_box`), then the rest.
@@ -61,10 +61,10 @@ pub fn filter_box(
                     // Inside the box's 1 px border and padding (`input`, chore 29), and clear of
                     // the caret at the start (its width and 1 pt: it never covers the first
                     // letter).
-                    .top(px(1.0 + fuxx_ui::theme::tokens::input::PAD_Y))
+                    .top(px(1.0 + crate::theme::tokens::input::PAD_Y))
                     .left(px(1.0
-                        + fuxx_ui::theme::tokens::input::PAD_X
-                        + crate::cursor_look::PLACEHOLDER_IN))
+                        + crate::theme::tokens::input::PAD_X
+                        + crate::components::cursor_look::PLACEHOLDER_IN))
                     .text_color(hsla(ui.text_dim))
                     .child(placeholder),
             )

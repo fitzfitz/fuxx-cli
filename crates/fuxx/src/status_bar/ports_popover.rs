@@ -70,7 +70,7 @@ impl Workspace {
             .max_h(px((window_h * 0.6 - 28.0).max(ROW)))
             .overflow_y_scroll()
             .children(rows);
-        let panel = crate::overlay_panel::shell(&ui, WIDTH)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
             .id("ports-popover")
             .occlude()
             .p(px(4.))
