@@ -4,8 +4,8 @@ tags: [milestone]
 
 # 111 - Milestone 11bd - Network Monitor
 
-**Status:** 🟡 **built and reviewed 2026-12-25** on branch `m11bd-network-monitor` (not merged); waiting for your
-check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end.
+**Status:** 🟡 **merged to master 2026-12-25** (your "merge ke master"; `db6b78f7`, not pushed, not released);
+waiting for your check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end.
 Your words: "lanjut M11bd" → "lu yang pilih aja, ambil keputusan terbaik".
 
 - Design: `docs/superpowers/specs/2026-12-25-network-monitor-design.md` (builder-checked)
