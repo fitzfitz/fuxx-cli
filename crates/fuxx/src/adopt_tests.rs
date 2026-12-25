@@ -89,9 +89,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
                         .iter()
                         .filter_map(|t| match t.kind {
                             TabKind::Terminal(id) => Some(id),
-                            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => {
-                                None
-                            }
+                            TabKind::Item(_) | TabKind::Agent { .. } => None,
                         })
                         .collect()
                 })
@@ -103,7 +101,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
 fn focused(m: &Model) -> Option<u64> {
     match m.tab(m.focused_tab()?)?.kind {
         TabKind::Terminal(id) => Some(id),
-        TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
+        TabKind::Item(_) | TabKind::Agent { .. } => None,
     }
 }
 const INSTANCE: u64 = 0xfeed;
@@ -632,7 +630,7 @@ fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
         .flat_map(|p| &p.tabs)
         .find_map(|t| match t.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
+            TabKind::Item(_) | TabKind::Agent { .. } => None,
         })
         .unwrap_or(0)
 }
@@ -664,7 +662,7 @@ fn with_tabs() -> SavedState {
                         tabs: vec![
                             terminal(0),
                             terminal(1),
-                            crate::tab_kinds::browser(Some("http://localhost:3000".into())),
+                            crate::browser_tab_item::saved(Some("http://localhost:3000".into())),
                         ],
                         active: 1,
                     })),
@@ -712,9 +710,7 @@ fn the_service_s_sessions_land_back_in_their_tabs() {
     assert_eq!(m.tab(first.active).unwrap().kind, TabKind::Terminal(101));
     assert_eq!(
         first.tabs[2].kind,
-        TabKind::Browser {
-            url: Some("http://localhost:3000".into())
-        }
+        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind()
     );
     assert_eq!(focused(&m), Some(103), "notes is focused");
     // Restore off: b and notes aren't started again; the rest of api stays where it was.
@@ -741,9 +737,7 @@ fn a_saved_focus_on_a_browser_tab_stays_there() {
     let tab = m.tab(m.focused_tab().unwrap()).unwrap();
     assert_eq!(
         tab.kind,
-        TabKind::Browser {
-            url: Some("http://localhost:3000".into())
-        },
+        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind(),
         "not moved to the first live terminal"
     );
     assert_eq!(focused(&m), None);
@@ -796,7 +790,7 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
             placed: None,
             home: None,
             layout: Node::Leaf(SavedPane {
-                tabs: vec![crate::tab_kinds::browser(Some(
+                tabs: vec![crate::browser_tab_item::saved(Some(
                     "https://docs.rs/gpui".into(),
                 ))],
                 active: 0,
@@ -808,9 +802,8 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
         pane.tabs = vec![crate::tab_kinds::terminal(0)];
     }
     saved.active_workspace = Some(0);
-    let page = TabKind::Browser {
-        url: Some("https://docs.rs/gpui".into()),
-    };
+    let page =
+        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).kind();
     // Restore off, nothing live: no terminal at all, the page's workspace still shows.
     let p = place_all(&saved, &[], RestoreMode::Off);
     assert!(p.slots.is_empty());

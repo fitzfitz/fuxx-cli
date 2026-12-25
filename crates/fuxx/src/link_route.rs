@@ -12,7 +12,8 @@
 use serde_json::{Value, json};
 
 use crate::appearance::OpenLinksIn;
-use crate::layout_model::{Model, PaneId, TabId, TabKind, WorkspaceId};
+use crate::browser_tab_item::{BrowserData, browser_of};
+use crate::layout_model::{Model, PaneId, TabId, WorkspaceId};
 use crate::split_tree::Dir;
 use crate::workspace_api::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
@@ -153,10 +154,7 @@ pub fn link_place(
             .map(|p| {
                 p.tabs
                     .iter()
-                    .filter_map(|t| match &t.kind {
-                        TabKind::Browser { url } => Some((t.id, url.as_deref())),
-                        _ => None,
-                    })
+                    .filter_map(|t| Some((t.id, browser_of(&t.kind)?.url.as_deref())))
                     .collect()
             })
             .unwrap_or_default()
@@ -268,9 +266,7 @@ impl crate::workspace::Workspace {
             self.browser_used(t, cx)
         });
         let (before, ws_before) = focus_before(&self.model, ws);
-        let kind = || TabKind::Browser {
-            url: Some(url.to_string()),
-        };
+        let kind = || BrowserData::default().kind();
         let (tab, pane, reused) = match place {
             LinkPlace::Os => {
                 self.open_url_outside(url, cx);
@@ -300,9 +296,8 @@ impl crate::workspace::Workspace {
         // Your focus stays where you clicked (unless the link went into that same pane).
         keep_focus(&mut self.model, ws, from_pane, pane, before, ws_before);
         self.sync();
-        if !self.browser_tabs.contains_key(&tab) {
-            let view = self.make_browser_tab(tab, None, window, cx);
-            view.update(cx, |view, cx| view.load(url, false, cx));
+        if self.browser_tab(tab).is_none() {
+            self.load_new_browser_tab(tab, url, false, window, cx);
         }
         self.use_browser_tab(tab, cx);
         self.link_panes.insert(ws, pane);

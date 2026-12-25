@@ -286,7 +286,6 @@ fn ports_count() {
 /// Open on claude's `:3000`: a browser tab at `http://localhost:3000` in claude's workspace,
 /// shown and focused, and the popover closed.
 fn ports_open() {
-    use crate::layout_model::TabKind;
     use fuxx_term::resources::Owner;
 
     let n = "ports-open";
@@ -307,14 +306,17 @@ fn ports_open() {
         let ws = ws.read(cx);
         let ws_id = ws.model.focused_workspace().expect("a workspace");
         let urls: Vec<Option<String>> = (ws.model.tabs_of(ws_id).into_iter())
-            .filter_map(|t| match &ws.model.tab(t)?.kind {
-                TabKind::Browser { url } => Some(url.clone()),
-                _ => None,
+            .filter_map(|t| {
+                Some(
+                    crate::browser_tab_item::browser_of(&ws.model.tab(t)?.kind)?
+                        .url
+                        .clone(),
+                )
             })
             .collect();
         let focused = (ws.model.focused_tab())
             .and_then(|t| ws.model.tab(t))
-            .map(|t| matches!(t.kind, TabKind::Browser { .. }));
+            .map(|t| crate::browser_tab_item::is_browser(&t.kind));
         (urls, focused, ws.ports.open())
     });
     assert_eq!(

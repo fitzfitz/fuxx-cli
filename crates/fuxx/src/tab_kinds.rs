@@ -1,4 +1,4 @@
-//! The saved form of the tab kinds not yet on the tab registry (Arch 3b, transitional: Tasks 3–5 move each kind to
+//! The saved form of the tab kinds not yet on the tab registry (Arch 3b, transitional: Tasks 4–5 move each kind to
 //! its own module and this file goes). Each struct writes its fields in the order the file always had, so
 //! `sessions.json` reads and writes byte for byte as before. Must not: gain a kind; a moved kind saves itself.
 
@@ -9,22 +9,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::accounts::AccountId;
+use crate::browser_tab::BrowserTab;
 use crate::file_tab::FileTab;
-use fuxx_workspace::tab::{TabData, TabItem};
+use fuxx_workspace::tab::{TabData, TabItem, load_as};
 
 const TERMINAL: &str = "terminal";
-const BROWSER: &str = "browser";
 const AGENT: &str = "agent";
 
 #[derive(Serialize, Deserialize)]
 struct TerminalSaved {
     session: usize,
-}
-
-#[derive(Serialize, Deserialize)]
-struct BrowserSaved {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    url: Option<String>,
 }
 
 /// M11aa: an agent tab keeps its provider, folder and (once it has one) conversation.
@@ -66,10 +60,6 @@ pub fn terminal(session: usize) -> SavedTab {
     saved(TERMINAL, TerminalSaved { session })
 }
 
-pub fn browser(url: Option<String>) -> SavedTab {
-    saved(BROWSER, BrowserSaved { url })
-}
-
 pub fn agent(fields: AgentSaved) -> SavedTab {
     saved(AGENT, fields)
 }
@@ -77,7 +67,6 @@ pub fn agent(fields: AgentSaved) -> SavedTab {
 /// A saved tab, read back.
 pub enum Loaded {
     Terminal(usize),
-    Browser(Option<String>),
     Agent(AgentSaved),
     Item(Box<dyn TabData>),
 }
@@ -90,7 +79,9 @@ fn read<T: for<'de> Deserialize<'de>>(map: &Map<String, Value>) -> Option<T> {
 pub fn load(saved: &SavedTab) -> Option<Loaded> {
     match saved.kind.as_str() {
         TERMINAL => read::<TerminalSaved>(&saved.data).map(|t| Loaded::Terminal(t.session)),
-        BROWSER => read::<BrowserSaved>(&saved.data).map(|b| Loaded::Browser(b.url)),
+        kind if kind == BrowserTab::KIND => {
+            load_as::<crate::browser_tab_item::BrowserData>(&saved.data).map(Loaded::Item)
+        }
         AGENT => read::<AgentSaved>(&saved.data).map(Loaded::Agent),
         kind if kind == FileTab::KIND => crate::file_tab::data::load(&saved.data).map(Loaded::Item),
         _ => None,

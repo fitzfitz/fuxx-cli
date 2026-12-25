@@ -36,7 +36,7 @@ use crate::adopt::{self, Probe};
 use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
-use crate::browser_tab::BrowserTab;
+use crate::browser_tab_item::is_browser;
 use crate::drag_gap::Slides;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
@@ -620,9 +620,6 @@ pub struct Workspace {
     pub(crate) welcome: Option<Entity<Welcome>>,
     /// The card's agent detection never runs (the UI screenshots set the answers themselves).
     pub(crate) agents_frozen: bool,
-    /// The browser tabs' views (M11b), by tab: one for each browser tab of the model (`sync`
-    /// drops those whose tab has gone, and with them their pages).
-    pub(crate) browser_tabs: HashMap<TabId, Entity<BrowserTab>>,
     /// The registry tabs' views (Arch 3b), by tab: one for each registry tab of the model, made by
     /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
     pub(crate) tab_views: TabViews,
@@ -688,8 +685,6 @@ pub struct Workspace {
     pub(crate) shot_events: Vec<String>,
     /// Each browser tab's title as its page last said (for the tab bar and a workspace's name).
     pub(crate) browser_titles: HashMap<TabId, String>,
-    /// Browser tabs just closed whose pages still have to leave the window.
-    pub(crate) closed_browser_tabs: Vec<Entity<BrowserTab>>,
     /// Counts the browser tabs' uses (`BrowserTab::last_used`).
     pub(crate) browser_clock: u64,
     /// When this workspace was made (an age for things with no status of their own).
@@ -966,7 +961,7 @@ impl Workspace {
         let reduce_motion = cx.observe_global::<SystemReduceMotion>(|_, cx| cx.notify());
         let window_visible = cx.observe_global::<WindowVisible>(|_, cx| cx.notify());
         let system_appearance = cx.observe_window_appearance(window, |this, _, cx| {
-            for view in this.browser_tabs.values() {
+            for (_, view) in this.browser_views() {
                 view.read(cx).follow_appearance();
             }
         });
@@ -1009,7 +1004,6 @@ impl Workspace {
             preferences_focus: None,
             welcome: None,
             agents_frozen: false,
-            browser_tabs: HashMap::new(),
             tab_views: TabViews::default(),
             tab_kinds: crate::workspace_tabs::registry(cx),
             agents: HashMap::new(),
@@ -1038,7 +1032,6 @@ impl Workspace {
             #[cfg(feature = "ui-shots")]
             shot_events: Vec::new(),
             browser_titles: HashMap::new(),
-            closed_browser_tabs: Vec::new(),
             browser_clock: 0,
             focused_browser: None,
             started: Instant::now(),
@@ -1987,28 +1980,12 @@ impl Workspace {
             None if self.model.focused_tab().is_some() => self.sessions.deselect(),
             None => {}
         }
-        // A browser tab gone (closed, its pane or workspace closed): its page goes with its view.
+        // A browser tab gone: its title goes (its view below, and its page with it, kept until
+        // `close_browser_pages` takes it out of the window).
         let model = &self.model;
-        let is_browser = |tab: &TabId| {
-            model
-                .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Browser { .. }))
-        };
-        let gone: Vec<TabId> = self
-            .browser_tabs
-            .keys()
-            .copied()
-            .filter(|tab| !is_browser(tab))
-            .collect();
-        for tab in gone {
-            if let Some(view) = self.browser_tabs.remove(&tab) {
-                // Its page leaves the window at once (`close_browser_pages`).
-                self.closed_browser_tabs.push(view);
-            }
-        }
-        self.browser_titles.retain(|tab, _| is_browser(tab));
+        self.browser_titles
+            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(&t.kind)));
         // A registry tab gone: its view goes.
-        let model = &self.model;
         self.tab_views.sweep(|tab| {
             model
                 .tab(tab)
@@ -2060,7 +2037,7 @@ impl Workspace {
     pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
         match self.model.tab(tab)?.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
+            TabKind::Item(_) | TabKind::Agent { .. } => None,
         }
     }
 
@@ -3994,8 +3971,8 @@ impl Render for Workspace {
             self.rows_drawn = true;
             self.rows_cache.get_mut().take();
         }
-        self.ensure_browser_tabs(window, cx);
         self.make_missing_views(window, cx);
+        self.ensure_browser_pages(cx);
         self.ensure_agent_tabs(window, cx);
         // Only the file tabs on screen watch their files.
         self.show_file_tabs(cx);

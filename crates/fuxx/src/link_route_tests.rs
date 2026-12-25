@@ -1,12 +1,11 @@
 use super::*;
+use crate::layout_model::TabKind;
 use crate::split_tree::Axis;
 
 const URL: &str = "https://example.com/docs";
 
 fn browser(url: Option<&str>) -> TabKind {
-    TabKind::Browser {
-        url: url.map(str::to_string),
-    }
+    crate::browser_tab_item::BrowserData::new(url.map(str::to_string)).kind()
 }
 
 /// A workspace of one terminal pane.

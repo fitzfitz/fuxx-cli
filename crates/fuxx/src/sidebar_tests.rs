@@ -488,9 +488,8 @@ fn a_workspace_without_a_terminal_keeps_its_row_and_the_rows_below_keep_theirs()
     use crate::layout_model::{Model, TabKind};
     let mut m = Model::new();
     let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
-    let web = TabKind::Browser {
-        url: Some("http://localhost:3000".into()),
-    };
+    let web =
+        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind();
     let b = m.new_workspace(1, web).unwrap();
     let c = m.new_workspace(2, TabKind::Terminal(2)).unwrap();
     m.focus_workspace(c.workspace);

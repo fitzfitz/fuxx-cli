@@ -95,7 +95,11 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
     // the icon depends on the kind only (and a busy terminal's tab keeps `>_`, see
     // `bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one`).
     assert_eq!(icon(&TabKind::Terminal(1)), TabIcon::Terminal);
-    assert_eq!(icon(&TabKind::Browser { url: None }), TabIcon::Globe);
+    // A browser's, as its kind tells the bar (Arch 3b).
+    assert_eq!(
+        crate::browser_tab_item::browser_facts(None).icon,
+        TabIcon::Globe
+    );
 }
 
 #[test]
@@ -151,7 +155,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: TabKind::Browser { url: None },
+                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(12),
@@ -172,8 +176,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             _ => None,
         },
         |_| None,
-        |_| None,
-        |_| None,
+        |_| Some(crate::browser_tab_item::browser_facts(None)),
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
     assert_eq!(ids, [TabId(10), TabId(11), TabId(12), TabId(13)]);
@@ -216,7 +219,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
             age: Duration::ZERO,
         })
     };
-    let tabs = bar_tabs(&pane, facts, |_| None, |_| None, |_| None);
+    let tabs = bar_tabs(&pane, facts, |_| None, |_| None);
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -570,7 +573,6 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
         &pane,
         |_| terminal("shell", Status::Idle, 0),
         |_| None,
-        |_| None,
         |_| Some(crate::file_tab::tab_item::file_facts(&data)),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
@@ -588,23 +590,22 @@ fn a_browser_tab_shows_its_page_s_title() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(10),
-                kind: TabKind::Browser { url: None },
+                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: TabKind::Browser {
-                    url: Some("https://docs.rs/".into()),
-                },
+                kind: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
+                    .kind(),
             },
         ],
         active: TabId(11),
     };
+    let page = |tab| (tab == TabId(11)).then_some("Docs.rs");
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |tab| (tab == TabId(11)).then(|| "Docs.rs".into()),
         |_| None,
-        |_| None,
+        |tab| Some(crate::browser_tab_item::browser_facts(page(tab))),
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();
     assert_eq!(titles, [BROWSER_TITLE, "Docs.rs"]);
@@ -655,7 +656,6 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
     };
     let tabs = bar_tabs(
         &pane,
-        |_| None,
         |_| None,
         |tab| {
             Some(if tab == TabId(20) {

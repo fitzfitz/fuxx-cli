@@ -56,7 +56,7 @@ pub enum NewTabPlan {
 /// else (a file, an agent fuxx doesn't know, no tab), a terminal.
 pub fn plan_like(kind: Option<&TabKind>, local: bool) -> NewTabPlan {
     match kind {
-        Some(TabKind::Browser { .. }) => NewTabPlan::Browser,
+        Some(kind) if crate::browser_tab_item::is_browser(kind) => NewTabPlan::Browser,
         Some(TabKind::Agent {
             provider,
             cwd,

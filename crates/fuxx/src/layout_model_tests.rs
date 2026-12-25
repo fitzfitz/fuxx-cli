@@ -9,9 +9,7 @@ fn term(id: u64) -> TabKind {
     TabKind::Terminal(id)
 }
 fn web(url: &str) -> TabKind {
-    TabKind::Browser {
-        url: Some(url.into()),
-    }
+    crate::browser_tab_item::BrowserData::new(Some(url.into())).kind()
 }
 fn ok(m: &Model) {
     m.check().unwrap_or_else(|e| panic!("{e}"));
@@ -24,7 +22,7 @@ fn all_terminals(m: &Model) -> BTreeSet<u64> {
         .flat_map(|p| &p.tabs)
         .filter_map(|t| match t.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
+            TabKind::Item(_) | TabKind::Agent { .. } => None,
         })
         .collect()
 }
@@ -1128,7 +1126,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
             pinned: false,
             placed: None,
             home: None,
-            layout: Node::Leaf(pane(vec![crate::tab_kinds::browser(None)], 5)),
+            layout: Node::Leaf(pane(vec![crate::browser_tab_item::saved(None)], 5)),
             focused: 4,
         },
     ];
@@ -1139,7 +1137,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
         shape(&m),
         [
             vec![vec![term(10)]],
-            vec![vec![TabKind::Browser { url: None }]],
+            vec![vec![crate::browser_tab_item::BrowserData::new(None).kind()]],
             vec![vec![term(12)]],
         ]
     );
@@ -1224,7 +1222,7 @@ fn to_saved_leaves_out_only_the_terminals_without_a_session() {
             home: None,
             layout: Node::Leaf(SavedPane {
                 tabs: vec![
-                    crate::tab_kinds::browser(Some("https://kept.test".into())),
+                    crate::browser_tab_item::saved(Some("https://kept.test".into())),
                     crate::tab_kinds::terminal(0),
                 ],
                 active: 0,
@@ -1570,7 +1568,7 @@ fn grouping_keeps_each_group_together_and_ungrouped_ones_first() {
 fn m_terminal(w: &Workspace) -> u64 {
     match w.panes[0].tabs[0].kind {
         TabKind::Terminal(id) => id,
-        TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => u64::MAX,
+        TabKind::Item(_) | TabKind::Agent { .. } => u64::MAX,
     }
 }
 

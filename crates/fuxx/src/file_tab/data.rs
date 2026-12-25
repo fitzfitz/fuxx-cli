@@ -4,9 +4,8 @@
 
 use std::path::PathBuf;
 
-use fuxx_workspace::tab::{SaveSink, TabData, data_as, data_as_mut};
+use fuxx_workspace::tab::{Fields, TabData, load_as};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 
 use super::FileTab;
 use crate::layout_model::{FileMode, Model, Opened, PaneId, TabId, TabKind};
@@ -43,39 +42,16 @@ impl FileData {
     }
 }
 
-impl TabData for FileData {
-    fn kind(&self) -> &'static str {
-        FileTab::KIND
-    }
-
-    fn save(&self, _sink: &mut SaveSink) -> Map<String, Value> {
-        match serde_json::to_value(self) {
-            Ok(Value::Object(map)) => map,
-            _ => Map::new(),
-        }
-    }
-
-    fn clone_box(&self) -> Box<dyn TabData> {
-        Box::new(self.clone())
-    }
-
-    fn eq_dyn(&self, other: &dyn TabData) -> bool {
-        data_as::<Self>(other) == Some(self)
-    }
-}
+fuxx_workspace::serde_tab_data!(FileData, FileTab::KIND);
 
 /// A file tab's data from its saved fields (a missing mode: Plain; missing choices: off).
-pub fn load(map: &Map<String, Value>) -> Option<Box<dyn TabData>> {
-    let data: FileData = serde_json::from_value(Value::Object(map.clone())).ok()?;
-    Some(Box::new(data))
+pub fn load(fields: &Fields) -> Option<Box<dyn TabData>> {
+    load_as::<FileData>(fields)
 }
 
 /// The file `kind` shows, if it's a file tab's.
 pub fn file_of(kind: &TabKind) -> Option<&FileData> {
-    match kind {
-        TabKind::Item(data) => data_as::<FileData>(data.as_ref()),
-        _ => None,
-    }
+    kind.data::<FileData>()
 }
 
 /// The rules only file tabs have, on the layout.
@@ -102,7 +78,7 @@ pub trait FileLayout {
 
 /// File tab `tab`'s data, to change.
 fn file_mut(model: &mut Model, tab: TabId) -> Option<&mut FileData> {
-    data_as_mut::<FileData>(model.data_mut(tab)?)
+    model.data_of_mut::<FileData>(tab)
 }
 
 /// File tab `tab`'s data.

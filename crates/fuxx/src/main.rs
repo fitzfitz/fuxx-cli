@@ -37,6 +37,7 @@ mod browser;
 mod browser_history;
 mod browser_js;
 mod browser_tab;
+mod browser_tab_item;
 mod browser_url;
 mod card_view;
 mod changed_files;

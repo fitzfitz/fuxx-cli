@@ -58,7 +58,10 @@ pub(in crate::status_bar) fn fixture() -> Fixture {
         .new_workspace(1, TabKind::Terminal(2))
         .expect("ws two");
     model
-        .add_tab(two.pane, TabKind::Browser { url: None })
+        .add_tab(
+            two.pane,
+            crate::browser_tab_item::BrowserData::new(None).kind(),
+        )
         .expect("browser tab");
     let owners = vec![
         owner(Owner::Tab(b.tab), vec![row(20, 400), row(21, 100)]),

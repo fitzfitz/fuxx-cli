@@ -97,7 +97,7 @@ pub fn enabled(action: PaneTabAction, pane: &Pane, tab: TabId) -> bool {
         PaneTabAction::PopOut => pane
             .tabs
             .iter()
-            .any(|t| t.id == tab && matches!(t.kind, TabKind::Browser { .. })),
+            .any(|t| t.id == tab && crate::browser_tab_item::is_browser(&t.kind)),
         PaneTabAction::OpenClassic => pane.tabs.iter().any(|t| {
             t.id == tab
                 && matches!(

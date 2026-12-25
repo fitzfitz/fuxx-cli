@@ -124,7 +124,6 @@ pub struct BarTab {
 /// The icon for a tab of `kind`.
 pub fn icon(kind: &TabKind) -> TabIcon {
     match kind {
-        TabKind::Browser { .. } => TabIcon::Globe,
         // A registry tab's comes from its kind (`bar_tabs`' `item`); this one is never drawn.
         TabKind::Item(_) => TabIcon::Terminal,
         TabKind::Agent { provider, .. } => {
@@ -150,15 +149,13 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
 }
 
 /// `pane`'s tabs in bar order. `facts` tells about a terminal; one it doesn't know (never, while
-/// tabs and sessions are in step) is drawn as an idle "Terminal". `page` gives a browser tab's
-/// title (none: "New tab"). `agent` tells about an agent tab: its title is yours or its first
+/// tabs and sessions are in step) is drawn as an idle "Terminal". `agent` tells about an agent tab: its title is yours or its first
 /// message's, else its provider's label; its icon its provider's badge. `item` tells about a
 /// registry tab (Arch 3b), as its kind answers: its title, icon, mark and tooltip; one it doesn't
 /// know (never: an unknown saved kind reads as absent) is drawn by its kind's name.
 pub fn bar_tabs(
     pane: &Pane,
     facts: impl Fn(u64) -> Option<TerminalFacts>,
-    page: impl Fn(TabId) -> Option<SharedString>,
     agent: impl Fn(TabId) -> Option<AgentFacts>,
     item: impl Fn(TabId) -> Option<TabFacts>,
 ) -> Vec<BarTab> {
@@ -181,10 +178,6 @@ pub fn bar_tabs(
                     Some(f) => (Some(*id), f.label, f.title, (f.status, f.age)),
                     None => (Some(*id), "Terminal".into(), None, idle),
                 },
-                TabKind::Browser { .. } => {
-                    let title = page(t.id).unwrap_or_else(|| BROWSER_TITLE.into());
-                    (None, title, None, idle)
-                }
                 TabKind::Item(_) => {
                     let f = item.as_ref().expect("a registry tab's facts");
                     let age = f.since.map_or(Duration::ZERO, |s| s.elapsed());
@@ -633,7 +626,6 @@ impl Workspace {
                     age: now.saturating_duration_since(s.status_since),
                 })
             },
-            |tab| self.browser_titles.get(&tab).map(|t| t.clone().into()),
             |tab| {
                 let slot = self.agents.get(&tab)?;
                 Some(AgentFacts {
@@ -1365,7 +1357,6 @@ impl Workspace {
                     self.close_at(i, window, cx);
                 }
             }
-            Some(TabKind::Browser { .. }) => self.close_browser_tab(tab, true, window, cx),
             Some(TabKind::Item(_)) => self.close_item_tab(tab, window, cx),
             // An agent tab: asks first while it works or waits for you (M11aa).
             Some(TabKind::Agent { .. }) => self.close_agent_tab(tab, true, window, cx),
@@ -1373,20 +1364,18 @@ impl Workspace {
         }
     }
 
-    /// Close browser tab `tab`: its page leaves the window at once. `by_person`: the person
-    /// closed it (its ×, ⌘W, a menu), and the focused tab takes the keyboard as after any close.
-    /// Otherwise (an agent's `browser.close`) the person's focus, menus and boxes stay as they
-    /// are, unless the keyboard was in the tab that went: then the pane's next tab takes it.
+    /// Close browser tab `tab` for an agent (`browser.close`): its page leaves the window at once,
+    /// and the person's focus, menus and boxes stay as they are, unless the keyboard was in the
+    /// tab that went: then the pane's next tab takes it. (The person's closes go through
+    /// `close_item_tab`.)
     pub(crate) fn close_browser_tab(
         &mut self,
         tab: TabId,
-        by_person: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let had_keyboard = self
-            .browser_tabs
-            .get(&tab)
+            .browser_tab(tab)
             .is_some_and(|v| v.read(cx).focus_handle(cx).contains_focused(window, cx));
         if self.model.close_tab(tab).is_none() {
             return;
@@ -1402,10 +1391,6 @@ impl Workspace {
         if self.all_gone() {
             let conns = self.subscribers.clone();
             self.quit_after_flush(conns, None, window, cx);
-            return;
-        }
-        if by_person {
-            self.activate(window, cx);
             return;
         }
         if had_keyboard {

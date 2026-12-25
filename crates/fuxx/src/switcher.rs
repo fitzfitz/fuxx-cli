@@ -256,7 +256,7 @@ impl Workspace {
                         let tabs = self.model.tabs_of(ws);
                         let pages = tabs
                             .iter()
-                            .filter_map(|t| self.browser_tabs.get(t))
+                            .filter_map(|t| self.browser_tab(*t))
                             .map(|v| v.read(cx).since);
                         let files = tabs
                             .iter()

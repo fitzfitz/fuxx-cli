@@ -217,14 +217,14 @@ impl Workspace {
 
     /// File tab `tab`'s view, if it has one.
     pub(crate) fn file_tab(&self, tab: TabId) -> Option<Entity<FileTab>> {
-        downcast::<FileTab>(self.tab_views.get(tab)?)
+        downcast::<FileTab>(self.tab_views.get(tab)?).cloned()
     }
 
     /// Every file tab's view.
     pub(crate) fn file_views(&self) -> Vec<(TabId, Entity<FileTab>)> {
         let views = self.tab_views.iter();
         views
-            .filter_map(|(tab, view)| Some((tab, downcast::<FileTab>(view)?)))
+            .filter_map(|(tab, view)| Some((tab, downcast::<FileTab>(view)?.clone())))
             .collect()
     }
 

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::context_menu::{self, Entry};
-use crate::layout_model::{FileMode, TabId, TabKind};
+use crate::layout_model::{FileMode, TabId};
 
 /// Show tab `tab` (as a click on it does).
 fn select(
@@ -809,7 +809,9 @@ fn context_menu_chat() {
                             .iter()
                             .flat_map(|p| p.tabs.iter())
                             .any(|t| {
-                                matches!(&t.kind, TabKind::Browser { url: Some(u) } if u == CHAT_URL)
+                                crate::browser_tab_item::browser_of(&t.kind)
+                                    .and_then(|b| b.url.as_deref())
+                                    == Some(CHAT_URL)
                             })
                     });
                     assert!(opened, "{n}: the link opened in a browser tab");
@@ -1465,9 +1467,9 @@ fn link_opens_split() {
                         let urls: Vec<String> = p
                             .tabs
                             .iter()
-                            .filter_map(|t| match &t.kind {
-                                TabKind::Browser { url } => url.clone(),
-                                _ => None,
+                            .filter_map(|t| {
+                                crate::browser_tab_item::browser_of(&t.kind)
+                                    .and_then(|b| b.url.clone())
                             })
                             .collect();
                         (p.id, urls)
@@ -1617,9 +1619,9 @@ fn link_auto_open() {
                         let urls: Vec<String> = p
                             .tabs
                             .iter()
-                            .filter_map(|t| match &t.kind {
-                                TabKind::Browser { url } => url.clone(),
-                                _ => None,
+                            .filter_map(|t| {
+                                crate::browser_tab_item::browser_of(&t.kind)
+                                    .and_then(|b| b.url.clone())
                             })
                             .collect();
                         (p.id, urls)
@@ -1724,9 +1726,8 @@ fn link_auto_open() {
                     .panes
                     .iter()
                     .flat_map(|p| &p.tabs)
-                    .filter_map(|t| match &t.kind {
-                        TabKind::Browser { url } => url.clone(),
-                        _ => None,
+                    .filter_map(|t| {
+                        crate::browser_tab_item::browser_of(&t.kind).and_then(|b| b.url.clone())
                     })
                     .collect();
                 let focus = ws.model.pane(w.focused).map(|p| p.active);

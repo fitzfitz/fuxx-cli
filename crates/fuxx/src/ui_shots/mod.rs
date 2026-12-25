@@ -738,7 +738,6 @@ fn tab_bar_workspace(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Workspace {
-    use crate::layout_model::TabKind;
     use std::time::{Duration, Instant};
 
     let mut ws = Workspace::for_shots(window, cx);
@@ -764,7 +763,8 @@ fn tab_bar_workspace(
         ws.open_shot_tab(s.name, project, s.text, window, cx);
     }
     let pane = ws.model.focused_pane().expect("a pane");
-    ws.model.add_tab(pane, TabKind::Browser { url: None });
+    ws.model
+        .add_tab(pane, crate::browser_tab_item::BrowserData::new(None).kind());
     ws.sync();
     ws.open_shot_session("tests", project, SHELL_TEXT, Some(Axis::Row), window, cx);
     let tests = shot("tests", API, Status::Done, 720, "");
@@ -835,7 +835,6 @@ const PAGE_TITLE: &str = "Acme dashboard";
 /// browser tab on `PAGE_URL` (`loading`: still loading, so its third button is stop).
 fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
     use crate::browser_tab::BarState;
-    use crate::layout_model::TabKind;
 
     let mut ws = Workspace::for_shots(window, cx);
     ws.sidebar.hint_dismissed = true;
@@ -845,10 +844,15 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
     let url = Some(PAGE_URL.to_string());
     let opened = ws
         .model
-        .split(pane, Axis::Row, TabKind::Browser { url: url.clone() })
+        .split(
+            pane,
+            Axis::Row,
+            crate::browser_tab_item::BrowserData::new(url.clone()).kind(),
+        )
         .expect("split");
     ws.sync();
-    let view = ws.make_browser_tab(opened.tab, url, window, cx);
+    ws.make_missing_views(window, cx);
+    let view = ws.browser_tab(opened.tab).expect("its view").clone();
     view.update(cx, |view, _| {
         view.show_state(BarState {
             url: PAGE_URL.into(),

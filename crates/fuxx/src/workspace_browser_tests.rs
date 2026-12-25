@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
+use crate::layout_model::TabKind;
 use alacritty_terminal::vte::ansi::Rgb;
 
 /// A browser that says when it has been dropped (its window closed).
@@ -98,7 +99,7 @@ fn two_workspaces() -> (Model, PaneId, PaneId) {
 }
 
 fn browser() -> TabKind {
-    TabKind::Browser { url: None }
+    crate::browser_tab_item::BrowserData::new(None).kind()
 }
 
 #[test]

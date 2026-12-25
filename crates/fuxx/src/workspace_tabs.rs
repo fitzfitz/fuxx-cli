@@ -24,6 +24,7 @@ impl Default for Kinds {
     fn default() -> Self {
         let mut registry = TabRegistry::default();
         crate::file_tab::tab_item::register(&mut registry);
+        crate::browser_tab_item::register(&mut registry);
         Self(Rc::new(registry))
     }
 }
@@ -105,6 +106,9 @@ impl Workspace {
             self.pane_tab_menu = None;
         }
         self.sync();
+        // What closing leaves is settled now (a browser's view is kept until the next frame's
+        // `update_pages` takes its page out of the window).
+        self.tab_views.settle(cx);
         self.save();
         if self.all_gone() {
             let conns = self.subscribers.clone();

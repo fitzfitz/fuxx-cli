@@ -39,7 +39,7 @@ fn pane(kinds: &[TabKind]) -> Pane {
 }
 
 fn browser() -> TabKind {
-    TabKind::Browser { url: None }
+    crate::browser_tab_item::BrowserData::new(None).kind()
 }
 
 #[test]

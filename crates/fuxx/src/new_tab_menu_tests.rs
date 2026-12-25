@@ -24,7 +24,10 @@ fn command_t_follows_the_last_tab() {
         NewTabPlan::Terminal
     );
     assert_eq!(
-        plan_like(Some(&TabKind::Browser { url: None }), true),
+        plan_like(
+            Some(&crate::browser_tab_item::BrowserData::new(None).kind()),
+            true
+        ),
         NewTabPlan::Browser
     );
     let file = crate::file_tab::data::FileData::new(

@@ -16,7 +16,7 @@ use crate::split_tree::{self, Axis, Node};
 use crate::tab_kinds;
 use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
-use fuxx_workspace::tab::{SaveSink, TabData};
+use fuxx_workspace::tab::{SaveSink, TabData, data_as, data_as_mut};
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;
@@ -26,10 +26,8 @@ pub use fuxx_text::row_map::FileMode;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TabKind {
     Terminal(u64),
-    Browser {
-        url: Option<String>,
-    },
-    /// A kind on the tab registry (Arch 3b): its own data, owned by its kind (a file tab's file and mode).
+    /// A kind on the tab registry (Arch 3b): its own data, owned by its kind (a file tab's file and mode, a browser
+    /// tab's address).
     Item(Box<dyn TabData>),
     /// M11aa: an agent conversation. Not a terminal: no session, no scripting id.
     Agent {
@@ -49,9 +47,16 @@ impl TabKind {
     pub fn name(&self) -> &str {
         match self {
             TabKind::Terminal(_) => "terminal",
-            TabKind::Browser { .. } => "browser",
             TabKind::Item(data) => data.kind(),
             TabKind::Agent { .. } => "agent",
+        }
+    }
+
+    /// Its data as kind type `T`'s, if it's a registry tab of that kind.
+    pub fn data<T: TabData>(&self) -> Option<&T> {
+        match self {
+            TabKind::Item(data) => data_as::<T>(data.as_ref()),
+            _ => None,
         }
     }
 }
@@ -286,7 +291,7 @@ impl Model {
             .flat_map(|p| &p.tabs)
             .filter_map(|t| match t.kind {
                 TabKind::Terminal(id) => Some(id),
-                TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
+                TabKind::Item(_) | TabKind::Agent { .. } => None,
             })
             .collect()
     }
@@ -440,6 +445,11 @@ impl Model {
     /// The workspace that holds `pane`.
     pub fn locate_pane(&self, pane: PaneId) -> Option<WorkspaceId> {
         Some(self.workspaces[self.index_of_pane(pane)?].id)
+    }
+
+    /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a registry tab of that kind.
+    pub fn data_of_mut<T: TabData>(&mut self, tab: TabId) -> Option<&mut T> {
+        data_as_mut::<T>(self.data_mut(tab)?)
     }
 
     /// Tab `tab`'s registry data (Arch 3b), to change in place.
@@ -859,7 +869,6 @@ impl Model {
                             };
                             tab_kinds::terminal(session)
                         }
-                        TabKind::Browser { url } => tab_kinds::browser(url.clone()),
                         TabKind::Item(data) => SavedTab::from_data(data.as_ref(), &mut sink),
                         TabKind::Agent {
                             provider,
@@ -1143,7 +1152,6 @@ impl Model {
                     used[session] = true;
                     TabKind::Terminal(*terminal)
                 }
-                tab_kinds::Loaded::Browser(url) => TabKind::Browser { url },
                 // A file gone since comes back too: its tab says so (M11g Task 6).
                 tab_kinds::Loaded::Item(data) => TabKind::Item(data),
                 // An unknown provider comes back too: Task 7's view shows the error.
