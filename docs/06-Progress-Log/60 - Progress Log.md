@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11bc merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
+- **Latest (2026-12-25):** **M11bd (Network monitor) started**: designed (your "lu yang pilih aja, ambil keputusan
+  terbaik": a Network view in the resources popover) and planned on branch `m11bd-network-monitor` (note 111).
+- **Before (2026-12-25):** **M11bc merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
   dulu"), gate green on the merged tree, suite 4078/4078; not released. Your check on the Mac still open (note 110 "Your check").
 - **Before (2026-12-25):** **M11bc (Port manager) built and reviewed** on branch `m11bc-port-manager`:
   one review, 1 Important and 12 Minor all fixed; gate green, suite 4078/4078, screenshots 476/476. Waiting for your
@@ -183,6 +185,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — M11bd started: designed and planned
+
+- **What:** your "lanjut M11bd" → "lu yang pilih aja, ambil keputusan terbaik". Checked on this Mac first: `nettop`
+  gives each connection's bytes without root (~60 ms), but forgets a closed connection, and a host's real name can't
+  be seen from outside (reverse names only). Design `docs/superpowers/specs/2026-12-25-network-monitor-design.md`
+  (builder-checked: its four questions settled as my calls), plan [[M11bd Plan - Network Monitor]] (5 tasks).
+- **Next task:** Task 1 (read the flows; bytes and names).
 
 ### 2026-12-25 — M11bc merged to master
 
