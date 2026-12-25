@@ -51,7 +51,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx-term/src/command_name.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_command.rs",
             "crates/fuxx/src/sidebar.rs",

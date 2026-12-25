@@ -13,7 +13,6 @@ use gpui::{Context, Entity, EntityId, Focusable, Task, Window, prelude::*};
 use crate::host_picker::{HostPicker, HostPickerEvent};
 use crate::layout_model::TabKind;
 use crate::restore::{Launch, SavedSession};
-use crate::split_tree::Axis;
 use crate::terminal_view::TerminalView;
 use crate::workspace::{At, Opened, Overlay, Session, Workspace};
 use crate::workspace_daemon::open_refusal;
@@ -21,6 +20,7 @@ use fuxx_term::ssh_target::{self, Effective, SshTarget};
 use fuxx_term::status::Status;
 use fuxx_term::{ssh_control, ssh_hosts};
 use fuxx_wire::events::{Event, Subject};
+use fuxx_workspace::model::split_tree::Axis;
 
 /// At most this long each for `ssh -G` and the shared-connection check before an SSH session
 /// opens.

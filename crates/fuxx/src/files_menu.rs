@@ -305,12 +305,12 @@ impl Workspace {
         };
         let right = self
             .shown_layout()
-            .and_then(|tree| tree.neighbor(pane, crate::split_tree::Dir::Right));
+            .and_then(|tree| tree.neighbor(pane, fuxx_workspace::model::split_tree::Dir::Right));
         let opened = match right {
             Some(right) => self.model.open_file(right, path.clone(), FileMode::Plain),
             None => self.model.split(
                 pane,
-                crate::split_tree::Axis::Row,
+                fuxx_workspace::model::split_tree::Axis::Row,
                 FileData::new(path.clone(), FileMode::Plain).kind(),
             ),
         };

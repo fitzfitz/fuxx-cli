@@ -54,11 +54,11 @@ users. Task 7 measures, reviews, fixes and writes the docs.
 
 **Interfaces:** Produces `fuxx_workspace::model::{split_tree, drag_gap, groups}`, items unchanged.
 
-- [ ] **Step 1:** baseline into the ledger: full `scripts/ui-shots.sh`, the test count, a touch rebuild (median of 3) of
+- [x] **Step 1:** baseline into the ledger: full `scripts/ui-shots.sh`, the test count, a touch rebuild (median of 3) of
   `workspace.rs` and `right_sidebar.rs`, files over 800 (`cargo xtask tidy`).
-- [ ] **Step 2:** the moves; `TabId`, `WorkspaceId` come from `fuxx_base::ids`. Run `cargo test -p fuxx-workspace model`.
+- [x] **Step 2:** the moves; `TabId`, `WorkspaceId` come from `fuxx_base::ids`. Run `cargo test -p fuxx-workspace model`.
   Expected: PASS, the moved tests under their old names.
-- [ ] **Step 3:** `scripts/gate.sh`: PASS. Commit `refactor: split tree, drag gaps and groups move to fuxx-workspace
+- [x] **Step 3:** `scripts/gate.sh`: PASS. Commit `refactor: split tree, drag gaps and groups move to fuxx-workspace
   (Arch 3c)`.
 
 ### Task 2: The terminal tab; `TabKind` goes; the drag type

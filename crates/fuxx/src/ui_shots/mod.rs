@@ -40,7 +40,6 @@ use gpui_platform::current_platform;
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::split_tree::Axis;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
@@ -48,6 +47,7 @@ use fuxx_ui::marks::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::contrast;
 use fuxx_ui::theme::{self, Theme, UiColors};
+use fuxx_workspace::model::split_tree::Axis;
 
 mod accounts;
 mod acp;
@@ -669,7 +669,7 @@ fn sidebar_workspace(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Workspace {
-    use crate::groups::GroupKey;
+    use fuxx_workspace::model::groups::GroupKey;
     use std::time::{Duration, Instant};
 
     let mut ws = Workspace::for_shots(window, cx);

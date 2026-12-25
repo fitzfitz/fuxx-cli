@@ -56,7 +56,7 @@ fn each_bar_knows_its_place_in_the_window() {
 /// Batch 3, chore 1: below 320 pt a pane's bar has no room for the splits.
 #[test]
 fn a_pane_under_320_pt_is_narrow() {
-    use crate::split_tree::{Axis, Node, Rect};
+    use fuxx_workspace::model::split_tree::{Axis, Node, Rect};
     let p = PaneId;
     let mut tree = Node::Leaf(p(1));
     assert!(tree.split(p(1), p(2), Axis::Row));

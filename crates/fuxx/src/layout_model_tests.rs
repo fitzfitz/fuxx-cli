@@ -2,8 +2,9 @@ use std::collections::BTreeSet;
 
 use super::*;
 use crate::file_tab::data::{FileData, FileLayout};
-use crate::groups;
 use crate::restore::{self, SavedSession};
+use crate::session_words;
+use fuxx_workspace::model::groups;
 
 fn term(id: u64) -> TabKind {
     TabKind::Terminal(id)
@@ -612,7 +613,7 @@ fn rollup_is_the_most_urgent_terminal() {
         [Working, Idle, Idle],
     ] {
         let (_, got) = m.rollup(a.workspace, of(s)).unwrap();
-        assert_eq!(got, groups::rolled_up(s));
+        assert_eq!(got, session_words::rolled_up(s));
     }
     // Browser tabs have no ring.
     let w = m.new_workspace(0, web("https://y.test")).unwrap();
@@ -738,7 +739,7 @@ fn ratios_are_set_by_path_and_clamped() {
     assert!(m.set_ratio(a.workspace, &[], 0.01));
     assert!(matches!(
         m.workspace(a.workspace).unwrap().layout,
-        Node::Split { ratio, .. } if ratio == crate::split_tree::MIN_RATIO
+        Node::Split { ratio, .. } if ratio == fuxx_workspace::model::split_tree::MIN_RATIO
     ));
     assert!(!m.set_ratio(a.workspace, &[true], 0.5));
     assert!(m.equalize(a.workspace));

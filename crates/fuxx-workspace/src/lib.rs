@@ -3,4 +3,5 @@
 //! `TabRegistry`; the shell holds every tab the same way. This file is the crate's only public door. Must not: name a
 //! feature (a tab kind, a panel) or any app type; the app is the host the registry is generic over.
 
+pub mod model;
 pub mod tab;

@@ -13,7 +13,6 @@ use gpui::{Context, Window, prelude::*};
 
 use crate::adopt::{self, LiveInfo, Placement, Probe, Slot};
 use crate::appearance::Appearance;
-use crate::groups;
 use crate::layout_model::Model;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
@@ -28,6 +27,7 @@ use fuxx_term::status::Status;
 use fuxx_term::terminal::PumpQueue;
 use fuxx_ui::theme::Theme;
 use fuxx_wire::daemon::{self as mux_proto, Create, Progress, SetMeta};
+use fuxx_workspace::model::groups;
 
 /// The sidebar notice when persistence is off but `live` sessions still run in a background
 /// service.

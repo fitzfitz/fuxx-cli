@@ -1,10 +1,10 @@
 use super::*;
-use crate::groups::{self, GroupKey};
 use crate::layout_model::{SavedPane, SavedWorkspace, TabKind};
-use crate::split_tree::Axis;
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_wire::daemon::{Dims, Progress};
+use fuxx_workspace::model::groups::{self, GroupKey};
+use fuxx_workspace::model::split_tree::Axis;
 
 fn s(name: &str, id: Option<u64>) -> SavedSession {
     SavedSession {
@@ -328,7 +328,7 @@ fn broken_saved_layouts_are_sanitized() {
     let Node::Split { ratio, .. } = &m.workspaces()[0].layout else {
         panic!("{:?}", m.workspaces()[0].layout)
     };
-    assert!(*ratio <= crate::split_tree::MAX_RATIO);
+    assert!(*ratio <= fuxx_workspace::model::split_tree::MAX_RATIO);
     // Every session in exactly one tab.
     assert_eq!(shape(&m), [vec![vec![1], vec![2]], vec![vec![3]]]);
 }

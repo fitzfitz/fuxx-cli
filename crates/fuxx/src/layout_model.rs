@@ -11,12 +11,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::accounts::AccountId;
 use crate::agent_tab::tab_item::{AgentData, agent_of};
-use crate::groups;
 use crate::restore::SavedState;
-use crate::split_tree::{self, Axis, Node};
+use crate::session_words;
 use crate::tab_kinds;
 use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_workspace::model::groups;
+use fuxx_workspace::model::split_tree::{self, Axis, Node};
 use fuxx_workspace::tab::{SaveSink, TabData, data_as, data_as_mut};
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
@@ -752,7 +753,7 @@ impl Model {
         let mut best: Option<(u64, Status)> = None;
         for id in self.terminals(workspace) {
             let s = status(id);
-            if best.is_none_or(|(_, b)| groups::urgency(s) > groups::urgency(b)) {
+            if best.is_none_or(|(_, b)| session_words::urgency(s) > session_words::urgency(b)) {
                 best = Some((id, s));
             }
         }

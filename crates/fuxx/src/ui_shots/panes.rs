@@ -41,7 +41,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/split_tree.rs",
+            "crates/fuxx-workspace/src/model/split_tree.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/workspace.rs",
         ],
@@ -98,7 +98,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/drag_gap.rs",
+            "crates/fuxx-workspace/src/model/drag_gap.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/pane_browser.rs",
@@ -1291,7 +1291,7 @@ struct TabDragGeometry {
 
 /// Wait out a drag's slides (M11b Task 7b), then draw again: everything is where it slides to.
 pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
-    prof::sleep(crate::drag_gap::SLIDE + std::time::Duration::from_millis(30));
+    prof::sleep(fuxx_workspace::model::drag_gap::SLIDE + std::time::Duration::from_millis(30));
     cx.update_window(window, |_, window, _| window.refresh())
         .expect("refresh");
     cx.run_until_parked();

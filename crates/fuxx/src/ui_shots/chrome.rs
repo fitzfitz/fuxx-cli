@@ -20,11 +20,11 @@ use gpui::{
 };
 
 use super::*;
-use crate::split_tree::Axis;
 use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_workspace::model::split_tree::Axis;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -131,7 +131,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/drag_gap.rs",
+            "crates/fuxx-workspace/src/model/drag_gap.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
@@ -196,7 +196,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/title_area.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -286,7 +287,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
         ],
     },
@@ -514,10 +516,10 @@ pub(super) fn chrome_status_elsewhere() {
 ///
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_model_edits() {
-    use crate::groups::GroupKey;
     use crate::tab_menu::TabAction;
     use crate::workspace::MoveSessionDown;
     use fuxx_ui::theme::tab_color::TabColor;
+    use fuxx_workspace::model::groups::GroupKey;
 
     let n = "chrome-model-edits";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {
@@ -1083,7 +1085,9 @@ fn drag_to(
         Modifiers::none(),
     );
     cx.simulate_mouse_move(window, to, left, Modifiers::none());
-    crate::ui_shots::prof::sleep(crate::drag_gap::SLIDE + Duration::from_millis(30));
+    crate::ui_shots::prof::sleep(
+        fuxx_workspace::model::drag_gap::SLIDE + Duration::from_millis(30),
+    );
 }
 
 /// A point over the right pane's terminal (no bar, no row).
@@ -2027,10 +2031,10 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_status() {
-    use crate::groups::GroupKey;
     use crate::sidebar::{SidebarRow, Sub};
     use fuxx_agent::agent_conversation::Answer;
     use fuxx_agent::providers::Event;
+    use fuxx_workspace::model::groups::GroupKey;
     let n = "chrome-agent-status";
     let (mut cx, window, ws, (api_tab, api_claude), (agent_tab, agent_claude)) =
         claude_beside_api_and_agent();
@@ -2998,8 +3002,8 @@ pub(super) fn chrome_sidebar_scroll() {
 /// Panics unless the header's mark is off screen before the scroll and on screen, with the
 /// ticker running, after it, and after each step the window shows what a full redraw does.
 pub(super) fn chrome_sidebar_header_mark() {
-    use crate::groups::GroupKey;
     use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
+    use fuxx_workspace::model::groups::GroupKey;
     use gpui::{ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let n = "chrome-sidebar-header-mark";

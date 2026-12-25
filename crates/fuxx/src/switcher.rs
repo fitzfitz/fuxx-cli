@@ -13,7 +13,6 @@ use gpui::{
     App, Context, Div, FontWeight, HighlightStyle, StyledText, Window, div, prelude::*, px,
 };
 
-use crate::groups::{self, GroupKey};
 use crate::layout_model::TabId;
 use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
 use crate::workspace::Workspace;
@@ -23,6 +22,7 @@ use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::groups::{self, GroupKey};
 
 /// The space between rows (the Help panel's and the palette's too).
 pub(crate) const ROW_GAP: f32 = 2.0;

@@ -31,13 +31,12 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::drag_gap::{self, Slid};
-use crate::groups::{self, GroupKey, Row};
 use crate::layout_model::{Model, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
 use crate::restore::SavedState;
+use crate::session_words;
 use crate::sidebar_toggle::{Tip, open_button_at};
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
 use crate::tab_menu::TabMenu;
@@ -61,6 +60,8 @@ use fuxx_ui::theme::tokens::size::{
 };
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, mix};
+use fuxx_workspace::model::drag_gap::{self, Slid};
+use fuxx_workspace::model::groups::{self, GroupKey, Row};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from
@@ -296,7 +297,7 @@ pub struct WorkspaceRow {
     /// A program other than the shell runs in its subject: idle, its mark is a filled dot, not
     /// a ring (M11i).
     pub running: bool,
-    /// The program's title when it says more than the name (M11r, `groups::extra_title`).
+    /// The program's title when it says more than the name (M11r, `session_words::extra_title`).
     pub title: Option<String>,
     /// Who is in front, and where (`where_of`): line two's words (M11al §2.4).
     pub who: Who,
@@ -356,7 +357,7 @@ pub fn rows(
                     first,
                     count: len,
                     collapsed,
-                    mark: collapsed.then(|| groups::rolled_up(statuses)),
+                    mark: collapsed.then(|| session_words::rolled_up(statuses)),
                 })
             }
             Row::Session { index, grouped } => {
@@ -381,7 +382,7 @@ pub fn rows(
                     flying: s.flying,
                     folder: s.folder.clone(),
                     running: s.running,
-                    title: groups::extra_title(s.label, s.title).map(String::from),
+                    title: session_words::extra_title(s.label, s.title).map(String::from),
                     who: s.who.clone(),
                     place: where_of(s),
                 })
@@ -582,7 +583,7 @@ pub fn row_subjects(
 /// shows it cut to one); none when there is nothing past the name.
 pub fn row_tip(label: &str, title: Option<&str>, question: Option<&str>) -> Option<String> {
     let lines: Vec<&str> = [
-        groups::extra_title(label, title),
+        session_words::extra_title(label, title),
         question.filter(|q| !q.trim().is_empty()),
     ]
     .into_iter()

@@ -37,10 +37,8 @@ use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
 use crate::browser_tab_item::is_browser;
-use crate::drag_gap::Slides;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::groups::{self, GroupKey};
 use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
 use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
@@ -54,11 +52,11 @@ use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag}
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
 use crate::session_list::SessionList;
+use crate::session_words;
 use crate::sidebar::{
     self, AGENT_MARK, HEADER_MARK, RowGrab, SidebarRow, SidebarState, group_hash,
 };
 use crate::sidebar_toggle::{self, Slide};
-use crate::split_tree::{Axis, Dir, Node, Rect};
 use crate::status_bar::{Ports, Resources};
 use crate::tab_bar::TabGrab;
 use crate::terminal_view::{TerminalEvent, TerminalView};
@@ -88,6 +86,9 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
+use fuxx_workspace::model::drag_gap::Slides;
+use fuxx_workspace::model::groups::{self, GroupKey};
+use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
 use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
 
 actions!(
@@ -2200,7 +2201,7 @@ impl Workspace {
         }
         self.named_terminal(ws)
             .and_then(|id| self.sessions.items().iter().find(|s| s.id == id))
-            .map(|s| SharedString::from(groups::workspace_name(&s.label()).to_string()))
+            .map(|s| SharedString::from(session_words::workspace_name(&s.label()).to_string()))
             .or_else(|| {
                 let tab = self.model.pane(w.focused)?.active;
                 Some(self.browser_titles.get(&tab)?.clone().into())

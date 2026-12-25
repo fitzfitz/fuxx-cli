@@ -1,6 +1,6 @@
 use super::*;
 use crate::layout_model::TabKind;
-use crate::split_tree::Axis;
+use fuxx_workspace::model::split_tree::Axis;
 
 const URL: &str = "https://example.com/docs";
 

@@ -31,12 +31,11 @@ use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
-use crate::groups;
 use crate::layout_model::{PaneId, TabId, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
-use crate::split_tree::Axis;
+use crate::session_words;
 use crate::workspace::{At, Opened, Workspace};
 use fuxx_agent::presets::{self, Preset};
 use fuxx_agent::providers::{self, Provider, Start};
@@ -47,6 +46,7 @@ use fuxx_text::live_lines::AgentMark;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::events::Event;
+use fuxx_workspace::model::split_tree::Axis;
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
 /// reaped before it gives up (the classic view doesn't open: never two writers).
@@ -121,7 +121,7 @@ pub enum RowWinner {
     Agent(TabId),
 }
 
-/// The most urgent of a workspace's terminal rollup and its agent tabs (`groups::urgency`); a tie
+/// The most urgent of a workspace's terminal rollup and its agent tabs (`session_words::urgency`); a tie
 /// goes to the terminal, then to the first agent tab in reading order. None: neither.
 pub fn row_winner(
     terminal: Option<(usize, Status)>,
@@ -129,7 +129,7 @@ pub fn row_winner(
 ) -> Option<RowWinner> {
     let mut best = terminal.map(|(i, status)| (RowWinner::Terminal(i), status));
     for &(tab, status) in agents {
-        if best.is_none_or(|(_, b)| groups::urgency(status) > groups::urgency(b)) {
+        if best.is_none_or(|(_, b)| session_words::urgency(status) > session_words::urgency(b)) {
             best = Some((RowWinner::Agent(tab), status));
         }
     }

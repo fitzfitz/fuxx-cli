@@ -30,8 +30,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/drag_gap.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/drag_gap.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
             // `providers::all()`: the + menu's badges (sidebar-menu).
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -60,7 +61,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
         ],
     },
@@ -72,7 +74,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
         ],
@@ -86,7 +89,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/theme/tokens.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
@@ -378,8 +382,8 @@ fn sidebar_scenes() {
                     "sidebar-drop" => {
                         // codex dropped out of every group, then into web's (closed) group, then
                         // back into api's: where it shows and what is recorded (2026-11-10).
-                        use crate::groups::GroupKey;
                         use crate::layout_model::Placed;
+                        use fuxx_workspace::model::groups::GroupKey;
                         let left = MouseButton::Left;
                         let codex = cx.read(|cx| {
                             let ws = ws.read(cx);
@@ -1455,7 +1459,7 @@ fn sidebar_quiet_scenes() {
     use std::rc::Rc;
     use std::time::Instant;
 
-    use crate::groups::NEW_WORKSPACE_NAME;
+    use crate::session_words::NEW_WORKSPACE_NAME;
     use crate::sidebar::SidebarRow;
 
     const QUIET: [ShotSession; 5] = [

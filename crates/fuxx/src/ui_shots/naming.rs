@@ -41,7 +41,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
@@ -53,7 +54,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
@@ -75,7 +77,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx-term/src/terminal/",
@@ -448,7 +451,7 @@ fn names() {
                 let mut labels: Vec<&str> = rows.iter().map(|(l, _)| l.as_str()).collect();
                 labels.sort();
                 // A row whose terminal has only the default name is "New Fuxxpace" (2026-11-10).
-                let new = crate::groups::NEW_WORKSPACE_NAME;
+                let new = crate::session_words::NEW_WORKSPACE_NAME;
                 let mut want = [AGENT_TITLE, new, SHELL_TITLE, new, "api", new];
                 want.sort();
                 assert_eq!(labels, want, "{n}: the rows");

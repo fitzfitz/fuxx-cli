@@ -265,7 +265,8 @@ fn ask_existing_tab() {
                 // The file tab in a pane of its own, to the right.
                 let kind =
                     crate::file_tab::data::FileData::new(path.clone(), FileMode::Plain).kind();
-                ws.model.split(pane, crate::split_tree::Axis::Row, kind);
+                ws.model
+                    .split(pane, fuxx_workspace::model::split_tree::Axis::Row, kind);
                 ws.sync();
             } else {
                 ws.open_file_tab(path.clone(), FileMode::Plain, window, cx);

@@ -1,8 +1,8 @@
 use super::*;
 use crate::layout_model::{SavedPane, SavedWorkspace, TabKind};
-use crate::split_tree::Axis;
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
+use fuxx_workspace::model::split_tree::Axis;
 
 /// A version-2 file of two workspaces: "build" shows saved session 0 (a terminal), "docs"
 /// a page; "build" was focused.

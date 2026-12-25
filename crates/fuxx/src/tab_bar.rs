@@ -35,11 +35,9 @@ use gpui::{
 
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
-use crate::drag_gap::{self, Slid};
 use crate::layout_model::{Pane, PaneId, TabDrop, TabId, TabKind};
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
-use crate::split_tree::Axis;
 use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Renaming, Workspace};
 use crate::workspace_ssh::Place;
@@ -49,6 +47,8 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, TAB_BAR, TABS_LEFT};
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::drag_gap::{self, Slid};
+use fuxx_workspace::model::split_tree::Axis;
 
 /// A tab's width: it shrinks from the most toward the least as tabs are added, then the row
 /// scrolls.
@@ -117,7 +117,7 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
         Status::Idle => title.to_string(),
         _ => format!("{title} — {} {}", status.as_str(), status::age_label(age)),
     };
-    match crate::groups::extra_title(title, osc) {
+    match crate::session_words::extra_title(title, osc) {
         Some(osc) => format!("{line}\n{osc}"),
         None => line,
     }

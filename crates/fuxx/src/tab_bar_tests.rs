@@ -520,7 +520,7 @@ fn the_gap_shows_where_a_dragged_tab_would_land() {
 #[test]
 fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
     use crate::layout_model::{Model, Tab};
-    use crate::split_tree::Axis;
+    use fuxx_workspace::model::split_tree::Axis;
     let term = |id| TabKind::Terminal(id);
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();

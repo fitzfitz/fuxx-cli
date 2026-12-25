@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::layout_model::{self, Model, SavedWorkspace};
-use crate::split_tree::Node;
 use fuxx_agent::presets::Preset;
 use fuxx_base::config::Entry;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_workspace::model::split_tree::Node;
 
 /// How much of the last run comes back at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

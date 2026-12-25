@@ -100,7 +100,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/split_tree.rs",
+            "crates/fuxx-workspace/src/model/split_tree.rs",
             "crates/fuxx/src/workspace.rs",
         ],
     },
@@ -136,7 +136,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/split_tree.rs",
+            "crates/fuxx-workspace/src/model/split_tree.rs",
             "crates/fuxx/src/terminal_view.rs",
         ],
     },
