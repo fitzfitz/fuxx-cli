@@ -120,6 +120,7 @@ mod source_scan;
 mod split_tree;
 mod status_bar;
 mod status_mark;
+mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;

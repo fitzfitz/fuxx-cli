@@ -102,6 +102,27 @@ impl SessionsGroup {
         self.ticked = ticked.iter().map(|id| id.to_string()).collect();
     }
 
+    /// Shows `agent`'s list (Settings → Storage's "Manage →", M11be).
+    pub(crate) fn show_list(&mut self, agent: &str, cx: &mut Context<Self>) {
+        self.show(Some(agent.to_string()), cx);
+    }
+
+    /// Each agent with sessions fuxx started: (agent, count, their measured size) for Settings →
+    /// Storage (M11be).
+    pub(crate) fn per_agent(&self, cx: &App) -> Vec<(String, usize, u64)> {
+        let list = entries(cx);
+        summaries(&list, &HashSet::new())
+            .into_iter()
+            .map(|s| {
+                let size = (list.iter())
+                    .filter(|e| e.agent == s.agent)
+                    .filter_map(|e| self.sizes.get(&e.id).copied().flatten())
+                    .sum();
+                (s.agent, s.count, size)
+            })
+            .collect()
+    }
+
     /// Shows `agent`'s list (none: back to the page).
     pub(super) fn show(&mut self, agent: Option<String>, cx: &mut Context<Self>) {
         self.listing = agent;

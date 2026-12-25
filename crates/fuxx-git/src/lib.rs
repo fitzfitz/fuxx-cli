@@ -13,3 +13,4 @@ pub mod run;
 pub mod stage;
 pub mod status;
 pub mod sync;
+pub mod worktrees;

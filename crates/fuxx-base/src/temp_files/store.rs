@@ -133,17 +133,9 @@ pub fn mark_closed(dir: &Path) -> io::Result<()> {
     std::fs::File::create(dir.join(CLOSED)).map(drop)
 }
 
-/// The bytes of the files under `path`, no link followed.
+/// The space `path` takes on disk, no link followed (`disk::disk_usage`).
 pub fn size_of(path: &Path) -> u64 {
-    let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return 0;
-    };
-    if !meta.is_dir() {
-        return meta.len();
-    }
-    std::fs::read_dir(path)
-        .map(|entries| entries.flatten().map(|e| size_of(&e.path())).sum())
-        .unwrap_or(0)
+    crate::disk::disk_usage(path)
 }
 
 /// Stamps the newly closed folders in `root` (and clears a running one's stale stamp), then deletes those `why`

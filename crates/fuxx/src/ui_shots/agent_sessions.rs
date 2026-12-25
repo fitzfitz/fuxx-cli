@@ -55,12 +55,12 @@ const OPENCODE: &str = "ses_4c1d2e3f4a5b6c7d8e9f0a1b2c";
 const HOUR: u64 = 60 * 60;
 const DAY: u64 = 24 * HOUR;
 
-/// A file `bytes` long (sparse: nothing written).
+/// A file `bytes` long, written out: sizes are space on disk since M11be, and a sparse file takes
+/// none.
 fn file(path: &Path, bytes: u64) {
     std::fs::create_dir_all(path.parent().expect("a folder")).expect("its folder");
-    std::fs::File::create(path)
-        .and_then(|f| f.set_len(bytes))
-        .expect("a file");
+    let len = usize::try_from(bytes).expect("a scene's size");
+    std::fs::write(path, vec![b' '; len]).expect("a file");
 }
 
 /// Writes the scene's agents' folders and the record (the right sidebar's scenes too).

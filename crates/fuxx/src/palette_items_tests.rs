@@ -609,6 +609,7 @@ fn narrowed_scopes_list_everything() {
             "Agents",
             "Appearance",
             "Sessions",
+            "Storage",
             "Browser",
             "Sound",
             "Remote",
@@ -617,8 +618,8 @@ fn narrowed_scopes_list_everything() {
     );
     assert_eq!(
         keys(&settings).len(),
-        38,
-        "M11bh: Remote's Telegram row; M11bg: the usage ping and What's sent; Festive: the snow switch; M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice; M11aw: Agent accounts; the temp-files chore: Temp files and its days; M11az: Sessions fuxx started and its days"
+        39,
+        "M11be: Storage's measure; M11bh: Remote's Telegram row; M11bg: the usage ping and What's sent; Festive: the snow switch; M11x: Banner sound too; M11y: two plugin controls; M11ab: Commands as cards; the agent box sweep; prompt suggestions; Open links in; Ask before closing a tab; M11av: the one Agents choice; M11aw: Agent accounts; the temp-files chore: Temp files and its days; M11az: Sessions fuxx started and its days"
     );
 
     let root = Path::new("/w/fuxx-cli");

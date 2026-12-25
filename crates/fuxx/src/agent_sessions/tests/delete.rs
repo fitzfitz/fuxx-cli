@@ -82,12 +82,12 @@ fn claude_files_are_the_ids_own() {
         assert_eq!(files(claude, &home, project, ID), want, "{claude}");
     }
     assert_eq!(by_name("claude").unwrap().delete_way(ID), DeleteWay::Files);
-    assert_eq!(
-        size(&entry("claude", &home, project, ID)),
-        Some(5 + 3 + 1 + 1 + 1)
-    );
+    // Space on disk (blocks), as every size fuxx shows (M11be).
+    let on_disk: u64 = want.iter().map(|p| fuxx_base::disk::disk_usage(p)).sum();
+    assert!(on_disk > 0);
+    assert_eq!(size(&entry("claude", &home, project, ID)), Some(on_disk));
     let freed = delete(&entry("claude", &home, project, ID)).unwrap();
-    assert_eq!(freed, 11);
+    assert_eq!(freed, on_disk);
     assert!(want.iter().all(|p| !p.exists()));
     assert!(
         home.join(format!("projects/-w-my-app/{OTHER}.jsonl"))
@@ -201,7 +201,12 @@ fn codex_rollouts_are_found_in_both_folders() {
         by_name("codex").unwrap().delete_way(id),
         DeleteWay::CodexThread
     );
-    assert_eq!(size(&entry("codex", &home, Path::new("/w"), id)), Some(6));
+    let on_disk: u64 = want.iter().map(|p| fuxx_base::disk::disk_usage(p)).sum();
+    assert!(on_disk > 0);
+    assert_eq!(
+        size(&entry("codex", &home, Path::new("/w"), id)),
+        Some(on_disk)
+    );
 }
 
 #[test]

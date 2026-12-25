@@ -129,6 +129,7 @@ icon_set! {
     Pin => "lucide/pin.svg",
     PinOff => "lucide/pin-off.svg",
     Layers => "lucide/layers.svg",
+    HardDrive => "lucide/hard-drive.svg",
     Palette => "lucide/palette.svg",
     Volume => "lucide/volume-2.svg",
     Puzzle => "lucide/puzzle.svg",
