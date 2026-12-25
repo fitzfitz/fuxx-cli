@@ -178,7 +178,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
   interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → **Arch 2c (`fuxx-agent`)** → **M11bg (usage ping)** →
-  **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → M11bf → Arch 4a → Arch 4b → **Browser 1 → Browser 2 → Browser 3 (the agentic browser)**
+  **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → **Arch 3c** → M11bf → Arch 4a → Arch 4b → **Browser 1 → Browser 2 → Browser 3 (the agentic browser)**
   (→ Arch 4c if needed). *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
@@ -213,7 +213,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11be — Disk footprint** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[112 - Milestone 11be - Disk Footprint]]), after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
-- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; not released; waiting for your check on the Mac); Arch 3b ⬜ after it. `fuxx-ui` (one anchored menu, one list stepper,
+- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; not released; waiting for your check on the Mac); Arch 3b 🟡 in progress since 2026-12-25 ([[114 - Milestone Arch 3b - Tab Registry]]: the tab registry in `fuxx-workspace`; designed, planned, building on `arch3b-workspace-shell`); **Arch 3c** ⬜ after it (slotted 2026-12-25, my call under your "lu yang pilih aja": phase 3's second half measured ~3× a milestone, so panels, overlays, status items, sessions, the bus and the `Appearance` split follow the tabs, before M11bf). `fuxx-ui` (one anchored menu, one list stepper,
   one filter box, platform) and `fuxx-workspace` with the `TabItem` / `Panel` / `Overlay` / `StatusItem` / `Session`
   traits, their registries, the event bus and the `Setting` trait; tab kinds, panels and overlays move onto them.
 - **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after Arch 3b (moved 2026-12-09 from
