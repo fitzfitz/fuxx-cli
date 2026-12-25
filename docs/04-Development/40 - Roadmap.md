@@ -213,7 +213,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11be — Disk footprint** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[112 - Milestone 11be - Disk Footprint]]), after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
-- **Arch 3a / Arch 3b — The shell** — ⬜ not started, after M11be. `fuxx-ui` (one anchored menu, one list stepper,
+- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a in progress since 2026-12-25 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; designed, planned, building on `arch3a-ui-kit`); Arch 3b ⬜ after it. `fuxx-ui` (one anchored menu, one list stepper,
   one filter box, platform) and `fuxx-workspace` with the `TabItem` / `Panel` / `Overlay` / `StatusItem` / `Session`
   traits, their registries, the event bus and the `Setting` trait; tab kinds, panels and overlays move onto them.
 - **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after Arch 3b (moved 2026-12-09 from

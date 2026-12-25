@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11be merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
+- **Latest (2026-12-25):** **Arch 3a (UI kit) started**: designed (your "lu yang pilih aja, ambil keputusan terbaik",
+  with scalability, performance and architecture first) and planned on branch `arch3a-ui-kit` (note 113).
+- **Before (2026-12-25):** **M11be merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
   dulu"), gate green on the merged tree, suite 4163/4163; not released. Your check on the Mac still open (note 112 "Your check").
 - **Before (2026-12-25):** **M11be (Disk footprint) built and reviewed** on branch `m11be-disk-footprint`: one
   review, 5 Important and 12 Minor all fixed; gate green, suite 4163/4163, screenshots 481/481. Waiting for your
@@ -197,6 +199,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — Arch 3a started: designed and planned
+
+- **What:** your "lanjut Arch 3a" → "lu yang pilih aja, ambil keputusan terbaik. pastikan kita selalu mengutamakan
+  scalability, performance dan the best code architecture". The kit first (`fuxx-ui`), the shell (Arch 3b) after it.
+  Measured: `Appearance` read 213 times (93 only for the theme), 17 popup kinds, 14 list steppers, 4 copied substring
+  filters. Design `docs/superpowers/specs/2026-12-25-arch3a-ui-kit-design.md` (builder-checked: four questions
+  settled as my calls), plan [[Arch3a Plan - UI Kit]] (7 tasks). The two merged M11bb/M11bc branches deleted.
+- **Next task:** Task 1 (baseline, the crate, the foundation pieces).
 
 ### 2026-12-25 — M11be merged to master
 
