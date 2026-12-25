@@ -9,5 +9,6 @@ pub mod hover_delay;
 pub mod menu_row;
 pub mod name_input;
 pub mod overlay_panel;
+pub mod popup;
 pub mod scrollbar;
 pub mod undo_history;
