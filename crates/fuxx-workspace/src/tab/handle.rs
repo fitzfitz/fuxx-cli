@@ -60,6 +60,6 @@ impl<T: TabItem> TabHandle for Entity<T> {
 }
 
 /// `handle`'s view as its kind's own type, if it is that kind.
-pub fn downcast<T: TabItem>(handle: &dyn TabHandle) -> Option<Entity<T>> {
-    handle.as_any().downcast_ref::<Entity<T>>().cloned()
+pub fn downcast<T: TabItem>(handle: &dyn TabHandle) -> Option<&Entity<T>> {
+    handle.as_any().downcast_ref::<Entity<T>>()
 }

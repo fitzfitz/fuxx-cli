@@ -5,9 +5,7 @@
 use std::any::Any;
 use std::fmt::Debug;
 
-use serde_json::{Map, Value};
-
-use super::SaveSink;
+use super::{Fields, SaveSink};
 
 /// One tab's data, owned by its kind.
 pub trait TabData: Any + Debug {
@@ -15,7 +13,7 @@ pub trait TabData: Any + Debug {
     fn kind(&self) -> &'static str;
     /// Its fields for the saved file, in the order the file writes them (`kind` goes first, added by `SavedTab`);
     /// what the kind writes outside its tab goes in `sink`.
-    fn save(&self, sink: &mut SaveSink) -> Map<String, Value>;
+    fn save(&self, sink: &mut SaveSink) -> Fields;
     fn clone_box(&self) -> Box<dyn TabData>;
     fn eq_dyn(&self, other: &dyn TabData) -> bool;
 }
@@ -43,3 +41,28 @@ impl PartialEq for dyn TabData {
 }
 
 impl Eq for dyn TabData {}
+
+/// `TabData` for a kind whose data is exactly its saved fields (`Clone + PartialEq + Debug + Serialize`): it saves as
+/// serde writes it and writes nothing outside its tab. `$kind`: the kind's name. Read it back with `load_as`.
+#[macro_export]
+macro_rules! serde_tab_data {
+    ($ty:ty, $kind:expr) => {
+        impl $crate::tab::TabData for $ty {
+            fn kind(&self) -> &'static str {
+                $kind
+            }
+
+            fn save(&self, _sink: &mut $crate::tab::SaveSink) -> $crate::tab::Fields {
+                $crate::tab::fields_of(self)
+            }
+
+            fn clone_box(&self) -> ::std::boxed::Box<dyn $crate::tab::TabData> {
+                ::std::boxed::Box::new(::std::clone::Clone::clone(self))
+            }
+
+            fn eq_dyn(&self, other: &dyn $crate::tab::TabData) -> bool {
+                $crate::tab::data_as::<Self>(other) == ::std::option::Option::Some(self)
+            }
+        }
+    };
+}

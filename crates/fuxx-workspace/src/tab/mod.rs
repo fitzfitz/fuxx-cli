@@ -13,7 +13,7 @@ pub use data::{TabData, data_as, data_as_mut};
 pub use handle::{TabHandle, downcast};
 pub use item::{Close, RenderPolicy, TabItem, render_policy};
 pub use registry::{Kind, LoadFn, MakeViewFn, TabHost, TabRegistry};
-pub use saved::{SaveSink, SavedTab};
+pub use saved::{Fields, SaveSink, SavedTab, fields_of, load_as};
 pub use views::TabViews;
 
 #[cfg(test)]

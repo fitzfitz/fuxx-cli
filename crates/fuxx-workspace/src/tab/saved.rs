@@ -4,17 +4,35 @@
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::TabData;
+
+/// A saved tab's fields, its kind's own.
+pub type Fields = Map<String, Value>;
+
+/// `value`'s fields as serde writes them (in its fields' order); none when it isn't a struct.
+pub fn fields_of(value: &impl Serialize) -> Fields {
+    match serde_json::to_value(value) {
+        Ok(Value::Object(map)) => map,
+        _ => Fields::new(),
+    }
+}
+
+/// A kind's data read from its saved fields as `T`; none when they don't read.
+pub fn load_as<T: TabData + DeserializeOwned>(fields: &Fields) -> Option<Box<dyn TabData>> {
+    let data: T = serde_json::from_value(Value::Object(fields.clone())).ok()?;
+    Some(Box::new(data))
+}
 
 /// One saved tab: its kind, then its kind's fields (flattened, so the file reads as it always has).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SavedTab {
     pub kind: String,
     #[serde(flatten)]
-    pub data: Map<String, Value>,
+    pub data: Fields,
 }
 
 impl SavedTab {

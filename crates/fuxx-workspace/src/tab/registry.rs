@@ -7,9 +7,8 @@ use std::collections::HashMap;
 
 use fuxx_base::ids::TabId;
 use gpui::{Context, Window};
-use serde_json::{Map, Value};
 
-use super::{TabData, TabHandle};
+use super::{Fields, TabData, TabHandle};
 
 /// The app side of the registry: what the chrome shows for a tab (its own type until the chrome moves here).
 pub trait TabHost: 'static {
@@ -17,7 +16,7 @@ pub trait TabHost: 'static {
 }
 
 /// A kind's data from a saved tab's fields (none: they don't read).
-pub type LoadFn = fn(&Map<String, Value>) -> Option<Box<dyn TabData>>;
+pub type LoadFn = fn(&Fields) -> Option<Box<dyn TabData>>;
 
 /// A kind's view for tab `tab` showing `data`, made in the host's context (the host subscribes to it).
 pub type MakeViewFn<H> =
@@ -54,7 +53,7 @@ impl<H: TabHost> TabRegistry<H> {
         self.kinds.contains_key(kind)
     }
 
-    pub fn load(&self, kind: &str, data: &Map<String, Value>) -> Option<Box<dyn TabData>> {
+    pub fn load(&self, kind: &str, data: &Fields) -> Option<Box<dyn TabData>> {
         (self.kinds.get(kind)?.load)(data)
     }
 

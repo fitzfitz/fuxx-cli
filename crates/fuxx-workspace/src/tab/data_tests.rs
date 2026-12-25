@@ -31,3 +31,31 @@ fn a_never_drawn_tab_saves_its_data_unchanged() {
     let loaded = super::fake_tests::load(&back.data).unwrap();
     assert!(*loaded == *data(true));
 }
+
+/// A kind whose data is its saved fields gets `TabData` from `serde_tab_data!`: it saves its fields as serde writes
+/// them, loads them back (a field it doesn't know: ignored; one it needs missing: none), clones and compares by value.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Page {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    url: Option<String>,
+}
+
+crate::serde_tab_data!(Page, "page");
+
+#[test]
+fn serde_tab_data_saves_and_loads_its_fields() {
+    let page = Page {
+        url: Some("http://localhost:3000".into()),
+    };
+    assert_eq!(page.kind(), "page");
+    let fields = page.save(&mut SaveSink::default());
+    assert_eq!(
+        serde_json::to_string(&fields).unwrap(),
+        r#"{"url":"http://localhost:3000"}"#
+    );
+    let back = super::load_as::<Page>(&fields).expect("it reads");
+    assert_eq!(data_as::<Page>(back.as_ref()), Some(&page));
+    let blank = super::load_as::<Page>(&super::Fields::new()).expect("a blank page");
+    assert_eq!(data_as::<Page>(blank.as_ref()), Some(&Page { url: None }));
+    assert!(*blank.clone() == *blank);
+}
