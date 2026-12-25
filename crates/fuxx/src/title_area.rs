@@ -33,9 +33,10 @@
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, ClickEvent, Context, Div, FontWeight, MouseButton, MouseDownEvent,
-    Window, anchored, div, point, prelude::*, px,
+    Window, div, point, prelude::*, px,
 };
 
 use crate::notification_list::Entry;
@@ -364,33 +365,21 @@ impl Workspace {
             )
         };
         Some(
-            div()
-                .id("notifications-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_notifications(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_notifications(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .anchor(anchor)
-                        .position(point(px(x), px(y)))
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "notifications-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_notifications(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(point(px(x), px(y)))
+                    .anchor(anchor)
+                    .snap(px(EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
 

@@ -7,8 +7,6 @@
 //! The rule: the standard edit items (Copy, Paste, Select All) show disabled when they don't
 //! apply; the context ones (a link's, Add to Chat) are left out.
 
-use crate::split_tree::Rect;
-
 /// The panel's width, its padding, an item's height and a separator's (1 pt with 4 above and
 /// below).
 pub const WIDTH: f32 = 220.0;
@@ -283,27 +281,6 @@ pub fn height(entries: &[Entry]) -> f32 {
         })
         .sum();
     rows + 2.0 * PAD + EDGES
-}
-
-/// Where a `w` × `h` menu opened at the pointer `at` goes in `window` (its top-left corner):
-/// down and right of the pointer, flipped up or left where it wouldn't fit `EDGE_MARGIN` from
-/// the window's edge, then held inside those margins.
-pub fn place(at: (f32, f32), w: f32, h: f32, window: Rect) -> (f32, f32) {
-    let along = |p: f32, size: f32, start: f32, len: f32| {
-        let (lo, hi) = (start + EDGE_MARGIN, start + len - EDGE_MARGIN);
-        let p = if p + size <= hi {
-            p
-        } else if p - size >= lo {
-            p - size
-        } else {
-            p
-        };
-        p.min(hi - size).max(lo)
-    };
-    (
-        along(at.0, w, window.x, window.w),
-        along(at.1, h, window.y, window.h),
-    )
 }
 
 mod session;

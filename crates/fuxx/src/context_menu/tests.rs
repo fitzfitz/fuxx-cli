@@ -244,25 +244,6 @@ fn its_height_counts_items_separators_padding_and_edge() {
     assert_eq!(height(&m), 3.0 * ITEM + SEPARATOR + 2.0 * PAD + 2.0);
 }
 
-#[test]
-fn it_opens_at_the_pointer_and_flips_where_it_wont_fit() {
-    let window = Rect {
-        x: 0.0,
-        y: 0.0,
-        w: 1000.0,
-        h: 800.0,
-    };
-    // Room below and right: at the pointer.
-    assert_eq!(place((100.0, 100.0), 220.0, 200.0, window), (100.0, 100.0));
-    // Near the bottom right: flipped up and left, its corner at the pointer.
-    assert_eq!(place((900.0, 700.0), 220.0, 200.0, window), (680.0, 500.0));
-    // No room either way down (taller than both halves): held 8 from the top.
-    assert_eq!(place((100.0, 300.0), 220.0, 790.0, window).1, 8.0);
-    // Flipped left wouldn't fit either: held 8 from the right edge.
-    let narrow = Rect { w: 300.0, ..window };
-    assert_eq!(place((150.0, 100.0), 220.0, 100.0, narrow).0, 72.0);
-}
-
 /// A session's right-click in the sidebar's Agents panel (chore 2026-12-19).
 fn item_at(menu: &[Entry], at: usize) -> &MenuItem {
     let Entry::Item(i) = &menu[at] else {

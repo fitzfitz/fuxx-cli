@@ -7,15 +7,15 @@
 
 use std::path::PathBuf;
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     AnyElement, ClickEvent, ClipboardItem, Context, FocusHandle, MouseButton, MouseDownEvent,
-    Pixels, PlatformInput, Point, Window, actions, anchored, div, point, prelude::*, px,
+    Pixels, Point, Window, actions, div, point, prelude::*, px,
 };
 
 use crate::code_ask::{AskTo, CodeRef};
 use crate::context_menu::{self, Entry, MenuAction};
 use crate::layout_model::TabId;
-use crate::split_tree::Rect;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -69,7 +69,7 @@ pub(crate) enum MenuFrom {
 pub(crate) struct OpenMenu {
     pub from: MenuFrom,
     pub entries: Vec<Entry>,
-    /// Its top-left corner, placed (`context_menu::place`).
+    /// Its top-left corner, placed (`popup::flip_at`).
     pub at: Point<Pixels>,
     /// The item lit by the pointer or ↑/↓.
     pub lit: Option<usize>,
@@ -180,24 +180,15 @@ impl Workspace {
             .or_else(|| window.focused(cx));
         self.close_overlays(Overlay::ContextMenu);
         self.close_menus();
-        let size = window.viewport_size();
-        let (x, y) = context_menu::place(
-            (f32::from(at.x), f32::from(at.y)),
-            context_menu::WIDTH,
-            context_menu::height(&entries),
-            Rect {
-                x: 0.0,
-                y: 0.0,
-                w: f32::from(size.width),
-                h: f32::from(size.height),
-            },
-        );
+        let menu = gpui::size(px(context_menu::WIDTH), px(context_menu::height(&entries)));
+        let window_box = gpui::Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
+        let at = popup::flip_at(at, menu, window_box, px(context_menu::EDGE_MARGIN));
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         self.context_menu = Some(OpenMenu {
             from,
             entries,
-            at: point(px(x), px(y)),
+            at,
             lit: None,
             focus,
             back,
@@ -490,47 +481,23 @@ impl Workspace {
             })
             .children(rows);
         Some(
-            div()
-                .id("context-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_context_menu(window, cx)
-                    }),
-                )
-                // A right-click elsewhere: this one closes, and once the window is drawn
-                // without it the press goes to what is under the pointer (which opens its own).
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, e: &MouseDownEvent, window, cx| {
-                        this.dismiss_context_menu(window, cx);
-                        redispatch_after_frames(e.clone(), window);
-                    }),
-                )
-                .child(
-                    anchored()
-                        .position(menu.at)
-                        .snap_to_window_with_margin(px(context_menu::EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            // A right-click elsewhere: this one closes, and once the window is drawn without it the
+            // press goes to what is under the pointer (which opens its own).
+            popup::backdrop(
+                "context-menu-backdrop",
+                Buttons::LeftAndRight,
+                true,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_context_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(menu.at).snap(px(context_menu::EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
-}
-
-/// Send `press` again once the window has been drawn without the menu's backdrop (two frames:
-/// the next one draws it, the one after hit-tests against that drawing).
-fn redispatch_after_frames(press: MouseDownEvent, window: &mut Window) {
-    window.on_next_frame(move |window, _| {
-        window.on_next_frame(move |window, cx| {
-            window.dispatch_event(PlatformInput::MouseDown(press), cx);
-        });
-    });
 }
 
 /// The keyboard's place for a menu (⇧F10) when a surface has no caret to give: its bounds'

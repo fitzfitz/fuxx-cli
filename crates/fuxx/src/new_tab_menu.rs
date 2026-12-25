@@ -6,11 +6,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, App, Bounds, ClickEvent, Context, Entity, EventEmitter,
     FocusHandle, Focusable, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Render,
-    ScrollHandle, SharedString, Subscription, Window, actions, anchored, canvas, div, point,
-    prelude::*, px,
+    ScrollHandle, SharedString, Subscription, Window, actions, canvas, div, point, prelude::*, px,
 };
 
 use crate::agent_detect::Found;
@@ -1462,44 +1462,30 @@ impl Workspace {
         let open = self.new_tab_menu.as_ref()?;
         self.model.pane(open.pane)?;
         Some(
-            div()
-                .id("new-tab-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_new_tab_menu(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_new_tab_menu(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .anchor(Anchor::TopLeft)
-                        .position(open.at)
-                        .offset(point(px(OFFSET.0), px(OFFSET.1)))
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(
-                            div()
-                                // Its own clicks don't reach the backdrop under it.
-                                .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
-                                    cx.stop_propagation()
-                                })
-                                .on_mouse_down(MouseButton::Right, |_: &MouseDownEvent, _, cx| {
-                                    cx.stop_propagation()
-                                })
-                                .child(open.menu.clone()),
-                        ),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "new-tab-menu-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_new_tab_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(open.at)
+                    .anchor(Anchor::TopLeft)
+                    .offset(point(px(OFFSET.0), px(OFFSET.1)))
+                    .snap(px(EDGE_MARGIN)),
+                div()
+                    // Its own clicks don't reach the backdrop under it.
+                    .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .on_mouse_down(MouseButton::Right, |_: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .child(open.menu.clone()),
+            ))
+            .into_any_element(),
         )
     }
 

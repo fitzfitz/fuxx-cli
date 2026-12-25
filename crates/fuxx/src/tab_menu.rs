@@ -8,9 +8,10 @@
 //! model; the rest opens, draws and acts on the menu. It is one of the overlays (one open at a time): it opens at the pointer, holds the
 //! keyboard so Escape closes it, and a click anywhere else (or any choice) closes it too.
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
-    PromptLevel, Window, actions, anchored, div, prelude::*, px,
+    PromptLevel, Window, actions, div, prelude::*, px,
 };
 
 use crate::groups::GroupKey;
@@ -482,32 +483,19 @@ impl Workspace {
                     .children(swatches),
             );
         Some(
-            div()
-                .id("tab-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_tab_menu(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_tab_menu(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .position(menu.at)
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "tab-menu-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_tab_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(menu.at).snap(px(EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
 }

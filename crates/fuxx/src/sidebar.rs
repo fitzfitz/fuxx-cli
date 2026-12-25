@@ -22,6 +22,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context,
     DispatchPhase, Div, DragMoveEvent, FontFeatures, FontWeight, Hsla, MouseButton, MouseDownEvent,
@@ -2816,19 +2817,14 @@ impl Workspace {
             })
             .children(items);
         Some(
-            div()
-                .id("new-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, _, cx| this.close_new_menu(cx)),
-                )
-                .child(menu)
-                .into_any_element(),
+            popup::backdrop(
+                "new-menu-backdrop",
+                Buttons::Left,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, _, cx| this.close_new_menu(cx)),
+            )
+            .child(menu)
+            .into_any_element(),
         )
     }
 
