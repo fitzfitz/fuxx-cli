@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 113 - Milestone Arch 3a - UI Kit
 
-**Status:** 🟡 **built and reviewed 2026-12-25** on branch `arch3a-ui-kit` (see "Built"); waiting for your check on
-the Mac and your word to merge. Built with executing-plans, the gate after each task, one whole-branch review at the end. Your words: "lanjut Arch 3a" → "lu yang
+**Status:** 🟡 **merged to master 2026-12-25** (`9547310a`, your "merge ke master dan push") and pushed; not
+released. Built and reviewed on branch `arch3a-ui-kit` (see "Built"); waiting for your check on the Mac. Built with executing-plans, the gate after each task, one whole-branch review at the end. Your words: "lanjut Arch 3a" → "lu yang
 pilih aja, ambil keputusan terbaik. pastikan kita selalu mengutamakan scalability, performance dan the best code
 architecture".
 

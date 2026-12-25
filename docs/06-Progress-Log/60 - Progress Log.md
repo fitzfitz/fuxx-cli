@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **Arch 3a (UI kit) built and reviewed** on branch `arch3a-ui-kit`: the kit `fuxx-ui`,
+- **Latest (2026-12-25):** **Arch 3a merged to master and pushed** (your "merge ke master dan push"), gate green on
+  the merged tree, suite 4205/4205; not released. Your check on the Mac still open (note 113 "Your check").
+- **Before (2026-12-25):** **Arch 3a (UI kit) built and reviewed** on branch `arch3a-ui-kit`: the kit `fuxx-ui`,
   one theme global, one popup, one stepper, one plain filter, each held by a gate rule; one review (Opus), one fix
   pass; gate green, suite 4205/4205, screenshots 481/481 all the same. Waiting for your check on the Mac (note 113
   "Your check") and your word to merge.
@@ -203,6 +205,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — Arch 3a merged to master and pushed
+
+- **What:** your "merge ke master dan push": `arch3a-ui-kit` merged as `9547310a` (master hadn't moved since the
+  branch started). The gate on the merged tree: green, suite 4205/4205. Pushed (the outgoing diff's privacy grep
+  clean, every commit as the gmail address); not released, no tag.
+- **Next task:** your check on the real Mac (note 113 "Your check"); a release only on your word; then Arch 3b
+  (`fuxx-workspace`, design first).
 
 ### 2026-12-25 — Arch 3a built and reviewed: the UI kit
 
