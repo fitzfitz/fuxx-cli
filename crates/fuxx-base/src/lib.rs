@@ -8,6 +8,7 @@
 pub mod clock;
 pub mod config;
 pub mod dates;
+pub mod disk;
 pub mod ids;
 pub mod os;
 pub mod paths;

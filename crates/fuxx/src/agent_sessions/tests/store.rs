@@ -157,7 +157,11 @@ fn a_file_that_stays_is_an_error() {
         "a file that couldn't go isn't counted as deleted"
     );
     assert!(file.exists());
-    assert_eq!(remove_files(&home, std::slice::from_ref(&file)), Ok(5));
+    let on_disk = fuxx_base::disk::disk_usage(&file);
+    assert_eq!(
+        remove_files(&home, std::slice::from_ref(&file)),
+        Ok(on_disk)
+    );
 }
 
 #[test]
