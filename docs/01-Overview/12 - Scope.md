@@ -287,6 +287,9 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 
 - **Network monitor** (M11bd, same words): per agent, the hosts it is connected to now, how many connections and how
   much it has sent (agents open connections even while quiet: M11ba's Task 0). Shows only; details at its design.
+  Settled (M11bd, your "lu yang pilih aja"): a second view in the resources popover; TCP only, this Mac's processes
+  only, loopback (a local proxy) not counted; totals are what fuxx saw from its first read while its window was
+  shown (a lower bound); hosts by their reverse name when they have one; nothing blocked or stopped.
 
 - **Disk footprint** (M11be, same words): what fuxx and its agents keep on disk (agent sessions, logs, caches,
   worktrees), per agent and project, with Clean; M11az's session cleanup seen from the storage side. Details at its

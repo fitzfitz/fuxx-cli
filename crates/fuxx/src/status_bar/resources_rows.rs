@@ -57,8 +57,52 @@ type WorkspaceTabs = (WorkspaceId, Vec<(TabId, bool)>, Line);
 /// The foot line's words (the spec's, verbatim).
 pub(crate) const FOOT: &str = "Web pages run in macOS's own processes and aren't counted.";
 
-/// The popover's rows from `b` over `model`'s workspaces, with `state`'s opened rows, Sleep
-/// offers and workspace order.
+/// One row of the popover's tree, as both its views walk it (M11bd): fuxx, each workspace (with
+/// all its tabs, for its sum) and, while it's open, each of its tabs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Node {
+    Fuxx {
+        open: bool,
+    },
+    Workspace {
+        id: WorkspaceId,
+        tabs: Vec<TabId>,
+        open: bool,
+    },
+    Tab {
+        id: TabId,
+        agent: bool,
+        open: bool,
+    },
+}
+
+/// The tree's rows as shown: fuxx, then each workspace in its steady order (`state.ws_order`)
+/// and, unless you closed it, its tabs; with `state.toggled`'s opened rows.
+pub(crate) fn walk(b: &Breakdown<TabId>, model: &Model, state: &Resources) -> Vec<Node> {
+    let toggled = &state.toggled;
+    let mut nodes = vec![Node::Fuxx {
+        open: toggled.contains(&OpenKey::Fuxx),
+    }];
+    for (id, tabs, _) in workspaces(b, model, &state.ws_order) {
+        let open = !toggled.contains(&OpenKey::Workspace(id));
+        let ids = tabs.iter().map(|(t, _)| *t).collect();
+        nodes.push(Node::Workspace {
+            id,
+            tabs: ids,
+            open,
+        });
+        if open {
+            nodes.extend(tabs.into_iter().map(|(id, agent)| Node::Tab {
+                id,
+                agent,
+                open: toggled.contains(&OpenKey::Tab(id)),
+            }));
+        }
+    }
+    nodes
+}
+
+/// The popover's rows from `b` over `model`'s workspaces (`walk`), with `state`'s Sleep offers.
 pub(crate) fn pop_rows(
     b: &Breakdown<TabId>,
     model: &Model,
@@ -67,50 +111,36 @@ pub(crate) fn pop_rows(
     state: &Resources,
     browsers: bool,
 ) -> Vec<PopRow> {
-    let (toggled, sleepy) = (&state.toggled, &state.sleepy);
     let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
+    let processes = |owner| of(owner).into_iter().flat_map(|o| o.rows.iter().cloned());
     let mut rows = Vec::new();
-    let fuxx = of(Owner::Fuxx);
-    let open = toggled.contains(&OpenKey::Fuxx);
-    rows.push(PopRow::Fuxx {
-        line: line_of(fuxx.into_iter()),
-        open,
-    });
-    if open {
-        rows.extend(
-            fuxx.into_iter()
-                .flat_map(|o| o.rows.iter().cloned().map(PopRow::Process)),
-        );
-    }
-    for (id, tabs, line) in workspaces(b, model, &state.ws_order) {
-        let open = !toggled.contains(&OpenKey::Workspace(id));
-        let name = ws_name(id);
-        rows.push(PopRow::Workspace {
-            id,
-            name,
-            line,
-            open,
-        });
-        if !open {
-            continue;
-        }
-        for (tab, agent) in tabs {
-            let owned = of(Owner::Tab(tab));
-            let open = toggled.contains(&OpenKey::Tab(tab));
-            rows.push(PopRow::Tab {
-                id: tab,
-                name: tab_name(tab),
-                agent,
-                line: line_of(owned.into_iter()),
+    for node in walk(b, model, state) {
+        match node {
+            Node::Fuxx { open } => {
+                let line = line_of(of(Owner::Fuxx).into_iter());
+                rows.push(PopRow::Fuxx { line, open });
+                if open {
+                    rows.extend(processes(Owner::Fuxx).map(PopRow::Process));
+                }
+            }
+            Node::Workspace { id, tabs, open } => rows.push(PopRow::Workspace {
+                id,
+                name: ws_name(id),
+                line: line_of(tabs.iter().filter_map(|t| of(Owner::Tab(*t)))),
                 open,
-                sleep: sleepy.contains(&tab),
-            });
-            if open {
-                rows.extend(
-                    owned
-                        .into_iter()
-                        .flat_map(|o| o.rows.iter().cloned().map(PopRow::Process)),
-                );
+            }),
+            Node::Tab { id, agent, open } => {
+                rows.push(PopRow::Tab {
+                    id,
+                    name: tab_name(id),
+                    agent,
+                    line: line_of(of(Owner::Tab(id)).into_iter()),
+                    open,
+                    sleep: state.sleepy.contains(&id),
+                });
+                if open {
+                    rows.extend(processes(Owner::Tab(id)).map(PopRow::Process));
+                }
             }
         }
     }
@@ -196,4 +226,4 @@ pub(crate) fn energy_text(energy: &EnergyShown, pids: &[u32]) -> String {
 
 #[cfg(test)]
 #[path = "resources_rows_tests.rs"]
-mod tests;
+pub(super) mod tests;

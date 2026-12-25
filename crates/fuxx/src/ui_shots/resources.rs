@@ -58,23 +58,13 @@ fn resources_redraw() {
 
 const MB: u64 = 1024 * 1024;
 
-/// The popover open over a breakdown: fuxx itself (the app and its service), claude's terminal
-/// (claude, its MCP server and a `cargo test`, opened to its processes) and agent's (a shell),
-/// in both themes:
-/// - `resources`: Energy not read yet (`…`);
-/// - `resources-energy`: Energy read.
-///
-/// Panics unless the gauge opens and closes it (a click, a second click), Esc closes it, and
-/// the panel is drawn above the bar from the gauge's left edge.
-fn resources_scenes() {
-    use crate::status_bar::resources_state::EnergyShown;
-    use crate::status_bar::{PAD, ResourcesShown, bar_text};
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+/// The popover's breakdown: fuxx itself (the app and its service), claude's terminal (claude, a
+/// `cargo test` and its MCP server) and agent's (a shell). Shared with the Network view's scenes.
+pub(super) fn shot_breakdown(
+    claude: crate::layout_model::TabId,
+    agent: crate::layout_model::TabId,
+) -> fuxx_term::resources::Breakdown<crate::layout_model::TabId> {
     use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    use std::rc::Rc;
-
     let row = |pid: u32, name: &str, mb: u64, cpu: f32| Row {
         pid,
         name: name.into(),
@@ -89,6 +79,44 @@ fn resources_scenes() {
         },
         rows,
     };
+    let owners = vec![
+        owner(
+            Owner::Tab(claude),
+            vec![
+                row(20, "claude", 612, 6.2),
+                row(22, "cargo test", 301, 1.7),
+                row(21, "node context7-mcp", 118, 0.3),
+            ],
+        ),
+        owner(
+            Owner::Fuxx,
+            vec![row(1, "fuxx", 412, 3.1), row(2, "fuxx daemon", 38, 0.1)],
+        ),
+        owner(Owner::Tab(agent), vec![row(30, "zsh", 6, 0.0)]),
+    ];
+    let total = Cost {
+        footprint: owners.iter().map(|o| o.cost.footprint).sum(),
+        cpu: owners.iter().map(|o| o.cost.cpu).sum(),
+    };
+    Breakdown { total, owners }
+}
+
+/// The popover open over a breakdown: fuxx itself (the app and its service), claude's terminal
+/// (claude, its MCP server and a `cargo test`, opened to its processes) and agent's (a shell),
+/// in both themes:
+/// - `resources`: Energy not read yet (`…`);
+/// - `resources-energy`: Energy read.
+///
+/// Panics unless the gauge opens and closes it (a click, a second click), Esc closes it, and
+/// the panel is drawn above the bar from the gauge's left edge.
+fn resources_scenes() {
+    use crate::status_bar::resources_state::EnergyShown;
+    use crate::status_bar::{PAD, ResourcesShown, bar_text};
+    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::rc::Rc;
+
     let dims = size(px(1000.0), px(640.0));
     let h = f32::from(dims.height);
     for &(slug, name) in shot_themes() {
@@ -113,27 +141,8 @@ fn resources_scenes() {
                         ws.model.terminal_tab(id).expect("a terminal's tab")
                     };
                     let (claude, agent) = (tab_of(0), tab_of(1));
-                    let owners = vec![
-                        owner(
-                            Owner::Tab(claude),
-                            vec![
-                                row(20, "claude", 612, 6.2),
-                                row(22, "cargo test", 301, 1.7),
-                                row(21, "node context7-mcp", 118, 0.3),
-                            ],
-                        ),
-                        owner(
-                            Owner::Fuxx,
-                            vec![row(1, "fuxx", 412, 3.1), row(2, "fuxx daemon", 38, 0.1)],
-                        ),
-                        owner(Owner::Tab(agent), vec![row(30, "zsh", 6, 0.0)]),
-                    ];
-                    let total = Cost {
-                        footprint: owners.iter().map(|o| o.cost.footprint).sum(),
-                        cpu: owners.iter().map(|o| o.cost.cpu).sum(),
-                    };
-                    ws.resources
-                        .set_for_shots(Breakdown { total, owners }, EnergyShown::Pending);
+                    let b = shot_breakdown(claude, agent);
+                    ws.resources.set_for_shots(b, EnergyShown::Pending);
                     ws.resources
                         .toggled
                         .insert(crate::status_bar::resources_rows::OpenKey::Tab(claude));

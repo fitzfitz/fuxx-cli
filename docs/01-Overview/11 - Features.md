@@ -103,6 +103,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   there), **Open** in a browser tab, **Stop** (Ctrl-C for a terminal's foreground program, a polite end otherwise)
   and, 5 s later if it still listens, **Force Stop**. No Stop on fuxx, a tab's shell or agent, or an agent's own MCP
   servers. Read with the resources every 5 s. *(M11bc.)*
+- **Network monitor**: the resources popover's header switches to `Network`: fuxx, each workspace and tab with its
+  connections now and what fuxx has seen it send and receive; a tab opens to its hosts (a name when the address has
+  one), the ones moving now bright. Read with the resources every 5 s; TCP only, loopback not counted. *(M11bd.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |

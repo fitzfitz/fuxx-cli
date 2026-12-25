@@ -17,6 +17,10 @@
 //! `status_word`, `word_text` and `fit_status_bar` are pure and tested here; the drawing is
 //! checked by the `status-bar` ui-shots.
 
+mod network_popover;
+pub(crate) mod network_rows;
+pub(crate) mod network_state;
+mod network_watch;
 mod ports_popover;
 pub(crate) mod ports_rows;
 pub(crate) mod ports_state;
@@ -28,6 +32,11 @@ pub(crate) mod resources_state;
 mod resources_watch;
 
 pub(crate) use ports_state::Ports;
+/// The popover's sizes, for the screenshots' clicks and pixel checks.
+#[cfg(feature = "ui-shots")]
+pub(crate) use resources_popover::{
+    HEADER as POPOVER_HEADER, ROW as POPOVER_ROW, WIDTH as POPOVER_WIDTH,
+};
 pub(crate) use resources_state::Resources;
 
 use std::time::Duration;
