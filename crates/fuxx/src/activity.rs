@@ -191,11 +191,6 @@ pub fn event_detail(kind: &Kind) -> Option<String> {
     }
 }
 
-/// The day (from 1970-01-01) `unix_secs` falls on, `utc_offset_secs` east of UTC.
-pub fn local_day(unix_secs: i64, utc_offset_secs: i64) -> i64 {
-    (unix_secs + utc_offset_secs).div_euclid(86_400)
-}
-
 /// A day's heading over its events (part 4): `Today`, else its date (`10 Nov`; `11 Nov 2025`
 /// in another year). The panel draws it in capitals.
 pub fn day_heading(day: i64, today: i64) -> String {

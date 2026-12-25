@@ -14,9 +14,9 @@ use gpui::{
 
 use crate::layout_model::PaneId;
 use crate::split_tree::{Axis, Node};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{
     CARD_RADIUS, CARD_SHADOW_BLUR, CARD_SHADOW_Y, DIVIDER_ACTIVE, HAIRLINE, UNFOCUSED_VEIL,
 };
 

@@ -3,6 +3,7 @@
 //! agent's list in place of the page (`list.rs`). Measuring, the question's count and the deleting run off the UI
 //! thread; the record changing redraws it.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -15,9 +16,9 @@ use super::super::{Keep, Sessions, Why, entries, forget, mark_deleting, open_ids
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A question open before deleting: what it would take.
 pub(super) struct Ask {
@@ -350,7 +351,7 @@ pub(crate) const EMPTY: &str = "No sessions yet. Agent tabs you open from now on
 
 impl Render for SessionsGroup {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         if let Some(side) = self.side.clone() {
             return self.sidebar(&side, ui, window, cx);
         }
@@ -387,7 +388,7 @@ pub(crate) fn keep_switch(ui: UiColors, cx: &Context<crate::preferences::Prefere
         "agent-sessions-keep",
         &Keep::ALL,
         Keep::label,
-        |a: &Appearance| a.agent_sessions_keep,
+        |cx: &gpui::App| cx.global::<Appearance>().agent_sessions_keep,
         crate::prefs::agent_sessions_keep_values,
         ui,
         cx,

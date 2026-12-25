@@ -28,7 +28,6 @@ mod agent_unfold;
 mod agent_view_cache;
 mod api_client;
 mod api_server;
-mod app_icon;
 mod app_log;
 mod appearance;
 mod auto_open;
@@ -40,7 +39,6 @@ mod browser_js;
 mod browser_tab;
 mod browser_url;
 mod card_view;
-mod caret_blink;
 mod changed_files;
 mod changes_panel;
 mod chat_select;
@@ -51,14 +49,10 @@ mod commit_line;
 mod composer;
 mod context_menu;
 mod corner_tabs;
-mod cursor_look;
 mod daemon_host;
 mod drag_gap;
-mod drag_out;
 mod edit_ledger_global;
 mod edit_notes;
-mod festive;
-mod file_icons;
 mod file_tab;
 mod file_tree;
 mod files_menu;
@@ -72,8 +66,6 @@ mod help_menu;
 mod help_panel;
 mod help_shortcuts;
 mod host_picker;
-mod hover_delay;
-mod icons;
 mod lane_follow;
 mod layout_model;
 mod link_route;
@@ -81,15 +73,11 @@ mod logos;
 mod mark_view;
 mod mcp;
 mod md_preview;
-mod menu_row;
 mod mermaid_render;
 mod mode_memory;
-mod name_input;
-mod native_notify;
 mod new_tab_menu;
 mod notification_list;
 mod notifier;
-mod overlay_panel;
 mod palette;
 mod palette_files;
 mod palette_items;
@@ -102,41 +90,33 @@ mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod prompt_history;
-mod reduce_motion;
 mod restore;
 mod right_sidebar;
 mod right_sidebar_agents;
 mod right_sidebar_agents_header;
 mod scroll_trace;
-mod scrollbar;
 mod session_list;
 mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
-mod sounds;
 #[cfg(test)]
 #[path = "source_scan_tests.rs"]
 mod source_scan;
 mod split_tree;
 mod status_bar;
-mod status_mark;
 mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;
-mod tab_color;
 mod tab_menu;
 mod temp_files;
 mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
-mod theme;
 mod title_area;
 #[cfg(feature = "ui-shots")]
 mod ui_shots;
-mod ui_tokens;
-mod undo_history;
 mod update_release;
 mod updater;
 mod usage_ping;
@@ -171,9 +151,11 @@ use serde_json::{Value, json};
 
 use api_client::ClientError;
 use cli::Cli;
+use fuxx_ui::components::name_input;
+use fuxx_ui::platform::{app_icon, native_notify, reduce_motion, sounds};
+use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use prefs::FontStep;
-use ui_tokens::size::TRAFFIC_LIGHTS;
 
 use terminal_view::{
     Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
@@ -1154,7 +1136,7 @@ fn main() {
 
     // macOS apps normally keep running with no windows; a terminal should quit instead.
     application()
-        .with_assets(icons::Assets)
+        .with_assets(fuxx_ui::icons::Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(move |cx: &mut App| {
             cx.bind_keys(new_bindings());
@@ -1162,7 +1144,8 @@ fn main() {
             // Read once, before any view exists: every view takes its theme and font from it, the
             // agent submenu is built from its presets, and `persistent-sessions` decides who
             // runs the sessions.
-            cx.set_global(appearance::load(cx));
+            let loaded = appearance::load(cx);
+            appearance::install(cx, loaded);
             // The edit ledger (M11af): agents' file edits and working spans.
             edit_ledger_global::init(cx);
             // The agents' reasons under changed lines (M11ag): filed as edits finish.
@@ -1171,7 +1154,7 @@ fn main() {
             cx.set_global(agent_catalog::Catalogs::default());
             // The key sounds (M11s): loaded now, and again whenever the settings change.
             sounds::sync(cx);
-            cx.observe_global::<appearance::Appearance>(sounds::sync)
+            cx.observe_global::<sounds::SoundPrefs>(sounds::sync)
                 .detach();
             // A `cargo run` build has no app package to take its Dock icon from.
             app_icon::show_in_dock();

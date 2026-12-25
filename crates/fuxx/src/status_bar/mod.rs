@@ -39,9 +39,11 @@ pub(crate) use resources_popover::{
 };
 pub(crate) use resources_state::Resources;
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, ClickEvent, Context, FontWeight, HighlightStyle, MouseButton,
     MouseDownEvent, SharedString, StyledText, TextStyle, Window, div, prelude::*, px,
@@ -50,14 +52,14 @@ use gpui::{
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::STATUS_BAR;
 use crate::updater;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::resources::{Cost, memory_text};
 use fuxx_term::status::{Status, age_label};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::STATUS_BAR;
 
 /// Between a status word and its age (`Working · 4m`), and a waiting row's status and question.
 pub const SEPARATOR: &str = " · ";
@@ -412,7 +414,7 @@ impl Workspace {
         on_popover: Option<bool>,
         cx: &mut Context<Self>,
     ) {
-        use crate::hover_delay::Part;
+        use fuxx_ui::components::hover_delay::Part;
         let (part, on) = match (on_strip, on_popover) {
             (Some(on), _) => (Part::Anchor, on),
             (None, Some(on)) => (Part::Panel, on),
@@ -449,13 +451,11 @@ impl Workspace {
     /// panel's rows. It closes as the pointer leaves it and the strip, on Esc, or a press outside.
     fn usage_popover(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         use crate::agent_catalog::{Catalogs, Lookup};
-        use crate::icons::{Icon, icon};
         use crate::usage_strip::StripValue;
         use crate::usage_view::UsageInk;
-        use gpui::{
-            Animation, AnimationExt, Transformation, anchored, deferred, percentage, point,
-        };
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
+        use fuxx_ui::icons::{Icon, icon};
+        use gpui::{Animation, AnimationExt, Transformation, percentage, point};
+        let theme = *cx.theme();
         let ink = UsageInk::of(&theme);
         let catalogs = cx.try_global::<Catalogs>();
         let now_unix = fuxx_base::clock::now_unix() as i64;
@@ -491,7 +491,7 @@ impl Workspace {
         };
         // A light hover, as the menus' (the lead designer's review, 2026-11-22: `panel_hover`
         // was much heavier in Latte, against "one light").
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let header = div()
             .h(px(28.))
             .px(px(8.))
@@ -507,7 +507,7 @@ impl Workspace {
             )
             .children(updated.map(|u| {
                 div()
-                    .text_size(px(crate::ui_tokens::text::META))
+                    .text_size(px(fuxx_ui::theme::tokens::text::META))
                     .text_color(hsla(ui.text_dim))
                     .child(u)
             }))
@@ -585,7 +585,7 @@ impl Workspace {
                     )
                     .children(reset.map(|r| {
                         div()
-                            .text_size(px(crate::ui_tokens::text::META))
+                            .text_size(px(fuxx_ui::theme::tokens::text::META))
                             .text_color(hsla(ui.text_dim))
                             .child(r)
                     }))
@@ -621,7 +621,7 @@ impl Workspace {
                     .into_any_element()
             })
             .collect();
-        let list = crate::overlay_panel::shell(&ui, crate::agent_box::USAGE_WIDTH)
+        let list = fuxx_ui::components::overlay_panel::shell(&ui, crate::agent_box::USAGE_WIDTH)
             .id("usage-popover")
             .p(px(4.))
             .gap(px(0.))
@@ -657,7 +657,7 @@ impl Workspace {
                     .when(failed, |d| {
                         d.child(
                             div()
-                                .text_size(px(crate::ui_tokens::text::META))
+                                .text_size(px(fuxx_ui::theme::tokens::text::META))
                                 .text_color(hsla(ui.text_dim))
                                 .child("Couldn't refresh"),
                         )
@@ -696,11 +696,7 @@ impl Workspace {
             }))
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the strip is its own, not "outside".
-                if this
-                    .usage_strip_at
-                    .get()
-                    .is_some_and(|b| b.contains(&event.position))
-                {
+                if !popup::outside(event.position, &[this.usage_strip_at.get()]) {
                     return;
                 }
                 this.usage_hover.close();
@@ -711,12 +707,13 @@ impl Workspace {
             .absolute()
             .top_0()
             .right_0()
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(gpui::Anchor::BottomRight)
                     .offset(point(px(0.), px(-6.)))
-                    .snap_to_window_with_margin(px(8.))
-                    .child(panels),
+                    .snap(px(8.))
+                    .over(),
+                panels,
             ))
             .into_any_element()
     }
@@ -819,7 +816,7 @@ impl Workspace {
 
         // The left side (M11bb): the gauge and fuxx's total; a click opens the resources popover.
         let left = {
-            use crate::icons::{Icon, icon};
+            use fuxx_ui::icons::{Icon, icon};
             let words = bar_text(total, shown.resources);
             div()
                 .id("status-resources")
@@ -865,7 +862,7 @@ impl Workspace {
         let ports_el = match (shown.ports, port_words) {
             (PortsShown::None, _) | (_, None) => None,
             (shown_ports, Some(words)) => {
-                use crate::icons::{Icon, icon};
+                use fuxx_ui::icons::{Icon, icon};
                 let words = match shown_ports {
                     PortsShown::Full => words,
                     _ => port_count,
@@ -952,15 +949,19 @@ impl Workspace {
                 .into_any_element()
         });
         let usage_el = (shown.usage != UsageShown::Hidden && !agents.is_empty()).then(|| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
+            let theme = *cx.theme();
             let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
             let pct_ink = |used: Option<u8>| match used.map(crate::agent_top::band) {
-                Some(crate::agent_top::Band::Caution) => {
-                    crate::theme::readable(theme.palette[3], &on, crate::ui_tokens::TEXT_MIN)
-                }
-                Some(crate::agent_top::Band::Critical) => {
-                    crate::theme::readable(theme.palette[1], &on, crate::ui_tokens::TEXT_MIN)
-                }
+                Some(crate::agent_top::Band::Caution) => fuxx_ui::theme::readable(
+                    theme.palette[3],
+                    &on,
+                    fuxx_ui::theme::tokens::TEXT_MIN,
+                ),
+                Some(crate::agent_top::Band::Critical) => fuxx_ui::theme::readable(
+                    theme.palette[1],
+                    &on,
+                    fuxx_ui::theme::tokens::TEXT_MIN,
+                ),
                 _ => ui.text_dim,
             };
             let shown_ix: Vec<usize> = match shown.usage {

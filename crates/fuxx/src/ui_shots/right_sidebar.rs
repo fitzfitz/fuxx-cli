@@ -20,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar_toggle.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
     Scene {
@@ -85,8 +85,9 @@ pub(super) const SCENES: &[Scene] = &[
 /// half a button (M11al §4.6).
 const RIGHT_SIDEBAR_FROM_EDGE: f32 = crate::tab_bar::BUTTONS_PAD + crate::tab_bar::BUTTON / 2.0;
 /// The middle of a pane tab bar at the card's top (inside its 1 pt edge).
-const BAR_MIDDLE: f32 =
-    CARD_INSET + crate::ui_tokens::size::HAIRLINE + crate::ui_tokens::size::TAB_BAR / 2.0;
+const BAR_MIDDLE: f32 = CARD_INSET
+    + fuxx_ui::theme::tokens::size::HAIRLINE
+    + fuxx_ui::theme::tokens::size::TAB_BAR / 2.0;
 
 /// The right sidebar (M11g Task 4), over `tab_bar_workspace`'s two panes in a 1280 × 600
 /// window with the left sidebar shown (the 290 pt default), in both themes:
@@ -100,15 +101,18 @@ const BAR_MIDDLE: f32 =
 /// icon in the right pane focuses that pane and opens it; it follows the focused terminal, and a
 /// browser tab keeps the last one; ⌘W closes a tab and leaves the sidebar as it was.
 fn right_sidebar_scenes() {
-    use crate::ui_tokens::size::HAIRLINE;
     use crate::workspace::{CloseSession, ToggleRightSidebar};
+    use fuxx_ui::theme::tokens::size::HAIRLINE;
     use gpui::{KeyBinding, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Duration;
 
     let dims = size(px(1280.0), px(600.0));
-    let (left, window_right) = (ui_tokens::size::SIDEBAR_DEFAULT_WIDTH, 1280.0_f32);
+    let (left, window_right) = (
+        fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH,
+        1280.0_f32,
+    );
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -130,7 +134,7 @@ fn right_sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = tab_bar_workspace(true, 0, window, cx);
                     ws.right_sidebar.hidden = scene == "right-sidebar-closed";
@@ -160,8 +164,8 @@ fn right_sidebar_scenes() {
                 };
                 *seen.borrow_mut() = vec![
                     f32::from(second.left())
-                        - crate::ui_tokens::size::TABS_LEFT
-                        - crate::ui_tokens::size::HAIRLINE,
+                        - fuxx_ui::theme::tokens::size::TABS_LEFT
+                        - fuxx_ui::theme::tokens::size::HAIRLINE,
                     pane_right,
                 ];
                 cx.read(|cx| {
@@ -197,8 +201,8 @@ fn right_sidebar_scenes() {
                     cx.run_until_parked();
                     let second = tab_bounds(cx, &ws, panes[1], 0).expect("laid out");
                     seen.borrow_mut()[0] = f32::from(second.left())
-                        - crate::ui_tokens::size::TABS_LEFT
-                        - crate::ui_tokens::size::HAIRLINE;
+                        - fuxx_ui::theme::tokens::size::TABS_LEFT
+                        - fuxx_ui::theme::tokens::size::HAIRLINE;
                 }
                 acting.borrow_mut().take();
             };
@@ -334,7 +338,7 @@ fn right_sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.set_reduce_motion(still);
                 let ws = cx.new(|cx| tab_bar_workspace(true, 0, window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
@@ -562,8 +566,8 @@ fn files_scenes() {
     use crate::right_sidebar::{
         EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
     };
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use fuxx_git::status::Mark;
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -594,7 +598,7 @@ fn files_scenes() {
         let build_for = |bare: bool, open_util: bool, slot: Slot| {
             let root = root.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1203,7 +1207,7 @@ pub(super) fn right_panel_workspace(
     ready: impl Fn(&mut Workspace) + Clone + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -1240,7 +1244,7 @@ fn right_panel_scenes() {
     use crate::right_sidebar::{
         FILTER_BAND, HEADER, Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE,
     };
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Focusable, Modifiers};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1476,9 +1480,9 @@ fn right_panel_comfortable_scenes() {
     use crate::right_sidebar::{
         EDGE, Panel, SECTION_SIDE, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE,
     };
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Modifiers};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1739,7 +1743,7 @@ fn files_follow_scenes() {
             let root = root.clone();
             let slot = slot.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

@@ -49,6 +49,7 @@
 //! `guides`, `mark_look` and `root_path_line`
 //! (the status bar's) are pure and tested, as is the tree.
 
+use fuxx_ui::theme::ActiveTheme;
 #[cfg(feature = "ui-shots")]
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -57,6 +58,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, App, ClickEvent, Context, DispatchPhase, Entity, FocusHandle, Focusable,
     FontWeight, ListAlignment, ListState, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -67,27 +69,26 @@ use gpui::{
 #[cfg(feature = "ui-shots")]
 use gpui::{Bounds, Pixels};
 
-use crate::appearance::Appearance;
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::panes;
-use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{self, Slide, Tip};
 use crate::tab_bar::{self, Glyph};
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, readable};
-use crate::ui_tokens::MARK_MIN;
-use crate::ui_tokens::size::{
-    CARD_INSET, CARD_RADIUS, DIVIDER_ACTIVE, HAIRLINE, RIGHT_SIDEBAR_DEFAULT_WIDTH,
-    RIGHT_SIDEBAR_MAX_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH, TAB_BAR,
-};
 use crate::workspace::Workspace;
 use crate::workspace_git::is_this_mac;
 use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status, DirEntry, Mark};
 use fuxx_term::process_cwd::process_cwd;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::platform::reduce_motion::WindowVisible;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::MARK_MIN;
+use fuxx_ui::theme::tokens::size::{
+    CARD_INSET, CARD_RADIUS, DIVIDER_ACTIVE, HAIRLINE, RIGHT_SIDEBAR_DEFAULT_WIDTH,
+    RIGHT_SIDEBAR_MAX_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH, TAB_BAR,
+};
+use fuxx_ui::theme::{Theme, UiColors, readable};
 
 // Bound in main.rs with the "FileTree" key context (the panel, its filter box included).
 actions!(
@@ -222,12 +223,12 @@ impl Panel {
     pub const ALL: [Panel; 4] = [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents];
 
     /// Its segment's icon in the switch (since 2026-11-20 the switch shows icons only).
-    pub fn icon(self) -> crate::icons::Icon {
+    pub fn icon(self) -> fuxx_ui::icons::Icon {
         match self {
-            Panel::Files => crate::icons::Icon::Folder,
-            Panel::Changes => crate::icons::Icon::GitCompare,
-            Panel::Activity => crate::icons::Icon::Activity,
-            Panel::Agents => crate::icons::Icon::Users,
+            Panel::Files => fuxx_ui::icons::Icon::Folder,
+            Panel::Changes => fuxx_ui::icons::Icon::GitCompare,
+            Panel::Activity => fuxx_ui::icons::Icon::Activity,
+            Panel::Agents => fuxx_ui::icons::Icon::Users,
         }
     }
 
@@ -400,7 +401,10 @@ fn box_problem(problem: Option<&str>, ui: &UiColors) -> Option<AnyElement> {
             .left(px(0.0))
             .bottom(px(0.0))
             .size(px(0.0))
-            .child(gpui::deferred(gpui::anchored().snap_to_window().child(tip)))
+            .child(popup::placed(
+                Placement::here().snap_to_window().over(),
+                tip,
+            ))
             .into_any_element(),
     )
 }
@@ -415,8 +419,8 @@ pub(crate) fn file_icon(
     ui: &UiColors,
     cx: &App,
 ) -> AnyElement {
-    use crate::file_icons::{Entry, file_logo, logo_for};
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
+    use fuxx_ui::icons::file_icons::{Entry, file_logo, logo_for};
     let (entry, fallback) = match (is_dir, open) {
         (true, true) => (Entry::Folder { open }, Icon::FolderOpen),
         (true, false) => (Entry::Folder { open }, Icon::Folder),
@@ -1803,7 +1807,7 @@ impl Workspace {
                 } else {
                     (ui.text_dim, ui.text)
                 };
-                crate::icons::icon(panel.icon(), px(SWITCH_ICON), hsla(ink))
+                fuxx_ui::icons::icon(panel.icon(), px(SWITCH_ICON), hsla(ink))
                     .group_hover(group.clone(), move |s| s.text_color(hsla(hover)))
             });
         // Where it is (the screenshots click it).
@@ -2294,7 +2298,7 @@ impl Workspace {
                 "file-rows",
                 files.rows.len() + extra,
                 cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                    let inks = RowInks::of(&cx.global::<Appearance>().theme);
+                    let inks = RowInks::of(cx.theme());
                     this.file_rows(range, &inks, cx)
                 }),
             )
@@ -2342,7 +2346,7 @@ impl Workspace {
                                         .top_0()
                                         // Clear of the caret at the start (its
                                         // width and 1 pt).
-                                        .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                                        .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                                         .text_color(hsla(ui.text_dim))
                                         .child(FILTER_PLACEHOLDER),
                                 )

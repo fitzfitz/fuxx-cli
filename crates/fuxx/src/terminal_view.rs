@@ -5,6 +5,7 @@
 //! the view takes `Status` from the backend and runs no tracker of its own; its owner sees the
 //! same `TerminalEvent`s either way.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -22,21 +23,17 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{
     AnyView, App, Bounds, BoxShadow, ClipboardItem, Context, Corners, CursorStyle, DispatchPhase,
     Entity, EventEmitter, FocusHandle, Focusable, Font, FontStyle, FontWeight, HitboxBehavior,
-    Hsla, KeyDownEvent, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Rgba, ScrollWheelEvent, SharedString, Subscription, Task,
-    TextAlign, TextRun, TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point,
-    prelude::*, px, size,
+    KeyDownEvent, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, ScrollWheelEvent, SharedString, Subscription, Task, TextAlign, TextRun,
+    TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
+use crate::appearance::{Appearance, CursorFun};
 use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
-use crate::cursor_look::{self, Frames, Glide, PaintShape, Spark};
 use crate::sidebar_toggle::Tip;
-use crate::theme::{Theme, UiColors};
-use crate::ui_tokens::size as ui_size;
 use fuxx_term::blocks::{Block, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
@@ -48,6 +45,10 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::theme::tokens::size as ui_size;
+use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
 // so these win over the byte mapping. The command-block actions (M11l): ⇧⌘↑ / ⇧⌘↓ / ⇧⌘C; Copy
@@ -379,7 +380,7 @@ pub struct TerminalView {
     _events: Task<()>,
     _ticker: Task<()>,
     /// Follows the appearance global so a theme change repaints this session.
-    _appearance: Subscription,
+    _appearance: [Subscription; 2],
 }
 
 impl EventEmitter<TerminalEvent> for TerminalView {}
@@ -404,7 +405,7 @@ impl TerminalView {
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
         // 80x24 until the first paint measures the real size and resizes.
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::spawn(
             pty::command(program.as_deref(), cwd, env),
             TermDims { cols: 80, rows: 24 },
@@ -437,7 +438,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::attach_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -450,7 +451,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::adopt_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -950,7 +951,7 @@ impl TerminalView {
     fn spark(&mut self, bytes: &[u8], cx: &App) {
         let a = cx.global::<Appearance>();
         if a.cursor_fun != CursorFun::Sparks
-            || !a.animations
+            || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || self.disconnected
             || !is_typed_text(bytes)
@@ -1039,18 +1040,23 @@ impl TerminalView {
             }
         });
 
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            let theme = cx.global::<Appearance>().theme;
-            this.theme = theme;
-            this.core.set_theme(theme.term_colors());
-            cx.notify();
-        });
+        // The theme kept here (and in the core) follows the kit's theme; the rest of the look
+        // (font, cursor) is read from `Appearance` when drawn.
+        let appearance = [
+            cx.observe_global::<GlobalTheme>(|this, cx| {
+                let theme = *cx.theme();
+                this.theme = theme;
+                this.core.set_theme(theme.term_colors());
+                cx.notify();
+            }),
+            cx.observe_global::<Appearance>(|_, cx| cx.notify()),
+        ];
 
         let focus_handle = cx.focus_handle();
         Self {
             cwd_seen: core.cwd_changes(),
             core,
-            theme: cx.global::<Appearance>().theme,
+            theme: *cx.theme(),
             focus_handle,
             tracker: StatusTracker::new(),
             run: CommandRun::default(),
@@ -1243,7 +1249,7 @@ impl TerminalView {
             keys::mac_shortcut(&keystroke.key, m.platform, m.alt, m.control, m.shift)
         {
             if pressed {
-                crate::sounds::press(bytes, cx);
+                fuxx_ui::platform::sounds::press(bytes, cx);
             }
             self.send_key_bytes(bytes, cx);
             return;
@@ -1268,7 +1274,7 @@ impl TerminalView {
             app_cursor,
         ) {
             if pressed {
-                crate::sounds::press(&bytes, cx);
+                fuxx_ui::platform::sounds::press(&bytes, cx);
             }
             self.spark(&bytes, cx);
             self.send_key_bytes(&bytes, cx);
@@ -1867,8 +1873,8 @@ impl TerminalView {
             .flex()
             .items_center()
             .justify_center()
-            .child(crate::icons::icon(
-                crate::icons::Icon::Terminal,
+            .child(fuxx_ui::icons::icon(
+                fuxx_ui::icons::Icon::Terminal,
                 px(20.0),
                 hsla(ui.text_dim),
             ));
@@ -1907,7 +1913,7 @@ impl TerminalView {
 
     fn context_row(&self, ui: &UiColors, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         use crate::card_view::{CTX_ROW, EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (composer, (ox, oy), view) = {
             let cards = self.cards.borrow();
             (cards.composer, cards.origin, cards.view_rect)
@@ -2067,7 +2073,7 @@ impl TerminalView {
                 .id(SharedString::from(format!("card-{label}-{key}")))
                 .px(px(6.0))
                 .rounded(px(5.0))
-                .text_size(px(crate::ui_tokens::text::META))
+                .text_size(px(fuxx_ui::theme::tokens::text::META))
                 .text_color(hsla(ui.text_dim))
                 .cursor_pointer()
                 .hover(|s| s.bg(hsla(ui.panel_hover)))
@@ -2393,12 +2399,13 @@ impl Render for TerminalView {
             .detach();
         }
         let cursor = CursorSettings {
-            setting: appearance.cursor_style,
+            setting: CursorPrefs::get(cx).shape,
             focused,
             key_window,
-            motion: appearance.animations && !cx.reduce_motion(),
+            motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
+                && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
-            glow: appearance.cursor_glow,
+            glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,
             color: cursor_look::cursor_color(
                 self.status,
@@ -2720,7 +2727,7 @@ struct BlockDragChip {
 
 impl Render for BlockDragChip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         div()
             .px(px(CHIP_PAD))
             .py(px(3.0))
@@ -2731,7 +2738,7 @@ impl Render for BlockDragChip {
             .border_1()
             .border_color(hsla(ui.panel_border))
             .text_color(hsla(ui.text))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .whitespace_nowrap()
             .child(self.words.clone())
     }
@@ -3034,16 +3041,6 @@ pub fn paint_fixed_screen(
         window,
         cx,
     );
-}
-
-pub fn hsla(c: Rgb) -> Hsla {
-    Rgba {
-        r: c.r as f32 / 255.0,
-        g: c.g as f32 / 255.0,
-        b: c.b as f32 / 255.0,
-        a: 1.0,
-    }
-    .into()
 }
 
 /// What the canvas knows of the cursor before it paints (read in `render`).
@@ -3489,7 +3486,7 @@ pub(crate) fn paint_tab_step(
     edge: gpui::Hsla,
     cx: &App,
 ) {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     paint_step_shapes(
         window,
         (x, y),
@@ -3507,7 +3504,7 @@ pub(crate) fn paint_tab_step_left(
     edge: gpui::Hsla,
     cx: &App,
 ) {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     paint_step_shapes(
         window,
         (x - TAB_STEP, y),
@@ -3520,7 +3517,7 @@ pub(crate) fn paint_tab_step_left(
 fn paint_step_shapes(
     window: &mut Window,
     (x, y): (f32, f32),
-    shapes: [(crate::icons::Icon, gpui::Hsla); 2],
+    shapes: [(fuxx_ui::icons::Icon, gpui::Hsla); 2],
     cx: &App,
 ) {
     let square = Bounds::new(
@@ -3702,7 +3699,7 @@ fn paint_cards(
     let width = content.size.width;
     let w = f32::from(width);
     let ui_font = window.text_style().font();
-    let meta = px(crate::ui_tokens::text::META);
+    let meta = px(fuxx_ui::theme::tokens::text::META);
     // What the pointer can reach this frame: rows to select in, cards' hit areas.
     let mut regions: Vec<Region> = Vec::new();
     let mut hits: Vec<CardHit> = Vec::new();
@@ -3915,7 +3912,7 @@ fn paint_cards(
                     let (r_tab, r_body) = (px(14.0), px(15.0));
                     // Your reference (2026-11-21, "the FEELS"): the box rests on the page with a
                     // soft shadow under it.
-                    let dark = crate::ui_tokens::relative_luminance(p.ui.card) < 0.5;
+                    let dark = fuxx_ui::theme::tokens::relative_luminance(p.ui.card) < 0.5;
                     window.paint_drop_shadows(
                         body,
                         Corners::all(r_body),
@@ -4089,7 +4086,7 @@ fn paint_cards(
                     // takes its letter colour (as a typed one does).
                     let block = look
                         .as_ref()
-                        .filter(|c| c.shape == crate::cursor_look::PaintShape::Block)
+                        .filter(|c| c.shape == fuxx_ui::components::cursor_look::PaintShape::Block)
                         .map(|c| (c.text, c.alpha, c.at));
                     // (No fill: the inner box shows through the cells' default background.)
                     let none = Bounds::new(origin, size(px(0.0), px(0.0)));
@@ -4120,7 +4117,7 @@ fn paint_cards(
                             && at == (crate::card_view::INDENT_COLS as f32, 0.0)
                             && let Some(first) = words.chars().next()
                         {
-                            let letter = crate::theme::mix(p.ui.text_dim, ink, alpha);
+                            let letter = fuxx_ui::theme::mix(p.ui.text_dim, ink, alpha);
                             let first = first.to_string();
                             paint_words(
                                 &first,

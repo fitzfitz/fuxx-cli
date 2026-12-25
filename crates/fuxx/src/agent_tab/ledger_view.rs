@@ -2,6 +2,7 @@
 //! corner popovers' look by chore 36): `⧉ N changed` opens the files the turn touched, under
 //! their folders (a click opens one's diff tab); `✓ checks` its checks, a row per scope.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
     AnyElement, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
@@ -14,7 +15,7 @@ use crate::agent_ledger::Scope;
 use crate::agent_status_line::ChipKind;
 use crate::appearance::Appearance;
 use crate::changed_files::{FileStatus, Group, How};
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 /// The list, at most this tall (it scrolls past it).
 const LIST_MAX: f32 = 360.0;
@@ -52,8 +53,8 @@ impl AgentTab {
     /// +/− on each. Paths a script only named, and folders, never show (`changed_files`).
     fn files_part(&self, out: &mut Vec<AnyElement>, cx: &mut Context<Self>) {
         use crate::changed_files::{files_list, total};
-        let ui = cx.global::<Appearance>().theme.ui();
-        let c = Colors::of(&cx.global::<Appearance>().theme);
+        let ui = cx.theme().ui();
+        let c = Colors::of(cx.theme());
         let Some(ledger) = self.ledger.as_ref() else {
             return;
         };
@@ -104,7 +105,7 @@ impl AgentTab {
         } else {
             "ledger-files"
         };
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let mono = cx.global::<Appearance>().font.family.clone();
         if outside {
             out.push(popover::header("Outside the project", None, &ui).into_any_element());
@@ -116,15 +117,15 @@ impl AgentTab {
                 let hover = ui.panel_hover;
                 *n += 1;
                 let chevron = if folded {
-                    crate::icons::Icon::ChevronRight
+                    fuxx_ui::icons::Icon::ChevronRight
                 } else {
-                    crate::icons::Icon::ChevronDown
+                    fuxx_ui::icons::Icon::ChevronDown
                 };
                 let folder = popover::row()
                     .id((id, 10_000 + *n))
                     .cursor_pointer()
                     .hover(move |s| s.bg(hsla(hover)))
-                    .child(popover::mark_cell(crate::icons::icon(
+                    .child(popover::mark_cell(fuxx_ui::icons::icon(
                         chevron,
                         px(12.),
                         hsla(ui.text_dim),
@@ -169,8 +170,8 @@ impl AgentTab {
         id: (&'static str, usize),
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
-        let c = Colors::of(&cx.global::<Appearance>().theme);
+        let ui = cx.theme().ui();
+        let c = Colors::of(cx.theme());
         let mono = cx.global::<Appearance>().font.family.clone();
         let (letter, ink) = match file.status {
             FileStatus::Added => ("A", c.tool_ok),
@@ -257,8 +258,8 @@ impl AgentTab {
     /// latest run's mark, its command and how that run went (red only while it still fails for
     /// real).
     fn checks_part(&self, out: &mut Vec<AnyElement>, cx: &mut Context<Self>) {
-        let ui = cx.global::<Appearance>().theme.ui();
-        let c = Colors::of(&cx.global::<Appearance>().theme);
+        let ui = cx.theme().ui();
+        let c = Colors::of(cx.theme());
         let mono = cx.global::<Appearance>().font.family.clone();
         let Some(ledger) = self.ledger.as_ref() else {
             return;

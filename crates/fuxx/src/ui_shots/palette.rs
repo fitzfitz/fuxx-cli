@@ -19,8 +19,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/help_shortcuts.rs",
             "crates/fuxx/src/switcher.rs",
         ],
@@ -35,8 +35,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/layout_model.rs",
         ],
@@ -51,8 +51,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/help_shortcuts.rs",
             "crates/fuxx/src/layout_model.rs",
         ],
@@ -67,8 +67,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/palette_files.rs",
             "crates/fuxx/src/layout_model.rs",
@@ -84,8 +84,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/layout_model.rs",
         ],
@@ -100,8 +100,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx-term/src/status.rs",
         ],
@@ -116,8 +116,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/palette_files.rs",
         ],
@@ -132,8 +132,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette_files.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/right_sidebar.rs",
@@ -151,8 +151,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette_files.rs",
         ],
     },
@@ -166,8 +166,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/preferences.rs",
         ],
     },
@@ -181,8 +181,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette_files.rs",
         ],
     },
@@ -197,12 +197,12 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/overlay_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
 ];
@@ -719,7 +719,7 @@ fn palette_run_scene() {
         let keep = slot.clone();
         let opened = file.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1456,7 +1456,7 @@ fn palette_relist_scene() {
         let keep = slot.clone();
         let start = a.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1641,7 +1641,7 @@ fn palette_narrow_scene() {
         // One terminal with nothing on its screen, so only the palette draws text there.
         let narrow = |keep: Slot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1855,7 +1855,7 @@ fn palette_motion_scene() {
                 // The marks' clock on by 200 ms whether or not its ticker runs.
                 let clock = cx.read(|cx| ws.read(cx).clock.clone());
                 clock.update(cx, |clock, cx| {
-                    clock.phase = status_mark::advance(status_mark::advance(clock.phase));
+                    clock.phase = marks::advance(marks::advance(clock.phase));
                     cx.notify();
                 });
                 settle(cx, window);

@@ -6,9 +6,9 @@ use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::theme::{Theme, mix};
-use crate::ui_tokens::{TEXT_MIN, ensure_contrast};
 use fuxx_term::status::Status;
+use fuxx_ui::theme::tokens::{TEXT_MIN, ensure_contrast};
+use fuxx_ui::theme::{Theme, mix};
 
 /// Whether a change made `at` is still within its animation's `duration` at `now` (else it is
 /// drawn at its end).

@@ -11,11 +11,11 @@ use std::time::{Duration, Instant};
 
 use gpui::{App, Context};
 
-use crate::reduce_motion::WindowVisible;
 use crate::sidebar::SidebarRow;
 use crate::workspace::Workspace;
 use fuxx_git::run::{branch_at, find_git};
 use fuxx_term::process_cwd::process_cwd;
+use fuxx_ui::platform::reduce_motion::WindowVisible;
 
 /// How often a row's folder and branch are looked up again, at most.
 pub const REFRESH: Duration = Duration::from_secs(5);

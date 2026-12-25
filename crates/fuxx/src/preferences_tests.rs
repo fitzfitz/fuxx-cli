@@ -4,7 +4,7 @@ use crate::prefs::FontStep;
 /// The icons chore (2026-12-04): an outline icon before each section's name.
 #[test]
 fn each_section_has_its_icon() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     let icons = Section::ALL.map(Section::icon);
     assert_eq!(
         icons,
@@ -772,7 +772,8 @@ fn command_blocks_switch() {
 
 #[test]
 fn appearance_lists_the_cursor_rows_in_order() {
-    use crate::appearance::{CursorFun, CursorShapeSetting};
+    use crate::appearance::CursorFun;
+    use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
     // The "Cursor" group (note 58; a group of its own since M11x): Style, Glide, Breathing
     // glow, Colour follows the agent and Fun, under the theme, font, size and ligatures.
     let labels: Vec<&str> = Section::Appearance

@@ -2,6 +2,7 @@
 //! marked; Use, Log in, Rename and Remove (which asks first); and Add account, one button per way the agent signs in.
 //! A sign-in is asked of the Workspace (`SignInAsk`), which opens it in a terminal tab.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
@@ -11,11 +12,10 @@ use gpui::{
 };
 
 use crate::accounts::{self, AccountId, AccountRow, RemoveAsk, Shown, SignInAsk, Store};
-use crate::appearance::Appearance;
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// What Remove says it does before you say yes.
 const REMOVE_SAYS: &str = "Signs it out and deletes its folder.";
@@ -285,7 +285,7 @@ impl AgentsPage {
 
 impl Render for AgentsPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // What last went wrong (a failed Remove, Rename, sign-in folder; a file fuxx can't read).
         let problem = cx.try_global::<Store>().and_then(Store::problem).map(|p| {
             div()

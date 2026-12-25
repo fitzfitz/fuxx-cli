@@ -2,8 +2,8 @@
 //! `notifier` (native from the app bundle, else `osascript`), the banner sound, clicks heard
 //! through `native_notify`, and opening fuxx with `open -b`.
 
-use crate::native_notify::{self, About};
 use fuxx_term::daemon::{DaemonHost, Terminal};
+use fuxx_ui::platform::native_notify::{self, About};
 
 /// What `fuxx daemon run` gives the service.
 pub struct AppHost;
@@ -14,7 +14,7 @@ impl DaemonHost for AppHost {
     }
 
     fn banner_sound(&self) {
-        crate::sounds::play_banner_detached();
+        fuxx_ui::platform::sounds::play_banner_detached();
     }
 
     /// From the app bundle and on the main thread only, otherwise nothing happens. The service

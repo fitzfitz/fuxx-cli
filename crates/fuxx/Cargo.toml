@@ -22,9 +22,10 @@ fuxx-ping = { workspace = true }
 fuxx-remote = { workspace = true }
 # The terminal core (Arch 2b): engine, pty, blocks, snapshots, sessions, the background service.
 fuxx-term = { workspace = true }
-# GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
-# to one Zed commit. Bump the rev deliberately (see docs/03-Tech-Stack/30 - Tech Stack.md).
-gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752" }
+# GPUI: pinned once in the workspace manifest (the app and the UI kit share it).
+gpui = { workspace = true }
+# The UI kit (Arch 3a): theme, icons, components, platform pieces.
+fuxx-ui = { workspace = true }
 # font-kit: without it GPUI renders no text on macOS.
 # runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
@@ -46,24 +47,19 @@ thiserror = { workspace = true }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
 # The objc2 runtime, AppKit, Foundation and blocks under it, at the versions GPUI already locks.
 objc2 = { workspace = true }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
 block2 = { workspace = true }
-# Apple's UserNotifications framework: native banners from the app bundle (M11c).
-objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
-# Syntax colours for the file tabs (M11g): the pure-Rust fancy-regex engine (no Oniguruma C library);
-# two-face's bundled syntaxes live with the highlighter in fuxx-text.
-syntect = { workspace = true }
 
 [dev-dependencies]
 # The agent core's test helpers and scrubbed agent folders, for the app's tests (Arch 2c).
 fuxx-agent = { workspace = true, features = ["test-support"] }
+# `every_theme` for the contrast tests (Arch 3a).
+fuxx-ui = { workspace = true, features = ["test-support"] }
 # The terminal core's test helpers (a daemon in a temp folder, a quiet host), for the app's tests.
 fuxx-term = { workspace = true, features = ["test-support"] }
 # Mermaid's cache counters, for its tests here (Arch 2a).
 fuxx-text = { workspace = true, features = ["test-support"] }
-# Snapshot pins of formats that must not drift (Arch 2a: the wire formats before they move).
-insta = { workspace = true }
 # The shared plugin test builders, for the end-to-end plugin tests (Arch 2a).
 fuxx-plugins = { workspace = true, features = ["test-support"] }
 # Property tests for pure helpers (note 50, rule 10; M11aw: account folders stay inside their root).
@@ -72,7 +68,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

@@ -1,11 +1,12 @@
 //! The "Temp files" row's control in Settings → General (the temp-files chore): the folders' size, Open folder, and
 //! Clean (closed tabs' folders only). Measuring and cleaning run off the UI thread.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{ClickEvent, Context, Window, div, prelude::*, px};
 
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 /// The row's state: the size once measured, and whether a Clean is running.
 pub(crate) struct TempFilesRow {
@@ -75,7 +76,7 @@ fn open_folder(cx: &mut Context<TempFilesRow>) {
 
 impl Render for TempFilesRow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let size = self.size.map_or("…".to_string(), super::size_label);
         let clean_label = if self.cleaning {
             "Cleaning…"
@@ -111,11 +112,11 @@ impl Render for TempFilesRow {
 
 /// Settings' "Delete closed tabs' files after" choice (`temp-files-keep`).
 pub(crate) fn keep_switch(
-    ui: crate::theme::UiColors,
+    ui: fuxx_ui::theme::UiColors,
     cx: &Context<crate::preferences::PreferencesView>,
 ) -> gpui::Div {
     use super::Keep;
-    let read = |a: &Appearance| a.temp_files_keep;
+    let read = |cx: &gpui::App| cx.global::<Appearance>().temp_files_keep;
     let values = crate::prefs::temp_files_keep_values;
     crate::preferences::choice_switch(
         "temp-files-keep",

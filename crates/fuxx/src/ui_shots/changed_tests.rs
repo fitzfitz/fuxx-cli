@@ -7,14 +7,14 @@ fn scenes() -> Vec<Scene> {
 #[test]
 fn the_line_says_shared_and_unclaimed_and_counts_one_scene_in_the_singular() {
     let files = Ok(vec![
-        "crates/fuxx/src/theme.rs".to_string(),
+        "crates/fuxx-ui/src/theme/mod.rs".to_string(),
         "crates/fuxx/src/foo.rs".to_string(),
     ]);
     let (only, line) = decide(files, &scenes());
     assert_eq!(only, None);
     assert_eq!(
         line,
-        "all (shared: crates/fuxx/src/theme.rs; unclaimed: crates/fuxx/src/foo.rs)"
+        "all (shared: crates/fuxx-ui/src/theme/mod.rs; unclaimed: crates/fuxx/src/foo.rs)"
     );
     let (only, line) = decide(
         Ok(vec!["crates/fuxx/src/ui_shots/branch.rs".into()]),
@@ -76,5 +76,22 @@ fn nothing_says_when_only_runner_files_changed() {
             Some(vec![]),
             "nothing (only runner files changed: crates/fuxx/src/ui_shots/registry.rs)"
         )
+    );
+}
+
+/// A shared source ending in `/` (the UI kit) makes every file under it shared (Arch 3a).
+#[test]
+fn a_file_under_a_shared_folder_runs_everything() {
+    let got = affected(
+        &["crates/fuxx-ui/src/components/popup.rs"],
+        &scenes(),
+        SHARED,
+    );
+    assert_eq!(
+        got,
+        Affected::All {
+            shared: vec!["crates/fuxx-ui/src/components/popup.rs".to_string()],
+            unclaimed: vec![]
+        }
     );
 }

@@ -7,6 +7,9 @@
 //! The box is the sidebar's rename box (`NameInput`), so typing, accents and IME work the
 //! same: its Enter opens the selected row, its Escape (or losing focus) closes the picker.
 
+use fuxx_text::fuzzy::Needle;
+use fuxx_ui::components::list::{self};
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
 use gpui::{
@@ -14,13 +17,12 @@ use gpui::{
     ScrollHandle, Subscription, Task, Window, actions, div, prelude::*, px,
 };
 
-use crate::appearance::Appearance;
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use fuxx_term::ssh_hosts::{self, Recent};
 use fuxx_term::ssh_target::{self, Effective, SshTarget};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "HostPicker" key context; Enter and Escape are the box's own.
 actions!(
@@ -51,10 +53,10 @@ pub enum PickerRow {
 /// and not exactly one of theirs comes last, as a host of its own; a blank query is no filter.
 pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
     let query = query.trim();
-    let needle = query.to_lowercase();
+    let needle = Needle::new(query);
     let mut shown: Vec<PickerRow> = rows
         .iter()
-        .filter(|t| t.host.to_lowercase().contains(&needle))
+        .filter(|t| needle.in_text(&t.host))
         .cloned()
         .map(PickerRow::Host)
         .collect();
@@ -65,14 +67,6 @@ pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
         shown.push(PickerRow::Typed(host));
     }
     shown
-}
-
-/// The row `delta` steps from `current` in a list of `len`, wrapping round both ends.
-pub fn move_selection(current: usize, len: usize, delta: i32) -> usize {
-    if len == 0 {
-        return 0;
-    }
-    (current as i64 + i64::from(delta)).rem_euclid(len as i64) as usize
 }
 
 /// Whether the option shows ticked: as the user set it (`chosen`), else as the row was last
@@ -201,18 +195,17 @@ impl HostPicker {
         self.rows = filter_rows(&hosts, &self.query);
         let last = self.rows.len().saturating_sub(1);
         self.selected = match before {
-            Some(row) if !from_top => self
-                .rows
-                .iter()
-                .position(|r| *r == row)
-                .unwrap_or(self.selected.min(last)),
+            Some(row) if !from_top => {
+                list::keep_by_key(Some(&&row), self.rows.iter()).unwrap_or(self.selected.min(last))
+            }
             _ => 0,
         };
         self.scroll.scroll_to_item(self.selected);
     }
 
     fn select_by(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.selected = move_selection(self.selected, self.rows.len(), delta);
+        self.selected =
+            list::step(Some(self.selected), self.rows.len(), delta, &list::WRAP).unwrap_or(0);
         self.scroll.scroll_to_item(self.selected);
         cx.notify();
     }
@@ -246,7 +239,7 @@ impl HostPicker {
 
 impl Render for HostPicker {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let rows: Vec<_> = self
             .rows
             .iter()

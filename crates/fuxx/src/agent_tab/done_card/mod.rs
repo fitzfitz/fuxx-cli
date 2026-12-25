@@ -244,7 +244,7 @@ impl AgentTab {
             .gap(px(6.))
             .text_size(px(text::META))
             .text_color(hsla(c.dim))
-            .child(crate::status_mark::done_check(c.dim, px(12.)))
+            .child(fuxx_ui::marks::done_check(c.dim, px(12.)))
             .child(head.lead())
             .when_some(head.files_words(), |d, files| {
                 d.child(format!("{sep}{files}"))
@@ -293,11 +293,11 @@ impl AgentTab {
             use crate::agent_unfold::UnfoldKind::Done;
             let open = self.done_open.contains(&you) && !self.unfold_folding(Done, you);
             let shown = self.unfold_shown(Done, you);
-            let chevron = crate::icons::icon(
+            let chevron = fuxx_ui::icons::icon(
                 if open {
-                    crate::icons::Icon::ChevronUp
+                    fuxx_ui::icons::Icon::ChevronUp
                 } else {
-                    crate::icons::Icon::ChevronDown
+                    fuxx_ui::icons::Icon::ChevronDown
                 },
                 px(12.),
                 hsla(c.dim),

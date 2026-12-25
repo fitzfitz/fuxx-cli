@@ -9,18 +9,19 @@
 //! the menu. Like the row menu, it is one of the overlays (one open at a time): it opens at the
 //! pointer and holds the keyboard so Escape closes it, and a click anywhere else closes it too.
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
-    PromptLevel, Window, anchored, div, prelude::*, px,
+    PromptLevel, Window, div, prelude::*, px,
 };
 
 use crate::layout_model::{Pane, TabId, TabKind};
-use crate::overlay_panel;
 use crate::tab_menu::{self, Dismiss};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The menu's width and an item's height (as the row menu's).
 const MENU_WIDTH: f32 = 224.0;
@@ -47,8 +48,8 @@ pub enum PaneTabAction {
 
 impl PaneTabAction {
     /// Its row's icon (the icons chore, 2026-12-04); Close Others has none.
-    pub fn icon(self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(self) -> Option<fuxx_ui::icons::Icon> {
+        use fuxx_ui::icons::Icon;
         match self {
             PaneTabAction::Close => Some(Icon::Close),
             PaneTabAction::CloseOthers => None,
@@ -260,7 +261,7 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: PaneTabAction| {
             let on = enabled(action, pane, menu.tab);
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
                 keys: None,
@@ -268,7 +269,7 @@ impl Workspace {
                 danger: action.danger(),
                 lit: false,
             };
-            crate::menu_row::menu_row(("pane-tab-menu", n), look, &ui)
+            fuxx_ui::components::menu_row::menu_row(("pane-tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))
@@ -319,32 +320,19 @@ impl Workspace {
                 panel.child(item(4, label, PaneTabAction::OpenClassic))
             });
         Some(
-            div()
-                .id("pane-tab-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_pane_tab_menu(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_pane_tab_menu(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .position(menu.at)
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "pane-tab-menu-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_pane_tab_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(menu.at).snap(px(EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
 }

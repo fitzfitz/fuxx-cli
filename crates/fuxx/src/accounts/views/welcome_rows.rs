@@ -9,8 +9,8 @@ use gpui::{
 
 use crate::accounts::{self, ACCOUNTS, LOG_IN, Login, Shown, Store, login_line};
 use crate::agent_detect::Found;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 type OnClick = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -69,7 +69,7 @@ pub(crate) fn login_beside(
             .gap(px(8.0))
             .ml(px(8.0))
             .mr(px(8.0))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .child(
                 div()
                     .flex_1()

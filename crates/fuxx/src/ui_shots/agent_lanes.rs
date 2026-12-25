@@ -1,6 +1,7 @@
 //! M11ar's scenes: the chat switched to a subagent (since chore 19 under its slim `← Main ›`
 //! row; the subagents tab's scenes are `agent_subagents`).
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Entity, VisualTestAppContext, px};
 use std::time::Duration;
 
@@ -324,7 +325,7 @@ pub(super) fn agent_lanes_strip() {
             let _ = super::frame_fresh(cx, window);
             let row = part(cx, tab, n, "lane-header");
             assert!(
-                f32::from(row.size.width) <= crate::ui_tokens::chat::COLUMN_MAX + 1.0,
+                f32::from(row.size.width) <= fuxx_ui::theme::tokens::chat::COLUMN_MAX + 1.0,
                 "{n}: in the column"
             );
             let centre = f32::from(row.left() + row.size.width / 2.0);
@@ -486,7 +487,7 @@ fn rgb3(c: alacritty_terminal::vte::ansi::Rgb) -> [u8; 3] {
 
 /// The tab's colours in the scene's theme.
 fn colors(cx: &VisualTestAppContext) -> crate::agent_tab::Colors {
-    cx.read(|cx| crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme))
+    cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()))
 }
 
 /// The subagent row chore's group: Main read a file, started Explore (working, its last tool
@@ -535,7 +536,7 @@ fn row_group(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>) {
 /// `tool_name`, the mark column in line with Bash's, the divider from 30 pt, the row 30 tall.
 pub(super) fn agent_lanes_row() {
     scene_sized("agent-lanes-row", (1100.0, 640.0), |n, cx, window, tab| {
-        use crate::ui_tokens::chat::{TOOL_DIVIDER_INSET, TOOL_ROW};
+        use fuxx_ui::theme::tokens::chat::{TOOL_DIVIDER_INSET, TOOL_ROW};
         row_group(cx, tab);
         let shot = super::frame_fresh(cx, window);
         let dims = gpui::size(px(1100.0), px(640.0));

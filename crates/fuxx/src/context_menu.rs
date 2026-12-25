@@ -7,7 +7,7 @@
 //! The rule: the standard edit items (Copy, Paste, Select All) show disabled when they don't
 //! apply; the context ones (a link's, Add to Chat) are left out.
 
-use crate::split_tree::Rect;
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 
 /// The panel's width, its padding, an item's height and a separator's (1 pt with 4 above and
 /// below).
@@ -58,9 +58,9 @@ pub enum MenuAction {
 
 impl MenuAction {
     /// Its row's icon (the icons chore, 2026-12-04); none for Open, whose name says it.
-    pub fn icon(&self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(&self) -> Option<fuxx_ui::icons::Icon> {
         use MenuAction as A;
+        use fuxx_ui::icons::Icon;
         Some(match self {
             A::OpenLink(_) => Icon::Link,
             A::OpenInBrowser(_) => Icon::OpenExternal,
@@ -264,13 +264,15 @@ fn litable(entries: &[Entry], i: usize) -> bool {
 /// The next item ↑ (`down` false) or ↓ lights from `lit`, past separators and disabled items;
 /// with nothing lit, ↓ lights the first and ↑ the last. It stops at the ends.
 pub fn step(entries: &[Entry], lit: Option<usize>, down: bool) -> Option<usize> {
-    let found = match (lit, down) {
-        (None, true) => (0..entries.len()).find(|&i| litable(entries, i)),
-        (None, false) => (0..entries.len()).rev().find(|&i| litable(entries, i)),
-        (Some(at), true) => (at + 1..entries.len()).find(|&i| litable(entries, i)),
-        (Some(at), false) => (0..at).rev().find(|&i| litable(entries, i)),
+    let items: Vec<usize> = (0..entries.len())
+        .filter(|&i| litable(entries, i))
+        .collect();
+    let rule = StepRule {
+        ends: Ends::Clamp,
+        from_none: FromNone::ByDirection,
+        selectable: Some(&items),
     };
-    found.or(lit)
+    list::step(lit, entries.len(), if down { 1 } else { -1 }, &rule).or(lit)
 }
 
 /// The menu's height: its items and separators, its padding and its edge.
@@ -283,27 +285,6 @@ pub fn height(entries: &[Entry]) -> f32 {
         })
         .sum();
     rows + 2.0 * PAD + EDGES
-}
-
-/// Where a `w` × `h` menu opened at the pointer `at` goes in `window` (its top-left corner):
-/// down and right of the pointer, flipped up or left where it wouldn't fit `EDGE_MARGIN` from
-/// the window's edge, then held inside those margins.
-pub fn place(at: (f32, f32), w: f32, h: f32, window: Rect) -> (f32, f32) {
-    let along = |p: f32, size: f32, start: f32, len: f32| {
-        let (lo, hi) = (start + EDGE_MARGIN, start + len - EDGE_MARGIN);
-        let p = if p + size <= hi {
-            p
-        } else if p - size >= lo {
-            p - size
-        } else {
-            p
-        };
-        p.min(hi - size).max(lo)
-    };
-    (
-        along(at.0, w, window.x, window.w),
-        along(at.1, h, window.y, window.h),
-    )
 }
 
 mod session;

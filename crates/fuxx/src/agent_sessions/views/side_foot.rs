@@ -12,10 +12,10 @@ use super::super::side::{Side, ask_lines, clean_ids, disk_text, empty_words};
 use super::super::tidy::{ListRow, foot_text};
 use super::super::{Scope, Why};
 use super::group::{Ask, SessionsGroup, label};
-use crate::icons::{Icon, icon};
 use crate::right_sidebar::{EDGE, NAME, SMALL};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The foot's buttons: their height and padding.
 const BUTTON_HEIGHT: f32 = 26.0;

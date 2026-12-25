@@ -10,6 +10,7 @@
 //! closes the palette, gives the keyboard back to the focused tab, and only then runs (an
 //! action is dispatched from there, so it lands where its key would).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -26,11 +27,8 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::host_picker::move_selection;
 use crate::layout_model::{FileMode, TabKind, WorkspaceId};
 use crate::mark_view::MarkClock;
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
     ActionRow, COMMANDS, FILE_RESULTS, FileHit, Files, Focused, HINT, Key, Line, NO_FOLDER, Recent,
@@ -41,12 +39,15 @@ use crate::preferences::PaletteSetting;
 use crate::sidebar::{MARK_SLOT, tabular};
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::tab_bar::{Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_ui::components::list;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);
@@ -555,11 +556,9 @@ impl Palette {
             valid: &valid,
         });
         self.rows = selectable(&self.lines);
-        let kept = before.and_then(|key| {
-            self.rows
-                .iter()
-                .position(|&at| line_key(&self.lines[at]).as_ref() == Some(&key))
-        });
+        let before = before.map(Some);
+        let keys = self.rows.iter().map(|&at| line_key(&self.lines[at]));
+        let kept = list::keep_by_key(before.as_ref(), keys);
         match kept {
             Some(at) => {
                 if at != self.selected {
@@ -596,7 +595,8 @@ impl Palette {
     }
 
     fn select_by(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.selected = move_selection(self.selected, self.rows.len(), delta);
+        self.selected =
+            list::step(Some(self.selected), self.rows.len(), delta, &list::WRAP).unwrap_or(0);
         self.moved = true;
         if let Some(&at) = self.rows.get(self.selected) {
             self.scroll.scroll_to_item(at);
@@ -708,12 +708,15 @@ impl Palette {
                     .into_owned();
                 let (name, name_at, folder, folder_at) = file_parts(&rel, positions);
                 // Its kind's logo (the icons chore, 2026-12-04).
-                let logo = crate::file_icons::logo_for(&name, crate::file_icons::Entry::File);
+                let logo = fuxx_ui::icons::file_icons::logo_for(
+                    &name,
+                    fuxx_ui::icons::file_icons::Entry::File,
+                );
                 let ink = hsla(ui.text_dim);
-                let icon = crate::file_icons::file_logo(
+                let icon = fuxx_ui::icons::file_icons::file_logo(
                     logo,
                     crate::tab_bar::ICON,
-                    crate::icons::Icon::File,
+                    fuxx_ui::icons::Icon::File,
                     ink,
                     cx,
                 );
@@ -918,7 +921,7 @@ impl Palette {
 
 impl Render for Palette {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let chosen_line = self.rows.get(self.selected).copied();
         let rows: Vec<AnyElement> = self
             .lines

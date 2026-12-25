@@ -12,35 +12,41 @@
 //! left, its control at the right). The pages are one table (`Section::groups`), which the ⌘K
 //! palette's settings list reads too. It opens on the section last used in this run.
 
+use fuxx_ui::components::festive::Festive;
+use fuxx_ui::components::list::{self};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, App, BoxShadow, ClickEvent, Context, DismissEvent, Div, ElementId,
     EventEmitter, FocusHandle, Focusable, FontWeight, Global, Hsla, KeyDownEvent, MouseButton,
-    MouseDownEvent, ScrollHandle, SharedString, Stateful, Subscription, WeakEntity, Window,
-    anchored, canvas, deferred, div, font, point, prelude::*, px,
+    MouseDownEvent, ScrollHandle, SharedString, Stateful, Subscription, WeakEntity, Window, canvas,
+    div, font, point, prelude::*, px,
 };
 
-use crate::appearance::{self, Appearance, CursorFun, CursorShapeSetting, OpenLinksIn};
+use crate::appearance::{self, Appearance, CursorFun, OpenLinksIn};
 use crate::fonts;
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::plugins;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::restore::RestoreMode;
-use crate::sounds::{self, SoundKey};
-use crate::terminal_view::{hsla, paint_fixed_screen};
-use crate::theme::{Theme, UiColors};
-use crate::ui_tokens::text;
+use crate::terminal_view::paint_fixed_screen;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_agent::providers::Protocol;
 use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::platform::sounds::{self, SoundKey};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{Theme, UiColors};
 
 /// The panel (M11x): this size, or the window less `PANEL_MARGIN` each side when it's smaller.
 const PANEL_WIDTH: f32 = 880.0;
@@ -134,8 +140,8 @@ impl Section {
     ];
 
     /// Its icon in the list (the icons chore, 2026-12-04).
-    pub(crate) fn icon(self) -> crate::icons::Icon {
-        use crate::icons::Icon;
+    pub(crate) fn icon(self) -> fuxx_ui::icons::Icon {
+        use fuxx_ui::icons::Icon;
         match self {
             Section::General => Icon::Gear,
             Section::Agents => Icon::Bot,
@@ -320,12 +326,13 @@ impl Section {
     /// The next section down (`down`) or up the list; the ends stay put.
     fn step(self, down: bool) -> Section {
         let i = Section::ALL.iter().position(|&s| s == self).unwrap_or(0);
-        let i = if down {
-            (i + 1).min(Section::ALL.len() - 1)
-        } else {
-            i.saturating_sub(1)
-        };
-        Section::ALL[i]
+        let i = list::step(
+            Some(i),
+            Section::ALL.len(),
+            if down { 1 } else { -1 },
+            &list::CLAMP,
+        );
+        Section::ALL[i.unwrap_or(0)]
     }
 }
 
@@ -661,11 +668,12 @@ impl OnOff {
     }
 
     /// Whether it is on now.
-    fn current(self, a: &Appearance) -> bool {
+    fn current(self, cx: &App) -> bool {
+        let a = cx.global::<Appearance>();
         match self {
-            OnOff::Animations => a.animations,
+            OnOff::Animations => fuxx_ui::platform::reduce_motion::Motion::get(cx).animations,
             OnOff::AgentSweep => a.agent_sweep,
-            OnOff::Festive => a.festive,
+            OnOff::Festive => Festive::get(cx).0,
             OnOff::AgentSuggestions => a.agent_suggestions,
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
@@ -678,7 +686,7 @@ impl OnOff {
             OnOff::AddressBar => a.browser_address_bar,
             OnOff::KeepData => a.browser_keep_data,
             OnOff::CursorGlide => a.cursor_glide,
-            OnOff::CursorGlow => a.cursor_glow,
+            OnOff::CursorGlow => CursorPrefs::get(cx).glow,
             OnOff::CursorColor => a.cursor_follows_status,
         }
     }
@@ -903,7 +911,7 @@ impl PreferencesView {
 
         // The sound fields: saved on Enter, and as they lose focus; Escape puts back what was
         // saved (M11s).
-        let links = cx.global::<Appearance>().sound_links.clone();
+        let links = fuxx_ui::platform::sounds::SoundPrefs::get(cx).links.clone();
         let sound_inputs: Vec<gpui::Entity<NameInput>> = SoundKey::ALL
             .iter()
             .map(|&key| {
@@ -916,7 +924,8 @@ impl PreferencesView {
             .zip(&sound_inputs)
             .map(|(&key, input)| {
                 cx.subscribe_in(input, window, move |_, input, event, window, cx| {
-                    let saved = cx.global::<Appearance>().sound_links[key as usize].clone();
+                    let saved =
+                        fuxx_ui::platform::sounds::SoundPrefs::get(cx).links[key as usize].clone();
                     let text = match event {
                         NameInputEvent::Confirm(text) => text.clone(),
                         // Escape (the box still has focus): back to what was saved.
@@ -1167,7 +1176,7 @@ impl PreferencesView {
             .iter()
             .map(|input| input.read(cx).text().to_string())
             .collect();
-        let saved = cx.global::<Appearance>().sound_links.clone();
+        let saved = fuxx_ui::platform::sounds::SoundPrefs::get(cx).links.clone();
         for i in unsaved_fields(&texts, &saved) {
             let key = SoundKey::ALL[i];
             apply(cx, key.key(), &sounds::values(&texts[i]));
@@ -1282,7 +1291,7 @@ impl PreferencesView {
                     .when(current, |r| r.bg(hsla(ui.row_active)))
                     .when(!current, |r| r.hover(|s| s.bg(hsla(ui.row_hover))))
                     .cursor_pointer()
-                    .child(crate::icons::icon(section.icon(), px(14.0), hsla(ink)))
+                    .child(fuxx_ui::icons::icon(section.icon(), px(14.0), hsla(ink)))
                     .child(section.title())
                     .on_click(
                         cx.listener(move |this, _: &ClickEvent, _, cx| this.select(section, cx)),
@@ -1597,11 +1606,12 @@ impl PreferencesView {
                         .absolute()
                         .top(px(SIZE_ROW + 6.0))
                         .right_0()
-                        .child(deferred(
-                            anchored()
+                        .child(popup::placed(
+                            Placement::here()
                                 .anchor(Anchor::TopRight)
-                                .snap_to_window_with_margin(px(8.0))
-                                .child(self.font_menu_list(ui, cx)),
+                                .snap(px(8.0))
+                                .over(),
+                            self.font_menu_list(ui, cx),
                         )),
                 )
             })
@@ -1663,7 +1673,7 @@ impl PreferencesView {
     /// A sound's control (M11s, M11x): its switch, its link's field and ▶ (plays it).
     fn sound_control(&self, key: SoundKey, ui: UiColors, cx: &Context<Self>) -> Div {
         let input = self.sound_inputs[key as usize].clone();
-        let on_now = cx.global::<Appearance>().sound_on[key as usize];
+        let on_now = fuxx_ui::platform::sounds::SoundPrefs::get(cx).on[key as usize];
         // Empty: what goes in it, faint, until it's typed in.
         let empty = input.read(cx).text().is_empty();
         // The field is the input's own box; while it's empty, what goes in it lies over it, faint.
@@ -1706,7 +1716,7 @@ impl PreferencesView {
         // On / Off (2026-11-11, your call): off silences it and keeps its link.
         let toggle = toggle((key.switch_key(), 0usize), on_now, ui).on_click(cx.listener(
             move |_, _: &ClickEvent, _, cx| {
-                let on = !cx.global::<Appearance>().sound_on[key as usize];
+                let on = !fuxx_ui::platform::sounds::SoundPrefs::get(cx).on[key as usize];
                 apply(cx, key.switch_key(), &sounds::switch_values(on));
             },
         ));
@@ -1810,7 +1820,7 @@ impl Render for PreferencesView {
         if self.section == Section::Plugins {
             self.sync_plugin_fields(window, cx);
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let close = div()
             .id("preferences-close")
@@ -1949,23 +1959,23 @@ fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 }
 
 /// A segmented choice for `key` (the shared shape of the choices below): one option per `all`, the one `read` from
-/// the settings marked; a click on another writes its `values`.
+/// the settings in use marked (the app's or the UI kit's); a click on another writes its `values`.
 pub(crate) fn choice_switch<T: Copy + PartialEq + 'static>(
     key: &'static str,
     all: &[T],
     label: fn(T) -> &'static str,
-    read: fn(&Appearance) -> T,
+    read: fn(&App) -> T,
     values: fn(T) -> Vec<String>,
     ui: UiColors,
     cx: &Context<PreferencesView>,
 ) -> Div {
-    let now = read(cx.global::<Appearance>());
+    let now = read(cx);
     switch(ui).children(all.iter().copied().enumerate().map(|(i, c)| {
         option((key, i), c == now, ui)
             .child(label(c))
             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                 // Clicking the option already chosen changes nothing.
-                if read(cx.global::<Appearance>()) != c {
+                if read(cx) != c {
                     apply(cx, key, &values(c));
                 }
             }))
@@ -1974,7 +1984,7 @@ pub(crate) fn choice_switch<T: Copy + PartialEq + 'static>(
 
 /// The cursor's shape when no program has chosen one: Bar, Underline, Hollow or Block.
 fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.cursor_style;
+    let read = |cx: &App| CursorPrefs::get(cx).shape;
     choice_switch(
         "cursor-style",
         &CursorShapeSetting::ALL,
@@ -1988,7 +1998,7 @@ fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// The cursor's Fun: Off, Trail or Sparks.
 fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.cursor_fun;
+    let read = |cx: &App| cx.global::<Appearance>().cursor_fun;
     choice_switch(
         "cursor-fun",
         &CursorFun::ALL,
@@ -2002,7 +2012,7 @@ fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// Where a clicked link opens: a split on the right, a tab in this pane, the default browser.
 fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.open_links_in;
+    let read = |cx: &App| cx.global::<Appearance>().open_links_in;
     choice_switch(
         "open-links-in",
         &OpenLinksIn::ALL,
@@ -2016,7 +2026,7 @@ fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// How new agent tabs talk to their agent: Terminal Agentic or ACP (M11av).
 fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |a: &Appearance| a.agent_protocol;
+    let read = |cx: &App| cx.global::<Appearance>().agent_protocol;
     choice_switch(
         "agent-protocol",
         &Protocol::ALL,
@@ -2030,14 +2040,13 @@ fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// An on / off switch for `setting` (M11x): a click turns it the other way.
 fn on_off_switch(setting: OnOff, ui: UiColors, cx: &Context<PreferencesView>) -> Stateful<Div> {
-    let a = cx.global::<Appearance>();
-    let on_now = setting.current(a);
-    if !switch_enabled(setting, a.command_blocks) {
+    let on_now = setting.current(cx);
+    if !switch_enabled(setting, cx.global::<Appearance>().command_blocks) {
         // Disabled (M11ab): shown off, faint, no click.
         return toggle(setting.key(), false, ui).opacity(0.5);
     }
     toggle(setting.key(), on_now, ui).on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-        let on = !setting.current(cx.global::<Appearance>());
+        let on = !setting.current(cx);
         apply(cx, setting.key(), &setting.values(on));
         // Off forgets the days waiting at once, not at the next send (M11bg).
         if setting == OnOff::UsagePing && !on {

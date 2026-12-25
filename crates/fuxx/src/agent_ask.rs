@@ -1,6 +1,7 @@
 //! The agent's question card (batch 3, chore 8): what it shows and what each key does, one
 //! question at a time. Pure and GPUI-free; `agent_ask_view` draws it and `agent_tab` wires it.
 
+use fuxx_ui::components::list::{self};
 use std::time::{Duration, Instant};
 
 use fuxx_agent::agent_conversation::Reply;
@@ -231,12 +232,10 @@ impl AskUi {
                     }
                 }
                 AskKey::Up | AskKey::Down => {
-                    let last = self.questions.len().saturating_sub(1);
-                    let to = if key == AskKey::Up {
-                        self.cursor.saturating_sub(1)
-                    } else {
-                        (self.cursor + 1).min(last)
-                    };
+                    let delta = if key == AskKey::Up { -1 } else { 1 };
+                    let to =
+                        list::step(Some(self.cursor), self.questions.len(), delta, &list::CLAMP)
+                            .unwrap_or(self.cursor);
                     if to == self.cursor {
                         return Effect::None;
                     }
@@ -455,7 +454,7 @@ pub const TINY_DOCK_H: f32 = 44.0;
 /// `view_h` tall: whole while it fits `DOCK_MAX` (and 45 % of the chat), else compact at that
 /// height; under `TINY_DOCK_BELOW`, tiny.
 pub fn dock_kind(card_h: Option<f32>, view_h: f32) -> (DockKind, f32) {
-    use crate::ui_tokens::ask::{DOCK_MAX, DOCK_SHARE, TINY_DOCK_BELOW};
+    use fuxx_ui::theme::tokens::ask::{DOCK_MAX, DOCK_SHARE, TINY_DOCK_BELOW};
     if view_h < TINY_DOCK_BELOW {
         return (DockKind::Tiny, TINY_DOCK_H);
     }
@@ -474,7 +473,7 @@ pub fn dock_shows(top: Option<f32>, below: bool, bottom: f32, dock_h: f32, laid_
         return false;
     }
     match top {
-        Some(t) => t > bottom - crate::ui_tokens::chat::LAST_BOTTOM - dock_h,
+        Some(t) => t > bottom - fuxx_ui::theme::tokens::chat::LAST_BOTTOM - dock_h,
         None => below,
     }
 }
@@ -527,7 +526,7 @@ pub fn asker(kind: &str, label: &str) -> (String, Option<String>) {
 /// most `COLUMN_MAX`) less the avatar's gutter.
 pub fn card_width(view_w: f32) -> f32 {
     use crate::agent_box::AREA_X;
-    use crate::ui_tokens::chat::{AVATAR, AVATAR_GAP, COLUMN_MAX};
+    use fuxx_ui::theme::tokens::chat::{AVATAR, AVATAR_GAP, COLUMN_MAX};
     ((view_w - 2.0 * AREA_X).min(COLUMN_MAX) - AVATAR - AVATAR_GAP).max(0.0)
 }
 
@@ -547,7 +546,7 @@ pub struct CardLayout {
 }
 
 pub fn layout_for(card_w: f32) -> CardLayout {
-    use crate::ui_tokens::ask::{
+    use fuxx_ui::theme::tokens::ask::{
         HINT_BELOW, NARROW_STEPS_BELOW, PAD_X, SIDE_FROM, SIDE_GAP, SIDE_MIN, SIDE_SHARE,
         WELL_PAD_X,
     };

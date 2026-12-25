@@ -1,6 +1,7 @@
 // The Command Reference list: what `fuxx help` says, parsed into entries ready to show.
 // Pure: it reads text and builds text. The panel that shows it is elsewhere.
 
+use fuxx_text::fuzzy::Needle;
 use std::path::Path;
 
 /// One command (or one form of it) in the reference.
@@ -151,10 +152,10 @@ pub fn reference(exe: &Path) -> Reference {
 
 /// Whether `entry` matches a search `query` (usage, description or group, ignoring case).
 pub fn entry_matches(entry: &CommandEntry, query: &str) -> bool {
-    let q = query.to_lowercase();
-    entry.usage.iter().any(|u| u.to_lowercase().contains(&q))
-        || entry.description.to_lowercase().contains(&q)
-        || entry.group.to_lowercase().contains(&q)
+    let q = Needle::new(query);
+    entry.usage.iter().any(|u| q.in_text(u))
+        || q.in_text(&entry.description)
+        || q.in_text(entry.group)
 }
 
 #[cfg(test)]

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::code_ask::{self, CodeRef};
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::Anchor;
 
 /// The gap between the selection's row and the bar (above or below it, or off the text's bottom
@@ -260,10 +261,10 @@ impl FileTab {
             .children(ask)
             .child(copy);
         let bar = self.mark_bar_part(bar, Part::Bar);
-        Some(
-            deferred(anchored().position(at).anchor(Anchor::TopRight).child(bar))
-                .into_any_element(),
-        )
+        Some(popup::placed(
+            Placement::at(at).anchor(Anchor::TopRight).over(),
+            bar,
+        ))
     }
 
     /// `part` with a canvas over it that notes where it was drawn (the scenes' probe).

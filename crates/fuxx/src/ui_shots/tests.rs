@@ -249,7 +249,18 @@ fn a_changed_source_runs_the_scenes_that_claim_it() {
 
 #[test]
 fn a_shared_file_runs_everything() {
-    for &file in SHARED {
+    // A shared folder (ending in `/`) stands for a file under it.
+    let files: Vec<String> = SHARED
+        .iter()
+        .map(|s| {
+            if s.ends_with('/') {
+                format!("{s}lib.rs")
+            } else {
+                s.to_string()
+            }
+        })
+        .collect();
+    for file in files.iter().map(String::as_str) {
         let got = affected(&[file], &some_scenes(), SHARED);
         assert_eq!(
             got,
@@ -260,9 +271,7 @@ fn a_shared_file_runs_everything() {
             "{file}"
         );
     }
-    assert!(
-        SHARED.contains(&"crates/fuxx/src/theme.rs") && SHARED.contains(&"crates/fuxx/src/main.rs")
-    );
+    assert!(SHARED.contains(&"crates/fuxx-ui/") && SHARED.contains(&"crates/fuxx/src/main.rs"));
 }
 
 #[test]
@@ -318,14 +327,14 @@ fn every_scene_source_is_a_real_file() {
 #[test]
 fn a_shared_change_does_not_hide_an_unclaimed_file() {
     let got = affected(
-        &["crates/fuxx/src/theme.rs", "crates/fuxx/src/foo.rs"],
+        &["crates/fuxx-ui/src/theme/mod.rs", "crates/fuxx/src/foo.rs"],
         &some_scenes(),
         SHARED,
     );
     assert_eq!(
         got,
         Affected::All {
-            shared: vec!["crates/fuxx/src/theme.rs".to_string()],
+            shared: vec!["crates/fuxx-ui/src/theme/mod.rs".to_string()],
             unclaimed: vec!["crates/fuxx/src/foo.rs".to_string()]
         }
     );

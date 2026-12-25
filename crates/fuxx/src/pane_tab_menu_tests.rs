@@ -5,7 +5,7 @@ use PaneTabAction::*;
 /// The icons chore (2026-12-04): the tab menu's icons; its close rows in red.
 #[test]
 fn tab_menu_icons_and_danger() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     let cases = [
         (Close, Some(Icon::Close), true),
         (CloseOthers, None, true),

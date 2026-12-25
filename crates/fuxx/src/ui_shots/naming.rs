@@ -29,7 +29,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/native_notify.rs",
+            "crates/fuxx-ui/src/platform/native_notify.rs",
             "crates/fuxx-term/src/daemon_client/",
             "crates/fuxx/src/layout_model.rs",
         ],
@@ -56,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/groups.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
@@ -72,7 +72,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/groups.rs",
@@ -89,7 +89,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
     },
@@ -107,7 +107,7 @@ fn api_background() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| browser_workspace(false, window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -168,7 +168,7 @@ fn default_name() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -381,7 +381,7 @@ fn names() {
         let ids = Rc::new(Cell::new(NameIds::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let (ws, ids) = names_workspace(window, cx);
                 set_ids.set(ids);
@@ -472,7 +472,7 @@ fn names() {
             cx.update(|cx| {
                 cx.bind_keys([KeyBinding::new(
                     "enter",
-                    crate::name_input::Confirm,
+                    fuxx_ui::components::name_input::Confirm,
                     Some("NameInput"),
                 )])
             });
@@ -637,7 +637,7 @@ fn renames() {
         let ids = Rc::new(Cell::new(RenameIds::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -659,7 +659,11 @@ fn renames() {
             let ids = ids.get();
             cx.update(|cx| {
                 cx.bind_keys([
-                    KeyBinding::new("enter", crate::name_input::Confirm, Some("NameInput")),
+                    KeyBinding::new(
+                        "enter",
+                        fuxx_ui::components::name_input::Confirm,
+                        Some("NameInput"),
+                    ),
                     KeyBinding::new("cmd-r", RenameSession, None),
                 ])
             });
@@ -909,7 +913,7 @@ fn banner_click() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| banner_click_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -957,8 +961,8 @@ fn banner_click() {
         );
 
         // This workspace runs its sessions itself: this run numbers them.
-        let run = crate::native_notify::this_run();
-        use crate::native_notify::{About, Terminal};
+        let run = fuxx_ui::platform::native_notify::this_run();
+        use fuxx_ui::platform::native_notify::{About, Terminal};
         let ours = |id: u64| Some(About::Terminal(Terminal { run, id }));
         let earlier = Some(About::Terminal(Terminal {
             run: run.wrapping_add(1),
@@ -1111,7 +1115,7 @@ fn rename_box_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()

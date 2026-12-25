@@ -13,10 +13,10 @@ use gpui::{App, Context};
 use super::ports_rows::chip_text;
 use super::resources_state::TabKey;
 use crate::appearance::Appearance;
-use crate::reduce_motion::WindowVisible;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{self, Roots};
 use fuxx_term::{network, procs};
+use fuxx_ui::platform::reduce_motion::WindowVisible;
 
 impl Workspace {
     /// The processes the breakdown starts from: the app, its service, each terminal's shell (a

@@ -5,6 +5,7 @@
 use fuxx_agent::agent_conversation::Item;
 use fuxx_agent::agent_items::parent_of;
 use fuxx_agent::providers::ToolDetail;
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 
 /// The open modal: the tools shown, outermost first (the last is on screen); `opened` keys its
 /// open animation; `follow`: its body sticks to the bottom as a running tool's output grows.
@@ -216,8 +217,12 @@ pub fn step(items: &[Item], modal: &ToolModal, dir: i8) -> Option<String> {
     let own = index_of(items, shown).and_then(|ix| parent_of(&items[ix]));
     let level = siblings(items, own.or(modal.parent()));
     let at = level.iter().position(|id| id == shown)?;
-    let to = at.checked_add_signed(isize::from(dir))?;
-    level.get(to).cloned()
+    let rule = StepRule {
+        ends: Ends::NoneAtEnds,
+        from_none: FromNone::First,
+        selectable: None,
+    };
+    list::step(Some(at), level.len(), i32::from(dir), &rule).map(|to| level[to].clone())
 }
 
 #[cfg(test)]

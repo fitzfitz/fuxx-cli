@@ -469,7 +469,7 @@ fn a_card(output: Option<(i32, i32)>) -> Card {
 /// back, right to open the earlier lines).
 #[test]
 fn the_fold_row_is_words_and_a_chevron() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     assert_eq!(
         fold_of(0),
         Fold {
@@ -677,7 +677,7 @@ fn a_running_command_shows_only_its_output() {
 }
 
 fn cells(text: &str, cols: usize) -> Vec<CellView> {
-    let theme = crate::theme::Theme::default();
+    let theme = fuxx_ui::theme::Theme::default();
     let mut line: Vec<CellView> = text
         .chars()
         .map(|ch| CellView {

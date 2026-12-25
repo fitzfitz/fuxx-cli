@@ -2,6 +2,7 @@
 //! a planned one, "+N files", "+M earlier", the narrow fallback), small steps as readable rows,
 //! and the turn ledger in the box's folder tab (running, done, trimmed) with its popover.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -13,7 +14,8 @@ use serde_json::json;
 
 use super::agent::{Slot, decode, feed, tab_of};
 use super::{
-    Kind, Scene, Themes, bytes_differ, frame_fresh, keep_shot, shoot_with, shot_appearance,
+    Kind, Scene, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, shoot_with,
+    shot_appearance,
 };
 use crate::agent_steps::{Glyph, Tracks};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
@@ -187,7 +189,7 @@ pub(super) fn shoot(
             &theme,
             size(px(dims.0), px(dims.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
                 cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| match e {
@@ -623,7 +625,7 @@ pub(super) fn agent_tracks_busy() {
         );
         let group = part(cx, tab, n, "tracks-group");
         assert!(
-            f32::from(group.size.width) <= crate::ui_tokens::chat::COLUMN_MAX,
+            f32::from(group.size.width) <= fuxx_ui::theme::tokens::chat::COLUMN_MAX,
             "{n}: {group:?}"
         );
         // ⌥↑ in the box: the step takes the keyboard on its latest call; Esc gives it back.
@@ -745,9 +747,7 @@ pub(super) fn agent_tracks_failure() {
         );
         // Red with ✕ (chore 22).
         let shot = frame_fresh(cx, window);
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let chip = part(cx, tab, n, "status-checks");
         let ink = super::ink_in(
             &shot,
@@ -846,7 +846,7 @@ pub(super) fn agent_tracks_earlier() {
         let group = part(cx, tab, n, "tracks-group");
         let toggle = part(cx, tab, n, "tracks-earlier");
         assert!(
-            toggle.top() < group.top() + px(crate::ui_tokens::chat::TRACK_HEAD),
+            toggle.top() < group.top() + px(fuxx_ui::theme::tokens::chat::TRACK_HEAD),
             "{n}: \"+6 earlier\" sits in the header"
         );
         keep_shot(&format!("{n}-collapsed"), &frame_fresh(cx, window));
@@ -931,9 +931,7 @@ pub(super) fn agent_tracks_unknown() {
         );
         assert_eq!(checks.summary, "tests · ran", "{n}");
         let ring = part(cx, tab, n, "tracks-unknown");
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let rgb = |c: alacritty_terminal::vte::ansi::Rgb| [c.r, c.g, c.b];
         let dims = size(px(DIMS.0), px(DIMS.1));
         let area = (
@@ -1196,9 +1194,7 @@ fn corner_step_meets_the_line(
     dims: (f32, f32),
 ) {
     let shot = frame_fresh(cx, window);
-    let c = cx.read(|cx| {
-        crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-    });
+    let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
     let size = size(px(dims.0), px(dims.1));
     let shell = part(cx, tab, n, "corner-tabs");
     let outer = part(cx, tab, n, "outer");

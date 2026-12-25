@@ -4,28 +4,30 @@
 //! the scope (Auto → All → Current), ◎ go to HEAD, and Refresh. Read with the Changes panel's
 //! refresh, only while it shows and GRAPH is open, and only when a ref moved (`stamp`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, ClickEvent, ClipboardItem, Context, FontWeight, MouseButton,
-    MouseDownEvent, SharedString, anchored, canvas, deferred, div, point, prelude::*, px,
+    MouseDownEvent, SharedString, canvas, div, point, prelude::*, px,
 };
 
-use crate::activity::local_day;
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
 use crate::right_sidebar::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
 use crate::tab_bar::{Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, mix, readable};
-use crate::ui_tokens::MARK_MIN;
 use crate::workspace::Workspace;
 use fuxx_base::dates::civil_date;
+use fuxx_base::dates::local_day;
 use fuxx_git::graph::{self as git_graph, Commit, Details, Ref, Scope};
 use fuxx_git::graph_layout::{self, Row};
 use fuxx_git::run::run_git;
 use fuxx_term::status::age_label;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::MARK_MIN;
+use fuxx_ui::theme::{Theme, UiColors, mix, readable};
 
 /// Commits read at a time; "Load more" adds as many.
 pub(crate) const PAGE: usize = 200;
@@ -427,7 +429,7 @@ impl Workspace {
             "graph-rows",
             count,
             cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                let theme = cx.global::<crate::appearance::Appearance>().theme;
+                let theme = *cx.theme();
                 let rows = this.right_sidebar.changes.graph.rows_shown();
                 range
                     .filter_map(|r| match *rows.get(r)? {
@@ -515,7 +517,7 @@ impl Workspace {
                     .left_0()
                     .right_0()
                     .top(px(crate::panes::accent_offset(grab)))
-                    .h(px(crate::ui_tokens::size::DIVIDER_ACTIVE))
+                    .h(px(fuxx_ui::theme::tokens::size::DIVIDER_ACTIVE))
                     .bg(crate::panes::resize_line(&ui))
                     .when(!resizing, |line| {
                         line.invisible().group_hover("graph-edge", |s| s.visible())
@@ -752,11 +754,12 @@ impl Workspace {
                     .absolute()
                     .left(px(-PILL_INSET - 6.0))
                     .top(px(0.0))
-                    .child(deferred(
-                        anchored()
+                    .child(popup::placed(
+                        Placement::here()
                             .anchor(Anchor::TopRight)
-                            .snap_to_window_with_margin(px(8.0))
-                            .child(card),
+                            .snap(px(8.0))
+                            .over(),
+                        card,
                     ))
             }));
         // As wide as the panel (inset for the pill), so the subject is cut, not the pills.

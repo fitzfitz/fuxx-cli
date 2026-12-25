@@ -5,9 +5,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "fuxx's foundation (Arch 1): paths, the one capped process runner, the config file's reader, temp-file folders' rules, test scratch folders. No GPUI."
+description = "fuxx's foundation (Arch 1): paths, the one capped process runner, the config file's reader, temp-file folders' rules, test scratch folders, the run loop. No GPUI."
 
 [dependencies]
+# The run loop a thread without an app pumps (`platform`, Arch 3a), at the versions GPUI locks.
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = ["std", "NSDate", "NSRunLoop"] }
 
 [lints]
 workspace = true

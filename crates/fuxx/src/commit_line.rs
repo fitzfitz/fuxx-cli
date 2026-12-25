@@ -7,6 +7,7 @@
 //! The pure parts (`commit_blocked`, `message_agent`, `CommitState`'s draft and answer rules) are
 //! tested here; the git side is `git_commit`, the agent's run `agent_catalog::run_probe_stoppable`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,12 +21,12 @@ use gpui::{
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::composer::{Composer, ComposerEvent};
-use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_agent::providers::Provider;
 use fuxx_git::run::find_git;
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 gpui::actions!(commit_line, [CommitStaged]);
 
@@ -236,7 +237,7 @@ pub fn commit_buttons(staged: usize, message: &str, busy: bool) -> CommitButtons
 /// An off button's ink: halfway from the dim ink to the card's `fill` (the theme's faint ink is
 /// its dim one, so an off button looked on).
 pub fn off_ink(dim: Rgb, fill: Rgb) -> Rgb {
-    crate::theme::mix(dim, fill, OFF_MIX)
+    fuxx_ui::theme::mix(dim, fill, OFF_MIX)
 }
 
 /// How far an off button's ink goes toward the card's fill.
@@ -573,7 +574,7 @@ impl Workspace {
         let appearance = cx.global::<crate::appearance::Appearance>();
         let mono = appearance.font.family.clone();
         // The agent box's own send colours, so Commit matches its send button.
-        let box_colors = crate::agent_tab::Colors::of(&appearance.theme);
+        let box_colors = crate::agent_tab::Colors::of(cx.theme());
         let message = input.read(cx).text().to_string();
         // The card's edge lights while the field has the keyboard (the designer's spec).
         let typing = input.read(cx).focus_handle(cx).is_focused(window);
@@ -636,7 +637,7 @@ impl Workspace {
                         div()
                             .absolute()
                             // Clear of the caret at the start (its width and 1 pt).
-                            .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                            .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                             .right_0()
                             .overflow_hidden()
                             .whitespace_nowrap()

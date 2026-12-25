@@ -11,8 +11,8 @@ fn a_bar_tip_splits_into_its_two_lines() {
 }
 
 use super::*;
-use crate::ui_tokens::contrast;
 use fuxx_git::sync::Upstream;
+use fuxx_ui::theme::tokens::contrast;
 
 fn change(path: &str, mark: Mark, counts: Counts) -> Change {
     Change {
@@ -633,7 +633,7 @@ fn counts_files_and_paths_read_as_the_rows_show_them() {
 #[test]
 fn count_inks_read_on_every_files_row_fill() {
     let mut failures = vec![];
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let (added, removed) = count_inks(&theme);
         for (what, ink) in [("added", added), ("removed", removed)] {
@@ -658,7 +658,7 @@ fn count_inks_read_on_every_files_row_fill() {
 #[test]
 fn bar_inks_read_on_the_bar_and_warn_in_yellow() {
     let mut failures = vec![];
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let (good, warn, bad) = bar_inks(&theme);
         for (what, ink) in [("good", good), ("warn", warn), ("bad", bad)] {

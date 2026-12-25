@@ -2,9 +2,11 @@
 //! rows they share (moved out of `agent_box.rs`, which keeps the pure part and the box itself).
 
 use super::*;
-use crate::hover_delay::{HoverDelay, Part};
 use crate::usage_view::{heading, quiet};
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::hover_delay::{HoverDelay, Part};
+use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Animation, AnimationExt, FontWeight};
 
 /// The folder picker's tile (the 2026-11-25 chores, mockup A) and its two-line row.
@@ -48,9 +50,9 @@ impl AgentTab {
             MenuPlace::Left(dx) => (Anchor::BottomLeft, dx),
             MenuPlace::Right(dx) => (Anchor::BottomRight, dx),
         };
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // No content: only the panel beside it (the usage button's).
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         // The lead designer's "quiet glass" (2026-11-22): it rises 4 pt as it fades in.
         let panel = content.map(|content| {
             menu_surface(&ui, dark, width)
@@ -71,53 +73,46 @@ impl AgentTab {
                 MenuPlace::Left(_) => d.left_0(),
                 MenuPlace::Right(_) => d.right_0(),
             })
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(corner)
                     .offset(point(px(dx), px(-MENU_GAP)))
-                    .snap_to_window_with_margin(px(MENU_EDGE))
-                    .child(
-                        // A press outside both panels closes it (one in the panel beside the
-                        // menu is a pick, not "outside").
-                        div()
-                            .flex()
-                            .items_end()
-                            .gap(px(MENU_GAP))
-                            .on_mouse_down_out(cx.listener(
-                                |this, event: &MouseDownEvent, _, cx| {
-                                    // The model menu's effort panel hangs beside its row, not
-                                    // in here: a press on it is a pick.
-                                    if this
-                                        .effort_panel_at
-                                        .get()
-                                        .is_some_and(|b| b.contains(&event.position))
-                                    {
-                                        return;
-                                    }
-                                    if matches!(
-                                        this.menu,
-                                        Some(
-                                            BoxMenu::Folder
-                                                | BoxMenu::Model { .. }
-                                                | BoxMenu::Usage
-                                                | BoxMenu::Clock
-                                                | BoxMenu::Plan
-                                                | BoxMenu::Shells
-                                                | BoxMenu::Subagents
-                                                | BoxMenu::Mode
-                                                | BoxMenu::Attach
-                                                | BoxMenu::Ledger
-                                        )
-                                    ) {
-                                        this.chip_closed_at = Some(event.position);
-                                        this.chip_closed_menu = this.menu.clone();
-                                    }
-                                    this.close_menu(cx)
-                                },
-                            ))
-                            .children(panel.map(|panel| self.marked("menu", div().child(panel))))
-                            .children(side),
-                    ),
+                    .snap(px(MENU_EDGE))
+                    .over(),
+                // A press outside both panels closes it (one in the panel beside the
+                // menu is a pick, not "outside").
+                div()
+                    .flex()
+                    .items_end()
+                    .gap(px(MENU_GAP))
+                    .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        // The model menu's effort panel hangs beside its row, not
+                        // in here: a press on it is a pick.
+                        if !popup::outside(event.position, &[this.effort_panel_at.get()]) {
+                            return;
+                        }
+                        if matches!(
+                            this.menu,
+                            Some(
+                                BoxMenu::Folder
+                                    | BoxMenu::Model { .. }
+                                    | BoxMenu::Usage
+                                    | BoxMenu::Clock
+                                    | BoxMenu::Plan
+                                    | BoxMenu::Shells
+                                    | BoxMenu::Subagents
+                                    | BoxMenu::Mode
+                                    | BoxMenu::Attach
+                                    | BoxMenu::Ledger
+                            )
+                        ) {
+                            this.chip_closed_at.stamp(event.position);
+                            this.chip_closed_menu = this.menu.clone();
+                        }
+                        this.close_menu(cx)
+                    }))
+                    .children(panel.map(|panel| self.marked("menu", div().child(panel))))
+                    .children(side),
             ))
             .into_any_element()
     }
@@ -346,12 +341,13 @@ impl AgentTab {
     /// The folder menu's panel content, and This Computer's list beside it while open: the
     /// picker (search, rows).
     pub(super) fn folder_menu(&self, cx: &mut Context<Self>) -> (AnyElement, Option<AnyElement>) {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let Some(picker) = &self.picker else {
             return (div().into_any_element(), None);
         };
         let empty = picker.search.read(cx).text().is_empty();
-        let field = crate::overlay_panel::filter_box(&ui, &picker.search, empty, SEARCH);
+        let field =
+            fuxx_ui::components::overlay_panel::filter_box(&ui, &picker.search, empty, SEARCH);
         let selected = picker.selected;
         let rows: Vec<AnyElement> = picker
             .rows
@@ -449,7 +445,7 @@ impl AgentTab {
             } else if items.is_empty() {
                 items.push(quiet("No folders", &ui));
             }
-            let panel = crate::overlay_panel::shell(&ui, MENU_WIDTH)
+            let panel = fuxx_ui::components::overlay_panel::shell(&ui, MENU_WIDTH)
                 .p(px(4.))
                 .gap(px(0.))
                 .occlude()
@@ -502,7 +498,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (glyph, label, more) = match row {
             PickerRow::Heading(h) => return heading((*h).into(), ui),
             PickerRow::Folder {
@@ -573,7 +569,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.composer_pill_hover;
         let tile = div()
             .flex_none()
@@ -753,7 +749,7 @@ impl AgentTab {
     ) -> AnyElement {
         use crate::agent_tab::popover::{self, Mark};
         use crate::plan_progress::{TaskState, counts};
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let (done, all) = counts(&self.plan);
         let mut content = vec![
             popover::header(
@@ -818,11 +814,11 @@ impl AgentTab {
         let wait = if on {
             hover
                 .enter(part)
-                .map(|t| (t, crate::hover_delay::OPEN_AFTER))
+                .map(|t| (t, fuxx_ui::components::hover_delay::OPEN_AFTER))
         } else {
             hover
                 .leave(part)
-                .map(|t| (t, crate::hover_delay::CLOSE_GRACE))
+                .map(|t| (t, fuxx_ui::components::hover_delay::CLOSE_GRACE))
         };
         let Some((ticket, wait)) = wait else {
             return;
@@ -920,7 +916,7 @@ impl AgentTab {
     /// model, wherever it is: `model_groups`), a divider and "Older models" (closed at first)
     /// with the rest. The open model's efforts hang beside its row (`model_row`).
     pub(super) fn model_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let lookup = self.catalog_lookup(cx);
         let shown = self.shown_start(cx);
         let applies = self
@@ -997,7 +993,7 @@ impl AgentTab {
         div()
             .flex()
             .flex_col()
-            .text_size(px(crate::ui_tokens::text::MENU))
+            .text_size(px(fuxx_ui::theme::tokens::text::MENU))
             .children(header)
             .child(
                 div()
@@ -1084,12 +1080,12 @@ impl AgentTab {
                 self.effort_row(i, ix, level, check, ui, cx)
             })
             .collect();
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         let panel = menu_surface(ui, dark, EFFORT_WIDTH)
             .id("agent-box-effort")
             .child(
                 menu_inside(ui)
-                    .text_size(px(crate::ui_tokens::text::MENU))
+                    .text_size(px(fuxx_ui::theme::tokens::text::MENU))
                     .children(items),
             )
             .with_animation(
@@ -1119,15 +1115,13 @@ impl AgentTab {
             .absolute()
             .top_0()
             .left_0()
-            .child(
-                deferred(
-                    anchored()
-                        .offset(point(px(MODEL_MENU_WIDTH - 5.), px(-5.)))
-                        .snap_to_window_with_margin(px(MENU_EDGE))
-                        .child(bridge),
-                )
-                .with_priority(1),
-            )
+            .child(popup::placed(
+                Placement::here()
+                    .offset(point(px(MODEL_MENU_WIDTH - 5.), px(-5.)))
+                    .snap(px(MENU_EDGE))
+                    .over_at(1),
+                bridge,
+            ))
             .into_any_element()
     }
 
@@ -1215,7 +1209,7 @@ impl AgentTab {
 
     /// The attach menu's rows (§8): `File…` and `Image…`.
     pub(super) fn attach_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let rows = [(FILE_ROW, false), (IMAGE_ROW, true)]
             .into_iter()
             .enumerate()
@@ -1301,7 +1295,7 @@ impl AgentTab {
     /// The mode menu's panel content (§6): each mode's name, ✓ on the one in force, and what
     /// it does in grey under it.
     pub(super) fn mode_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let mut items = Vec::new();
         for (i, row) in self.mode_rows_now(cx).iter().enumerate() {
             match row {
@@ -1349,7 +1343,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.panel_hover;
         let row = div()
             .id(("box-mode", i))
@@ -1445,7 +1439,7 @@ impl AgentTab {
     /// `N% left` with a ring and `Resets …`, what the agent said of it underneath.
     pub(super) fn usage_panel(&self, ui: &UiColors, cx: &App) -> AnyElement {
         // The status bar's agent detail draws the same (`usage_view::limits_panel`).
-        let ink = crate::usage_view::UsageInk::of(&cx.global::<Appearance>().theme);
+        let ink = crate::usage_view::UsageInk::of(cx.theme());
         let items =
             crate::usage_view::limit_items(self.usage_rows_now(cx), ui, &ink, |name, row| {
                 self.marked_row(format!("Usage \u{25b8} {name}"), row)
@@ -1478,7 +1472,7 @@ impl AgentTab {
         else {
             return div().into_any_element();
         };
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (ix, hover, current) = (*ix, ui.composer_pill_hover, *current);
         let open = efforts_of == Some(ix);
         // "Default (recommended)" reads "Default" with "recommended" quiet beside it.
@@ -1491,7 +1485,7 @@ impl AgentTab {
         let small = |words: String| {
             div()
                 .flex_none()
-                .text_size(px(crate::ui_tokens::text::MENU_META))
+                .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
                 .text_color(hsla(ui.text_dim))
                 .child(SharedString::from(words))
         };
@@ -1584,7 +1578,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.composer_pill_hover;
         let row = div()
             .id("box-model-older")
@@ -1603,7 +1597,7 @@ impl AgentTab {
             .child(div().flex_1().child("Older models"))
             .child(
                 div()
-                    .text_size(px(crate::ui_tokens::text::MENU_META))
+                    .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
                     .child(SharedString::from(count.to_string())),
             )
             .child(
@@ -1670,15 +1664,15 @@ impl AgentTab {
             )
             // The check on the right, in the accent (the lead designer's spec, 2026-11-22).
             .when(check, |d| {
-                d.child(crate::icons::icon(
-                    crate::icons::Icon::Check,
+                d.child(fuxx_ui::icons::icon(
+                    fuxx_ui::icons::Icon::Check,
                     px(14.),
                     hsla(ui.accent),
                 ))
             })
             .when(more, |d| {
-                d.child(crate::icons::icon(
-                    crate::icons::Icon::ChevronRight,
+                d.child(fuxx_ui::icons::icon(
+                    fuxx_ui::icons::Icon::ChevronRight,
                     px(14.),
                     hsla(ui.text_dim),
                 ))
@@ -1743,7 +1737,7 @@ fn menu_surface(ui: &UiColors, dark: bool, width: f32) -> Div {
             shadow(1., 2., if dark { 0.30 } else { 0.06 }),
             shadow(12., 32., if dark { 0.40 } else { 0.12 }),
         ])
-        .text_size(px(crate::ui_tokens::text::NAME))
+        .text_size(px(fuxx_ui::theme::tokens::text::NAME))
         .text_color(hsla(ui.text))
 }
 
@@ -1778,7 +1772,9 @@ fn check_col(ink: Option<Rgb>) -> Div {
         .flex()
         .items_center()
         .justify_center()
-        .children(ink.map(|ink| crate::icons::icon(crate::icons::Icon::Check, px(12.), hsla(ink))))
+        .children(
+            ink.map(|ink| fuxx_ui::icons::icon(fuxx_ui::icons::Icon::Check, px(12.), hsla(ink))),
+        )
 }
 
 /// The model menu's divider: a 1 pt `menu_rule` line, 8 in, 4 above and below.
@@ -1798,7 +1794,7 @@ fn model_heading(ui: &UiColors) -> AnyElement {
         .px(px(8.))
         .flex()
         .items_center()
-        .text_size(px(crate::ui_tokens::text::MENU_META))
+        .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
         .text_color(hsla(ui.text_dim))
         .child(MODEL_HEADING)
         .into_any_element()

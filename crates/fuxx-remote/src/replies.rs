@@ -7,6 +7,7 @@ use crate::commands::Phone;
 use crate::remote::reply;
 use crate::{Choice, Look, OpenAsk, PhoneRun, Pick, Place, Remote, Step, TabView, Tick, ToTab};
 use fuxx_base::ids::TabId;
+use fuxx_text::fuzzy::Needle;
 use fuxx_wire::status::Status;
 
 const GONE: &str = "That tab is gone.";
@@ -104,11 +105,10 @@ fn matching(choices: &[Choice], word: &str) -> Match {
     {
         return Match::One(c.id.clone());
     }
+    let needle = Needle::new(&word);
     let starts: Vec<&Choice> = choices
         .iter()
-        .filter(|c| {
-            c.id.to_lowercase().starts_with(&word) || c.label.to_lowercase().starts_with(&word)
-        })
+        .filter(|c| needle.starts(&c.id) || needle.starts(&c.label))
         .collect();
     match starts[..] {
         [one] => Match::One(one.id.clone()),

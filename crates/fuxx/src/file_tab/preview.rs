@@ -3,8 +3,10 @@
 //! fields, `preview_shown` and the switch).
 
 use super::*;
-use crate::ui_tokens::reader;
-use crate::ui_tokens::size::TERMINAL_PADDING;
+use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_ui::theme::tokens::reader;
+use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
 use gpui::{Anchor, Div, List, relative};
 
 impl FileTab {
@@ -177,7 +179,7 @@ impl FileTab {
         let list = &self.preview_list;
         let view = list.viewport_bounds();
         let top_row = list.logical_scroll_top().item_ix;
-        let reach = view.top() + view.size.height * crate::ui_tokens::reader::REACH;
+        let reach = view.top() + view.size.height * fuxx_ui::theme::tokens::reader::REACH;
         let now = fuxx_text::markdown::reader::current_entry(
             rows,
             list.is_scrolled_to_end() == Some(true),
@@ -404,9 +406,10 @@ impl FileTab {
             copied: None,
             reader: Some(md_preview::ReaderDraw {
                 doc: read,
-                measure: crate::ui_tokens::reader::MEASURE,
+                measure: fuxx_ui::theme::tokens::reader::MEASURE,
                 aside: if column.is_some() {
-                    crate::ui_tokens::reader::OUTLINE_W + crate::ui_tokens::reader::OUTLINE_GAP
+                    fuxx_ui::theme::tokens::reader::OUTLINE_W
+                        + fuxx_ui::theme::tokens::reader::OUTLINE_GAP
                 } else {
                     0.0
                 },
@@ -710,7 +713,7 @@ impl FileTab {
             // A new version, not parsed yet: its parse starts the job.
             return;
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         if self.code_cache_theme != Some(theme) {
             self.code_cache.clear();
             self.code_cache_theme = Some(theme);
@@ -767,7 +770,7 @@ impl FileTab {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let now = cx.global::<Appearance>().theme;
+                let now = *cx.theme();
                 if now != theme || this.code_for != Some((version, theme)) {
                     return;
                 }
@@ -845,7 +848,7 @@ impl FileTab {
         cx.notify();
         cx.spawn(async move |this, cx| {
             cx.background_executor()
-                .timer(crate::ui_tokens::reader::COPIED)
+                .timer(fuxx_ui::theme::tokens::reader::COPIED)
                 .await;
             this.update(cx, |this, cx| {
                 if this.copy_gen == press {
@@ -862,7 +865,7 @@ impl FileTab {
     /// renders): Preview shows, the plan for the file as read has it, and the theme is still
     /// light or dark as the key says.
     fn wants_mermaid(&self, key: &Key, cx: &App) -> bool {
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         key.dark == dark
             && self.preview_shown()
             && self.mermaid_plan.as_ref().is_some_and(|(_, d, plan)| {
@@ -874,7 +877,7 @@ impl FileTab {
 /// Whether "On this page" shows as a column in a Preview `width` wide (M11ai Task 8, plan-time
 /// call 13): room for the prose column, the side padding each side, the gap and the column.
 pub(super) fn outline_fits(width: f32) -> bool {
-    use crate::ui_tokens::reader::{MEASURE, OUTLINE_GAP, OUTLINE_W};
+    use fuxx_ui::theme::tokens::reader::{MEASURE, OUTLINE_GAP, OUTLINE_W};
     width >= MEASURE + 2.0 * TERMINAL_PADDING.0 + OUTLINE_GAP + OUTLINE_W
 }
 
@@ -922,7 +925,7 @@ impl FileTab {
         c: md_preview::Colours,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::ui_tokens::reader::{OUTLINE_TEXT, OUTLINE_W};
+        use fuxx_ui::theme::tokens::reader::{OUTLINE_TEXT, OUTLINE_W};
         let look = md_preview::OutlineLook {
             current: c.outline_current,
             dim: c.outline_dim,
@@ -964,7 +967,9 @@ impl FileTab {
         in_panel: bool,
         cx: &mut Context<Self>,
     ) -> List {
-        use crate::ui_tokens::reader::{OUTLINE_BAR, OUTLINE_INDENT, OUTLINE_PAD, OUTLINE_ROW};
+        use fuxx_ui::theme::tokens::reader::{
+            OUTLINE_BAR, OUTLINE_INDENT, OUTLINE_PAD, OUTLINE_ROW,
+        };
         let plan = &read.plan;
         let entries: Rc<Vec<(SharedString, bool)>> = Rc::new(
             plan.outline
@@ -1085,7 +1090,7 @@ impl FileTab {
         c: md_preview::Colours,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::ui_tokens::reader::{
+        use fuxx_ui::theme::tokens::reader::{
             OUTLINE_PANEL_GAP, OUTLINE_PANEL_ROWS, OUTLINE_ROW, OUTLINE_TEXT, OUTLINE_W,
         };
         let look = c.outline_panel;
@@ -1094,7 +1099,7 @@ impl FileTab {
             .outline_entries(read, look, true, cx)
             .h(px(shown as f32 * OUTLINE_ROW))
             .w_full();
-        let panel = crate::overlay_panel::shell(&ui, OUTLINE_W)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, OUTLINE_W)
             .id("md-outline-panel")
             .gap(px(0.0))
             .text_size(px(OUTLINE_TEXT))
@@ -1106,18 +1111,19 @@ impl FileTab {
             .absolute()
             .top(relative(1.0))
             .right_0()
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(Anchor::TopRight)
                     .offset(point(px(0.0), px(OUTLINE_PANEL_GAP)))
-                    .snap_to_window_with_margin(px(OUTLINE_PANEL_GAP))
-                    .child(div().child(panel).on_mouse_down_out(cx.listener(
-                        move |this, e: &MouseDownEvent, _, cx| {
-                            if !button.get().is_some_and(|b| b.contains(&e.position)) {
-                                this.close_outline_panel(cx);
-                            }
-                        },
-                    ))),
+                    .snap(px(OUTLINE_PANEL_GAP))
+                    .over(),
+                div().child(panel).on_mouse_down_out(cx.listener(
+                    move |this, e: &MouseDownEvent, _, cx| {
+                        if popup::outside(e.position, &[button.get()]) {
+                            this.close_outline_panel(cx);
+                        }
+                    },
+                )),
             ))
             .into_any_element()
     }
@@ -1125,7 +1131,7 @@ impl FileTab {
 
 /// "On this page"'s dim caption, an `OUTLINE_ROW` row, its text `OUTLINE_PAD` in.
 fn outline_caption(dim: Rgb) -> Div {
-    use crate::ui_tokens::reader::{OUTLINE_PAD, OUTLINE_ROW};
+    use fuxx_ui::theme::tokens::reader::{OUTLINE_PAD, OUTLINE_ROW};
     div()
         .h(px(OUTLINE_ROW))
         .pl(px(OUTLINE_PAD))

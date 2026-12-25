@@ -5,6 +5,7 @@
 //! on, the sidebar slides in or out over 160 ms (`shown_fraction`); the pane column takes its
 //! final width at once, so the terminals re-fit one time and not on every frame of the slide.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -12,11 +13,10 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use crate::appearance::Appearance;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CHROME_LINE, LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CHROME_LINE, LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
 
 /// How long the slide takes.
 pub const SLIDE: Duration = Duration::from_millis(160);
@@ -135,11 +135,11 @@ impl Render for Tip {
         if let Ok(mut shown) = SHOWN_TIP.lock() {
             *shown = Some(self.0.to_string());
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // GPUI lays a tooltip out at its least width, so wrapping text would break at every
         // word: one line (its own lines) while it fits, else wrapped at `TIP_MAX`.
         let style = window.text_style();
-        let size = px(crate::ui_tokens::text::META);
+        let size = px(fuxx_ui::theme::tokens::text::META);
         let widest = self
             .0
             .lines()
@@ -173,7 +173,7 @@ pub(crate) fn tip_box(text: SharedString, ui: &UiColors) -> Div {
         .bg(hsla(ui.panel))
         .border_1()
         .border_color(hsla(ui.panel_border))
-        .text_size(px(crate::ui_tokens::text::META))
+        .text_size(px(fuxx_ui::theme::tokens::text::META))
         .text_color(hsla(ui.text))
         .whitespace_nowrap()
         .child(text)
@@ -181,7 +181,7 @@ pub(crate) fn tip_box(text: SharedString, ui: &UiColors) -> Div {
 
 /// The icon: the icon set's panel-left, dim, full on hover of the button.
 fn icon(ui: UiColors) -> gpui::Svg {
-    crate::icons::icon(crate::icons::Icon::PanelLeft, px(ICON), hsla(ui.text_dim))
+    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::PanelLeft, px(ICON), hsla(ui.text_dim))
         .group_hover("sidebar-toggle", move |s| s.text_color(hsla(ui.text)))
 }
 

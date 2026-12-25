@@ -4,6 +4,7 @@
 //! here; since M11j the list itself is the command palette's (`palette.rs`), which ⌘P opens on
 //! its Workspaces scope.
 
+use fuxx_ui::components::list;
 use std::cmp::Ordering;
 use std::ops::Range;
 use std::time::Instant;
@@ -15,13 +16,13 @@ use gpui::{
 use crate::groups::{self, GroupKey};
 use crate::layout_model::TabId;
 use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
-use crate::status_mark;
-use crate::tab_color::TabColor;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::text;
 
 /// The space between rows (the Help panel's and the palette's too).
 pub(crate) const ROW_GAP: f32 = 2.0;
@@ -96,9 +97,8 @@ pub fn next_needing_you(sessions: &[(Status, Instant)], current: Option<usize>) 
     if queue.is_empty() {
         return None;
     }
-    let next = current
-        .and_then(|c| queue.iter().position(|&i| i == c))
-        .map_or(0, |at| (at + 1) % queue.len());
+    let at = current.and_then(|c| queue.iter().position(|&i| i == c));
+    let next = list::step(at, queue.len(), 1, &list::WRAP)?;
     Some(queue[next])
 }
 
@@ -159,7 +159,7 @@ pub(crate) fn workspace_row(
             .font_features(tabular())
             .text_color(hsla(color))
     };
-    let mark = status_mark::mark_on(
+    let mark = marks::mark_on(
         entry.status,
         &ui,
         phase,

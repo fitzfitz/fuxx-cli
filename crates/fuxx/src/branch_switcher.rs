@@ -19,6 +19,7 @@
 //! do nothing (`Workspace::branch_switcher_busy`); and if its box lost the keyboard, it gets
 //! it back when git is done (`Refocus`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::ops::RangeInclusive;
@@ -32,23 +33,22 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::appearance::Appearance;
 use crate::help_panel::render_group;
-use crate::host_picker::move_selection;
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
 use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_base::paths::home_relative;
 use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_git::run::branch_at;
 use fuxx_term::procs::ProgramState;
+use fuxx_ui::components::list;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);
@@ -1060,11 +1060,9 @@ impl BranchSwitcher {
             })
             .collect();
         self.lines = lines;
-        let kept = before.and_then(|target| {
-            self.selectable
-                .iter()
-                .position(|&at| self.line_target(at).as_ref() == Some(&target))
-        });
+        let before = before.map(Some);
+        let targets = self.selectable.iter().map(|&at| self.line_target(at));
+        let kept = list::keep_by_key(before.as_ref(), targets);
         match kept {
             Some(at) => self.selected = at,
             None if keep => {
@@ -1082,7 +1080,13 @@ impl BranchSwitcher {
         if self.step != Step::List || self.busy.is_some() {
             return;
         }
-        self.selected = move_selection(self.selected, self.selectable.len(), delta);
+        self.selected = list::step(
+            Some(self.selected),
+            self.selectable.len(),
+            delta,
+            &list::WRAP,
+        )
+        .unwrap_or(0);
         if let Some(&at) = self.selectable.get(self.selected) {
             self.scroll.scroll_to_item(at);
         }
@@ -1493,7 +1497,7 @@ impl BranchSwitcher {
 
 impl Render for BranchSwitcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let confirm = match &self.step {
             Step::Confirm(c) => Some(self.render_confirm(c, &ui, cx)),
             Step::List => None,

@@ -4,8 +4,10 @@
 //! An agent's own helpers show no Stop and say why on hover. At most 60% of the window's
 //! height, then it scrolls. Closes on a second click on the chip, Esc, or a press outside.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Instant;
 
+use fuxx_ui::components::popup;
 use gpui::{
     AnyElement, AnyView, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window,
     div, prelude::*, px,
@@ -19,10 +21,10 @@ use super::resources_popover::{above_bar, note};
 use crate::layout_model::{TabId, TabKind};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The popover's width, a row's height, and the port's, the owner's and the action's columns
 /// (the action's fits `Force Stop`, and holds its place on a row with none, so the columns line
@@ -44,8 +46,8 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let theme = *cx.theme();
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let now = Instant::now();
         let rows: Vec<AnyElement> = match self.ports.rows() {
             [] => vec![note(EMPTY, ui)],
@@ -69,7 +71,7 @@ impl Workspace {
             .max_h(px((window_h * 0.6 - 28.0).max(ROW)))
             .overflow_y_scroll()
             .children(rows);
-        let panel = crate::overlay_panel::shell(&ui, WIDTH)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
             .id("ports-popover")
             .occlude()
             .p(px(4.))
@@ -78,8 +80,7 @@ impl Workspace {
             .child(list)
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the chip is its own (it closes it), not "outside".
-                let on_chip = this.ports.chip_at.get();
-                if on_chip.is_some_and(|b| b.contains(&event.position)) {
+                if !popup::outside(event.position, &[this.ports.chip_at.get()]) {
                     return;
                 }
                 this.ports.set_open(false);

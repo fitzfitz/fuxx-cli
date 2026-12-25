@@ -1,0 +1,38 @@
+[package]
+name = "fuxx-ui"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's UI kit (Arch 3a, layer 2): the theme, tokens, icons, status marks, the shared components (popup, list stepper, text input, …) and the macOS platform pieces. Names no feature."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-term = { workspace = true }
+fuxx-text = { workspace = true }
+alacritty_terminal = { workspace = true }
+gpui = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+futures = { workspace = true }
+# The macOS pieces (platform/): banners, the app icon, dragging out, Reduce motion, sounds.
+objc2 = { workspace = true }
+block2 = { workspace = true }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSURL"] }
+objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSApplication", "NSColor", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSPasteboard", "NSResponder", "NSSound", "NSStringDrawing", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
+
+[dev-dependencies]
+insta = { workspace = true }
+syntect = { workspace = true }
+gpui = { workspace = true, features = ["test-support"] }
+
+[features]
+# The colour pairs the token board and the screenshot scenes check (the app's `ui-shots`).
+ui-shots = []
+# `every_theme` for the app's contrast tests.
+test-support = []
+
+[lints]
+workspace = true

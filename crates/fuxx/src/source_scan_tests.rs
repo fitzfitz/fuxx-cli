@@ -10,6 +10,11 @@
 //!   is still caught in the snapshot that joins them.
 //! - The time is read in one place (`fuxx_base::clock`): the screenshot scenes freeze it, so a
 //!   picture that shows a time is the same every run and on every machine.
+//! - A list steps in one place (`fuxx_ui::components::list::step`, Arch 3a): no `rem_euclid` or
+//!   `(i + 1) % n` wrap of an index elsewhere, but for the few that aren't a list (dates, times,
+//!   the snow's drift, the tokens' hues, the CLI, the graph's lanes, the split tree's leaves).
+//! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
+//!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
 /// Each line of every source but the `allowed` ones where `breaks` holds, as `<crate>/src/<path>:<line>`.
 fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
@@ -110,6 +115,70 @@ fn the_time_is_read_only_through_the_clock() {
     assert!(
         stray.is_empty(),
         "read the time with fuxx_base::clock (scenes freeze it): {stray:#?}"
+    );
+}
+
+/// A line that steps an index round a list itself: `rem_euclid`, or `(i + 1) % n` / `(i + n - 1) % n`.
+fn steps_round(code: &str) -> bool {
+    code.contains("rem_euclid(") || code.contains("+ 1) % ") || code.contains("- 1) % ")
+}
+
+#[test]
+fn no_index_stepping_outside_the_kit() {
+    let stray = breaking(
+        &[
+            "fuxx-ui/src/components/list.rs",
+            // Not lists: calendar days, the activity's day, the snow's drift, the tokens' hues,
+            // the CLI's columns, the graph's lanes, and the split tree's leaves (a GPUI-free model).
+            "fuxx-base/src/dates.rs",
+            "fuxx/src/activity.rs",
+            "fuxx-ui/src/components/festive/snow.rs",
+            "fuxx-ui/src/theme/tokens.rs",
+            "fuxx/src/cli.rs",
+            "fuxx/src/graph_panel.rs",
+            "fuxx/src/split_tree.rs",
+            // The browser's Tab key, in the JavaScript it runs in the page.
+            "fuxx/src/browser_js.rs",
+        ],
+        steps_round,
+    );
+    assert!(
+        stray.is_empty(),
+        "step through a list with fuxx_ui::components::list::step: {stray:#?}"
+    );
+}
+
+/// A line that filters case-blind itself (`x.to_lowercase().contains(y)` or `.starts_with(y)` on a
+/// typed value), not through `fuxx_text::fuzzy::Needle`. A fixed word in quotes isn't a filter.
+fn filters_by_hand(code: &str) -> bool {
+    ["to_lowercase().contains(", "to_lowercase().starts_with("]
+        .iter()
+        .any(|call| {
+            code.match_indices(call)
+                .any(|(at, _)| !code[at + call.len()..].starts_with('"'))
+        })
+}
+
+#[test]
+fn no_plain_filter_outside_the_needle() {
+    let stray = breaking(&["fuxx-text/src/fuzzy/needle.rs"], filters_by_hand);
+    assert!(
+        stray.is_empty(),
+        "filter case-blind with fuxx_text::fuzzy::Needle: {stray:#?}"
+    );
+}
+
+/// A line that anchors an element itself (GPUI's `anchored()`), not through the kit's popup.
+fn anchors(code: &str) -> bool {
+    code.contains("anchored()")
+}
+
+#[test]
+fn no_anchored_outside_the_kit() {
+    let stray = breaking(&["fuxx-ui/src/components/popup/placement.rs"], anchors);
+    assert!(
+        stray.is_empty(),
+        "place popups and tips with fuxx_ui::components::popup (placed, Placement): {stray:#?}"
     );
 }
 

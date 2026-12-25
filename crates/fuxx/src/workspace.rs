@@ -11,6 +11,8 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use fuxx_ui::components::list::{self};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -21,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
+use fuxx_ui::components::popup;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div, Entity,
     EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -42,15 +45,12 @@ use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
 use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::native_notify::{self, About, PendingShow, Terminal};
 use crate::notification_list::{self, NotificationList};
 use crate::notifier;
 use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
 use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
-use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
 use crate::session_list::SessionList;
@@ -60,11 +60,8 @@ use crate::sidebar::{
 use crate::sidebar_toggle::{self, Slide};
 use crate::split_tree::{Axis, Dir, Node, Rect};
 use crate::status_bar::{Ports, Resources};
-use crate::status_mark;
 use crate::tab_bar::TabGrab;
-use crate::terminal_view::{TerminalEvent, TerminalView, hsla};
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CARD_INSET, TOP_BAND};
+use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::welcome::Welcome;
 use crate::welcome_items::Origin;
 use crate::workspace_agent::AgentSlot;
@@ -82,6 +79,13 @@ use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::marks;
+use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
+use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
 
@@ -739,7 +743,7 @@ pub struct Workspace {
     _activation: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
     /// when `browser-keep-data` is turned off).
-    _appearance: Subscription,
+    _appearance: [Subscription; 2],
     /// Repaint (and re-check the marks' ticker) when macOS Reduce motion changes, or the window
     /// is hidden or shown.
     _reduce_motion: Subscription,
@@ -844,7 +848,7 @@ pub struct Workspace {
     /// pointer is on the strip or the popover, and whether it is open).
     pub(crate) usage_detail: Option<&'static str>,
     pub(crate) usage_rows_at: UsageRowsAt,
-    pub(crate) usage_hover: crate::hover_delay::HoverDelay,
+    pub(crate) usage_hover: fuxx_ui::components::hover_delay::HoverDelay,
 }
 
 impl Workspace {
@@ -901,7 +905,7 @@ impl Workspace {
                 let alive = this
                     .update(cx, |_, cx| {
                         let window_seen = cx
-                            .try_global::<crate::reduce_motion::WindowVisible>()
+                            .try_global::<fuxx_ui::platform::reduce_motion::WindowVisible>()
                             .is_none_or(|w| w.visible);
                         let bar_shown = cx
                             .try_global::<crate::appearance::Appearance>()
@@ -947,10 +951,15 @@ impl Workspace {
             }
             cx.notify();
         });
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            this.browser_settings_changed(cx);
-            cx.notify();
-        });
+        let appearance = [
+            cx.observe_global::<Appearance>(|this, cx| {
+                this.browser_settings_changed(cx);
+                cx.notify();
+            }),
+            cx.observe_global::<fuxx_ui::theme::GlobalTheme>(|this, cx| {
+                this.browser_look_changed(cx)
+            }),
+        ];
         let reduce_motion = cx.observe_global::<SystemReduceMotion>(|_, cx| cx.notify());
         let window_visible = cx.observe_global::<WindowVisible>(|_, cx| cx.notify());
         let system_appearance = cx.observe_window_appearance(window, |this, _, cx| {
@@ -1416,7 +1425,7 @@ impl Workspace {
         if cfg!(feature = "ui-shots") {
             return;
         }
-        crate::sounds::banner(cx);
+        fuxx_ui::platform::sounds::banner(cx);
         cx.background_spawn(async move { notifier::fire(&summary, &subtitle, &body, about) })
             .detach();
     }
@@ -2957,11 +2966,13 @@ impl Workspace {
         else {
             return;
         };
-        let n = order.len();
-        let next = if forward {
-            (at + 1) % n
-        } else {
-            (at + n - 1) % n
+        let Some(next) = list::step(
+            Some(at),
+            order.len(),
+            if forward { 1 } else { -1 },
+            &list::WRAP,
+        ) else {
+            return;
         };
         self.select_workspace(order[next], window, cx);
     }
@@ -3597,9 +3608,9 @@ impl Workspace {
         // whose padding just changed is drawn afresh this frame: it can't notify itself
         // mid-frame.
         // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
-        let snowing = crate::festive::showing(cx);
+        let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
-        let flipped = crate::festive::snow::flipped(&mut was, snowing);
+        let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
             let tabs: Vec<_> = tree
@@ -3613,7 +3624,7 @@ impl Workspace {
                 }
             });
         }
-        let snows: HashMap<PaneId, Entity<crate::festive::SnowView>> = tree
+        let snows: HashMap<PaneId, Entity<fuxx_ui::components::festive::SnowView>> = tree
             .leaves()
             .into_iter()
             .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
@@ -3635,7 +3646,11 @@ impl Workspace {
                     .into_any_element();
                 // Festive snow: to take it out, set `festive::ON = false` (removing this call alone would leave the
                 // tab's page colour off while in season).
-                let view = crate::festive::behind_snow(snows.get(&id).cloned(), view, snowing);
+                let view = fuxx_ui::components::festive::behind_snow(
+                    snows.get(&id).cloned(),
+                    view,
+                    snowing,
+                );
                 return Some(view);
             }
             find(id).map(|view| {
@@ -3683,7 +3698,7 @@ impl Workspace {
                                     StyleRefinement::default()
                                         .flex_none()
                                         .w_full()
-                                        .h(px(crate::ui_tokens::size::TAB_BAR)),
+                                        .h(px(fuxx_ui::theme::tokens::size::TAB_BAR)),
                                 )
                                 .into_any_element()
                         }
@@ -3871,16 +3886,16 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Whether the marks' ticker should run now (`status_mark::should_tick`). Without the
+    /// Whether the marks' ticker should run now (`marks::should_tick`). Without the
     /// macOS globals (UI screenshots), Reduce motion is off and the window counts as visible.
     fn marks_move(&self, cx: &App) -> bool {
-        let animations = cx.global::<Appearance>().animations;
+        let animations = fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let reduce = cx.try_global::<SystemReduceMotion>().is_some_and(|r| r.on);
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
         // The palette's workspace rows too, while it's open.
         let mut on_screen = self.visible_statuses();
         on_screen.extend(self.palette_shown(cx).into_iter().map(|(status, _)| status));
-        status_mark::should_tick(animations, reduce, seen, &on_screen)
+        marks::should_tick(animations, reduce, seen, &on_screen)
     }
 
     /// Start the marks' 100 ms ticker unless it's running or nothing on screen moves; it stops,
@@ -3895,7 +3910,7 @@ impl Workspace {
         self.marks_ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor().timer(status_mark::TICK).await;
+                cx.background_executor().timer(marks::TICK).await;
                 let moving = this
                     .update(cx, |this, cx| {
                         this.marks_ticking = this.marks_move(cx);
@@ -3905,7 +3920,7 @@ impl Workspace {
                             // the workspace isn't notified, so no other part is redrawn and
                             // the rows aren't built again.
                             this.clock.update(cx, |clock, cx| {
-                                clock.phase = status_mark::advance(clock.phase);
+                                clock.phase = marks::advance(clock.phase);
                                 cx.notify();
                             });
                         }
@@ -4008,7 +4023,7 @@ impl Render for Workspace {
             window.set_window_title(&title);
             self.last_title = Some(title);
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let colors = PaneColors::of(&ui);
         // M11p: the sidebar, status bar, tab bars and title area as cached parts, unless
@@ -4116,7 +4131,7 @@ impl Render for Workspace {
                         StyleRefinement::default()
                             .flex_none()
                             .w_full()
-                            .h(px(crate::ui_tokens::size::STATUS_BAR)),
+                            .h(px(fuxx_ui::theme::tokens::size::STATUS_BAR)),
                     )
                     .into_any_element(),
                 None => self.render_status_bar(ui, window, cx),
@@ -4366,17 +4381,19 @@ impl Render for Workspace {
             // The host picker, the palette, the Help panel and the address box: over
             // everything, centred near the top of the window.
             .when_some(self.host_picker.clone(), |root, picker| {
-                root.child(top_panel(picker))
+                root.child(popup::top_centre(picker))
             })
             .when_some(self.palette.clone(), |root, palette| {
-                root.child(top_panel(palette))
+                root.child(popup::top_centre(palette))
             })
             .when_some(self.branch_switcher.clone(), |root, switcher| {
-                root.child(top_panel(switcher))
+                root.child(popup::top_centre(switcher))
             })
-            .when_some(self.help.clone(), |root, help| root.child(top_panel(help)))
+            .when_some(self.help.clone(), |root, help| {
+                root.child(popup::top_centre(help))
+            })
             .when_some(self.address_box.clone(), |root, address| {
-                root.child(top_panel(address))
+                root.child(popup::top_centre(address))
             })
             // The Welcome card over its scrim, below the top band.
             .children(welcome)
@@ -4624,19 +4641,6 @@ impl Workspace {
 /// The window's title for the focused workspace: `fuxx — #<n> <name>`.
 pub(crate) fn window_title(number: usize, name: &str) -> String {
     format!("fuxx — #{number} {name}")
-}
-
-/// `panel` over the window, centred near its top.
-fn top_panel(panel: impl IntoElement) -> impl IntoElement {
-    div()
-        .absolute()
-        .top(px(48.0))
-        .left_0()
-        .right_0()
-        .px_4()
-        .flex()
-        .justify_center()
-        .child(panel)
 }
 
 /// The scripting variables for a shell. While this fuxx serves `socket`: the socket, the

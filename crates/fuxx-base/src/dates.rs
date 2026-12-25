@@ -1,6 +1,11 @@
 //! Calendar dates from day numbers and back (the Activity panel's headings, the Graph panel's dates, Codex's
 //! usage reset days, the date on a web server's reply).
 
+/// The day (from 1970-01-01) `unix_secs` falls on, `utc_offset_secs` east of UTC.
+pub fn local_day(unix_secs: i64, utc_offset_secs: i64) -> i64 {
+    (unix_secs + utc_offset_secs).div_euclid(86_400)
+}
+
 /// Day `day` (from 1970-01-01) as (year, month 1–12, day 1–31), in the proleptic Gregorian
 /// calendar (H. Hinnant's `civil_from_days`).
 pub fn civil_date(day: i64) -> (i64, u32, u32) {

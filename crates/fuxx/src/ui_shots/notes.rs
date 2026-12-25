@@ -6,6 +6,7 @@
 //! `notes-follow-scroll` reads where Follow scrolled to. `notes-pill` and `notes-hidden` (Task
 //! 12) read the pill beside Follow, where its clicks scroll to, and the eye that hides the rows.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -244,7 +245,7 @@ fn with_tab_in(
     let keep = slot.clone();
     let mode = look.mode;
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         setup(cx);
         let tab = cx.new(|cx| {
@@ -612,8 +613,11 @@ fn notes_row() {
             let shot = shown(cx, window);
             keep_shot(&n, &shot);
             let dims = size(px(760.0), px(360.0));
-            let quiet =
-                crate::ui_tokens::ensure_contrast(ui.text_dim, bg, crate::ui_tokens::MARK_MIN);
+            let quiet = fuxx_ui::theme::tokens::ensure_contrast(
+                ui.text_dim,
+                bg,
+                fuxx_ui::theme::tokens::MARK_MIN,
+            );
             let row_y = |r: usize| g.bounds.top() + g.line_height * r as f32 - g.scroll.y;
             // No number on the note's rows; line 45's is drawn.
             let gutter = |r: usize| {
@@ -643,20 +647,20 @@ fn notes_row() {
                 "{n}: the bar spans the note's rows {bar:?}"
             );
             assert!(
-                (f32::from(bar.size.width) - crate::ui_tokens::code::NOTE_BAR).abs() < 0.01,
+                (f32::from(bar.size.width) - fuxx_ui::theme::tokens::code::NOTE_BAR).abs() < 0.01,
                 "{n}: 2 pt"
             );
             let badge = crate::edit_ledger_global::agent_mark_for("claude")
                 .rgb
                 .expect("claude's colour");
-            let claude = crate::ui_tokens::ensure_contrast(
+            let claude = fuxx_ui::theme::tokens::ensure_contrast(
                 alacritty_terminal::vte::ansi::Rgb {
                     r: (badge >> 16) as u8,
                     g: (badge >> 8) as u8,
                     b: badge as u8,
                 },
                 bg,
-                crate::ui_tokens::MARK_MIN,
+                fuxx_ui::theme::tokens::MARK_MIN,
             );
             let p = pixel_at(
                 &shot,
@@ -669,8 +673,11 @@ fn notes_row() {
                 "{n}: the bar {p:?}, not claude's {claude:?}"
             );
             // The prefix dim, the reason in the text colour.
-            let dim =
-                crate::ui_tokens::ensure_contrast(ui.text_dim, bg, crate::ui_tokens::TEXT_MIN);
+            let dim = fuxx_ui::theme::tokens::ensure_contrast(
+                ui.text_dim,
+                bg,
+                fuxx_ui::theme::tokens::TEXT_MIN,
+            );
             let x0 = f32::from(g.bounds.left() + g.text_left);
             let row = |r: usize| {
                 Bounds::new(
@@ -780,8 +787,11 @@ fn notes_open() {
                 "{n}: at its right end {more:?}"
             );
             let shot = shown(cx, window);
-            let dim =
-                crate::ui_tokens::ensure_contrast(ui.text_dim, bg, crate::ui_tokens::TEXT_MIN);
+            let dim = fuxx_ui::theme::tokens::ensure_contrast(
+                ui.text_dim,
+                bg,
+                fuxx_ui::theme::tokens::TEXT_MIN,
+            );
             let p = strongest(
                 &shot,
                 dims,
@@ -861,7 +871,7 @@ fn under_less(
     label: Pixels,
     n: &str,
 ) {
-    use crate::ui_tokens::code::NOTE_MORE_GAP;
+    use fuxx_ui::theme::tokens::code::NOTE_MORE_GAP;
     let mut found = None;
     for k in 1..=80 {
         let reason = format!("{LONG_WHY}{}", " ab".repeat(k));
@@ -914,7 +924,7 @@ fn under_less(
     );
     let shot = shown(cx, window);
     keep_shot(&format!("{n}-under-less"), &shot);
-    let theme = cx.read(|cx| cx.global::<crate::appearance::Appearance>().theme);
+    let theme = cx.read(|cx| *cx.theme());
     let (bg, ink) = (theme.background, theme.ui().text);
     let (bg, ink) = ([bg.r, bg.g, bg.b], [ink.r, ink.g, ink.b]);
     let dims = size(px(760.0), px(360.0));
@@ -1172,7 +1182,8 @@ fn notes_diff() {
                     let g = geom(cx, tab);
                     let shot = shown(cx, window);
                     keep_shot(&n, &shot);
-                    let card_right = g.bounds.right() - px(crate::ui_tokens::code::CARD_INSET);
+                    let card_right =
+                        g.bounds.right() - px(fuxx_ui::theme::tokens::code::CARD_INSET);
                     let y = g.bounds.top()
                         + px(cx
                             .read(|cx| tab.read(cx).line_top(47, cx))
@@ -1401,8 +1412,11 @@ fn notes_pill() {
             let shot = shown(cx, window);
             keep_shot(&n, &shot);
             let dims = size(px(760.0), px(360.0));
-            let dim =
-                crate::ui_tokens::ensure_contrast(ui.text_dim, ui.card, crate::ui_tokens::TEXT_MIN);
+            let dim = fuxx_ui::theme::tokens::ensure_contrast(
+                ui.text_dim,
+                ui.card,
+                fuxx_ui::theme::tokens::TEXT_MIN,
+            );
             for (what, b) in [("words", pill), ("eye", eye)] {
                 let ink = strongest(
                     &shot,

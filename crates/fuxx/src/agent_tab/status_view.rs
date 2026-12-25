@@ -5,6 +5,7 @@
 //! popover. Always in view (not a row of the chat, so a scrolled chat still shows it). The
 //! words are `agent_status_line`'s.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
     AnyElement, AppContext, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
@@ -13,11 +14,10 @@ use gpui::{
 use super::{AgentTab, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
-use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 impl AgentTab {
     /// The status row, while the status line shows (`status_line_shown`).
@@ -26,8 +26,8 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        use crate::ui_tokens::chat;
-        let theme = cx.global::<Appearance>().theme;
+        use fuxx_ui::theme::tokens::chat;
+        let theme = *cx.theme();
         let (main, chips) = self.status_line_now(&theme)?;
         let mark: AnyElement = match self.worded_status() {
             // Asleep (M11ba): the hollow dot the status bar's Idle has, never a spinner.
@@ -42,7 +42,7 @@ impl AgentTab {
                 .rounded_full()
                 .bg(hsla(c.ask_edge))
                 .into_any_element(),
-            Status::Done => crate::status_mark::done_check(c.dim, px(12.)).into_any_element(),
+            Status::Done => fuxx_ui::marks::done_check(c.dim, px(12.)).into_any_element(),
             Status::Working | Status::Idle => self.thinking_mark.clone().into_any_element(),
         };
         let chips = (!chips.is_empty()).then(|| self.status_chips(&chips, c, cx));
@@ -160,7 +160,7 @@ impl AgentTab {
     /// One chip: its glyph and words; a click opens its part of the ledger's popover, or shuts
     /// it (not the click whose press just shut it).
     fn status_chip(&self, chip: &Chip, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let failed = chip.state == ChipState::Failed;
         let ink = if failed { c.ledger_failing } else { c.dim };
         let glyph: AnyElement = match chip.state {
@@ -204,10 +204,10 @@ impl AgentTab {
                     };
                     // This press already shut the open popover (from outside it): that
                     // chip's own click leaves it shut; the other chip's opens its part.
-                    let shut_at = this.chip_closed_at.take();
+                    let shut = this.chip_closed_at.just_closed(pressed);
                     let shut_own = this.chip_closed_menu.take() == Some(BoxMenu::Ledger)
                         && this.ledger_part == Some(kind);
-                    if pressed.is_none() || shut_at != pressed || !shut_own {
+                    if !shut || !shut_own {
                         this.ledger_clicked(kind, cx)
                     }
                 })),

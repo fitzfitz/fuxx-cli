@@ -1,6 +1,7 @@
 // The Keyboard Shortcuts list: what fuxx's key-binding table says, in groups, ready to show.
 // Pure: it reads the bindings and builds text. The panel that shows it is elsewhere.
 
+use fuxx_text::fuzzy::Needle;
 use gpui::KeyBinding;
 
 /// The panel's sections, in the order they appear.
@@ -324,15 +325,15 @@ pub fn keys_for(pairs: &[(String, String)], action: &str) -> Option<String> {
 /// Whether a search box's text finds a row: in its name, its group's label or its keys, ignoring case. Keys
 /// may be typed as the symbols (`⌘d`) or as words (`cmd d`, `cmd-d`).
 pub fn row_matches(row: &ShortcutRow, query: &str) -> bool {
-    let query = query.trim().to_lowercase();
-    if query.is_empty() {
+    let needle = Needle::new(query.trim());
+    if needle.is_empty() {
         return true;
     }
-    let keys = row.keys.to_lowercase();
-    row.name.to_lowercase().contains(&query)
-        || row.group.label().to_lowercase().contains(&query)
-        || keys.contains(&query)
-        || keys.contains(&key_label(&query.replace(' ', "-")).to_lowercase())
+    needle.in_text(row.name)
+        || needle.in_text(row.group.label())
+        || needle.in_text(&row.keys)
+        || Needle::new(&key_label(&query.trim().to_lowercase().replace(' ', "-")))
+            .in_text(&row.keys)
 }
 
 #[cfg(test)]

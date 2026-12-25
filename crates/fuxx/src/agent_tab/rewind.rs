@@ -1,6 +1,7 @@
 //! Rewind and Fork in the agent tab (batch 3, chore 2): which of your messages offer what, the
 //! words, the confirm rule, the Esc Esc pick. Pure parts first; the tab's flows after them.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use std::time::{Duration, Instant};
 
 use futures::channel::oneshot;
@@ -241,13 +242,15 @@ pub(crate) fn pick_start(items: &[Item]) -> Option<usize> {
 /// The next message of yours that can be rewound from `from`, older (`up`) or newer; None past
 /// the ends.
 pub(crate) fn pick_step(items: &[Item], from: usize, up: bool) -> Option<usize> {
-    if up {
-        items[..from.min(items.len())]
-            .iter()
-            .rposition(|i| branch_id(i).is_some())
-    } else {
-        (from + 1..items.len()).find(|&i| branch_id(&items[i]).is_some())
-    }
+    let yours: Vec<usize> = (0..items.len())
+        .filter(|&i| branch_id(&items[i]).is_some())
+        .collect();
+    let rule = StepRule {
+        ends: Ends::NoneAtEnds,
+        from_none: FromNone::First,
+        selectable: Some(&yours),
+    };
+    list::step(Some(from), items.len(), if up { -1 } else { 1 }, &rule)
 }
 
 /// Esc at `now`, the last at `last`: the second of two within `DOUBLE_ESC`.

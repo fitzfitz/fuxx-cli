@@ -20,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome_items.rs",
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/agent_detect.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx/src/help_shortcuts.rs",
         ],
     },
@@ -36,7 +36,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome_items.rs",
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/agent_detect.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
     Scene {
@@ -52,8 +52,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/name_input.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
         ],
     },
     Scene {
@@ -66,7 +66,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
             "crates/fuxx-agent/src/presets.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
         ],
     },
     Scene {
@@ -147,10 +147,14 @@ pub(super) fn welcome_build(
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
         cx.set_reduce_motion(still);
-        cx.set_global(Appearance {
-            presets,
-            ..shot_appearance(theme, cx)
-        });
+        install_shot(
+            theme,
+            Appearance {
+                presets,
+                ..shot_appearance(cx)
+            },
+            cx,
+        );
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -330,7 +334,7 @@ fn welcome_scene() {
             right - left
         );
         let (cx_, cy) = ((left + right) / 2.0, (top + bottom) / 2.0);
-        let band = ui_tokens::size::TOP_BAND;
+        let band = fuxx_ui::theme::tokens::size::TOP_BAND;
         let below = band + (600.0 - band) / 2.0;
         assert!(
             (cx_ - 480.0).abs() <= 1.0 && (cy - below).abs() <= 1.0,
@@ -385,7 +389,7 @@ fn welcome_scene() {
         // On the first tab (the card's colour: the bar beside it can be pure black, with
         // nothing to dim), which reaches down past the band's foot (M11al: the card starts
         // `CARD_INSET` down).
-        let tab_x = ui_tokens::size::SIDEBAR_DEFAULT_WIDTH + 60.0;
+        let tab_x = fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH + 60.0;
         let (above, below) = (
             pixel_at(&shot, dims, tab_x, band - 1.0),
             pixel_at(&bare, dims, tab_x, band - 1.0),
@@ -670,7 +674,7 @@ fn welcome_keys_scene() {
             let plus = plus_centre(cx, &ws, pane).expect("the bar's +");
             assert_eq!(
                 f32::from(plus.y),
-                CARD_INSET + 1.0 + ui_tokens::size::TAB_BAR / 2.0,
+                CARD_INSET + 1.0 + fuxx_ui::theme::tokens::size::TAB_BAR / 2.0,
                 "{n}: + in the top band"
             );
             cx.simulate_click(window, plus, gpui::Modifiers::none());
@@ -749,7 +753,10 @@ fn welcome_narrow_scene() {
 
     // 420 pt under the old 38 pt band: the card keeps its room (and the chosen row its place)
     // under M11al's 52 pt one.
-    let (w, h) = (480.0_f32, 420.0 + (ui_tokens::size::TOP_BAND - 38.0));
+    let (w, h) = (
+        480.0_f32,
+        420.0 + (fuxx_ui::theme::tokens::size::TOP_BAND - 38.0),
+    );
     let dims = size(px(w), px(h));
     let nine: Vec<fuxx_agent::presets::Preset> = (1..=9)
         .map(|i| fuxx_agent::presets::Preset {
@@ -812,7 +819,7 @@ fn welcome_narrow_scene() {
             "{n}: the sides at {left} and {right}"
         );
         assert!(
-            top >= ui_tokens::size::TOP_BAND - 0.5 && bottom <= h - 16.0 + 0.5,
+            top >= fuxx_ui::theme::tokens::size::TOP_BAND - 0.5 && bottom <= h - 16.0 + 0.5,
             "{n}: the top at {top}, the bottom at {bottom}"
         );
         assert!(
@@ -1307,10 +1314,14 @@ fn welcome_reopen_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(Appearance {
-                presets: welcome_quiet_presets(),
-                ..shot_appearance(theme, cx)
-            });
+            install_shot(
+                theme,
+                Appearance {
+                    presets: welcome_quiet_presets(),
+                    ..shot_appearance(cx)
+                },
+                cx,
+            );
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1363,10 +1374,14 @@ fn welcome_first_run_scene() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(Appearance {
-                    presets: welcome_quiet_presets(),
-                    ..shot_appearance(theme, cx)
-                });
+                install_shot(
+                    theme,
+                    Appearance {
+                        presets: welcome_quiet_presets(),
+                        ..shot_appearance(cx)
+                    },
+                    cx,
+                );
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

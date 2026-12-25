@@ -4,7 +4,7 @@
 //!
 //! - `MarkClock` is the marks' shared clock (`status_mark`'s `phase`). The ticker
 //!   (`Workspace::tick_marks`) advances it and notifies only it.
-//! - A `MarkView` draws one session's mark (`status_mark::mark_on`) with the clock's phase. It
+//! - A `MarkView` draws one session's mark (`marks::mark_on`) with the clock's phase. It
 //!   observes the clock and, while its mark moves, redraws on each tick. The `Workspace` keeps
 //!   one per (place, key) in `Workspace::marks` and gives it its status, size and fill each time
 //!   the part that shows it is drawn (`Workspace::mark_view`).
@@ -19,12 +19,12 @@
 //! each frame, so the window keeps them among the entities it shows (see `chrome_cache`).
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Context, Entity, IntoElement, Pixels, Render, Subscription, Window};
 
-use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
-use crate::status_mark;
 use fuxx_term::status::Status;
+use fuxx_ui::marks;
 
 /// The status marks' shared clock: 0 to 1 over a beat (see `status_mark`).
 pub struct MarkClock {
@@ -90,8 +90,8 @@ impl Render for MarkView {
         {
             self.renders += 1;
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let phase = self.clock.read(cx).phase;
-        status_mark::mark_on(self.status, &ui, phase, None, self.size, self.fill).into_any_element()
+        marks::mark_on(self.status, &ui, phase, None, self.size, self.fill).into_any_element()
     }
 }

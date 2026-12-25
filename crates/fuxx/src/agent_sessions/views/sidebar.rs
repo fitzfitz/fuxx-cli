@@ -21,8 +21,8 @@ use super::group::SessionsGroup;
 use super::side_row::SESSION_ROW;
 use crate::accounts::quiet;
 use crate::right_sidebar::{EDGE, NAME};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A project's header in All.
 const FOLD_HEAD: f32 = 30.0;

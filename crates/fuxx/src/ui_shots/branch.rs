@@ -18,10 +18,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/branch_switcher.rs",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/branches.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
     Scene {
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/branch_switcher.rs",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/branches.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-term/src/procs.rs",
         ],
     },
@@ -198,8 +198,8 @@ fn branch_switcher_scene() {
                     let (left, top) = cx
                         .read(|cx| sw.read(cx).input_insets(cx))
                         .expect("the field is drawn");
-                    let pad = crate::ui_tokens::input::PAD_X;
-                    let pad_y = crate::ui_tokens::input::PAD_Y;
+                    let pad = fuxx_ui::theme::tokens::input::PAD_X;
+                    let pad_y = fuxx_ui::theme::tokens::input::PAD_Y;
                     assert!(
                         (left - pad).abs() < 0.5 && (top - pad_y).abs() < 0.5,
                         "{n}: the field's inside padding ({left}, {top})"

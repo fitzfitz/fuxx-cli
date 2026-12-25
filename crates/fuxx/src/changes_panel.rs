@@ -18,18 +18,19 @@
 //! `counts_label`, `totals`, `file_count_label`, `split_path` and `count_inks` are pure and
 //! tested, as is `ChangesPanel::apply`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, App, ClickEvent, Context, Div, ElementId, FontWeight, Hsla,
-    MouseButton, MouseDownEvent, SharedString, Stateful, UniformListScrollHandle, Window, anchored,
-    deferred, div, prelude::*, px, relative, uniform_list,
+    MouseButton, MouseDownEvent, SharedString, Stateful, UniformListScrollHandle, Window, div,
+    prelude::*, px, relative, uniform_list,
 };
 
-use crate::appearance::Appearance;
 use crate::layout_model::{FileMode, TabKind};
 use crate::right_sidebar::{
     COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
@@ -38,10 +39,6 @@ use crate::right_sidebar::{
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, footer_glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, readable};
-use crate::ui_tokens::TEXT_MIN;
-use crate::ui_tokens::size::{CARD_RADIUS, HAIRLINE};
 use crate::workspace::Workspace;
 use fuxx_git::branch_list::Head;
 use fuxx_git::branches::FetchMode;
@@ -49,6 +46,10 @@ use fuxx_git::run::find_git;
 use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::TEXT_MIN;
+use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE};
+use fuxx_ui::theme::{Theme, UiColors, readable};
 
 pub(crate) const NO_CHANGES: &str = "No changes since the last commit.";
 pub(crate) const NO_REPO: &str = "Not a git repository.";
@@ -1539,7 +1540,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ui = inks.ui;
-        let (_, _, bad) = bar_inks(&cx.global::<Appearance>().theme);
+        let (_, _, bad) = bar_inks(cx.theme());
         let work = confirm.work.clone();
         let button = |id: &'static str, label: &'static str| {
             div()
@@ -1656,7 +1657,7 @@ impl Workspace {
             (None, Some(error)) => (error.clone(), Tone::Bad),
             (None, None) => branch_sync::line(sync, fuxx_base::clock::now()),
         };
-        let (good, warn, bad) = bar_inks(&cx.global::<Appearance>().theme);
+        let (good, warn, bad) = bar_inks(cx.theme());
         let ink = match tone {
             Tone::Faint => ui.text_faint,
             Tone::Good => good,
@@ -1792,16 +1793,14 @@ impl Workspace {
                         .absolute()
                         .top(px(-TIP_GAP))
                         .right(px(-4.0))
-                        .child(deferred(
-                            anchored()
+                        .child(popup::placed(
+                            Placement::here()
                                 .anchor(Anchor::BottomRight)
-                                .snap_to_window_with_margin(px(4.0))
-                                .child(
-                                    tip_box(tip_head, &ui).flex().flex_col().children(
-                                        tip_meaning
-                                            .map(|m| div().text_color(hsla(ui.text_dim)).child(m)),
-                                    ),
-                                ),
+                                .snap(px(4.0))
+                                .over(),
+                            tip_box(tip_head, &ui).flex().flex_col().children(
+                                tip_meaning.map(|m| div().text_color(hsla(ui.text_dim)).child(m)),
+                            ),
                         )),
                 )
             })
@@ -1851,7 +1850,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let changes = &self.right_sidebar.changes;
-        let inks = ChangeInks::of(&cx.global::<Appearance>().theme);
+        let inks = ChangeInks::of(cx.theme());
         let shown = self.changes_note(cx);
         let root = changes
             .root
@@ -1879,7 +1878,7 @@ impl Workspace {
                     "change-rows",
                     count,
                     cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                        let inks = ChangeInks::of(&cx.global::<Appearance>().theme);
+                        let inks = ChangeInks::of(cx.theme());
                         let selected = this.changes_selected();
                         let changes = &this.right_sidebar.changes;
                         let enabled = changes.work().is_none();

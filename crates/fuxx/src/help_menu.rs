@@ -6,11 +6,11 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use objc2_foundation::NSString;
 
-use crate::native_notify::Permission;
 use crate::{
     ReportIssue, ShowCommands, ShowLogs, ShowNotificationStatus, ShowShortcuts, ShowWelcome,
     ShowWelcomeTips,
 };
+use fuxx_ui::platform::native_notify::Permission;
 
 /// The Help menu: the Welcome card, the two panels (Keyboard Shortcuts shows ⌘/, its binding),
 /// the notification status and the tips card, then reporting an issue and the logs.

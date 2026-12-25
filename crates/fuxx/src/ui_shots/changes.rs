@@ -63,9 +63,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/commit_line.rs",
             "crates/fuxx-git/src/commit.rs",
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/caret_blink.rs",
+            "crates/fuxx-ui/src/components/caret_blink.rs",
         ],
     },
     Scene {
@@ -124,7 +124,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx/src/workspace_command.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
 ];
@@ -476,9 +476,9 @@ fn changes_graph_scenes() {
 fn changes_sticky_scenes() {
     use crate::changes_panel::GIT_ROW as ROW;
     use crate::right_sidebar::Panel;
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -631,9 +631,9 @@ fn changes_sticky_scenes() {
 /// - `changes-staging-all`: everything staged: the header's circle filled, no CHANGES divider.
 fn changes_staging_scenes() {
     use crate::right_sidebar::{EDGE, Panel};
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1114,9 +1114,9 @@ fn changes_scenes() {
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1485,7 +1485,7 @@ fn activity_workspace(
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         cx.set_reduce_motion(still);
         let ws = cx.new(|cx| {
@@ -1529,9 +1529,9 @@ fn activity_scenes() {
     use crate::activity_panel::{NO_ACTIVITY, NO_TERMINAL, RowMark};
     use crate::changes_panel::GIT_ROW as ROW;
     use crate::right_sidebar::HEADER;
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_term::command_name::{Change, Ending, Finished};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::{Duration, Instant};
@@ -2242,7 +2242,7 @@ fn changes_commit_scenes() {
                     // Chore 28: the field's caret is the one-line boxes' thin bar (the branch
                     // picker's), never the terminal's glowing cursor: no breath frames.
                     if state == "focused" {
-                        use crate::cursor_look::{BAR, Frames, PaintShape};
+                        use fuxx_ui::components::cursor_look::{BAR, Frames, PaintShape};
                         let (shape, at) = cx
                             .read(|cx| input.read(cx).shot_caret())
                             .unwrap_or_else(|| panic!("{n}: a caret drawn"));

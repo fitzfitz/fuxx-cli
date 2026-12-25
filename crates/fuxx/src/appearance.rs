@@ -10,14 +10,16 @@ use gpui::{App, Font, Global, WindowAppearance};
 
 use crate::fonts;
 use crate::restore::RestoreMode;
-use crate::theme::{self, Theme};
 use fuxx_agent::presets::{self, Preset};
-use fuxx_base::config::{self as settings, Entry, choice_from_entries};
+use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_from_entries};
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
+use fuxx_ui::settings::KitPrefs;
+use fuxx_ui::theme;
 
+/// fuxx's look and settings, read from its settings file. The settings the UI kit reads (the theme
+/// among them) are the kit's globals instead (`fuxx_ui::settings::KitPrefs`; Arch 3a): `install` sets both.
 pub struct Appearance {
-    pub theme: Theme,
     pub font: Font,
     /// In points, used as pixels as-is (as Ghostty does).
     pub font_size: f32,
@@ -40,9 +42,6 @@ pub struct Appearance {
     /// `persistent-sessions = on|off`: sessions run in the background service and survive
     /// quitting (default off). Read at startup; changing it takes effect the next launch.
     pub persistent: bool,
-    /// `animations = on|off`: the status marks' motion (default on). macOS Reduce motion stops
-    /// it too (see `reduce_motion`).
-    pub animations: bool,
     /// `browser-address-bar = on|off`: the browser windows' address field (default on).
     pub browser_address_bar: bool,
     /// `status-bar = on|off`: the bar at the window's bottom (M11v part 3; default on).
@@ -50,8 +49,6 @@ pub struct Appearance {
     /// `agent-sweep = on|off`: a light runs once round the agent box when its tab is shown
     /// (2026-11-22; default on).
     pub agent_sweep: bool,
-    /// `festive = on|off`: snow behind agent chats from Dec 1 to Jan 6 (a chore after M11ba; default on).
-    pub festive: bool,
     /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
@@ -66,13 +63,8 @@ pub struct Appearance {
     /// `usage-ping = on|off`: whether a bundled fuxx sends its anonymous daily usage ping (M11bg; default on;
     /// nothing goes before you have seen the notice).
     pub usage_ping: bool,
-    /// `cursor-style = bar|underline|hollow|block`: the terminal cursor's shape when no program
-    /// has chosen one (default bar).
-    pub cursor_style: CursorShapeSetting,
     /// `cursor-glide = on|off`: the cursor slides to where it goes (default on).
     pub cursor_glide: bool,
-    /// `cursor-glow = on|off`: the cursor breathes instead of blinking (default on).
-    pub cursor_glow: bool,
     /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
     pub confirm_close: bool,
     /// `cursor-color = status|theme`: the cursor takes its terminal's status colour (`status`,
@@ -95,54 +87,9 @@ pub struct Appearance {
     pub shell_cards: bool,
     /// `file-wrap = on|off`: file tabs wrap long lines at their width (default off, M11x).
     pub file_wrap: bool,
-    /// `sound-enter` / `sound-ctrl-c` (M11s): each key's sound link, as typed (`SoundKey::ALL`
-    /// order); empty: none.
-    pub sound_links: [String; SOUNDS],
-    /// `sound-enter-on` / `sound-ctrl-c-on`: each key's sound switched on (the default) or off.
-    pub sound_on: [bool; SOUNDS],
 }
 
 impl Global for Appearance {}
-
-/// The `cursor-style` setting: the shape fuxx draws when no program has chosen one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum CursorShapeSetting {
-    #[default]
-    Bar,
-    Underline,
-    Hollow,
-    Block,
-}
-
-impl CursorShapeSetting {
-    /// In Preferences' order.
-    pub const ALL: [CursorShapeSetting; 4] = [
-        CursorShapeSetting::Bar,
-        CursorShapeSetting::Underline,
-        CursorShapeSetting::Hollow,
-        CursorShapeSetting::Block,
-    ];
-
-    /// As written in the settings file.
-    pub fn value(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "bar",
-            CursorShapeSetting::Underline => "underline",
-            CursorShapeSetting::Hollow => "hollow",
-            CursorShapeSetting::Block => "block",
-        }
-    }
-
-    /// As Preferences shows it.
-    pub fn label(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "Bar",
-            CursorShapeSetting::Underline => "Underline",
-            CursorShapeSetting::Hollow => "Hollow",
-            CursorShapeSetting::Block => "Block",
-        }
-    }
-}
 
 /// The `cursor-fun` setting: an optional effect on the cursor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -290,44 +237,6 @@ fn persistent_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     (on, warnings)
 }
 
-/// The last valid `animations` entry wins (`on` / `off`, any case); an empty value resets to on.
-/// Returns the setting and a warning per invalid value (the previous value stays).
-fn animations_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    let mut on = true;
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key == "animations") {
-        match entry.value.trim().to_lowercase().as_str() {
-            "" | "on" => on = true,
-            "off" => on = false,
-            _ => warnings.push(format!(
-                "animations \"{}\": expected on or off",
-                entry.value
-            )),
-        }
-    }
-    (on, warnings)
-}
-
-/// The last valid `key` entry wins (`on` / `off`, any case); an empty value resets to `default`.
-/// Returns the setting and a warning per invalid value (the previous value stays).
-pub(crate) fn switch_from_entries(
-    entries: &[Entry],
-    key: &str,
-    default: bool,
-) -> (bool, Vec<String>) {
-    let mut on = default;
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key == key) {
-        match entry.value.trim().to_lowercase().as_str() {
-            "" => on = default,
-            "on" => on = true,
-            "off" => on = false,
-            _ => warnings.push(format!("{key} \"{}\": expected on or off", entry.value)),
-        }
-    }
-    (on, warnings)
-}
-
 /// `browser-address-bar`, on by default (see `switch_from_entries`).
 fn browser_address_bar_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "browser-address-bar", true)
@@ -343,11 +252,6 @@ fn agent_sweep_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "agent-sweep", true)
 }
 
-/// `festive`, on by default (see `switch_from_entries`).
-fn festive_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "festive", true)
-}
-
 /// `agent-suggestions`, on by default (see `switch_from_entries`).
 fn agent_suggestions_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "agent-suggestions", true)
@@ -358,33 +262,6 @@ fn browser_keep_data_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "browser-keep-data", false)
 }
 
-/// How many sounds there are (`SoundKey::ALL`): Enter, Ctrl + C and the banner's (M11x).
-const SOUNDS: usize = crate::sounds::SoundKey::ALL.len();
-
-/// `sound-enter`, `sound-ctrl-c` and `sound-banner` (M11s, M11x), in `SoundKey::ALL` order: each key's last line (a
-/// blank one clears it); empty when it has none.
-fn sound_links_from_entries(entries: &[Entry]) -> [String; SOUNDS] {
-    crate::sounds::SoundKey::ALL.map(|key| {
-        entries
-            .iter()
-            .rev()
-            .find(|e| e.key == key.key())
-            .map_or_else(String::new, |e| e.value.trim().to_string())
-    })
-}
-
-/// `sound-enter-on` and `sound-ctrl-c-on` (M11s): each key's sound is on unless switched off
-/// (see `switch_from_entries`), in `SoundKey::ALL` order.
-fn sound_on_from_entries(entries: &[Entry]) -> ([bool; SOUNDS], Vec<String>) {
-    let mut warnings = vec![];
-    let on = crate::sounds::SoundKey::ALL.map(|key| {
-        let (on, w) = switch_from_entries(entries, key.switch_key(), true);
-        warnings.extend(w);
-        on
-    });
-    (on, warnings)
-}
-
 /// `check-updates`, on by default (see `switch_from_entries`).
 fn check_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "check-updates", true)
@@ -393,17 +270,6 @@ fn check_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
 /// `usage-ping`, on by default (see `switch_from_entries`).
 fn usage_ping_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "usage-ping", true)
-}
-
-/// `cursor-style`, bar by default (see `choice_from_entries`).
-fn cursor_style_from_entries(entries: &[Entry]) -> (CursorShapeSetting, Vec<String>) {
-    choice_from_entries(
-        entries,
-        "cursor-style",
-        CursorShapeSetting::default(),
-        &CursorShapeSetting::ALL,
-        CursorShapeSetting::value,
-    )
 }
 
 /// `file-wrap`, off by default (see `switch_from_entries`).
@@ -431,11 +297,6 @@ fn confirm_close_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "confirm-close", true)
 }
 
-/// `cursor-glow`, on by default (see `switch_from_entries`).
-fn cursor_glow_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "cursor-glow", true)
-}
-
 /// `cursor-color = status|theme` as "follows the status": `status` (the default) is true.
 fn cursor_color_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     choice_from_entries(entries, "cursor-color", true, &[true, false], |follows| {
@@ -454,14 +315,15 @@ fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
     )
 }
 
-/// Read fuxx's settings file and build the appearance. Never fails: anything missing or
-/// unreadable falls back to the defaults.
-pub fn load(cx: &App) -> Appearance {
+/// Read fuxx's settings file and build the appearance and the kit's settings (its theme among
+/// them). Never fails: anything
+/// missing or unreadable falls back to the defaults.
+pub fn load(cx: &App) -> (Appearance, KitPrefs) {
     load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
-fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearance {
+fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearance, KitPrefs) {
     let read_file = |p: &Path| std::fs::read_to_string(p).ok();
     let settings_path = home
         .as_deref()
@@ -530,19 +392,15 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (restore, restore_warnings) = RestoreMode::from_entries(&entries);
     let (scripting, scripting_warnings) = scripting_from_entries(&entries);
     let (persistent, persistent_warnings) = persistent_from_entries(&entries);
-    let (animations, animations_warnings) = animations_from_entries(&entries);
     let (browser_address_bar, address_bar_warnings) = browser_address_bar_from_entries(&entries);
     let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
     let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
-    let (festive, festive_warnings) = festive_from_entries(&entries);
     let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
     let (agent_protocol, acp_warnings) = fuxx_agent::providers::protocol::from_entries(&entries);
     let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (usage_ping, usage_ping_warnings) = usage_ping_from_entries(&entries);
-    let (cursor_style, cursor_style_warnings) = cursor_style_from_entries(&entries);
     let (cursor_glide, cursor_glide_warnings) = cursor_glide_from_entries(&entries);
-    let (cursor_glow, cursor_glow_warnings) = cursor_glow_from_entries(&entries);
     let (confirm_close, confirm_close_warnings) = confirm_close_from_entries(&entries);
     let (cursor_follows_status, cursor_color_warnings) = cursor_color_from_entries(&entries);
     let (cursor_fun, cursor_fun_warnings) = cursor_fun_from_entries(&entries);
@@ -552,25 +410,21 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
     let (command_blocks, command_blocks_warnings) = command_blocks_from_entries(&entries);
     let (shell_cards, shell_cards_warnings) = shell_cards_from_entries(&entries);
     let (file_wrap, file_wrap_warnings) = file_wrap_from_entries(&entries);
-    let (sound_on, sound_on_warnings) = sound_on_from_entries(&entries);
+    let (kit, kit_warnings) = KitPrefs::from_entries(&entries, theme);
     for warning in preset_warnings
         .iter()
         .chain(&restore_warnings)
         .chain(&scripting_warnings)
         .chain(&persistent_warnings)
-        .chain(&animations_warnings)
         .chain(&address_bar_warnings)
         .chain(&status_bar_warnings)
         .chain(&agent_sweep_warnings)
-        .chain(&festive_warnings)
         .chain(&suggestions_warnings)
         .chain(&acp_warnings)
         .chain(&keep_data_warnings)
         .chain(&check_updates_warnings)
         .chain(&usage_ping_warnings)
-        .chain(&cursor_style_warnings)
         .chain(&cursor_glide_warnings)
-        .chain(&cursor_glow_warnings)
         .chain(&confirm_close_warnings)
         .chain(&cursor_color_warnings)
         .chain(&cursor_fun_warnings)
@@ -580,13 +434,12 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         .chain(&command_blocks_warnings)
         .chain(&shell_cards_warnings)
         .chain(&file_wrap_warnings)
-        .chain(&sound_on_warnings)
+        .chain(&kit_warnings)
     {
         eprintln!("[fuxx] config: {warning}");
     }
 
-    Appearance {
-        theme,
+    let appearance = Appearance {
         font,
         font_size: settings.size,
         theme_name: theme_name.map(str::to_string),
@@ -600,19 +453,15 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         restore,
         scripting,
         persistent,
-        animations,
         browser_address_bar,
         status_bar,
         agent_sweep,
-        festive,
         agent_suggestions,
         agent_protocol,
         browser_keep_data,
         check_updates,
         usage_ping,
-        cursor_style,
         cursor_glide,
-        cursor_glow,
         confirm_close,
         cursor_follows_status,
         cursor_fun,
@@ -622,9 +471,8 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         command_blocks,
         shell_cards,
         file_wrap,
-        sound_links: sound_links_from_entries(&entries),
-        sound_on,
-    }
+    };
+    (appearance, kit)
 }
 
 /// The names of the files in the user's theme folder (none if there is no folder). Hidden files
@@ -668,11 +516,18 @@ pub fn read_theme_text(
 pub fn reload(cx: &mut App) {
     #[cfg(feature = "ui-shots")]
     if let Some(dir) = cx.try_global::<ShotsHome>().map(|h| h.0.clone()) {
-        let appearance = load_from(cx, Some(dir.clone()), Some(dir));
-        cx.set_global(appearance);
+        let loaded = load_from(cx, Some(dir.clone()), Some(dir));
+        install(cx, loaded);
         return;
     }
-    let appearance = load(cx);
+    let loaded = load(cx);
+    install(cx, loaded);
+}
+
+/// Makes loaded settings the app's: the kit's first (each set only if it changed), then the rest,
+/// so a view hearing of either reads both new.
+pub fn install(cx: &mut App, (appearance, kit): (Appearance, KitPrefs)) {
+    kit.install(cx);
     cx.set_global(appearance);
 }
 

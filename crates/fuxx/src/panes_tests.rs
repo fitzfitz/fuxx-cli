@@ -9,7 +9,7 @@ fn the_cards_corners_follow_the_windows() {
     // macOS's smooth corner; you picked 9 from renders side by side, then "add more border
     // radius": 11, the next of those renders.
     assert_eq!(CARD_RADIUS, 11.0);
-    let parallel = WINDOW_RADIUS - crate::ui_tokens::size::CARD_INSET;
+    let parallel = WINDOW_RADIUS - fuxx_ui::theme::tokens::size::CARD_INSET;
     assert!(parallel < CARD_RADIUS && CARD_RADIUS < WINDOW_RADIUS);
 }
 

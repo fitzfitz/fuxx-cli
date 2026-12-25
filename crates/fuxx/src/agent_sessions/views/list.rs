@@ -10,8 +10,8 @@ use super::super::{deleting, entries, now};
 use super::group::{EMPTY, SessionsGroup, label};
 use crate::accounts::{quiet, row_box};
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 impl SessionsGroup {
     /// `agent`'s list.

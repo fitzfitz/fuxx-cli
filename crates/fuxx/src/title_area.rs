@@ -33,26 +33,27 @@
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, ClickEvent, Context, Div, FontWeight, MouseButton, MouseDownEvent,
-    Window, anchored, div, point, prelude::*, px,
+    Window, div, point, prelude::*, px,
 };
 
 use crate::notification_list::Entry;
-use crate::overlay_panel;
 use crate::preferences;
 use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
 use crate::sidebar_toggle::{self, HIT, Tip, band_button};
 use crate::status_bar::status_bar_room;
-use crate::status_mark;
 use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CHROME_LINE, TOP_BAND};
-use crate::ui_tokens::{TEXT_MIN, ensure_contrast, text};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::marks;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CHROME_LINE, TOP_BAND};
+use fuxx_ui::theme::tokens::{TEXT_MIN, ensure_contrast, text};
 
 /// The footer's controls (New, the 🔔, the gear; the lead designer's spec, 2026-11-22: "make
 /// these mess good"): one 28 pt box each, nothing drawn at rest; the least space between New
@@ -157,12 +158,12 @@ pub(crate) fn entry_top(i: usize, count: usize, sidebar_width: f32, viewport_hei
     let (_, y) = popover_anchor(
         sidebar_width,
         viewport_height,
-        crate::ui_tokens::size::STATUS_BAR,
+        fuxx_ui::theme::tokens::size::STATUS_BAR,
     );
     let content = count as f32 * ENTRY + count.saturating_sub(1) as f32 * ENTRY_GAP;
     let list = content.min(list_room(
         viewport_height,
-        crate::ui_tokens::size::STATUS_BAR,
+        fuxx_ui::theme::tokens::size::STATUS_BAR,
     ));
     y - 1.0 - PADDING - list + i as f32 * (ENTRY + ENTRY_GAP)
 }
@@ -364,33 +365,21 @@ impl Workspace {
             )
         };
         Some(
-            div()
-                .id("notifications-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_notifications(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_notifications(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .anchor(anchor)
-                        .position(point(px(x), px(y)))
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "notifications-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_notifications(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(point(px(x), px(y)))
+                    .anchor(anchor)
+                    .snap(px(EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
 
@@ -614,7 +603,7 @@ pub(crate) fn message_ink(failed: bool, closed: bool, ui: &UiColors) -> Rgb {
 
 /// `status`'s mark, still, on the popover.
 fn status_mark(status: Status, ui: UiColors) -> AnyElement {
-    status_mark::mark_on(status, &ui, 0.0, None, px(mark_size(status)), ui.panel).into_any_element()
+    marks::mark_on(status, &ui, 0.0, None, px(mark_size(status)), ui.panel).into_any_element()
 }
 
 /// One of the footer's icons (`kind`: the +, the 🔔 or the gear), a line icon in the tab bars'

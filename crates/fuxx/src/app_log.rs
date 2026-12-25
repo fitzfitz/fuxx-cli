@@ -7,8 +7,8 @@ use std::io::{self, Write};
 use std::os::fd::AsRawFd;
 use std::path::Path;
 
-use crate::native_notify;
 use fuxx_term::daemon;
+use fuxx_ui::platform::native_notify;
 
 unsafe extern "C" {
     fn isatty(fd: c_int) -> c_int;

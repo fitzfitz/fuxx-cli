@@ -2,8 +2,8 @@ use super::*;
 
 #[test]
 fn a_usable_button_and_one_that_isn_t_are_told_apart_in_every_theme() {
-    use crate::theme::{BUILTIN_THEMES, Theme, apply, builtin_theme};
-    use crate::ui_tokens::{MARK_MIN, contrast};
+    use fuxx_ui::theme::tokens::{MARK_MIN, contrast};
+    use fuxx_ui::theme::{BUILTIN_THEMES, Theme, apply, builtin_theme};
     let mut themes = vec![("default".to_string(), Theme::default())];
     for name in BUILTIN_THEMES {
         let mut t = Theme::default();

@@ -15,6 +15,7 @@
 //!
 //! `rows_in`, `timeline` and `pill_inks` are pure and tested.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::rc::Rc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -24,22 +25,21 @@ use gpui::{
     relative,
 };
 
-use crate::activity::{
-    ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title, local_day,
-};
+use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
 use crate::layout_model::TabId;
 use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::status_bar;
-use crate::terminal_view::hsla;
-use crate::theme::{UiColors, mix, readable};
-use crate::ui_tokens::TEXT_MIN;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_agent::AgentSlot;
+use fuxx_base::dates::local_day;
 use fuxx_term::command_name::Ending;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::TEXT_MIN;
+use fuxx_ui::theme::{UiColors, mix, readable};
 
 /// The Activity header's height (part 4): the name and its status pill, a hairline under it.
 /// The panels' one 36 since the designer's redesign (was 42, beside the Files panel's 54).
@@ -504,7 +504,7 @@ impl Workspace {
                 }
                 let this = cx.entity();
                 list(state, move |i, _window, cx: &mut App| {
-                    let ui = cx.global::<crate::appearance::Appearance>().theme.ui();
+                    let ui = cx.theme().ui();
                     match items.get(i) {
                         Some(Item::Day(words)) => day_row(words, &ui),
                         Some(Item::Event(at)) => {

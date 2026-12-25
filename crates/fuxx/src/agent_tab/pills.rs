@@ -4,12 +4,13 @@
 //! tab when clicked. In the sent message it is a chip with the file icon. Pure parts first; the
 //! tab's side after them.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
 
-use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::hsla;
 
 /// The empty box's words while files are dragged over the tab.
 pub(crate) const DROP_PLACEHOLDER: &str = "Drop to add to your message";
@@ -68,7 +69,7 @@ const CHIP_ICON: f32 = 14.0;
 
 impl Render for PathsChip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<crate::appearance::Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         div()
             .flex()
             .flex_row()
@@ -83,13 +84,13 @@ impl Render for PathsChip {
             .bg(hsla(ui.panel))
             .border_1()
             .border_color(hsla(ui.panel_border))
-            .text_size(px(crate::ui_tokens::text::UI))
+            .text_size(px(fuxx_ui::theme::tokens::text::UI))
             .text_color(hsla(ui.text))
             .child(chip_icon(
                 self.first.as_ref(),
                 CHIP_ICON,
                 hsla(ui.text_dim),
-                &crate::file_icons::Painter::of(cx),
+                &fuxx_ui::icons::file_icons::Painter::of(cx),
             ))
             .child(div().min_w(px(0.0)).truncate().child(self.name.clone()))
     }
@@ -101,9 +102,9 @@ pub(crate) fn chip_icon(
     pill: Option<&PillPath>,
     size: f32,
     ink: gpui::Hsla,
-    painter: &crate::file_icons::Painter,
+    painter: &fuxx_ui::icons::file_icons::Painter,
 ) -> gpui::AnyElement {
-    use crate::file_icons::{Entry, logo_for};
+    use fuxx_ui::icons::file_icons::{Entry, logo_for};
     let Some(pill) = pill else {
         return icon(Icon::Paperclip, px(size), ink).into_any_element();
     };

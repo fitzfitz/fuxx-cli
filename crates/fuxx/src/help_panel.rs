@@ -8,6 +8,7 @@
 //! the sidebar's rename box (`NameInput`), as in the palette: its Escape (or losing focus) and
 //! a click outside close the panel.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -18,13 +19,13 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_commands::{CommandEntry, Reference, entry_matches, reference};
 use crate::help_shortcuts::{ShortcutRow, binding_pairs, row_matches, shortcut_rows};
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::switcher::{LIST_MAX_HEIGHT, ROW, ROW_GAP};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "HelpPanel" key context; Escape is the box's own.
 actions!(help_panel, [ScrollUp, ScrollDown]);
@@ -317,7 +318,7 @@ impl HelpPanel {
 impl Render for HelpPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let appearance = cx.global::<Appearance>();
-        let ui = appearance.theme.ui();
+        let ui = cx.theme().ui();
         let mono = appearance.font.family.clone();
         let lines: Vec<AnyElement> = self
             .lines()

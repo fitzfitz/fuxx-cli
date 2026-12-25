@@ -39,8 +39,8 @@ fn a_folder_double_clicked_in_files_is_a_cd_at_an_empty_prompt_only() {
 }
 
 use super::*;
-use crate::theme::every_theme;
-use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast};
+use fuxx_ui::theme::every_theme;
+use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast};
 
 #[test]
 fn block_inks_meet_the_floors() {
@@ -101,7 +101,7 @@ fn disabled_buttons_look_disabled() {
         // `text_dim` at half opacity on the chip's panel.
         assert_eq!(
             off,
-            crate::theme::mix(ui.panel, ui.text_dim, DISABLED_ALPHA),
+            fuxx_ui::theme::mix(ui.panel, ui.text_dim, DISABLED_ALPHA),
             "{name}"
         );
         let apart = contrast(ui.text_dim, off);

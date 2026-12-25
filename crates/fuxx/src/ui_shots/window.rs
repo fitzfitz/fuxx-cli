@@ -25,7 +25,7 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
-        sources: &["crates/fuxx/src/theme.rs", "crates/fuxx/src/ui_tokens.rs"],
+        sources: &["crates/fuxx-ui/src/theme/"],
     },
     Scene {
         name: "window",
@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::One,
         serial: false,
         kind: Kind::Visual,
-        sources: &["crates/fuxx/src/status_mark.rs"],
+        sources: &["crates/fuxx-ui/src/marks/status_mark.rs"],
     },
     Scene {
         name: "title-area",
@@ -408,7 +408,7 @@ impl Render for TokenBoard {
 
 /// A status mark in its still form: idle is a hollow ring, the rest solid dots.
 fn mark(color: alacritty_terminal::vte::ansi::Rgb, hollow: bool) -> Div {
-    let side = ui_tokens::size::STATUS_MARK;
+    let side = fuxx_ui::theme::tokens::size::STATUS_MARK;
     let dot = div().size(px(8.0)).rounded_full();
     let dot = if hollow {
         dot.border_1().border_color(hsla(color))
@@ -437,12 +437,12 @@ fn row(
     time: &'static str,
     question: Option<&'static str>,
 ) -> Div {
-    use ui_tokens::{size, text};
+    use fuxx_ui::theme::tokens::{size, text};
     let meta = |s: &'static str| {
         div()
             .flex_none()
             .font(mono.clone())
-            .text_size(px(ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .text_color(hsla(ui.text_faint))
             .child(s)
     };
@@ -482,7 +482,7 @@ fn row(
                 .mt(px(-6.0))
                 .pl(px(38.0))
                 .truncate()
-                .text_size(px(ui_tokens::text::META))
+                .text_size(px(fuxx_ui::theme::tokens::text::META))
                 .text_color(hsla(ui.text_faint))
                 .child(q),
         );
@@ -506,7 +506,7 @@ fn row(
 }
 
 fn sidebar_mock(ui: UiColors, mono: &Font) -> Div {
-    use ui_tokens::{size, text};
+    use fuxx_ui::theme::tokens::{size, text};
     div()
         .flex_none()
         .w(px(size::SIDEBAR_DEFAULT_WIDTH))
@@ -653,7 +653,7 @@ fn panel_mock(ui: UiColors, mono: &Font) -> Div {
 
 /// Three panes on the terminal background: a quiet 1 px divider and a 2 px accent one (hover).
 fn dividers_mock(ui: UiColors, terminal: alacritty_terminal::vte::ansi::Rgb) -> Div {
-    use ui_tokens::size;
+    use fuxx_ui::theme::tokens::size;
     let pane = |label: &'static str| {
         div()
             .flex_1()
@@ -697,7 +697,7 @@ fn window_scenes() {
             ("window-no-sidebar", false, true),
         ] {
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     let project = std::path::Path::new("/Users/me/code/api");
@@ -730,7 +730,7 @@ fn check_window(
     scene: &str,
     slug: &str,
 ) {
-    use ui_tokens::size::{CARD_RADIUS, HAIRLINE, STATUS_BAR, TAB_BAR};
+    use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE, STATUS_BAR, TAB_BAR};
 
     let scale = shot.width as f32 / f32::from(dims.width);
     let bg = theme.background;
@@ -744,9 +744,9 @@ fn check_window(
     };
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let (pad_x, pad_y) = if split {
-        ui_tokens::size::SPLIT_TERMINAL_PADDING
+        fuxx_ui::theme::tokens::size::SPLIT_TERMINAL_PADDING
     } else {
-        ui_tokens::size::TERMINAL_PADDING
+        fuxx_ui::theme::tokens::size::TERMINAL_PADDING
     };
     // The card starts under the band (sidebar hidden) or the `CARD_INSET` strip, and ends
     // `CARD_INSET` short of the window's right and the status bar (M11al); inside its 1 pt edge,
@@ -969,7 +969,7 @@ impl Render for MarkBoard {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(status_mark::mark_on(
+                        .child(marks::mark_on(
                             status,
                             &ui,
                             phase,
@@ -1030,9 +1030,9 @@ fn card_workspace(
 /// `cards-narrow`, unless the right sidebar isn't drawn and the card ends `CARD_INSET` from the
 /// window's right edge.
 fn card_scenes() {
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
-    use ui_tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
 
     let dims = size(px(1280.0), px(600.0));
     let (left, right) = (SIDEBAR_DEFAULT_WIDTH, 1280.0_f32);
@@ -1042,7 +1042,7 @@ fn card_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1166,7 +1166,7 @@ fn card_scenes() {
         // inset (Task 4 review, M7).
         let narrow = size(px(440.0), px(300.0));
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1213,7 +1213,7 @@ fn fill_blue(cx: &mut VisualTestAppContext, ws: &gpui::Entity<Workspace>) {
 /// The vertical hairline of a split at `ratio` across a pane area from `left` to `right` (the
 /// card's inside): its middle. The sides give up the 1 px line in proportion to their shares.
 fn hairline_middle(left: f32, right: f32, ratio: f32) -> f32 {
-    use ui_tokens::size::HAIRLINE;
+    use fuxx_ui::theme::tokens::size::HAIRLINE;
     left + ratio * (right - left - HAIRLINE) + HAIRLINE / 2.0
 }
 
@@ -1227,10 +1227,10 @@ fn hairline_middle(left: f32, right: f32, ratio: f32) -> f32 {
 /// Panics unless so, with no accent anywhere along the probed row (no focus ring) and the
 /// card's outer edges `card_edge`.
 fn card_split_scenes() {
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, UNFOCUSED_VEIL};
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
-    use ui_tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, UNFOCUSED_VEIL};
 
     let dims = size(px(960.0), px(600.0));
     let (left_card, right_end) = (SIDEBAR_DEFAULT_WIDTH, 960.0 - CARD_INSET);
@@ -1240,12 +1240,12 @@ fn card_split_scenes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let blue = theme.palette[4];
-        let veiled = crate::theme::mix(blue, ui.card, UNFOCUSED_VEIL);
+        let veiled = fuxx_ui::theme::mix(blue, ui.card, UNFOCUSED_VEIL);
         for scene in ["cards-split", "cards-split-hover", "cards-split-refocus"] {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| card_workspace(2, "", window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1349,13 +1349,15 @@ fn card_split_scenes() {
 /// up to near the corner (the padding is all that's spared), and the card's edges are
 /// `card_edge` with no focus ring.
 fn card_corner_scenes() {
+    use fuxx_ui::theme::tokens::size::{
+        CARD_RADIUS, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TERMINAL_PADDING,
+    };
     use std::cell::RefCell;
     use std::rc::Rc;
-    use ui_tokens::size::{CARD_RADIUS, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TERMINAL_PADDING};
 
     let dims = size(px(960.0), px(600.0));
     // The card ends `CARD_INSET` above the status bar (M11al), flush against the sidebar.
-    let bar = ui_tokens::size::STATUS_BAR;
+    let bar = fuxx_ui::theme::tokens::size::STATUS_BAR;
     let (left, right, bottom) = (
         SIDEBAR_DEFAULT_WIDTH,
         960.0 - CARD_INSET,
@@ -1368,7 +1370,7 @@ fn card_corner_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| card_workspace(1, "", window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -1529,7 +1531,7 @@ fn check_one_card(
 /// sidebar shown at its default width (M11al §3.1): flush against the sidebar, `CARD_INSET`
 /// under the window's top (the drag strip), from its right and above the status bar.
 fn one_card_bounds(w: f32, h: f32) -> (f32, f32, f32, f32) {
-    use ui_tokens::size::{CARD_INSET, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     (
         SIDEBAR_DEFAULT_WIDTH,
         CARD_INSET,
@@ -1549,9 +1551,9 @@ fn one_card_bounds(w: f32, h: f32) -> (f32, f32, f32, f32) {
 /// (`side`, right of it), 300 from the card's outer right, with the panel's fill just inside
 /// its rounded bottom-right corner.
 fn one_card_scene() {
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
-    use ui_tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
@@ -1563,7 +1565,7 @@ fn one_card_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1652,7 +1654,7 @@ fn one_card_scene() {
 /// just inside the bottom-right curve and down its right edge under the tab bar), and there's
 /// no hairline or `side` where the panel's would be.
 fn one_card_right_hidden_scene() {
-    use ui_tokens::size::{HAIRLINE, TAB_BAR};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
@@ -1662,7 +1664,7 @@ fn one_card_right_hidden_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = true;
@@ -1701,7 +1703,7 @@ fn one_card_right_hidden_scene() {
 /// panel: the card's fill only.
 fn one_card_narrow_scene() {
     use crate::right_sidebar::drawn_width;
-    use ui_tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH};
 
     let dims = size(px(440.0), px(300.0));
     let (w, h) = (440.0_f32, 300.0_f32);
@@ -1716,7 +1718,7 @@ fn one_card_narrow_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1752,8 +1754,8 @@ fn one_card_narrow_scene() {
 /// or on the canvas outside the card's rounded right corners (the canvas there, nearer it than
 /// the panel's fill).
 fn one_card_slide_scene() {
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE};
     use std::time::Duration;
-    use ui_tokens::size::{CARD_INSET, HAIRLINE};
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
@@ -1765,7 +1767,7 @@ fn one_card_slide_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1851,7 +1853,7 @@ fn one_card_slide_scene() {
 /// over it), and keeps its insets on the right and above the status bar (`check_one_card`); the
 /// canvas shows left of it and in the strip above it.
 fn one_card_sidebar_hidden_scene() {
-    use ui_tokens::size::{CARD_INSET, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, STATUS_BAR};
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
@@ -1865,7 +1867,7 @@ fn one_card_sidebar_hidden_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.sidebar.hidden = true;
@@ -1902,12 +1904,12 @@ fn one_card_sidebar_hidden_scene() {
 /// focus ring) anywhere along the probed rows; and hovered, the 2 px quiet line covers the
 /// hairline, centred on it.
 fn one_card_split_scenes() {
+    use fuxx_ui::theme::tokens::size::{
+        CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, UNFOCUSED_VEIL,
+    };
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
-    use ui_tokens::size::{
-        CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, UNFOCUSED_VEIL,
-    };
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
@@ -1922,7 +1924,7 @@ fn one_card_split_scenes() {
     let down = top + 0.5 * (bottom - top - HAIRLINE) + HAIRLINE / 2.0;
     // Each pane's middle, below its tab bar: top left (focused), top right, bottom left, bottom
     // right.
-    let bar = ui_tokens::size::TAB_BAR;
+    let bar = fuxx_ui::theme::tokens::size::TAB_BAR;
     let middles = [
         ((left + across) / 2.0, (top + bar + down) / 2.0),
         ((across + right) / 2.0, (top + bar + down) / 2.0),
@@ -1937,7 +1939,7 @@ fn one_card_split_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -1988,7 +1990,7 @@ fn one_card_split_scenes() {
             let one = (HAIRLINE * scale) as usize;
             // The veil: the focused pane's grid is blue; the others' the blue veiled toward the
             // card.
-            let veiled = crate::theme::mix(blue, ui.card, UNFOCUSED_VEIL);
+            let veiled = fuxx_ui::theme::mix(blue, ui.card, UNFOCUSED_VEIL);
             for (i, &(x, y)) in middles.iter().enumerate() {
                 let p = at(x, y);
                 if i == 0 {
@@ -2186,7 +2188,7 @@ fn title_area_scenes() {
         DOT, DOT_INSET, FOOTER_BUTTON, band_buttons, entry_top, footer_buttons, popover_anchor,
         popover_width,
     };
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, STATUS_BAR};
     use gpui::{Focusable, KeyBinding, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2239,7 +2241,7 @@ fn title_area_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.hidden = matches!(scene, "title-hidden" | "title-narrow");
@@ -2446,7 +2448,8 @@ fn title_area_scenes() {
                 let line = sy + HIT / 2.0;
                 // The lights' room: the card's own colour from past its corner to the buttons.
                 for y in [sy + 2.0, line, sy + HIT - 2.0] {
-                    let mut x = ui_tokens::size::CARD_INSET + ui_tokens::size::CARD_RADIUS;
+                    let mut x = fuxx_ui::theme::tokens::size::CARD_INSET
+                        + fuxx_ui::theme::tokens::size::CARD_RADIUS;
                     while x < side_x - 1.0 {
                         let p = at(x, y);
                         assert!(
@@ -2477,9 +2480,9 @@ fn title_area_scenes() {
                 assert!(!card(p), "{n}: the first tab at {reserve}: {p:?}");
                 // The bars sit under the `CARD_INSET` strip: the bar's `card_border` line
                 // `TAB_BAR` under the card's top edge.
-                let rule = ui_tokens::size::CARD_INSET
-                    + ui_tokens::size::HAIRLINE
-                    + ui_tokens::size::TAB_BAR
+                let rule = fuxx_ui::theme::tokens::size::CARD_INSET
+                    + fuxx_ui::theme::tokens::size::HAIRLINE
+                    + fuxx_ui::theme::tokens::size::TAB_BAR
                     - 0.5;
                 let p = at(width / 2.0, rule);
                 assert!(
@@ -2495,7 +2498,7 @@ fn title_area_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2724,7 +2727,7 @@ fn title_bar_scenes() {
         DOT, DOT_INSET, EDGE_MARGIN, FOOTER_BUTTON, TITLE_GAP, TITLE_ROOM, band_buttons,
         band_entry_top, band_popover_anchor, band_popover_width, footer_buttons,
     };
-    use crate::ui_tokens::size::{
+    use fuxx_ui::theme::tokens::size::{
         CHROME_LINE, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, STATUS_BAR, TOP_BAND,
     };
     use gpui::Focusable;
@@ -2758,7 +2761,7 @@ fn title_bar_scenes() {
             ("title-bar-open-threshold", threshold),
         ] {
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = sidebar_width;
@@ -2864,7 +2867,7 @@ fn title_bar_scenes() {
         let scene = "title-bar-open-tiny";
         let dims = size(px(200.0), px(200.0));
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2905,7 +2908,7 @@ fn title_bar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2952,7 +2955,7 @@ fn title_bar_scenes() {
             let dims = size(px(w), px(h));
             let b = band_buttons(false);
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3052,7 +3055,8 @@ fn title_bar_scenes() {
                 gap(p, theme.background) <= SHADOW_SLACK && gap(p, theme.background) < gap(p, other)
             };
             // The lights' room on the card (past its rounded corner, inside its top edge).
-            let corner = ui_tokens::size::CARD_INSET + ui_tokens::size::CARD_RADIUS;
+            let corner = fuxx_ui::theme::tokens::size::CARD_INSET
+                + fuxx_ui::theme::tokens::size::CARD_RADIUS;
             let lights_room = (corner, BUTTON_Y, b[0] - corner, HIT);
             let hover_y = BUTTON_Y + 3.0;
             match scene {
@@ -3100,9 +3104,9 @@ fn title_bar_scenes() {
                     let fill = sidebar_fill();
                     assert!(fill > 0, "{n}: no sidebar at x 30, not still partly in");
                     // At x 150, the pane's tab bar above the ⚙ (no fill, the card).
-                    let bar_above = ui_tokens::size::CARD_INSET
-                        + ui_tokens::size::HAIRLINE
-                        + (ui_tokens::size::TAB_BAR - crate::tab_bar::TAB) / 4.0;
+                    let bar_above = fuxx_ui::theme::tokens::size::CARD_INSET
+                        + fuxx_ui::theme::tokens::size::HAIRLINE
+                        + (fuxx_ui::theme::tokens::size::TAB_BAR - crate::tab_bar::TAB) / 4.0;
                     let p = at(150.0, bar_above);
                     assert!(near_by(p, theme.background, 1), "{n}: slid out: {p:?}");
                     // The sliding sidebar still carries its own button, and nothing is drawn at
@@ -3133,7 +3137,7 @@ fn title_bar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3274,7 +3278,7 @@ fn title_bar_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3416,7 +3420,7 @@ fn title_bar_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3477,10 +3481,12 @@ fn title_bar_scenes() {
         let toggle = point(
             px(960.0
                 - CARD_INSET
-                - ui_tokens::size::HAIRLINE
+                - fuxx_ui::theme::tokens::size::HAIRLINE
                 - crate::tab_bar::BUTTONS_PAD
                 - crate::tab_bar::BUTTON / 2.0),
-            px(CARD_INSET + ui_tokens::size::HAIRLINE + ui_tokens::size::TAB_BAR / 2.0),
+            px(CARD_INSET
+                + fuxx_ui::theme::tokens::size::HAIRLINE
+                + fuxx_ui::theme::tokens::size::TAB_BAR / 2.0),
         );
         assert!(right(cx), "title-bar: the band's slot is not the ◧");
         cx.simulate_click(window, toggle, none);
@@ -3502,7 +3508,7 @@ fn title_bar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;

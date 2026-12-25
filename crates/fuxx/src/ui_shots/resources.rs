@@ -20,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar/resources_popover.rs",
             "crates/fuxx/src/status_bar/resources_rows.rs",
             "crates/fuxx/src/status_bar/resources_state.rs",
-            "crates/fuxx/src/overlay_panel.rs",
+            "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-term/src/resources/tree.rs",
         ],
     },
@@ -112,7 +112,7 @@ pub(super) fn shot_breakdown(
 fn resources_scenes() {
     use crate::status_bar::resources_state::EnergyShown;
     use crate::status_bar::{PAD, ResourcesShown, bar_text};
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
@@ -132,7 +132,7 @@ fn resources_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws =
                         bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);

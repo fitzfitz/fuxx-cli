@@ -15,6 +15,8 @@
 //!
 //! `ProcessEnd`, `resume_failed` and the small text helpers are pure and tested.
 
+use fuxx_ui::components::list::{self};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
@@ -39,6 +41,7 @@ use crate::agent_box::{
     AREA_X, AtRow, BoxMenu, Change, PLACEHOLDER, SLASH_LIMIT, SlashRow, Step, at_rows, slash_query,
     slash_rows, step_for, switched_notice,
 };
+mod drag_link;
 mod rows;
 
 mod lanes_view;
@@ -107,14 +110,9 @@ use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
-use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
-use crate::status_mark;
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, mix, readable};
-use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
 use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
 use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
@@ -125,6 +123,11 @@ use fuxx_agent::providers::{
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::marks;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
+use fuxx_ui::theme::{Theme, UiColors, mix, readable};
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
 // reach the list, not the caret, only while it is open).
@@ -1164,7 +1167,7 @@ pub struct Colors {
     pub relay_dim: Rgb,
     /// The subagent row chore (2026-11-24): a live subagent's robot (its row, its lane's
     /// row): of the theme's blue, magenta and cyan the hue farthest from
-    /// the accent and the status colours (`ui_tokens::lane_hue`), else `panel_dim`; held to
+    /// the accent and the status colours (`fuxx_ui::theme::tokens::lane_hue`), else `panel_dim`; held to
     /// `MARK_MIN` on the rows' fills and the page.
     pub lane_ink: Rgb,
     /// The agent activity chore: an edit's ink in the tracks (its tile and band; orange, the
@@ -1181,6 +1184,15 @@ const BLACK: Rgb = Rgb { r: 0, g: 0, b: 0 };
 
 /// The status marks' size in the tab (the folder tab's status mark, the tool modal's header).
 const MARK: f32 = 12.0;
+
+/// The snow's colours under an agent tab: its page, in `theme` (`SnowView::new`).
+fn snow_colors(theme: &Theme) -> fuxx_ui::components::festive::SnowColors {
+    let c = Colors::of(theme);
+    fuxx_ui::components::festive::SnowColors {
+        page: c.page,
+        page_is_dark: c.page_is_dark,
+    }
+}
 
 impl Colors {
     pub fn of(theme: &Theme) -> Colors {
@@ -1201,7 +1213,7 @@ impl Colors {
                 0.035,
             )
         };
-        let ask_cursor = readable(lit, &[ask_fill], crate::ui_tokens::SOFT_LINE_MIN);
+        let ask_cursor = readable(lit, &[ask_fill], fuxx_ui::theme::tokens::SOFT_LINE_MIN);
         let ask_well = if theme.is_dark() {
             mix(ask_fill, BLACK, 0.25)
         } else {
@@ -1241,12 +1253,12 @@ impl Colors {
                 if theme.is_dark() { 0.12 } else { 0.08 },
             ),
             &[ui.composer_outer],
-            crate::ui_tokens::SOFT_LINE_MIN,
+            fuxx_ui::theme::tokens::SOFT_LINE_MIN,
         );
         let panel_dim = readable(ui.text_dim, &[ui.panel, row_hover], TEXT_MIN);
         let p = theme.palette;
         let lane_ink = readable(
-            crate::ui_tokens::lane_hue(
+            fuxx_ui::theme::tokens::lane_hue(
                 &[p[4], p[5], p[6]],
                 &[ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done],
             )
@@ -1299,10 +1311,10 @@ impl Colors {
             stop_hover,
             stop_square: readable(ui.composer_inner, &[stop_fill, stop_hover], MARK_MIN),
             force_square: readable(ui.ring_waiting, &[stop_fill, stop_hover], MARK_MIN),
-            send_empty: crate::theme::readable(
+            send_empty: fuxx_ui::theme::readable(
                 mix(ui.composer_outer, theme.foreground, 0.08),
                 &[ui.composer_outer],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             // Your reference (2026-11-22): the accent's circle, its arrow on it.
             send_hover: mix(
@@ -1339,12 +1351,12 @@ impl Colors {
             tool_divider: readable(
                 mix(ui.panel, theme.foreground, 0.07),
                 &[ui.panel],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             todo_track: readable(
                 mix(ui.panel, theme.foreground, 0.10),
                 &[ui.panel],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             error_fill,
             error_edge: readable(
@@ -1376,12 +1388,12 @@ impl Colors {
             relay_dim: readable(ui.text_dim, &[relay_fill], TEXT_MIN),
             lane_ink,
             bead_edit: readable(
-                ui.tab_colors[crate::tab_color::TabColor::Orange as usize],
+                ui.tab_colors[fuxx_ui::theme::tab_color::TabColor::Orange as usize],
                 &[ui.panel, row_hover],
                 MARK_MIN,
             ),
             track_look: readable(
-                ui.tab_colors[crate::tab_color::TabColor::Blue as usize],
+                ui.tab_colors[fuxx_ui::theme::tab_color::TabColor::Blue as usize],
                 &[ui.panel, row_hover],
                 MARK_MIN,
             ),
@@ -1632,7 +1644,7 @@ pub struct AgentTab {
     chat_selecting: bool,
     /// A press on a chat link: moved past `drag_out::DRAG_SLOP` while held, the link is dragged
     /// out of fuxx (chore 42); let go, it is a click.
-    link_press: crate::drag_out::LinkPress,
+    link_press: fuxx_ui::platform::drag_out::LinkPress,
     chat_drag_at: Option<gpui::Point<gpui::Pixels>>,
     chat_autoscrolling: bool,
     chat_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
@@ -1666,7 +1678,7 @@ pub struct AgentTab {
     /// and how many have been (each its own animation).
     pub(crate) sweep_at: Option<Instant>,
     /// The festive snow under this tab's pane (drawn by the Workspace beside the tab, `festive::behind_snow`).
-    snow: Entity<crate::festive::SnowView>,
+    snow: Entity<fuxx_ui::components::festive::SnowView>,
     pub(crate) sweeps: u64,
     /// The box's text when the sweep started: it ends only when that changes (the composer
     /// is observed on every redraw: its caret's breath, the keyboard coming back).
@@ -1784,14 +1796,14 @@ pub struct AgentTab {
     pub(crate) picker: Option<crate::agent_box::FolderPicker>,
     /// Where the press was that last closed the folder or model menu from outside it: that
     /// chip's click from the same press leaves it closed (not closed and opened again).
-    pub(crate) chip_closed_at: Option<gpui::Point<gpui::Pixels>>,
+    pub(crate) chip_closed_at: fuxx_ui::components::popup::ClosedAt,
     /// The menu that press closed (chore 19: a corner pill opens its own popover from a press
     /// that closed another's).
     pub(crate) chip_closed_menu: Option<BoxMenu>,
     /// The usage gauge's panel opens on a rest over it (the 2026-11-24 chores: hover, not click).
-    pub(crate) usage_hover: crate::hover_delay::HoverDelay,
+    pub(crate) usage_hover: fuxx_ui::components::hover_delay::HoverDelay,
     /// The clock's cost and context panel opens the same way.
-    pub(crate) clock_hover: crate::hover_delay::HoverDelay,
+    pub(crate) clock_hover: fuxx_ui::components::hover_delay::HoverDelay,
     /// Plan progress (the 2026-11-24 chores): the burger tab's tasks, the checklist file they
     /// come from (none: the agent's own todo list), and whether to read them again.
     pub(crate) plan: Vec<crate::plan_progress::PlanTask>,
@@ -1879,7 +1891,7 @@ impl Focusable for AgentTab {
 
 impl AgentTab {
     /// The festive snow under this tab's pane.
-    pub fn snow(&self) -> Entity<crate::festive::SnowView> {
+    pub fn snow(&self) -> Entity<fuxx_ui::components::festive::SnowView> {
         self.snow.clone()
     }
 
@@ -1964,17 +1976,17 @@ impl AgentTab {
     /// selection starts on the link); past it, the link is dragged out of fuxx and the selection
     /// goes. True when the move was the link's.
     fn link_drag(&mut self, e: &gpui::MouseMoveEvent, cx: &mut Context<Self>) -> bool {
-        use crate::drag_out::Moved;
+        use fuxx_ui::platform::drag_out::Moved;
         let held = e.pressed_button == Some(MouseButton::Left);
         let (url, from) = match self.link_press.moved(e.position, held) {
             Moved::NotLink => return false,
             Moved::Held => return true,
             Moved::Drag(url, from) => (url, from),
         };
-        let Some(item) = crate::drag_out::drag_out_of(&self.start.cwd, &url) else {
+        let Some(item) = drag_link::drag_out_of(&self.start.cwd, &url) else {
             return false;
         };
-        if !crate::drag_out::start(&item, &url, from) {
+        if !fuxx_ui::platform::drag_out::start(&item, &url, from) {
             return false;
         }
         self.link_press.dragged_out();
@@ -2428,7 +2440,7 @@ impl AgentTab {
         &self,
         cx: &App,
     ) -> Option<(String, Vec<crate::agent_status_line::Chip>)> {
-        self.status_line_now(&cx.global::<Appearance>().theme)
+        self.status_line_now(cx.theme())
             .map(|(line, chips)| (line.joined(), chips))
     }
 
@@ -2582,7 +2594,7 @@ impl AgentTab {
             models_older_open: None,
             effort_switch: None,
             sweep_at: None,
-            snow: cx.new(|_| crate::festive::SnowView::new()),
+            snow: cx.new(|_| fuxx_ui::components::festive::SnowView::new(snow_colors)),
             sweeps: 0,
             sweep_text: String::new(),
             effort_panel_at: Default::default(),
@@ -2641,7 +2653,7 @@ impl AgentTab {
             attachments: Vec::new(),
             menu: None,
             picker: None,
-            chip_closed_at: None,
+            chip_closed_at: Default::default(),
             chip_closed_menu: None,
             usage_hover: Default::default(),
             clock_hover: Default::default(),
@@ -4841,16 +4853,25 @@ impl AgentTab {
     }
 
     fn at_up(&mut self, _: &AtUp, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_pick(-1, cx);
+    }
+
+    /// The `/` or `@` list's choice `delta` rows on; the ends stay put.
+    fn step_pick(&mut self, delta: i32, cx: &mut Context<Self>) {
+        let to =
+            |at: usize, len: usize| list::step(Some(at), len, delta, &list::CLAMP).unwrap_or(0);
         if self.slash.is_some() {
+            let len = self.slash_picks(cx).len();
             if let Some(list) = &mut self.slash {
-                list.selected = list.selected.saturating_sub(1);
+                list.selected = to(list.selected, len);
                 let selected = list.selected;
                 self.scroll_slash_to(selected, cx);
             }
             return;
         }
+        let len = self.at_pick_count(cx);
         if let Some(at) = &mut self.at {
-            at.selected = at.selected.saturating_sub(1);
+            at.selected = to(at.selected, len);
             let selected = at.selected;
             self.scroll_at_to(selected, cx);
         }
@@ -4956,21 +4977,7 @@ impl AgentTab {
     }
 
     fn at_down(&mut self, _: &AtDown, _: &mut Window, cx: &mut Context<Self>) {
-        if self.slash.is_some() {
-            let last = self.slash_picks(cx).len().saturating_sub(1);
-            if let Some(list) = &mut self.slash {
-                list.selected = (list.selected + 1).min(last);
-                let selected = list.selected;
-                self.scroll_slash_to(selected, cx);
-            }
-            return;
-        }
-        let last = self.at_pick_count(cx).saturating_sub(1);
-        if let Some(at) = &mut self.at {
-            at.selected = (at.selected + 1).min(last);
-            let selected = at.selected;
-            self.scroll_at_to(selected, cx);
-        }
+        self.step_pick(1, cx);
     }
 
     /// Keep pick `selected` of the `@` list in view (the lists never show together, so they
@@ -5629,7 +5636,7 @@ struct Look {
     /// colours.
     logo_image: Option<Arc<gpui::RenderImage>>,
     /// Draws a file chip's logo (the icons chore, 2026-12-04).
-    files: crate::file_icons::Painter,
+    files: fuxx_ui::icons::file_icons::Painter,
     draw: md_preview::Draw,
     diff: DiffRowColours,
     view: WeakEntity<AgentTab>,
@@ -5741,7 +5748,7 @@ impl AgentTab {
             div()
                 .id("agent-image-panel")
                 .w_full()
-                .max_w(px(crate::ui_tokens::chat::COLUMN_MAX + 160.))
+                .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX + 160.))
                 .h_full()
                 .flex()
                 .flex_col()
@@ -5768,7 +5775,7 @@ impl AgentTab {
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+                .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
                 .p(px(24.))
                 .flex()
                 .flex_col()
@@ -5871,17 +5878,14 @@ impl AgentTab {
             if finished > 0 {
                 slot.with_animation(
                     ("agent-modal-done", finished),
-                    Animation::new(status_mark::POP),
+                    Animation::new(marks::POP),
                     move |slot, t| {
-                        slot.child(status_mark::done_check(
-                            ink,
-                            px(MARK * status_mark::pop_curve(t)),
-                        ))
+                        slot.child(marks::done_check(ink, px(MARK * marks::pop_curve(t))))
                     },
                 )
                 .into_any_element()
             } else {
-                slot.child(status_mark::done_check(ink, px(MARK)))
+                slot.child(marks::done_check(ink, px(MARK)))
                     .into_any_element()
             }
         };
@@ -6147,7 +6151,7 @@ impl AgentTab {
             .left_0()
             .right_0()
             .bottom_0()
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .pt(px(16.))
             .pb(px(24.))
             .flex()
@@ -6238,13 +6242,18 @@ impl AgentTab {
         let top = self.top.clone();
         let on = c.outer;
         let ink = |p: &crate::agent_top::Pill| {
-            crate::ui_tokens::ensure_contrast(p.word_ink, on, crate::ui_tokens::TEXT_MIN)
+            fuxx_ui::theme::tokens::ensure_contrast(
+                p.word_ink,
+                on,
+                fuxx_ui::theme::tokens::TEXT_MIN,
+            )
         };
         let now = pill(status, stopping, theme);
         let to_ink = ink(&now);
         // Reduce motion or Animations off: the new ink at once (the lanes review: a still shot
         // caught "Done" mid-blend, in Cultivating's peach).
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let from_ink = top
             .pill_from
             .map(|(s, st)| ink(&pill(s, st, theme)))
@@ -6255,28 +6264,28 @@ impl AgentTab {
                 self.top_mark.clone().into_any_element()
             }
             PillMark::DoneCheck => {
-                let check =
-                    crate::ui_tokens::ensure_contrast(now.mark_ink, on, crate::ui_tokens::MARK_MIN);
+                let check = fuxx_ui::theme::tokens::ensure_contrast(
+                    now.mark_ink,
+                    on,
+                    fuxx_ui::theme::tokens::MARK_MIN,
+                );
                 let slot = div()
                     .flex_none()
                     .size(px(MARK))
                     .flex()
                     .items_center()
                     .justify_center();
-                if !still && animating(top.pill_at, clock_now, status_mark::POP) {
+                if !still && animating(top.pill_at, clock_now, marks::POP) {
                     slot.with_animation(
                         ("agent-pill-done", top.pill_key),
-                        Animation::new(status_mark::POP),
+                        Animation::new(marks::POP),
                         move |slot, t| {
-                            slot.child(status_mark::done_check(
-                                check,
-                                px(MARK * status_mark::pop_curve(t)),
-                            ))
+                            slot.child(marks::done_check(check, px(MARK * marks::pop_curve(t))))
                         },
                     )
                     .into_any_element()
                 } else {
-                    slot.child(status_mark::done_check(check, px(MARK)))
+                    slot.child(marks::done_check(check, px(MARK)))
                         .into_any_element()
                 }
             }
@@ -6864,7 +6873,7 @@ impl Render for AgentTab {
         self.refresh_ledger_facts(cx);
         self.plan_frame.set(self.plan_frame.get() + 1);
         let appearance = cx.global::<Appearance>();
-        let theme = appearance.theme;
+        let theme = *cx.theme();
         let mono = appearance.font.family.clone();
         let c = Colors::of(&theme);
         let narrow = self.bar_width.get() < lanes_view::NARROW;
@@ -6904,7 +6913,7 @@ impl Render for AgentTab {
             logo_image: info
                 .and_then(|i| i.logo)
                 .and_then(|logo| crate::logos::image(logo, LOGO, cx)),
-            files: crate::file_icons::Painter::of(cx),
+            files: fuxx_ui::icons::file_icons::Painter::of(cx),
             draw: md_preview::Draw {
                 colours: md_preview::Colours::of(&theme),
                 code_font: mono.clone(),
@@ -7155,10 +7164,12 @@ impl Render for AgentTab {
             .flex()
             .flex_col()
             // Festive snow paints the page under the tab while it shows (`festive::behind_snow`).
-            .when(!crate::festive::showing(cx), |d| d.bg(hsla(c.page)))
+            .when(!fuxx_ui::components::festive::showing(cx), |d| {
+                d.bg(hsla(c.page))
+            })
             // Its page reaches the card's bottom: rounded there as the terminal is, so nothing
             // square shows past the card's corner (GPUI's clip is a rectangle; M11al §3.4).
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .when(self.provider.is_some(), |d| {
                 d.drag_over::<BlockDrag>(move |s, _, _, _| s.bg(hsla(drop_fill)))
                     .on_drop(cx.listener(|_, drag: &BlockDrag, _, cx| {

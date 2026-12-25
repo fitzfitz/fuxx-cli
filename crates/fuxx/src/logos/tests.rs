@@ -1,6 +1,7 @@
 //! The logos' tests.
 
 use super::*;
+use fuxx_ui::icons::sized_svg;
 
 #[test]
 fn a_sized_logo_keeps_its_drawing_and_takes_the_size() {
@@ -24,18 +25,6 @@ fn a_sized_logo_keeps_its_drawing_and_takes_the_size() {
         0,
         "its own size is replaced"
     );
-}
-
-#[test]
-fn each_id_tone_and_size_is_made_once() {
-    let mut made = 0;
-    for tone in [0, 0, 0, 1] {
-        cached(("test-logo", 1234, tone), || {
-            made += 1;
-            None
-        });
-    }
-    assert_eq!(made, 2, "once per tone");
 }
 
 #[test]
@@ -69,7 +58,7 @@ fn each_mark_has_its_drawing() {
 #[test]
 fn codex_follows_the_theme_ink() {
     use alacritty_terminal::vte::ansi::Rgb;
-    let theme = |bg: u8, fg: u8| crate::theme::Theme {
+    let theme = |bg: u8, fg: u8| fuxx_ui::theme::Theme {
         background: Rgb {
             r: bg,
             g: bg,

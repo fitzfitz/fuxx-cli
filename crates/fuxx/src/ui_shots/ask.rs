@@ -13,7 +13,7 @@ use crate::agent_tab::Attachment;
 use crate::code_ask::{AskTo, CodeLines, CodeRef};
 use crate::file_tab::FileTab;
 use crate::layout_model::{FileMode, TabId, TabKind};
-use crate::ui_tokens::{TEXT_MIN, contrast};
+use fuxx_ui::theme::tokens::{TEXT_MIN, contrast};
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -166,7 +166,7 @@ fn drive_sized(
     let slot: Slot = Default::default();
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);

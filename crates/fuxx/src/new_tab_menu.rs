@@ -1,35 +1,37 @@
 //! The pane bar's + menu (chore 2026-11-23) and what ⌘T makes.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, App, Bounds, ClickEvent, Context, Entity, EventEmitter,
     FocusHandle, Focusable, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Render,
-    ScrollHandle, SharedString, Subscription, Window, actions, anchored, canvas, div, point,
-    prelude::*, px,
+    ScrollHandle, SharedString, Subscription, Window, actions, canvas, div, point, prelude::*, px,
 };
 
 use crate::agent_detect::Found;
 use crate::appearance::Appearance;
 use crate::browser_history::{self, BrowserHistory};
-use crate::icons::Icon;
 use crate::layout_model::{PaneId, TabId, TabKind};
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
-use crate::scrollbar::{self, Axis as ScrollAxis};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::TabIcon;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{At, Overlay, Workspace};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_text::fuzzy::fuzzy;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::components::scrollbar::{self, Axis as ScrollAxis};
+use fuxx_ui::icons::Icon;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -475,14 +477,17 @@ impl MenuModel {
         if stops.is_empty() {
             return;
         }
-        let at = match self
+        let lit = self
             .lit
             .as_ref()
-            .and_then(|l| stops.iter().position(|s| s == l))
-        {
-            Some(i) => crate::host_picker::move_selection(i, stops.len(), delta),
-            None if delta > 0 => 0,
-            None => stops.len() - 1,
+            .and_then(|l| stops.iter().position(|s| s == l));
+        let rule = StepRule {
+            ends: Ends::Wrap,
+            from_none: FromNone::ByDirection,
+            selectable: None,
+        };
+        let Some(at) = list::step(lit, stops.len(), delta, &rule) else {
+            return;
         };
         if let Some(Lit::Icon(k)) = self.lit {
             self.icon_last = k;
@@ -830,7 +835,7 @@ impl NewTabMenu {
                     .rounded(px(6.0))
                     .when(lit, |b| b.bg(hsla(ui.panel_hover)))
                     .cursor_pointer()
-                    .child(crate::icons::icon(k.icon(), px(BUTTON_ICON), hsla(ink)))
+                    .child(fuxx_ui::icons::icon(k.icon(), px(BUTTON_ICON), hsla(ink)))
                     .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {
                         this.hover(Lit::Icon(k), cx)
                     }))
@@ -1023,7 +1028,7 @@ impl NewTabMenu {
         let lit = row.enabled && self.model.lit == Some(Lit::Line(at));
         let icon = match row.icon {
             RowIcon::Icon(icon) => {
-                crate::icons::icon(icon, px(RESULT_ICON), hsla(ui.text_dim)).into_any_element()
+                fuxx_ui::icons::icon(icon, px(RESULT_ICON), hsla(ui.text_dim)).into_any_element()
             }
             RowIcon::Agent(p) => match self.model.agents.iter().find(|a| a.preset == p) {
                 Some(a) => agent_logo(a, RESULT_ICON, cx),
@@ -1117,7 +1122,7 @@ fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
 
 impl Render for NewTabMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let empty = self.input.read(cx).text().is_empty();
         let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
         let context = if matches!(self.model.lit, Some(Lit::Icon(_))) {
@@ -1461,44 +1466,30 @@ impl Workspace {
         let open = self.new_tab_menu.as_ref()?;
         self.model.pane(open.pane)?;
         Some(
-            div()
-                .id("new-tab-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_new_tab_menu(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_new_tab_menu(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .anchor(Anchor::TopLeft)
-                        .position(open.at)
-                        .offset(point(px(OFFSET.0), px(OFFSET.1)))
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(
-                            div()
-                                // Its own clicks don't reach the backdrop under it.
-                                .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
-                                    cx.stop_propagation()
-                                })
-                                .on_mouse_down(MouseButton::Right, |_: &MouseDownEvent, _, cx| {
-                                    cx.stop_propagation()
-                                })
-                                .child(open.menu.clone()),
-                        ),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "new-tab-menu-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_new_tab_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(open.at)
+                    .anchor(Anchor::TopLeft)
+                    .offset(point(px(OFFSET.0), px(OFFSET.1)))
+                    .snap(px(EDGE_MARGIN)),
+                div()
+                    // Its own clicks don't reach the backdrop under it.
+                    .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .on_mouse_down(MouseButton::Right, |_: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .child(open.menu.clone()),
+            ))
+            .into_any_element(),
         )
     }
 

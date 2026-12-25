@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn the_tab_step_svgs_are_the_steps_radius() {
-    use crate::icons::{Icon, view_box};
+    use fuxx_ui::icons::{Icon, view_box};
     for i in [Icon::TabStepFill, Icon::TabStepEdge] {
         assert_eq!(
             view_box(i),
@@ -18,8 +18,8 @@ use super::{
     CursorMotion, GridLayout, Screen, breath_redraw, breath_sleep, cursor_cells, inset,
     is_typed_text,
 };
-use crate::theme::Theme;
 use fuxx_term::grid::CellView;
+use fuxx_ui::theme::Theme;
 
 /// The main screen of an 80x24 terminal, not scrolled back, never cleared.
 const MAIN: Screen = Screen {
@@ -149,7 +149,7 @@ fn no_glide_after_a_clear_or_a_resize_but_a_line_feed_glides() {
 
 #[test]
 fn the_breath_sleeps_through_its_hold() {
-    use crate::cursor_look::{BREATH_MIN, HOLD, breath_wait};
+    use fuxx_ui::components::cursor_look::{BREATH_MIN, HOLD, breath_wait};
     let ms = Duration::from_millis;
     // While the breath holds, one sleep to its end, not a wake-up every 50 ms.
     assert_eq!(breath_sleep(Duration::ZERO), HOLD);

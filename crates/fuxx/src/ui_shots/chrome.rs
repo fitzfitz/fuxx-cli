@@ -42,7 +42,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx-term/src/status.rs",
         ],
     },
@@ -102,7 +102,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/appearance.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
             "crates/fuxx/src/sidebar.rs",
@@ -144,7 +144,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
@@ -165,7 +165,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -192,7 +192,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/title_area.rs",
@@ -287,7 +287,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/groups.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
         ],
     },
     Scene {
@@ -484,7 +484,7 @@ pub(super) fn chrome_status_elsewhere() {
         Seen::Changes,
         |cx| {
             for _ in 0..3 {
-                cx.advance_clock(crate::status_mark::TICK);
+                cx.advance_clock(fuxx_ui::marks::TICK);
                 cx.run_until_parked();
             }
         },
@@ -515,9 +515,9 @@ pub(super) fn chrome_status_elsewhere() {
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_model_edits() {
     use crate::groups::GroupKey;
-    use crate::tab_color::TabColor;
     use crate::tab_menu::TabAction;
     use crate::workspace::MoveSessionDown;
+    use fuxx_ui::theme::tab_color::TabColor;
 
     let n = "chrome-model-edits";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {
@@ -604,17 +604,14 @@ pub(super) fn chrome_model_edits() {
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_notifications() {
     use crate::title_area::{FOOTER_BUTTON, footer_buttons};
-    use crate::ui_tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
 
     let n = "chrome-notifications";
     let (mut cx, window, ws) = elsewhere_window();
     let ws = &ws;
     // Animations off: no marks' ticker, whose frames redraw the window's uncached root (the
     // popover) on their own and would hide a missing redraw (M11p Task 6, review).
-    cx.update(|cx| {
-        use gpui::BorrowAppContext;
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.animations = false)
-    });
+    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
     report(&mut cx, ws, "agent", Status::Working);
     report(&mut cx, ws, "tests", Status::Working);
     minutes_old(&mut cx, ws, "agent");
@@ -920,10 +917,10 @@ impl Drop for Fixture {
 /// Panics unless after each the window shows what a full redraw does (and, where it should
 /// look different, it changed).
 pub(super) fn chrome_globals() {
-    use crate::reduce_motion::{
+    use crate::update_release::CheckOutcome;
+    use fuxx_ui::platform::reduce_motion::{
         SystemReduceMotion, WindowVisible, reduce_motion_changed, visibility_changed,
     };
-    use crate::update_release::CheckOutcome;
 
     let n = "chrome-globals";
     let (mut cx, window, ws) = elsewhere_window();
@@ -945,8 +942,8 @@ pub(super) fn chrome_globals() {
         |cx| {
             let latte = super::shot_theme("Catppuccin Latte");
             cx.update(|cx| {
-                let appearance = super::shot_appearance(latte, cx);
-                cx.set_global(appearance)
+                let appearance = super::shot_appearance(cx);
+                super::install_shot(latte, appearance, cx)
             });
         },
     );
@@ -955,7 +952,7 @@ pub(super) fn chrome_globals() {
     steps.step(&mut cx, window, "Reduce motion on", Seen::Maybe, |cx| {
         cx.update(|cx| reduce_motion_changed(true, cx));
         // The ticker's next tick finds nothing moving and stops.
-        cx.advance_clock(crate::status_mark::TICK);
+        cx.advance_clock(fuxx_ui::marks::TICK);
     });
     assert!(!ticking(&mut cx), "{n}: the marks stopped");
     steps.step(&mut cx, window, "Reduce motion off", Seen::Maybe, |cx| {
@@ -967,7 +964,7 @@ pub(super) fn chrome_globals() {
     steps.step(&mut cx, window, "the window hidden", Seen::Maybe, |cx| {
         cx.update(|cx| visibility_changed(false, cx));
         // The ticker's next tick finds the window unseen and stops.
-        cx.advance_clock(crate::status_mark::TICK);
+        cx.advance_clock(fuxx_ui::marks::TICK);
     });
     assert!(!ticking(&mut cx), "{n}: hidden, the marks stopped");
     steps.step(
@@ -1253,7 +1250,7 @@ pub(super) fn chrome_renaming() {
     cx.update(|cx| {
         cx.bind_keys([gpui::KeyBinding::new(
             "enter",
-            crate::name_input::Confirm,
+            fuxx_ui::components::name_input::Confirm,
             Some("NameInput"),
         )])
     });
@@ -1324,7 +1321,7 @@ pub(super) fn chrome_agent_tabs() {
     // (it was right, "dates", but not on screen) and the "typed into" step passed only by
     // chance (M11al Task 7 review: 5 of 6 runs failed).
     let dims = size(
-        px(900.0 + (crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH - 240.0)),
+        px(900.0 + (fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH - 240.0)),
         px(500.0),
     );
     let (mut cx, window, ws) = elsewhere_window_sized(dims);
@@ -1332,7 +1329,7 @@ pub(super) fn chrome_agent_tabs() {
     cx.update(|cx| {
         cx.bind_keys([gpui::KeyBinding::new(
             "enter",
-            crate::name_input::Confirm,
+            fuxx_ui::components::name_input::Confirm,
             Some("NameInput"),
         )])
     });
@@ -2104,7 +2101,7 @@ pub(super) fn chrome_agent_status() {
         Seen::Changes,
         |cx| {
             for _ in 0..3 {
-                cx.advance_clock(crate::status_mark::TICK);
+                cx.advance_clock(fuxx_ui::marks::TICK);
                 cx.run_until_parked();
             }
         },
@@ -2763,7 +2760,7 @@ pub(super) fn chrome_bars_and_edges() {
     );
     let plus = point(
         px(crate::sidebar::ROW_INSET + 20.0),
-        px(height - crate::ui_tokens::size::STATUS_BAR - crate::sidebar::FOOTER / 2.0),
+        px(height - fuxx_ui::theme::tokens::size::STATUS_BAR - crate::sidebar::FOOTER / 2.0),
     );
     steps.step(&mut cx, window, "the + menu opened", Seen::Changes, |cx| {
         cx.simulate_mouse_move(window, plus, None, none);
@@ -3013,7 +3010,7 @@ pub(super) fn chrome_sidebar_scroll() {
 /// ticker running, after it, and after each step the window shows what a full redraw does.
 pub(super) fn chrome_sidebar_header_mark() {
     use crate::groups::GroupKey;
-    use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
+    use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
     use gpui::{ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let n = "chrome-sidebar-header-mark";
@@ -3030,10 +3027,9 @@ pub(super) fn chrome_sidebar_header_mark() {
     });
     let ws = &ws;
     cx.update(|cx| {
-        use gpui::BorrowAppContext;
         cx.set_global(SystemReduceMotion::for_shots(false));
         cx.set_global(WindowVisible::for_shots(true));
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.animations = true)
+        super::set_kit(cx, |k| k.motion.animations = true)
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());

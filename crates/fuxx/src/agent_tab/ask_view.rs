@@ -17,9 +17,9 @@ use crate::agent_ask::{
     chip_of, dock_kind, dock_shows, header_of, layout_for, preview_lines, recommended, shown_label,
     strip_covers_card, summary_spans,
 };
-use crate::ui_tokens::ask as size;
 use fuxx_agent::agent_conversation::Reply;
 use fuxx_agent::providers::{QAnswer, Question};
+use fuxx_ui::theme::tokens::ask as size;
 use gpui::{HighlightStyle, ScrollHandle, StyledText, canvas};
 
 /// The preview well's text size.
@@ -149,7 +149,7 @@ impl AgentTab {
         // (a clock of its own that never ticks holds it still).
         let clock = if self.conversation.questions_by_message() {
             cx.new(|_| MarkClock {
-                phase: crate::status_mark::STILL_PHASE,
+                phase: fuxx_ui::marks::STILL_PHASE,
             })
         } else {
             self.clock.clone()

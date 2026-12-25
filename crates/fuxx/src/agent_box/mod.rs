@@ -5,12 +5,14 @@
 //! box's drawing and its menus (the folder picker: Task 6). The tab (`agent_tab.rs`) carries a
 //! choice out.
 
+use fuxx_ui::components::list;
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{
     Anchor, AnimationExt, AnyElement, App, ClickEvent, Context, Div, Entity, Focusable,
-    MouseButton, MouseDownEvent, SharedString, Stateful, Subscription, Window, anchored, deferred,
-    div, point, prelude::*, px,
+    MouseButton, MouseDownEvent, SharedString, Stateful, Subscription, Window, div, point,
+    prelude::*, px,
 };
 
 use crate::agent_catalog::{Catalogs, Lookup};
@@ -21,18 +23,18 @@ use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
     computer_folders, folder_row, picker_rows,
 };
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::palette::name_cell;
 use crate::palette_items::FileHit;
 pub use crate::shared_commands::{SlashRow, slash_rows};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use fuxx_agent::providers::{
     AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
     Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
 };
 use fuxx_text::fuzzy::fuzzy;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
 /// The room around the box: at its sides, above the folder row, under the box.
@@ -337,7 +339,7 @@ pub fn current_mode<'a>(
 /// first when none is known or `current` isn't one of them; None when there are no modes.
 pub fn next_mode(modes: &[ModeChoice], current: Option<&str>) -> Option<&'static str> {
     let at = modes.iter().position(|m| Some(m.id) == current);
-    let next = at.map_or(0, |at| (at + 1) % modes.len());
+    let next = list::step(at, modes.len(), 1, &list::WRAP)?;
     modes.get(next).map(|m| m.id)
 }
 
@@ -360,8 +362,8 @@ pub fn mode_chip_text(
 
 /// The mode pill's and the mode menu's icon for mode `id` (the designer's details): shield to
 /// ask before edits, a pen to accept them, a checklist to plan, a bolt for auto; else the shield.
-pub fn mode_icon(id: &str) -> crate::icons::Icon {
-    use crate::icons::Icon;
+pub fn mode_icon(id: &str) -> fuxx_ui::icons::Icon {
+    use fuxx_ui::icons::Icon;
     match id {
         "acceptEdits" => Icon::FilePen,
         "plan" => Icon::ListChecks,
@@ -1023,7 +1025,7 @@ impl AgentTab {
         // the chat on agent tab to be more likely in terminal tab"): the app's icons, the
         // name ending in "…" past `PILL_MAX`.
         use crate::card_view::{PILL_H, PILL_MAX};
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let pill = |id: &'static str, glyph: Icon, words: String| {
             div()
                 .id(id)
@@ -1070,8 +1072,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open picker (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.folder_clicked(window, cx)
                         }
                     }))
@@ -1081,7 +1082,7 @@ impl AgentTab {
                 d.child(self.menu_frame(Some(menu), side, PICKER_WIDTH, cx))
             });
         // The agent's status before the folder, as a shell's running command (`status_pill`).
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         // (The turn ledger's popover hangs from the status row's chips since chore 22.)
         let status = self
             .status_pill(&theme, c, cx)
@@ -1113,8 +1114,8 @@ impl AgentTab {
                     .rounded_full()
                     // No fill until hovered (your words, 2026-11-22: "only show background when
                     // hover"), as the pills and the usage button.
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Plus,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Plus,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1129,8 +1130,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open menu (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.attach_clicked(cx)
                         }
                     }))
@@ -1160,8 +1160,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open menu (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.model_clicked(cx)
                         }
                     }))
@@ -1193,8 +1192,8 @@ impl AgentTab {
                     .items_center()
                     .justify_center()
                     .rounded_full()
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Clock,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Clock,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1204,14 +1203,14 @@ impl AgentTab {
             })
             .hover(move |s| s.bg(hsla(clock_hover_fill)))
             .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                this.clock_hovered(crate::hover_delay::Part::Anchor, *on, cx)
+                this.clock_hovered(fuxx_ui::components::hover_delay::Part::Anchor, *on, cx)
             }))
             .when(menu_on(|m| matches!(m, BoxMenu::Clock)), |d| {
                 let panel = div()
                     .id("agent-clock-panel")
                     .p(px(12.))
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.clock_hovered(crate::hover_delay::Part::Panel, *on, cx)
+                        this.clock_hovered(fuxx_ui::components::hover_delay::Part::Panel, *on, cx)
                     }))
                     .children(self.cost_context(c))
                     .into_any_element();
@@ -1237,8 +1236,8 @@ impl AgentTab {
                     .items_center()
                     .justify_center()
                     .rounded_full()
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Gauge,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Gauge,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1251,15 +1250,15 @@ impl AgentTab {
             .when(self.provider.is_some(), |d| {
                 d.hover(move |s| s.bg(hsla(usage_hover)))
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.usage_hovered(crate::hover_delay::Part::Anchor, *on, cx)
+                        this.usage_hovered(fuxx_ui::components::hover_delay::Part::Anchor, *on, cx)
                     }))
             })
             .when(menu_on(|m| matches!(m, BoxMenu::Usage)), |d| {
-                let ui = cx.global::<Appearance>().theme.ui();
+                let ui = cx.theme().ui();
                 let panel = div()
                     .id("agent-usage-panel")
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.usage_hovered(crate::hover_delay::Part::Panel, *on, cx)
+                        this.usage_hovered(fuxx_ui::components::hover_delay::Part::Panel, *on, cx)
                     }))
                     .child(self.usage_panel(&ui, cx))
                     .into_any_element();
@@ -1277,8 +1276,7 @@ impl AgentTab {
                         _ => None,
                     };
                     // This press already closed the open menu (from outside it).
-                    let closed_at = this.chip_closed_at.take();
-                    if pressed.is_none() || closed_at != pressed {
+                    if !this.chip_closed_at.just_closed(pressed) {
                         this.mode_clicked(cx)
                     }
                 }))
@@ -1342,8 +1340,8 @@ impl AgentTab {
                 let lane = self.shown_lane().map(|l| l.id.clone()).unwrap_or_default();
                 self.marked("send", circle("agent-back"))
                     .bg(hsla(c.send_fill))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Back,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Back,
                         px(18.),
                         hsla(c.send_ink),
                     ))
@@ -1387,8 +1385,8 @@ impl AgentTab {
                 let tip = if empty { ANSWER_EMPTY_TIP } else { ANSWER_TIP };
                 self.marked("send", circle("agent-answer"))
                     .bg(hsla(if empty { c.send_empty } else { c.send_fill }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Check,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Check,
                         px(18.),
                         hsla(if empty { c.dim } else { c.send_ink }),
                     ))
@@ -1405,8 +1403,8 @@ impl AgentTab {
                 let hover = c.send_hover;
                 self.marked("send", circle("agent-send"))
                     .bg(hsla(if ready { c.send_fill } else { c.send_empty }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::ArrowUp,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::ArrowUp,
                         px(18.),
                         hsla(if ready { c.send_ink } else { c.dim }),
                     ))
@@ -1430,8 +1428,8 @@ impl AgentTab {
                 let hover = c.send_hover;
                 self.marked("send", circle("agent-send"))
                     .bg(hsla(if empty { c.send_empty } else { c.send_fill }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::ArrowUp,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::ArrowUp,
                         px(18.),
                         hsla(if empty { c.dim } else { c.send_ink }),
                     ))
@@ -1501,7 +1499,8 @@ impl AgentTab {
                 v
             }
         };
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let fading = !still
             && self
                 .bar_changed_at
@@ -1525,7 +1524,7 @@ impl AgentTab {
             contents
         };
         let target = self.target_pill(&box_mode, c, cx);
-        let drop_fill = cx.global::<Appearance>().theme.ui().drop_card;
+        let drop_fill = cx.theme().ui().drop_card;
         let the_box = self.marked(
             "box",
             div()
@@ -1602,7 +1601,7 @@ impl AgentTab {
             .child(crate::agent_tab::centred(
                 div()
                     .w_full()
-                    .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
+                    .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
                     .flex()
                     .flex_col()
                     .children(self.at_list(c, mono.clone(), cx))
@@ -1815,7 +1814,7 @@ impl AgentTab {
         &self,
         id: &'static str,
         part: &'static str,
-        icon: crate::icons::Icon,
+        icon: fuxx_ui::icons::Icon,
         words: String,
         ink: alacritty_terminal::vte::ansi::Rgb,
         menu: BoxMenu,
@@ -1843,7 +1842,7 @@ impl AgentTab {
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(hover)))
                 .when(open, |d| d.bg(hsla(hover)))
-                .child(crate::icons::icon(icon, px(13.), hsla(ink)))
+                .child(fuxx_ui::icons::icon(icon, px(13.), hsla(ink)))
                 // A finished tab has no words (chore 34): its icon alone.
                 .when(!words.is_empty(), |d| d.child(SharedString::from(words)))
                 .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into())
@@ -1852,9 +1851,9 @@ impl AgentTab {
                         ClickEvent::Mouse(click) => Some(click.down.position),
                         _ => None,
                     };
-                    let closed_at = this.chip_closed_at.take();
+                    let closed = this.chip_closed_at.just_closed(pressed);
                     let closed_own = this.chip_closed_menu.take().as_ref() == Some(&menu);
-                    if pressed.is_none() || closed_at != pressed || !closed_own {
+                    if !closed || !closed_own {
                         toggle(this, window, cx);
                     }
                 })),
@@ -1898,7 +1897,7 @@ impl AgentTab {
             self.corner_pill(
                 "agent-plan-tab",
                 "plan-tab",
-                crate::icons::Icon::Menu,
+                fuxx_ui::icons::Icon::Menu,
                 words,
                 ink,
                 BoxMenu::Plan,
@@ -2465,7 +2464,7 @@ const NOTCH_OVER: f32 = 2.0;
 /// lower colour, 0.5 pt outside the box. Both are SVG sprites (`assets/icons/shapes/notch-*`;
 /// paths cost the GPU a whole-window pass each, 2026-11-25).
 fn notch(c: &Colors) -> impl IntoElement {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     use gpui::{Bounds, canvas, point, size};
     let (outer, rim) = (hsla(c.outer), hsla(c.glow_bottom));
     canvas(
@@ -2505,7 +2504,8 @@ impl AgentTab {
         use crate::agent_sweep::{DELAY_MS, LAP_MS, STILL_MS};
         use gpui::{Animation, AnimationExt};
         let at = self.sweep_at?;
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let total = if still { STILL_MS } else { DELAY_MS + LAP_MS };
         if at.elapsed().as_secs_f32() * 1000. > total {
             return None;
@@ -2659,11 +2659,11 @@ fn paint_sweep(
 /// 4 after them.
 fn control_pill(
     id: &'static str,
-    glyph: Option<crate::icons::Icon>,
+    glyph: Option<fuxx_ui::icons::Icon>,
     text: String,
     c: &Colors,
 ) -> Stateful<Div> {
-    use crate::icons::{Icon, icon};
+    use fuxx_ui::icons::{Icon, icon};
     let dim = hsla(c.dim);
     div()
         .id(id)

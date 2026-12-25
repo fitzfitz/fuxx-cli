@@ -36,8 +36,6 @@ use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use crate::workspace::{At, Opened, Workspace};
 use fuxx_agent::presets::{self, Preset};
 use fuxx_agent::providers::{self, Provider, Start};
@@ -45,6 +43,8 @@ use fuxx_term::procs::{self, Foreground, Proc};
 use fuxx_term::status::Status;
 use fuxx_text::edit_ledger;
 use fuxx_text::live_lines::AgentMark;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 use fuxx_wire::events::Event;
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
@@ -1608,8 +1608,8 @@ impl Workspace {
             return;
         }
         // It names its tab, so a click goes there (the opens fixed, 2026-11-23).
-        let about = Some(crate::native_notify::About::Tab {
-            run: crate::native_notify::this_run(),
+        let about = Some(fuxx_ui::platform::native_notify::About::Tab {
+            run: fuxx_ui::platform::native_notify::this_run(),
             id: tab.0,
         });
         self.post_banner(summary, subtitle, body, about, cx);

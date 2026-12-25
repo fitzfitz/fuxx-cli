@@ -2,6 +2,9 @@
 
 use std::ops::Range;
 
+mod needle;
+pub use needle::Needle;
+
 pub const EXACT: i32 = 1000;
 pub const PREFIX: i32 = 50;
 pub const NAME_BONUS: i32 = 8;

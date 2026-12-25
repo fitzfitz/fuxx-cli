@@ -2,6 +2,7 @@
 //! folders fuxx knows (`KnownFolders`, a global the Workspace keeps up to date), and the rows the
 //! picker shows for a search. The tab draws them (`agent_box.rs`).
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -164,13 +165,15 @@ pub fn folder_words(path: &Path, home: Option<&Path>) -> (String, String) {
 /// The row ↑ (`down` false) or ↓ moves to from `at` (none: from before the first): the next one
 /// you can pick, never a heading; at an end it stays.
 pub fn moved(rows: &[PickerRow], at: Option<usize>, down: bool) -> Option<usize> {
-    let pickable = |i: &usize| !matches!(rows[*i], PickerRow::Heading(_));
-    let next = match (at, down) {
-        (None, _) => (0..rows.len()).find(pickable),
-        (Some(i), true) => (i + 1..rows.len()).find(pickable),
-        (Some(i), false) => (0..i).rev().find(pickable),
+    let pickable: Vec<usize> = (0..rows.len())
+        .filter(|&i| !matches!(rows[i], PickerRow::Heading(_)))
+        .collect();
+    let rule = StepRule {
+        ends: Ends::Clamp,
+        from_none: FromNone::First,
+        selectable: Some(&pickable),
     };
-    next.or(at)
+    list::step(at, rows.len(), if down { 1 } else { -1 }, &rule).or(at)
 }
 
 /// The picker's rows for `query`. With none: Recent (its folders that `exists`), then This

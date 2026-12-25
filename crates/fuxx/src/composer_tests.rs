@@ -32,8 +32,8 @@ fn max_rows_caps_the_shown_rows() {
 /// (`text_dim`) on the box, so it never reads as something you typed.
 #[test]
 fn the_suggestion_is_italic_and_greyer_than_the_placeholder() {
-    use crate::ui_tokens::contrast;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let ghost = ghost_ink(&ui);
         let on = ui.composer_inner;

@@ -13,16 +13,19 @@
 //!
 //! `browser_tab_title` and `BarState` are the pure part; the rest draws and acts.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
 use futures::StreamExt;
 use futures::channel::mpsc::{self, UnboundedSender};
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle,
     Focusable, KeyBinding, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Task,
-    Window, actions, anchored, canvas, deferred, div, point, prelude::*, px,
+    Window, actions, canvas, div, point, prelude::*, px,
 };
 use objc2::MainThreadMarker;
 
@@ -32,13 +35,13 @@ use crate::appearance::Appearance;
 use crate::browser::{Page, PageEvent, follow_system_appearance};
 use crate::browser_history::{self, BrowserHistory, Visit, enter_target, search_label};
 use crate::layout_model::TabId;
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{BROWSER_TITLE, Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs: ⌘L in a browser tab; ↑ / ↓ in its address field.
 actions!(browser_tab, [FocusAddress, SuggestPrev, SuggestNext]);
@@ -83,7 +86,7 @@ pub fn browser_tab_title(url: &str, title: &str) -> String {
 /// mistaken (in a light theme the faint text is nearly as dark as the text). A control that
 /// can't be used has no contrast floor; a usable one keeps well over the marks' 3:1.
 pub fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
-    (ui.text, crate::theme::mix(ui.text_faint, ui.panel, 0.5))
+    (ui.text, fuxx_ui::theme::mix(ui.text_faint, ui.panel, 0.5))
 }
 
 /// While a browser tab has fuxx's focus (its page has the keyboard, or the tab, or its address
@@ -630,13 +633,12 @@ impl BrowserTab {
         if n == 0 {
             return;
         }
-        editing.chosen = match (editing.chosen, delta > 0) {
-            (None, true) => Some(0),
-            (None, false) => Some(n - 1),
-            (Some(i), true) => (i + 1 < n).then_some(i + 1),
-            (Some(0), false) => None,
-            (Some(i), false) => Some(i - 1),
+        let rule = StepRule {
+            ends: Ends::NoneAtEnds,
+            from_none: FromNone::ByDirection,
+            selectable: None,
         };
+        editing.chosen = list::step(editing.chosen, n, delta, &rule);
         cx.notify();
     }
 
@@ -701,7 +703,7 @@ impl BrowserTab {
                             div()
                                 .absolute()
                                 // Clear of the caret at the start (its width and 1 pt).
-                                .left(px(crate::cursor_look::PLACEHOLDER_IN))
+                                .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
                                 .text_color(hsla(ui.text_dim))
                                 .child(PLACEHOLDER),
                         )
@@ -945,13 +947,16 @@ impl BrowserTab {
             .text_size(px(text::NAME))
             .children(rows);
         let at = point(field.left(), field.bottom() + px(4.0));
-        Some(deferred(anchored().position(at).snap_to_window().child(panel)).into_any_element())
+        Some(popup::placed(
+            Placement::at(at).snap_to_window().over(),
+            panel,
+        ))
     }
 }
 
 impl Render for BrowserTab {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let bar = self.bar(ui, cx);
         let popover = self.popover(ui, cx);
@@ -967,7 +972,7 @@ impl Render for BrowserTab {
             .min_h(px(0.0))
             .w_full()
             .bg(hsla(theme.background))
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .child(
                 canvas(
                     move |bounds, window, _| {

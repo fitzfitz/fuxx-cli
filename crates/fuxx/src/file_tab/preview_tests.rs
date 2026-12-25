@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui_tokens::reader::{MEASURE, OUTLINE_GAP, OUTLINE_W};
+use fuxx_ui::theme::tokens::reader::{MEASURE, OUTLINE_GAP, OUTLINE_W};
 
 /// "On this page" shows as a column (plan-time call 13) from the prose column, the side
 /// padding each side, the gap and the outline (784 pt with M11al's 28 pt padding).

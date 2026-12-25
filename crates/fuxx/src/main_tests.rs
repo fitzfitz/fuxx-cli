@@ -214,9 +214,9 @@ fn cmd_z_undoes_in_every_text_field() {
     let tree_field: &[&str] = &["Workspace", "FileTree", "NameInput"];
     assert!(runs(&keymap, "cmd-z", composer).partial_eq(&crate::composer::Undo));
     assert!(runs(&keymap, "cmd-shift-z", composer).partial_eq(&crate::composer::Redo));
-    assert!(runs(&keymap, "cmd-z", field).partial_eq(&crate::name_input::Undo));
-    assert!(runs(&keymap, "cmd-shift-z", field).partial_eq(&crate::name_input::Redo));
-    assert!(runs(&keymap, "cmd-z", tree_field).partial_eq(&crate::name_input::Undo));
+    assert!(runs(&keymap, "cmd-z", field).partial_eq(&fuxx_ui::components::name_input::Undo));
+    assert!(runs(&keymap, "cmd-shift-z", field).partial_eq(&fuxx_ui::components::name_input::Redo));
+    assert!(runs(&keymap, "cmd-z", tree_field).partial_eq(&fuxx_ui::components::name_input::Undo));
 }
 
 #[test]
@@ -636,8 +636,10 @@ fn the_files_menu_keys_work_in_the_tree_but_not_in_its_boxes() {
         assert!(runs(&keymap, key, tree).partial_eq(&*action), "{key}");
     }
     // In the filter or Rename box, ⌘⌫ clears the box and ↩ confirms it.
-    assert!(runs(&keymap, "cmd-backspace", in_box).partial_eq(&crate::name_input::Clear));
-    assert!(runs(&keymap, "enter", in_box).partial_eq(&crate::name_input::Confirm));
+    assert!(
+        runs(&keymap, "cmd-backspace", in_box).partial_eq(&fuxx_ui::components::name_input::Clear)
+    );
+    assert!(runs(&keymap, "enter", in_box).partial_eq(&fuxx_ui::components::name_input::Confirm));
 }
 
 #[test]
@@ -652,9 +654,11 @@ fn the_new_tab_menus_keys_work_in_its_box() {
     }
     assert!(runs(&keymap, "left", on_row).partial_eq(&IconPrev));
     assert!(runs(&keymap, "right", on_row).partial_eq(&IconNext));
-    assert!(runs(&keymap, "left", off_row).partial_eq(&crate::name_input::MoveLeft));
-    assert!(runs(&keymap, "right", off_row).partial_eq(&crate::name_input::MoveRight));
-    assert!(runs(&keymap, "cmd-v", off_row).partial_eq(&crate::name_input::Paste));
+    assert!(runs(&keymap, "left", off_row).partial_eq(&fuxx_ui::components::name_input::MoveLeft));
+    assert!(
+        runs(&keymap, "right", off_row).partial_eq(&fuxx_ui::components::name_input::MoveRight)
+    );
+    assert!(runs(&keymap, "cmd-v", off_row).partial_eq(&fuxx_ui::components::name_input::Paste));
 }
 
 #[test]
@@ -663,7 +667,7 @@ fn command_v_pastes_into_the_palette_box() {
     let palette_box: &[&str] = &["Workspace", "Palette", "NameInput"];
     let got = runs(&keymap, "cmd-v", palette_box);
     assert!(
-        got.partial_eq(&crate::name_input::Paste),
+        got.partial_eq(&fuxx_ui::components::name_input::Paste),
         "cmd-v in the palette's box: {}",
         got.name()
     );
@@ -676,7 +680,7 @@ fn command_v_pastes_into_the_palette_box() {
 /// the file's copy, ⌘V nothing), the Files filter, a rename box, the folder picker.
 #[test]
 fn every_text_box_takes_copy_cut_and_paste() {
-    use crate::name_input;
+    use fuxx_ui::components::name_input;
     let keymap = keymap();
     let boxes: [&[&str]; 6] = [
         &["Workspace", "FileTab", "NameInput"],
@@ -712,7 +716,9 @@ fn every_text_box_takes_copy_cut_and_paste() {
 fn command_v_pastes_into_a_settings_box() {
     let keymap = keymap();
     let settings_box: &[&str] = &["Preferences", "NameInput"];
-    assert!(runs(&keymap, "cmd-v", settings_box).partial_eq(&crate::name_input::Paste));
+    assert!(
+        runs(&keymap, "cmd-v", settings_box).partial_eq(&fuxx_ui::components::name_input::Paste)
+    );
 }
 
 #[test]
@@ -721,9 +727,15 @@ fn the_branch_switchers_keys_work_in_its_box() {
     let switcher_box: &[&str] = &["Workspace", "BranchSwitcher", "NameInput"];
     assert!(runs(&keymap, "up", switcher_box).partial_eq(&crate::branch_switcher::SelectPrev));
     assert!(runs(&keymap, "down", switcher_box).partial_eq(&crate::branch_switcher::SelectNext));
-    assert!(runs(&keymap, "cmd-v", switcher_box).partial_eq(&crate::name_input::Paste));
-    assert!(runs(&keymap, "enter", switcher_box).partial_eq(&crate::name_input::Confirm));
-    assert!(runs(&keymap, "escape", switcher_box).partial_eq(&crate::name_input::Cancel));
+    assert!(
+        runs(&keymap, "cmd-v", switcher_box).partial_eq(&fuxx_ui::components::name_input::Paste)
+    );
+    assert!(
+        runs(&keymap, "enter", switcher_box).partial_eq(&fuxx_ui::components::name_input::Confirm)
+    );
+    assert!(
+        runs(&keymap, "escape", switcher_box).partial_eq(&fuxx_ui::components::name_input::Cancel)
+    );
 }
 
 #[test]
@@ -744,10 +756,10 @@ fn option_command_backslash_toggles_the_right_sidebar_wherever_the_focus_is() {
 
 #[test]
 fn the_files_panel_keys_work_in_its_tree_and_its_filter_box() {
-    use crate::name_input;
     use crate::right_sidebar::{
         BackToPane, CollapseSelected, ExpandSelected, OpenSelected, SelectNext, SelectPrev,
     };
+    use fuxx_ui::components::name_input;
     let keymap = keymap();
     let tree: &[&str] = &["Workspace", "FileTree"];
     let filter_box: &[&str] = &["Workspace", "FileTree", "NameInput"];
@@ -771,7 +783,9 @@ fn the_files_panel_keys_work_in_its_tree_and_its_filter_box() {
     // opens the selected row, or gives the keyboard back to the pane).
     assert!(runs(&keymap, "up", filter_box).partial_eq(&SelectPrev));
     assert!(runs(&keymap, "down", filter_box).partial_eq(&SelectNext));
-    assert!(runs(&keymap, "enter", filter_box).partial_eq(&crate::name_input::Confirm));
+    assert!(
+        runs(&keymap, "enter", filter_box).partial_eq(&fuxx_ui::components::name_input::Confirm)
+    );
     assert!(runs(&keymap, "escape", filter_box).partial_eq(&name_input::Cancel));
     let bound = |key: &str, stack: &[&str]| {
         let contexts: Vec<KeyContext> = stack
@@ -793,7 +807,7 @@ fn the_files_panel_keys_work_in_its_tree_and_its_filter_box() {
 #[test]
 fn the_file_tab_keys_work_in_the_tab_and_its_find_box() {
     use crate::file_tab::{CloseFind, Find, FindNext, FindPrev};
-    use crate::name_input;
+    use fuxx_ui::components::name_input;
     let keymap = keymap();
     let tab: &[&str] = &["Workspace", "FileTab"];
     let find_box: &[&str] = &["Workspace", "FileTab", "NameInput"];

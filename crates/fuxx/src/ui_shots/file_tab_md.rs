@@ -19,8 +19,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/scrollbar.rs",
-            "crates/fuxx/src/name_input.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
+            "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
     Scene {
@@ -150,7 +150,7 @@ fn file_tab_md_scenes() {
         let theme = shot_theme(name);
         let build_for = |path: PathBuf, slot: TabSlot, events: Events| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
@@ -264,7 +264,7 @@ fn file_tab_md_scenes() {
         // wheel step, a thumb drag to below the list scrolls it to the end; a short file never
         // shows one.
         {
-            use crate::scrollbar::Axis;
+            use fuxx_ui::components::scrollbar::Axis;
             use gpui::{MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
             let n = format!("file-tab-md-preview-scrollbar-{slug}");
             let slot: TabSlot = Rc::default();
@@ -574,7 +574,7 @@ fn file_tab_md_mermaid_scenes() {
     let build_for = |theme: Theme, slot: TabSlot| {
         let path = readme.clone();
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                 tab.frozen = true;
@@ -636,7 +636,7 @@ fn file_tab_md_mermaid_scenes() {
         let slot: TabSlot = Rc::default();
         let mut cx = gpui::VisualTestAppContext::with_asset_source(
             current_platform(false),
-            std::sync::Arc::new(crate::icons::Assets),
+            std::sync::Arc::new(fuxx_ui::icons::Assets),
         );
         fonts::register_bundled_fonts(&cx.text_system().all_font_names());
         let build = build_for(theme, slot.clone());
@@ -721,7 +721,7 @@ fn file_tab_md_mermaid_scenes() {
         } else {
             "Catppuccin Mocha"
         });
-        cx.update(|cx| cx.set_global(shot_appearance(other, cx)));
+        cx.update(|cx| install_shot(other, shot_appearance(cx), cx));
         frame(&mut cx, window);
         let started = Instant::now();
         while started.elapsed() < Duration::from_secs(30) {
@@ -768,14 +768,14 @@ fn file_tab_md_mermaid_scenes() {
     let slot: TabSlot = Rc::default();
     let mut cx = gpui::VisualTestAppContext::with_asset_source(
         current_platform(false),
-        std::sync::Arc::new(crate::icons::Assets),
+        std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
     let path = net.clone();
     let tab_slot = slot.clone();
     let window = cx
         .open_offscreen_window(dims, move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                 tab.frozen = true;
@@ -851,7 +851,7 @@ fn file_tab_md_mermaid_scenes() {
     let slot: TabSlot = Rc::default();
     let mut cx = gpui::VisualTestAppContext::with_asset_source(
         current_platform(false),
-        std::sync::Arc::new(crate::icons::Assets),
+        std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
     cx.update(|cx| Mermaids::set_limits(2, fuxx_text::markdown::mermaid::CACHE_BYTES, cx));

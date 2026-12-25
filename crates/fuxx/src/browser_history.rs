@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::browser_url::normalize_url;
 use fuxx_base::config as settings;
+use fuxx_text::fuzzy::Needle;
 
 /// At most this many history rows under the field (the search row comes after them).
 pub const SUGGESTIONS: usize = 8;
@@ -97,22 +98,22 @@ fn url_parts(url: &str) -> (&str, &str) {
     (rest, host.strip_prefix("www.").unwrap_or(host))
 }
 
-/// How well `v` matches what was typed (`typed`, lowercased): 0 when its host or address starts
-/// with it, 1 when its title holds it; none otherwise.
-fn tier(v: &Visit, typed: &str) -> Option<u8> {
+/// How well `v` matches what was typed (`typed`): 0 when its host or address starts with it, 1
+/// when its title holds it; none otherwise.
+fn tier(v: &Visit, typed: &Needle) -> Option<u8> {
     let url = v.url.to_lowercase();
     let (rest, host) = url_parts(&url);
-    if host.starts_with(typed) || rest.starts_with(typed) || url.starts_with(typed) {
+    if typed.starts(host) || typed.starts(rest) || typed.starts(&url) {
         return Some(0);
     }
-    v.title.to_lowercase().contains(typed).then_some(1)
+    typed.in_text(&v.title).then_some(1)
 }
 
 /// The history rows under the field for `typed`: pages whose host or address starts with it,
 /// then those whose title holds it, each by frecency (the more recent first on a tie); at most
 /// `SUGGESTIONS`. None for blank text.
 pub fn suggest<'a>(list: &'a [Visit], typed: &str, now: u64) -> Vec<&'a Visit> {
-    let typed = typed.trim().to_lowercase();
+    let typed = Needle::new(typed.trim());
     if typed.is_empty() {
         return Vec::new();
     }

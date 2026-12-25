@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui_tokens::contrast;
+use fuxx_ui::theme::tokens::contrast;
 
 /// An agent with no usage command (Codex) that says its windows while it works shows them, not "isn't available".
 #[test]
@@ -45,7 +45,7 @@ fn a_limit_says_how_much_is_used() {
 
 #[test]
 fn bars_and_numbers_meet_their_floors_in_every_theme() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let ink = UsageInk::of(&theme);
         let got = contrast(ink.track, ui.panel);

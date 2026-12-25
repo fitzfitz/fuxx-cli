@@ -99,8 +99,8 @@ fn the_modal_moves_only_while_fresh() {
     assert_eq!(modal_motion(false), None, "settled: drawn as it is");
 }
 use crate::code_ask::CodeLines;
-use crate::ui_tokens::contrast;
 use fuxx_agent::providers::Picture;
+use fuxx_ui::theme::tokens::contrast;
 
 #[test]
 fn an_agent_pick_inserts_at_name() {
@@ -881,14 +881,14 @@ fn a_tool_s_print_changes_with_its_activity() {
 /// the three status colours, or is the dim fallback.
 #[test]
 fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
-    use crate::ui_tokens::hue_of;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::hue_of;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colors::of(&theme);
         let ui = theme.ui();
         let p = theme.palette;
         let avoid = [ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done];
         let floors = [c.panel, c.row_hover, c.ask_fill, c.ask_cursor, c.page];
-        match crate::ui_tokens::lane_hue(&[p[4], p[5], p[6]], &avoid) {
+        match fuxx_ui::theme::tokens::lane_hue(&[p[4], p[5], p[6]], &avoid) {
             Some(_) => {
                 let h = hue_of(c.lane_ink).expect("a hue");
                 for a in avoid.iter().filter_map(|&a| hue_of(a)) {
@@ -896,7 +896,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
                     let d = d.min(360.0 - d);
                     // The floor's nudge may move it a degree.
                     assert!(
-                        d >= crate::ui_tokens::LANE_HUE_MIN - 1.0,
+                        d >= fuxx_ui::theme::tokens::LANE_HUE_MIN - 1.0,
                         "{name}: {d:.1} degrees"
                     );
                 }
@@ -914,7 +914,7 @@ fn the_lane_ink_stands_apart_or_falls_back_to_dim() {
 /// `panel` and on `card` included).
 #[test]
 fn the_tab_s_text_meets_the_floor_in_every_theme() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colors::of(&theme);
         for (what, fg, on) in [
             ("text", c.text, c.page),
@@ -966,7 +966,7 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
                 "ask light",
                 c.ask_cursor,
                 c.ask_fill,
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             // The design review: the "Recommended" tag reads as text (Latte's was 3.3:1),
             // and the preview well's code on the well.
@@ -1019,7 +1019,7 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
                 "relay fill",
                 c.relay_fill,
                 c.outer,
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
         ] {
             let got = contrast(fg, on);
@@ -1028,7 +1028,7 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
         // Chore 33: Stop is a solid button (the dusty rose read as disabled): its circle
         // at least 3:1 on the box and on the ring it sits in (WCAG 1.4.11), at rest and
         // under the pointer, its square 3:1 on it, Force stop's square too.
-        let mark = crate::ui_tokens::MARK_MIN - 0.01;
+        let mark = fuxx_ui::theme::tokens::MARK_MIN - 0.01;
         for (what, fg, on) in [
             ("stop on the box", c.stop_fill, c.box_fill),
             ("stop on its ring", c.stop_fill, c.outer),
@@ -1050,12 +1050,12 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
         // designer's review, 2026-11-22).
         let ring = contrast(c.send_empty, c.outer);
         assert!(
-            ring >= crate::ui_tokens::SOFT_LINE_MIN - 0.01,
+            ring >= fuxx_ui::theme::tokens::SOFT_LINE_MIN - 0.01,
             "{name}: the empty send on its ring {ring:.2}"
         );
         let arrow = contrast(c.dim, c.send_empty);
         assert!(
-            arrow >= crate::ui_tokens::MARK_MIN - 0.01,
+            arrow >= fuxx_ui::theme::tokens::MARK_MIN - 0.01,
             "{name}: the empty send's arrow {arrow:.2}"
         );
         // The chat (spec B-B): your bubble and its chips, a queued one, an error card's text;
@@ -1073,7 +1073,7 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
             assert!(got >= TEXT_MIN - 0.01, "{name}: {what} {got:.2}");
         }
         // Marks: the ok dot on a row and a hovered one, the error's octagon.
-        let mark = crate::ui_tokens::MARK_MIN - 0.01;
+        let mark = fuxx_ui::theme::tokens::MARK_MIN - 0.01;
         for (what, fg, on) in [
             ("ok dot", c.tool_ok, c.panel),
             ("ok dot hovered", c.tool_ok, c.row_hover),
@@ -1088,12 +1088,12 @@ fn the_tab_s_text_meets_the_floor_in_every_theme() {
         // Your reference (2026-11-22): send is the accent's circle with its arrow.
         let got = contrast(c.send_ink, c.send_fill);
         assert!(
-            got >= crate::ui_tokens::MARK_MIN - 0.01,
+            got >= fuxx_ui::theme::tokens::MARK_MIN - 0.01,
             "{name}: send's arrow {got:.2}"
         );
         let got = contrast(c.send_ink, c.send_hover);
         assert!(
-            got >= crate::ui_tokens::MARK_MIN - 0.01,
+            got >= fuxx_ui::theme::tokens::MARK_MIN - 0.01,
             "{name}: send hover {got:.2}"
         );
         // Raw text_dim, as the brief asks: on panel and on card.

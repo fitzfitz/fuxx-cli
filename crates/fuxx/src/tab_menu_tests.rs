@@ -4,7 +4,7 @@ use TabAction::*;
 /// The icons chore (2026-12-04): the workspace menu's icons; its close rows in red.
 #[test]
 fn workspace_menu_icons_and_danger() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     let cases = [
         (Close, Some(Icon::Close), true),
         (CloseOthers, None, true),
@@ -28,7 +28,7 @@ fn workspace_menu_icons_and_danger() {
 fn the_no_colour_slash_fits_inside_the_swatch_ring() {
     let inside = SWATCH - 2.0;
     assert_eq!(
-        crate::icons::view_box(crate::icons::Icon::SwatchSlash),
+        fuxx_ui::icons::view_box(fuxx_ui::icons::Icon::SwatchSlash),
         (0.0, 0.0, inside, inside)
     );
 }

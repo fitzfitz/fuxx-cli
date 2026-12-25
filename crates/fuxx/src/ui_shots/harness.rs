@@ -17,11 +17,11 @@ use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::restore::RestoreMode;
-use crate::terminal_view::hsla;
-use crate::theme::{self, Theme, UiColors};
 use crate::workspace::Workspace;
 use fuxx_base::config as settings;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::{self, Theme, UiColors};
 
 /// The two themes every scene is shot in: (file slug, built-in theme name).
 pub const SHOT_THEMES: [(&str, &str); 2] =
@@ -207,7 +207,7 @@ impl ShotApp {
         let started = Instant::now();
         let cx = gpui::VisualTestAppContext::with_asset_source(
             current_platform(false),
-            std::sync::Arc::new(crate::icons::Assets),
+            std::sync::Arc::new(fuxx_ui::icons::Assets),
         );
         let app = Self::from(cx);
         let t = prof::lap(prof::NEW_APP, started);
@@ -898,6 +898,20 @@ pub(super) fn check_shot_scale() {
     set_fingerprint_scale(measured);
 }
 
+/// Changes the UI kit's settings in use as `f` says, installed as a settings reload would.
+pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::settings::KitPrefs)) {
+    let mut kit = fuxx_ui::settings::KitPrefs::current(cx);
+    f(&mut kit);
+    kit.install(cx);
+}
+
+/// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
+pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
+    // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
+    // (`festive::snow::SHOTS_DATE`).
+    crate::appearance::install(cx, (appearance, fuxx_ui::settings::KitPrefs::new(theme)));
+}
+
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
 pub fn mono_font(cx: &App) -> Font {
     let font = |names: &[String]| fonts::gpui_font(&fonts::from_entries(&[]), names);
@@ -907,10 +921,10 @@ pub fn mono_font(cx: &App) -> Font {
     })
 }
 
-/// The appearance a scene's app runs with: `theme`, and the default font and size.
-pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
+/// The look a scene's app runs with: the default font and size (its theme is set with it, by
+/// `install_shot`).
+pub(super) fn shot_appearance(cx: &App) -> Appearance {
     Appearance {
-        theme,
         font: mono_font(cx),
         font_size: fonts::DEFAULT_SIZE,
         theme_name: None,
@@ -924,13 +938,10 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         restore: RestoreMode::default(),
         scripting: false,
         persistent: false,
-        animations: true,
         browser_address_bar: true,
         status_bar: true,
         // Still in the shots (its own scene turns it on).
         agent_sweep: false,
-        // On, as by default: the shots' date is out of season unless a scene sets one (`festive::snow::SHOTS_DATE`).
-        festive: true,
         agent_suggestions: true,
         agent_protocol: Default::default(),
         open_links_in: Default::default(),
@@ -939,9 +950,7 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         browser_keep_data: false,
         check_updates: true,
         usage_ping: true,
-        cursor_style: Default::default(),
         cursor_glide: true,
-        cursor_glow: true,
         // The scenes close tabs as they always have (the ask is a native sheet; its rule is
         // `tab_menu::asks_to_close_tab`, tested).
         confirm_close: false,
@@ -950,8 +959,6 @@ pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
         command_blocks: true,
         shell_cards: true,
         file_wrap: false,
-        sound_links: Default::default(),
-        sound_on: [true; crate::sounds::SoundKey::ALL.len()],
     }
 }
 

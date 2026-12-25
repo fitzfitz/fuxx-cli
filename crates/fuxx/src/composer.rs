@@ -9,6 +9,7 @@
 //! The editing itself is `EditBuffer`, pure and unit-tested; `Composer` is a thin layer of
 //! actions, IME and painting over it.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::ops::Range;
 use std::time::Instant;
 
@@ -23,14 +24,17 @@ use gpui::{
     actions, div, fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
-use crate::cursor_look::{self, Frames, PaintShape};
-use crate::name_input::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
+use crate::appearance::{Appearance, CursorFun};
 use crate::terminal_view::CellMetrics;
-use crate::terminal_view::hsla;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
+use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
+use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::name_input::{
+    next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
+};
+use fuxx_ui::theme::hsla;
 
 /// Rows shown before the box scrolls.
 const MAX_ROWS: usize = 8;
@@ -599,7 +603,7 @@ pub struct Composer {
     buf: EditBuffer,
     /// ⌘Z / ⇧⌘Z (the 2026-11-24 chores): the text, selection and its direction before each
     /// step.
-    history: crate::undo_history::UndoHistory<(String, Range<usize>, bool)>,
+    history: fuxx_ui::components::undo_history::UndoHistory<(String, Range<usize>, bool)>,
     placeholder: SharedString,
     /// The agent's guess at your next message, drawn faint in place of the placeholder while
     /// the box is empty, "⇥" after it; Tab takes it (`TakeSuggestion`). Typing hides it,
@@ -654,7 +658,7 @@ pub struct Composer {
     plain_caret: bool,
     /// Text between backticks draws as a pill (chore 44): the agent box's only.
     code_pills: bool,
-    blink: crate::caret_blink::Blinker,
+    blink: fuxx_ui::components::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
     /// A changed cursor setting redraws the box.
     _appearance: Subscription,
@@ -717,7 +721,7 @@ impl Composer {
             breathing: false,
             plain_caret: false,
             code_pills: false,
-            blink: crate::caret_blink::Blinker::new(Instant::now()),
+            blink: fuxx_ui::components::caret_blink::Blinker::new(Instant::now()),
             blink_timer: None,
             _appearance: cx.observe_global::<Appearance>(|_, cx| cx.notify()),
         }
@@ -751,7 +755,7 @@ impl Composer {
     /// The plain caret's blink for this render (`set_plain_caret`): solid after any change of
     /// text, caret or focus, then one timer at a time that redraws only this box.
     fn blink(&mut self, window: &Window, cx: &mut Context<Self>) {
-        use crate::caret_blink::{drive, seen_of};
+        use fuxx_ui::components::caret_blink::{drive, seen_of};
         let focused = self.focus_handle.is_focused(window);
         let selection = self.buf.selection();
         let seen = seen_of((
@@ -766,7 +770,7 @@ impl Composer {
             seen,
             focused,
             key,
-            cx.global::<Appearance>().cursor_glow,
+            CursorPrefs::get(cx).glow,
             Instant::now(),
         );
         if let Some(wait) = wait {
@@ -800,7 +804,7 @@ impl Composer {
     /// An older prompt recalled with ↑ (or a newer one with ↓): as `set_text`, but ⌘Z brings
     /// back what was in the box (the 2026-11-24 chores).
     pub fn recall_text(&mut self, text: String, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Recall);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Recall);
         self.buf.set_text(&text);
         self.marked = None;
         self.follow_caret = true;
@@ -817,7 +821,7 @@ impl Composer {
     }
 
     /// A step for ⌘Z before an edit of `kind`.
-    fn remember(&mut self, kind: crate::undo_history::EditKind) {
+    fn remember(&mut self, kind: fuxx_ui::components::undo_history::EditKind) {
         let now = self.snapshot();
         self.history.record(now, kind);
     }
@@ -857,7 +861,7 @@ impl Composer {
 
     /// `text` at the caret (in place of the selection).
     pub fn insert(&mut self, text: &str, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Paste);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
         self.buf.insert(&clean(text));
         self.marked = None;
         self.follow_caret = true;
@@ -877,7 +881,7 @@ impl Composer {
 
     /// `text` in place of byte range `range`, the caret after it.
     pub fn replace(&mut self, range: Range<usize>, text: &str, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Paste);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
         self.buf.replace(range, &clean(text));
         self.marked = None;
         self.follow_caret = true;
@@ -908,7 +912,7 @@ impl Composer {
     fn spark(&mut self, typed: &str, cx: &App) {
         let a = cx.global::<Appearance>();
         if a.cursor_fun != CursorFun::Sparks
-            || !a.animations
+            || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || typed.is_empty()
             || typed.chars().any(char::is_control)
@@ -1079,7 +1083,7 @@ impl Composer {
     /// A key that changes the text (⌫, ⌦, ⌘⌫, ⏎, a cut): a step for ⌘Z. A run of deletes is one
     /// step; a deleted selection or a new line one of its own.
     fn edit(&mut self, f: impl FnOnce(&mut EditBuffer), cx: &mut Context<Self>) {
-        use crate::undo_history::EditKind;
+        use fuxx_ui::components::undo_history::EditKind;
         self.marked = None;
         let before = self.snapshot();
         f(&mut self.buf);
@@ -1452,8 +1456,10 @@ impl EntityInputHandler for Composer {
         // is a step of its own.
         let mut chars = new_text.chars();
         let kind = match (chars.next(), chars.next()) {
-            (Some(c), None) if self.marked.is_none() => crate::undo_history::EditKind::Typed(c),
-            _ => crate::undo_history::EditKind::Paste,
+            (Some(c), None) if self.marked.is_none() => {
+                fuxx_ui::components::undo_history::EditKind::Typed(c)
+            }
+            _ => fuxx_ui::components::undo_history::EditKind::Paste,
         };
         // Typing over a selection is a step of its own, not the end of the last word.
         if !range.is_empty() {
@@ -1534,7 +1540,7 @@ impl Render for Composer {
         if self.plain_caret {
             self.blink(window, cx);
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // Bare, the box around it draws the edge.
         let edge = (!self.bare).then(|| {
             if self.focus_handle.is_focused(window) {
@@ -1943,15 +1949,16 @@ impl Element for ComposerText {
         let appearance = cx.global::<Appearance>();
         let m = CellMetrics::measure(appearance, window);
         let (cell_w, line_height) = (m.cell_width, m.line_height);
-        let theme = appearance.theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let settings = CursorSettings {
-            setting: appearance.cursor_style,
+            setting: CursorPrefs::get(cx).shape,
             focused: false,
             key_window: false,
-            motion: appearance.animations && !cx.reduce_motion(),
+            motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
+                && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
-            glow: appearance.cursor_glow,
+            glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,
             // The box's typing is idle: the theme's cursor, or the idle status colour.
             color: cursor_look::cursor_color(
@@ -2090,8 +2097,13 @@ impl Element for ComposerText {
         // under-layer and a selection's shade go over them, the text over all. An atom is a
         // pill behind its text (its brackets drawn clear: the pill's padding), deeper while the
         // pointer is on it; a code pill (chore 44) has the atoms' fill and no hand.
-        let pill_fill =
-            |deep: f32| hsla(crate::theme::mix(ui.composer_inner, theme.foreground, deep));
+        let pill_fill = |deep: f32| {
+            hsla(fuxx_ui::theme::mix(
+                ui.composer_inner,
+                theme.foreground,
+                deep,
+            ))
+        };
         for (atom, rect, _) in &shaped.pills {
             let deep = if hovered == Some(*atom) {
                 PILL_HOVER
@@ -2308,8 +2320,8 @@ fn wrap_columns(width: Pixels, cell: Pixels) -> usize {
 /// The agent's guess in the empty box (your words, 2026-11-24: "make it greyed out and italic"):
 /// the placeholder's ink taken 35 % toward the box's own fill, so it reads quieter than the
 /// placeholder and never like something you typed.
-fn ghost_ink(ui: &crate::theme::UiColors) -> alacritty_terminal::vte::ansi::Rgb {
-    crate::theme::mix(ui.text_dim, ui.composer_inner, 0.35)
+fn ghost_ink(ui: &fuxx_ui::theme::UiColors) -> alacritty_terminal::vte::ansi::Rgb {
+    fuxx_ui::theme::mix(ui.text_dim, ui.composer_inner, 0.35)
 }
 
 /// The guess's font: the box's own, in italic (JetBrains Mono's italic face is bundled).

@@ -25,6 +25,11 @@ fuxx-git = { path = "crates/fuxx-git" }
 fuxx-ping = { path = "crates/fuxx-ping" }
 fuxx-remote = { path = "crates/fuxx-remote" }
 fuxx-term = { path = "crates/fuxx-term" }
+fuxx-ui = { path = "crates/fuxx-ui" }
+# GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
+# to one Zed commit, here once for the app and the UI kit. Bump the rev deliberately (see
+# docs/03-Tech-Stack/30 - Tech Stack.md).
+gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752" }
 serde = "1.0.228"
 serde_json = "1.0.150"
 # Telegram Bot API types and the blocking `TelegramApi` trait only (M11bh); fuxx runs the calls on curl.
@@ -41,6 +46,7 @@ memchr = "2.8"
 objc2 = "0.6.4"
 objc2-foundation = { version = "0.3.2", default-features = false }
 block2 = "0.6.2"
+objc2-app-kit = { version = "0.3.2", default-features = false }
 similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
 two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }

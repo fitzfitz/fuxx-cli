@@ -12,11 +12,11 @@ use gpui::{
 use super::card_parts::slim_button;
 use super::{AgentTab, Look, Refocus, on_tab};
 use crate::agent_chat::chat;
-use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
 use fuxx_agent::agent_conversation::Answer;
 use fuxx_agent::providers::PlanDraft;
 use fuxx_text::markdown::{Md, Span};
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::hsla;
 
 /// What Enter in the box does while a plan waits: empty, the highlighted answer (auto-accept,
 /// Claude Code's own first choice) unless you are writing a note (`noting`), then nothing; text
@@ -101,7 +101,7 @@ impl AgentTab {
                 this.toggle_plan_card(&id, ix, cx)
             })
         };
-        let meta = crate::ui_tokens::text::META;
+        let meta = fuxx_ui::theme::tokens::text::META;
         // Answered (or expired): one line, and only that (chore 38: no unfolding); Show plan
         // opens the plan's file in a tab, in Preview, when it is one on disk.
         if let Some(answer) = answer {
@@ -381,7 +381,7 @@ impl AgentTab {
             .flex_wrap()
             .items_center()
             .gap(px(6.))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .child(self.marked("plan-approve-auto", approve))
             // Chore 26: approve and put the session in the provider's plan mode (Claude: Auto).
             .when_some(self.plan_into(), |d, (mode, label)| {
@@ -620,7 +620,7 @@ impl AgentTab {
             .border_1()
             .border_color(hsla(c.accent))
             .bg(hsla(c.panel))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .child(icon(Icon::Menu, px(13.), hsla(c.accent)))
             .child(
                 div()

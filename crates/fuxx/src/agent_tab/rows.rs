@@ -1236,7 +1236,7 @@ fn selectable(
 pub(super) fn status_slot(mark: AnyElement) -> gpui::Div {
     div()
         .flex_none()
-        .size(px(crate::ui_tokens::chat::TOOL_STATUS))
+        .size(px(fuxx_ui::theme::tokens::chat::TOOL_STATUS))
         .flex()
         .items_center()
         .justify_center()

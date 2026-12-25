@@ -89,7 +89,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_command.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
 ];
@@ -138,7 +138,7 @@ fn command_reaches_workspace() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -284,7 +284,7 @@ fn command_settles() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -483,7 +483,7 @@ fn command_name() {
         let ids = Rc::new(Cell::new(Ids::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -814,7 +814,7 @@ fn command_banner() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -1229,8 +1229,8 @@ fn command_banner() {
 ///
 /// Panics unless all of that holds.
 fn command_bell_failed() {
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use fuxx_term::command_name::{Change, Ending, Finished};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Duration;
@@ -1250,7 +1250,7 @@ fn command_bell_failed() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -1340,10 +1340,10 @@ fn command_bell_failed() {
 
         // The pixels: each entry's message line, its ink nearest the failure colour or the usual.
         let n = format!("command-bell-failed-{slug}");
-        let failed_ink = crate::ui_tokens::ensure_contrast(
+        let failed_ink = fuxx_ui::theme::tokens::ensure_contrast(
             ui.block_failed,
             ui.panel,
-            crate::ui_tokens::TEXT_MIN,
+            fuxx_ui::theme::tokens::TEXT_MIN,
         );
         let (left, _) = crate::title_area::popover_anchor(SIDEBAR_DEFAULT_WIDTH, 480.0, STATUS_BAR);
         let width = crate::title_area::popover_width(SIDEBAR_DEFAULT_WIDTH);

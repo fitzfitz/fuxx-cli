@@ -108,7 +108,10 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     `home_relative`; the time comes from `fuxx_base::clock` (the screenshot scenes freeze it); no recording or snapshot
     names a real home (`/Users/me`, `/Users/you` stand in). `source_scan` (the app's tests) fails any line in any crate
     that goes around them, so a new one is caught by the gate, not a later milestone. Every crate takes the app's
-    version (`version.workspace = true`).
+    version (`version.workspace = true`). Since Arch 3a (2026-12-25) the UI has three more: a popup is placed and
+    dismissed by `fuxx_ui::components::popup` (GPUI's `anchored()` nowhere else), a list's arrow keys step through
+    `fuxx_ui::components::list::step` (no index wrapping by hand, bar a written allowlist), and a plain filter asks
+    `fuxx_text::fuzzy::Needle`; `source_scan` holds all three.
 
 ## How a milestone is built (your call, 2026-11-19)
 

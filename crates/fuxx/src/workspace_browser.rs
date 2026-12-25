@@ -12,6 +12,7 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -33,15 +34,15 @@ use crate::browser_js::{self, Snapshot};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
 use crate::browser_url::normalize_url;
 use crate::layout_model::{Model, PaneId, TabId, TabKind, WorkspaceId};
-use crate::name_input::{NameInput, NameInputEvent};
-use crate::overlay_panel;
 use crate::pane_browser::{Overlays, Showing};
 use crate::split_tree::Axis;
-use crate::terminal_view::hsla;
-use crate::theme::Theme;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use crate::workspace_api::{opt_str, required_str};
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::Theme;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed
@@ -300,7 +301,7 @@ impl AddressBox {
 
 impl Render for AddressBox {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let empty = self.input.read(cx).text().is_empty();
         let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
         let line = match &self.error {
@@ -623,12 +624,18 @@ impl Workspace {
     /// `browser-address-bar` at once, and saved data is deleted if `browser-keep-data` just went
     /// off (`wipe_saved_data_if_due`); pages already open keep the store they were made with.
     pub(crate) fn browser_settings_changed(&mut self, cx: &mut Context<Self>) {
-        let appearance = cx.global::<Appearance>();
-        let look = bar_look(&appearance.theme, appearance.browser_address_bar);
+        self.browser_look_changed(cx);
+        self.wipe_saved_data_if_due(cx);
+    }
+
+    /// The theme or the address-bar setting changed: every browser window's bar takes the new look
+    /// (the Workspace calls this on either global's change: the windows are drawn outside GPUI, so a
+    /// window refresh doesn't reach them).
+    pub(crate) fn browser_look_changed(&mut self, cx: &mut Context<Self>) {
+        let look = bar_look(cx.theme(), cx.global::<Appearance>().browser_address_bar);
         for browser in self.browsers.iter() {
             browser.set_look(&look);
         }
-        self.wipe_saved_data_if_due(cx);
     }
 
     /// How many open pages (browser tabs and popped-out windows) were made with
@@ -743,7 +750,7 @@ impl Workspace {
         }
         if let Some(page) = page {
             let appearance = cx.global::<Appearance>();
-            let look = bar_look(&appearance.theme, appearance.browser_address_bar);
+            let look = bar_look(cx.theme(), appearance.browser_address_bar);
             let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
             let title = popped_title(&title);
             let browser = Browser::adopt(page, &title, &look, mtm);

@@ -14,11 +14,11 @@ use super::resources_popover::{
 use super::resources_rows::{FOOT, OpenKey};
 use crate::layout_model::TabId;
 use crate::sidebar_toggle::Tip;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::network::bytes_text;
 use fuxx_term::resources::Breakdown;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The Network view's columns' widths.
 const NOW_W: f32 = 40.0;
@@ -195,7 +195,7 @@ fn network_row(
             .id("network-foot")
             .px(px(8.))
             .py(px(6.))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .text_color(hsla(ui.text_dim))
             .child(NET_FOOT)
             .tooltip(|_, cx| cx.new(|_| Tip(NET_FOOT_HOVER.into())).into())

@@ -6,8 +6,8 @@ use super::app_choice::{self, AppChoice};
 use super::page::{RemotePage, button};
 use crate::accounts::{quiet, row_box};
 use crate::preferences::{option, switch};
-use crate::theme::UiColors;
 use fuxx_remote::ChatKind;
+use fuxx_ui::theme::UiColors;
 use gpui::{ClickEvent, Context, Div, div, prelude::*, px};
 
 const APPS: [ChatKind; 2] = [ChatKind::Telegram, ChatKind::Discord];

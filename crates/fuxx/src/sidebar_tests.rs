@@ -1297,7 +1297,7 @@ fn an_idle_badge_is_a_small_dot_in_the_rows_colour() {
     };
     assert_eq!(
         badge_fill(working, row),
-        (crate::theme::mix(row, green, 0.35), false)
+        (fuxx_ui::theme::mix(row, green, 0.35), false)
     );
     assert_eq!(badge_fill(BadgeLook::Check(grey), row), (row, true));
 }
@@ -1403,7 +1403,7 @@ fn a_header_knows_who_waits_inside() {
 /// Waiting its own colour; Done is a muted ✓, never a green dot; Idle is unchanged.
 #[test]
 fn a_badge_is_bright_only_while_something_happens() {
-    let ui = crate::theme::Theme::default().ui();
+    let ui = fuxx_ui::theme::Theme::default().ui();
     assert_eq!(
         badge_look(Status::Working, true, &ui),
         BadgeLook::Dot {

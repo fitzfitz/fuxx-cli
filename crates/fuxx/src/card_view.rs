@@ -10,12 +10,12 @@ use alacritty_terminal::vte::ansi::CursorShape;
 use gpui::{Pixels, Size};
 
 use crate::activity::clock_hm;
-use crate::theme::Theme;
-use crate::ui_tokens::size as ui_size;
 use fuxx_term::blocks::{Block, Outcome, Segment, segments, tag_id_at};
 use fuxx_term::command_name::{card_duration, ran_label};
 use fuxx_term::grid::{CellView, CursorView, lines_snapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_ui::theme::Theme;
+use fuxx_ui::theme::tokens::size as ui_size;
 
 /// Below this pane width a tab keeps today's terminal (the card's panel needs room).
 pub const CARD_MIN_WIDTH: f32 = 260.0;
@@ -762,12 +762,12 @@ pub struct Panel {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fold {
     pub words: String,
-    pub chevron: crate::icons::Icon,
+    pub chevron: fuxx_ui::icons::Icon,
 }
 
 /// The fold row of an output with `hidden` lines folded away (0: open, it folds back).
 pub fn fold_of(hidden: usize) -> Fold {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     match hidden {
         0 => Fold {
             words: "Show less".into(),

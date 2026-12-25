@@ -29,7 +29,7 @@ use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
 use crate::browser::{Page, PageEvent};
-use crate::reduce_motion;
+use fuxx_ui::platform::reduce_motion;
 
 mod probe;
 

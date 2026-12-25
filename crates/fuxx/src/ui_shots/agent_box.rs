@@ -2,6 +2,7 @@
 //! made with `AgentTab::for_shots`, fed decoded events through `shot_feed`, and what it would
 //! write to its agent is read back with `shot_written`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -12,8 +13,8 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, frame_fresh, render_with, shoot_with, shot_appearance, shot_theme,
-    shot_themes,
+    Kind, Scene, Themes, frame_fresh, install_shot, render_with, set_kit, shoot_with,
+    shot_appearance, shot_theme, shot_themes,
 };
 use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
@@ -57,7 +58,7 @@ const LAYOUT: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -72,7 +73,7 @@ const ATTACH: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -104,9 +105,9 @@ const FOLDER: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/folder_picker.rs",
-    "crates/fuxx/src/name_input.rs",
+    "crates/fuxx-ui/src/components/name_input/mod.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -121,7 +122,7 @@ const MODEL: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
     "crates/fuxx-agent/src/providers/claude/",
@@ -679,7 +680,7 @@ pub(super) fn run_scene(
         &theme,
         size(px(720.), px(640.)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Settings {
@@ -788,8 +789,8 @@ pub(super) fn agent_box_code_pill() {
                 .update(cx, |c, cx| c.insert("run `npm test` now", cx))
         });
         let fill_rgb = cx.read(|cx| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
-            crate::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
+            let theme = *cx.theme();
+            fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
         let tick_shows = |cx: &mut VisualTestAppContext| {
@@ -899,15 +900,14 @@ pub(super) fn agent_box_send_notch() {
 /// hollow without focus); a `❯` 14 in from the box's left, the typing two cells after it, the
 /// first line 12 down; the placeholder from the caret's own cell (no gap: your words, 2026-11-22).
 pub(super) fn agent_box_terminal_text() {
-    use crate::appearance::{Appearance, CursorShapeSetting};
-    use crate::cursor_look::PaintShape;
+    use crate::appearance::Appearance;
+    use fuxx_ui::components::cursor_look::PaintShape;
+    use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
     layout_scene("agent-box-terminal-text", |n, cx, window, tab| {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| {
-                a.cursor_style = CursorShapeSetting::Block;
-                a.animations = false;
-            })
+            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block);
+            set_kit(cx, |k| k.motion.animations = false);
         });
         let composer = cx.read(|cx| tab.read(cx).shot_composer());
         cx.update(|cx| composer.update(cx, |c, _| c.shot_be_key()));
@@ -945,9 +945,7 @@ pub(super) fn agent_box_terminal_text() {
         // designer, 2026-11-23: "Send your answers…" read like "$end"), as a macOS field's caret
         // does: the words start the beam's width and 1 pt to its right, focused or not (they
         // don't move); without focus the hollow cell moves with them.
-        cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Bar)
-        });
+        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Bar));
         let _ = frame_fresh(cx, window);
         let (shape, beam) = caret(cx).unwrap_or_else(|| panic!("{n}: no caret"));
         assert_eq!(shape, PaintShape::Bar, "{n}: a beam");
@@ -976,7 +974,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         cx.update(|cx| {
             composer.update(cx, |c, _| c.shot_be_key());
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Block)
+            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block)
         });
         cx.update_window(window, |_, w, _| w.refresh()).ok();
         let _ = frame_fresh(cx, window);
@@ -1006,9 +1004,7 @@ pub(super) fn agent_box_terminal_text() {
         );
         // The cursor setting changed: the box redraws with it (your words: "it doesn't respect
         // the cursor setting").
-        cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_style = CursorShapeSetting::Underline)
-        });
+        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Underline));
         let _ = frame_fresh(cx, window);
         assert_eq!(
             caret(cx).map(|c| c.0),
@@ -1019,17 +1015,15 @@ pub(super) fn agent_box_terminal_text() {
         // (your words: "it doesnt glow and smooth like terminal tab").
         super::harness::with_motion(cx);
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| {
-                a.animations = true;
-                a.cursor_glide = true;
-            })
+            set_kit(cx, |k| k.motion.animations = true);
+            cx.update_global::<Appearance, _>(|a, _| a.cursor_glide = true)
         });
         let _ = frame_fresh(cx, window);
         cx.simulate_input(window, "!");
         let _ = frame_fresh(cx, window);
         assert_eq!(
             cx.read(|cx| composer.read(cx).shot_frames()),
-            crate::cursor_look::Frames::EveryFrame,
+            fuxx_ui::components::cursor_look::Frames::EveryFrame,
             "{n}: gliding"
         );
         cx.update(|cx| composer.update(cx, |c, _| c.shot_not_key()));
@@ -1527,7 +1521,7 @@ fn box_scene_on(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
                 let focus = tab.read(cx).focus_handle(cx);
@@ -1740,14 +1734,11 @@ pub(super) fn agent_box_card() {
                 "{n}: the conversation's column starts at the outer box's x: {column:?} {the_box:?}"
             );
             // The page's bottom corners: inside the curve is the page, just outside it is not.
-            let page = cx.read(|cx| {
-                crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-                    .page
-            });
+            let page = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()).page);
             let page = [page.r, page.g, page.b];
             let dims = size(px(DIMS.0), px(DIMS.1));
             let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 4);
-            let r = crate::ui_tokens::size::CARD_RADIUS;
+            let r = fuxx_ui::theme::tokens::size::CARD_RADIUS;
             let (w, h) = (DIMS.0, DIMS.1);
             for (x, y) in [(0.5, h - 0.5), (w - 0.5, h - 0.5)] {
                 let p = super::pixel_at(&shot, dims, x, y);
@@ -1857,9 +1848,7 @@ pub(super) fn agent_box_bottom_row() {
                 cx,
             )
         });
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = size(px(DIMS.0), px(DIMS.1));
         let rgb = |c: alacritty_terminal::vte::ansi::Rgb| [c.r, c.g, c.b];
         let ink = |shot: &super::Shot, b: Bounds<Pixels>| {
@@ -1970,7 +1959,7 @@ fn rest_on(cx: &mut VisualTestAppContext, window: AnyWindowHandle, spot: Bounds<
     cx.simulate_mouse_move(window, away, None, Modifiers::none());
     cx.run_until_parked();
     cx.simulate_mouse_move(window, spot.center(), None, Modifiers::none());
-    cx.advance_clock(crate::hover_delay::OPEN_AFTER);
+    cx.advance_clock(fuxx_ui::components::hover_delay::OPEN_AFTER);
     cx.run_until_parked();
     let _ = frame_fresh(cx, window);
 }
@@ -2415,8 +2404,8 @@ pub(super) fn agent_box_image_chip() {
         let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
         let shot = frame_fresh(cx, window);
         let pill_rgb = cx.read(|cx| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
-            crate::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
+            let theme = *cx.theme();
+            fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         for pill in &pills {
             assert!(
@@ -2768,7 +2757,7 @@ fn folder_scene(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let both = vec![folder("my-app"), folder("scratch")];
                 cx.set_global(KnownFolders {
@@ -4031,7 +4020,7 @@ pub(super) fn open_usage(
     window: AnyWindowHandle,
     tab: &Entity<AgentTab>,
 ) {
-    use crate::hover_delay::OPEN_AFTER;
+    use fuxx_ui::components::hover_delay::OPEN_AFTER;
     let button = part(cx, tab, n, "usage-button");
     // The pointer comes from elsewhere (a hover starts on arriving).
     let away = gpui::point(button.center().x, px(40.));
@@ -4127,7 +4116,7 @@ pub(super) fn agent_box_usage_claude() {
             let button = part(cx, tab, n, "usage-button");
             let away = gpui::point(button.center().x, px(40.));
             cx.simulate_mouse_move(window, away, None, Modifiers::none());
-            cx.advance_clock(crate::hover_delay::CLOSE_GRACE);
+            cx.advance_clock(fuxx_ui::components::hover_delay::CLOSE_GRACE);
             cx.run_until_parked();
             assert_eq!(menu(cx, tab), None, "{n}: leaving closes it");
             // And the panel is back for the shot.
@@ -4492,7 +4481,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
         &theme,
         size(px(900.), px(560.)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -4578,7 +4567,7 @@ const SLASH: &[&str] = &[
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx/src/agent_catalog.rs",
     "crates/fuxx/src/composer.rs",
-    "crates/fuxx/src/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
     "crates/fuxx/src/palette.rs",
     "crates/fuxx-text/src/fuzzy.rs",
     "crates/fuxx-agent/src/providers/mod.rs",

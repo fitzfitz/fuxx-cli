@@ -10,10 +10,10 @@ use gpui::{
 use crate::context_menu::{self, MenuAction};
 use crate::file_tree::Row;
 use crate::layout_model::{FileMode, TabKind};
-use crate::name_input::{NameInput, NameInputEvent};
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Workspace};
 use crate::workspace_menu::MenuFrom;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 
 /// Where the Rename box's selection ends in `name`: before the last extension for a file
 /// (`main` of `main.rs`, `archive.tar` of `archive.tar.gz`), the whole name for a folder or a

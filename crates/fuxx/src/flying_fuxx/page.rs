@@ -5,11 +5,11 @@
 use super::page_app::{app_row, words_of};
 use super::{Flying, PairingState, guide, host, pairing};
 use crate::accounts::{quiet, row_box};
-use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use fuxx_remote::ChatKind;
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 use gpui::{App, ClickEvent, Context, Div, Subscription, Window, div, prelude::*, px};
 
 const APP_ONLY: &str = "Flying fuxx works in the installed fuxx app.";
@@ -150,7 +150,7 @@ fn problem(text: String, ui: UiColors) -> Div {
 
 impl Render for RemotePage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let app = cx
             .try_global::<Flying>()
             .map_or(ChatKind::Telegram, Flying::kind);

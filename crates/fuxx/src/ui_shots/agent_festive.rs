@@ -10,15 +10,15 @@ use super::agent::agent_workspace;
 use super::agent_box::turn_done;
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
-use crate::festive::ShotsDate;
 use fuxx_agent::providers::Event;
+use fuxx_ui::components::festive::ShotsDate;
 
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/festive/mod.rs",
-    "crates/fuxx/src/festive/snow.rs",
-    "crates/fuxx/src/festive/snow_view.rs",
+    "crates/fuxx-ui/src/components/festive/mod.rs",
+    "crates/fuxx-ui/src/components/festive/snow.rs",
+    "crates/fuxx-ui/src/components/festive/snow_view.rs",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/workspace.rs",
 ];
@@ -106,7 +106,10 @@ fn agent_festive_snow() {
     for &(slug, theme_name) in shot_themes() {
         shoot("agent-festive-snow", slug, theme_name, |cx, view, _| {
             cx.read(|cx| {
-                assert!(crate::festive::showing(cx), "in season, Festive on");
+                assert!(
+                    fuxx_ui::components::festive::showing(cx),
+                    "in season, Festive on"
+                );
                 assert!(
                     view.read(cx).snow().read(cx).shot_take_drawn(),
                     "the snow was drawn"
@@ -126,11 +129,16 @@ fn agent_festive_off() {
             )
         });
         cx.update(|cx| {
-            cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.festive = false)
+            let theme = *fuxx_ui::theme::ActiveTheme::theme(cx);
+            fuxx_ui::settings::KitPrefs {
+                festive: fuxx_ui::components::festive::Festive(false),
+                ..fuxx_ui::settings::KitPrefs::new(theme)
+            }
+            .install(cx)
         });
         settle_frames(cx, window);
         cx.read(|cx| {
-            assert!(!crate::festive::showing(cx), "Festive off");
+            assert!(!fuxx_ui::components::festive::showing(cx), "Festive off");
             assert!(
                 !view.read(cx).snow().read(cx).shot_take_drawn(),
                 "no snow drawn once off"

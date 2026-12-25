@@ -4,6 +4,7 @@
 //! reconnect, which shows the same service's live sessions again), the Quit item's count, and
 //! "Quit fuxx and End All Sessions". Opening and closing sessions live in `workspace`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -17,7 +18,6 @@ use crate::layout_model::Model;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
 use crate::terminal_view::TerminalView;
-use crate::theme::Theme;
 use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
 use crate::workspace_ssh::{check_restored, ssh_program, ssh_refusal};
@@ -26,6 +26,7 @@ use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::Status;
 use fuxx_term::terminal::PumpQueue;
+use fuxx_ui::theme::Theme;
 use fuxx_wire::daemon::{self as mux_proto, Create, Progress, SetMeta};
 
 /// The sidebar notice when persistence is off but `live` sessions still run in a background
@@ -192,7 +193,7 @@ impl Workspace {
                     "[fuxx] background service: connected (pid {})",
                     client.pid()
                 );
-                service_ready(&client, &cx.global::<Appearance>().theme);
+                service_ready(&client, cx.theme());
                 // Before reopening: a click that opened fuxx is held until that is done.
                 self.listen_for_shows(client.shows(), client.instance(), window, cx);
                 self.service = Service::On(client.clone());

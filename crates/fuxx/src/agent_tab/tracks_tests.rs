@@ -1,6 +1,6 @@
 use super::*;
 use crate::agent_steps::Glyph;
-use crate::ui_tokens::chat;
+use fuxx_ui::theme::tokens::chat;
 
 #[test]
 fn tracks_fall_back_to_rows_under_560() {
@@ -102,7 +102,7 @@ fn a_band_shows_its_word_only_where_it_fits() {
 
 #[test]
 fn every_glyph_but_the_arc_has_an_icon() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     assert_eq!(
         [
             Glyph::Read,

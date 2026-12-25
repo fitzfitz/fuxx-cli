@@ -5,22 +5,24 @@
 //! window's height, then it scrolls. Closes on a second click on the gauge, Esc, or a press
 //! outside.
 
+use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
-    AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, anchored,
-    deferred, div, point, prelude::*, px,
+    AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, div, point,
+    prelude::*, px,
 };
 
 use super::network_popover::network_columns;
 use super::network_state::View;
 use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
 use super::{TEXT, resources_state::EnergyShown};
-use crate::icons::{Icon, icon};
 use crate::layout_model::{TabId, TabKind};
 use crate::sidebar::tabular;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The popover's width, a row's and the header's height, the columns' widths, and a level's
 /// indent.
@@ -42,8 +44,8 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let theme = *cx.theme();
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
@@ -88,7 +90,7 @@ impl Workspace {
             .max_h(px((window_h * 0.6 - HEADER).max(ROW)))
             .overflow_y_scroll()
             .children(rows);
-        let panel = crate::overlay_panel::shell(&ui, WIDTH)
+        let panel = fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
             .id("resources-popover")
             .occlude()
             .p(px(4.))
@@ -97,8 +99,7 @@ impl Workspace {
             .child(list)
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the gauge is its own (it closes it), not "outside".
-                let on_gauge = this.resources.gauge_at.get();
-                if on_gauge.is_some_and(|b| b.contains(&event.position)) {
+                if !popup::outside(event.position, &[this.resources.gauge_at.get()]) {
                     return;
                 }
                 this.resources.set_open(false);
@@ -352,12 +353,13 @@ pub(super) fn above_bar(panel: impl IntoElement, anchor: gpui::Anchor) -> AnyEle
         _ => corner.left_0(),
     };
     corner
-        .child(deferred(
-            anchored()
+        .child(popup::placed(
+            Placement::here()
                 .anchor(anchor)
                 .offset(point(px(0.), px(-6.)))
-                .snap_to_window_with_margin(px(8.))
-                .child(panel),
+                .snap(px(8.))
+                .over(),
+            panel,
         ))
         .into_any_element()
 }
@@ -377,7 +379,7 @@ pub(super) fn note(text: &'static str, ui: UiColors) -> AnyElement {
     div()
         .px(px(8.))
         .py(px(6.))
-        .text_size(px(crate::ui_tokens::text::META))
+        .text_size(px(fuxx_ui::theme::tokens::text::META))
         .text_color(hsla(ui.text_dim))
         .child(text)
         .into_any_element()

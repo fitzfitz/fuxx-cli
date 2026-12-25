@@ -156,7 +156,7 @@ fn ids_from_another_service_match_nothing() {
 #[test]
 fn an_adopted_session_keeps_its_tab_color() {
     let mut a = s("a", Some(1));
-    a.color = Some(crate::tab_color::TabColor::Pink);
+    a.color = Some(fuxx_ui::theme::tab_color::TabColor::Pink);
     let saved = state(vec![a, s("b", Some(2))], vec![], 0);
     let p = place_all(&saved, &[live(1), live(9)], RestoreMode::Agents);
     let colors: Vec<_> = p
@@ -169,7 +169,10 @@ fn an_adopted_session_keeps_its_tab_color() {
         .collect();
     // a (still running) keeps pink; b (started again) and newcomer 9 have none.
     assert_eq!(shown(&p), ["s1", "+b", "s9"]);
-    assert_eq!(colors, [Some(crate::tab_color::TabColor::Pink), None, None]);
+    assert_eq!(
+        colors,
+        [Some(fuxx_ui::theme::tab_color::TabColor::Pink), None, None]
+    );
 }
 
 #[test]

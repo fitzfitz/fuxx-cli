@@ -20,6 +20,8 @@
 //! - Every change that can change the rows moves the tree's `generation` on; `RowCache` builds
 //!   the rows again only then (or for another filter), not on every frame.
 
+use fuxx_text::fuzzy::Needle;
+use fuxx_ui::components::list::{self};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -500,7 +502,7 @@ impl FileTree {
             .and_then(|s| rows.iter().position(|r| &r.rel == s));
         let last = rows.len() - 1;
         let to = match at {
-            Some(at) => at.saturating_add_signed(delta).min(last),
+            Some(at) => list::step(Some(at), rows.len(), delta as i32, &list::CLAMP).unwrap_or(0),
             // Its row has gone (its folder closed, the file deleted, the filter): its nearest
             // folder that shows, else the row now where it was; the top only with neither.
             None => self
@@ -572,7 +574,7 @@ impl FileTree {
     /// The rows to draw: the open tree, or with a `filter` (any case, blank for none) the
     /// matching entries and their folders; none while the root is folded away.
     pub fn rows(&self, filter: &str) -> Vec<Row> {
-        let needle = filter.trim().to_lowercase();
+        let needle = Needle::new(filter.trim());
         let mut out = Vec::new();
         if self.root_collapsed {
             return out;
@@ -671,14 +673,14 @@ impl FileTree {
     }
 
     /// `dir`'s matching rows into `out`; whether there were any.
-    fn matching(&self, dir: &Path, depth: usize, needle: &str, out: &mut Vec<Row>) -> bool {
+    fn matching(&self, dir: &Path, depth: usize, needle: &Needle, out: &mut Vec<Row>) -> bool {
         let Some(children) = self.children(dir) else {
             return false;
         };
         let start = out.len();
         for (rel, is_dir) in children {
             let name = rel.file_name().unwrap_or_default().to_string_lossy();
-            let hit = name.to_lowercase().contains(needle);
+            let hit = needle.in_text(&name);
             if !is_dir {
                 if hit {
                     out.push(self.row(rel, depth, false, false));

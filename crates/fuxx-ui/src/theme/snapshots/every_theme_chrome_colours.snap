@@ -1,0 +1,3847 @@
+---
+source: crates/fuxx-ui/src/theme/theme_tests.rs
+expression: "out.join(\"\\n\")"
+---
+Catppuccin Mocha: UiColors {
+    sidebar_background: Rgb {
+        r: 30,
+        g: 30,
+        b: 46,
+    },
+    sidebar_border: Rgb {
+        r: 54,
+        g: 55,
+        b: 72,
+    },
+    row_active: Rgb {
+        r: 55,
+        g: 56,
+        b: 74,
+    },
+    row_hover: Rgb {
+        r: 37,
+        g: 37,
+        b: 54,
+    },
+    text: Rgb {
+        r: 220,
+        g: 226,
+        b: 247,
+    },
+    text_dim: Rgb {
+        r: 158,
+        g: 162,
+        b: 174,
+    },
+    ring_idle: Rgb {
+        r: 158,
+        g: 162,
+        b: 174,
+    },
+    ring_working: Rgb {
+        r: 250,
+        g: 179,
+        b: 135,
+    },
+    ring_waiting: Rgb {
+        r: 243,
+        g: 139,
+        b: 168,
+    },
+    ring_done: Rgb {
+        r: 166,
+        g: 227,
+        b: 161,
+    },
+    accent: Rgb {
+        r: 203,
+        g: 166,
+        b: 247,
+    },
+    on_accent: Rgb {
+        r: 23,
+        g: 23,
+        b: 36,
+    },
+    text_faint: Rgb {
+        r: 158,
+        g: 162,
+        b: 174,
+    },
+    divider: Rgb {
+        r: 52,
+        g: 54,
+        b: 69,
+    },
+    waiting_tint: Rgb {
+        r: 46,
+        g: 33,
+        b: 47,
+    },
+    done_tint: Rgb {
+        r: 29,
+        g: 34,
+        b: 39,
+    },
+    waiting_hover: Rgb {
+        r: 56,
+        g: 44,
+        b: 59,
+    },
+    panel_hover: Rgb {
+        r: 48,
+        g: 48,
+        b: 64,
+    },
+    focus_ring: Rgb {
+        r: 203,
+        g: 166,
+        b: 247,
+    },
+    panel: Rgb {
+        r: 34,
+        g: 34,
+        b: 48,
+    },
+    panel_border: Rgb {
+        r: 61,
+        g: 63,
+        b: 79,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 63,
+        g: 99,
+        b: 139,
+    },
+    tab_colors: [
+        Rgb {
+            r: 59,
+            g: 130,
+            b: 246,
+        },
+        Rgb {
+            r: 146,
+            g: 103,
+            b: 247,
+        },
+        Rgb {
+            r: 217,
+            g: 70,
+            b: 239,
+        },
+        Rgb {
+            r: 239,
+            g: 68,
+            b: 68,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 139,
+            g: 144,
+            b: 153,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 45,
+                g: 89,
+                b: 166,
+            },
+            Rgb {
+                r: 36,
+                g: 62,
+                b: 112,
+            },
+            Rgb {
+                r: 212,
+                g: 228,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 99,
+                g: 73,
+                b: 167,
+            },
+            Rgb {
+                r: 67,
+                g: 52,
+                b: 112,
+            },
+            Rgb {
+                r: 231,
+                g: 222,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 143,
+                g: 52,
+                b: 162,
+            },
+            Rgb {
+                r: 93,
+                g: 40,
+                b: 109,
+            },
+            Rgb {
+                r: 247,
+                g: 214,
+                b: 251,
+            },
+        ),
+        (
+            Rgb {
+                r: 157,
+                g: 51,
+                b: 56,
+            },
+            Rgb {
+                r: 101,
+                g: 39,
+                b: 48,
+            },
+            Rgb {
+                r: 251,
+                g: 214,
+                b: 214,
+            },
+        ),
+        (
+            Rgb {
+                r: 151,
+                g: 76,
+                b: 121,
+            },
+            Rgb {
+                r: 94,
+                g: 52,
+                b: 83,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 163,
+                g: 80,
+                b: 27,
+            },
+            Rgb {
+                r: 104,
+                g: 56,
+                b: 31,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 129,
+                g: 101,
+                b: 22,
+            },
+            Rgb {
+                r: 74,
+                g: 60,
+                b: 29,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 29,
+                g: 117,
+                b: 67,
+            },
+            Rgb {
+                r: 26,
+                g: 72,
+                b: 52,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 21,
+                g: 116,
+                b: 111,
+            },
+            Rgb {
+                r: 22,
+                g: 75,
+                b: 78,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 14,
+                g: 109,
+                b: 131,
+            },
+            Rgb {
+                r: 18,
+                g: 68,
+                b: 85,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 95,
+                g: 98,
+                b: 109,
+            },
+            Rgb {
+                r: 65,
+                g: 67,
+                b: 78,
+            },
+            Rgb {
+                r: 229,
+                g: 231,
+                b: 233,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 23,
+        g: 23,
+        b: 36,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 45,
+        g: 45,
+        b: 58,
+    },
+    card_surface: Rgb {
+        r: 23,
+        g: 23,
+        b: 36,
+    },
+    card_edge: Rgb {
+        r: 39,
+        g: 39,
+        b: 53,
+    },
+    composer_outer: Rgb {
+        r: 25,
+        g: 25,
+        b: 38,
+    },
+    composer_edge: Rgb {
+        r: 41,
+        g: 41,
+        b: 54,
+    },
+    composer_inner: Rgb {
+        r: 33,
+        g: 34,
+        b: 47,
+    },
+    composer_glow_top: Rgb {
+        r: 48,
+        g: 50,
+        b: 65,
+    },
+    composer_glow_bottom: Rgb {
+        r: 38,
+        g: 38,
+        b: 53,
+    },
+    menu_current: Rgb {
+        r: 53,
+        g: 50,
+        b: 71,
+    },
+    menu_rule: Rgb {
+        r: 47,
+        g: 48,
+        b: 63,
+    },
+    menu_check: Rgb {
+        r: 203,
+        g: 166,
+        b: 247,
+    },
+    menu_danger: Rgb {
+        r: 243,
+        g: 139,
+        b: 168,
+    },
+    composer_pill_hover: Rgb {
+        r: 42,
+        g: 43,
+        b: 57,
+    },
+    progress_track: Rgb {
+        r: 57,
+        g: 58,
+        b: 73,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 27,
+        g: 27,
+        b: 41,
+    },
+    side: Rgb {
+        r: 25,
+        g: 25,
+        b: 39,
+    },
+    side_hover: Rgb {
+        r: 36,
+        g: 36,
+        b: 51,
+    },
+    side_tab_hover: Rgb {
+        r: 32,
+        g: 33,
+        b: 47,
+    },
+    side_tab_selected: Rgb {
+        r: 39,
+        g: 40,
+        b: 55,
+    },
+    side_field: Rgb {
+        r: 34,
+        g: 34,
+        b: 49,
+    },
+    side_selected: Rgb {
+        r: 57,
+        g: 50,
+        b: 76,
+    },
+    tab_active: Rgb {
+        r: 34,
+        g: 34,
+        b: 48,
+    },
+    tab_idle: Rgb {
+        r: 25,
+        g: 25,
+        b: 38,
+    },
+    tab_idle_hover: Rgb {
+        r: 29,
+        g: 30,
+        b: 43,
+    },
+    tab_idle_text: Rgb {
+        r: 114,
+        g: 117,
+        b: 129,
+    },
+    row_selected: Rgb {
+        r: 44,
+        g: 45,
+        b: 62,
+    },
+    card_hover: Rgb {
+        r: 34,
+        g: 34,
+        b: 48,
+    },
+    card_selected: Rgb {
+        r: 55,
+        g: 49,
+        b: 74,
+    },
+    guide: Rgb {
+        r: 75,
+        g: 75,
+        b: 88,
+    },
+    block_ok: Rgb {
+        r: 97,
+        g: 99,
+        b: 119,
+    },
+    block_failed: Rgb {
+        r: 243,
+        g: 139,
+        b: 168,
+    },
+    block_running: Rgb {
+        r: 250,
+        g: 179,
+        b: 135,
+    },
+    card_lift: Rgb {
+        r: 41,
+        g: 42,
+        b: 57,
+    },
+    drop_tab: Rgb {
+        r: 59,
+        g: 52,
+        b: 78,
+    },
+    drop_card: Rgb {
+        r: 37,
+        g: 34,
+        b: 53,
+    },
+}
+Catppuccin Latte: UiColors {
+    sidebar_background: Rgb {
+        r: 239,
+        g: 241,
+        b: 245,
+    },
+    sidebar_border: Rgb {
+        r: 197,
+        g: 198,
+        b: 204,
+    },
+    row_active: Rgb {
+        r: 216,
+        g: 218,
+        b: 225,
+    },
+    row_hover: Rgb {
+        r: 232,
+        g: 235,
+        b: 239,
+    },
+    text: Rgb {
+        r: 53,
+        g: 55,
+        b: 74,
+    },
+    text_dim: Rgb {
+        r: 87,
+        g: 87,
+        b: 97,
+    },
+    ring_idle: Rgb {
+        r: 87,
+        g: 87,
+        b: 97,
+    },
+    ring_working: Rgb {
+        r: 196,
+        g: 77,
+        b: 10,
+    },
+    ring_waiting: Rgb {
+        r: 176,
+        g: 12,
+        b: 48,
+    },
+    ring_done: Rgb {
+        r: 52,
+        g: 131,
+        b: 36,
+    },
+    accent: Rgb {
+        r: 136,
+        g: 57,
+        b: 239,
+    },
+    on_accent: Rgb {
+        r: 233,
+        g: 234,
+        b: 239,
+    },
+    text_faint: Rgb {
+        r: 87,
+        g: 87,
+        b: 97,
+    },
+    divider: Rgb {
+        r: 196,
+        g: 198,
+        b: 207,
+    },
+    waiting_tint: Rgb {
+        r: 224,
+        g: 210,
+        b: 219,
+    },
+    done_tint: Rgb {
+        r: 216,
+        g: 222,
+        b: 223,
+    },
+    waiting_hover: Rgb {
+        r: 215,
+        g: 202,
+        b: 212,
+    },
+    panel_hover: Rgb {
+        r: 213,
+        g: 213,
+        b: 215,
+    },
+    focus_ring: Rgb {
+        r: 136,
+        g: 57,
+        b: 239,
+    },
+    panel: Rgb {
+        r: 247,
+        g: 247,
+        b: 249,
+    },
+    panel_border: Rgb {
+        r: 198,
+        g: 198,
+        b: 203,
+    },
+    shadow: Rgb {
+        r: 38,
+        g: 40,
+        b: 53,
+    },
+    selection: Rgb {
+        r: 170,
+        g: 210,
+        b: 255,
+    },
+    tab_colors: [
+        Rgb {
+            r: 51,
+            g: 112,
+            b: 214,
+        },
+        Rgb {
+            r: 130,
+            g: 86,
+            b: 230,
+        },
+        Rgb {
+            r: 180,
+            g: 59,
+            b: 201,
+        },
+        Rgb {
+            r: 209,
+            g: 60,
+            b: 60,
+        },
+        Rgb {
+            r: 176,
+            g: 83,
+            b: 132,
+        },
+        Rgb {
+            r: 185,
+            g: 86,
+            b: 16,
+        },
+        Rgb {
+            r: 145,
+            g: 109,
+            b: 6,
+        },
+        Rgb {
+            r: 23,
+            g: 132,
+            b: 64,
+        },
+        Rgb {
+            r: 14,
+            g: 129,
+            b: 117,
+        },
+        Rgb {
+            r: 5,
+            g: 126,
+            b: 149,
+        },
+        Rgb {
+            r: 113,
+            g: 114,
+            b: 123,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 170,
+                g: 192,
+                b: 230,
+            },
+            Rgb {
+                r: 195,
+                g: 209,
+                b: 233,
+            },
+            Rgb {
+                r: 23,
+                g: 50,
+                b: 96,
+            },
+        ),
+        (
+            Rgb {
+                r: 197,
+                g: 183,
+                b: 235,
+            },
+            Rgb {
+                r: 211,
+                g: 204,
+                b: 236,
+            },
+            Rgb {
+                r: 59,
+                g: 39,
+                b: 104,
+            },
+        ),
+        (
+            Rgb {
+                r: 214,
+                g: 174,
+                b: 225,
+            },
+            Rgb {
+                r: 221,
+                g: 198,
+                b: 231,
+            },
+            Rgb {
+                r: 81,
+                g: 27,
+                b: 90,
+            },
+        ),
+        (
+            Rgb {
+                r: 224,
+                g: 174,
+                b: 177,
+            },
+            Rgb {
+                r: 227,
+                g: 198,
+                b: 202,
+            },
+            Rgb {
+                r: 94,
+                g: 27,
+                b: 27,
+            },
+        ),
+        (
+            Rgb {
+                r: 212,
+                g: 182,
+                b: 202,
+            },
+            Rgb {
+                r: 220,
+                g: 203,
+                b: 217,
+            },
+            Rgb {
+                r: 79,
+                g: 37,
+                b: 59,
+            },
+        ),
+        (
+            Rgb {
+                r: 215,
+                g: 183,
+                b: 163,
+            },
+            Rgb {
+                r: 222,
+                g: 204,
+                b: 194,
+            },
+            Rgb {
+                r: 83,
+                g: 39,
+                b: 7,
+            },
+        ),
+        (
+            Rgb {
+                r: 202,
+                g: 191,
+                b: 159,
+            },
+            Rgb {
+                r: 214,
+                g: 208,
+                b: 192,
+            },
+            Rgb {
+                r: 65,
+                g: 49,
+                b: 3,
+            },
+        ),
+        (
+            Rgb {
+                r: 160,
+                g: 199,
+                b: 179,
+            },
+            Rgb {
+                r: 189,
+                g: 213,
+                b: 203,
+            },
+            Rgb {
+                r: 10,
+                g: 59,
+                b: 29,
+            },
+        ),
+        (
+            Rgb {
+                r: 157,
+                g: 198,
+                b: 197,
+            },
+            Rgb {
+                r: 188,
+                g: 212,
+                b: 214,
+            },
+            Rgb {
+                r: 6,
+                g: 58,
+                b: 53,
+            },
+        ),
+        (
+            Rgb {
+                r: 154,
+                g: 197,
+                b: 208,
+            },
+            Rgb {
+                r: 186,
+                g: 212,
+                b: 220,
+            },
+            Rgb {
+                r: 2,
+                g: 57,
+                b: 67,
+            },
+        ),
+        (
+            Rgb {
+                r: 191,
+                g: 193,
+                b: 199,
+            },
+            Rgb {
+                r: 207,
+                g: 209,
+                b: 215,
+            },
+            Rgb {
+                r: 51,
+                g: 51,
+                b: 55,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 231,
+        g: 233,
+        b: 238,
+    },
+    window_edge: Rgb {
+        r: 239,
+        g: 241,
+        b: 245,
+    },
+    card_border: Rgb {
+        r: 197,
+        g: 198,
+        b: 205,
+    },
+    card_surface: Rgb {
+        r: 231,
+        g: 233,
+        b: 238,
+    },
+    card_edge: Rgb {
+        r: 212,
+        g: 213,
+        b: 219,
+    },
+    composer_outer: Rgb {
+        r: 236,
+        g: 237,
+        b: 241,
+    },
+    composer_edge: Rgb {
+        r: 212,
+        g: 213,
+        b: 220,
+    },
+    composer_inner: Rgb {
+        r: 250,
+        g: 251,
+        b: 252,
+    },
+    composer_glow_top: Rgb {
+        r: 222,
+        g: 224,
+        b: 230,
+    },
+    composer_glow_bottom: Rgb {
+        r: 213,
+        g: 215,
+        b: 223,
+    },
+    menu_current: Rgb {
+        r: 241,
+        g: 235,
+        b: 251,
+    },
+    menu_rule: Rgb {
+        r: 230,
+        g: 230,
+        b: 233,
+    },
+    menu_check: Rgb {
+        r: 136,
+        g: 57,
+        b: 239,
+    },
+    menu_danger: Rgb {
+        r: 176,
+        g: 12,
+        b: 48,
+    },
+    composer_pill_hover: Rgb {
+        r: 241,
+        g: 242,
+        b: 245,
+    },
+    progress_track: Rgb {
+        r: 188,
+        g: 190,
+        b: 198,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 235,
+        g: 237,
+        b: 242,
+    },
+    side: Rgb {
+        r: 234,
+        g: 236,
+        b: 240,
+    },
+    side_hover: Rgb {
+        r: 225,
+        g: 227,
+        b: 232,
+    },
+    side_tab_hover: Rgb {
+        r: 228,
+        g: 230,
+        b: 235,
+    },
+    side_tab_selected: Rgb {
+        r: 221,
+        g: 223,
+        b: 229,
+    },
+    side_field: Rgb {
+        r: 226,
+        g: 228,
+        b: 233,
+    },
+    side_selected: Rgb {
+        r: 222,
+        g: 215,
+        b: 240,
+    },
+    tab_active: Rgb {
+        r: 222,
+        g: 224,
+        b: 230,
+    },
+    tab_idle: Rgb {
+        r: 229,
+        g: 231,
+        b: 236,
+    },
+    tab_idle_hover: Rgb {
+        r: 226,
+        g: 228,
+        b: 233,
+    },
+    tab_idle_text: Rgb {
+        r: 129,
+        g: 130,
+        b: 138,
+    },
+    row_selected: Rgb {
+        r: 226,
+        g: 228,
+        b: 234,
+    },
+    card_hover: Rgb {
+        r: 222,
+        g: 224,
+        b: 230,
+    },
+    card_selected: Rgb {
+        r: 220,
+        g: 212,
+        b: 238,
+    },
+    guide: Rgb {
+        r: 185,
+        g: 185,
+        b: 192,
+    },
+    block_ok: Rgb {
+        r: 130,
+        g: 134,
+        b: 144,
+    },
+    block_failed: Rgb {
+        r: 210,
+        g: 15,
+        b: 57,
+    },
+    block_running: Rgb {
+        r: 196,
+        g: 77,
+        b: 10,
+    },
+    card_lift: Rgb {
+        r: 220,
+        g: 222,
+        b: 229,
+    },
+    drop_tab: Rgb {
+        r: 214,
+        g: 201,
+        b: 238,
+    },
+    drop_card: Rgb {
+        r: 223,
+        g: 219,
+        b: 238,
+    },
+}
+Dracula: UiColors {
+    sidebar_background: Rgb {
+        r: 40,
+        g: 42,
+        b: 54,
+    },
+    sidebar_border: Rgb {
+        r: 65,
+        g: 67,
+        b: 77,
+    },
+    row_active: Rgb {
+        r: 69,
+        g: 71,
+        b: 80,
+    },
+    row_hover: Rgb {
+        r: 48,
+        g: 50,
+        b: 62,
+    },
+    text: Rgb {
+        r: 250,
+        g: 250,
+        b: 246,
+    },
+    text_dim: Rgb {
+        r: 180,
+        g: 181,
+        b: 181,
+    },
+    ring_idle: Rgb {
+        r: 180,
+        g: 181,
+        b: 181,
+    },
+    ring_working: Rgb {
+        r: 139,
+        g: 233,
+        b: 253,
+    },
+    ring_waiting: Rgb {
+        r: 255,
+        g: 184,
+        b: 108,
+    },
+    ring_done: Rgb {
+        r: 80,
+        g: 250,
+        b: 123,
+    },
+    accent: Rgb {
+        r: 189,
+        g: 147,
+        b: 249,
+    },
+    on_accent: Rgb {
+        r: 31,
+        g: 33,
+        b: 42,
+    },
+    text_faint: Rgb {
+        r: 180,
+        g: 181,
+        b: 181,
+    },
+    divider: Rgb {
+        r: 66,
+        g: 67,
+        b: 74,
+    },
+    waiting_tint: Rgb {
+        r: 53,
+        g: 46,
+        b: 43,
+    },
+    done_tint: Rgb {
+        r: 29,
+        g: 43,
+        b: 40,
+    },
+    waiting_hover: Rgb {
+        r: 65,
+        g: 58,
+        b: 55,
+    },
+    panel_hover: Rgb {
+        r: 60,
+        g: 62,
+        b: 69,
+    },
+    focus_ring: Rgb {
+        r: 189,
+        g: 147,
+        b: 249,
+    },
+    panel: Rgb {
+        r: 44,
+        g: 46,
+        b: 54,
+    },
+    panel_border: Rgb {
+        r: 77,
+        g: 78,
+        b: 84,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 63,
+        g: 99,
+        b: 139,
+    },
+    tab_colors: [
+        Rgb {
+            r: 84,
+            g: 146,
+            b: 247,
+        },
+        Rgb {
+            r: 162,
+            g: 125,
+            b: 248,
+        },
+        Rgb {
+            r: 221,
+            g: 91,
+            b: 241,
+        },
+        Rgb {
+            r: 242,
+            g: 101,
+            b: 101,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 143,
+            g: 147,
+            b: 156,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 64,
+                g: 103,
+                b: 169,
+            },
+            Rgb {
+                r: 50,
+                g: 74,
+                b: 116,
+            },
+            Rgb {
+                r: 217,
+                g: 231,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 112,
+                g: 90,
+                b: 170,
+            },
+            Rgb {
+                r: 78,
+                g: 66,
+                b: 116,
+            },
+            Rgb {
+                r: 235,
+                g: 226,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 149,
+                g: 69,
+                b: 165,
+            },
+            Rgb {
+                r: 99,
+                g: 54,
+                b: 114,
+            },
+            Rgb {
+                r: 248,
+                g: 219,
+                b: 252,
+            },
+        ),
+        (
+            Rgb {
+                r: 162,
+                g: 75,
+                b: 79,
+            },
+            Rgb {
+                r: 107,
+                g: 57,
+                b: 63,
+            },
+            Rgb {
+                r: 252,
+                g: 221,
+                b: 221,
+            },
+        ),
+        (
+            Rgb {
+                r: 146,
+                g: 77,
+                b: 118,
+            },
+            Rgb {
+                r: 91,
+                g: 56,
+                b: 81,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 157,
+                g: 81,
+                b: 30,
+            },
+            Rgb {
+                r: 101,
+                g: 59,
+                b: 36,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 124,
+                g: 100,
+                b: 26,
+            },
+            Rgb {
+                r: 72,
+                g: 62,
+                b: 35,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 33,
+                g: 115,
+                b: 68,
+            },
+            Rgb {
+                r: 32,
+                g: 72,
+                b: 54,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 25,
+                g: 115,
+                b: 109,
+            },
+            Rgb {
+                r: 28,
+                g: 75,
+                b: 77,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 18,
+                g: 113,
+                b: 134,
+            },
+            Rgb {
+                r: 24,
+                g: 75,
+                b: 90,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 100,
+                g: 104,
+                b: 113,
+            },
+            Rgb {
+                r: 71,
+                g: 74,
+                b: 83,
+            },
+            Rgb {
+                r: 230,
+                g: 231,
+                b: 233,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 31,
+        g: 33,
+        b: 42,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 53,
+        g: 55,
+        b: 63,
+    },
+    card_surface: Rgb {
+        r: 31,
+        g: 33,
+        b: 42,
+    },
+    card_edge: Rgb {
+        r: 48,
+        g: 50,
+        b: 58,
+    },
+    composer_outer: Rgb {
+        r: 34,
+        g: 36,
+        b: 44,
+    },
+    composer_edge: Rgb {
+        r: 48,
+        g: 50,
+        b: 57,
+    },
+    composer_inner: Rgb {
+        r: 43,
+        g: 45,
+        b: 53,
+    },
+    composer_glow_top: Rgb {
+        r: 61,
+        g: 63,
+        b: 70,
+    },
+    composer_glow_bottom: Rgb {
+        r: 48,
+        g: 50,
+        b: 58,
+    },
+    menu_current: Rgb {
+        r: 61,
+        g: 57,
+        b: 77,
+    },
+    menu_rule: Rgb {
+        r: 59,
+        g: 61,
+        b: 68,
+    },
+    menu_check: Rgb {
+        r: 189,
+        g: 147,
+        b: 249,
+    },
+    menu_danger: Rgb {
+        r: 255,
+        g: 184,
+        b: 108,
+    },
+    composer_pill_hover: Rgb {
+        r: 53,
+        g: 55,
+        b: 62,
+    },
+    progress_track: Rgb {
+        r: 68,
+        g: 70,
+        b: 77,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 36,
+        g: 38,
+        b: 48,
+    },
+    side: Rgb {
+        r: 34,
+        g: 36,
+        b: 46,
+    },
+    side_hover: Rgb {
+        r: 47,
+        g: 49,
+        b: 58,
+    },
+    side_tab_hover: Rgb {
+        r: 43,
+        g: 44,
+        b: 54,
+    },
+    side_tab_selected: Rgb {
+        r: 51,
+        g: 53,
+        b: 62,
+    },
+    side_field: Rgb {
+        r: 45,
+        g: 47,
+        b: 56,
+    },
+    side_selected: Rgb {
+        r: 62,
+        g: 56,
+        b: 83,
+    },
+    tab_active: Rgb {
+        r: 44,
+        g: 46,
+        b: 54,
+    },
+    tab_idle: Rgb {
+        r: 34,
+        g: 36,
+        b: 44,
+    },
+    tab_idle_hover: Rgb {
+        r: 39,
+        g: 41,
+        b: 49,
+    },
+    tab_idle_text: Rgb {
+        r: 132,
+        g: 133,
+        b: 136,
+    },
+    row_selected: Rgb {
+        r: 57,
+        g: 58,
+        b: 69,
+    },
+    card_hover: Rgb {
+        r: 44,
+        g: 46,
+        b: 54,
+    },
+    card_selected: Rgb {
+        r: 59,
+        g: 54,
+        b: 79,
+    },
+    guide: Rgb {
+        r: 80,
+        g: 81,
+        b: 88,
+    },
+    block_ok: Rgb {
+        r: 98,
+        g: 114,
+        b: 164,
+    },
+    block_failed: Rgb {
+        r: 255,
+        g: 85,
+        b: 85,
+    },
+    block_running: Rgb {
+        r: 139,
+        g: 233,
+        b: 253,
+    },
+    card_lift: Rgb {
+        r: 53,
+        g: 55,
+        b: 62,
+    },
+    drop_tab: Rgb {
+        r: 63,
+        g: 56,
+        b: 83,
+    },
+    drop_card: Rgb {
+        r: 44,
+        g: 42,
+        b: 59,
+    },
+}
+Nord: UiColors {
+    sidebar_background: Rgb {
+        r: 46,
+        g: 52,
+        b: 64,
+    },
+    sidebar_border: Rgb {
+        r: 68,
+        g: 74,
+        b: 85,
+    },
+    row_active: Rgb {
+        r: 70,
+        g: 76,
+        b: 88,
+    },
+    row_hover: Rgb {
+        r: 53,
+        g: 59,
+        b: 71,
+    },
+    text: Rgb {
+        r: 228,
+        g: 232,
+        b: 240,
+    },
+    text_dim: Rgb {
+        r: 184,
+        g: 188,
+        b: 190,
+    },
+    ring_idle: Rgb {
+        r: 184,
+        g: 188,
+        b: 190,
+    },
+    ring_working: Rgb {
+        r: 235,
+        g: 203,
+        b: 139,
+    },
+    ring_waiting: Rgb {
+        r: 217,
+        g: 165,
+        b: 167,
+    },
+    ring_done: Rgb {
+        r: 163,
+        g: 190,
+        b: 140,
+    },
+    accent: Rgb {
+        r: 136,
+        g: 192,
+        b: 208,
+    },
+    on_accent: Rgb {
+        r: 36,
+        g: 41,
+        b: 50,
+    },
+    text_faint: Rgb {
+        r: 184,
+        g: 188,
+        b: 190,
+    },
+    divider: Rgb {
+        r: 65,
+        g: 70,
+        b: 79,
+    },
+    waiting_tint: Rgb {
+        r: 51,
+        g: 46,
+        b: 53,
+    },
+    done_tint: Rgb {
+        r: 39,
+        g: 45,
+        b: 48,
+    },
+    waiting_hover: Rgb {
+        r: 61,
+        g: 57,
+        b: 64,
+    },
+    panel_hover: Rgb {
+        r: 61,
+        g: 66,
+        b: 75,
+    },
+    focus_ring: Rgb {
+        r: 136,
+        g: 192,
+        b: 208,
+    },
+    panel: Rgb {
+        r: 47,
+        g: 52,
+        b: 61,
+    },
+    panel_border: Rgb {
+        r: 74,
+        g: 79,
+        b: 89,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 63,
+        g: 99,
+        b: 139,
+    },
+    tab_colors: [
+        Rgb {
+            r: 93,
+            g: 152,
+            b: 248,
+        },
+        Rgb {
+            r: 168,
+            g: 132,
+            b: 248,
+        },
+        Rgb {
+            r: 223,
+            g: 102,
+            b: 241,
+        },
+        Rgb {
+            r: 242,
+            g: 112,
+            b: 112,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 148,
+            g: 153,
+            b: 161,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 67,
+                g: 101,
+                b: 157,
+            },
+            Rgb {
+                r: 52,
+                g: 72,
+                b: 105,
+            },
+            Rgb {
+                r: 219,
+                g: 232,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 107,
+                g: 90,
+                b: 157,
+            },
+            Rgb {
+                r: 73,
+                g: 66,
+                b: 105,
+            },
+            Rgb {
+                r: 236,
+                g: 228,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 137,
+                g: 74,
+                b: 153,
+            },
+            Rgb {
+                r: 88,
+                g: 58,
+                b: 103,
+            },
+            Rgb {
+                r: 248,
+                g: 221,
+                b: 252,
+            },
+        ),
+        (
+            Rgb {
+                r: 155,
+                g: 82,
+                b: 86,
+            },
+            Rgb {
+                r: 102,
+                g: 64,
+                b: 70,
+            },
+            Rgb {
+                r: 252,
+                g: 224,
+                b: 224,
+            },
+        ),
+        (
+            Rgb {
+                r: 148,
+                g: 80,
+                b: 121,
+            },
+            Rgb {
+                r: 94,
+                g: 61,
+                b: 87,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 151,
+                g: 81,
+                b: 35,
+            },
+            Rgb {
+                r: 96,
+                g: 62,
+                b: 42,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 127,
+                g: 104,
+                b: 31,
+            },
+            Rgb {
+                r: 76,
+                g: 69,
+                b: 42,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 35,
+                g: 119,
+                b: 72,
+            },
+            Rgb {
+                r: 36,
+                g: 78,
+                b: 61,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 28,
+                g: 113,
+                b: 108,
+            },
+            Rgb {
+                r: 32,
+                g: 75,
+                b: 78,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 21,
+                g: 112,
+                b: 131,
+            },
+            Rgb {
+                r: 29,
+                g: 75,
+                b: 89,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 96,
+                g: 101,
+                b: 110,
+            },
+            Rgb {
+                r: 67,
+                g: 72,
+                b: 81,
+            },
+            Rgb {
+                r: 231,
+                g: 233,
+                b: 234,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 36,
+        g: 41,
+        b: 50,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 23,
+        g: 25,
+        b: 30,
+    },
+    card_surface: Rgb {
+        r: 36,
+        g: 41,
+        b: 50,
+    },
+    card_edge: Rgb {
+        r: 50,
+        g: 55,
+        b: 65,
+    },
+    composer_outer: Rgb {
+        r: 38,
+        g: 43,
+        b: 52,
+    },
+    composer_edge: Rgb {
+        r: 51,
+        g: 56,
+        b: 64,
+    },
+    composer_inner: Rgb {
+        r: 46,
+        g: 51,
+        b: 60,
+    },
+    composer_glow_top: Rgb {
+        r: 61,
+        g: 66,
+        b: 76,
+    },
+    composer_glow_bottom: Rgb {
+        r: 50,
+        g: 55,
+        b: 65,
+    },
+    menu_current: Rgb {
+        r: 57,
+        g: 68,
+        b: 78,
+    },
+    menu_rule: Rgb {
+        r: 60,
+        g: 65,
+        b: 74,
+    },
+    menu_check: Rgb {
+        r: 136,
+        g: 192,
+        b: 208,
+    },
+    menu_danger: Rgb {
+        r: 217,
+        g: 165,
+        b: 167,
+    },
+    composer_pill_hover: Rgb {
+        r: 55,
+        g: 60,
+        b: 69,
+    },
+    progress_track: Rgb {
+        r: 69,
+        g: 74,
+        b: 83,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 41,
+        g: 47,
+        b: 57,
+    },
+    side: Rgb {
+        r: 39,
+        g: 45,
+        b: 55,
+    },
+    side_hover: Rgb {
+        r: 50,
+        g: 56,
+        b: 66,
+    },
+    side_tab_hover: Rgb {
+        r: 46,
+        g: 52,
+        b: 62,
+    },
+    side_tab_selected: Rgb {
+        r: 53,
+        g: 59,
+        b: 69,
+    },
+    side_field: Rgb {
+        r: 48,
+        g: 54,
+        b: 64,
+    },
+    side_selected: Rgb {
+        r: 56,
+        g: 71,
+        b: 83,
+    },
+    tab_active: Rgb {
+        r: 47,
+        g: 52,
+        b: 61,
+    },
+    tab_idle: Rgb {
+        r: 38,
+        g: 43,
+        b: 52,
+    },
+    tab_idle_hover: Rgb {
+        r: 42,
+        g: 47,
+        b: 56,
+    },
+    tab_idle_text: Rgb {
+        r: 136,
+        g: 140,
+        b: 144,
+    },
+    row_selected: Rgb {
+        r: 60,
+        g: 66,
+        b: 78,
+    },
+    card_hover: Rgb {
+        r: 47,
+        g: 52,
+        b: 61,
+    },
+    card_selected: Rgb {
+        r: 54,
+        g: 68,
+        b: 78,
+    },
+    guide: Rgb {
+        r: 86,
+        g: 91,
+        b: 99,
+    },
+    block_ok: Rgb {
+        r: 104,
+        g: 114,
+        b: 132,
+    },
+    block_failed: Rgb {
+        r: 191,
+        g: 97,
+        b: 106,
+    },
+    block_running: Rgb {
+        r: 235,
+        g: 203,
+        b: 139,
+    },
+    card_lift: Rgb {
+        r: 54,
+        g: 59,
+        b: 68,
+    },
+    drop_tab: Rgb {
+        r: 56,
+        g: 71,
+        b: 82,
+    },
+    drop_card: Rgb {
+        r: 44,
+        g: 53,
+        b: 63,
+    },
+}
+Gruvbox Dark: UiColors {
+    sidebar_background: Rgb {
+        r: 40,
+        g: 40,
+        b: 40,
+    },
+    sidebar_border: Rgb {
+        r: 65,
+        g: 63,
+        b: 59,
+    },
+    row_active: Rgb {
+        r: 67,
+        g: 65,
+        b: 59,
+    },
+    row_hover: Rgb {
+        r: 48,
+        g: 47,
+        b: 46,
+    },
+    text: Rgb {
+        r: 241,
+        g: 230,
+        b: 201,
+    },
+    text_dim: Rgb {
+        r: 176,
+        g: 173,
+        b: 158,
+    },
+    ring_idle: Rgb {
+        r: 176,
+        g: 173,
+        b: 158,
+    },
+    ring_working: Rgb {
+        r: 131,
+        g: 165,
+        b: 152,
+    },
+    ring_waiting: Rgb {
+        r: 213,
+        g: 140,
+        b: 159,
+    },
+    ring_done: Rgb {
+        r: 184,
+        g: 187,
+        b: 38,
+    },
+    accent: Rgb {
+        r: 254,
+        g: 128,
+        b: 25,
+    },
+    on_accent: Rgb {
+        r: 31,
+        g: 31,
+        b: 31,
+    },
+    text_faint: Rgb {
+        r: 176,
+        g: 173,
+        b: 158,
+    },
+    divider: Rgb {
+        r: 64,
+        g: 61,
+        b: 55,
+    },
+    waiting_tint: Rgb {
+        r: 47,
+        g: 38,
+        b: 41,
+    },
+    done_tint: Rgb {
+        r: 36,
+        g: 36,
+        b: 26,
+    },
+    waiting_hover: Rgb {
+        r: 58,
+        g: 49,
+        b: 49,
+    },
+    panel_hover: Rgb {
+        r: 58,
+        g: 56,
+        b: 51,
+    },
+    focus_ring: Rgb {
+        r: 254,
+        g: 128,
+        b: 25,
+    },
+    panel: Rgb {
+        r: 43,
+        g: 42,
+        b: 40,
+    },
+    panel_border: Rgb {
+        r: 74,
+        g: 70,
+        b: 62,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 63,
+        g: 99,
+        b: 139,
+    },
+    tab_colors: [
+        Rgb {
+            r: 70,
+            g: 137,
+            b: 247,
+        },
+        Rgb {
+            r: 156,
+            g: 115,
+            b: 247,
+        },
+        Rgb {
+            r: 218,
+            g: 73,
+            b: 239,
+        },
+        Rgb {
+            r: 241,
+            g: 86,
+            b: 86,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 139,
+            g: 144,
+            b: 153,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 55,
+                g: 97,
+                b: 165,
+            },
+            Rgb {
+                r: 45,
+                g: 69,
+                b: 109,
+            },
+            Rgb {
+                r: 214,
+                g: 229,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 109,
+                g: 83,
+                b: 165,
+            },
+            Rgb {
+                r: 76,
+                g: 61,
+                b: 109,
+            },
+            Rgb {
+                r: 233,
+                g: 224,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 147,
+                g: 57,
+                b: 160,
+            },
+            Rgb {
+                r: 98,
+                g: 46,
+                b: 106,
+            },
+            Rgb {
+                r: 247,
+                g: 215,
+                b: 251,
+            },
+        ),
+        (
+            Rgb {
+                r: 161,
+                g: 65,
+                b: 65,
+            },
+            Rgb {
+                r: 107,
+                g: 51,
+                b: 51,
+            },
+            Rgb {
+                r: 252,
+                g: 218,
+                b: 218,
+            },
+        ),
+        (
+            Rgb {
+                r: 155,
+                g: 79,
+                b: 119,
+            },
+            Rgb {
+                r: 99,
+                g: 58,
+                b: 79,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 157,
+                g: 80,
+                b: 26,
+            },
+            Rgb {
+                r: 101,
+                g: 58,
+                b: 28,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 133,
+                g: 105,
+                b: 20,
+            },
+            Rgb {
+                r: 80,
+                g: 67,
+                b: 25,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 33,
+                g: 114,
+                b: 63,
+            },
+            Rgb {
+                r: 32,
+                g: 71,
+                b: 46,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 25,
+                g: 114,
+                b: 104,
+            },
+            Rgb {
+                r: 28,
+                g: 74,
+                b: 69,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 18,
+                g: 113,
+                b: 129,
+            },
+            Rgb {
+                r: 24,
+                g: 73,
+                b: 82,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 98,
+                g: 101,
+                b: 107,
+            },
+            Rgb {
+                r: 70,
+                g: 72,
+                b: 75,
+            },
+            Rgb {
+                r: 229,
+                g: 231,
+                b: 233,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 31,
+        g: 31,
+        b: 31,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 54,
+        g: 53,
+        b: 51,
+    },
+    card_surface: Rgb {
+        r: 31,
+        g: 31,
+        b: 31,
+    },
+    card_edge: Rgb {
+        r: 47,
+        g: 46,
+        b: 43,
+    },
+    composer_outer: Rgb {
+        r: 33,
+        g: 33,
+        b: 33,
+    },
+    composer_edge: Rgb {
+        r: 47,
+        g: 47,
+        b: 45,
+    },
+    composer_inner: Rgb {
+        r: 42,
+        g: 41,
+        b: 39,
+    },
+    composer_glow_top: Rgb {
+        r: 60,
+        g: 57,
+        b: 52,
+    },
+    composer_glow_bottom: Rgb {
+        r: 47,
+        g: 46,
+        b: 43,
+    },
+    menu_current: Rgb {
+        r: 67,
+        g: 51,
+        b: 37,
+    },
+    menu_rule: Rgb {
+        r: 57,
+        g: 55,
+        b: 50,
+    },
+    menu_check: Rgb {
+        r: 254,
+        g: 128,
+        b: 25,
+    },
+    menu_danger: Rgb {
+        r: 213,
+        g: 140,
+        b: 159,
+    },
+    composer_pill_hover: Rgb {
+        r: 52,
+        g: 50,
+        b: 46,
+    },
+    progress_track: Rgb {
+        r: 67,
+        g: 65,
+        b: 59,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 36,
+        g: 36,
+        b: 36,
+    },
+    side: Rgb {
+        r: 34,
+        g: 34,
+        b: 34,
+    },
+    side_hover: Rgb {
+        r: 46,
+        g: 45,
+        b: 43,
+    },
+    side_tab_hover: Rgb {
+        r: 42,
+        g: 41,
+        b: 40,
+    },
+    side_tab_selected: Rgb {
+        r: 50,
+        g: 49,
+        b: 46,
+    },
+    side_field: Rgb {
+        r: 44,
+        g: 43,
+        b: 41,
+    },
+    side_selected: Rgb {
+        r: 74,
+        g: 51,
+        b: 32,
+    },
+    tab_active: Rgb {
+        r: 43,
+        g: 42,
+        b: 40,
+    },
+    tab_idle: Rgb {
+        r: 33,
+        g: 33,
+        b: 33,
+    },
+    tab_idle_hover: Rgb {
+        r: 38,
+        g: 38,
+        b: 36,
+    },
+    tab_idle_text: Rgb {
+        r: 129,
+        g: 127,
+        b: 117,
+    },
+    row_selected: Rgb {
+        r: 56,
+        g: 54,
+        b: 51,
+    },
+    card_hover: Rgb {
+        r: 43,
+        g: 42,
+        b: 40,
+    },
+    card_selected: Rgb {
+        r: 71,
+        g: 48,
+        b: 30,
+    },
+    guide: Rgb {
+        r: 78,
+        g: 78,
+        b: 73,
+    },
+    block_ok: Rgb {
+        r: 146,
+        g: 131,
+        b: 116,
+    },
+    block_failed: Rgb {
+        r: 204,
+        g: 36,
+        b: 29,
+    },
+    block_running: Rgb {
+        r: 131,
+        g: 165,
+        b: 152,
+    },
+    card_lift: Rgb {
+        r: 51,
+        g: 50,
+        b: 46,
+    },
+    drop_tab: Rgb {
+        r: 76,
+        g: 50,
+        b: 30,
+    },
+    drop_card: Rgb {
+        r: 49,
+        g: 39,
+        b: 31,
+    },
+}
+TokyoNight: UiColors {
+    sidebar_background: Rgb {
+        r: 26,
+        g: 27,
+        b: 38,
+    },
+    sidebar_border: Rgb {
+        r: 51,
+        g: 53,
+        b: 67,
+    },
+    row_active: Rgb {
+        r: 49,
+        g: 52,
+        b: 67,
+    },
+    row_hover: Rgb {
+        r: 33,
+        g: 34,
+        b: 46,
+    },
+    text: Rgb {
+        r: 211,
+        g: 218,
+        b: 248,
+    },
+    text_dim: Rgb {
+        r: 151,
+        g: 156,
+        b: 172,
+    },
+    ring_idle: Rgb {
+        r: 151,
+        g: 156,
+        b: 172,
+    },
+    ring_working: Rgb {
+        r: 224,
+        g: 175,
+        b: 104,
+    },
+    ring_waiting: Rgb {
+        r: 247,
+        g: 118,
+        b: 142,
+    },
+    ring_done: Rgb {
+        r: 158,
+        g: 206,
+        b: 106,
+    },
+    accent: Rgb {
+        r: 122,
+        g: 162,
+        b: 247,
+    },
+    on_accent: Rgb {
+        r: 20,
+        g: 21,
+        b: 30,
+    },
+    text_faint: Rgb {
+        r: 151,
+        g: 156,
+        b: 172,
+    },
+    divider: Rgb {
+        r: 48,
+        g: 50,
+        b: 64,
+    },
+    waiting_tint: Rgb {
+        r: 44,
+        g: 29,
+        b: 39,
+    },
+    done_tint: Rgb {
+        r: 26,
+        g: 30,
+        b: 31,
+    },
+    waiting_hover: Rgb {
+        r: 53,
+        g: 39,
+        b: 51,
+    },
+    panel_hover: Rgb {
+        r: 43,
+        g: 46,
+        b: 59,
+    },
+    focus_ring: Rgb {
+        r: 122,
+        g: 162,
+        b: 247,
+    },
+    panel: Rgb {
+        r: 30,
+        g: 32,
+        b: 43,
+    },
+    panel_border: Rgb {
+        r: 56,
+        g: 59,
+        b: 75,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 61,
+        g: 95,
+        b: 134,
+    },
+    tab_colors: [
+        Rgb {
+            r: 59,
+            g: 130,
+            b: 246,
+        },
+        Rgb {
+            r: 141,
+            g: 96,
+            b: 246,
+        },
+        Rgb {
+            r: 217,
+            g: 70,
+            b: 239,
+        },
+        Rgb {
+            r: 239,
+            g: 68,
+            b: 68,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 139,
+            g: 144,
+            b: 153,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 44,
+                g: 89,
+                b: 164,
+            },
+            Rgb {
+                r: 34,
+                g: 60,
+                b: 108,
+            },
+            Rgb {
+                r: 212,
+                g: 228,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 95,
+                g: 68,
+                b: 164,
+            },
+            Rgb {
+                r: 64,
+                g: 48,
+                b: 108,
+            },
+            Rgb {
+                r: 230,
+                g: 220,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 142,
+                g: 51,
+                b: 160,
+            },
+            Rgb {
+                r: 91,
+                g: 39,
+                b: 105,
+            },
+            Rgb {
+                r: 247,
+                g: 214,
+                b: 251,
+            },
+        ),
+        (
+            Rgb {
+                r: 156,
+                g: 50,
+                b: 54,
+            },
+            Rgb {
+                r: 99,
+                g: 38,
+                b: 44,
+            },
+            Rgb {
+                r: 251,
+                g: 214,
+                b: 214,
+            },
+        ),
+        (
+            Rgb {
+                r: 150,
+                g: 75,
+                b: 118,
+            },
+            Rgb {
+                r: 92,
+                g: 51,
+                b: 79,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 162,
+                g: 79,
+                b: 25,
+            },
+            Rgb {
+                r: 102,
+                g: 55,
+                b: 27,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 127,
+                g: 100,
+                b: 19,
+            },
+            Rgb {
+                r: 71,
+                g: 59,
+                b: 25,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 28,
+                g: 116,
+                b: 65,
+            },
+            Rgb {
+                r: 24,
+                g: 70,
+                b: 48,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 20,
+                g: 116,
+                b: 109,
+            },
+            Rgb {
+                r: 20,
+                g: 73,
+                b: 74,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 12,
+                g: 114,
+                b: 136,
+            },
+            Rgb {
+                r: 16,
+                g: 73,
+                b: 88,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 94,
+                g: 97,
+                b: 106,
+            },
+            Rgb {
+                r: 63,
+                g: 65,
+                b: 74,
+            },
+            Rgb {
+                r: 229,
+                g: 231,
+                b: 233,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 20,
+        g: 21,
+        b: 30,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 41,
+        g: 42,
+        b: 53,
+    },
+    card_surface: Rgb {
+        r: 20,
+        g: 21,
+        b: 30,
+    },
+    card_edge: Rgb {
+        r: 37,
+        g: 37,
+        b: 49,
+    },
+    composer_outer: Rgb {
+        r: 22,
+        g: 23,
+        b: 33,
+    },
+    composer_edge: Rgb {
+        r: 38,
+        g: 39,
+        b: 49,
+    },
+    composer_inner: Rgb {
+        r: 29,
+        g: 31,
+        b: 42,
+    },
+    composer_glow_top: Rgb {
+        r: 44,
+        g: 46,
+        b: 60,
+    },
+    composer_glow_bottom: Rgb {
+        r: 34,
+        g: 35,
+        b: 47,
+    },
+    menu_current: Rgb {
+        r: 40,
+        g: 47,
+        b: 67,
+    },
+    menu_rule: Rgb {
+        r: 43,
+        g: 45,
+        b: 58,
+    },
+    menu_check: Rgb {
+        r: 122,
+        g: 162,
+        b: 247,
+    },
+    menu_danger: Rgb {
+        r: 247,
+        g: 118,
+        b: 142,
+    },
+    composer_pill_hover: Rgb {
+        r: 37,
+        g: 40,
+        b: 52,
+    },
+    progress_track: Rgb {
+        r: 54,
+        g: 57,
+        b: 71,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 23,
+        g: 24,
+        b: 34,
+    },
+    side: Rgb {
+        r: 22,
+        g: 23,
+        b: 33,
+    },
+    side_hover: Rgb {
+        r: 32,
+        g: 34,
+        b: 46,
+    },
+    side_tab_hover: Rgb {
+        r: 29,
+        g: 30,
+        b: 41,
+    },
+    side_tab_selected: Rgb {
+        r: 36,
+        g: 37,
+        b: 50,
+    },
+    side_field: Rgb {
+        r: 31,
+        g: 32,
+        b: 44,
+    },
+    side_selected: Rgb {
+        r: 40,
+        g: 48,
+        b: 72,
+    },
+    tab_active: Rgb {
+        r: 30,
+        g: 32,
+        b: 43,
+    },
+    tab_idle: Rgb {
+        r: 22,
+        g: 23,
+        b: 33,
+    },
+    tab_idle_hover: Rgb {
+        r: 26,
+        g: 27,
+        b: 38,
+    },
+    tab_idle_text: Rgb {
+        r: 108,
+        g: 112,
+        b: 126,
+    },
+    row_selected: Rgb {
+        r: 39,
+        g: 41,
+        b: 55,
+    },
+    card_hover: Rgb {
+        r: 30,
+        g: 32,
+        b: 43,
+    },
+    card_selected: Rgb {
+        r: 38,
+        g: 46,
+        b: 69,
+    },
+    guide: Rgb {
+        r: 69,
+        g: 70,
+        b: 82,
+    },
+    block_ok: Rgb {
+        r: 91,
+        g: 98,
+        b: 125,
+    },
+    block_failed: Rgb {
+        r: 247,
+        g: 118,
+        b: 142,
+    },
+    block_running: Rgb {
+        r: 224,
+        g: 175,
+        b: 104,
+    },
+    card_lift: Rgb {
+        r: 37,
+        g: 39,
+        b: 52,
+    },
+    drop_tab: Rgb {
+        r: 40,
+        g: 49,
+        b: 73,
+    },
+    drop_card: Rgb {
+        r: 28,
+        g: 32,
+        b: 47,
+    },
+}
+default: UiColors {
+    sidebar_background: Rgb {
+        r: 40,
+        g: 44,
+        b: 52,
+    },
+    sidebar_border: Rgb {
+        r: 66,
+        g: 69,
+        b: 76,
+    },
+    row_active: Rgb {
+        r: 70,
+        g: 74,
+        b: 80,
+    },
+    row_hover: Rgb {
+        r: 49,
+        g: 52,
+        b: 60,
+    },
+    text: Rgb {
+        r: 255,
+        g: 255,
+        b: 255,
+    },
+    text_dim: Rgb {
+        r: 184,
+        g: 184,
+        b: 186,
+    },
+    ring_idle: Rgb {
+        r: 184,
+        g: 184,
+        b: 186,
+    },
+    ring_working: Rgb {
+        r: 240,
+        g: 198,
+        b: 116,
+    },
+    ring_waiting: Rgb {
+        r: 219,
+        g: 148,
+        b: 148,
+    },
+    ring_done: Rgb {
+        r: 181,
+        g: 189,
+        b: 104,
+    },
+    accent: Rgb {
+        r: 129,
+        g: 162,
+        b: 190,
+    },
+    on_accent: Rgb {
+        r: 31,
+        g: 34,
+        b: 41,
+    },
+    text_faint: Rgb {
+        r: 184,
+        g: 184,
+        b: 186,
+    },
+    divider: Rgb {
+        r: 67,
+        g: 69,
+        b: 75,
+    },
+    waiting_tint: Rgb {
+        r: 47,
+        g: 40,
+        b: 45,
+    },
+    done_tint: Rgb {
+        r: 36,
+        g: 39,
+        b: 39,
+    },
+    waiting_hover: Rgb {
+        r: 59,
+        g: 53,
+        b: 58,
+    },
+    panel_hover: Rgb {
+        r: 61,
+        g: 64,
+        b: 70,
+    },
+    focus_ring: Rgb {
+        r: 129,
+        g: 162,
+        b: 190,
+    },
+    panel: Rgb {
+        r: 44,
+        g: 47,
+        b: 54,
+    },
+    panel_border: Rgb {
+        r: 78,
+        g: 80,
+        b: 86,
+    },
+    shadow: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    selection: Rgb {
+        r: 63,
+        g: 99,
+        b: 139,
+    },
+    tab_colors: [
+        Rgb {
+            r: 89,
+            g: 150,
+            b: 247,
+        },
+        Rgb {
+            r: 165,
+            g: 129,
+            b: 248,
+        },
+        Rgb {
+            r: 222,
+            g: 97,
+            b: 241,
+        },
+        Rgb {
+            r: 242,
+            g: 107,
+            b: 107,
+        },
+        Rgb {
+            r: 244,
+            g: 114,
+            b: 182,
+        },
+        Rgb {
+            r: 249,
+            g: 115,
+            b: 22,
+        },
+        Rgb {
+            r: 234,
+            g: 179,
+            b: 8,
+        },
+        Rgb {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+        Rgb {
+            r: 20,
+            g: 184,
+            b: 166,
+        },
+        Rgb {
+            r: 6,
+            g: 182,
+            b: 212,
+        },
+        Rgb {
+            r: 146,
+            g: 150,
+            b: 159,
+        },
+    ],
+    avatars: [
+        (
+            Rgb {
+                r: 65,
+                g: 101,
+                b: 160,
+            },
+            Rgb {
+                r: 50,
+                g: 71,
+                b: 107,
+            },
+            Rgb {
+                r: 218,
+                g: 232,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 109,
+                g: 89,
+                b: 161,
+            },
+            Rgb {
+                r: 74,
+                g: 64,
+                b: 107,
+            },
+            Rgb {
+                r: 235,
+                g: 227,
+                b: 253,
+            },
+        ),
+        (
+            Rgb {
+                r: 142,
+                g: 71,
+                b: 157,
+            },
+            Rgb {
+                r: 92,
+                g: 54,
+                b: 105,
+            },
+            Rgb {
+                r: 248,
+                g: 220,
+                b: 252,
+            },
+        ),
+        (
+            Rgb {
+                r: 153,
+                g: 76,
+                b: 79,
+            },
+            Rgb {
+                r: 99,
+                g: 57,
+                b: 62,
+            },
+            Rgb {
+                r: 252,
+                g: 222,
+                b: 222,
+            },
+        ),
+        (
+            Rgb {
+                r: 146,
+                g: 77,
+                b: 117,
+            },
+            Rgb {
+                r: 91,
+                g: 56,
+                b: 80,
+            },
+            Rgb {
+                r: 253,
+                g: 224,
+                b: 239,
+            },
+        ),
+        (
+            Rgb {
+                r: 157,
+                g: 81,
+                b: 30,
+            },
+            Rgb {
+                r: 101,
+                g: 60,
+                b: 35,
+            },
+            Rgb {
+                r: 254,
+                g: 224,
+                b: 204,
+            },
+        ),
+        (
+            Rgb {
+                r: 124,
+                g: 101,
+                b: 26,
+            },
+            Rgb {
+                r: 72,
+                g: 63,
+                b: 34,
+            },
+            Rgb {
+                r: 250,
+                g: 238,
+                b: 201,
+            },
+        ),
+        (
+            Rgb {
+                r: 33,
+                g: 116,
+                b: 68,
+            },
+            Rgb {
+                r: 32,
+                g: 73,
+                b: 54,
+            },
+            Rgb {
+                r: 206,
+                g: 242,
+                b: 220,
+            },
+        ),
+        (
+            Rgb {
+                r: 25,
+                g: 115,
+                b: 109,
+            },
+            Rgb {
+                r: 28,
+                g: 76,
+                b: 76,
+            },
+            Rgb {
+                r: 203,
+                g: 239,
+                b: 235,
+            },
+        ),
+        (
+            Rgb {
+                r: 18,
+                g: 114,
+                b: 133,
+            },
+            Rgb {
+                r: 24,
+                g: 75,
+                b: 89,
+            },
+            Rgb {
+                r: 200,
+                g: 239,
+                b: 246,
+            },
+        ),
+        (
+            Rgb {
+                r: 98,
+                g: 101,
+                b: 109,
+            },
+            Rgb {
+                r: 68,
+                g: 71,
+                b: 79,
+            },
+            Rgb {
+                r: 231,
+                g: 232,
+                b: 234,
+            },
+        ),
+    ],
+    card: Rgb {
+        r: 31,
+        g: 34,
+        b: 41,
+    },
+    window_edge: Rgb {
+        r: 0,
+        g: 0,
+        b: 0,
+    },
+    card_border: Rgb {
+        r: 54,
+        g: 57,
+        b: 63,
+    },
+    card_surface: Rgb {
+        r: 31,
+        g: 34,
+        b: 41,
+    },
+    card_edge: Rgb {
+        r: 49,
+        g: 52,
+        b: 58,
+    },
+    composer_outer: Rgb {
+        r: 34,
+        g: 37,
+        b: 44,
+    },
+    composer_edge: Rgb {
+        r: 49,
+        g: 50,
+        b: 57,
+    },
+    composer_inner: Rgb {
+        r: 43,
+        g: 46,
+        b: 53,
+    },
+    composer_glow_top: Rgb {
+        r: 62,
+        g: 65,
+        b: 71,
+    },
+    composer_glow_bottom: Rgb {
+        r: 49,
+        g: 52,
+        b: 58,
+    },
+    menu_current: Rgb {
+        r: 53,
+        g: 60,
+        b: 69,
+    },
+    menu_rule: Rgb {
+        r: 60,
+        g: 63,
+        b: 69,
+    },
+    menu_check: Rgb {
+        r: 129,
+        g: 162,
+        b: 190,
+    },
+    menu_danger: Rgb {
+        r: 221,
+        g: 154,
+        b: 154,
+    },
+    composer_pill_hover: Rgb {
+        r: 54,
+        g: 56,
+        b: 63,
+    },
+    progress_track: Rgb {
+        r: 69,
+        g: 72,
+        b: 78,
+    },
+    card_shadow_alpha: 0.0,
+    raised: Rgb {
+        r: 36,
+        g: 39,
+        b: 47,
+    },
+    side: Rgb {
+        r: 34,
+        g: 37,
+        b: 45,
+    },
+    side_hover: Rgb {
+        r: 47,
+        g: 50,
+        b: 58,
+    },
+    side_tab_hover: Rgb {
+        r: 43,
+        g: 46,
+        b: 53,
+    },
+    side_tab_selected: Rgb {
+        r: 52,
+        g: 54,
+        b: 62,
+    },
+    side_field: Rgb {
+        r: 45,
+        g: 48,
+        b: 56,
+    },
+    side_selected: Rgb {
+        r: 51,
+        g: 60,
+        b: 71,
+    },
+    tab_active: Rgb {
+        r: 44,
+        g: 47,
+        b: 54,
+    },
+    tab_idle: Rgb {
+        r: 34,
+        g: 37,
+        b: 44,
+    },
+    tab_idle_hover: Rgb {
+        r: 39,
+        g: 42,
+        b: 48,
+    },
+    tab_idle_text: Rgb {
+        r: 135,
+        g: 135,
+        b: 139,
+    },
+    row_selected: Rgb {
+        r: 57,
+        g: 61,
+        b: 68,
+    },
+    card_hover: Rgb {
+        r: 44,
+        g: 47,
+        b: 54,
+    },
+    card_selected: Rgb {
+        r: 49,
+        g: 57,
+        b: 68,
+    },
+    guide: Rgb {
+        r: 79,
+        g: 81,
+        b: 86,
+    },
+    block_ok: Rgb {
+        r: 108,
+        g: 108,
+        b: 108,
+    },
+    block_failed: Rgb {
+        r: 204,
+        g: 102,
+        b: 102,
+    },
+    block_running: Rgb {
+        r: 240,
+        g: 198,
+        b: 116,
+    },
+    card_lift: Rgb {
+        r: 53,
+        g: 56,
+        b: 62,
+    },
+    drop_tab: Rgb {
+        r: 51,
+        g: 60,
+        b: 71,
+    },
+    drop_card: Rgb {
+        r: 39,
+        g: 44,
+        b: 53,
+    },
+}

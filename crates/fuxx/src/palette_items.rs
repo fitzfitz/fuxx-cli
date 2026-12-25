@@ -1,6 +1,7 @@
 //! The ⌘K palette's keys, scopes and Recent list, its sources (every action, setting and
 //! workspace) and `compose`, which turns them and the query into the list's lines (M11j). Pure.
 
+use fuxx_ui::components::list;
 use std::path::{Path, PathBuf};
 
 use std::cmp::Reverse;
@@ -8,7 +9,7 @@ use std::cmp::Reverse;
 use crate::help_shortcuts::{ShortcutGroup, key_label, keys_for};
 use crate::preferences::{PaletteSetting, Section};
 use crate::switcher::{Entry, urgency_order};
-use fuxx_text::fuzzy::{LOOSE, NUMBER, fuzzy, loose};
+use fuxx_text::fuzzy::{LOOSE, NUMBER, Needle, fuzzy, loose};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
@@ -83,10 +84,14 @@ impl Scope {
         Scope::ALL.iter().position(|s| *s == self).unwrap_or(0)
     }
     pub fn next(self) -> Scope {
-        Scope::ALL[(self.index() + 1) % Scope::ALL.len()]
+        self.stepped(1)
     }
     pub fn prev(self) -> Scope {
-        Scope::ALL[(self.index() + Scope::ALL.len() - 1) % Scope::ALL.len()]
+        self.stepped(-1)
+    }
+    fn stepped(self, delta: i32) -> Scope {
+        let at = list::step(Some(self.index()), Scope::ALL.len(), delta, &list::WRAP);
+        Scope::ALL[at.unwrap_or(0)]
     }
     pub fn kind(self) -> Option<Kind> {
         match self {
@@ -923,7 +928,7 @@ fn match_item(
     texts.extend_from_slice(rest);
     let typed_keys = || {
         let typed = key_label(&query.split_whitespace().collect::<Vec<_>>().join("-"));
-        keys.is_some_and(|k| k.to_lowercase().contains(&typed.to_lowercase()))
+        keys.is_some_and(|k| Needle::new(&typed).in_text(k))
     };
     (loose(query, &texts) || typed_keys()).then(|| (LOOSE, Vec::new()))
 }

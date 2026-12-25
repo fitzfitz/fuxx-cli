@@ -1,6 +1,6 @@
 use super::*;
 use crate::agent_tab::Colors;
-use crate::ui_tokens::{MARK_MIN, contrast};
+use fuxx_ui::theme::tokens::{MARK_MIN, contrast};
 use std::time::Duration;
 
 #[test]
@@ -107,7 +107,7 @@ fn narrow_bars_drop_the_delta_then_the_label_then_the_meter() {
 
 #[test]
 fn the_pill_says_the_state_in_the_bar_s_words() {
-    let theme = crate::theme::Theme::default();
+    let theme = fuxx_ui::theme::Theme::default();
     // Your word (2026-11-21): "working change to cultivating…".
     assert_eq!(pill(Status::Working, false, &theme).word, "Cultivating…");
     assert_eq!(pill(Status::Waiting, false, &theme).word, "Needs input");
@@ -125,7 +125,7 @@ fn the_pill_says_the_state_in_the_bar_s_words() {
 /// the hovered chevron on a hovered row, in every theme.
 #[test]
 fn the_bar_and_rows_meet_the_floors_in_every_theme() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colors::of(&theme);
         for (status, stopping) in [
             (Status::Working, false),

@@ -3,6 +3,7 @@
 //! (new, split, add tab, close-last cascades, move, select, roll-up, pinned order, ⌘1–⌘9, the
 //! saved shape and the loader for older files). Pure and GPUI-free, so the rules are unit-tested.
 
+use fuxx_ui::components::list::{self};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -12,8 +13,8 @@ use crate::accounts::AccountId;
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
-use crate::tab_color::{self, TabColor};
 use fuxx_term::status::Status;
+use fuxx_ui::theme::tab_color::TabColor;
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;
@@ -199,7 +200,7 @@ pub struct SavedWorkspace {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "tab_color::lenient"
+        deserialize_with = "fuxx_ui::theme::tab_color::lenient"
     )]
     pub color: Option<TabColor>,
     #[serde(default)]
@@ -806,11 +807,7 @@ impl Model {
             return None;
         }
         let at = p.tabs.iter().position(|t| t.id == p.active)?;
-        let next = if forward {
-            (at + 1) % n
-        } else {
-            (at + n - 1) % n
-        };
+        let next = list::step(Some(at), n, if forward { 1 } else { -1 }, &list::WRAP)?;
         p.active = p.tabs[next].id;
         Some(p.active)
     }

@@ -3,6 +3,7 @@
 //! to its question), and the top row gone on Main, a slim `← Main › 🤖 <label>` inside a
 //! subagent.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Entity, VisualTestAppContext, px};
 
 use super::agent::decode;
@@ -158,7 +159,7 @@ pub(super) fn agent_subagents_tab() {
         assert!(!drawn(cx, tab, "lane-header"), "{n}: no breadcrumb on Main");
         // No empty band at the top (chore 21): Main's first row starts the chat's standard gap
         // under the tab's top (the top bar's empty 32 pt is gone).
-        let gap = crate::ui_tokens::chat::FIRST_TOP;
+        let gap = fuxx_ui::theme::tokens::chat::FIRST_TOP;
         let first = part(cx, tab, n, "you-bubble");
         assert!(
             f32::from(first.top()) <= gap + 1.0,
@@ -289,11 +290,9 @@ pub(super) fn agent_subagents_waiting() {
             "{n}: \"Needs you\" on its row"
         );
         let shot = frame_fresh(cx, window);
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = gpui::size(px(DIMS.0), px(DIMS.1));
-        let ui = cx.read(|cx| cx.global::<crate::appearance::Appearance>().theme.ui());
+        let ui = cx.read(|cx| cx.theme().ui());
         let ink = super::ink_in(
             &shot,
             dims,
@@ -443,9 +442,7 @@ fn corner_tabs(name: &'static str, state: Corner) {
             give(cx, tab, turn_done);
         }
         let shot = frame_fresh(cx, window);
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = gpui::size(px(DIMS.0), px(DIMS.1));
         let (counting, done) = (|ink| (Look::Counting, ink), |ink| (Look::Done, ink));
         let looks = match state {

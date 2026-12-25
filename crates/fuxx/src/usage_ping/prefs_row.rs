@@ -2,8 +2,8 @@
 
 use gpui::{Div, InteractiveElement, Stateful, StatefulInteractiveElement, Styled};
 
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// Opens the sheet with the next ping's exact body (`notice::show_what_is_sent`).
 pub fn show_button(ui: UiColors) -> Stateful<Div> {

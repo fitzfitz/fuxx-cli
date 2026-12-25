@@ -12,6 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::f32::consts::TAU;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -21,6 +22,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context,
     DispatchPhase, Div, DragMoveEvent, FontFeatures, FontWeight, Hsla, MouseButton, MouseDownEvent,
@@ -35,30 +37,30 @@ use crate::layout_model::{Model, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
-use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{Tip, open_button_at};
-use crate::status_mark;
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
-use crate::tab_color::TabColor;
 use crate::tab_menu::TabMenu;
-use crate::terminal_view::hsla;
-use crate::theme::{UiColors, mix};
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
     FOOTER_WORDS_MIN, NOTIFICATIONS_TIP, PREFERENCES_GROUP, PREFERENCES_TIP, footer_icon,
     unseen_dot,
 };
-use crate::ui_tokens::size::{
-    DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-    SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
-};
-use crate::ui_tokens::text;
 use crate::workspace::{Renaming, Workspace};
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
+use fuxx_ui::platform::reduce_motion::WindowVisible;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::size::{
+    DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
+    SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
+};
+use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{UiColors, mix};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from
@@ -1009,7 +1011,7 @@ struct DragPreview {
 
 impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let badge = badge(self.status, self.running, ui, ui.row_active, None);
         let face = avatar(&self.label, self.color, ui, AVATAR)
             .flex()
@@ -1204,7 +1206,7 @@ fn badge(status: Status, running: bool, ui: UiColors, surface: Rgb, hover: Optio
         BadgeLook::Dot { color, .. } => (fill, Some(dot(color)), on_row),
         BadgeLook::Check(color) => (
             fill,
-            Some(status_mark::done_check(color, px(BADGE)).into_any_element()),
+            Some(marks::done_check(color, px(BADGE)).into_any_element()),
             on_row,
         ),
     };
@@ -1259,7 +1261,7 @@ pub(crate) fn color_dot(color: TabColor, ui: UiColors) -> Div {
 /// in its `CHEVRON` box.
 fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
     let side = px(crate::right_sidebar::CHEVRON);
-    crate::icons::icon(crate::icons::Icon::ChevronRight, side, hsla(color))
+    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
         .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
 
@@ -1881,7 +1883,7 @@ impl Workspace {
                     self.mark_view(HEADER_MARK, key, status, size, ui.sidebar_background, cx)
                 }
                 ClosedMark::Done => {
-                    status_mark::done_check(ui.text_dim, px(STATUS_MARK)).into_any_element()
+                    marks::done_check(ui.text_dim, px(STATUS_MARK)).into_any_element()
                 }
             };
             div().flex_none().ml(px(6.0)).child(mark)
@@ -2751,7 +2753,7 @@ impl Workspace {
         }
         let hover = ui.panel_hover;
         let item = |id: (&'static str, usize), icon, label: String, keys: String| {
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: Some(icon),
                 label: label.into(),
                 keys: Some(keys.into()),
@@ -2759,7 +2761,7 @@ impl Workspace {
                 danger: false,
                 lit: false,
             };
-            crate::menu_row::menu_row(id, look, &ui)
+            fuxx_ui::components::menu_row::menu_row(id, look, &ui)
                 .cursor_pointer()
                 .hover(move |style| style.bg(hsla(hover)))
         };
@@ -2767,7 +2769,7 @@ impl Workspace {
         let items = [
             item(
                 ("new-menu", 0),
-                crate::icons::Icon::Plus,
+                fuxx_ui::icons::Icon::Plus,
                 new.into(),
                 new_keys.into(),
             )
@@ -2778,7 +2780,7 @@ impl Workspace {
             .into_any_element(),
             item(
                 ("new-menu", 1),
-                crate::icons::Icon::FolderPlus,
+                fuxx_ui::icons::Icon::FolderPlus,
                 in_folder.into(),
                 in_folder_keys.into(),
             )
@@ -2815,19 +2817,14 @@ impl Workspace {
             })
             .children(items);
         Some(
-            div()
-                .id("new-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, _, cx| this.close_new_menu(cx)),
-                )
-                .child(menu)
-                .into_any_element(),
+            popup::backdrop(
+                "new-menu-backdrop",
+                Buttons::Left,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, _, cx| this.close_new_menu(cx)),
+            )
+            .child(menu)
+            .into_any_element(),
         )
     }
 

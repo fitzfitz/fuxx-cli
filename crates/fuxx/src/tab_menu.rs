@@ -8,20 +8,21 @@
 //! model; the rest opens, draws and acts on the menu. It is one of the overlays (one open at a time): it opens at the pointer, holds the
 //! keyboard so Escape closes it, and a click anywhere else (or any choice) closes it too.
 
+use fuxx_ui::components::popup::{self, Buttons, Placement};
 use gpui::{
     AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
-    PromptLevel, Window, actions, anchored, div, prelude::*, px,
+    PromptLevel, Window, actions, div, prelude::*, px,
 };
 
 use crate::groups::GroupKey;
 use crate::layout_model::{self, TabId, WorkspaceId};
-use crate::overlay_panel;
-use crate::tab_color::TabColor;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
+use fuxx_ui::components::overlay_panel;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "TabMenu" key context.
 actions!(tab_menu, [Dismiss]);
@@ -57,8 +58,8 @@ pub enum TabAction {
 
 impl TabAction {
     /// Its row's icon (the icons chore, 2026-12-04); the close-many rows have none.
-    pub fn icon(self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(self) -> Option<fuxx_ui::icons::Icon> {
+        use fuxx_ui::icons::Icon;
         match self {
             TabAction::Close => Some(Icon::Close),
             TabAction::ShowAll => Some(Icon::Eye),
@@ -385,7 +386,7 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: TabAction| {
             let on = enabled(action, &shown, len, at);
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
                 keys: None,
@@ -393,7 +394,7 @@ impl Workspace {
                 danger: action.danger(),
                 lit: false,
             };
-            crate::menu_row::menu_row(("tab-menu", n), look, &ui)
+            fuxx_ui::components::menu_row::menu_row(("tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))
@@ -482,32 +483,19 @@ impl Workspace {
                     .children(swatches),
             );
         Some(
-            div()
-                .id("tab-menu-backdrop")
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_tab_menu(window, cx)
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                        this.dismiss_tab_menu(window, cx)
-                    }),
-                )
-                .child(
-                    anchored()
-                        .position(menu.at)
-                        .snap_to_window_with_margin(px(EDGE_MARGIN))
-                        .child(panel),
-                )
-                .into_any_element(),
+            popup::backdrop(
+                "tab-menu-backdrop",
+                Buttons::LeftAndRight,
+                false,
+                cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                    this.dismiss_tab_menu(window, cx)
+                }),
+            )
+            .child(popup::placed(
+                Placement::at(menu.at).snap(px(EDGE_MARGIN)),
+                panel,
+            ))
+            .into_any_element(),
         )
     }
 }
@@ -520,8 +508,8 @@ fn no_color(ui: UiColors) -> impl IntoElement {
         .rounded_full()
         .border_1()
         .border_color(hsla(color))
-        .child(crate::icons::icon(
-            crate::icons::Icon::SwatchSlash,
+        .child(fuxx_ui::icons::icon(
+            fuxx_ui::icons::Icon::SwatchSlash,
             px(SWATCH - 2.0),
             hsla(color),
         ))

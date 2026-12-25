@@ -350,8 +350,8 @@ impl AgentTab {
                 mark_slot(
                     self.marked(
                         "relay-target-bot",
-                        div().child(crate::icons::icon(
-                            crate::icons::Icon::Bot,
+                        div().child(fuxx_ui::icons::icon(
+                            fuxx_ui::icons::Icon::Bot,
                             px(12.),
                             hsla(c.relay_text),
                         )),
@@ -402,7 +402,7 @@ impl AgentTab {
             .map(fuxx_agent::agent_lanes::clock);
         let ring = |ink: Rgb| {
             div()
-                .size(px(crate::ui_tokens::chat::TOOL_DOT))
+                .size(px(fuxx_ui::theme::tokens::chat::TOOL_DOT))
                 .rounded_full()
                 .border_1()
                 .border_color(hsla(ink))
@@ -411,13 +411,11 @@ impl AgentTab {
         // Every mark in the same 12 pt slot, so the words never shift by state.
         let (mark, ink) = match why {
             Bar::Finished(LaneStatus::Done) => (
-                mark_slot(crate::status_mark::done_check(c.bar_ok, px(MARK)).into_any_element()),
+                mark_slot(fuxx_ui::marks::done_check(c.bar_ok, px(MARK)).into_any_element()),
                 c.bar_text,
             ),
             Bar::Finished(LaneStatus::Failed(_)) => (
-                mark_slot(
-                    crate::status_mark::failed_cross(c.bar_failed, px(MARK)).into_any_element(),
-                ),
+                mark_slot(fuxx_ui::marks::failed_cross(c.bar_failed, px(MARK)).into_any_element()),
                 c.bar_failed,
             ),
             Bar::Finished(_) => (mark_slot(ring(c.bar_dim)), c.bar_text),
@@ -569,7 +567,7 @@ impl AgentTab {
             .px(px(6.))
             .flex()
             .items_center()
-            .rounded(px(crate::ui_tokens::chat::R_CHIP))
+            .rounded(px(fuxx_ui::theme::tokens::chat::R_CHIP))
             .bg(hsla(c.chip_fill))
             .text_size(px(12.))
             .font_weight(FontWeight::MEDIUM)
@@ -638,7 +636,7 @@ impl AgentTab {
                             .id(("relay-cancel", ix))
                             .flex_none()
                             .size(px(18.))
-                            .rounded(px(crate::ui_tokens::chat::R_CHIP))
+                            .rounded(px(fuxx_ui::theme::tokens::chat::R_CHIP))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -808,7 +806,7 @@ impl AgentTab {
     /// Whether lane `id`'s pill is lit now (a resume, a relay delivered, a retarget), and the
     /// flash's key; none with reduce motion or Animations off.
     pub(crate) fn lane_flash_key(&self, id: &str, cx: &App) -> Option<u64> {
-        if cx.reduce_motion() || !cx.global::<crate::appearance::Appearance>().animations {
+        if cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations {
             return None;
         }
         let at = self.lane_flash.get(id)?;
@@ -888,7 +886,7 @@ impl AgentTab {
     pub(crate) fn lane_mark(&self, lane: &Lane, c: &Colors) -> AnyElement {
         let dot = |fill: Rgb, hollow: bool| {
             div()
-                .size(px(crate::ui_tokens::chat::TOOL_DOT))
+                .size(px(fuxx_ui::theme::tokens::chat::TOOL_DOT))
                 .rounded_full()
                 .when(!hollow, |d| d.bg(hsla(fill)))
                 .when(hollow, |d| d.border_1().border_color(hsla(fill)))
@@ -899,11 +897,9 @@ impl AgentTab {
                 Some(mark) => mark.clone().into_any_element(),
                 None => dot(c.todo_active, false),
             },
-            LaneStatus::Done => {
-                crate::status_mark::done_check(c.tool_ok, px(MARK)).into_any_element()
-            }
+            LaneStatus::Done => fuxx_ui::marks::done_check(c.tool_ok, px(MARK)).into_any_element(),
             LaneStatus::Failed(_) => {
-                crate::status_mark::failed_cross(c.failed_panel, px(MARK)).into_any_element()
+                fuxx_ui::marks::failed_cross(c.failed_panel, px(MARK)).into_any_element()
             }
             LaneStatus::Stopped | LaneStatus::Ended => dot(c.panel_dim, true),
         };
@@ -975,7 +971,7 @@ impl AgentTab {
                 .w_full()
                 .px(px(AREA_X))
                 // The chat's first gap under the tab bar, as Main's first row (chore 21).
-                .pt(px(crate::ui_tokens::chat::FIRST_TOP))
+                .pt(px(fuxx_ui::theme::tokens::chat::FIRST_TOP))
                 .pb(px(4.))
                 .flex()
                 .justify_center()
@@ -984,7 +980,7 @@ impl AgentTab {
                         "lane-header",
                         div()
                             .w_full()
-                            .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
+                            .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
                             .h(px(crate::card_view::PILL_H))
                             .flex()
                             .items_center()
@@ -1089,7 +1085,7 @@ impl AgentTab {
         div()
             .w_full()
             .px(px(AREA_X))
-            .pt(px(crate::ui_tokens::chat::FIRST_TOP))
+            .pt(px(fuxx_ui::theme::tokens::chat::FIRST_TOP))
             .flex()
             .flex_col()
             .child(centred(
@@ -1097,7 +1093,7 @@ impl AgentTab {
                     "lane-task",
                     div()
                         .w_full()
-                        .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
+                        .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
                         .flex()
                         .flex_col()
                         .items_end()
@@ -1115,13 +1111,13 @@ impl AgentTab {
                                     .max_w(px(520.))
                                     .px(px(14.))
                                     .py(px(9.))
-                                    .rounded(px(crate::ui_tokens::chat::R_BUBBLE))
-                                    .rounded_tr(px(crate::ui_tokens::chat::R_TAIL))
+                                    .rounded(px(fuxx_ui::theme::tokens::chat::R_BUBBLE))
+                                    .rounded_tr(px(fuxx_ui::theme::tokens::chat::R_TAIL))
                                     .bg(hsla(c.you_fill))
                                     .border_1()
                                     .border_color(hsla(c.you_edge))
-                                    .text_size(px(crate::ui_tokens::chat::BODY))
-                                    .line_height(relative(crate::ui_tokens::chat::BODY_LINE))
+                                    .text_size(px(fuxx_ui::theme::tokens::chat::BODY))
+                                    .line_height(relative(fuxx_ui::theme::tokens::chat::BODY_LINE))
                                     .text_color(hsla(c.you_text))
                                     .child(SharedString::from(task)),
                                 0,
@@ -1167,8 +1163,8 @@ impl AgentTab {
         div()
             .w_full()
             .px(px(AREA_X))
-            .pt(px(crate::ui_tokens::chat::GAP_NOTICE))
-            .pb(px(crate::ui_tokens::chat::LAST_BOTTOM))
+            .pt(px(fuxx_ui::theme::tokens::chat::GAP_NOTICE))
+            .pb(px(fuxx_ui::theme::tokens::chat::LAST_BOTTOM))
             .flex()
             .flex_col()
             .child(centred(
@@ -1176,10 +1172,9 @@ impl AgentTab {
                     "lane-end",
                     div()
                         .w_full()
-                        .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
-                        .pl(px(
-                            crate::ui_tokens::chat::AVATAR + crate::ui_tokens::chat::AVATAR_GAP
-                        ))
+                        .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
+                        .pl(px(fuxx_ui::theme::tokens::chat::AVATAR
+                            + fuxx_ui::theme::tokens::chat::AVATAR_GAP))
                         .flex()
                         .items_center()
                         .gap(px(6.))
@@ -1234,7 +1229,7 @@ impl AgentTab {
             .w_full()
             .flex()
             .flex_col()
-            .gap(px(crate::ui_tokens::chat::GAP_ITEM))
+            .gap(px(fuxx_ui::theme::tokens::chat::GAP_ITEM))
             .children(divider)
             .children(said.map(|t| from_main(t, &c)))
             .into_any_element()
@@ -1379,13 +1374,13 @@ fn from_main(text: String, c: &Colors) -> gpui::Div {
                 .max_w(px(520.))
                 .px(px(14.))
                 .py(px(9.))
-                .rounded(px(crate::ui_tokens::chat::R_BUBBLE))
-                .rounded_tr(px(crate::ui_tokens::chat::R_TAIL))
+                .rounded(px(fuxx_ui::theme::tokens::chat::R_BUBBLE))
+                .rounded_tr(px(fuxx_ui::theme::tokens::chat::R_TAIL))
                 .bg(hsla(c.you_fill))
                 .border_1()
                 .border_color(hsla(c.you_edge))
-                .text_size(px(crate::ui_tokens::chat::BODY))
-                .line_height(relative(crate::ui_tokens::chat::BODY_LINE))
+                .text_size(px(fuxx_ui::theme::tokens::chat::BODY))
+                .line_height(relative(fuxx_ui::theme::tokens::chat::BODY_LINE))
                 .text_color(hsla(c.you_text))
                 .child(SharedString::from(text)),
         )

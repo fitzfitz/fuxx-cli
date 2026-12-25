@@ -169,7 +169,8 @@ fn check_updates_line_is_written_only_when_off() {
 
 #[test]
 fn cursor_lines_are_written_only_when_not_the_default() {
-    use crate::appearance::{CursorFun, CursorShapeSetting};
+    use crate::appearance::CursorFun;
+    use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
     assert!(cursor_style_values(CursorShapeSetting::Bar).is_empty());
     assert_eq!(
         cursor_style_values(CursorShapeSetting::Underline),
