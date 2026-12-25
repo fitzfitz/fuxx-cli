@@ -19,8 +19,8 @@ use super::{
     agent_permission, agent_rewind, agent_sessions, agent_sessions_sidebar, agent_shells,
     agent_subagents, agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end,
     agent_turn_motion, ask, branch, changes, chrome, chrome_parts, command, compaction_usage,
-    file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, notes,
-    overlays, palette, panes, payoff, ports, remote_discord, resources, right_sidebar,
+    file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, network,
+    notes, overlays, palette, panes, payoff, ports, remote_discord, resources, right_sidebar,
     shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
 };
 
@@ -55,6 +55,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (status_bar::FILE, status_bar::SCENES),
     (ports::FILE, ports::SCENES),
     (resources::FILE, resources::SCENES),
+    (network::FILE, network::SCENES),
     (terminal::FILE, terminal::SCENES),
     (command::FILE, command::SCENES),
     (agent::FILE, agent::SCENES),
@@ -293,6 +294,8 @@ pub(super) const ORDER: &[&str] = &[
     "status-bar-narrow",
     "resources",
     "resources-redraw",
+    "resources-network",
+    "resources-network-tab",
     "ports",
     "ports-empty",
     "ports-count",

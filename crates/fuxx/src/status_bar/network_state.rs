@@ -25,6 +25,8 @@ pub enum View {
 #[derive(Debug, Default)]
 pub struct NetworkState {
     pub view: View,
+    /// Where the header's `Resources` and `Network` words were drawn (the screenshots click them).
+    pub switch_at: std::rc::Rc<std::cell::Cell<[Option<gpui::Bounds<gpui::Pixels>>; 2]>>,
     pub ledger: Ledger<TabKey>,
     /// Each address's reverse name, once answered (none: it has none).
     names: HashMap<IpAddr, Option<String>>,

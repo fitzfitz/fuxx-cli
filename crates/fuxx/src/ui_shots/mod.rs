@@ -92,6 +92,7 @@ mod harness;
 mod menus;
 mod naming;
 mod native_agents;
+mod network;
 mod notes;
 mod overlays;
 mod palette;
