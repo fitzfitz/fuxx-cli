@@ -1,0 +1,17 @@
+[package]
+name = "fuxx-ui"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's UI kit (Arch 3a, layer 2): the theme, tokens, icons, status marks, the shared components (popup, list stepper, text input, …) and the macOS platform pieces. Names no feature."
+
+[dependencies]
+gpui = { workspace = true }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true
