@@ -83,14 +83,18 @@ pub(super) fn config_dir_in(home: &Path, env: &[(String, String)]) -> PathBuf {
 
 /// Conversation `id`'s transcript under Claude's folder `dir`, for one started in `cwd`.
 pub(super) fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
+    project_folder(dir, cwd).join(format!("{id}.jsonl"))
+}
+
+/// The folder under Claude's folder `dir` that keeps the conversations begun in `cwd`:
+/// `projects/<cwd with / and . turned into ->`. Two paths can share it (`/a/b.c`, `/a/b-c`).
+pub fn project_folder(dir: &Path, cwd: &Path) -> PathBuf {
     let mangled: String = cwd
         .to_string_lossy()
         .chars()
         .map(|c| if c == '/' || c == '.' { '-' } else { c })
         .collect();
-    dir.join("projects")
-        .join(mangled)
-        .join(format!("{id}.jsonl"))
+    dir.join("projects").join(mangled)
 }
 
 /// A transcript's turns as history (call 7). Its `assistant` and `user` lines are the stream's

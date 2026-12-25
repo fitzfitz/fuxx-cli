@@ -3350,3 +3350,13 @@ fn history_reads_only_a_session_id_s_transcript() {
     }
     let _ = std::fs::remove_dir_all(&home);
 }
+
+/// Claude's folder for a project: its path with `/` and `.` as `-` (M11be's Storage page).
+#[test]
+fn project_folder_mangles_slash_and_dot() {
+    let home = std::path::Path::new("/h/.claude");
+    assert_eq!(
+        project_folder(home, std::path::Path::new("/a/b.c")),
+        std::path::PathBuf::from("/h/.claude/projects/-a-b-c")
+    );
+}
