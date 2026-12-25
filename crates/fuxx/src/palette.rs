@@ -27,7 +27,6 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::host_picker::move_selection;
 use crate::layout_model::{FileMode, TabKind, WorkspaceId};
 use crate::mark_view::MarkClock;
 use crate::palette_files::{CachedFiles, rank_files};
@@ -43,6 +42,7 @@ use crate::tab_bar::{Glyph, glyph};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
@@ -558,7 +558,7 @@ impl Palette {
         self.rows = selectable(&self.lines);
         let before = before.map(Some);
         let keys = self.rows.iter().map(|&at| line_key(&self.lines[at]));
-        let kept = fuxx_ui::components::list::keep_by_key(before.as_ref(), keys);
+        let kept = list::keep_by_key(before.as_ref(), keys);
         match kept {
             Some(at) => {
                 if at != self.selected {
@@ -595,7 +595,8 @@ impl Palette {
     }
 
     fn select_by(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.selected = move_selection(self.selected, self.rows.len(), delta);
+        self.selected =
+            list::step(Some(self.selected), self.rows.len(), delta, &list::WRAP).unwrap_or(0);
         self.moved = true;
         if let Some(&at) = self.rows.get(self.selected) {
             self.scroll.scroll_to_item(at);

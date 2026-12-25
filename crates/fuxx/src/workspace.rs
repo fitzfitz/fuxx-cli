@@ -743,7 +743,7 @@ pub struct Workspace {
     _activation: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
     /// when `browser-keep-data` is turned off).
-    _appearance: Subscription,
+    _appearance: [Subscription; 2],
     /// Repaint (and re-check the marks' ticker) when macOS Reduce motion changes, or the window
     /// is hidden or shown.
     _reduce_motion: Subscription,
@@ -951,10 +951,15 @@ impl Workspace {
             }
             cx.notify();
         });
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            this.browser_settings_changed(cx);
-            cx.notify();
-        });
+        let appearance = [
+            cx.observe_global::<Appearance>(|this, cx| {
+                this.browser_settings_changed(cx);
+                cx.notify();
+            }),
+            cx.observe_global::<fuxx_ui::theme::GlobalTheme>(|this, cx| {
+                this.browser_look_changed(cx)
+            }),
+        ];
         let reduce_motion = cx.observe_global::<SystemReduceMotion>(|_, cx| cx.notify());
         let window_visible = cx.observe_global::<WindowVisible>(|_, cx| cx.notify());
         let system_appearance = cx.observe_window_appearance(window, |this, _, cx| {

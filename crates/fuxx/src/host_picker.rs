@@ -69,11 +69,6 @@ pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
     shown
 }
 
-/// The row `delta` steps from `current` in a list of `len`, wrapping round both ends.
-pub fn move_selection(current: usize, len: usize, delta: i32) -> usize {
-    list::step(Some(current), len, delta, &list::WRAP).unwrap_or(0)
-}
-
 /// Whether the option shows ticked: as the user set it (`chosen`), else as the row was last
 /// opened (a recent host carries its own choice), else off.
 pub fn tmux_for(row: Option<&PickerRow>, chosen: Option<bool>) -> bool {
@@ -209,7 +204,8 @@ impl HostPicker {
     }
 
     fn select_by(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.selected = move_selection(self.selected, self.rows.len(), delta);
+        self.selected =
+            list::step(Some(self.selected), self.rows.len(), delta, &list::WRAP).unwrap_or(0);
         self.scroll.scroll_to_item(self.selected);
         cx.notify();
     }

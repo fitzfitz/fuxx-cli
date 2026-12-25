@@ -2,6 +2,9 @@
 
 use std::ops::Range;
 
+mod needle;
+pub use needle::Needle;
+
 pub const EXACT: i32 = 1000;
 pub const PREFIX: i32 = 50;
 pub const NAME_BONUS: i32 = 8;
@@ -225,42 +228,6 @@ pub fn byte_ranges(text: &str, positions: &[usize]) -> Vec<Range<usize>> {
         }
     }
     out
-}
-
-/// A plain filter's query (the host picker, the file tree, the help lists): lowercased once, then
-/// found in each row without a `String` per row (each row's letters lowercase as they are read).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Needle {
-    lower: String,
-}
-
-impl Needle {
-    pub fn new(query: &str) -> Self {
-        Self {
-            lower: query.to_lowercase(),
-        }
-    }
-
-    /// Whether the query is empty (every row matches).
-    pub fn is_empty(&self) -> bool {
-        self.lower.is_empty()
-    }
-
-    /// Whether `hay` holds the query, ignoring case.
-    pub fn in_text(&self, hay: &str) -> bool {
-        self.is_empty() || hay.char_indices().any(|(i, _)| self.leads(&hay[i..]))
-    }
-
-    /// Whether `hay` starts with the query, ignoring case.
-    pub fn starts(&self, hay: &str) -> bool {
-        self.is_empty() || self.leads(hay)
-    }
-
-    /// Whether `hay`, lowercased letter by letter, begins with the query.
-    fn leads(&self, hay: &str) -> bool {
-        let mut letters = hay.chars().flat_map(char::to_lowercase);
-        self.lower.chars().all(|want| letters.next() == Some(want))
-    }
 }
 
 #[cfg(test)]

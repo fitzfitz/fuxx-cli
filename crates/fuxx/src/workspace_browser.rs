@@ -624,12 +624,18 @@ impl Workspace {
     /// `browser-address-bar` at once, and saved data is deleted if `browser-keep-data` just went
     /// off (`wipe_saved_data_if_due`); pages already open keep the store they were made with.
     pub(crate) fn browser_settings_changed(&mut self, cx: &mut Context<Self>) {
-        let appearance = cx.global::<Appearance>();
-        let look = bar_look(cx.theme(), appearance.browser_address_bar);
+        self.browser_look_changed(cx);
+        self.wipe_saved_data_if_due(cx);
+    }
+
+    /// The theme or the address-bar setting changed: every browser window's bar takes the new look
+    /// (the Workspace calls this on either global's change: the windows are drawn outside GPUI, so a
+    /// window refresh doesn't reach them).
+    pub(crate) fn browser_look_changed(&mut self, cx: &mut Context<Self>) {
+        let look = bar_look(cx.theme(), cx.global::<Appearance>().browser_address_bar);
         for browser in self.browsers.iter() {
             browser.set_look(&look);
         }
-        self.wipe_saved_data_if_due(cx);
     }
 
     /// How many open pages (browser tabs and popped-out windows) were made with

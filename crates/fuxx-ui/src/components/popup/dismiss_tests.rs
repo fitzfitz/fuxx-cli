@@ -38,12 +38,6 @@ fn dismiss_press_inside_an_exception_stays_open() {
     assert!(outside(point(px(200.0), px(20.0)), &[Some(chip), None]));
 }
 
-#[test]
-fn dismiss_busy_ignores_presses() {
-    assert_eq!(closes_unless_busy(true, Press::Close), Press::Ignore);
-    assert_eq!(closes_unless_busy(false, Press::Close), Press::Close);
-}
-
 /// The press that closed a popup from outside, on the button that opens it, doesn't open it again.
 #[test]
 fn closed_at_suppresses_the_reopening_click() {

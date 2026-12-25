@@ -1141,8 +1141,6 @@ fn main() {
         .run(move |cx: &mut App| {
             cx.bind_keys(new_bindings());
             cx.bind_keys(key_bindings());
-            // The UI kit's globals first (Arch 3a): everything after draws with them.
-            fuxx_ui::init(cx);
             // Read once, before any view exists: every view takes its theme and font from it, the
             // agent submenu is built from its presets, and `persistent-sessions` decides who
             // runs the sessions.

@@ -38,11 +38,6 @@ pub fn on_press(buttons: Buttons, resend_right: bool, button: MouseButton) -> Pr
     }
 }
 
-/// `press`, unless the popup is `busy` (working on what was picked): then nothing closes it.
-pub fn closes_unless_busy(busy: bool, press: Press) -> Press {
-    if busy { Press::Ignore } else { press }
-}
-
 /// Whether a press at `at` is outside every exception (the popup's own button, a panel beside it).
 pub fn outside(at: Point<Pixels>, except: &[Option<Bounds<Pixels>>]) -> bool {
     !except.iter().flatten().any(|b| b.contains(&at))

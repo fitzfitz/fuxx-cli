@@ -150,3 +150,27 @@ fn needle_starts() {
     assert!(n.starts("MAIN"));
     assert!(!n.starts("amain"));
 }
+
+/// Every row matches as `str::to_lowercase` + `contains` did, final sigma and dotted I included.
+#[test]
+fn needle_matches_as_to_lowercase_does() {
+    let rows = [
+        "ΟΔΟΣ",
+        "ΟΔΟΣ ΑΘΗΝΑ",
+        "İstanbul",
+        "xäbcx",
+        "Main.rs",
+        "straße",
+    ];
+    let queries = [
+        "ΟΔΟΣ", "οδος", "οδοσ", "İst", "i̇st", "ist", "ÄB", "main", "STRASSE", "ße",
+    ];
+    for row in rows {
+        for q in queries {
+            let old = row.to_lowercase().contains(&q.to_lowercase());
+            assert_eq!(Needle::new(q).in_text(row), old, "{q:?} in {row:?}");
+            let old = row.to_lowercase().starts_with(&q.to_lowercase());
+            assert_eq!(Needle::new(q).starts(row), old, "{q:?} starts {row:?}");
+        }
+    }
+}

@@ -27,7 +27,6 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fuxx_ui::components::popup::{self, Press};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, MouseDownEvent, Pixels, ScrollHandle, Subscription, Window, actions, canvas, div,
@@ -35,7 +34,6 @@ use gpui::{
 };
 
 use crate::help_panel::render_group;
-use crate::host_picker::move_selection;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
 use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
@@ -45,6 +43,7 @@ use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_git::run::branch_at;
 use fuxx_term::procs::ProgramState;
+use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
@@ -1063,7 +1062,7 @@ impl BranchSwitcher {
         self.lines = lines;
         let before = before.map(Some);
         let targets = self.selectable.iter().map(|&at| self.line_target(at));
-        let kept = fuxx_ui::components::list::keep_by_key(before.as_ref(), targets);
+        let kept = list::keep_by_key(before.as_ref(), targets);
         match kept {
             Some(at) => self.selected = at,
             None if keep => {
@@ -1081,7 +1080,13 @@ impl BranchSwitcher {
         if self.step != Step::List || self.busy.is_some() {
             return;
         }
-        self.selected = move_selection(self.selected, self.selectable.len(), delta);
+        self.selected = list::step(
+            Some(self.selected),
+            self.selectable.len(),
+            delta,
+            &list::WRAP,
+        )
+        .unwrap_or(0);
         if let Some(&at) = self.selectable.get(self.selected) {
             self.scroll.scroll_to_item(at);
         }
@@ -1567,7 +1572,7 @@ impl Render for BranchSwitcher {
             .occlude()
             // A click outside closes it, except while git works on a choice.
             .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                if popup::closes_unless_busy(this.busy.is_some(), Press::Close) == Press::Close {
+                if this.busy.is_none() {
                     cx.emit(BranchSwitcherEvent::Cancel)
                 }
             }))

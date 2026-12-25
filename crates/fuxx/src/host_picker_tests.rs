@@ -1,4 +1,4 @@
-use super::{PickerRow, chosen_target, filter_rows, move_selection, tmux_for};
+use super::{PickerRow, chosen_target, filter_rows, tmux_for};
 use fuxx_term::ssh_target::SshTarget;
 
 fn host(name: &str, tmux: bool) -> SshTarget {
@@ -55,21 +55,6 @@ fn filter_rows_never_offers_an_invalid_host() {
         Vec::<PickerRow>::new(),
         "a control character"
     );
-}
-
-#[test]
-fn selection_wraps() {
-    assert_eq!(move_selection(0, 3, 1), 1);
-    assert_eq!(move_selection(2, 3, 1), 0);
-    assert_eq!(move_selection(0, 3, -1), 2);
-    assert_eq!(move_selection(1, 3, -1), 0);
-    assert_eq!(
-        move_selection(5, 3, 0),
-        2,
-        "a stale index is brought back in range"
-    );
-    assert_eq!(move_selection(0, 0, 1), 0);
-    assert_eq!(move_selection(0, 0, -1), 0);
 }
 
 #[test]
