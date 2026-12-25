@@ -22,9 +22,11 @@ use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
 
-/// The popover's width, a row's height, the columns' widths, and a level's indent.
-const WIDTH: f32 = 440.0;
-pub(super) const ROW: f32 = 26.0;
+/// The popover's width, a row's and the header's height, the columns' widths, and a level's
+/// indent.
+pub(crate) const WIDTH: f32 = 440.0;
+pub(crate) const ROW: f32 = 26.0;
+pub(crate) const HEADER: f32 = 28.0;
 const MEMORY_W: f32 = 64.0;
 const CPU_W: f32 = 52.0;
 const ENERGY_W: f32 = 52.0;
@@ -66,7 +68,7 @@ impl Workspace {
             .collect(),
         };
         let header = div()
-            .h(px(28.))
+            .h(px(HEADER))
             .px(px(8.))
             .flex()
             .items_center()
@@ -83,7 +85,7 @@ impl Workspace {
             .id("resources-rows")
             .flex()
             .flex_col()
-            .max_h(px((window_h * 0.6 - 28.0).max(ROW)))
+            .max_h(px((window_h * 0.6 - HEADER).max(ROW)))
             .overflow_y_scroll()
             .children(rows);
         let panel = crate::overlay_panel::shell(&ui, WIDTH)

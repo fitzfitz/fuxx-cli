@@ -46,7 +46,7 @@ pub(crate) enum NetRow {
         /// It moved in the last read (drawn in the text colour; quiet ones dim).
         active: bool,
     },
-    /// "Counted every 5 s while fuxx is open: …"
+    /// "Counted every 5 s while fuxx's window is shown: …"
     Foot,
     /// The web pages' line (a browser tab is open).
     Web,

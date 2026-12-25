@@ -147,7 +147,7 @@ impl Workspace {
                         let pids: Option<Vec<u32>> =
                             sample.as_ref().map(|s| s.usage.keys().copied().collect());
                         let found = pids.as_deref().and_then(procs::listeners);
-                        let flows = pids.as_deref().and_then(network::flows);
+                        let flows = sample.as_ref().and_then(|_| network::flows());
                         (sample, listed, found, flows)
                     })
                     .await;

@@ -38,10 +38,6 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-/// A row's height and the header's (as the popover draws them).
-const ROW: f32 = 26.0;
-const HEADER: f32 = 28.0;
-
 /// `bar_workspace` with `shot_breakdown`'s processes and, over two reads 5 s apart, their
 /// traffic: claude (pid 20) to `203.0.113.10` (moving), its MCP server (21) to a named
 /// `198.51.100.20` (quiet in the second read), fuxx (1) to `192.0.2.30`, agent's shell (30) to
@@ -90,11 +86,13 @@ fn network_workspace(
     let now = Instant::now();
     let before = now.checked_sub(Duration::from_secs(5)).unwrap_or(now);
     let net = &mut ws.resources.network;
+    // The first read only sets where connections stand; these opened after it.
+    net.take(Some(Vec::new()), owner_of, |_| true, before);
     net.take(Some(read(1_400_000, 70_000)), owner_of, |_| true, before);
     net.take(Some(read(2_100_000, 80_000)), owner_of, |_| true, now);
     net.named(vec![(
         "198.51.100.20".parse().expect("an address"),
-        Some("edge-20.example.net".into()),
+        Some(Some("edge-20.example.net".into())),
     )]);
     if open_claude {
         ws.resources.toggled.insert(OpenKey::Tab(claude));
@@ -105,10 +103,10 @@ fn network_workspace(
 
 /// The popover in its Network view, claude's tab opened to its hosts, in both themes. Panics
 /// unless a click on `Network` shows it, one on `Resources` goes back, the panel is drawn, and
-/// the moving host's name is in the text colour while the quiet one's is dim.
+/// the moving host's name and numbers are in the text colour while the quiet one's are dim.
 fn network_scenes() {
-    use crate::status_bar::PAD;
     use crate::status_bar::network_state::View;
+    use crate::status_bar::{PAD, POPOVER_HEADER as HEADER, POPOVER_ROW as ROW, POPOVER_WIDTH};
     use crate::ui_tokens::size::STATUS_BAR;
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
@@ -173,28 +171,42 @@ fn network_scenes() {
         let switch = words.get().expect("the switch's place");
         let header_top = f32::from(switch.center().y) - HEADER / 2.0;
         let row_y = |i: f32| header_top + HEADER + ROW * i + ROW / 2.0;
-        let x0 = f32::from(switch.left()) + 50.0;
-        let inks = |y: f32, c| {
-            (0..120)
+        // The name from 50 px in; the numbers in the last 180 px (the three columns).
+        let left = f32::from(switch.left());
+        let name_x = left + 50.0;
+        let numbers_x = left + POPOVER_WIDTH - 180.0;
+        let inks = |x0: f32, y: f32, c| {
+            (0..150)
                 .filter(|dx| near_by(pixel_at(&shot, dims, x0 + *dx as f32, y), c, 24))
                 .count()
         };
         let (moving, quiet) = (row_y(3.0), row_y(4.0));
         println!(
-            "ui-shots: {n}: moving host ink {} text / quiet host {} text, {} dim",
-            inks(moving, ui.text),
-            inks(quiet, ui.text),
-            inks(quiet, ui.text_dim)
+            "ui-shots: {n}: moving host name {} text, numbers {} text / quiet host name {} text \
+             {} dim, numbers {} text",
+            inks(name_x, moving, ui.text),
+            inks(numbers_x, moving, ui.text),
+            inks(name_x, quiet, ui.text),
+            inks(name_x, quiet, ui.text_dim),
+            inks(numbers_x, quiet, ui.text),
         );
         assert!(
-            inks(moving, ui.text) > 0,
+            inks(name_x, moving, ui.text) > 0,
             "{n}: the moving host in the text colour"
         );
-        assert_eq!(inks(quiet, ui.text), 0, "{n}: the quiet host not in it");
-        assert!(inks(quiet, ui.text_dim) > 0, "{n}: the quiet host dim");
         assert!(
-            inks(moving, ui.text) > 0,
-            "{n}: the moving host in the text colour"
+            inks(numbers_x, moving, ui.text) > 0,
+            "{n}: the moving host's numbers in the text colour"
+        );
+        assert_eq!(
+            inks(name_x, quiet, ui.text),
+            0,
+            "{n}: the quiet host not in it"
+        );
+        assert_eq!(inks(numbers_x, quiet, ui.text), 0, "{n}: nor its numbers");
+        assert!(
+            inks(name_x, quiet, ui.text_dim) > 0,
+            "{n}: the quiet host dim"
         );
     }
 }
@@ -203,6 +215,7 @@ fn network_scenes() {
 /// and closes the popover.
 fn network_tab() {
     use crate::status_bar::network_state::View;
+    use crate::status_bar::{POPOVER_HEADER as HEADER, POPOVER_ROW as ROW};
     use gpui::Modifiers;
 
     let n = "resources-network-tab";

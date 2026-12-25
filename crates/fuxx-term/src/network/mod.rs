@@ -5,7 +5,7 @@
 //! the totals are added up read to read by the caller. An address's name: its reverse name
 //! (`dscacheutil`), when it has one.
 //!
-//! `parse_nettop`, `read_flows`, `parse_name` and `bytes_text` are pure; `flows` and
+//! `parse_nettop`, `read_flows`, `parse_name`, `read_name` and `bytes_text` are pure; `flows` and
 //! `reverse_name` run the tools and block, so they're called on the background executor.
 
 mod ledger;
@@ -37,9 +37,10 @@ pub struct Traffic {
     pub received: u64,
 }
 
-/// Processes `pids`' TCP connections now; none when `nettop` fails or takes longer than
-/// `GIT_CAP` (2 s). Blocks: call it off the UI thread.
-pub fn flows(pids: &[u32]) -> Option<Vec<Flow>> {
+/// Every process's TCP connections now (the ledger keeps each one's counts, whoever owns it);
+/// none when `nettop` fails or takes longer than `GIT_CAP` (2 s). Blocks: call it off the UI
+/// thread.
+pub fn flows() -> Option<Vec<Flow>> {
     let mut nettop = Command::new("/usr/bin/nettop");
     nettop.args([
         "-n",
@@ -51,15 +52,12 @@ pub fn flows(pids: &[u32]) -> Option<Vec<Flow>> {
         "-J",
         "bytes_in,bytes_out",
     ]);
-    read_flows(run_capped_outcome(nettop, None, GIT_CAP), pids)
+    read_flows(run_capped_outcome(nettop, None, GIT_CAP))
 }
 
-/// What a `nettop` run said, read and kept to `pids`; none unless it ran to its end with 0.
-pub(crate) fn read_flows(ran: Ran, pids: &[u32]) -> Option<Vec<Flow>> {
-    let out = ran.success()?;
-    let mut flows = parse_nettop(&out);
-    flows.retain(|f| pids.contains(&f.pid));
-    Some(flows)
+/// What a `nettop` run said, read; none unless it ran to its end with 0.
+pub(crate) fn read_flows(ran: Ran) -> Option<Vec<Flow>> {
+    Some(parse_nettop(&ran.success()?))
 }
 
 /// `bytes` as the popover writes them: `512 B`, `13 KB`, `2.1 MB`, `1.0 GB` (1024-based, as
@@ -69,10 +67,12 @@ pub fn bytes_text(bytes: u64) -> String {
     const MB: u64 = KB * KB;
     const GB: u64 = MB * KB;
     let kb = (bytes + KB / 2) / KB;
+    // The unit is chosen after rounding: 1023.96 MB is `1.0 GB`, not `1024.0 MB`.
+    let mb_tenths = bytes.saturating_mul(10).saturating_add(MB / 2) / MB;
     match bytes {
         b if b < KB => format!("{b} B"),
         _ if kb < KB => format!("{kb} KB"),
-        b if b < GB => format!("{:.1} MB", b as f64 / MB as f64),
+        _ if mb_tenths < KB * 10 => format!("{:.1} MB", mb_tenths as f64 / 10.0),
         b => format!("{:.1} GB", b as f64 / GB as f64),
     }
 }
@@ -83,13 +83,19 @@ pub fn parse_name(text: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
-/// `ip`'s reverse name, through macOS's own resolver; none when it has none, or the lookup
+/// What a `dscacheutil -q host` run said: `Some(name)` or `Some(None)` (it has none), or none
+/// when the lookup failed (asked again later).
+pub(crate) fn read_name(ran: Ran) -> Option<Option<String>> {
+    Some(parse_name(&ran.success()?))
+}
+
+/// `ip`'s reverse name, through macOS's own resolver: as `read_name`, none when the lookup
 /// fails or takes longer than `GIT_CAP`. Blocks: call it off the UI thread.
-pub fn reverse_name(ip: IpAddr) -> Option<String> {
+pub fn reverse_name(ip: IpAddr) -> Option<Option<String>> {
     let mut ask = Command::new("/usr/bin/dscacheutil");
     ask.args(["-q", "host", "-a", "ip_address"])
         .arg(ip.to_string());
-    parse_name(&run_capped_outcome(ask, None, GIT_CAP).success()?)
+    read_name(run_capped_outcome(ask, None, GIT_CAP))
 }
 
 #[cfg(test)]

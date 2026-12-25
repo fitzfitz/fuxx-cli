@@ -12,13 +12,18 @@ pub fn parse_nettop(text: &str) -> Vec<Flow> {
     let mut pid: Option<u32> = None;
     let mut flows = Vec::new();
     for line in text.lines() {
-        let fields: Vec<&str> = line.split(',').collect();
-        let first = fields.first().copied().unwrap_or_default();
+        // `<first>,in,out,`: split from the right, as a process's name may have a comma in it.
+        let fields: Vec<&str> = line.rsplitn(4, ',').collect();
+        let [_, out, received, first] = fields[..] else {
+            continue;
+        };
         match first
             .strip_prefix("tcp4 ")
             .or_else(|| first.strip_prefix("tcp6 "))
         {
-            Some(pair) => flows.extend(pid.and_then(|pid| connection(pid, pair, &fields))),
+            Some(pair) => {
+                flows.extend(pid.and_then(|pid| connection(pid, pair, received, out)));
+            }
             // A process line (the header's first field is empty).
             None if !first.is_empty() => {
                 pid = first.rsplit_once('.').and_then(|(_, p)| p.parse().ok());
@@ -29,8 +34,9 @@ pub fn parse_nettop(text: &str) -> Vec<Flow> {
     flows
 }
 
-/// One connection line's flow: `pair` is `local<->remote`, `fields[1]` bytes in, `fields[2]` out.
-fn connection(pid: u32, pair: &str, fields: &[&str]) -> Option<Flow> {
+/// One connection line's flow: `pair` is `local<->remote`, then its bytes in and out (empty
+/// before any moved: 0).
+fn connection(pid: u32, pair: &str, received: &str, out: &str) -> Option<Flow> {
     let (local, remote) = pair.split_once("<->")?;
     let (local, remote) = (address(local)?, address(remote)?);
     if remote.ip().is_loopback() {
@@ -40,12 +46,22 @@ fn connection(pid: u32, pair: &str, fields: &[&str]) -> Option<Flow> {
         pid,
         local,
         remote,
-        received: fields.get(1)?.parse().ok()?,
-        sent: fields.get(2)?.parse().ok()?,
+        received: count(received)?,
+        sent: count(out)?,
     })
 }
 
-/// `a.b.c.d:port` or `v6addr.port`; none for `*` (listening) or what doesn't read.
+/// A byte count; an empty one is 0.
+fn count(s: &str) -> Option<u64> {
+    if s.is_empty() {
+        Some(0)
+    } else {
+        s.parse().ok()
+    }
+}
+
+/// `a.b.c.d:port` or `v6addr.port` (a link-local one's `%en0` scope dropped); none for `*`
+/// (listening) or what doesn't read.
 fn address(s: &str) -> Option<SocketAddr> {
     if s.starts_with('*') {
         return None;
@@ -56,6 +72,7 @@ fn address(s: &str) -> Option<SocketAddr> {
         return Some(SocketAddr::new(IpAddr::V4(ip), port.parse().ok()?));
     }
     let (ip, port) = s.rsplit_once('.')?;
+    let ip = ip.split_once('%').map_or(ip, |(ip, _scope)| ip);
     let ip: Ipv6Addr = ip.parse().ok()?;
     let ip = ip.to_ipv4_mapped().map_or(IpAddr::V6(ip), IpAddr::V4);
     Some(SocketAddr::new(ip, port.parse().ok()?))

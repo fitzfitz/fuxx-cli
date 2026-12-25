@@ -30,7 +30,7 @@ a click on `Network` shows the same tree (fuxx, each workspace, its tabs) with n
      ⌄ agy                                   2     20 KB       9 KB
          sm-in-f95.1e100.net                 2     20 KB       9 KB
  ─────────────────────────────────────────────────────────────────
- Counted every 5 s while fuxx is open: a connection shorter than that can be missed.
+ Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed.
 ```
 
 - **Now**: connections open at the last read. **Sent / Received**: what fuxx has seen go out and in since it opened
@@ -110,16 +110,20 @@ a click on `Network` shows the same tree (fuxx, each workspace, its tabs) with n
   sent, `in` received). A connection line belongs to the last process line above it; a process line's pid is after
   its last `.` (names come cut short: `EABackgroundSer.24702`). Skipped: listening sockets
   (`*`), a remote on this Mac (loopback `127.0.0.0/8`, `::1`), lines that don't parse. IPv4-mapped IPv6 reads as IPv4.
-- `flows(pids) -> Option<Vec<Flow>>`: runs `nettop` (capped at 2 s, as `lsof`), keeps `pids`' flows. None when it
-  fails (the last numbers stay).
-- `Ledger` (pure): the last counts per connection (`pid`, local, remote), the totals per owner, and per
+- `flows() -> Option<Vec<Flow>>`: runs `nettop` (capped at 2 s, as `lsof`), every process's flows (the ledger keeps
+  each connection's counts, owned or not, so one whose pid has no owner for a read isn't counted again from zero
+  later). None when it fails (the totals stay; a closed tab still goes). *(Review fix: was `flows(pids)`.)*
+- `Ledger` (pure): the last counts per connection (local, remote: one socket, counted once even when two processes
+  share it), the totals per owner, and per
   `(owner, remote IP)` the host's totals, its connections now and when it last moved. `note(flows, owner_of, now)`:
   each connection adds its growth since the last read to its owner and its host (a new one adds all it has; one whose
-  counts went down is a new one); connections not seen again are forgotten (their totals stay). A host with no
+  counts went down is a new one); connections not seen again are forgotten (their totals stay). **The first read is a baseline** *(review fix)*: it
+  only sets where each connection stands, so what a connection carried before fuxx read it isn't counted. A host with no
   connection now that hasn't moved for `RECENT` (5 min) is dropped from the host list (the owner's totals keep its
   bytes). An owner that's gone (a closed tab) is dropped by `retain(owners)`.
 - Names: `reverse_name(ip) -> Option<String>` (`dscacheutil`, capped at 2 s), asked once per new address, at most 4
-  per read, off the UI thread; the answer (or "none") is kept for the session.
+  per read, off the UI thread; the answer (or "none") is kept while the address is listed; a lookup that failed or
+  timed out is asked again *(review fix)*.
 
 ### In the app
 
@@ -133,7 +137,7 @@ a click on `Network` shows the same tree (fuxx, each workspace, its tabs) with n
   their tabs.
 - The popover: same width (440), the columns `Now` (40), `Sent` (64), `Received` (64); bytes as `bytes_text` writes them
   (B, KB, one-decimal MB and GB; `memory_text` rounds to MB, too coarse for a ping). Host rows: the name (or the address), ellipsized; on hover the address and the
-  name. The foot line: "Counted every 5 s while fuxx is open: a connection shorter than that can be missed." (and
+  name. The foot line: "Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed." (and
   the web pages' line when a browser tab is open); on its hover: "Connections to this Mac itself (localhost, a local
   proxy) aren't counted."
 

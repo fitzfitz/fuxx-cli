@@ -32,6 +32,11 @@ pub(crate) mod resources_state;
 mod resources_watch;
 
 pub(crate) use ports_state::Ports;
+/// The popover's sizes, for the screenshots' clicks and pixel checks.
+#[cfg(feature = "ui-shots")]
+pub(crate) use resources_popover::{
+    HEADER as POPOVER_HEADER, ROW as POPOVER_ROW, WIDTH as POPOVER_WIDTH,
+};
 pub(crate) use resources_state::Resources;
 
 use std::time::Duration;

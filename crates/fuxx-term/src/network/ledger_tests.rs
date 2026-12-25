@@ -34,6 +34,13 @@ fn owner_of(pid: u32) -> Option<Owner<u32>> {
     }
 }
 
+/// A ledger past its first read (which only sets where each connection stands).
+fn primed() -> Ledger<u32> {
+    let mut l = Ledger::default();
+    l.note(&[], owner_of, Instant::now());
+    l
+}
+
 fn traffic(sent: u64, received: u64) -> Traffic {
     Traffic { sent, received }
 }
@@ -41,7 +48,7 @@ fn traffic(sent: u64, received: u64) -> Traffic {
 #[test]
 fn growth_adds_read_to_read() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
     l.note(
         &[flow(10, 50000, A, 150, 30)],
@@ -54,7 +61,7 @@ fn growth_adds_read_to_read() {
 #[test]
 fn a_closed_connection_keeps_its_totals() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
     l.note(&[], owner_of, t0 + Duration::from_secs(5));
     assert_eq!(l.owner(&Owner::Tab(1)), (traffic(100, 10), 0));
@@ -66,7 +73,7 @@ fn a_closed_connection_keeps_its_totals() {
 #[test]
 fn counts_going_down_start_over() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
     l.note(
         &[flow(10, 50000, A, 40, 5)],
@@ -79,7 +86,7 @@ fn counts_going_down_start_over() {
 #[test]
 fn a_new_connection_adds_all_it_has() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
     let read2 = [flow(10, 50000, A, 100, 10), flow(10, 50001, A, 7, 3)];
     l.note(&read2, owner_of, t0 + Duration::from_secs(5));
@@ -89,7 +96,7 @@ fn a_new_connection_adds_all_it_has() {
 #[test]
 fn hosts_by_sent_then_address() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     let read = [
         flow(10, 50000, A, 5, 0),
         flow(10, 50001, B, 9, 0),
@@ -103,7 +110,7 @@ fn hosts_by_sent_then_address() {
 #[test]
 fn a_quiet_host_leaves_after_recent() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
     l.note(&[], owner_of, t0 + RECENT - Duration::from_secs(1));
     assert_eq!(l.hosts(&Owner::Tab(1)).len(), 1, "not yet");
@@ -120,7 +127,7 @@ fn a_quiet_host_leaves_after_recent() {
 #[test]
 fn active_means_moved_this_read() {
     let t0 = Instant::now();
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(
         &[flow(10, 50000, A, 100, 10), flow(10, 50001, B, 1, 1)],
         owner_of,
@@ -138,7 +145,7 @@ fn active_means_moved_this_read() {
 
 #[test]
 fn a_pid_with_no_owner_is_not_counted() {
-    let mut l = Ledger::default();
+    let mut l = primed();
     l.note(&[flow(99, 50000, A, 100, 10)], owner_of, Instant::now());
     assert!(l.addresses().is_empty());
     assert_eq!(l.owner(&Owner::Fuxx), (Traffic::default(), 0));
@@ -146,11 +153,63 @@ fn a_pid_with_no_owner_is_not_counted() {
 
 #[test]
 fn retain_drops_a_gone_owner() {
-    let mut l = Ledger::default();
+    let mut l = primed();
     let read = [flow(10, 50000, A, 100, 10), flow(20, 50001, B, 5, 5)];
     l.note(&read, owner_of, Instant::now());
     l.retain(|o| *o != Owner::Tab(2));
     assert_eq!(l.owner(&Owner::Tab(2)), (Traffic::default(), 0));
     assert!(l.hosts(&Owner::Tab(2)).is_empty());
     assert_eq!(l.addresses(), [ip(A)]);
+}
+
+/// The first read only sets where each connection stands: what it carried before fuxx was
+/// reading isn't counted.
+#[test]
+fn the_first_read_is_a_baseline() {
+    let t0 = Instant::now();
+    let mut l = Ledger::default();
+    l.note(&[flow(10, 50000, A, 5_000, 900)], owner_of, t0);
+    assert_eq!(l.owner(&Owner::Tab(1)), (Traffic::default(), 1));
+    l.note(
+        &[flow(10, 50000, A, 5_100, 950)],
+        owner_of,
+        t0 + Duration::from_secs(5),
+    );
+    assert_eq!(l.owner(&Owner::Tab(1)).0, traffic(100, 50));
+}
+
+/// A connection whose pid had no owner for one read (the service between reads) isn't
+/// counted twice when it has one again.
+#[test]
+fn a_connection_missed_for_a_read_is_not_counted_twice() {
+    let t0 = Instant::now();
+    let mut l = primed();
+    l.note(&[flow(10, 50000, A, 100, 10)], owner_of, t0);
+    l.note(
+        &[flow(10, 50000, A, 120, 20)],
+        |_| None,
+        t0 + Duration::from_secs(5),
+    );
+    l.note(
+        &[flow(10, 50000, A, 150, 30)],
+        owner_of,
+        t0 + Duration::from_secs(10),
+    );
+    assert_eq!(
+        l.owner(&Owner::Tab(1)).0,
+        traffic(130, 20),
+        "100 + 30, not + 150"
+    );
+}
+
+/// A socket two processes share (a parent's, kept by its child) is listed under each pid:
+/// its bytes are counted once.
+#[test]
+fn a_shared_socket_is_counted_once() {
+    let t0 = Instant::now();
+    let mut l = primed();
+    let shared = |pid, sent| flow(pid, 50000, A, sent, 0);
+    let both = |pid| matches!(pid, 10 | 11).then_some(Owner::Tab(1));
+    l.note(&[shared(10, 100), shared(11, 100)], both, t0);
+    assert_eq!(l.owner(&Owner::Tab(1)).0.sent, 100);
 }

@@ -48,8 +48,11 @@ fn state(f: &Fixture, toggled: &[OpenKey]) -> Resources {
     let mut state = Resources::default();
     state.toggled = toggled.iter().copied().collect::<HashSet<_>>();
     let net = &mut state.network;
-    net.take(Some(flows.to_vec()), owner_of, |_| true, Instant::now());
-    net.named(vec![(ip(B), Some("b.example".into()))]);
+    let now = Instant::now();
+    // The first read only sets where connections stand; these opened after it.
+    net.take(Some(Vec::new()), owner_of, |_| true, now);
+    net.take(Some(flows.to_vec()), owner_of, |_| true, now);
+    net.named(vec![(ip(B), Some(Some("b.example".into())))]);
     state
 }
 

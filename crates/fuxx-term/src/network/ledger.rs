@@ -2,8 +2,11 @@
 //! received as fuxx saw it, read to read. `nettop` gives each open connection's counts since it
 //! opened and forgets a closed one, so each read adds every connection's growth since the last
 //! (all of it for a new one, or for one whose counts went down: another connection on the same
-//! pid and ports). A host is listed while it has a connection, and for `RECENT` after it last
-//! moved; its bytes stay in its owner's totals after.
+//! ports). The first read only sets where each connection stands (what it carried before fuxx
+//! read it isn't counted). Every connection's counts are kept, owned or not, so one whose pid
+//! has no owner for a read isn't counted again from zero when it has one. A host is listed while
+//! it has a connection, and for `RECENT` after it last moved; its bytes stay in its owner's
+//! totals after.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
@@ -36,12 +39,14 @@ struct Seen {
     active: bool,
 }
 
-/// A connection: its process, and both ends.
-type Conn = (u32, SocketAddr, SocketAddr);
+/// A connection: both its ends (one socket, whichever process `nettop` lists it under).
+type Conn = (SocketAddr, SocketAddr);
 
 /// The totals per owner and per host, and each open connection's last counts.
 #[derive(Debug)]
 pub struct Ledger<T> {
+    /// Past the first read (which only sets each connection's counts).
+    primed: bool,
     conns: HashMap<Conn, Traffic>,
     owners: HashMap<Owner<T>, Traffic>,
     hosts: HashMap<(Owner<T>, IpAddr), Seen>,
@@ -50,6 +55,7 @@ pub struct Ledger<T> {
 impl<T> Default for Ledger<T> {
     fn default() -> Self {
         Self {
+            primed: false,
             conns: HashMap::new(),
             owners: HashMap::new(),
             hosts: HashMap::new(),
@@ -71,15 +77,20 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
         }
         let mut conns = HashMap::new();
         for f in flows {
-            let Some(owner) = owner_of(f.pid) else {
-                continue;
-            };
             let counts = Traffic {
                 sent: f.sent,
                 received: f.received,
             };
-            let key = (f.pid, f.local, f.remote);
+            let key = (f.local, f.remote);
+            // A socket two processes share is listed under each: counted once.
+            if conns.insert(key, counts).is_some() {
+                continue;
+            }
+            let Some(owner) = owner_of(f.pid) else {
+                continue;
+            };
             let growth = match self.conns.get(&key) {
+                _ if !self.primed => Traffic::default(),
                 Some(last) if counts.sent >= last.sent && counts.received >= last.received => {
                     Traffic {
                         sent: counts.sent - last.sent,
@@ -88,7 +99,6 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
                 }
                 _ => counts,
             };
-            conns.insert(key, counts);
             add(self.owners.entry(owner.clone()).or_default(), growth);
             let seen = self.hosts.entry((owner, f.remote.ip())).or_insert(Seen {
                 traffic: Traffic::default(),
@@ -104,6 +114,7 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
             }
         }
         self.conns = conns;
+        self.primed = true;
         self.hosts
             .retain(|_, s| s.now > 0 || now.saturating_duration_since(s.moved) < RECENT);
     }

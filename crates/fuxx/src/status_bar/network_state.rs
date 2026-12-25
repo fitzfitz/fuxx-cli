@@ -1,6 +1,7 @@
 //! The network view's state (M11bd): which view the resources popover shows, the ledger of what
 //! each tab and host sent and received (`fuxx_term::network::Ledger`), and the hosts' names,
-//! each asked once (`NAMES_PER_READ` a read at most). Pure: `network_watch` reads and asks.
+//! each asked once (`NAMES_PER_READ` a read at most; a failed lookup asked again). No reads or
+//! lookups here (`network_watch` runs them); `switch_at` is where the header drew its words.
 
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
@@ -28,14 +29,15 @@ pub struct NetworkState {
     /// Where the header's `Resources` and `Network` words were drawn (the screenshots click them).
     pub switch_at: std::rc::Rc<std::cell::Cell<[Option<gpui::Bounds<gpui::Pixels>>; 2]>>,
     pub ledger: Ledger<TabKey>,
-    /// Each address's reverse name, once answered (none: it has none).
+    /// Each listed address's reverse name, once answered (none: it has none).
     names: HashMap<IpAddr, Option<String>>,
     asking: HashSet<IpAddr>,
 }
 
 impl NetworkState {
-    /// A read's flows (none: `nettop` failed, nothing changes) at `now`, under `owner_of`'s
-    /// owners; then only the `live` owners are kept (a closed tab's go).
+    /// A read's flows (none: `nettop` failed, the totals stay) at `now`, under `owner_of`'s
+    /// owners; only the `live` owners are kept (a closed tab's go, even when the read failed),
+    /// and only the listed hosts' names.
     pub fn take(
         &mut self,
         found: Option<Vec<Flow>>,
@@ -43,11 +45,12 @@ impl NetworkState {
         live: impl Fn(&Owner<TabKey>) -> bool,
         now: Instant,
     ) {
-        let Some(flows) = found else {
-            return;
-        };
-        self.ledger.note(&flows, owner_of, now);
+        if let Some(flows) = found {
+            self.ledger.note(&flows, owner_of, now);
+        }
         self.ledger.retain(live);
+        let listed: HashSet<IpAddr> = self.ledger.addresses().into_iter().collect();
+        self.names.retain(|ip, _| listed.contains(ip));
     }
 
     /// The listed addresses whose names haven't been asked for: `NAMES_PER_READ` at most, now
@@ -61,11 +64,14 @@ impl NetworkState {
         ask
     }
 
-    /// The names asked for, answered.
-    pub fn named(&mut self, answers: Vec<(IpAddr, Option<String>)>) {
-        for (ip, name) in answers {
+    /// The names asked for, answered (`reverse_name`'s answers: none, the lookup failed and the
+    /// address is asked again).
+    pub fn named(&mut self, answers: Vec<(IpAddr, Option<Option<String>>)>) {
+        for (ip, answer) in answers {
             self.asking.remove(&ip);
-            self.names.insert(ip, name);
+            if let Some(name) = answer {
+                self.names.insert(ip, name);
+            }
         }
     }
 

@@ -12,7 +12,7 @@ use fuxx_term::network::{Flow, reverse_name};
 use fuxx_term::resources::{Owner, breakdown};
 
 impl Workspace {
-    /// `found` (one `nettop` with the sample just taken; none: it failed and nothing changes),
+    /// `found` (one `nettop` with the sample just taken; none: it failed and the totals stay),
     /// each flow under its pid's owner in that sample; a closed tab's totals go. Then the new
     /// hosts' names are asked for.
     pub(super) fn note_network(&mut self, found: Option<Vec<Flow>>, cx: &mut Context<Self>) {

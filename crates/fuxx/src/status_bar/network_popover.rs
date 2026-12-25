@@ -26,7 +26,7 @@ const SENT_W: f32 = 64.0;
 const RECEIVED_W: f32 = 64.0;
 /// The foot line, and what its hover adds (the spec's words).
 const NET_FOOT: &str =
-    "Counted every 5 s while fuxx is open: a connection shorter than that can be missed.";
+    "Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed.";
 const NET_FOOT_HOVER: &str =
     "Connections to this Mac itself (localhost, a local proxy) aren't counted.";
 
@@ -189,7 +189,7 @@ fn network_row(
                 .pl(px(8. + 2. * INDENT + CHEVRON + 6.))
                 .child(row_name(label.into(), color))
                 .tooltip(move |_, cx| cx.new(|_| Tip(tip.clone())).into());
-            numbers(d, &line, true)
+            numbers(d, &line, !active)
         }
         NetRow::Foot => div()
             .id("network-foot")

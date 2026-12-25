@@ -32,7 +32,7 @@ resources popover's tree walk is pulled out of `pop_rows` and shared by `status_
   owner's totals after it leaves the list. Hosts: largest sent first, then by address.
 - Workspaces and tabs in the Network view: the Resources view's order and opened rows (one shared walk).
 - Copy, verbatim: header words `Resources`, `Network`; columns `Now`, `Sent`, `Received`; foot
-  `Counted every 5 s while fuxx is open: a connection shorter than that can be missed.`; its hover
+  `Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed.`; its hover
   `Connections to this Mac itself (localhost, a local proxy) aren't counted.`; fuxx's row `fuxx`.
 - `bytes_text`: `0 B`…`1023 B`, whole `KB` below 1 MB, one-decimal `MB` / `GB` (1024-based, as `memory_text`).
 - Files ≤ 800 lines for new ones; an existing file may not grow > 50 lines net (`scripts/check-file-size.sh`).
