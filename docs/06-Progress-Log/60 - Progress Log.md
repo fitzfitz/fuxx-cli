@@ -14,7 +14,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **Arch 3b (tab registry) started**: designed (your "lu yang pilih aja rekomendasi, ambil
+- **Latest (2026-12-26):** **Arch 3b (tab registry) built and reviewed** on branch `arch3b-workspace-shell`:
+  `fuxx-workspace` holds the tab registry, the file, browser and agent tabs moved onto it, and the chrome asks
+  each kind instead of naming it (gate rules hold it); the terminal tab, `TabKind`'s end and the model's move went
+  to Arch 3c with `Session`. One review (Opus), one fix pass; gate green, suite 4233/4233, screenshots 481/481 all the same.
+  Waiting for your check on the Mac (note 114 "Your check") and your word to merge.
+- **Before (2026-12-25):** **Arch 3b (tab registry) started**: designed (your "lu yang pilih aja rekomendasi, ambil
   keputusan terbaik", scalability, performance and architecture first) and planned on branch `arch3b-workspace-shell`
   (note 114); Arch 3c slotted after it, before M11bf.
 - **Before (2026-12-25):** **Arch 3a merged to master and pushed** (your "merge ke master dan push"), gate green on
@@ -208,6 +213,22 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — Arch 3b built and reviewed: the tab registry
+
+- **What:** Tasks 1–6 on branch `arch3b-workspace-shell` (note 114 "Built"): the crate `fuxx-workspace` with the tab
+  registry (`TabData` in the model, `TabItem`, `TabHandle`, `TabViews`, `TabRegistry<H>` with close / rename / busy
+  hooks, `SavedTab`); the file, browser and agent tabs on it; the tab bar, pane tab menu, palette, right sidebar's
+  follow and pane render ask each kind (`TabFacts`) instead of naming it; one kinds table for restore and drawing;
+  `sessions.json` byte for byte (golden files). My calls (note 114 "My calls while building"): the terminal tab,
+  `TabKind`'s end and the model's move go to Arch 3c with `Session`; no shared `TabEvent`; `Setting` waits for 3c.
+  `source_scan` fails a kind's saved name compared, a kind named in the chrome, and a fuxx crate in the shell's
+  manifest. One whole-branch review (Opus): no Critical, one Important, five Minor; two re-graded Important (two
+  loaders in step, a closed agent view held a frame) and all fixed in `29cb92d2` (note 114 "Review and fixes").
+  Measured: tests 4205 → 4233, touch rebuilds 2.61 → 2.56 s and 2.54 → 2.47 s, files over 800 lines 70 (same). Gate
+  green, screenshots 481/481, 0 look different.
+- **Next task:** your check on the real Mac (note 114 "Your check"); merge to master on your word; then Arch 3c
+  (design first).
 
 ### 2026-12-25 — Arch 3b started: designed and planned
 

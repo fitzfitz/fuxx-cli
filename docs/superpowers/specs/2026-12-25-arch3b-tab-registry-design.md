@@ -1,9 +1,30 @@
 # Arch 3b — the shell's tab registry (`fuxx-workspace`) — design
 
-Status: **written 2026-12-25**, builder-checked (its three questions settled below as my calls, "Builder check"). Your words: "lanjut Arch 3b, lu yang pilih aja rekomendasi, tapi, ambil keputusan
+Status: **written 2026-12-25, built 2026-12-26** ("As built" below), builder-checked (its three questions settled below as my calls, "Builder check"). Your words: "lanjut Arch 3b, lu yang pilih aja rekomendasi, tapi, ambil keputusan
 terbaik. pastikan kita selalu mengutamakan scalability, performance dan the best code architecture". Every open point
 below is my call, marked "Call:". The parent design is `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`
 (phase 3, "The shell"); Arch 3a (`fuxx-ui`, note 113) built its first half. In [[40 - Roadmap]] as **Arch 3b**.
+
+## As built (2026-12-26)
+
+Built on `arch3b-workspace-shell`; where the build ruled against this text (each ruling is in note 114), the build
+governs:
+
+- **No `TabEvent`.** Read against the code, the "shared meanings" carry kind-specific data and handlers (a file's
+  context menu builds its own menu; `OpenFile` carries a heading), so each kind keeps its own event enum on its own
+  subscription, made in its `make_view`.
+- **The chrome's questions are the kind's answers.** `TabFacts` (in the app until the tab bar moves, it names an
+  agent's logo) carries title, icon, status, its words and since, tooltip and note, the palette's scope, the right
+  sidebar's follow, Pop Out, the classic-view row, the tab mark and attach; the crate's `Kind` carries hooks for what a
+  kind does itself: `close` (with "may ask first"), `rename`, `busy` (Close Tab asks while it can be busy). `TabItem`
+  has `CLOSE` (a constant: closing decides at once, no frame to wait for) and `on_shown` (the tab chosen).
+- **One kinds table**, built once (`workspace_tabs::kinds()`), read by the restore and every workspace.
+- **Moved to Arch 3c with `Session`:** the terminal on `TabItem` (the terminal tab is the session: status, title,
+  groups, placement, colour and saved state live there), so `TabKind` stays as `Terminal(id) | Item(data)`, the layout
+  model stays in the app, and the terminal's saved form through `SaveSink` waits; `tab_kinds.rs` keeps only the
+  terminal. The `Setting` trait was already moved (Task 1).
+- Gate rules as goal 6, wider: the chrome names no kind's view, `KIND`, predicate, helper or state (one written
+  exception: the agent's path drop, until the tab bar has a shell drag type in 3c).
 
 ## Why
 
@@ -125,7 +146,7 @@ generic step at the first render).
   today, at the same cost; with no copy kept, nothing can go stale, so no publish step and no drift guard are needed.
   The chrome still never reads a view during render. Moving terminal and agent state into their own feature state is
   Arch 3c.
-- **`TabEvent`** is the shell's one event, for the shared meanings: `Close`, `OpenLink`, `OpenFile`, `ContextMenu`, `Activate`. Each kind keeps its own event enum
+- **`TabEvent`** (not built: "As built" above) is the shell's one event, for the shared meanings: `Close`, `OpenLink`, `OpenFile`, `ContextMenu`, `Activate`. Each kind keeps its own event enum
   for its own meanings (`AgentTabEvent` keeps `Fork`, `LogIn`, …), handled by its feature code, which stays in the
   app crate until Arch 4.
 - **`TabRegistry<H>`** (generic over the host, the app's `Workspace`, so the crate names no app type): kind name →
