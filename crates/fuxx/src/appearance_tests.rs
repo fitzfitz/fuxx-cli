@@ -511,3 +511,11 @@ fn usage_ping_is_on_by_default() {
         vec!["usage-ping \"sometimes\": expected on or off".to_string()]
     );
 }
+
+/// With no settings, the kit's settings are the kit's defaults (a kit default and the file's must
+/// not drift apart).
+#[test]
+fn no_settings_give_the_kits_defaults() {
+    let kit = fuxx_ui::KitPrefs::default();
+    assert_eq!(festive_from_entries(&[]).0, kit.festive.0);
+}

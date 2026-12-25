@@ -900,7 +900,9 @@ pub(super) fn check_shot_scale() {
 
 /// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
 pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
-    crate::appearance::install(cx, (appearance, theme));
+    // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
+    // (`festive::snow::SHOTS_DATE`).
+    crate::appearance::install(cx, (appearance, fuxx_ui::KitPrefs::new(theme)));
 }
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
@@ -934,8 +936,6 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         status_bar: true,
         // Still in the shots (its own scene turns it on).
         agent_sweep: false,
-        // On, as by default: the shots' date is out of season unless a scene sets one (`festive::snow::SHOTS_DATE`).
-        festive: true,
         agent_suggestions: true,
         agent_protocol: Default::default(),
         open_links_in: Default::default(),

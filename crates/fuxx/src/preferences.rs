@@ -12,6 +12,7 @@
 //! left, its control at the right). The pages are one table (`Section::groups`), which the ⌘K
 //! palette's settings list reads too. It opens on the section last used in this run.
 
+use fuxx_ui::components::festive::Festive;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::Path;
@@ -663,11 +664,12 @@ impl OnOff {
     }
 
     /// Whether it is on now.
-    fn current(self, a: &Appearance) -> bool {
+    fn current(self, cx: &App) -> bool {
+        let a = cx.global::<Appearance>();
         match self {
             OnOff::Animations => a.animations,
             OnOff::AgentSweep => a.agent_sweep,
-            OnOff::Festive => a.festive,
+            OnOff::Festive => Festive::get(cx).0,
             OnOff::AgentSuggestions => a.agent_suggestions,
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
@@ -2032,14 +2034,13 @@ fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// An on / off switch for `setting` (M11x): a click turns it the other way.
 fn on_off_switch(setting: OnOff, ui: UiColors, cx: &Context<PreferencesView>) -> Stateful<Div> {
-    let a = cx.global::<Appearance>();
-    let on_now = setting.current(a);
-    if !switch_enabled(setting, a.command_blocks) {
+    let on_now = setting.current(cx);
+    if !switch_enabled(setting, cx.global::<Appearance>().command_blocks) {
         // Disabled (M11ab): shown off, faint, no click.
         return toggle(setting.key(), false, ui).opacity(0.5);
     }
     toggle(setting.key(), on_now, ui).on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-        let on = !setting.current(cx.global::<Appearance>());
+        let on = !setting.current(cx);
         apply(cx, setting.key(), &setting.values(on));
         // Off forgets the days waiting at once, not at the next send (M11bg).
         if setting == OnOff::UsagePing && !on {

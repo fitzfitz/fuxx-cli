@@ -17,3 +17,12 @@ fn days_from_civil_undoes_civil_date() {
         assert_eq!(days_from_civil(y, m, d), day, "{day}");
     }
 }
+
+/// The day an instant falls on, where you are: 2026-11-11 00:30 UTC is still the 10th an hour west.
+#[test]
+fn a_local_day_moves_with_the_offset() {
+    let secs = 20_768 * 86_400 + 30 * 60;
+    assert_eq!(local_day(secs, 0), 20_768);
+    assert_eq!(local_day(secs, -3600), 20_767);
+    assert_eq!(local_day(secs - 3600, 3600), 20_768);
+}

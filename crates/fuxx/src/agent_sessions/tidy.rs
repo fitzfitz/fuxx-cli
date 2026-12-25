@@ -294,8 +294,8 @@ pub(crate) fn date_label(secs: u64, now: u64, utc_offset: i64) -> String {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    let day = crate::activity::local_day(secs as i64, utc_offset);
-    let today = crate::activity::local_day(now as i64, utc_offset);
+    let day = fuxx_base::dates::local_day(secs as i64, utc_offset);
+    let today = fuxx_base::dates::local_day(now as i64, utc_offset);
     match today - day {
         0 => return "Today".into(),
         1 => return "Yesterday".into(),

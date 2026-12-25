@@ -56,7 +56,6 @@ mod drag_gap;
 mod drag_out;
 mod edit_ledger_global;
 mod edit_notes;
-mod festive;
 mod file_tab;
 mod file_tree;
 mod files_menu;

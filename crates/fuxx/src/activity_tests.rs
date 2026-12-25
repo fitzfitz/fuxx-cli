@@ -233,11 +233,6 @@ fn an_event_s_title_and_second_line() {
 /// its year when it isn't this one).
 #[test]
 fn days_and_their_headings() {
-    // 2026-11-11 00:30 UTC: still the 10th an hour west of UTC.
-    let secs = 20_768 * 86_400 + 30 * 60;
-    assert_eq!(local_day(secs, 0), 20_768);
-    assert_eq!(local_day(secs, -3600), 20_767);
-    assert_eq!(local_day(secs - 3600, 3600), 20_768);
     assert_eq!(day_heading(20_768, 20_768), "Today");
     assert_eq!(day_heading(20_767, 20_768), "10 Nov");
     assert_eq!(day_heading(20_768 - 365, 20_768), "11 Nov 2025");

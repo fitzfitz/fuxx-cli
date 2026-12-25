@@ -3,7 +3,7 @@
 //! MSAA pass every frame it runs, chore 46). A timer about every `TICK_MS` notifies only this view while
 //! `keeps_ticking` holds; otherwise the clock stops, so the flakes go on from where they were.
 
-use fuxx_ui::theme::ActiveTheme;
+use crate::theme::{ActiveTheme, Theme};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -14,11 +14,20 @@ use gpui::{
 };
 
 use super::snow::{Clock, DRIFT_FULL, TICK_MS, drift, flake_rgb, flakes, in_corner, keeps_ticking};
+use crate::theme::hsla;
 use alacritty_terminal::vte::ansi::Rgb;
-use fuxx_ui::theme::hsla;
 
-/// The snow behind one agent tab.
+/// The two colours the snow is drawn with: the page under it, and whether that page is dark
+/// (white flakes on a dark page, a soft grey on a light one).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SnowColors {
+    pub page: Rgb,
+    pub page_is_dark: bool,
+}
+
+/// The snow behind one pane: its owner says what its page looks like in a theme (`colors`).
 pub struct SnowView {
+    colors: fn(&Theme) -> SnowColors,
     clock: Clock,
     ticking: bool,
     /// Set by each paint, taken by each tick: a tick finding it unset means the snow wasn't drawn (its tab is hidden
@@ -30,8 +39,9 @@ pub struct SnowView {
 }
 
 impl SnowView {
-    pub fn new() -> Self {
+    pub fn new(colors: fn(&Theme) -> SnowColors) -> Self {
         Self {
+            colors,
             clock: Clock::new(),
             ticking: false,
             drawn: Rc::default(),
@@ -111,12 +121,6 @@ impl SnowView {
     }
 }
 
-impl Default for SnowView {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Render for SnowView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !super::showing(cx) {
@@ -124,7 +128,7 @@ impl Render for SnowView {
             return div().into_any_element();
         }
         let (t, bank) = self.time(window, cx);
-        let colors = crate::agent_tab::Colors::of(cx.theme());
+        let colors = (self.colors)(cx.theme());
         let (page, ink) = (colors.page, flake_rgb(colors.page_is_dark));
         let drawn = self.drawn.clone();
         canvas(
@@ -145,7 +149,7 @@ impl Render for SnowView {
 /// One frame over `bounds`, the flakes `t` seconds in over a drift `bank` high: the page (rounded at the bottom like
 /// the agent tab's, `CARD_RADIUS`), the flakes, the drift; nothing outside `bounds` or in the rounded corners.
 fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, bank: f32, page: Rgb, ink: Rgb) {
-    let round = fuxx_ui::theme::tokens::size::CARD_RADIUS;
+    let round = crate::theme::tokens::size::CARD_RADIUS;
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
     let (left, top) = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     window.with_content_mask(Some(ContentMask { bounds }), |window| {
@@ -172,7 +176,7 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, bank: f32, page: R
             );
         }
         // Opaque (the page mixed in), so where humps overlap no seam shows.
-        let fill = hsla(fuxx_ui::theme::mix(page, ink, 0.85));
+        let fill = hsla(crate::theme::mix(page, ink, 0.85));
         for m in drift(w, bank, round) {
             let centre_y = top + h - m.top + m.r;
             window.paint_quad(

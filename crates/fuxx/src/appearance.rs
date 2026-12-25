@@ -14,10 +14,12 @@ use fuxx_agent::presets::{self, Preset};
 use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_from_entries};
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
-use fuxx_ui::theme::{self, Theme};
+use fuxx_ui::KitPrefs;
+use fuxx_ui::components::festive::Festive;
+use fuxx_ui::theme;
 
-/// fuxx's look and settings, read from its settings file. The theme itself is the UI kit's
-/// global (`fuxx_ui::theme::set_theme`, read as `cx.theme()`; Arch 3a): `install` sets both.
+/// fuxx's look and settings, read from its settings file. The settings the UI kit reads (the theme
+/// among them) are the kit's globals instead (`fuxx_ui::KitPrefs`; Arch 3a): `install` sets both.
 pub struct Appearance {
     pub font: Font,
     /// In points, used as pixels as-is (as Ghostty does).
@@ -51,8 +53,6 @@ pub struct Appearance {
     /// `agent-sweep = on|off`: a light runs once round the agent box when its tab is shown
     /// (2026-11-22; default on).
     pub agent_sweep: bool,
-    /// `festive = on|off`: snow behind agent chats from Dec 1 to Jan 6 (a chore after M11ba; default on).
-    pub festive: bool,
     /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
     /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
     pub agent_suggestions: bool,
@@ -435,14 +435,15 @@ fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
     )
 }
 
-/// Read fuxx's settings file and build the appearance and its theme. Never fails: anything
+/// Read fuxx's settings file and build the appearance and the kit's settings (its theme among
+/// them). Never fails: anything
 /// missing or unreadable falls back to the defaults.
-pub fn load(cx: &App) -> (Appearance, Theme) {
+pub fn load(cx: &App) -> (Appearance, KitPrefs) {
     load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
-fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearance, Theme) {
+fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearance, KitPrefs) {
     let read_file = |p: &Path| std::fs::read_to_string(p).ok();
     let settings_path = home
         .as_deref()
@@ -584,7 +585,6 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         browser_address_bar,
         status_bar,
         agent_sweep,
-        festive,
         agent_suggestions,
         agent_protocol,
         browser_keep_data,
@@ -605,7 +605,11 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         sound_links: sound_links_from_entries(&entries),
         sound_on,
     };
-    (appearance, theme)
+    let kit = KitPrefs {
+        theme,
+        festive: Festive(festive),
+    };
+    (appearance, kit)
 }
 
 /// The names of the files in the user's theme folder (none if there is no folder). Hidden files
@@ -657,10 +661,10 @@ pub fn reload(cx: &mut App) {
     install(cx, loaded);
 }
 
-/// Makes a loaded look the app's: the theme first (the kit's one writer), then the rest, so a
-/// view hearing of either reads both new.
-pub fn install(cx: &mut App, (appearance, theme): (Appearance, Theme)) {
-    fuxx_ui::theme::set_theme(cx, theme);
+/// Makes loaded settings the app's: the kit's first (each set only if it changed), then the rest,
+/// so a view hearing of either reads both new.
+pub fn install(cx: &mut App, (appearance, kit): (Appearance, KitPrefs)) {
+    kit.install(cx);
     cx.set_global(appearance);
 }
 

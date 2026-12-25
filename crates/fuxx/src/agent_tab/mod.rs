@@ -1183,6 +1183,15 @@ const BLACK: Rgb = Rgb { r: 0, g: 0, b: 0 };
 /// The status marks' size in the tab (the folder tab's status mark, the tool modal's header).
 const MARK: f32 = 12.0;
 
+/// The snow's colours under an agent tab: its page, in `theme` (`SnowView::new`).
+fn snow_colors(theme: &Theme) -> fuxx_ui::components::festive::SnowColors {
+    let c = Colors::of(theme);
+    fuxx_ui::components::festive::SnowColors {
+        page: c.page,
+        page_is_dark: c.page_is_dark,
+    }
+}
+
 impl Colors {
     pub fn of(theme: &Theme) -> Colors {
         let ui: UiColors = theme.ui();
@@ -1667,7 +1676,7 @@ pub struct AgentTab {
     /// and how many have been (each its own animation).
     pub(crate) sweep_at: Option<Instant>,
     /// The festive snow under this tab's pane (drawn by the Workspace beside the tab, `festive::behind_snow`).
-    snow: Entity<crate::festive::SnowView>,
+    snow: Entity<fuxx_ui::components::festive::SnowView>,
     pub(crate) sweeps: u64,
     /// The box's text when the sweep started: it ends only when that changes (the composer
     /// is observed on every redraw: its caret's breath, the keyboard coming back).
@@ -1880,7 +1889,7 @@ impl Focusable for AgentTab {
 
 impl AgentTab {
     /// The festive snow under this tab's pane.
-    pub fn snow(&self) -> Entity<crate::festive::SnowView> {
+    pub fn snow(&self) -> Entity<fuxx_ui::components::festive::SnowView> {
         self.snow.clone()
     }
 
@@ -2583,7 +2592,7 @@ impl AgentTab {
             models_older_open: None,
             effort_switch: None,
             sweep_at: None,
-            snow: cx.new(|_| crate::festive::SnowView::new()),
+            snow: cx.new(|_| fuxx_ui::components::festive::SnowView::new(snow_colors)),
             sweeps: 0,
             sweep_text: String::new(),
             effort_panel_at: Default::default(),
@@ -7157,7 +7166,9 @@ impl Render for AgentTab {
             .flex()
             .flex_col()
             // Festive snow paints the page under the tab while it shows (`festive::behind_snow`).
-            .when(!crate::festive::showing(cx), |d| d.bg(hsla(c.page)))
+            .when(!fuxx_ui::components::festive::showing(cx), |d| {
+                d.bg(hsla(c.page))
+            })
             // Its page reaches the card's bottom: rounded there as the terminal is, so nothing
             // square shows past the card's corner (GPUI's clip is a rectangle; M11al §3.4).
             .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))

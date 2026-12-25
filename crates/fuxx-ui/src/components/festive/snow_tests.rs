@@ -1,5 +1,18 @@
 use super::*;
 
+/// The snow's date is the local one: 2026-11-30 23:30 UTC is already Dec 1 an hour east, still
+/// Nov 30 at UTC and an hour west.
+#[test]
+fn snow_falls_on_the_local_day() {
+    let ms = (fuxx_base::dates::days_from_civil(2026, 11, 30) * 86_400 + 23 * 3600 + 30 * 60)
+        as u64
+        * 1000;
+    assert_eq!(month_day(ms, 3600), (12, 1));
+    assert!(in_season(12, 1));
+    assert_eq!(month_day(ms, 0), (11, 30));
+    assert_eq!(month_day(ms, -3600), (11, 30));
+}
+
 #[test]
 fn season_edges() {
     assert!(!in_season(11, 30));

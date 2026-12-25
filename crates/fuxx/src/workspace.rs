@@ -3599,9 +3599,9 @@ impl Workspace {
         // whose padding just changed is drawn afresh this frame: it can't notify itself
         // mid-frame.
         // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
-        let snowing = crate::festive::showing(cx);
+        let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
-        let flipped = crate::festive::snow::flipped(&mut was, snowing);
+        let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
             let tabs: Vec<_> = tree
@@ -3615,7 +3615,7 @@ impl Workspace {
                 }
             });
         }
-        let snows: HashMap<PaneId, Entity<crate::festive::SnowView>> = tree
+        let snows: HashMap<PaneId, Entity<fuxx_ui::components::festive::SnowView>> = tree
             .leaves()
             .into_iter()
             .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
@@ -3637,7 +3637,11 @@ impl Workspace {
                     .into_any_element();
                 // Festive snow: to take it out, set `festive::ON = false` (removing this call alone would leave the
                 // tab's page colour off while in season).
-                let view = crate::festive::behind_snow(snows.get(&id).cloned(), view, snowing);
+                let view = fuxx_ui::components::festive::behind_snow(
+                    snows.get(&id).cloned(),
+                    view,
+                    snowing,
+                );
                 return Some(view);
             }
             find(id).map(|view| {

@@ -25,9 +25,7 @@ use gpui::{
     relative,
 };
 
-use crate::activity::{
-    ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title, local_day,
-};
+use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
 use crate::layout_model::TabId;
 use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::sidebar::tabular;
@@ -35,6 +33,7 @@ use crate::sidebar_toggle::Tip;
 use crate::status_bar;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_agent::AgentSlot;
+use fuxx_base::dates::local_day;
 use fuxx_term::command_name::Ending;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;

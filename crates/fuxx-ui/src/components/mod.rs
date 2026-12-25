@@ -2,6 +2,7 @@
 //! not: know which feature uses it, or read a setting the kit does not own.
 
 pub mod caret_blink;
+pub mod festive;
 pub mod hover_delay;
 pub mod menu_row;
 pub mod scrollbar;

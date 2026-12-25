@@ -8,11 +8,29 @@ pub const ON: bool = true;
 pub mod snow;
 pub mod snow_view;
 
-pub use snow_view::SnowView;
+pub use snow_view::{SnowColors, SnowView};
 
-use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, App, Entity, Global, IntoElement, ParentElement, Styled, div};
 
-use crate::appearance::Appearance;
+/// The Festive switch (`festive = on|off`, on by default): the app sets it with its settings
+/// (`KitPrefs`), the snow reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Festive(pub bool);
+
+impl Default for Festive {
+    fn default() -> Self {
+        Self(true)
+    }
+}
+
+impl Global for Festive {}
+
+impl Festive {
+    /// The switch as set (on until the app sets it).
+    pub fn get(cx: &App) -> Self {
+        cx.try_global::<Self>().copied().unwrap_or_default()
+    }
+}
 
 /// The screenshots' date while a scene sets one (`snow::date_for_shots`); without it no scene shows snow.
 #[cfg(feature = "ui-shots")]
@@ -56,5 +74,5 @@ pub fn showing(cx: &App) -> bool {
     let (month, day) = snow::date_for_shots(cx.try_global::<ShotsDate>().map(|d| d.0));
     #[cfg(not(feature = "ui-shots"))]
     let (month, day) = snow::today();
-    ON && cx.global::<Appearance>().festive && snow::in_season(month, day)
+    ON && Festive::get(cx).0 && snow::in_season(month, day)
 }

@@ -48,11 +48,13 @@ pub fn in_season(month: u32, day: u32) -> bool {
 /// Today's (month, day) by the machine's local date. (The screenshots read `date_for_shots` instead.)
 #[cfg(not(feature = "ui-shots"))]
 pub fn today() -> (u32, u32) {
-    let ms = fuxx_base::clock::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u64);
-    let offset = fuxx_base::clock::utc_offset(ms);
-    let day = crate::activity::local_day((ms / 1000) as i64, offset);
+    let ms = fuxx_base::clock::now_unix_ms();
+    month_day(ms, fuxx_base::clock::utc_offset(ms))
+}
+
+/// The (month, day) `unix_ms` falls on, `utc_offset` seconds east of UTC.
+pub fn month_day(unix_ms: u64, utc_offset: i64) -> (u32, u32) {
+    let day = fuxx_base::dates::local_day((unix_ms / 1000) as i64, utc_offset);
     let (_, month, day) = fuxx_base::dates::civil_date(day);
     (month, day)
 }
@@ -219,7 +221,7 @@ pub fn flake_rgb(dark_page: bool) -> Rgb {
 pub const TICK_MS: u64 = 50;
 
 /// The snow's own time: it counts only while running, so after a pause the flakes go on from where they stopped.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Clock {
     elapsed: Duration,
     since: Option<Instant>,
@@ -228,10 +230,7 @@ pub struct Clock {
 impl Clock {
     /// A stopped clock at 0.
     pub fn new() -> Self {
-        Self {
-            elapsed: Duration::ZERO,
-            since: None,
-        }
+        Self::default()
     }
 
     /// Start counting from `now` (already running: nothing changes).
