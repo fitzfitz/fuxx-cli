@@ -551,7 +551,7 @@ fn context_menu_file_tab() {
         let (file, view) = cx.read(|cx| {
             let ws = ws.read(cx);
             let tab = ws.model.focused_tab().expect("the file tab");
-            (tab, ws.file_tabs[&tab].clone())
+            (tab, ws.file_tab(tab).expect("its view"))
         });
         let middle = cx.read(|cx| {
             let r = ws.read(cx).pane_area_rect().expect("drawn");
@@ -622,7 +622,7 @@ fn context_menu_file_tab() {
         frames(cx, window);
         let preview = cx.read(|cx| {
             let ws = ws.read(cx);
-            ws.file_tabs[&ws.model.focused_tab().expect("it")].clone()
+            ws.focused_file_tab().expect("it")
         });
         cx.update_window(window, |_, window, cx| {
             preview.update(cx, |v, cx| v.choose_preview_for_shots(true, window, cx))
@@ -1080,7 +1080,7 @@ fn files_drag_pill() {
                     let opened = cx.read(|cx| {
                         let ws = ws.read(cx);
                         let tab = ws.model.focused_tab().expect("a tab");
-                        ws.file_tabs.get(&tab).map(|v| v.read(cx).path.clone())
+                        ws.file_tab(tab).map(|v| v.read(cx).path.clone())
                     });
                     assert_eq!(opened, Some(root.join("src/main.rs")), "{n}: its file tab");
                     select(cx, window, &ws, agent);
@@ -1522,13 +1522,14 @@ fn link_opens_split() {
             let tab = ws.model.focused_tab().expect("a tab");
             let kind = ws.model.tab(tab).map(|t| t.kind.clone());
             let line = ws
-                .file_tabs
-                .get(&tab)
+                .file_tab(tab)
                 .and_then(|v| v.read(cx).current_line_for_shots());
             (kind, line)
         });
         assert!(
-            matches!(&kind, Some(TabKind::File { path, .. }) if path == &file),
+            kind.as_ref()
+                .and_then(crate::file_tab::data::file_of)
+                .is_some_and(|f| f.path == file),
             "{n}: the file opened: {kind:?}"
         );
         assert_eq!(line, Some(41), "{n}: at line 42");
@@ -2035,7 +2036,10 @@ fn files_menu() {
                     });
                     assert_eq!(side.0, 2, "{n}: a pane on the right");
                     assert!(
-                        matches!(&side.1, Some(TabKind::File { path, .. }) if path == &main),
+                        side.1
+                            .as_ref()
+                            .and_then(crate::file_tab::data::file_of)
+                            .is_some_and(|f| f.path == main),
                         "{n}: main.rs in it: {:?}",
                         side.1
                     );

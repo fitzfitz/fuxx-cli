@@ -742,7 +742,7 @@ fn palette_run_scene() {
         let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
             let ws = slotted(&slot);
             settle(cx, window);
-            let tab = cx.read(|cx| ws.read(cx).focused_file_tab().cloned());
+            let tab = cx.read(|cx| ws.read(cx).focused_file_tab());
             let tab = tab.expect("the file tab is focused");
             // A first listing in (the scenes list nothing themselves): Enter doesn't wait.
             seed_palette_files(cx, &ws, &[]);
@@ -1118,7 +1118,7 @@ fn count_in(
 /// terminal) followed, Files says `SSH_NOTE`; with a first listing running, `LISTING` (and on All
 /// no Files section, no note).
 fn palette_files_scene() {
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     use crate::palette_items::{Key, LISTING, Line, SSH_NOTE, Scope};
     use crate::sidebar::MARK_SLOT;
     use std::cell::{Cell, RefCell};
@@ -1208,10 +1208,10 @@ fn palette_files_scene() {
                         });
                         assert_eq!(
                             kind,
-                            Some(TabKind::File {
-                                path: view.clone(),
-                                mode: FileMode::Plain
-                            }),
+                            Some(
+                                crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
+                                    .kind()
+                            ),
                             "{n}: the best for \"view\""
                         );
                     }
@@ -1266,10 +1266,10 @@ fn palette_files_scene() {
                         });
                         assert_eq!(
                             kind,
-                            Some(TabKind::File {
-                                path: view.clone(),
-                                mode: FileMode::Plain
-                            }),
+                            Some(
+                                crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
+                                    .kind()
+                            ),
                             "{n}: the best for \"view\", not the last answer's"
                         );
                     }
@@ -1368,10 +1368,13 @@ fn palette_files_scene() {
                             });
                             assert_eq!(
                                 kind,
-                                Some(TabKind::File {
-                                    path: view.clone(),
-                                    mode: FileMode::Plain
-                                }),
+                                Some(
+                                    crate::file_tab::data::FileData::new(
+                                        view.clone(),
+                                        FileMode::Plain
+                                    )
+                                    .kind()
+                                ),
                                 "{n}: a Plain file tab, focused"
                             );
                         }

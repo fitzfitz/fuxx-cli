@@ -1192,7 +1192,7 @@ fn tab_bar_scenes() {
                             ws.sessions.items()[i].label().to_string()
                         }
                         TabKind::Browser { .. } => "browser".to_string(),
-                        TabKind::File { .. } => "file".to_string(),
+                        TabKind::Item(_) => "file".to_string(),
                         TabKind::Agent { .. } => "agent".to_string(),
                     }
                 })
@@ -1571,7 +1571,7 @@ fn tab_drag_scenes() {
                                 ws.sessions.items()[i].label().to_string()
                             }
                             TabKind::Browser { .. } => "browser".to_string(),
-                            TabKind::File { .. } => "file".to_string(),
+                            TabKind::Item(_) => "file".to_string(),
                             TabKind::Agent { .. } => "agent".to_string(),
                         })
                         .collect()
@@ -1612,8 +1612,8 @@ fn tab_drag_scenes() {
                                 gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
                             ("browser".to_string(), keys)
                         }
-                        TabKind::File { .. } => {
-                            let view = ws.file_tabs.get(&tab).expect("its view");
+                        TabKind::Item(_) => {
+                            let view = ws.file_tab(tab).expect("its view");
                             let keys =
                                 gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
                             ("file".to_string(), keys)
@@ -2115,7 +2115,7 @@ fn browser_tab_scenes() {
                         .map(|t| match t.kind {
                             TabKind::Terminal(_) => "terminal",
                             TabKind::Browser { .. } => "browser",
-                            TabKind::File { .. } => "file",
+                            TabKind::Item(_) => "file",
                             TabKind::Agent { .. } => "agent",
                         })
                         .collect::<Vec<_>>()
@@ -2127,7 +2127,7 @@ fn browser_tab_scenes() {
                     match ws.model.tab(ws.model.focused_tab()?)?.kind {
                         TabKind::Terminal(_) => Some("terminal"),
                         TabKind::Browser { .. } => Some("browser"),
-                        TabKind::File { .. } => Some("file"),
+                        TabKind::Item(_) => Some("file"),
                         TabKind::Agent { .. } => Some("agent"),
                     }
                 })
@@ -3291,10 +3291,11 @@ fn new_tab_like_last_scene() {
         model: Some("opus".into()),
         effort: Some("high".into()),
     };
-    let file = TabKind::File {
-        path: concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
-        mode: FileMode::Plain,
-    };
+    let file = crate::file_tab::data::FileData::new(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
+        FileMode::Plain,
+    )
+    .kind();
     // What ⌘T made: the same agent in its folder with its model and effort, in Auto (none: a
     // terminal).
     let made = |provider: &str| {

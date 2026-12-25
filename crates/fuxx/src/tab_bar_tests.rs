@@ -173,6 +173,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
         },
         |_| None,
         |_| None,
+        |_| None,
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
     assert_eq!(ids, [TabId(10), TabId(11), TabId(12), TabId(13)]);
@@ -215,7 +216,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
             age: Duration::ZERO,
         })
     };
-    let tabs = bar_tabs(&pane, facts, |_| None, |_| None);
+    let tabs = bar_tabs(&pane, facts, |_| None, |_| None, |_| None);
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -545,12 +546,12 @@ fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
 
 #[test]
 fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
-    let file = TabKind::File {
-        path: "/w/api/src/main.rs".into(),
-        mode: crate::layout_model::FileMode::Plain,
-    };
+    let data = crate::file_tab::data::FileData::new(
+        "/w/api/src/main.rs".into(),
+        crate::layout_model::FileMode::Plain,
+    );
+    let file = data.clone().kind();
     let rust = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("rust"));
-    assert_eq!(icon(&file), rust, "the icons chore: its kind's logo");
     let pane = Pane {
         id: crate::layout_model::PaneId(1),
         tabs: vec![
@@ -570,9 +571,10 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
         |_| terminal("shell", Status::Idle, 0),
         |_| None,
         |_| None,
+        |_| Some(crate::file_tab::tab_item::file_facts(&data)),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
-    assert_eq!(tabs[1].icon, rust);
+    assert_eq!(tabs[1].icon, rust, "the icons chore: its kind's logo");
     assert_eq!(tabs[1].tip, "/w/api/src/main.rs");
     assert_eq!(tabs[1].terminal, None);
     assert_eq!(tabs[1].status, Status::Idle);
@@ -601,6 +603,7 @@ fn a_browser_tab_shows_its_page_s_title() {
         &pane,
         |_| None,
         |tab| (tab == TabId(11)).then(|| "Docs.rs".into()),
+        |_| None,
         |_| None,
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();
@@ -664,6 +667,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                 }
             })
         },
+        |_| None,
     );
     assert_eq!(
         tabs[0].icon,

@@ -25,8 +25,8 @@ use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use fuxx_ui::components::popup;
 use gpui::{
-    AnyElement, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div, Entity,
-    EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
+    AnyElement, AnyView, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div,
+    Entity, EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, ScrollHandle, SharedString,
     Stateful, StyleRefinement, Subscription, Task, Window, WindowControlArea, actions, canvas, div,
     prelude::*, px,
@@ -38,7 +38,7 @@ use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
 use crate::browser_tab::BrowserTab;
 use crate::drag_gap::Slides;
-use crate::file_tab::FileTab;
+use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::groups::{self, GroupKey};
 use crate::help_panel::HelpPanel;
@@ -88,6 +88,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
+use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
 
 actions!(
     workspace,
@@ -622,9 +623,11 @@ pub struct Workspace {
     /// The browser tabs' views (M11b), by tab: one for each browser tab of the model (`sync`
     /// drops those whose tab has gone, and with them their pages).
     pub(crate) browser_tabs: HashMap<TabId, Entity<BrowserTab>>,
-    /// The file tabs' views (M11g), by tab: one for each file tab of the model (`sync` drops
-    /// those whose tab has gone).
-    pub(crate) file_tabs: HashMap<TabId, Entity<FileTab>>,
+    /// The registry tabs' views (Arch 3b), by tab: one for each registry tab of the model, made by
+    /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
+    pub(crate) tab_views: TabViews,
+    /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
+    pub(crate) tab_kinds: Rc<TabRegistry<Self>>,
     /// The agent tabs (M11aa), by tab: each one's view and the chrome's mirror of it
     /// (`workspace_agent::AgentSlot`, R1), made by `ensure_agent_tabs`. `sync` drops those whose
     /// tab has gone (dropping the view ends its process); closing a tab ends it first.
@@ -1007,7 +1010,8 @@ impl Workspace {
             welcome: None,
             agents_frozen: false,
             browser_tabs: HashMap::new(),
-            file_tabs: HashMap::new(),
+            tab_views: TabViews::default(),
+            tab_kinds: crate::workspace_tabs::registry(cx),
             agents: HashMap::new(),
             agents_shown: std::collections::HashSet::new(),
             last_agent: HashMap::new(),
@@ -2003,12 +2007,12 @@ impl Workspace {
             }
         }
         self.browser_titles.retain(|tab, _| is_browser(tab));
-        // A file tab gone: its view goes.
+        // A registry tab gone: its view goes.
         let model = &self.model;
-        self.file_tabs.retain(|tab, _| {
+        self.tab_views.sweep(|tab| {
             model
-                .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::File { .. }))
+                .tab(tab)
+                .is_some_and(|t| matches!(t.kind, TabKind::Item(_)))
         });
         // An agent tab gone: its slot and view go, and its process with them (`AgentProcess`'s
         // drop; the closes that can, `close_agent_tab`, end it first), and its classic view's
@@ -2056,7 +2060,7 @@ impl Workspace {
     pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
         match self.model.tab(tab)?.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
         }
     }
 
@@ -2229,10 +2233,8 @@ impl Workspace {
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
                 let tab = self.model.pane(w.focused)?.active;
-                let TabKind::File { path, .. } = &self.model.tab(tab)?.kind else {
-                    return None;
-                };
-                Some(path.file_name()?.to_string_lossy().into_owned().into())
+                let file = file_of(&self.model.tab(tab)?.kind)?;
+                Some(file.path.file_name()?.to_string_lossy().into_owned().into())
             })
             .unwrap_or_else(|| sidebar::BROWSER_NAME.into())
     }
@@ -2557,7 +2559,7 @@ impl Workspace {
                 }
                 self.open_file_tab(path.clone(), layout_model::FileMode::Plain, window, cx);
                 if let Some(line) = *line
-                    && let Some(view) = self.focused_file_tab().cloned()
+                    && let Some(view) = self.focused_file_tab()
                 {
                     view.update(cx, |view, cx| view.go_to_line(line, cx));
                 }
@@ -3565,8 +3567,8 @@ impl Workspace {
             tab.read(cx).focus_handle(cx).focus(window, cx);
             return;
         }
-        if let Some(tab) = self.focused_file_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
+        if let Some(tab) = self.focused_item_view() {
+            tab.focus_handle(cx).focus(window, cx);
             return;
         }
         if let Some((_, tab)) = self.focused_agent_tab() {
@@ -3629,15 +3631,29 @@ impl Workspace {
             .into_iter()
             .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
             .collect();
+        let items: HashMap<PaneId, (AnyView, RenderPolicy)> = tree
+            .leaves()
+            .into_iter()
+            .filter_map(|id| {
+                let item = self.pane_item_view(id)?;
+                let policy = render_policy(item.render_policy(cx), resplit.contains(&id));
+                Some((id, (item.view(), policy)))
+            })
+            .collect();
         let view = |id: PaneId| {
             if let Some(browser) = self.pane_browser_tab(id) {
                 return Some(browser.into_any_element());
             }
-            if let Some(file) = self.pane_file_tab(id) {
-                return Some(
-                    file.cached(StyleRefinement::default().size_full())
+            // A registry tab (Arch 3b): drawn as its kind says (cached: only when it says it
+            // changed).
+            if let Some((view, policy)) = items.get(&id) {
+                return Some(match policy {
+                    RenderPolicy::Cached => view
+                        .clone()
+                        .cached(StyleRefinement::default().size_full())
                         .into_any_element(),
-                );
+                    RenderPolicy::Live => view.clone().into_any_element(),
+                });
             }
             if let Some(agent) = self.pane_agent_tab(id) {
                 let view = agent
@@ -3979,7 +3995,7 @@ impl Render for Workspace {
             self.rows_cache.get_mut().take();
         }
         self.ensure_browser_tabs(window, cx);
-        self.ensure_file_tabs(window, cx);
+        self.make_missing_views(window, cx);
         self.ensure_agent_tabs(window, cx);
         // Only the file tabs on screen watch their files.
         self.show_file_tabs(cx);

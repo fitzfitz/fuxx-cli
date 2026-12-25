@@ -133,7 +133,7 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
-use crate::layout_model::{FileMode, PaneId, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{FileMode, TabId, WorkspaceId};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
 use crate::sidebar_toggle::{Tip, tip_box};
@@ -8802,7 +8802,11 @@ mod ask;
 
 mod notes;
 
+pub(crate) mod data;
+
 mod shell;
+
+pub(crate) mod tab_item;
 
 /// What the UI screenshots read of a tab, and the change list they give it.
 #[cfg(feature = "ui-shots")]

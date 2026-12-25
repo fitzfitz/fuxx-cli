@@ -699,7 +699,7 @@ impl Workspace {
         let closed = self.browser_tabs.drain().map(|(_, view)| view);
         self.closed_browser_tabs.extend(closed);
         self.browser_titles.clear();
-        self.file_tabs.clear();
+        self.tab_views.sweep(|_| false);
         let ids: Vec<u64> = self.agents.values().map(|s| s.id).collect();
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));

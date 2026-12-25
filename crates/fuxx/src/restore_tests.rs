@@ -1,5 +1,5 @@
 use super::*;
-use crate::layout_model::{SavedPane, SavedTab, SavedWorkspace, TabKind};
+use crate::layout_model::{SavedPane, SavedWorkspace, TabKind};
 use crate::split_tree::Axis;
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
@@ -22,12 +22,10 @@ fn a_terminal_and_pages() -> SavedState {
     SavedState {
         sessions: vec![SavedSession::default()],
         workspaces: vec![
-            workspace("build", SavedTab::Terminal { session: 0 }),
+            workspace("build", crate::tab_kinds::terminal(0)),
             workspace(
                 "docs",
-                SavedTab::Browser {
-                    url: Some("https://docs.rs/gpui".into()),
-                },
+                crate::tab_kinds::browser(Some("https://docs.rs/gpui".into())),
             ),
         ],
         active_workspace: Some(0),
@@ -95,12 +93,12 @@ fn a_file_of_file_tabs_only_comes_back_with_its_paths() {
     state.sessions.clear();
     state.workspaces.remove(0);
     if let Node::Leaf(pane) = &mut state.workspaces[0].layout {
-        pane.tabs = vec![SavedTab::File {
+        pane.tabs = vec![crate::tab_kinds::file(crate::file_tab::data::FileData {
             path: "/w/api/src/main.rs".into(),
             mode: crate::layout_model::FileMode::Plain,
             preview: false,
             side_by_side: false,
-        }];
+        })];
     }
     state.active_workspace = Some(0);
     let text = encode(&state);
@@ -110,10 +108,11 @@ fn a_file_of_file_tabs_only_comes_back_with_its_paths() {
     let model = Model::from_state(&state, &[]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
-    let file = TabKind::File {
-        path: "/w/api/src/main.rs".into(),
-        mode: crate::layout_model::FileMode::Plain,
-    };
+    let file = crate::file_tab::data::FileData::new(
+        "/w/api/src/main.rs".into(),
+        crate::layout_model::FileMode::Plain,
+    )
+    .kind();
     assert_eq!(shown(&model), [(Some("docs".into()), file.clone())]);
     assert_eq!(model.tab(model.focused_tab().unwrap()).unwrap().kind, file);
 }
@@ -215,7 +214,7 @@ fn files_hold_workspaces_now_and_older_ones_still_load() {
             placed: None,
             home: None,
             layout: Node::Leaf(SavedPane {
-                tabs: vec![SavedTab::Terminal { session: 1 }],
+                tabs: vec![crate::tab_kinds::terminal(1)],
                 active: 0,
             }),
             focused: 0,

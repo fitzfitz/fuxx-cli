@@ -202,7 +202,7 @@ impl Follow {
         match kind {
             TabKind::Terminal(id) => Follow::Terminal(*id),
             TabKind::Agent { cwd, .. } => Follow::Folder(cwd.clone()),
-            TabKind::Browser { .. } | TabKind::File { .. } => Follow::Keep,
+            TabKind::Browser { .. } | TabKind::Item(_) => Follow::Keep,
         }
     }
 }

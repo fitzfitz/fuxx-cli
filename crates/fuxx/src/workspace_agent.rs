@@ -5,7 +5,7 @@
 //! only when you next send from it, and never while the classic terminal still runs it).
 //!
 //! The chrome rules it keeps (M11p, the plan's Global Constraints):
-//! - `ensure_agent_tabs` runs in `render` only as `ensure_file_tabs` does: it makes views and
+//! - `ensure_agent_tabs` runs in `render` only as `make_missing_views` does: it makes views and
 //!   inserts slots; a new slot is Idle, which no part draws differently.
 //! - What the chrome shows of an agent tab (its title, badge, status) is the model's or the
 //!   slot's; the slot is written only in `on_agent_event` (outside drawing), which notifies.
@@ -438,7 +438,7 @@ pub(crate) fn ask_agent(
 
 impl Workspace {
     /// Every agent tab of the model has its view and slot (a restored one, one just split in).
-    /// A new view for the focused tab takes the keyboard. Render-safe (as `ensure_file_tabs`):
+    /// A new view for the focused tab takes the keyboard. Render-safe (as `make_missing_views`):
     /// it only makes views and inserts slots; a new slot is Idle.
     pub(crate) fn ensure_agent_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let missing: Vec<(TabId, TabKind)> = self
@@ -2082,9 +2082,9 @@ impl Workspace {
     /// Tell every file tab which agent its bar's Ask names (`set_ask` draws it only on a change).
     pub(crate) fn tell_ask_targets(&mut self, cx: &mut Context<Self>) {
         let files: Vec<_> = self
-            .file_tabs
-            .iter()
-            .filter_map(|(tab, view)| Some((self.model.locate(*tab)?.0, view.clone())))
+            .file_views()
+            .into_iter()
+            .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view)))
             .collect();
         for (ws, view) in files {
             let to = self.ask_target(ws, cx);

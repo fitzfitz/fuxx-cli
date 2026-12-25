@@ -36,10 +36,9 @@ fn an_agent_tab_is_followed_by_its_folder() {
         effort: None,
     };
     assert_eq!(Follow::of(&agent), Follow::Folder(PathBuf::from("/w/api")));
-    let file = TabKind::File {
-        path: PathBuf::from("/w/api/a.rs"),
-        mode: FileMode::default(),
-    };
+    let file =
+        crate::file_tab::data::FileData::new(PathBuf::from("/w/api/a.rs"), FileMode::default())
+            .kind();
     assert_eq!(Follow::of(&file), Follow::Keep);
     assert_eq!(Follow::of(&TabKind::Browser { url: None }), Follow::Keep);
 }

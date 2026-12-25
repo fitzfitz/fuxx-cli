@@ -27,10 +27,11 @@ fn command_t_follows_the_last_tab() {
         plan_like(Some(&TabKind::Browser { url: None }), true),
         NewTabPlan::Browser
     );
-    let file = TabKind::File {
-        path: PathBuf::from("fuxx-cli/src/main.rs"),
-        mode: FileMode::Plain,
-    };
+    let file = crate::file_tab::data::FileData::new(
+        PathBuf::from("fuxx-cli/src/main.rs"),
+        FileMode::Plain,
+    )
+    .kind();
     assert_eq!(plan_like(Some(&file), true), NewTabPlan::Terminal);
     assert_eq!(plan_like(None, true), NewTabPlan::Terminal);
 }

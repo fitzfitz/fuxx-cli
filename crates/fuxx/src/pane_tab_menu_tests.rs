@@ -63,10 +63,11 @@ fn close_closes_the_tab_and_close_others_the_rest_of_its_pane() {
 
 #[test]
 fn a_file_tab_closes_but_is_neither_renamed_nor_popped_out() {
-    let file = TabKind::File {
-        path: "/w/a.rs".into(),
-        mode: crate::layout_model::FileMode::Plain,
-    };
+    let file = crate::file_tab::data::FileData::new(
+        "/w/a.rs".into(),
+        crate::layout_model::FileMode::Plain,
+    )
+    .kind();
     let p = pane(&[file, TabKind::Terminal(1)]);
     assert!(enabled(Close, &p, TabId(1)));
     assert!(enabled(CloseOthers, &p, TabId(1)));

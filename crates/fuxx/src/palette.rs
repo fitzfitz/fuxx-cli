@@ -25,6 +25,7 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
+use crate::file_tab::data::file_of;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
 use crate::layout_model::{FileMode, TabKind, WorkspaceId};
@@ -1018,7 +1019,7 @@ impl Workspace {
         match tab.map(|t| &t.kind) {
             Some(TabKind::Terminal(_)) => Focused::Terminal,
             Some(TabKind::Browser { .. }) => Focused::Browser,
-            Some(TabKind::File { .. }) => Focused::File,
+            Some(TabKind::Item(_)) => Focused::File,
             // M11aa: only what applies anywhere (and the agent tabs' own rows).
             Some(TabKind::Agent { .. }) => Focused::Agent,
             None => Focused::Nothing,
@@ -1045,10 +1046,7 @@ impl Workspace {
             .iter()
             .flat_map(|w| &w.panes)
             .flat_map(|p| &p.tabs)
-            .filter_map(|t| match &t.kind {
-                TabKind::File { path, .. } => Some(path.clone()),
-                TabKind::Terminal(_) | TabKind::Browser { .. } | TabKind::Agent { .. } => None,
-            })
+            .filter_map(|t| Some(file_of(&t.kind)?.path.clone()))
             .collect()
     }
 

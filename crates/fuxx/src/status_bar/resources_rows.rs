@@ -182,7 +182,7 @@ fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<
                 .filter_map(|t| match model.tab(t)?.kind {
                     TabKind::Terminal(_) => Some((t, false)),
                     TabKind::Agent { .. } => Some((t, true)),
-                    TabKind::Browser { .. } | TabKind::File { .. } => None,
+                    TabKind::Browser { .. } | TabKind::Item(_) => None,
                 })
                 .collect();
             tabs.sort_by_key(|(t, _)| place(*t));

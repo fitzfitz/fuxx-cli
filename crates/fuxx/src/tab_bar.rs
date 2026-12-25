@@ -41,6 +41,7 @@ use crate::restore::{Launch, SavedSession};
 use crate::sidebar::AGENT_MARK;
 use crate::sidebar_toggle::Tip;
 use crate::split_tree::Axis;
+use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Renaming, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
@@ -124,10 +125,8 @@ pub struct BarTab {
 pub fn icon(kind: &TabKind) -> TabIcon {
     match kind {
         TabKind::Browser { .. } => TabIcon::Globe,
-        TabKind::File { path, .. } => TabIcon::File(fuxx_ui::icons::file_icons::logo_for(
-            &path.file_name().unwrap_or_default().to_string_lossy(),
-            fuxx_ui::icons::file_icons::Entry::File,
-        )),
+        // A registry tab's comes from its kind (`bar_tabs`' `item`); this one is never drawn.
+        TabKind::Item(_) => TabIcon::Terminal,
         TabKind::Agent { provider, .. } => {
             let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
             let logo = fuxx_agent::providers::by_name(provider).and_then(|p| p.info().logo);
@@ -152,19 +151,31 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
 
 /// `pane`'s tabs in bar order. `facts` tells about a terminal; one it doesn't know (never, while
 /// tabs and sessions are in step) is drawn as an idle "Terminal". `page` gives a browser tab's
-/// title (none: "New tab"). A file tab's title is its file's name, its tooltip the full path.
-/// `agent` tells about an agent tab: its title is yours or its first message's, else its
-/// provider's label; its icon its provider's badge.
+/// title (none: "New tab"). `agent` tells about an agent tab: its title is yours or its first
+/// message's, else its provider's label; its icon its provider's badge. `item` tells about a
+/// registry tab (Arch 3b), as its kind answers: its title, icon, mark and tooltip; one it doesn't
+/// know (never: an unknown saved kind reads as absent) is drawn by its kind's name.
 pub fn bar_tabs(
     pane: &Pane,
     facts: impl Fn(u64) -> Option<TerminalFacts>,
     page: impl Fn(TabId) -> Option<SharedString>,
     agent: impl Fn(TabId) -> Option<AgentFacts>,
+    item: impl Fn(TabId) -> Option<TabFacts>,
 ) -> Vec<BarTab> {
     pane.tabs
         .iter()
         .map(|t| {
             let idle = (Status::Idle, Duration::ZERO);
+            let item = match &t.kind {
+                TabKind::Item(data) => Some(item(t.id).unwrap_or_else(|| TabFacts {
+                    title: data.kind().to_string().into(),
+                    icon: TabIcon::Terminal,
+                    status: Status::Idle,
+                    since: None,
+                    tip: None,
+                })),
+                _ => None,
+            };
             let (terminal, title, osc, (status, age)): (_, SharedString, _, _) = match &t.kind {
                 TabKind::Terminal(id) => match facts(*id) {
                     Some(f) => (Some(*id), f.label, f.title, (f.status, f.age)),
@@ -174,7 +185,11 @@ pub fn bar_tabs(
                     let title = page(t.id).unwrap_or_else(|| BROWSER_TITLE.into());
                     (None, title, None, idle)
                 }
-                TabKind::File { path, .. } => (None, file_title(path), None, idle),
+                TabKind::Item(_) => {
+                    let f = item.as_ref().expect("a registry tab's facts");
+                    let age = f.since.map_or(Duration::ZERO, |s| s.elapsed());
+                    (None, f.title.clone(), None, (f.status, age))
+                }
                 TabKind::Agent {
                     provider, title, ..
                 } => {
@@ -189,7 +204,10 @@ pub fn bar_tabs(
                 }
             };
             let tip = match &t.kind {
-                TabKind::File { path, .. } => path.display().to_string(),
+                TabKind::Item(_) => match item.as_ref().and_then(|f| f.tip.clone()) {
+                    Some(tip) => tip,
+                    None => tip(&title, None, status, age),
+                },
                 TabKind::Agent { .. } => {
                     let asleep = agent(t.id).is_some_and(|f| f.asleep);
                     let worded = crate::agent_tab::idle::shown(status, asleep);
@@ -208,7 +226,10 @@ pub fn bar_tabs(
                     rgb: f.rgb,
                     logo: f.logo,
                 },
-                _ => icon(&t.kind),
+                _ => match &item {
+                    Some(f) => f.icon,
+                    None => icon(&t.kind),
+                },
             };
             BarTab {
                 tab: t.id,
@@ -227,7 +248,7 @@ pub fn bar_tabs(
 }
 
 /// A file tab's title: its file's name (the whole path when it has none, as `/`).
-fn file_title(path: &std::path::Path) -> SharedString {
+pub(crate) fn file_title(path: &std::path::Path) -> SharedString {
     path.file_name()
         .unwrap_or(path.as_os_str())
         .to_string_lossy()
@@ -626,6 +647,7 @@ impl Workspace {
                     forked: self.fork_origins.get(&tab).map(|(_, tip)| tip.clone()),
                 })
             },
+            |tab| self.item_facts(tab),
         )
         .into_iter()
         .map(|mut t| {
@@ -1344,7 +1366,7 @@ impl Workspace {
                 }
             }
             Some(TabKind::Browser { .. }) => self.close_browser_tab(tab, true, window, cx),
-            Some(TabKind::File { .. }) => self.close_file_tab(tab, window, cx),
+            Some(TabKind::Item(_)) => self.close_item_tab(tab, window, cx),
             // An agent tab: asks first while it works or waits for you (M11aa).
             Some(TabKind::Agent { .. }) => self.close_agent_tab(tab, true, window, cx),
             None => {}

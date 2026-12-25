@@ -2128,6 +2128,7 @@ dependencies = [
  "fuxx-text",
  "fuxx-ui",
  "fuxx-wire",
+ "fuxx-workspace",
  "gpui",
  "gpui_platform",
  "objc2 0.6.4",

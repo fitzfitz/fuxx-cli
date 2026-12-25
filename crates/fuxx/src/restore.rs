@@ -230,6 +230,19 @@ pub fn decode(text: &str) -> Option<SavedState> {
     serde_json::from_str::<SavedState>(text)
         .ok()
         .filter(|s| (1..=VERSION).contains(&s.version))
+        .filter(|s| s.workspaces.iter().all(|w| tabs_read(&w.layout)))
+}
+
+/// Every tab under `node` reads as its kind (Arch 3b): a kind this build doesn't know, or a known one whose fields
+/// don't read, makes the whole file read as absent, as when the saved form was a closed enum.
+fn tabs_read(node: &Node<layout_model::SavedPane>) -> bool {
+    match node {
+        Node::Leaf(pane) => pane
+            .tabs
+            .iter()
+            .all(|t| crate::tab_kinds::load(t).is_some()),
+        Node::Split { first, second, .. } => tabs_read(first) && tabs_read(second),
+    }
 }
 
 /// The sessions file: the released app's, or a test build's own (debug: `cargo run`), so a

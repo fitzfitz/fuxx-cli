@@ -1,0 +1,116 @@
+//! The workspace's side of the tab registry (Arch 3b): every registry tab gets its view at the first frame that has
+//! the window (`make_missing_views`), the chrome asks each tab's kind what it shows (`item_facts`), and a registry tab
+//! closes the same way whatever its kind (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
+
+use std::rc::Rc;
+
+use fuxx_workspace::tab::{TabHandle, TabHost, TabRegistry};
+use gpui::{App, Context, Global, Window};
+
+use crate::layout_model::{PaneId, TabId, TabKind};
+use crate::tab_facts::TabFacts;
+use crate::workspace::Workspace;
+
+impl TabHost for Workspace {
+    type Facts = TabFacts;
+}
+
+/// Every tab kind, registered once per app (the first workspace's start) and shared.
+struct Kinds(Rc<TabRegistry<Workspace>>);
+
+impl Global for Kinds {}
+
+impl Default for Kinds {
+    fn default() -> Self {
+        let mut registry = TabRegistry::default();
+        crate::file_tab::tab_item::register(&mut registry);
+        Self(Rc::new(registry))
+    }
+}
+
+/// The tab kinds, for a workspace to hold.
+pub(crate) fn registry(cx: &mut App) -> Rc<TabRegistry<Workspace>> {
+    cx.default_global::<Kinds>().0.clone()
+}
+
+impl Workspace {
+    /// Every registry tab of the model has its view (a restored one, one dragged in, one just opened), made by its
+    /// kind; views closed since are settled. A new view for the focused tab takes the keyboard. Render-safe.
+    pub(crate) fn make_missing_views(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let missing: Vec<(TabId, Box<dyn fuxx_workspace::tab::TabData>)> = self
+            .model
+            .workspaces()
+            .iter()
+            .flat_map(|w| &w.panes)
+            .flat_map(|p| &p.tabs)
+            .filter(|t| !self.tab_views.contains(t.id))
+            .filter_map(|t| match &t.kind {
+                TabKind::Item(data) => Some((t.id, data.clone())),
+                _ => None,
+            })
+            .collect();
+        let focused = self.model.focused_tab();
+        let mut focus_it = false;
+        for (tab, data) in missing {
+            let Some(make) = self.tab_kinds.kind(data.kind()).map(|k| k.make_view) else {
+                continue;
+            };
+            let view = make(self, tab, data.as_ref(), window, cx);
+            self.tab_views.insert(tab, view);
+            focus_it |= Some(tab) == focused;
+        }
+        self.tab_views.settle(cx);
+        if focus_it {
+            self.focus_active(window, cx);
+        }
+    }
+
+    /// Registry tab `tab`'s view, if it has one.
+    pub(crate) fn item_view(&self, tab: TabId) -> Option<&dyn TabHandle> {
+        self.tab_views.get(tab)
+    }
+
+    /// The registry tab pane `pane` shows, if it shows one with a view.
+    pub(crate) fn pane_item_view(&self, pane: PaneId) -> Option<&dyn TabHandle> {
+        self.item_view(self.model.pane(pane)?.active)
+    }
+
+    /// The registry tab the focused pane shows, if it shows one with a view.
+    pub(crate) fn focused_item_view(&self) -> Option<&dyn TabHandle> {
+        self.item_view(self.model.focused_tab()?)
+    }
+
+    /// What the chrome shows for registry tab `tab`, as its kind answers now.
+    pub(crate) fn item_facts(&self, tab: TabId) -> Option<TabFacts> {
+        let TabKind::Item(data) = &self.model.tab(tab)?.kind else {
+            return None;
+        };
+        self.tab_kinds.facts(self, tab, data.as_ref())
+    }
+
+    /// Close registry tab `tab` (its ×, ⌘W, its menu, a missing file's Close): its view goes (`sync`), and the
+    /// focused tab takes the keyboard as after any close; with nothing left, the window.
+    pub(crate) fn close_item_tab(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.model.close_tab(tab).is_none() {
+            return;
+        }
+        if let Some(menu) = &self.pane_tab_menu
+            && menu.tab == tab
+        {
+            self.pane_tab_menu = None;
+        }
+        self.sync();
+        self.save();
+        if self.all_gone() {
+            let conns = self.subscribers.clone();
+            self.quit_after_flush(conns, None, window, cx);
+            return;
+        }
+        self.activate(window, cx);
+    }
+}

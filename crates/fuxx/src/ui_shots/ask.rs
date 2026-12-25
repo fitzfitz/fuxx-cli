@@ -239,7 +239,7 @@ fn tabs_of(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> (TabId, Vec
         let mut agents = Vec::new();
         for tab in all.panes.iter().flat_map(|p| &p.tabs) {
             match &tab.kind {
-                TabKind::File { .. } => file = Some(tab.id),
+                TabKind::Item(_) => file = Some(tab.id),
                 TabKind::Agent { provider, .. } => agents.push((provider.clone(), tab.id)),
                 _ => {}
             }
@@ -263,10 +263,8 @@ fn ask_existing_tab() {
             ws.new_agent_tab(pane, "agy", window, cx);
             if beside {
                 // The file tab in a pane of its own, to the right.
-                let kind = TabKind::File {
-                    path: path.clone(),
-                    mode: FileMode::Plain,
-                };
+                let kind =
+                    crate::file_tab::data::FileData::new(path.clone(), FileMode::Plain).kind();
                 ws.model.split(pane, crate::split_tree::Axis::Row, kind);
                 ws.sync();
             } else {
@@ -289,7 +287,13 @@ fn ask_existing_tab() {
                 settle_frames(cx, window);
             }
             let probe = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).file_tabs[&file].read(cx).ask_to())
+                cx.read(|cx| {
+                    ws.read(cx)
+                        .file_tab(file)
+                        .expect("its view")
+                        .read(cx)
+                        .ask_to()
+                })
             };
             assert_eq!(probe(cx), AskTo::Agent("agy"), "{n}: the bar names agy");
             ask(cx, window, &ws, file, code(&doc, 3, 5));
@@ -446,7 +450,7 @@ fn file_view(
     ws: &Entity<Workspace>,
     file: TabId,
 ) -> Entity<FileTab> {
-    cx.read(|cx| ws.read(cx).file_tabs[&file].clone())
+    cx.read(|cx| ws.read(cx).file_tab(file).expect("its view"))
 }
 
 fn geom_of(cx: &mut VisualTestAppContext, tab: &Entity<FileTab>) -> crate::file_tab::Geom {

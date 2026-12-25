@@ -1,6 +1,6 @@
 use super::*;
 use crate::groups::{self, GroupKey};
-use crate::layout_model::{SavedPane, SavedTab, SavedWorkspace, TabKind};
+use crate::layout_model::{SavedPane, SavedWorkspace, TabKind};
 use crate::split_tree::Axis;
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
@@ -89,9 +89,9 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
                         .iter()
                         .filter_map(|t| match t.kind {
                             TabKind::Terminal(id) => Some(id),
-                            TabKind::Browser { .. }
-                            | TabKind::File { .. }
-                            | TabKind::Agent { .. } => None,
+                            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => {
+                                None
+                            }
                         })
                         .collect()
                 })
@@ -103,7 +103,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
 fn focused(m: &Model) -> Option<u64> {
     match m.tab(m.focused_tab()?)?.kind {
         TabKind::Terminal(id) => Some(id),
-        TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+        TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
     }
 }
 const INSTANCE: u64 = 0xfeed;
@@ -632,7 +632,7 @@ fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
         .flat_map(|p| &p.tabs)
         .find_map(|t| match t.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+            TabKind::Browser { .. } | TabKind::Item(_) | TabKind::Agent { .. } => None,
         })
         .unwrap_or(0)
 }
@@ -640,7 +640,7 @@ fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
 /// A version-2 file: workspace "api" holds a pane of two terminal tabs (the second shown)
 /// and a browser, split with a pane of one; "notes" holds one; "notes" is focused.
 fn with_tabs() -> SavedState {
-    let terminal = |session| SavedTab::Terminal { session };
+    let terminal = |session| crate::tab_kinds::terminal(session);
     SavedState {
         active: Some(3),
         sessions: vec![
@@ -664,9 +664,7 @@ fn with_tabs() -> SavedState {
                         tabs: vec![
                             terminal(0),
                             terminal(1),
-                            SavedTab::Browser {
-                                url: Some("http://localhost:3000".into()),
-                            },
+                            crate::tab_kinds::browser(Some("http://localhost:3000".into())),
                         ],
                         active: 1,
                     })),
@@ -760,12 +758,12 @@ fn a_saved_focus_on_a_file_tab_stays_there() {
     if let Node::Split { first, .. } = &mut saved.workspaces[0].layout
         && let Node::Leaf(pane) = first.as_mut()
     {
-        pane.tabs[2] = SavedTab::File {
+        pane.tabs[2] = crate::tab_kinds::file(crate::file_tab::data::FileData {
             path: "/w/api/README.md".into(),
             mode: crate::layout_model::FileMode::Plain,
             preview: false,
             side_by_side: false,
-        };
+        });
         pane.active = 2;
     }
     let p = place_all(&saved, &[live(3), live(1)], RestoreMode::Agents);
@@ -773,10 +771,11 @@ fn a_saved_focus_on_a_file_tab_stays_there() {
     let tab = m.tab(m.focused_tab().unwrap()).unwrap();
     assert_eq!(
         tab.kind,
-        TabKind::File {
-            path: "/w/api/README.md".into(),
-            mode: crate::layout_model::FileMode::Plain,
-        },
+        crate::file_tab::data::FileData::new(
+            "/w/api/README.md".into(),
+            crate::layout_model::FileMode::Plain
+        )
+        .kind(),
         "not moved to the first live terminal"
     );
     assert_eq!(focused(&m), None);
@@ -797,16 +796,16 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
             placed: None,
             home: None,
             layout: Node::Leaf(SavedPane {
-                tabs: vec![SavedTab::Browser {
-                    url: Some("https://docs.rs/gpui".into()),
-                }],
+                tabs: vec![crate::tab_kinds::browser(Some(
+                    "https://docs.rs/gpui".into(),
+                ))],
                 active: 0,
             }),
             focused: 0,
         },
     ];
     if let Node::Leaf(pane) = &mut saved.workspaces[0].layout {
-        pane.tabs = vec![SavedTab::Terminal { session: 0 }];
+        pane.tabs = vec![crate::tab_kinds::terminal(0)];
     }
     saved.active_workspace = Some(0);
     let page = TabKind::Browser {

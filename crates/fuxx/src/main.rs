@@ -108,6 +108,8 @@ mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;
+mod tab_facts;
+mod tab_kinds;
 mod tab_menu;
 mod temp_files;
 mod terminal_view;
@@ -136,6 +138,7 @@ mod workspace_git;
 mod workspace_menu;
 mod workspace_sessions;
 mod workspace_ssh;
+mod workspace_tabs;
 
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};

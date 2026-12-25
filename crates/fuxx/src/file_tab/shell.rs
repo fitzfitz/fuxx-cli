@@ -2,6 +2,8 @@
 //! file tab (the view does) or know another tab kind.
 
 use super::*;
+use crate::file_tab::data::{FileData, FileLayout};
+use fuxx_workspace::tab::downcast;
 
 impl Workspace {
     /// Open file `path` in the focused pane in `mode` (Files: Plain; Changes: Diff): the pane's
@@ -21,9 +23,9 @@ impl Workspace {
             return;
         };
         self.sync();
-        match self.file_tabs.get(&opened.tab) {
+        match self.file_tab(opened.tab) {
             Some(view) => view.update(cx, |view, cx| view.set_mode(mode, None, cx)),
-            None => self.make_file_tab(opened.tab, path, mode, window, cx),
+            None => self.make_missing_views(window, cx),
         }
         self.save();
         self.activate(window, cx);
@@ -47,11 +49,16 @@ impl Workspace {
             return;
         };
         self.sync();
-        match self.file_tabs.get(&opened.tab) {
+        match self.file_tab(opened.tab) {
             Some(view) if view.read(cx).path == path => {
                 view.update(cx, |view, cx| view.set_mode(mode, None, cx))
             }
-            _ => self.make_file_tab(opened.tab, path, mode, window, cx),
+            // Another file in the preview tab: a new view for it.
+            Some(_) => {
+                self.tab_views.close(opened.tab);
+                self.make_missing_views(window, cx);
+            }
+            None => self.make_missing_views(window, cx),
         }
         self.save();
         self.activate(window, cx);
@@ -65,70 +72,18 @@ impl Workspace {
         }
     }
 
-    /// Close file tab `tab` (its ×, ⌘W, its menu): its view goes (`sync`), and the focused tab
-    /// takes the keyboard as after any close; with nothing left, the window.
-    pub(crate) fn close_file_tab(
+    /// The view for file tab `tab`, showing `file` (the registry's `make_view` for file tabs).
+    pub(crate) fn make_file_tab(
         &mut self,
         tab: TabId,
+        file: &FileData,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        if self.model.close_tab(tab).is_none() {
-            return;
-        }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
-        self.sync();
-        self.save();
-        if self.all_gone() {
-            let conns = self.subscribers.clone();
-            self.quit_after_flush(conns, None, window, cx);
-            return;
-        }
-        self.activate(window, cx);
-    }
-
-    /// Every file tab of the model has its view (a restored one, one dragged in). A new view
-    /// for the focused tab takes the keyboard.
-    pub(crate) fn ensure_file_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let missing: Vec<(TabId, PathBuf, FileMode)> = self
-            .model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
-            .filter(|t| !self.file_tabs.contains_key(&t.id))
-            .filter_map(|t| match &t.kind {
-                TabKind::File { path, mode } => Some((t.id, path.clone(), *mode)),
-                TabKind::Terminal(_) | TabKind::Browser { .. } | TabKind::Agent { .. } => None,
-            })
-            .collect();
-        let focused = self.model.focused_tab();
-        let mut focus_it = false;
-        for (tab, path, mode) in missing {
-            self.make_file_tab(tab, path, mode, window, cx);
-            focus_it |= Some(tab) == focused;
-        }
-        if focus_it {
-            self.focus_active(window, cx);
-        }
-    }
-
-    /// The view for file tab `tab`, showing `path` in `mode`.
-    fn make_file_tab(
-        &mut self,
-        tab: TabId,
-        path: PathBuf,
-        mode: FileMode,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    ) -> Entity<FileTab> {
         let frozen = self.places.frozen;
-        let preview = self.model.md_preview(tab);
-        let side_by_side = self.model.side_by_side(tab);
+        let preview = file.preview;
+        let side_by_side = file.side_by_side;
+        let (path, mode) = (file.path.clone(), file.mode);
         let view = cx.new(|cx| {
             let mut view = FileTab::new(path, mode, window, cx);
             view.frozen = frozen;
@@ -141,7 +96,7 @@ impl Workspace {
             &view,
             window,
             move |this, _, event, window, cx| match event {
-                FileTabEvent::Close => this.close_file_tab(tab, window, cx),
+                FileTabEvent::Close => this.close_item_tab(tab, window, cx),
                 FileTabEvent::Mode(mode) => {
                     // Switched File ↔ Diff by hand: kept, no longer a preview (M11t); its
                     // title in the (cached, M11p) tab bar is upright now.
@@ -203,8 +158,13 @@ impl Workspace {
             },
         )
         .detach();
-        self.file_tabs.insert(tab, view);
-        self.tell_ask_targets(cx);
+        // Told at once, though the view is held only once `make_missing_views` takes it.
+        let ws = self.model.locate(tab).map(|(ws, _)| ws);
+        if let Some(ws) = ws {
+            let to = self.ask_target(ws, cx);
+            view.update(cx, |view, cx| view.set_ask(to, cx));
+        }
+        view
     }
 
     /// The tab just opened on Markdown file `path` (the focused one) shows its Preview, saved
@@ -219,7 +179,7 @@ impl Workspace {
         let Some(tab) = self.model.focused_tab() else {
             return;
         };
-        let Some(view) = self.file_tabs.get(&tab).cloned() else {
+        let Some(view) = self.file_tab(tab) else {
             return;
         };
         if view.read(cx).path != path {
@@ -244,10 +204,10 @@ impl Workspace {
             .into_iter()
             .filter_map(|pane| Some(self.model.pane(pane)?.active))
             .collect();
-        for (tab, view) in &self.file_tabs {
-            let on = shown.contains(tab);
+        for (tab, view) in self.file_views() {
+            let on = shown.contains(&tab);
             // M11af: its workspace, for guessing whose change it was.
-            let ws = self.model.locate(*tab).map(|(ws, _)| ws);
+            let ws = self.model.locate(tab).map(|(ws, _)| ws);
             view.update(cx, |view, cx| {
                 view.set_workspace(ws);
                 view.set_shown(on, cx);
@@ -255,13 +215,21 @@ impl Workspace {
         }
     }
 
-    /// The file tab the focused pane shows, if it shows one.
-    pub(crate) fn focused_file_tab(&self) -> Option<&Entity<FileTab>> {
-        self.file_tabs.get(&self.model.focused_tab()?)
+    /// File tab `tab`'s view, if it has one.
+    pub(crate) fn file_tab(&self, tab: TabId) -> Option<Entity<FileTab>> {
+        downcast::<FileTab>(self.tab_views.get(tab)?)
     }
 
-    /// The file tab pane `pane` shows, if it shows one.
-    pub(crate) fn pane_file_tab(&self, pane: PaneId) -> Option<Entity<FileTab>> {
-        self.file_tabs.get(&self.model.pane(pane)?.active).cloned()
+    /// Every file tab's view.
+    pub(crate) fn file_views(&self) -> Vec<(TabId, Entity<FileTab>)> {
+        let views = self.tab_views.iter();
+        views
+            .filter_map(|(tab, view)| Some((tab, downcast::<FileTab>(view)?)))
+            .collect()
+    }
+
+    /// The file tab the focused pane shows, if it shows one.
+    pub(crate) fn focused_file_tab(&self) -> Option<Entity<FileTab>> {
+        self.file_tab(self.model.focused_tab()?)
     }
 }
