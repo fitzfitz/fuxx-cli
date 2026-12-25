@@ -4,6 +4,9 @@
 //! or with tmux a timer). Grouping by host is in `groups`, saving in `restore`.
 
 use crate::terminal_layout::{TerminalData, TerminalLayout};
+use fuxx_ui::components::popup;
+use fuxx_workspace::overlay::Overlay;
+use gpui::AnyElement;
 use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -14,7 +17,7 @@ use gpui::{Context, Entity, EntityId, Focusable, Task, Window, prelude::*};
 use crate::host_picker::{HostPicker, HostPickerEvent};
 use crate::restore::{Launch, SavedSession};
 use crate::terminal_view::TerminalView;
-use crate::workspace::{At, Opened, Overlay, Session, Workspace};
+use crate::workspace::{At, Opened, Session, Workspace};
 use crate::workspace_daemon::open_refusal;
 use fuxx_term::ssh_target::{self, Effective, SshTarget};
 use fuxx_term::status::Status;
@@ -321,6 +324,17 @@ pub(crate) fn ssh_refusal(
     }
 }
 
+impl Overlay<Workspace> for Entity<HostPicker> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        _: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let open = ws.overlay.get::<Self>()?.clone();
+        Some(popup::top_centre(open).into_any_element())
+    }
+}
+
 impl Workspace {
     /// A reconnected SSH session takes the place of the held one (by view `old`): its tab (so
     /// its pane and workspace), its name, note and progress. Scripts see the old one close and
@@ -482,7 +496,7 @@ impl Workspace {
     /// File → New SSH Workspace…: open the host picker with the recent hosts and those in
     /// `~/.ssh/config`, and put the typing there. Already open: back to its box.
     pub(crate) fn open_host_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(picker) = &self.host_picker {
+        if let Some(picker) = self.overlay.get::<Entity<HostPicker>>() {
             picker.focus_handle(cx).focus(window, cx);
             return;
         }
@@ -493,12 +507,12 @@ impl Workspace {
             ),
             None => (Vec::new(), Vec::new()),
         };
-        self.close_overlays(Overlay::HostPicker);
+        self.close_overlay();
         let picker = cx.new(|cx| HostPicker::new(recent, hosts, window, cx));
         cx.subscribe_in(&picker, window, Self::on_host_picker_event)
             .detach();
         picker.focus_handle(cx).focus(window, cx);
-        self.host_picker = Some(picker);
+        self.overlay.open(picker);
         cx.notify();
     }
 
@@ -512,10 +526,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A picker already closed can still report losing focus: ignore it.
-        if self.host_picker.as_ref() != Some(picker) {
+        if self.overlay.get() != Some(picker) {
             return;
         }
-        self.host_picker = None;
+        self.overlay.close();
         if let HostPickerEvent::Open(target) = event {
             self.open_ssh(target.clone(), Place::New, window, cx);
         }

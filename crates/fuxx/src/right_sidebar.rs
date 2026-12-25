@@ -191,7 +191,7 @@ const NO_MATCH: &str = "No file matches.";
 /// agent tab's folder (your report: "agent tab doesnt update the right panel"), or nothing new
 /// (a browser or file tab keeps what was followed).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Follow {
+pub enum Follow {
     Terminal(u64),
     Folder(PathBuf),
     Keep,

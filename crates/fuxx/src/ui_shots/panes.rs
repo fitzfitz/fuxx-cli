@@ -316,7 +316,9 @@ fn tab_scenes() {
                         let open = cx.read(|cx| {
                             let ws = ws.read(cx);
                             let row = ws.model.display_order()[1];
-                            ws.sidebar.tab_menu.as_ref().map(|m| m.workspace == row)
+                            ws.overlay
+                                .get::<crate::tab_menu::TabMenu>()
+                                .map(|m| m.workspace == row)
                         });
                         assert_eq!(open, Some(true), "{scene}-{slug}: codex's menu opens");
                     }
@@ -329,8 +331,12 @@ fn tab_scenes() {
                             )])
                         });
                         cx.simulate_keystrokes(window, "cmd-p");
-                        let scope =
-                            cx.read(|cx| ws.read(cx).palette.as_ref().map(|p| p.read(cx).scope()));
+                        let scope = cx.read(|cx| {
+                            ws.read(cx)
+                                .overlay
+                                .get::<gpui::Entity<crate::palette::Palette>>()
+                                .map(|p| p.read(cx).scope())
+                        });
                         assert_eq!(
                             scope,
                             Some(crate::palette_items::Scope::Workspaces),
@@ -380,7 +386,7 @@ fn tab_scenes() {
             let ws = slotted(&slot);
             let none = Modifiers::none();
             let menu_open = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).sidebar.tab_menu.is_some())
+                cx.read(|cx| ws.read(cx).overlay.is::<crate::tab_menu::TabMenu>())
             };
             let names = |cx: &mut VisualTestAppContext| {
                 cx.read(|cx| {
@@ -412,7 +418,10 @@ fn tab_scenes() {
                 let row = ws.model.display_order()[1];
                 let color = ws.model.workspace(row).and_then(|w| w.color);
                 assert_eq!(color, Some(TabColor::Blue), "{slug}");
-                assert!(ws.sidebar.tab_menu.is_none(), "{slug}: the menu closed");
+                assert!(
+                    ws.overlay.get::<crate::tab_menu::TabMenu>().is_none(),
+                    "{slug}: the menu closed"
+                );
             });
             // Middle-click tests (row 3): closed, and nothing else selected.
             let tests = row_point(cx, &ws, 3, 0.0);
@@ -808,7 +817,8 @@ const LEFT_BAR_WIDTH: f32 = (TAB_BARS_WIDTH
 /// shows a tab, × closes one, a middle-click closes one, and a bar's Split Right and Split Down
 /// split the pane whose bar it is (not the focused one), the new pane focused.
 fn tab_bar_scenes() {
-    use crate::workspace::{NextTab, PrevTab, Renaming};
+    use crate::rename_box::Renaming;
+    use crate::workspace::{NextTab, PrevTab};
     use gpui::{KeyBinding, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -895,8 +905,12 @@ fn tab_bar_scenes() {
                         // hanging from the +'s bottom left.
                         let at = plus_centre(cx, &ws, panes[0]).expect("the left bar's +");
                         cx.simulate_click(window, at, none);
-                        let menu =
-                            cx.read(|cx| ws.read(cx).new_tab_menu.as_ref().map(|m| (m.pane, m.at)));
+                        let menu = cx.read(|cx| {
+                            ws.read(cx)
+                                .overlay
+                                .get::<crate::new_tab_menu::OpenNewTabMenu>()
+                                .map(|m| (m.pane, m.at))
+                        });
                         let (pane, hang) = menu.expect("the + menu");
                         assert_eq!(pane, panes[0], "{n}: the left +'s menu");
                         let half = px(BUTTON / 2.0);
@@ -922,7 +936,12 @@ fn tab_bar_scenes() {
                     }
                     "tab-bars-menu" => {
                         cx.simulate_mouse_down(window, tabs[1].center(), MouseButton::Right, none);
-                        let menu = cx.read(|cx| ws.read(cx).pane_tab_menu.as_ref().map(|m| m.tab));
+                        let menu = cx.read(|cx| {
+                            ws.read(cx)
+                                .overlay
+                                .get::<crate::pane_tab_menu::PaneTabMenu>()
+                                .map(|m| m.tab)
+                        });
                         let claude =
                             cx.read(|cx| ws.read(cx).model.pane(panes[0]).unwrap().tabs[1].id);
                         assert_eq!(menu, Some(claude), "{n}: the menu opens on claude");
@@ -955,7 +974,10 @@ fn tab_bar_scenes() {
                             let codex = ws.sessions.items().iter().find(|s| s.label() == "codex");
                             let codex = codex.expect("codex").id;
                             assert_eq!(ws.focused_terminal(), Some(codex), "{n}: codex shown");
-                            let renaming = ws.renaming.as_ref().map(|(r, _)| *r);
+                            let renaming = ws
+                                .overlay
+                                .get::<crate::rename_box::RenameBox>()
+                                .map(|r| r.what);
                             assert_eq!(
                                 renaming,
                                 Some(Renaming::Terminal(codex)),
@@ -2156,8 +2178,8 @@ fn browser_tab_scenes() {
             cx.simulate_keystrokes(window, "cmd-p");
             let rows = cx.read(|cx| {
                 let ws = ws.read(cx);
-                ws.palette
-                    .as_ref()
+                ws.overlay
+                    .get::<gpui::Entity<crate::palette::Palette>>()
                     .map(|p| p.read(cx).shown_workspaces().count())
             });
             assert_eq!(rows, Some(2), "{n}: both workspaces in ⌘P");
@@ -2179,7 +2201,11 @@ fn browser_tab_scenes() {
             cx.run_until_parked();
             let still = cx
                 .update_window(window, |_, window, cx| {
-                    let palette = ws.read(cx).palette.clone();
+                    let palette = ws
+                        .read(cx)
+                        .overlay
+                        .get::<gpui::Entity<crate::palette::Palette>>()
+                        .cloned();
                     palette
                         .map(|p| gpui::Focusable::focus_handle(p.read(cx), cx).is_focused(window))
                 })
@@ -2192,8 +2218,7 @@ fn browser_tab_scenes() {
             // Pop Out of a tab with no page (off-screen): the tab just closes.
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
-                    ws.close_overlays(crate::workspace::Overlay::Palette);
-                    ws.palette = None;
+                    ws.close_overlay();
                     let tab = ws.model.focused_tab().expect("a tab");
                     ws.pop_out(tab, window, cx);
                 })
@@ -2834,8 +2859,8 @@ fn menu_model(
 ) -> Option<crate::new_tab_menu::MenuModel> {
     cx.read(|cx| {
         ws.read(cx)
-            .new_tab_menu
-            .as_ref()
+            .overlay
+            .get::<crate::new_tab_menu::OpenNewTabMenu>()
             .map(|m| m.menu.read(cx).model().clone())
     })
 }
@@ -2845,8 +2870,13 @@ fn open_menu(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> gpui::Entity<crate::new_tab_menu::NewTabMenu> {
-    cx.read(|cx| ws.read(cx).new_tab_menu.as_ref().map(|m| m.menu.clone()))
-        .expect("the + menu is open")
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<crate::new_tab_menu::OpenNewTabMenu>()
+            .map(|m| m.menu.clone())
+    })
+    .expect("the + menu is open")
 }
 
 /// The + menu (chore 2026-11-23): a click on the bar's + opens it hanging from the +'s bottom
@@ -2891,8 +2921,8 @@ fn new_tab_menu_scene() {
             let (at, menu_pane) = cx.read(|cx| {
                 let open = ws
                     .read(cx)
-                    .new_tab_menu
-                    .as_ref()
+                    .overlay
+                    .get::<crate::new_tab_menu::OpenNewTabMenu>()
                     .expect("+ opened its menu");
                 (open.at, open.pane)
             });
@@ -3242,7 +3272,12 @@ fn new_tab_menu_search_scene() {
         settle(cx, window);
         assert!(menu_model(cx, &ws).is_none(), "{n}: closed");
         cx.read(|cx| {
-            let palette = ws.read(cx).palette.clone().expect("⌘K opened");
+            let palette = ws
+                .read(cx)
+                .overlay
+                .get::<gpui::Entity<crate::palette::Palette>>()
+                .cloned()
+                .expect("⌘K opened");
             let p = palette.read(cx);
             assert_eq!(
                 p.scope(),
@@ -3252,7 +3287,7 @@ fn new_tab_menu_search_scene() {
             assert_eq!(p.box_text(cx), "main", "{n}: the query typed");
         });
         // For the picture: the menu typed into again.
-        cx.update(|cx| ws.update(cx, |ws, _| ws.palette = None));
+        cx.update(|cx| ws.update(cx, |ws, _| ws.overlay.close()));
         open(cx, "web");
     });
     println!("ui-shots: {}", path.display());

@@ -1,11 +1,13 @@
 //! The shared right-click menu as the workspace opens, draws and acts on it (batch 3, chore 4):
-//! one overlay (`Overlay::ContextMenu`, so browser pages hide under it), at the pointer or, from
+//! one overlay (`OpenMenu`, so browser pages hide under it), at the pointer or, from
 //! the keyboard (⇧F10), at the caret, the selection or the tree's row. ↑/↓ and the pointer share
 //! one light (nothing is lit on open), ↩ chooses, Esc or a click outside closes it, and a
 //! right-click elsewhere opens it again there. The items come from `context_menu`; what they
 //! do to the surface they opened from is here.
 
 use crate::terminal_layout::TerminalLayout;
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
 use std::path::PathBuf;
 
 use fuxx_ui::components::popup::{self, Buttons, Placement};
@@ -16,7 +18,7 @@ use gpui::{
 
 use crate::code_ask::{AskTo, CodeRef};
 use crate::context_menu::{self, Entry, MenuAction};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
@@ -77,6 +79,19 @@ pub(crate) struct OpenMenu {
     focus: FocusHandle,
     /// What had the keyboard before it opened: it gets it back on close.
     back: Option<FocusHandle>,
+}
+
+impl Overlay<Workspace> for OpenMenu {
+    const CLOSES_WITH_FOCUS: bool = true;
+
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let ui = cx.theme().ui();
+        ws.render_context_menu(ui, cx)
+    }
 }
 
 /// The agent Add to Chat names for a target (`ask_target`): its label ("Claude"); none on
@@ -175,18 +190,17 @@ impl Workspace {
             return;
         }
         let back = self
-            .context_menu
-            .take()
+            .overlay
+            .take::<OpenMenu>()
             .and_then(|m| m.back)
             .or_else(|| window.focused(cx));
-        self.close_overlays(Overlay::ContextMenu);
-        self.close_menus();
+        self.close_overlay();
         let menu = gpui::size(px(context_menu::WIDTH), px(context_menu::height(&entries)));
         let window_box = gpui::Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
         let at = popup::flip_at(at, menu, window_box, px(context_menu::EDGE_MARGIN));
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        self.context_menu = Some(OpenMenu {
+        self.overlay.open(OpenMenu {
             from,
             entries,
             at,
@@ -199,7 +213,7 @@ impl Workspace {
 
     /// Escape, a click outside, or a choice: it goes, and the keyboard goes back.
     pub(crate) fn dismiss_context_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(menu) = self.context_menu.take() else {
+        let Some(menu) = self.overlay.take::<OpenMenu>() else {
             return;
         };
         self.end_menu_underline(false, cx);
@@ -213,7 +227,7 @@ impl Workspace {
     /// Once the menu is gone (by any route; `force`: now, as another opens), the terminal it
     /// opened from stops underlining the link it was opened on.
     pub(crate) fn end_menu_underline(&mut self, force: bool, cx: &mut Context<Self>) {
-        if self.context_menu.is_some() && !force {
+        if self.overlay.is::<OpenMenu>() && !force {
             return;
         }
         if let Some(session) = self.menu_underline.take()
@@ -227,7 +241,7 @@ impl Workspace {
     /// The pointer over item `i` (or off them all, `None`): the one light, drawn again only
     /// when it moves.
     fn light_menu(&mut self, lit: Option<usize>, cx: &mut Context<Self>) {
-        if let Some(menu) = &mut self.context_menu
+        if let Some(menu) = self.overlay.get_mut::<OpenMenu>()
             && menu.lit != lit
         {
             menu.lit = lit;
@@ -237,7 +251,7 @@ impl Workspace {
 
     /// ↑ / ↓: the light moves to the next enabled item.
     fn step_menu(&mut self, down: bool, cx: &mut Context<Self>) {
-        if let Some(menu) = &mut self.context_menu {
+        if let Some(menu) = self.overlay.get_mut::<OpenMenu>() {
             let lit = context_menu::step(&menu.entries, menu.lit, down);
             if lit != menu.lit {
                 menu.lit = lit;
@@ -248,7 +262,7 @@ impl Workspace {
 
     /// Item `i` chosen (a click, or ↩ on the lit one): the menu closes, then it acts.
     fn choose_menu_item(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(menu) = &self.context_menu else {
+        let Some(menu) = self.overlay.get::<OpenMenu>() else {
             return;
         };
         let Some(Entry::Item(item)) = menu.entries.get(i) else {
@@ -416,12 +430,8 @@ impl Workspace {
     }
 
     /// The open menu, over the window, with its click-away backdrop.
-    pub(crate) fn render_context_menu(
-        &self,
-        ui: UiColors,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let menu = self.context_menu.as_ref()?;
+    fn render_context_menu(&self, ui: UiColors, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let menu = self.overlay.get::<OpenMenu>()?;
         let rows = menu.entries.iter().enumerate().map(|(i, entry)| {
             let Entry::Item(item) = entry else {
                 return div()
@@ -443,7 +453,7 @@ impl Workspace {
             fuxx_ui::components::menu_row::menu_row(("context-menu", i), look, &ui)
                 .when(item.enabled, |row| {
                     row.on_hover(cx.listener(move |this, over: &bool, _, cx| {
-                        let lit = this.context_menu.as_ref().and_then(|m| m.lit);
+                        let lit = this.overlay.get::<OpenMenu>().and_then(|m| m.lit);
                         if *over {
                             this.light_menu(Some(i), cx);
                         } else if lit == Some(i) {
@@ -466,7 +476,7 @@ impl Workspace {
             .on_action(cx.listener(|this, _: &MenuUp, _, cx| this.step_menu(false, cx)))
             .on_action(cx.listener(|this, _: &MenuDown, _, cx| this.step_menu(true, cx)))
             .on_action(cx.listener(|this, _: &MenuChoose, window, cx| {
-                if let Some(i) = this.context_menu.as_ref().and_then(|m| m.lit) {
+                if let Some(i) = this.overlay.get::<OpenMenu>().and_then(|m| m.lit) {
                     this.choose_menu_item(i, window, cx);
                 }
             }))

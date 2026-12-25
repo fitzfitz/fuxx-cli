@@ -2514,7 +2514,11 @@ fn title_area_scenes() {
         let (width, height) = (960.0, 600.0);
         cx.update(|cx| cx.bind_keys([KeyBinding::new("escape", Dismiss, Some("TabMenu"))]));
         let open = |cx: &mut VisualTestAppContext| {
-            cx.read(|cx| ws.read(cx).notifications_popover.is_some())
+            cx.read(|cx| {
+                ws.read(cx)
+                    .overlay
+                    .is::<crate::title_area::NotificationsPopover>()
+            })
         };
         let pressed = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).band_pressed);
         let active = |cx: &mut VisualTestAppContext| {
@@ -3301,7 +3305,11 @@ fn title_bar_scenes() {
             ])
         });
         let open = |cx: &mut VisualTestAppContext| {
-            cx.read(|cx| ws.read(cx).notifications_popover.is_some())
+            cx.read(|cx| {
+                ws.read(cx)
+                    .overlay
+                    .is::<crate::title_area::NotificationsPopover>()
+            })
         };
         let hidden = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).sidebar.hidden);
         let pressed = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).band_pressed);
@@ -3532,7 +3540,11 @@ fn title_bar_scenes() {
             let pressed = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).band_pressed);
             let hidden = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).sidebar.hidden);
             let open = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).notifications_popover.is_some())
+                cx.read(|cx| {
+                    ws.read(cx)
+                        .overlay
+                        .is::<crate::title_area::NotificationsPopover>()
+                })
             };
             let b = band_buttons(false);
             let y = BUTTON_Y + HIT / 2.0;

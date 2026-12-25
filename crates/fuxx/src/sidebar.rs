@@ -35,17 +35,18 @@ use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
+use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::SavedState;
 use crate::session_words;
 use crate::sidebar_toggle::{Tip, open_button_at};
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
-use crate::tab_menu::TabMenu;
+use crate::title_area::NotificationsPopover;
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
     FOOTER_WORDS_MIN, NOTIFICATIONS_TIP, PREFERENCES_GROUP, PREFERENCES_TIP, footer_icon,
     unseen_dot,
 };
-use crate::workspace::{Renaming, Workspace};
+use crate::workspace::Workspace;
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
@@ -911,8 +912,6 @@ pub(crate) struct SidebarState {
     pub resizing: bool,
     /// The footer's + menu is open.
     pub new_menu: bool,
-    /// A row's tab menu is open (right-click).
-    pub tab_menu: Option<TabMenu>,
     /// While a row is dragged: the slot of its run it would land in (`row_slot`). Only where
     /// the drop would move it; none: its gap is at its own place.
     pub drop_slot: Option<usize>,
@@ -940,7 +939,6 @@ impl SidebarState {
             reveal_active: false,
             resizing: false,
             new_menu: false,
-            tab_menu: None,
             drop_slot: None,
             drop_at: None,
             drag_source: Rc::new(Cell::new(None)),
@@ -1637,8 +1635,9 @@ impl Workspace {
                 .map(|(_, since)| since);
             // And the 🔔 popover's entries, while it's open (each says how long ago).
             let notifications = self
-                .notifications_popover
-                .iter()
+                .overlay
+                .get::<NotificationsPopover>()
+                .into_iter()
                 .flat_map(|_| self.notifications.shown(|_| true))
                 .map(|(entry, _)| entry.at);
             sinces
@@ -2017,10 +2016,10 @@ impl Workspace {
         };
         let surface = fill.unwrap_or(ui.sidebar_background);
         let rename_box = self
-            .renaming
-            .as_ref()
-            .filter(|(r, _)| *r == Renaming::Workspace(ws))
-            .map(|(_, input)| input.clone());
+            .overlay
+            .get::<RenameBox>()
+            .filter(|r| r.what == Renaming::Workspace(ws))
+            .map(|r| r.input.clone());
         let run = self.sidebar_run(ws);
         // While it's dragged, its place shows empty: its copy is it.
         let lifted = self.dragged_row(cx) == Some(ws);
@@ -2639,7 +2638,7 @@ impl Workspace {
     /// run's notifications, with a dot while some are unseen) beside a gear for Preferences.
     fn render_footer(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let open = self.sidebar.new_menu;
-        let popover = self.notifications_popover.is_some();
+        let popover = self.overlay.is::<NotificationsPopover>();
         let unseen = self.notifications.unseen() > 0;
         let button = |id: &'static str| {
             div()

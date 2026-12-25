@@ -967,11 +967,6 @@ impl Workspace {
         if self.model.close_tab(tab).is_none() {
             return;
         }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
         self.sync();
         self.save();
         // Its waits end now (`sync` noted it closed), their replies before a quit.

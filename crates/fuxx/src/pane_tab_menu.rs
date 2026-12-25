@@ -10,13 +10,15 @@
 //! pointer and holds the keyboard so Escape closes it, and a click anywhere else closes it too.
 
 use fuxx_ui::components::popup::{self, Buttons, Placement};
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
 use gpui::{
     AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
     PromptLevel, Window, div, prelude::*, px,
 };
 
 use crate::tab_menu::{self, Dismiss};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -32,6 +34,23 @@ pub(crate) struct PaneTabMenu {
     pub tab: TabId,
     at: Point<Pixels>,
     focus: FocusHandle,
+}
+
+impl Overlay<Workspace> for PaneTabMenu {
+    const CLOSES_WITH_FOCUS: bool = true;
+
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let ui = cx.theme().ui();
+        ws.render_pane_tab_menu(ui, cx)
+    }
+
+    fn stands(&self, ws: &Workspace) -> bool {
+        ws.model.tab(self.tab).is_some()
+    }
 }
 
 /// What the menu can do.
@@ -124,16 +143,16 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.close_overlays(Overlay::PaneTabMenu);
+        self.close_overlay();
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        self.pane_tab_menu = Some(PaneTabMenu { tab, at, focus });
+        self.overlay.open(PaneTabMenu { tab, at, focus });
         cx.notify();
     }
 
     /// Escape or a click outside: the menu goes and the typing returns to the terminal.
     fn dismiss_pane_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.pane_tab_menu.take().is_some() {
+        if self.overlay.take::<PaneTabMenu>().is_some() {
             self.focus_active(window, cx);
             cx.notify();
         }
@@ -156,7 +175,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(menu) = self.pane_tab_menu.take() else {
+        let Some(menu) = self.overlay.take::<PaneTabMenu>() else {
             return;
         };
         cx.notify();
@@ -230,12 +249,8 @@ impl Workspace {
     }
 
     /// The open tab menu, over the window at the pointer, with its click-away backdrop.
-    pub(crate) fn render_pane_tab_menu(
-        &self,
-        ui: UiColors,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let menu = self.pane_tab_menu.as_ref()?;
+    fn render_pane_tab_menu(&self, ui: UiColors, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let menu = self.overlay.get::<PaneTabMenu>()?;
         let (_, pane) = self.model.locate(menu.tab)?;
         let pane = self.model.pane(pane)?;
         let can = self.tab_menu(menu.tab);

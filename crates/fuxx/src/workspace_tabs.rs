@@ -154,11 +154,6 @@ impl Workspace {
         if self.model.close_tab(tab).is_none() {
             return;
         }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
         // Its view goes now (a browser's is kept until the next frame's `update_pages` takes its page out of the
         // window).
         self.sync();

@@ -3,6 +3,7 @@
 //! status is read again, and a tab that waited on it sends its message again.
 
 use crate::agent_tab::layout::AgentLayout;
+use crate::preferences_overlay::PreferencesOverlay;
 use gpui::{Context, Window};
 
 use crate::accounts::{self, AccountId, Store};
@@ -139,7 +140,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // The terminal tab opens behind the panel: it goes, so you see the sign-in.
-        if self.preferences.take().is_some() {
+        if self.overlay.take::<PreferencesOverlay>().is_some() {
             cx.notify();
         }
         match ask {

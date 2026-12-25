@@ -4527,7 +4527,11 @@ pub(super) fn agent_box_branch_opens_switcher() {
             let argv_before = argv(cx, &tab);
             assert!(!argv_before.is_empty(), "{n}: it would start the agent");
             assert!(
-                cx.read(|cx| ws.read(cx).branch_switcher.is_none()),
+                cx.read(|cx| ws
+                    .read(cx)
+                    .overlay
+                    .get::<gpui::Entity<crate::branch_switcher::BranchSwitcher>>()
+                    .is_none()),
                 "{n}: closed to begin with"
             );
 
@@ -4536,7 +4540,12 @@ pub(super) fn agent_box_branch_opens_switcher() {
             cx.run_until_parked();
             let _ = frame_fresh(cx, window);
             let switcher = cx
-                .read(|cx| ws.read(cx).branch_switcher.clone())
+                .read(|cx| {
+                    ws.read(cx)
+                        .overlay
+                        .get::<gpui::Entity<crate::branch_switcher::BranchSwitcher>>()
+                        .cloned()
+                })
                 .unwrap_or_else(|| panic!("{n}: the chip opens the switcher"));
             assert!(
                 super::branch::settle_until(cx, window, 10, |cx| cx

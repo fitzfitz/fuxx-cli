@@ -694,9 +694,7 @@ impl Workspace {
         self.sessions = SessionList::new();
         self.model = Model::new();
         self.collapsed.clear();
-        self.renaming = None;
-        self.pane_tab_menu = None;
-        self.address_box = None;
+        self.overlay.close();
         // The browser tabs go with their workspaces (their pages leave the window on the next
         // frame), and the popped-out windows with them.
         self.browser_titles.clear();

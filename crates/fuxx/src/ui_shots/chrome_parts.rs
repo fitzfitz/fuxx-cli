@@ -726,7 +726,10 @@ fn chrome_notify_redraws_parts() {
     cx.simulate_click(window, bell, Modifiers::none());
     cx.run_until_parked();
     assert!(
-        cx.read(|cx| ws.read(cx).notifications_popover.is_some()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .is::<crate::title_area::NotificationsPopover>()),
         "{n}: a click on the band's 🔔 opens its popover"
     );
     draw(&mut cx, window);

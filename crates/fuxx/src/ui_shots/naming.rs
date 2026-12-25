@@ -508,7 +508,10 @@ fn names() {
                 cx.run_until_parked();
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (_, input) = ws.renaming.as_ref().expect("the rename box is open");
+                    let crate::rename_box::RenameBox { input, .. } = ws
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .expect("the rename box is open");
                     assert_eq!(
                         input.read(cx).text(),
                         AGENT_TITLE,
@@ -523,7 +526,10 @@ fn names() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let m = format!("{n} (tab: {tab}, changed while open: {changes})");
-                    assert!(ws.renaming.is_none(), "{m}: Enter closed the box");
+                    assert!(
+                        ws.overlay.get::<crate::rename_box::RenameBox>().is_none(),
+                        "{m}: Enter closed the box"
+                    );
                     let i = ws.index_of(ids.claude).expect("open");
                     assert_eq!(ws.sessions.items()[i].name, None, "{m}: still automatic");
                     let w = ws.model.workspace(shown_ws).expect("shown");
@@ -629,8 +635,9 @@ fn renames() {
         Focusable, KeyBinding, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Point,
     };
 
+    use crate::rename_box::Renaming;
     use crate::sidebar::SidebarRow;
-    use crate::workspace::{At, RenameSession, Renaming, window_title};
+    use crate::workspace::{At, RenameSession, window_title};
 
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -698,11 +705,11 @@ fn renames() {
             let open_on = |cx: &mut VisualTestAppContext, on: Renaming| {
                 cx.update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
-                    ws.renaming
-                        .as_ref()
-                        .filter(|(r, _)| *r == on)
-                        .map(|(_, input)| {
-                            let input = input.read(cx);
+                    ws.overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .filter(|r| r.what == on)
+                        .map(|r| {
+                            let input = r.input.read(cx);
                             (
                                 input.focus_handle(cx).is_focused(window),
                                 input.text().to_string(),
@@ -783,7 +790,11 @@ fn renames() {
                 cx.run_until_parked();
                 programs_lookup(cx, &ws, &[(id, running)]);
                 assert!(
-                    cx.read(|cx| ws.read(cx).renaming.is_none()),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .is_none()),
                     "{m}: Enter closed the box"
                 );
             };
@@ -1139,7 +1150,10 @@ fn rename_box_scenes() {
                 }
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (_, input) = ws.renaming.as_ref().expect("the rename box is open");
+                    let crate::rename_box::RenameBox { input, .. } = ws
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .expect("the rename box is open");
                     let typed = if scene == "rename" { "shell" } else { "api-2" };
                     assert_eq!(input.read(cx).text(), typed, "{scene}-{slug}");
                     // shell's row: under api's header, after claude, codex and tests.

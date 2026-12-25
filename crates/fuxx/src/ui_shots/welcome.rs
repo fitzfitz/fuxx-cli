@@ -173,7 +173,12 @@ fn welcome_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::welcome::Welcome>> {
-    cx.read(|cx| ws.read(cx).welcome.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::welcome::Welcome>>()
+            .cloned()
+    })
 }
 
 /// Open the card as the first run or Help does, then let it take the keyboard.
@@ -680,7 +685,10 @@ fn welcome_keys_scene() {
             cx.simulate_click(window, plus, gpui::Modifiers::none());
             settle(cx, window);
             assert!(
-                cx.read(|cx| ws.read(cx).new_tab_menu.is_some()),
+                cx.read(|cx| ws
+                    .read(cx)
+                    .overlay
+                    .is::<crate::new_tab_menu::OpenNewTabMenu>()),
                 "{n}: the band's + opened its menu"
             );
             assert!(welcome_of(cx, &ws).is_none(), "{n}: one box at a time");

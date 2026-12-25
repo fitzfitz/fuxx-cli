@@ -146,14 +146,14 @@ TabDrop, Placed, SavedWorkspace, SavedPane, SAVED_VERSION, …}`, items unchange
   `stands_fn`, and `render_fn() -> Option<RenderFn<H>>`, `close_fn() -> Option<CloseFn<H>>` (copied out, then called with
   the host).
 
-- [ ] **Step 1:** crate tests: `opening_replaces_what_was_open`, `take_gives_back_only_its_own_type`,
+- [x] **Step 1:** crate tests: `opening_replaces_what_was_open`, `take_gives_back_only_its_own_type`,
   `closing_with_focus_spares_the_boxes`, `an_overlay_about_something_gone_falls`, `keeps_keyboard_defaults_to_no`,
   `the_render_function_is_the_open_ones`. Expected: FAIL. Build the slot. PASS.
-- [ ] **Step 2:** all 13 onto it, one at a time, building between; each opens as: `close`, build, focus, `open`. A box's
+- [x] **Step 2:** all 13 onto it, one at a time, building between; each opens as: `close`, build, focus, `open`. A box's
   late event compares its entity with the slot's, as today.
-- [ ] **Step 3:** scan rule `the_root_render_names_no_overlay` over `Workspace::render`, `focus_active` and the session
+- [x] **Step 3:** scan rule `the_root_render_names_no_overlay` over `Workspace::render`, `focus_active` and the session
   close; seen failing on a planted line.
-- [ ] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 3's commit>`: PASS, 0 look different. Commits:
+- [x] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 3's commit>`: PASS, 0 look different. Commits:
   `feat(workspace): one slot for the open overlay (Arch 3c)`, `refactor: every overlay in the slot (Arch 3c)`.
 
 ### Task 5: Panels: a list; the Files panel in its own folder

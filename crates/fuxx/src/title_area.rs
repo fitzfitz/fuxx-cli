@@ -30,6 +30,9 @@
 //! `band_popover_anchor`, `band_popover_width`, `band_list_room` and `band_entry_top`,
 //! `band_reserve` and `shows_title` are the pure geometry.
 
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
+use gpui::FocusHandle;
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
@@ -46,7 +49,7 @@ use crate::sidebar_toggle::{self, HIT, Tip, band_button};
 use crate::status_bar::status_bar_room;
 use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::marks;
@@ -223,28 +226,46 @@ pub fn shows_title(sidebar_width: f32, window_width: f32, full_screen: bool) -> 
             <= sidebar_toggle::open_button_at(sidebar_width, window_width)
 }
 
+/// The open 🔔 popover: the focus it holds, so Escape closes it.
+pub(crate) struct NotificationsPopover {
+    focus: FocusHandle,
+}
+
+impl Overlay<Workspace> for NotificationsPopover {
+    const CLOSES_WITH_FOCUS: bool = true;
+
+    fn render(
+        ws: &mut Workspace,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let ui = cx.theme().ui();
+        ws.render_notifications(ui, window, cx)
+    }
+}
+
 impl Workspace {
     /// A notification was raised: it is listed (seen at once while the popover is open).
     pub(crate) fn note_notification(&mut self, entry: Entry) {
         self.notifications.push(entry);
-        if self.notifications_popover.is_some() {
+        if self.overlay.is::<NotificationsPopover>() {
             self.notifications.mark_seen();
         }
     }
 
     /// The 🔔: its popover opens with the keyboard, and everything in it counts as seen.
     pub(crate) fn open_notifications(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.close_overlays(Overlay::Notifications);
+        self.close_overlay();
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        self.notifications_popover = Some(focus);
+        self.overlay.open(NotificationsPopover { focus });
         self.notifications.mark_seen();
         cx.notify();
     }
 
     /// Escape or a click outside: the popover goes and the typing returns to the focused tab.
     pub(crate) fn dismiss_notifications(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.notifications_popover.take().is_some() {
+        if self.overlay.take::<NotificationsPopover>().is_some() {
             self.focus_active(window, cx);
             cx.notify();
         }
@@ -258,7 +279,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.notifications_popover = None;
+        self.overlay.take::<NotificationsPopover>();
         if let Some(index) = self.index_of(terminal) {
             self.select(index, window, cx);
         }
@@ -270,13 +291,13 @@ impl Workspace {
     /// The open popover, with its click-away backdrop: this run's notifications, newest first, or
     /// a line saying there are none yet. Above the footer's 🔔 with the sidebar shown; dropped
     /// down from the band's 🔔 with it hidden (M11m).
-    pub(crate) fn render_notifications(
+    fn render_notifications(
         &self,
         ui: UiColors,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let focus = self.notifications_popover.as_ref()?;
+        let focus = &self.overlay.get::<NotificationsPopover>()?.focus;
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width.as_f32(), viewport.height.as_f32());
         // From the collapsed band's 🔔 it drops down; from the footer's it opens upward.
@@ -555,7 +576,7 @@ impl Workspace {
             return None;
         }
         let [sidebar_x, bell_x, gear_x] = band_buttons(window.is_fullscreen());
-        let popover = self.notifications_popover.is_some();
+        let popover = self.overlay.is::<NotificationsPopover>();
         let unseen = self.notifications.unseen() > 0;
         let bell = band_button("band-notifications", BAND_BELL_GROUP, bell_x, ui)
             .when(popover, |b| b.bg(hsla(ui.panel_hover)))

@@ -20,6 +20,8 @@
 //! `bar_tabs`, `icon`, `tip`, `look`, `tab_offsets`, `gap_for_slot` and `BarButton` are the pure
 //! model; the rest draws the bar and acts on its clicks and drags.
 
+use crate::new_tab_menu::OpenNewTabMenu;
+use crate::rename_box::RenameBox;
 use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
@@ -629,7 +631,9 @@ impl Workspace {
             // The right sidebar's is lit while the sidebar is open; + while its menu is; the
             // splits never.
             let lit = match b {
-                BarButton::NewTab => self.new_tab_menu.as_ref().is_some_and(|m| m.pane == pane),
+                BarButton::NewTab => {
+                    (self.overlay.get::<OpenNewTabMenu>()).is_some_and(|m| m.pane == pane)
+                }
                 BarButton::SplitRight | BarButton::SplitDown => false,
                 BarButton::RightSidebar => !self.right_sidebar.hidden,
             };
@@ -812,10 +816,10 @@ impl Workspace {
             Some(mark)
         });
         let rename_box = self
-            .renaming
-            .as_ref()
-            .filter(|(r, _)| self.renamed_tab(*r) == Some(tab.tab))
-            .map(|(_, input)| input.clone());
+            .overlay
+            .get::<RenameBox>()
+            .filter(|r| self.renamed_tab(r.what) == Some(tab.tab))
+            .map(|r| r.input.clone());
         let title: AnyElement = match rename_box {
             Some(input) => div()
                 .flex()

@@ -202,7 +202,11 @@ pub(super) fn reach(
             .expect("the window");
             settle(cx, window);
             let first = cx.read(|cx| {
-                let menu = ws.read(cx).context_menu.as_ref().map(|m| m.entries.clone());
+                let menu = ws
+                    .read(cx)
+                    .overlay
+                    .get::<crate::workspace_menu::OpenMenu>()
+                    .map(|m| m.entries.clone());
                 match menu.unwrap_or_default().first() {
                     Some(crate::context_menu::Entry::Item(item)) => item.label.clone(),
                     _ => String::new(),

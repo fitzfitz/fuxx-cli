@@ -188,7 +188,11 @@ fn shoot(
             let ws = slotted(&slot);
             open_preferences_on(cx, window, &ws, Section::Storage, true);
             let (panel, page) = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 assert_eq!(panel.read(cx).section(), Section::Storage, "{n}");
                 let page = panel.read(cx).storage.clone();
                 (panel, page)
@@ -257,7 +261,11 @@ fn prefs_storage_manage() {
         |cx, window, ws, n| {
             use crate::preferences::Section;
             let page = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 panel.read(cx).storage.clone()
             });
             cx.update(|cx| {
@@ -267,7 +275,11 @@ fn prefs_storage_manage() {
             });
             super::settle(cx, window);
             let (section, listing) = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 let panel = panel.read(cx);
                 (panel.section(), panel.agent_sessions.read(cx).listing())
             });

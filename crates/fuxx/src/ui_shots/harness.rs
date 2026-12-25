@@ -1189,8 +1189,9 @@ impl Steps {
                 .collect();
             agents.sort();
             let notifications = ws
-                .notifications_popover
-                .iter()
+                .overlay
+                .get::<crate::title_area::NotificationsPopover>()
+                .into_iter()
                 .flat_map(|_| ws.notifications.shown(|_| true))
                 .enumerate()
                 .map(|(i, (entry, _))| (format!("🔔{i}"), entry.at));

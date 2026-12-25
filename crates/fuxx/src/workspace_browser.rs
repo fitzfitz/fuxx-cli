@@ -13,7 +13,10 @@
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
 use crate::terminal_layout::TerminalLayout;
+use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
+use gpui::AnyElement;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -36,7 +39,7 @@ use crate::browser_tab::{BrowserTab, BrowserTabEvent};
 use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::browser_url::normalize_url;
 use crate::pane_browser::{Overlays, Showing};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use crate::workspace_api::{opt_str, required_str};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
@@ -321,6 +324,17 @@ impl Render for AddressBox {
     }
 }
 
+impl Overlay<Workspace> for Entity<AddressBox> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        _: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let open = ws.overlay.get::<Self>()?.clone();
+        Some(popup::top_centre(open).into_any_element())
+    }
+}
+
 impl Workspace {
     /// Whether nothing is left (`nothing_left`): the window then closes and fuxx quits.
     pub(crate) fn all_gone(&self) -> bool {
@@ -370,23 +384,11 @@ impl Workspace {
     /// Which of fuxx's overlays are open: the one signal every page's hide rule reads.
     pub(crate) fn overlays(&self, cx: &App) -> Overlays {
         Overlays {
-            rename: self.renaming.is_some(),
-            host_picker: self.host_picker.is_some(),
-            address_box: self.address_box.is_some(),
-            palette: self.palette.is_some(),
-            branch_switcher: self.branch_switcher.is_some(),
-            row_menu: self.sidebar.tab_menu.is_some(),
-            tab_menu: self.pane_tab_menu.is_some(),
-            new_tab_menu: self.new_tab_menu.is_some(),
-            context_menu: self.context_menu.is_some(),
+            open: self.overlay.is_open(),
             new_menu: self.sidebar.new_menu,
             suggestions: self
                 .browser_views()
                 .any(|(_, v)| v.read(cx).suggestions_open(cx)),
-            notifications: self.notifications_popover.is_some(),
-            help: self.help.is_some(),
-            welcome: self.welcome.is_some(),
-            preferences: self.preferences.is_some(),
         }
     }
 
@@ -756,7 +758,7 @@ impl Workspace {
     /// File → Open Browser… (⇧⌘B): the address box, holding the focused workspace's browser
     /// tab's address (selected), or empty. Already open: back to its box.
     pub(crate) fn open_address_box(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(address) = &self.address_box {
+        if let Some(address) = self.overlay.get::<Entity<AddressBox>>() {
             address.focus_handle(cx).focus(window, cx);
             return;
         }
@@ -772,12 +774,12 @@ impl Workspace {
                 .unwrap_or_default(),
             BrowserPlace::Split(_) => String::new(),
         };
-        self.close_overlays(Overlay::AddressBox);
+        self.close_overlay();
         let address = cx.new(|cx| AddressBox::new(current, window, cx));
         cx.subscribe_in(&address, window, Self::on_address_event)
             .detach();
         address.focus_handle(cx).focus(window, cx);
-        self.address_box = Some(address);
+        self.overlay.open(address);
         cx.notify();
     }
 
@@ -792,10 +794,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A box already closed can still report losing focus: ignore it.
-        if self.address_box.as_ref() != Some(address) {
+        if self.overlay.get() != Some(address) {
             return;
         }
-        self.address_box = None;
+        self.overlay.close();
         cx.notify();
         let AddressBoxEvent::Open(text) = event else {
             self.focus_active(window, cx);
@@ -804,7 +806,7 @@ impl Workspace {
         let url = match enter_target(text) {
             Ok(url) => url,
             Err(why) => {
-                self.address_box = Some(address.clone());
+                self.overlay.open(address.clone());
                 address.update(cx, |address, cx| address.show_error(why, cx));
                 return;
             }

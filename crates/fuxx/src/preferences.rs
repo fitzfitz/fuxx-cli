@@ -6,7 +6,7 @@
 //! at once to every session and is still there next time. The choices and the lines written come
 //! from the tested pure functions in `prefs` and `settings`; this file is only the GPUI wiring.
 //!
-//! Since M11x a panel over the fuxx window (a workspace overlay, `Overlay::Preferences`), not a
+//! Since M11x a panel over the fuxx window (a workspace overlay, `PreferencesOverlay`), not a
 //! window of its own: the sections down the left, and each section a page (a title, a line under
 //! it, then its groups, each a card of rows: a setting's name and a short explanation at the
 //! left, its control at the right). The pages are one table (`Section::groups`), which the ⌘K
@@ -107,7 +107,7 @@ const CURSOR_NOTE: &str =
 
 /// A part of Preferences, shown on its own beside the section list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub(crate) enum Section {
+pub enum Section {
     #[default]
     General,
     /// Each agent's accounts (M11aw).
@@ -339,7 +339,7 @@ impl Section {
 /// A Preferences control as the ⌘K palette lists it (M11j): a name that reads alone, its section,
 /// and the words it is found by too (a switch's settings-file key first).
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PaletteSetting {
+pub struct PaletteSetting {
     pub name: &'static str,
     pub section: Section,
     pub keywords: Vec<&'static str>,

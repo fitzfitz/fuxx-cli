@@ -795,9 +795,9 @@ fn palette_run_scene() {
             let renaming = cx
                 .update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
-                    ws.renaming
-                        .as_ref()
-                        .map(|(_, input)| input.focus_handle(cx).is_focused(window))
+                    ws.overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .map(|r| r.input.focus_handle(cx).is_focused(window))
                 })
                 .expect("read");
             assert_eq!(renaming, Some(true), "{n}: the rename box, with the keys");
@@ -812,7 +812,7 @@ fn palette_run_scene() {
                 "{n}"
             );
             press_keys(cx, window, "enter");
-            let open = cx.read(|cx| ws.read(cx).preferences.is_some());
+            let open = cx.read(|cx| ws.read(cx).preferences_panel().is_some());
             assert!(open, "{n}: Preferences… opened the panel");
             assert!(palette_of(cx, &ws).is_none(), "{n}: closed");
             slot.borrow_mut().take();
@@ -1579,8 +1579,7 @@ fn palette_settings_scene() {
                     assert_eq!(last, Section::Appearance, "{n}: LastSection");
                     let shown = cx.read(|cx| {
                         ws.read(cx)
-                            .preferences
-                            .as_ref()
+                            .preferences_panel()
                             .map(|p| p.read(cx).section())
                     });
                     assert_eq!(

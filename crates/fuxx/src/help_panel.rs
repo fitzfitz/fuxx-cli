@@ -8,7 +8,9 @@
 //! the sidebar's rename box (`NameInput`), as in the palette: its Escape (or losing focus) and
 //! a click outside close the panel.
 
+use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -20,7 +22,7 @@ use crate::appearance::Appearance;
 use crate::help_commands::{CommandEntry, Reference, entry_matches, reference};
 use crate::help_shortcuts::{ShortcutRow, binding_pairs, row_matches, shortcut_rows};
 use crate::switcher::{LIST_MAX_HEIGHT, ROW, ROW_GAP};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
@@ -397,6 +399,17 @@ impl Render for HelpPanel {
     }
 }
 
+impl Overlay<Workspace> for Entity<HelpPanel> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        _: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let open = ws.overlay.get::<Self>()?.clone();
+        Some(popup::top_centre(open).into_any_element())
+    }
+}
+
 impl Workspace {
     /// ⌘/ or a Help item: the Help panel on `page` (`help_step`). Open on that page already, it
     /// closes when this window was key (⌘/ again) and stays otherwise, its box given the
@@ -409,27 +422,27 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let shown = self.help.as_ref().map(|h| h.read(cx).page());
+        let shown = (self.overlay.get::<Entity<HelpPanel>>()).map(|h| h.read(cx).page());
         match help_step(shown, page, window_was_key) {
             HelpStep::Close => {
-                self.help = None;
+                self.overlay.close();
                 self.focus_active(window, cx);
                 cx.notify();
                 return;
             }
             HelpStep::Keep => {
-                if let Some(help) = &self.help {
+                if let Some(help) = self.overlay.get::<Entity<HelpPanel>>() {
                     help.focus_handle(cx).focus(window, cx);
                 }
                 return;
             }
             HelpStep::Open => {}
         }
-        self.close_overlays(Overlay::Help);
+        self.close_overlay();
         let persistent = self.persistent;
         let help = cx.new(|cx| HelpPanel::new(page, persistent, window, cx));
         cx.subscribe_in(&help, window, Self::on_help_event).detach();
-        self.help = Some(help);
+        self.overlay.open(help);
         cx.notify();
     }
 
@@ -442,11 +455,11 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A panel already closed or replaced can still report losing focus: ignore it.
-        if self.help.as_ref() != Some(help) {
+        if self.overlay.get() != Some(help) {
             return;
         }
         let HelpPanelEvent::Close = event;
-        self.help = None;
+        self.overlay.close();
         self.focus_active(window, cx);
         cx.notify();
     }

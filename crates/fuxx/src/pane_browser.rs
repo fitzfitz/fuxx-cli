@@ -74,71 +74,17 @@ pub fn page_hidden(s: Showing) -> bool {
 /// window. One open hides every page (`page_hidden`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Overlays {
-    /// The rename box (a sidebar row's or a tab's).
-    pub rename: bool,
-    pub host_picker: bool,
-    /// File → Open Browser…'s address box.
-    pub address_box: bool,
-    /// The command palette (⌘K, ⌘P).
-    pub palette: bool,
-    /// The branch switcher (M11o).
-    pub branch_switcher: bool,
-    /// A sidebar row's right-click menu.
-    pub row_menu: bool,
-    /// A pane tab's right-click menu.
-    pub tab_menu: bool,
-    /// A pane bar's + menu (chore 2026-11-23).
-    pub new_tab_menu: bool,
-    /// The shared right-click menu (batch 3, chore 4).
-    pub context_menu: bool,
+    /// What the shell's one slot holds (`OverlaySlot`): a box, a menu, a popover, a panel.
+    pub open: bool,
     /// The sidebar footer's "+ New" menu.
     pub new_menu: bool,
     /// A browser tab's address suggestions.
     pub suggestions: bool,
-    /// The title area's notifications popover.
-    pub notifications: bool,
-    /// The Help panel (M11d).
-    pub help: bool,
-    /// The Welcome card (M11k).
-    pub welcome: bool,
-    /// The Preferences panel (M11x).
-    pub preferences: bool,
 }
 
 impl Overlays {
     pub fn any(&self) -> bool {
-        let Overlays {
-            rename,
-            host_picker,
-            address_box,
-            palette,
-            branch_switcher,
-            row_menu,
-            tab_menu,
-            new_tab_menu,
-            context_menu,
-            new_menu,
-            suggestions,
-            notifications,
-            help,
-            welcome,
-            preferences,
-        } = *self;
-        rename
-            || host_picker
-            || address_box
-            || palette
-            || branch_switcher
-            || row_menu
-            || tab_menu
-            || new_tab_menu
-            || context_menu
-            || new_menu
-            || suggestions
-            || notifications
-            || help
-            || welcome
-            || preferences
+        self.open || self.new_menu || self.suggestions
     }
 }
 

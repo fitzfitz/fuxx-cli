@@ -206,7 +206,10 @@ fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
 /// The open menu's labels (separators as "-"), if one is open.
 fn menu_labels(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Option<Vec<String>> {
     cx.read(|cx| {
-        let menu = ws.read(cx).context_menu.as_ref()?;
+        let menu = ws
+            .read(cx)
+            .overlay
+            .get::<crate::workspace_menu::OpenMenu>()?;
         Some(labels(&menu.entries))
     })
 }
@@ -224,7 +227,11 @@ fn labels(entries: &[Entry]) -> Vec<String> {
 /// The middle of the open menu's item `label`, as it is drawn.
 fn item_at(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, label: &str) -> Point<Pixels> {
     cx.read(|cx| {
-        let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+        let menu = ws
+            .read(cx)
+            .overlay
+            .get::<crate::workspace_menu::OpenMenu>()
+            .expect("a menu");
         let mut y = f32::from(menu.at.y) + 1.0 + context_menu::PAD;
         for e in &menu.entries {
             match e {
@@ -349,12 +356,22 @@ fn context_menu_terminal() {
                 assert_eq!(underlined, Some(api), "{n}: its link underlined");
                 // ↓ lights the first item; Esc closes it, the terminal has the keys again.
                 assert_eq!(
-                    cx.read(|cx| ws.read(cx).context_menu.as_ref().unwrap().lit),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .unwrap()
+                        .lit),
                     None
                 );
                 press_keys(cx, window, "down");
                 assert_eq!(
-                    cx.read(|cx| ws.read(cx).context_menu.as_ref().unwrap().lit),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .unwrap()
+                        .lit),
                     Some(0),
                     "{n}: ↓ lights Open Link"
                 );
@@ -446,7 +463,12 @@ fn context_menu_terminal() {
                     Some(link_menu),
                     "{n}: open for the shot"
                 );
-                *seen.borrow_mut() = cx.read(|cx| ws.read(cx).context_menu.as_ref().map(|m| m.at));
+                *seen.borrow_mut() = cx.read(|cx| {
+                    ws.read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .map(|m| m.at)
+                });
                 slot.borrow_mut().take();
             }
         };
@@ -567,7 +589,11 @@ fn context_menu_file_tab() {
             "{n}: nothing selected"
         );
         let copy_on = cx.read(|cx| {
-            let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+            let menu = ws
+                .read(cx)
+                .overlay
+                .get::<crate::workspace_menu::OpenMenu>()
+                .expect("a menu");
             matches!(&menu.entries[0], Entry::Item(i) if i.enabled)
         });
         assert!(!copy_on, "{n}: Copy disabled");
@@ -678,7 +704,11 @@ fn context_menu_file_tab() {
         cx.simulate_mouse_down(window, word, MouseButton::Right, Modifiers::none());
         frames(cx, window);
         let copy_on = cx.read(|cx| {
-            let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+            let menu = ws
+                .read(cx)
+                .overlay
+                .get::<crate::workspace_menu::OpenMenu>()
+                .expect("a menu");
             matches!(&menu.entries[0], Entry::Item(i) if i.label == "Copy" && i.enabled)
         });
         assert!(copy_on, "{n}: Copy works in the Preview");

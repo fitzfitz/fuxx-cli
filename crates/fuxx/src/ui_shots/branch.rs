@@ -76,7 +76,12 @@ fn branch_switcher_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::branch_switcher::BranchSwitcher>> {
-    cx.read(|cx| ws.read(cx).branch_switcher.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::branch_switcher::BranchSwitcher>>()
+            .cloned()
+    })
 }
 
 /// Open the switcher `make` builds as the Workspace opens one, then let it take the keyboard.
@@ -282,7 +287,7 @@ fn branch_switcher_scene() {
                                 });
                                 ws.show_branch_switcher(sw.clone(), window, cx);
                                 // Closed before any task has run.
-                                ws.branch_switcher = None;
+                                ws.overlay.close();
                                 ws.focus_active(window, cx);
                                 sw.downgrade()
                             })

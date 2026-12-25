@@ -12,6 +12,7 @@
 
 use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::{Overlay, Refocus};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -35,7 +36,7 @@ use crate::welcome_items::{
     TITLE, default_row, folder_nudge, install_hint, pick_effect, rows, start_label, start_launch,
     status_word, step,
 };
-use crate::workspace::{At, CloseSession, Opened, Overlay, Workspace, folder_panel};
+use crate::workspace::{At, CloseSession, Opened, Workspace, folder_panel};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_base::paths::home_relative;
 use fuxx_ui::components::overlay_panel;
@@ -956,6 +957,24 @@ impl Render for Welcome {
     }
 }
 
+impl Overlay<Workspace> for Entity<Welcome> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let card = ws.overlay.get::<Self>()?.clone();
+        let ui = cx.theme().ui();
+        Some(ws.welcome_layer(card, ui, cx).into_any_element())
+    }
+
+    /// It keeps the keyboard while it is open: terminals opened or selected meanwhile (⌘N, ⌘T, a
+    /// click in the top band, a script) show behind it (M11k).
+    fn keeps_keyboard(&self, _: Refocus, _: &Window, cx: &App) -> Option<FocusHandle> {
+        Some(self.focus_handle(cx))
+    }
+}
+
 impl Workspace {
     /// Help → Welcome to fuxx, or a first run: open the Welcome card over the window. Any other
     /// box closes first; the card counts as shown from now on (saved before it shows). Its
@@ -968,7 +987,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.close_overlays(Overlay::Welcome);
+        self.close_overlay();
         self.welcomed = true;
         self.save();
         let home = self.places.home.clone();
@@ -1001,7 +1020,7 @@ impl Workspace {
             .detach();
         }
         card.focus_handle(cx).focus(window, cx);
-        self.welcome = Some(card);
+        self.overlay.open(card);
         cx.notify();
     }
 
@@ -1014,7 +1033,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A card already closed or replaced is ignored.
-        if self.welcome.as_ref() != Some(card) {
+        if self.overlay.get() != Some(card) {
             return;
         }
         match event {
@@ -1036,7 +1055,7 @@ impl Workspace {
     /// Esc, Skip or a click on the scrim: the card closes and the keyboard goes back to the
     /// focused tab.
     fn skip_welcome(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.welcome = None;
+        self.overlay.take::<Entity<Welcome>>();
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -1055,10 +1074,9 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let origin = self
-            .welcome
-            .as_ref()
+            .overlay
+            .take::<Entity<Welcome>>()
             .map_or(Origin::Help, |card| card.read(cx).origin());
-        self.welcome = None;
         self.focus_active(window, cx);
         cx.notify();
         let over_alone = match origin {
@@ -1104,7 +1122,7 @@ impl Workspace {
     /// (M11m). The card is centred in the scrim both ways, `EDGE` from the sides and the bottom
     /// at least: the two spacers share the room above and below it equally, the lower never
     /// less than `EDGE`.
-    pub(crate) fn welcome_layer(
+    fn welcome_layer(
         &self,
         card: Entity<Welcome>,
         ui: UiColors,

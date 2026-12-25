@@ -40,7 +40,7 @@ use gpui_platform::current_platform;
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
 use fuxx_ui::marks::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
@@ -905,7 +905,12 @@ fn palette_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::palette::Palette>> {
-    cx.read(|cx| ws.read(cx).palette.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::palette::Palette>>()
+            .cloned()
+    })
 }
 
 /// Open the palette on `scope` as ⌘K / ⌘P do, then let it take the keyboard.

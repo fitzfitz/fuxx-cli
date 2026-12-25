@@ -51,7 +51,11 @@ fn prefs_temp_files() {
             let ws = slotted(&slot);
             open_preferences_on(cx, window, &ws, Section::General, true);
             let scroll = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 assert_eq!(panel.read(cx).section(), Section::General, "{n}");
                 panel.read(cx).scroll_for_shots()
             });

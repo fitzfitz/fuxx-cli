@@ -278,7 +278,7 @@ fn shoot(name: &'static str, step: Step) {
                     .expect("the window");
                     settle(cx, window);
                     assert!(
-                        cx.read(|cx| ws.read(cx).context_menu.is_some()),
+                        cx.read(|cx| ws.read(cx).overlay.is::<crate::workspace_menu::OpenMenu>()),
                         "{n}: the menu is open"
                     );
                 }

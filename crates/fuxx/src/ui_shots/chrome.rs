@@ -646,7 +646,10 @@ pub(super) fn chrome_notifications() {
         |cx| cx.simulate_click(window, bell, Modifiers::none()),
     );
     assert!(
-        cx.read(|cx| ws.read(cx).notifications_popover.is_some()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .is::<crate::title_area::NotificationsPopover>()),
         "{n}: the popover opened"
     );
     assert_eq!(unseen(&mut cx), 0, "{n}: all seen");
@@ -2860,7 +2863,11 @@ pub(super) fn chrome_bars_and_edges() {
         cx.simulate_keystrokes(window, "escape")
     });
     assert!(
-        cx.read(|cx| ws.read(cx).pane_tab_menu.is_none()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .get::<crate::pane_tab_menu::PaneTabMenu>()
+            .is_none()),
         "{n}: closed"
     );
     steps.step(

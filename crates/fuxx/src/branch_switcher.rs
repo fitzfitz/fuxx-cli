@@ -19,7 +19,9 @@
 //! do nothing (`Workspace::branch_switcher_busy`); and if its box lost the keyboard, it gets
 //! it back when git is done (`Refocus`).
 
+use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::ops::RangeInclusive;
@@ -37,7 +39,7 @@ use crate::help_panel::render_group;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
 use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_base::paths::home_relative;
 use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
@@ -1603,13 +1605,24 @@ impl Render for BranchSwitcher {
     }
 }
 
+impl Overlay<Workspace> for Entity<BranchSwitcher> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        _: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let open = ws.overlay.get::<Self>()?.clone();
+        Some(popup::top_centre(open).into_any_element())
+    }
+}
+
 impl Workspace {
     /// Whether the open branch switcher is busy (git works on a choice in it). A switch can't
     /// be called back half way, so meanwhile nothing replaces the switcher: no opener (the
     /// row's branch, the status bar's, ⌘K's command) and no palette over it.
     pub(crate) fn branch_switcher_busy(&self, cx: &App) -> bool {
-        self.branch_switcher
-            .as_ref()
+        self.overlay
+            .get::<Entity<BranchSwitcher>>()
             .is_some_and(|switcher| switcher.read(cx).busy.is_some())
     }
 
@@ -1711,11 +1724,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.close_overlays(Overlay::BranchSwitcher);
+        self.close_overlay();
         cx.subscribe_in(&switcher, window, Self::on_branch_switcher_event)
             .detach();
         switcher.focus_handle(cx).focus(window, cx);
-        self.branch_switcher = Some(switcher);
+        self.overlay.open(switcher);
         cx.notify();
     }
 
@@ -1728,14 +1741,14 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A switcher already closed or replaced can still report losing focus: ignore it.
-        if self.branch_switcher.as_ref() != Some(switcher) {
+        if self.overlay.get() != Some(switcher) {
             return;
         }
         if let BranchSwitcherEvent::Refocus = event {
             switcher.focus_handle(cx).focus(window, cx);
             return;
         }
-        self.branch_switcher = None;
+        self.overlay.close();
         self.focus_active(window, cx);
         if let BranchSwitcherEvent::Switched { root } = event {
             self.refresh_branches_in(root.clone(), cx);

@@ -10,12 +10,14 @@
 
 use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::components::popup::{self, Buttons, Placement};
+use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
 use gpui::{
     AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
     PromptLevel, Window, actions, div, prelude::*, px,
 };
 
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_term::status::Status;
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
@@ -42,6 +44,23 @@ pub(crate) struct TabMenu {
     pub workspace: WorkspaceId,
     at: Point<Pixels>,
     focus: FocusHandle,
+}
+
+impl Overlay<Workspace> for TabMenu {
+    const CLOSES_WITH_FOCUS: bool = true;
+
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        let ui = cx.theme().ui();
+        ws.render_tab_menu(ui, cx)
+    }
+
+    fn stands(&self, ws: &Workspace) -> bool {
+        ws.model.workspace(self.workspace).is_some()
+    }
 }
 
 /// What the menu can do to its workspace.
@@ -181,10 +200,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.close_overlays(Overlay::TabMenu);
+        self.close_overlay();
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        self.sidebar.tab_menu = Some(TabMenu {
+        self.overlay.open(TabMenu {
             workspace,
             at,
             focus,
@@ -194,7 +213,7 @@ impl Workspace {
 
     /// Escape or a click outside: the menu goes and the typing returns to the terminal.
     fn dismiss_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.sidebar.tab_menu.take().is_some() {
+        if self.overlay.take::<TabMenu>().is_some() {
             self.focus_active(window, cx);
             cx.notify();
         }
@@ -207,7 +226,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(menu) = self.sidebar.tab_menu.take() else {
+        let Some(menu) = self.overlay.take::<TabMenu>() else {
             return;
         };
         cx.notify();
@@ -369,12 +388,8 @@ impl Workspace {
     }
 
     /// The open tab menu, over the window at the pointer, with its click-away backdrop.
-    pub(crate) fn render_tab_menu(
-        &self,
-        ui: UiColors,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let menu = self.sidebar.tab_menu.as_ref()?;
+    fn render_tab_menu(&self, ui: UiColors, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let menu = self.overlay.get::<TabMenu>()?;
         if self.sidebar.hidden {
             return None;
         }

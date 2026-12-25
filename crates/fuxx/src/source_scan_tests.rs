@@ -420,6 +420,44 @@ fn code_of(file: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
+/// Every overlay's type: the `X` of each `impl Overlay<Workspace> for X` (or `for Entity<X>`).
+fn overlay_types() -> Vec<String> {
+    sources()
+        .iter()
+        .flat_map(|(_, path)| {
+            let text = std::fs::read_to_string(path).unwrap();
+            text.lines()
+                .filter_map(|l| l.strip_prefix("impl Overlay<Workspace> for "))
+                .map(|of| {
+                    idents(of.trim_start_matches("Entity<"))
+                        .next()
+                        .unwrap()
+                        .to_string()
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// The names in a line of code.
+fn idents(code: &str) -> impl Iterator<Item = &str> {
+    code.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|w| !w.is_empty())
+}
+
+/// Arch 3c: the root's render, the keyboard's way to the focused tab and a session's close ask the open overlay, whatever
+/// it is; what only one of them does is in its `impl Overlay`. So a new one changes none of these.
+#[test]
+fn the_root_render_names_no_overlay() {
+    let types = overlay_types();
+    assert!(types.len() >= 13, "{types:?}");
+    for name in ["render", "focus_active", "remove_at"] {
+        let mut stray = code_of("workspace.rs", name);
+        stray.retain(|l| idents(l).any(|word| types.iter().any(|t| t == word)));
+        assert!(stray.is_empty(), "{name} names an overlay: {stray:#?}");
+    }
+}
+
 /// Arch 3c: the layout's rules are plain data and functions (tested without a window), so they never name GPUI.
 #[test]
 fn no_gpui_in_the_model() {
