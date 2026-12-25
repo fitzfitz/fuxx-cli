@@ -294,6 +294,11 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 - **Disk footprint** (M11be, same words): what fuxx and its agents keep on disk (agent sessions, logs, caches,
   worktrees), per agent and project, with Clean; M11az's session cleanup seen from the storage side. Details at its
   design.
+  Settled (M11be, your "lu yang pilih aja"): a Settings → Storage page (the Temp files group moved there); space on
+  disk, links not followed, nothing counted twice; measured off the UI thread when the page is first shown, kept for
+  the run, "Measure again"; Clean only on what fuxx made and remakes (temp folders, downloaded updates) and the
+  sessions fuxx started (through M11az's list); an agent's own data and worktrees are shown with Show in Finder, never
+  deleted by fuxx.
 
 - **Agent tabs calling each other** (M11bf, your words 2026-12-09: "on 1 agent tab, I can call another agent tab to
   communicate, dont care wether it's opencode, codex, claude, agy, gemini"; "both, agent calls it but I can also @

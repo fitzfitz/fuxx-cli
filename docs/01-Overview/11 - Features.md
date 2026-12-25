@@ -106,6 +106,10 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - **Network monitor**: the resources popover's header switches to `Network`: fuxx, each workspace and tab with its
   connections now and what fuxx has seen it send and receive; a tab opens to its hosts (a name when the address has
   one), the ones moving now bright. Read with the resources every 5 s; TCP only, loopback not counted. *(M11bd.)*
+- **Disk footprint**: Settings → Storage shows what fuxx and the agents keep on this Mac: fuxx's own places, each
+  agent's folders (opening to their largest parts and the sessions fuxx started, Manage →) and each open project's
+  Claude sessions and worktrees (one with uncommitted work marked "changes"), largest first, Show in Finder on every
+  row; Clean on the downloaded updates; the Temp files group moved here. *(M11be.)*
 - Subagents in lanes, Rewind and Fork, live usage, the agent activity view (file tracks, the turn ledger). *(M11ar,
   M11ap and the chores after M11ar.)*
 - **Claude and Antigravity over ACP** (M11av, built 2026-12-03): Settings → Agents → **Agents: Terminal Agentic |
