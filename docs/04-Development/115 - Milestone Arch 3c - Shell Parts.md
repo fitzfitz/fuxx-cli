@@ -4,11 +4,12 @@ tags: [milestone, architecture]
 
 # 115 - Milestone Arch 3c - Shell Parts
 
-**Status:** 🟨 **designed 2026-12-26** on branch `arch3c-shell-parts`, waiting for your word on the design; the plan
-comes next, nothing built. Your words: "gas mulai desain Arch 3c, lu yang pilih aja".
+**Status:** 🟨 **building** on branch `arch3c-shell-parts` (design approved 2026-12-26, your "oke gas, tulis plan terus
+langsung bangun Arch 3c"). Your words: "gas mulai desain Arch 3c, lu yang pilih aja".
 
 - Design: `docs/superpowers/specs/2026-12-26-arch3c-shell-parts-design.md` (builder-checked); parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 3)
+- Plan: [[Arch3c Plan - Shell Parts]] (7 tasks)
 - Before it: [[114 - Milestone Arch 3b - Tab Registry]]. Next: Arch 3d (behind the shell), then M11bf.
 
 ## What it is
@@ -33,8 +34,8 @@ for byte the same.
 ## Checklist
 
 - [x] Design, builder-checked
-- [ ] Your word on the design
-- [ ] Plan
+- [x] Your word on the design
+- [x] Plan
 - [ ] Task 1 — baseline; split tree, drag gaps, group keys into the crate
 - [ ] Task 2 — the terminal tab; `TabKind` goes; the drag type
 - [ ] Task 3 — the layout model into the crate
