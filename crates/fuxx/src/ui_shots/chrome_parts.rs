@@ -20,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
@@ -52,7 +52,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/panes.rs",
             "crates/fuxx-workspace/src/model/split_tree.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -67,7 +67,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -81,7 +81,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/mark_view.rs",
@@ -101,7 +101,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-term/src/status.rs",
         ],
     },
@@ -116,7 +116,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -132,7 +132,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
         ],
     },
     Scene {
@@ -143,7 +143,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
             "crates/fuxx/src/panel_kit.rs",

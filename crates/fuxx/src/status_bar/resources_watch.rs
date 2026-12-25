@@ -163,7 +163,10 @@ impl Workspace {
                     // The roots as they are now (a pid the service just said is used next read).
                     let roots = this.resource_roots(cx);
                     let said = |r: &super::Resources| {
-                        super::bar_text(r.shown().map(|b| b.total), super::ResourcesShown::Full)
+                        super::resources_item::bar_text(
+                            r.shown().map(|b| b.total),
+                            super::resources_item::ResourcesShown::Full,
+                        )
                     };
                     let before = said(&this.resources);
                     let chip_before = chip_text(this.ports.rows(), this.ports.open());

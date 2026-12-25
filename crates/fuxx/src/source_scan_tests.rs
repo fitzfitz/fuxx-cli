@@ -477,6 +477,38 @@ fn the_sidebar_frame_names_no_panel() {
     assert!(stray.is_empty(), "the frame names a panel: {stray:#?}");
 }
 
+/// Arch 3c: the status bar fits and draws whatever its list holds, and the root's Escape closes whichever popover is open;
+/// neither names an item, so a new one changes neither.
+#[test]
+fn the_status_bar_names_no_item() {
+    let bar = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/status_bar/mod.rs");
+    let text = std::fs::read_to_string(bar).unwrap();
+    let items: Vec<&str> = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("mod ")?.strip_suffix("_item;"))
+        .collect();
+    assert!(items.len() >= 4, "{items:?}");
+    // `update` is GPUI's word, and the root's for its pages: only `update_item` is the pill.
+    let names = |line: &str| {
+        idents(line).any(|w| {
+            let of = |item: &&str| match *item {
+                "update" => w == "update_item",
+                item => w.starts_with(item),
+            };
+            items.iter().any(of)
+        })
+    };
+    for (file, body) in [
+        ("status_bar/mod.rs", "render_status_bar"),
+        ("status_bar/mod.rs", "close_status_popovers"),
+        ("workspace.rs", "render"),
+    ] {
+        let mut stray = code_of(file, body);
+        stray.retain(|l| names(l));
+        assert!(stray.is_empty(), "{body} names an item: {stray:#?}");
+    }
+}
+
 /// Arch 3c: the layout's rules are plain data and functions (tested without a window), so they never name GPUI.
 #[test]
 fn no_gpui_in_the_model() {

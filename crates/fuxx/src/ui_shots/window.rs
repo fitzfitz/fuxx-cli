@@ -39,7 +39,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
         ],
     },
     Scene {

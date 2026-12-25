@@ -3757,7 +3757,7 @@ impl Render for Workspace {
                             .h(px(fuxx_ui::theme::tokens::size::STATUS_BAR)),
                     )
                     .into_any_element(),
-                None => self.render_status_bar(ui, window, cx),
+                None => self.render_status_bar(window, cx),
             }
         });
         // Tabs or rows sliding out of a drag's way (drawn inline, the bars and rows were just
@@ -3778,18 +3778,10 @@ impl Render for Workspace {
             // fill, over it) and nothing pokes past the window.
             .overflow_hidden()
             .key_context("Workspace")
-            // Esc closes the usage popover (M11ap, the review's finding 3), caught before the
-            // terminal (which keeps the keyboard) gets it — only while the popover is open.
+            // Esc closes a status item's popover (M11ap, the review's finding 3), caught before the
+            // terminal (which keeps the keyboard) gets it — only while one is open.
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                if this.usage_hover.is_open() && event.keystroke.key == "escape" {
-                    this.usage_hover.close();
-                    cx.stop_propagation();
-                    cx.notify();
-                }
-                // And the resources popover (M11bb), or the ports one (M11bc).
-                if (this.resources.open() || this.ports.open()) && event.keystroke.key == "escape" {
-                    this.resources.set_open(false);
-                    this.ports.set_open(false);
+                if event.keystroke.key == "escape" && this.close_status_popovers() {
                     cx.stop_propagation();
                     cx.notify();
                 }

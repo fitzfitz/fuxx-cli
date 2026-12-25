@@ -17,7 +17,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -36,7 +36,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/usage_strip.rs",
             "crates/fuxx/src/usage_view.rs",
             "crates/fuxx/src/agent_catalog.rs",
@@ -50,7 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
@@ -62,12 +62,7 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
-        sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/status_bar/ports_rows.rs",
-            "crates/fuxx/src/status_bar/ports_state.rs",
-            "crates/fuxx/src/status_bar/ports_watch.rs",
-        ],
+        sources: &["crates/fuxx/src/status_bar/"],
     },
     Scene {
         name: "status-bar-narrow",
@@ -76,7 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -91,7 +86,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
         ],

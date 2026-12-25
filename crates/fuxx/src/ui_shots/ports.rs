@@ -10,11 +10,7 @@ pub(super) const FILE: &str = file!();
 
 /// The sources both scenes draw from.
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/status_bar/mod.rs",
-    "crates/fuxx/src/status_bar/ports_popover.rs",
-    "crates/fuxx/src/status_bar/ports_rows.rs",
-    "crates/fuxx/src/status_bar/ports_state.rs",
-    "crates/fuxx/src/status_bar/resources_popover.rs",
+    "crates/fuxx/src/status_bar/",
     "crates/fuxx-ui/src/components/overlay_panel.rs",
 ];
 

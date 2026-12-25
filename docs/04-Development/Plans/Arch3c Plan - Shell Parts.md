@@ -193,14 +193,14 @@ TabDrop, Placed, SavedWorkspace, SavedPane, SAVED_VERSION, …}`, items unchange
 - `fit(pieces: &[(Side, &[Form])], gap: f32, room: f32) -> Vec<usize>`: each piece's form; a 0-wide form takes no gap; at
   least `gap` between the sides.
 
-- [ ] **Step 1:** crate tests: `everything_fits_shows_the_widest`, `the_lowest_number_gives_way_first`,
+- [x] **Step 1:** crate tests: `everything_fits_shows_the_widest`, `the_lowest_number_gives_way_first`,
   `a_form_without_a_number_never_goes`, `a_hidden_form_takes_no_gap`. FAIL, build, PASS.
-- [ ] **Step 2:** in the app, `proptest` `fit_gives_way_as_the_old_rule` (widths 0–400 with the narrower form never wider,
+- [x] **Step 2:** in the app, `proptest` `fit_gives_way_as_the_old_rule` (widths 0–400 with the narrower form never wider,
   usage there or not, ports pinned or not, room 0–1600): `fit` over the four items' forms equals `fit_status_bar`.
   Expected: PASS before the bar is switched.
-- [ ] **Step 3:** the four items; the bar draws the list; Escape closes the open popovers through it. Scan rule
+- [x] **Step 3:** the four items; the bar draws the list; Escape closes the open popovers through it. Scan rule
   `the_status_bar_names_no_item`, seen failing first.
-- [ ] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 5's commit>`: PASS, 0 look different. Commits:
+- [x] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 5's commit>`: PASS, 0 look different. Commits:
   `feat(workspace): status items and one fit rule (Arch 3c)`, `refactor: the status bar draws a list (Arch 3c)`.
 
 ### Task 7: Measure, screenshots, review, docs

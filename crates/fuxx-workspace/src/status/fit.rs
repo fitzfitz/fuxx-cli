@@ -17,6 +17,29 @@ pub struct Form {
     pub gives_way: Option<u32>,
 }
 
+impl Form {
+    /// `width` wide, until `number` comes up in the bar's order of giving way.
+    pub fn until(number: u32, width: f32) -> Self {
+        Self {
+            width,
+            gives_way: Some(number),
+        }
+    }
+
+    /// `width` wide, and it never gives way.
+    pub fn stays(width: f32) -> Self {
+        Self {
+            width,
+            gives_way: None,
+        }
+    }
+
+    /// Not there: a piece's last form, when it can go altogether.
+    pub fn gone() -> Self {
+        Self::stays(0.0)
+    }
+}
+
 /// Which of its forms each piece is drawn in, in a bar with `room` inside its padding: the widest of each if they fit;
 /// else forms give way, the lowest number first, until the rest fits or none is left to go. `gap` stands between two
 /// pieces of a side, and at least `gap` between the sides.

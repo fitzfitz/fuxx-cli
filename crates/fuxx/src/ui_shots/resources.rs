@@ -17,10 +17,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/status_bar/resources_popover.rs",
-            "crates/fuxx/src/status_bar/resources_rows.rs",
-            "crates/fuxx/src/status_bar/resources_state.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-term/src/resources/tree.rs",
         ],

@@ -178,7 +178,7 @@ impl Workspace {
                 }
                 sidebar
             }
-            ChromeKind::StatusBar => self.render_status_bar(ui, window, cx),
+            ChromeKind::StatusBar => self.render_status_bar(window, cx),
             ChromeKind::TabBar { pane, place } => {
                 let new = !self.tab_scroll.borrow().contains_key(&pane);
                 let bar = self
