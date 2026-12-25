@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11bc merged to master** (your "merge ke master"), gate green on the merged tree, suite
-  4078/4078; not pushed, not released. Your check on the Mac still open (note 110 "Your check").
+- **Latest (2026-12-25):** **M11bc merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
+  dulu"), gate green on the merged tree, suite 4078/4078; not released. Your check on the Mac still open (note 110 "Your check").
 - **Before (2026-12-25):** **M11bc (Port manager) built and reviewed** on branch `m11bc-port-manager`:
   one review, 1 Important and 12 Minor all fixed; gate green, suite 4078/4078, screenshots 476/476. Waiting for your
   check on the Mac (note 110 "Your check").
@@ -187,8 +187,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ### 2026-12-25 — M11bc merged to master
 
 - **What:** your "merge ke master": `m11bc-port-manager` merged as `d51f645e` (master hadn't moved since the branch
-  started). The gate on the merged tree: green, suite 4078/4078. Not pushed, not released.
-- **Next task:** your check on the real Mac (note 110 "Your check"); a push or a release only on your word; then the
+  started). The gate on the merged tree: green, suite 4078/4078. Pushed on your "push tapi jangan rilis dulu"; not
+  released.
+- **Next task:** your check on the real Mac (note 110 "Your check"); a release only on your word; then the
   next milestone in the Roadmap's order (M11bd, design first).
 
 ### 2026-12-25 — M11bc built and reviewed: the port manager
