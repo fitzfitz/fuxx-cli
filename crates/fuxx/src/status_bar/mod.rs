@@ -297,8 +297,5 @@ impl Workspace {
     }
 }
 
-/// The bar's rule before Arch 3c, which the forms are held to (gone at the milestone's end).
-#[cfg(test)]
-mod old_fit_tests;
 #[cfg(test)]
 mod tests;
