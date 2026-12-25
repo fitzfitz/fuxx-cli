@@ -8,6 +8,7 @@
 //! `parse_nettop`, `read_flows`, `parse_name` and `bytes_text` are pure; `flows` and
 //! `reverse_name` run the tools and block, so they're called on the background executor.
 
+mod ledger;
 mod nettop;
 
 use std::net::{IpAddr, SocketAddr};
@@ -16,6 +17,7 @@ use std::process::Command;
 use fuxx_base::proc::{Ran, run_capped_outcome};
 use fuxx_git::run::GIT_CAP;
 
+pub use ledger::{Host, Ledger, RECENT};
 pub use nettop::parse_nettop;
 
 /// One TCP connection of process `pid`, and what went each way on it since it opened.
