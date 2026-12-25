@@ -4,7 +4,7 @@ tags: [milestone]
 
 # 112 - Milestone 11be - Disk Footprint
 
-**Status:** 🟡 **merged to master 2026-12-25** (`be1643db`, your "merge ke master"; not pushed, not released). Built
+**Status:** 🟡 **merged to master 2026-12-25** (`be1643db`, your "merge ke master") and pushed (your "push tapi jangan rilis dulu"; not released). Built
 and reviewed on branch `m11be-disk-footprint`: built with
 executing-plans, the gate after each task, one whole-branch review at the end, every finding fixed. Waiting for your
 check on the Mac ("Your check" below). Your words: "lanjut M11be" → "lu yang
