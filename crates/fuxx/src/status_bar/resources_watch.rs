@@ -3,7 +3,8 @@
 //! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
 //! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
 //! pid isn't known is asked about once, alongside a read. With each sample, one `lsof` over its
-//! processes: the ports chip's and popover's rows (M11bc, `ports_rows`).
+//! processes: the ports chip's and popover's rows (M11bc, `ports_rows`); and one `nettop`: what each
+//! tab sent and received (M11bd, `network_watch`).
 
 use std::time::Instant;
 
@@ -14,8 +15,8 @@ use super::resources_state::TabKey;
 use crate::appearance::Appearance;
 use crate::reduce_motion::WindowVisible;
 use crate::workspace::Workspace;
-use fuxx_term::procs;
 use fuxx_term::resources::{self, Roots};
+use fuxx_term::{network, procs};
 
 impl Workspace {
     /// The processes the breakdown starts from: the app, its service, each terminal's shell (a
@@ -138,15 +139,16 @@ impl Workspace {
             let relist = client.filter(|_| !asked.is_empty());
             let (app, service) = (roots.app, roots.service);
             cx.spawn(async move |this, cx| {
-                let (sample, listed, found) = cx
+                let (sample, listed, found, flows) = cx
                     .background_executor()
                     .spawn(async move {
                         let listed = relist.and_then(|c| c.list().ok());
                         let sample = resources::sample(app, service);
                         let pids: Option<Vec<u32>> =
                             sample.as_ref().map(|s| s.usage.keys().copied().collect());
-                        let found = pids.and_then(|pids| procs::listeners(&pids));
-                        (sample, listed, found)
+                        let found = pids.as_deref().and_then(procs::listeners);
+                        let flows = pids.as_deref().and_then(network::flows);
+                        (sample, listed, found, flows)
                     })
                     .await;
                 this.update(cx, |this, cx| {
@@ -172,6 +174,7 @@ impl Workspace {
                     }
                     this.note_sleepy(cx);
                     this.note_ports(found, cx);
+                    this.note_network(flows, cx);
                     // Drawn again only when the bar's words change or a popover shows the rows.
                     let words = said(&this.resources) != before
                         || chip_text(this.ports.rows(), this.ports.open()) != chip_before;

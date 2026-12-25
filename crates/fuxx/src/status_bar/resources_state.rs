@@ -60,6 +60,8 @@ pub struct Resources {
     pub frozen: bool,
     /// Whether the refresh runs (`Workspace::tick_resources`).
     pub ticking: bool,
+    /// The Network view: which view shows, what each tab sent and received, hosts' names (M11bd).
+    pub network: super::network_state::NetworkState,
 }
 
 impl Default for Resources {
@@ -81,6 +83,7 @@ impl Default for Resources {
             gauge_at: Default::default(),
             frozen: false,
             ticking: false,
+            network: Default::default(),
         }
     }
 }

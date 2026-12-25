@@ -40,6 +40,7 @@ struct Seen {
 type Conn = (u32, SocketAddr, SocketAddr);
 
 /// The totals per owner and per host, and each open connection's last counts.
+#[derive(Debug)]
 pub struct Ledger<T> {
     conns: HashMap<Conn, Traffic>,
     owners: HashMap<Owner<T>, Traffic>,

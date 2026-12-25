@@ -155,12 +155,12 @@ resources popover's tree walk is pulled out of `pop_rows` and shared by `status_
 - Consumes: `fuxx_term::network::{flows, Flow, Ledger, reverse_name}`; `breakdown(sample, None, roots)`.
 - Produces: `#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub enum View { #[default] Resources, Network }`;
   `#[derive(Default)] pub struct NetworkState { pub view: View, pub ledger: Ledger<TabKey>, names: HashMap<IpAddr, Option<String>>, asking: HashSet<IpAddr> }`;
-  `pub const NAMES_PER_READ: usize = 4`; `impl NetworkState { pub fn take(&mut self, found: Option<Vec<Flow>>, owner_of: impl Fn(u32) -> Option<Owner<TabKey>>, live: impl Fn(&Owner<TabKey>) -> bool, now: Instant); pub fn to_ask(&mut self) -> Vec<IpAddr>; pub fn named(&mut self, answers: Vec<(IpAddr, Option<String>)>); pub fn label(&self, ip: IpAddr) -> String }`;
+  `pub const NAMES_PER_READ: usize = 4`; `impl NetworkState { pub fn take(&mut self, found: Option<Vec<Flow>>, owner_of: impl Fn(u32) -> Option<Owner<TabKey>>, live: impl Fn(&Owner<TabKey>) -> bool, now: Instant); pub fn next_asks(&mut self) -> Vec<IpAddr>; pub fn named(&mut self, answers: Vec<(IpAddr, Option<String>)>); pub fn label(&self, ip: IpAddr) -> String }`;
   `Workspace::note_network(&mut self, found: Option<Vec<Flow>>, cx: &mut Context<Self>)`.
 
 - [ ] **Step 1: Write the failing tests** (`network_state_tests.rs`):
   - `view_starts_on_resources`: `NetworkState::default().view == View::Resources`.
-  - `names_asked_once_at_most_four`: six new addresses in the ledger → `to_ask()` gives 4, then 2, then none; after
+  - `names_asked_once_at_most_four`: six new addresses in the ledger → `next_asks()` gives 4, then 2, then none; after
     `named(vec![(a, None)])` that address is never asked again.
   - `label_is_the_name_else_the_address`: `"sm-in-f95.1e100.net"` once named; `"203.0.113.7"` with no name or before
     the answer.
@@ -170,7 +170,7 @@ resources popover's tree walk is pulled out of `pop_rows` and shared by `status_
 - [ ] **Step 2: Run them to see them fail** — `cargo test -p fuxx --bin fuxx network_state` → doesn't compile.
 
 - [ ] **Step 3: Implement** `network_state.rs` and `network_watch.rs`: `note_network` maps pid → owner from
-  `breakdown(sample, None, &roots)`; `live` = `Owner::Fuxx` or a tab the model still has; `take`; then `to_ask()` →
+  `breakdown(sample, None, &roots)`; `live` = `Owner::Fuxx` or a tab the model still has; `take`; then `next_asks()` →
   one background job running `reverse_name` for each → `named(answers)` → `redraw_resources`. `resources_watch`: the
   background job runs `network::flows(&pids)` beside `procs::listeners`.
 
