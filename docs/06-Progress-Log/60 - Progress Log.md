@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11be (Disk footprint) built and reviewed** on branch `m11be-disk-footprint`: one
+- **Latest (2026-12-25):** **M11be merged to master** (your "merge ke master"), gate green on the merged tree, suite
+  4163/4163; not pushed, not released. Your check on the Mac still open (note 112 "Your check").
+- **Before (2026-12-25):** **M11be (Disk footprint) built and reviewed** on branch `m11be-disk-footprint`: one
   review, 5 Important and 12 Minor all fixed; gate green, suite 4163/4163, screenshots 481/481. Waiting for your
   check on the Mac (note 112 "Your check").
 - **Before (2026-12-25):** **M11be (Disk footprint) started**: designed (your "lu yang pilih aja, ambil keputusan
@@ -195,6 +197,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — M11be merged to master
+
+- **What:** your "merge ke master": `m11be-disk-footprint` merged as `be1643db` (master hadn't moved since the branch
+  started). The gate on the merged tree: green, suite 4163/4163. Not pushed, not released.
+- **Next task:** your check on the real Mac (note 112 "Your check"); a push or release only on your word; then the
+  next milestone in the Roadmap's order (Arch 3a, design first).
 
 ### 2026-12-25 — M11be built and reviewed: the disk footprint
 
