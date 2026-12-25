@@ -35,7 +35,6 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
-use objc2_foundation::{NSDate, NSRunLoop};
 use serde_json::{Map, Value, json};
 
 use crate::command_name::Finished;
@@ -61,9 +60,6 @@ const TICK: Duration = Duration::from_millis(50);
 /// `Running::wait` runs the run loop in slices this long at most, checking in between whether
 /// the daemon has exited.
 const RUN_LOOP_SLICE: Duration = Duration::from_millis(250);
-/// When the run loop has nothing to run yet and returns at once, the wait rests this long at
-/// most before running it again, instead of spinning.
-const RUN_LOOP_REST: Duration = Duration::from_millis(50);
 
 /// Live connections at most; more are accepted and closed at once.
 const MAX_CONNECTIONS: usize = 64;
@@ -359,7 +355,7 @@ impl Running {
     pub fn wait(mut self) {
         if let Some(tick) = self.tick.take() {
             while !tick.is_finished() {
-                run_loop_slice(RUN_LOOP_SLICE);
+                fuxx_base::platform::run_loop_slice(RUN_LOOP_SLICE);
             }
             let _ = tick.join();
         }
@@ -386,20 +382,6 @@ impl Drop for Running {
         if let Some(tick) = self.tick.take() {
             let _ = tick.join();
         }
-    }
-}
-
-/// Run this thread's run loop for up to `slice`. With nothing to run yet it returns at once;
-/// then rest (at most `RUN_LOOP_REST`) instead of spinning.
-fn run_loop_slice(slice: Duration) {
-    let started = Instant::now();
-    objc2::rc::autoreleasepool(|_| {
-        let until = NSDate::dateWithTimeIntervalSinceNow(slice.as_secs_f64());
-        NSRunLoop::currentRunLoop().runUntilDate(&until);
-    });
-    let left = slice.saturating_sub(started.elapsed());
-    if !left.is_zero() {
-        std::thread::sleep(left.min(RUN_LOOP_REST));
     }
 }
 

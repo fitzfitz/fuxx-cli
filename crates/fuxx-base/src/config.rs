@@ -213,6 +213,22 @@ pub fn choice_from_entries<T: Copy>(
     (chosen, warnings)
 }
 
+/// The last valid `key` entry wins (`on` / `off`, any case); an empty value resets to `default`.
+/// Returns the setting and a warning per invalid value (the previous value stays).
+pub fn switch_from_entries(entries: &[Entry], key: &str, default: bool) -> (bool, Vec<String>) {
+    let mut on = default;
+    let mut warnings = Vec::new();
+    for entry in entries.iter().filter(|e| e.key == key) {
+        match entry.value.trim().to_lowercase().as_str() {
+            "" => on = default,
+            "on" => on = true,
+            "off" => on = false,
+            _ => warnings.push(format!("{key} \"{}\": expected on or off", entry.value)),
+        }
+    }
+    (on, warnings)
+}
+
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;

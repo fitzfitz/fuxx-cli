@@ -146,7 +146,7 @@ pub fn banner_file(
     exists: &dyn Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
     let key = SoundKey::Banner;
-    let (on, _) = crate::appearance::switch_from_entries(entries, key.switch_key(), true);
+    let (on, _) = fuxx_base::config::switch_from_entries(entries, key.switch_key(), true);
     if !on {
         return None;
     }

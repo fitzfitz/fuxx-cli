@@ -158,3 +158,26 @@ fn write_atomic_follows_a_symlink() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A switch (`on` / `off`, any case): the last valid entry wins, an empty value resets to the
+/// default, anything else is a warning and the value before it stays (moved here in Arch 3a).
+#[test]
+fn switch_last_valid_entry_wins() {
+    let entries = [e("x", "ON"), e("x", "off"), e("y", "on")];
+    assert_eq!(
+        switch_from_entries(&entries, "x", true),
+        (false, Vec::new())
+    );
+    assert_eq!(switch_from_entries(&[], "x", true), (true, Vec::new()));
+    assert_eq!(
+        switch_from_entries(&[e("x", "off"), e("x", " ")], "x", true),
+        (true, Vec::new())
+    );
+}
+
+#[test]
+fn switch_warns_and_keeps_the_value_before() {
+    let (on, warnings) = switch_from_entries(&[e("x", "off"), e("x", "maybe")], "x", true);
+    assert!(!on);
+    assert_eq!(warnings, ["x \"maybe\": expected on or off"]);
+}
