@@ -19,6 +19,7 @@ pub mod grid;
 pub mod keys;
 pub mod links;
 pub mod mouse;
+pub mod network;
 pub mod process_cwd;
 pub mod procs;
 pub mod pty;
