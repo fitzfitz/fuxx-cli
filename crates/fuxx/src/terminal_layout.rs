@@ -12,11 +12,11 @@ use fuxx_workspace::model::split_tree;
 use fuxx_workspace::tab::{Fields, SaveSink, SavedTab, TabData, data_as, fields_of};
 use serde::{Deserialize, Serialize};
 
-use crate::layout_model::{
-    Model, SavedPane, SavedWorkspace, Tab, TabId, WorkspaceId, own_group, shown_group,
-};
 use crate::restore::SavedState;
 use crate::session_words::urgency;
+use fuxx_workspace::model::{
+    Model, SavedPane, SavedWorkspace, Tab, TabId, WorkspaceId, own_group, shown_group,
+};
 
 /// The terminal tab kind's name, as its data and the saved file give it.
 pub const KIND: &str = "terminal";

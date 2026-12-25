@@ -6,8 +6,8 @@ use crate::agent_tab::layout::AgentLayout;
 use gpui::{Context, Window};
 
 use crate::accounts::{self, AccountId, Store};
-use crate::layout_model::TabId;
 use crate::workspace::{At, Workspace};
+use fuxx_workspace::model::TabId;
 
 /// A tab's Log in when its account was removed (Settings → Agents) while it ran.
 const REMOVED: &str = "This tab's account was removed in Settings \u{2192} Agents: open a new tab to use another one.";

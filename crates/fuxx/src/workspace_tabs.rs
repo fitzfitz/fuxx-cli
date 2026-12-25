@@ -10,9 +10,9 @@ use fuxx_workspace::drag::PathDrop;
 use fuxx_workspace::tab::{Kind, TabHandle, TabHost, TabRegistry};
 use gpui::{App, Context, Window};
 
-use crate::layout_model::{PaneId, TabId};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
+use fuxx_workspace::model::{PaneId, TabId};
 
 impl TabHost for Workspace {
     type Facts = TabFacts;

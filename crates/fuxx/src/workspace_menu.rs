@@ -16,10 +16,10 @@ use gpui::{
 
 use crate::code_ask::{AskTo, CodeRef};
 use crate::context_menu::{self, Entry, MenuAction};
-use crate::layout_model::TabId;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::model::TabId;
 
 actions!(
     context_menu,

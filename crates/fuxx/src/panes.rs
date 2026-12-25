@@ -12,12 +12,12 @@ use gpui::{
     prelude::*, px, relative,
 };
 
-use crate::layout_model::PaneId;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{
     CARD_RADIUS, CARD_SHADOW_BLUR, CARD_SHADOW_Y, DIVIDER_ACTIVE, HAIRLINE, UNFOCUSED_VEIL,
 };
+use fuxx_workspace::model::PaneId;
 use fuxx_workspace::model::split_tree::{Axis, Node};
 
 /// Called with a pane when it is clicked.

@@ -12,8 +12,9 @@ use super::*;
 use crate::agent_tab::Attachment;
 use crate::code_ask::{AskTo, CodeLines, CodeRef};
 use crate::file_tab::FileTab;
-use crate::layout_model::{FileMode, TabId};
+use fuxx_text::row_map::FileMode;
 use fuxx_ui::theme::tokens::{TEXT_MIN, contrast};
+use fuxx_workspace::model::TabId;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.

@@ -18,7 +18,6 @@ use gpui::{
 use crate::agent_detect::Found;
 use crate::appearance::Appearance;
 use crate::browser_history::{self, BrowserHistory};
-use crate::layout_model::{PaneId, TabId};
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
@@ -33,6 +32,7 @@ use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::{PaneId, TabId};
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
 #[derive(Clone, Debug, PartialEq, Eq)]

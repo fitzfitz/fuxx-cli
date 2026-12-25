@@ -383,7 +383,7 @@ fn sidebar_scenes() {
                     "sidebar-drop" => {
                         // codex dropped out of every group, then into web's (closed) group, then
                         // back into api's: where it shows and what is recorded (2026-11-10).
-                        use crate::layout_model::Placed;
+                        use fuxx_workspace::model::Placed;
                         use fuxx_workspace::model::groups::GroupKey;
                         let left = MouseButton::Left;
                         let codex = cx.read(|cx| {
@@ -1104,8 +1104,8 @@ fn sidebar_comfortable_scenes() {
 /// Claude tab) must change what's shown and leave the window as a full redraw would draw it
 /// (`Steps`: the cached sidebar was drawn again), and the row's line two must follow.
 fn who_follows_the_active_tab() {
-    use crate::layout_model::TabId;
     use crate::sidebar::{SidebarRow, place_lines};
+    use fuxx_workspace::model::TabId;
 
     let n = "sidebar-comfortable";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {

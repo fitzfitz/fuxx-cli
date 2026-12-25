@@ -27,7 +27,6 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::layout_model::{FileMode, WorkspaceId};
 use crate::mark_view::MarkClock;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
@@ -42,12 +41,14 @@ use crate::tab_bar::{Glyph, glyph};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::WorkspaceId;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);

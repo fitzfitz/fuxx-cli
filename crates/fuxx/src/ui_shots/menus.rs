@@ -4,8 +4,9 @@
 
 use super::*;
 use crate::context_menu::{self, Entry};
-use crate::layout_model::{FileMode, TabId};
 use crate::terminal_layout::TerminalLayout;
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::TabId;
 
 /// Show tab `tab` (as a click on it does).
 fn select(

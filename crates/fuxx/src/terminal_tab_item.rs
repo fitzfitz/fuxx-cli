@@ -9,7 +9,6 @@ use fuxx_term::status::Status;
 use fuxx_workspace::tab::{Kind, TabData, TabItem, TabRegistry};
 use gpui::{App, Context, SharedString, Window};
 
-use crate::layout_model::TabId;
 use crate::palette_items::Focused;
 use crate::right_sidebar::Follow;
 use crate::session_words::extra_title;
@@ -18,6 +17,7 @@ use crate::tab_facts::TabFacts;
 use crate::terminal_layout::{KIND, reads, terminal_in};
 use crate::terminal_view::TerminalView;
 use crate::workspace::Workspace;
+use fuxx_workspace::model::TabId;
 
 impl TabItem for TerminalView {
     const KIND: &'static str = KIND;

@@ -35,7 +35,6 @@ use crate::browser_js::{self, Snapshot};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
 use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::browser_url::normalize_url;
-use crate::layout_model::{Model, PaneId, TabId, WorkspaceId};
 use crate::pane_browser::{Overlays, Showing};
 use crate::workspace::{Overlay, Workspace};
 use crate::workspace_api::{opt_str, required_str};
@@ -46,6 +45,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
 use fuxx_workspace::tab::{TabItem, downcast};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed

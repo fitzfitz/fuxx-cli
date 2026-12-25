@@ -19,7 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx-git/src/status.rs",
@@ -40,7 +40,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-text/src/highlight.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
@@ -388,7 +388,7 @@ fn file_tab_scenes() {
                         ws.update(cx, |ws, cx| {
                             ws.open_file_tab(
                                 file.clone(),
-                                crate::layout_model::FileMode::Plain,
+                                fuxx_text::row_map::FileMode::Plain,
                                 window,
                                 cx,
                             )
@@ -416,7 +416,7 @@ fn file_tab_scenes() {
                     kinds[1..],
                     [crate::file_tab::data::FileData::new(
                         file.clone(),
-                        crate::layout_model::FileMode::Plain
+                        fuxx_text::row_map::FileMode::Plain
                     )
                     .boxed()],
                     "{n}: one file tab for the file opened twice"
@@ -519,7 +519,7 @@ fn file_tab_scenes() {
                 ws.update(cx, |ws, cx| {
                     ws.open_file_tab(
                         file.clone(),
-                        crate::layout_model::FileMode::Plain,
+                        fuxx_text::row_map::FileMode::Plain,
                         window,
                         cx,
                     )
@@ -570,7 +570,7 @@ fn file_tab_scenes() {
 ///   (`MouseExitEvent`, no last move): 1.5 s later the thumb is gone.
 fn file_drag_select_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use gpui::{Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -879,7 +879,7 @@ fn file_drag_select_scenes() {
 /// again: no chip); new.rs in Diff mode (`A · +3`).
 fn file_header_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -1354,7 +1354,7 @@ fn file_view_scenes() {
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(
                         path.clone(),
-                        crate::layout_model::FileMode::Plain,
+                        fuxx_text::row_map::FileMode::Plain,
                         window,
                         cx,
                     );
@@ -1999,7 +1999,7 @@ fn file_tab_scrollbar_scenes() {
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(
                         path.clone(),
-                        crate::layout_model::FileMode::Plain,
+                        fuxx_text::row_map::FileMode::Plain,
                         window,
                         cx,
                     );
@@ -2229,11 +2229,11 @@ fn file_diff_fixture() -> String {
 ///   Plain).
 fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
-    use crate::layout_model::FileMode;
     use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::LineChange;
     use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton};
@@ -2948,7 +2948,7 @@ fn live_tab(
         let tab = cx.new(|cx| {
             let mut tab = crate::file_tab::FileTab::new(
                 path,
-                crate::layout_model::FileMode::Plain,
+                fuxx_text::row_map::FileMode::Plain,
                 window,
                 cx,
             );
@@ -3382,8 +3382,8 @@ fn file_live_tooltip_scenes() {
 /// glow, switched to Diff (given a diff): no marks' column, its unchanged rows untinted; a
 /// Markdown tab whose lines glow, in Preview: the page untinted.
 fn file_live_modes_scenes() {
-    use crate::layout_model::FileMode;
     use fuxx_text::live_lines::{Sure, Who};
+    use fuxx_text::row_map::FileMode;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -3754,7 +3754,7 @@ fn file_follow_wheel_stops_scenes() {
 /// showing; Diff, then File again: the marks are kept, Follow is off, and the tooltip is gone.
 /// The same for Preview (a Markdown file), where an agent's change never moves the File view.
 fn file_follow_mode_scenes() {
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use gpui::Modifiers;
     use std::cell::Cell;
     use std::rc::Rc;
@@ -4181,7 +4181,7 @@ fn file_code_guides_scenes() {
         let (shot, g) = code_shot(&theme, &nested, dims, |cx, _, tab| {
             cx.update(|cx| {
                 tab.update(cx, |t, cx| {
-                    t.choose_mode_for_shots(crate::layout_model::FileMode::Diff, cx);
+                    t.choose_mode_for_shots(fuxx_text::row_map::FileMode::Diff, cx);
                     t.set_diff_for_shots(&unified, cx);
                 })
             });
@@ -4203,8 +4203,8 @@ fn file_code_guides_scenes() {
 /// run touching a Changed run leaves 2 pt between them (1 pt of each row's tint); the deleted
 /// lines' ▸ is still drawn; a press on any row of a run opens Diff.
 fn file_code_bars_scenes() {
-    use crate::layout_model::FileMode;
     use fuxx_git::status::LineChange;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::code::BAR_WIDTH;
     use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Modifiers, MouseButton};
@@ -5528,7 +5528,7 @@ fn file_code_breadcrumb_scenes() {
         cx.update(|cx| {
             tab.update(cx, |t, cx| {
                 t.pretend_in_repo_for_shots(cx);
-                t.choose_mode_for_shots(crate::layout_model::FileMode::Diff, cx);
+                t.choose_mode_for_shots(fuxx_text::row_map::FileMode::Diff, cx);
             })
         });
         assert!(
@@ -5537,7 +5537,7 @@ fn file_code_breadcrumb_scenes() {
         );
         cx.update(|cx| {
             tab.update(cx, |t, cx| {
-                t.choose_mode_for_shots(crate::layout_model::FileMode::Plain, cx)
+                t.choose_mode_for_shots(fuxx_text::row_map::FileMode::Plain, cx)
             })
         });
         assert!(
@@ -5894,7 +5894,7 @@ fn cards_setup(
     cx.update(|cx| {
         tab.update(cx, |t, cx| {
             t.pretend_in_repo_for_shots(cx);
-            t.choose_mode_for_shots(crate::layout_model::FileMode::Diff, cx);
+            t.choose_mode_for_shots(fuxx_text::row_map::FileMode::Diff, cx);
             t.set_diff_for_shots(unified, cx);
         })
     });
@@ -6440,8 +6440,8 @@ fn x_of_left(g: &crate::file_tab::Geom) -> f32 {
 /// stretch opens it; the lane has one mark per card.
 fn file_diff_cards_fold_scenes() {
     use crate::file_tab::ShowAllUnchanged;
-    use crate::layout_model::FileMode;
     use fuxx_git::status::LineChange;
+    use fuxx_text::row_map::FileMode;
     use fuxx_text::row_map::Row;
     use fuxx_ui::theme::tokens::code;
     use gpui::{Focusable, Modifiers};
@@ -7099,7 +7099,7 @@ fn file_diff_side_narrow_scenes() {
             install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let tab = cx.new(|cx| {
-                let mut tab = FileTab::new(path, crate::layout_model::FileMode::Plain, window, cx);
+                let mut tab = FileTab::new(path, fuxx_text::row_map::FileMode::Plain, window, cx);
                 tab.frozen = true;
                 tab
             });
@@ -7285,7 +7285,7 @@ fn file_diff_side_narrow_scenes() {
             install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let tab = cx.new(|cx| {
-                let mut tab = FileTab::new(path, crate::layout_model::FileMode::Plain, window, cx);
+                let mut tab = FileTab::new(path, fuxx_text::row_map::FileMode::Plain, window, cx);
                 tab.frozen = true;
                 tab
             });
@@ -7298,8 +7298,8 @@ fn file_diff_side_narrow_scenes() {
         }
     };
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
-        use crate::layout_model::FileMode;
         use fuxx_git::status::LineChange;
+        use fuxx_text::row_map::FileMode;
         let (tab, host) = slot.borrow().clone().expect("the tab");
         live_frame(cx, window);
         cx.update(|cx| {

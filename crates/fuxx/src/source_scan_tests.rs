@@ -420,6 +420,14 @@ fn code_of(file: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
+/// Arch 3c: the layout's rules are plain data and functions (tested without a window), so they never name GPUI.
+#[test]
+fn no_gpui_in_the_model() {
+    let mut stray = breaking(&[], |code| code.contains("gpui"));
+    stray.retain(|l| l.starts_with("fuxx-workspace/src/model/"));
+    assert!(stray.is_empty(), "GPUI in the layout model: {stray:#?}");
+}
+
 /// The fuxx crates the shell may use: the base and the kit. Never the app, never a feature core.
 const SHELL_MAY_USE: &[&str] = &["fuxx-base", "fuxx-ui"];
 

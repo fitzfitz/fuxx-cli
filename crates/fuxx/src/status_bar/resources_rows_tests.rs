@@ -6,8 +6,8 @@ use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use gpui::SharedString;
 
 use super::*;
-use crate::layout_model::{Model, TabId, WorkspaceId};
 use crate::status_bar::Resources;
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 const MB: u64 = 1024 * 1024;
 

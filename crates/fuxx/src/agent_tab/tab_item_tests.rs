@@ -1,12 +1,12 @@
 use super::*;
 use crate::accounts::AccountId;
 use crate::agent_tab::layout::AgentLayout;
-use crate::layout_model::*;
 use crate::layout_test_kit::*;
 use crate::restore;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use fuxx_workspace::model::groups;
 use fuxx_workspace::model::split_tree::*;
+use fuxx_workspace::model::*;
 use fuxx_workspace::tab::SavedTab;
 use fuxx_workspace::tab::TabData;
 

@@ -20,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -32,7 +32,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx-ui/src/platform/native_notify.rs",
             "crates/fuxx-term/src/daemon_client/",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -55,12 +55,11 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx-workspace/src/model/groups.rs",
             "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx-agent/src/presets.rs",
@@ -78,12 +77,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx-workspace/src/model/groups.rs",
             "crates/fuxx/src/session_words.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx-term/src/terminal/",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -909,7 +907,7 @@ fn banner_click_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> W
 ///
 /// Shot once notes is shown (`banner-click-mocha.png`). Panics unless all of that holds.
 fn banner_click() {
-    use crate::layout_model::{PaneId, TabId, WorkspaceId};
+    use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
     use std::cell::RefCell;
     use std::rc::Rc;
 

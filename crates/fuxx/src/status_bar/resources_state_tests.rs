@@ -5,7 +5,7 @@ use fuxx_term::procs::Proc;
 use fuxx_term::resources::{Owner, Roots, Sample, Usage};
 
 use super::*;
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 
 const MB: u64 = 1024 * 1024;
 

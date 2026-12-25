@@ -1,6 +1,6 @@
 use super::*;
-use crate::layout_model::Model;
 use crate::terminal_layout::TerminalData;
+use fuxx_workspace::model::Model;
 use fuxx_workspace::tab::SavedTab;
 
 fn url(m: &Model, tab: TabId) -> Option<String> {

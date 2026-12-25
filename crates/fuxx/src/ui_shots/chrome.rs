@@ -56,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
@@ -166,7 +166,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
@@ -1852,7 +1852,7 @@ pub(super) fn chrome_agent_tabs() {
 
 /// An agent tab of the scene's workspace: its id and its view.
 type AgentAt = (
-    crate::layout_model::TabId,
+    fuxx_workspace::model::TabId,
     Entity<crate::agent_tab::AgentTab>,
 );
 
@@ -3241,7 +3241,7 @@ pub(super) fn chrome_row_sources() {
 ///
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_file_tab_toolbar() {
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
 
     let n = "chrome-file-tab-toolbar";
     let dir = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-{n}"));

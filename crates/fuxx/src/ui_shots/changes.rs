@@ -22,7 +22,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-git/src/stage.rs",
             "crates/fuxx-term/src/ssh_target.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/file_tab/mod.rs",
         ],
     },
@@ -1112,10 +1112,10 @@ fn changes_bar_scenes() {
 fn changes_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
-    use crate::layout_model::FileMode;
     use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;

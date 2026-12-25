@@ -16,7 +16,6 @@ use serde_json::{Value, json};
 
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
-use crate::layout_model::TabId;
 use crate::notification_list::Entry;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Opened, Workspace};
@@ -31,6 +30,7 @@ use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_wire::events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
 use fuxx_wire::scripting::{self as api, ApiError, Request, SessionRef, Target, WaitFor};
+use fuxx_workspace::model::TabId;
 use fuxx_workspace::model::split_tree::Axis;
 
 /// How many non-blank lines `session.question` returns.

@@ -1,12 +1,12 @@
 //! Tests for the terminal tabs in the layout and the saved file.
 
 use super::*;
-use crate::layout_model::*;
 use crate::layout_test_kit::*;
 use crate::restore::{self, SavedSession};
 use crate::session_words;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_workspace::model::split_tree::*;
+use fuxx_workspace::model::*;
 
 #[test]
 fn reconciling_closes_tabs_of_gone_terminals_and_shows_untabbed_ones() {

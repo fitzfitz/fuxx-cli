@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::layout_model::{self, Model, SavedWorkspace};
 use fuxx_agent::presets::Preset;
 use fuxx_base::config::Entry;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_workspace::model::split_tree::Node;
+use fuxx_workspace::model::{Model, SavedPane, SavedWorkspace};
 
 /// How much of the last run comes back at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -63,7 +63,7 @@ impl RestoreMode {
 
 /// The file format version written: 2 holds workspaces (M11b). Version 1 files (sessions and
 /// their split layouts) still load; any other version is ignored.
-pub const VERSION: u32 = layout_model::SAVED_VERSION;
+pub const VERSION: u32 = fuxx_workspace::model::SAVED_VERSION;
 
 /// One session as saved: enough to reopen it.
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
@@ -235,7 +235,7 @@ pub fn decode(text: &str) -> Option<SavedState> {
 
 /// Every tab under `node` reads as its kind (Arch 3b): a kind this build doesn't know, or a known one whose fields
 /// don't read, makes the whole file read as absent, as when the saved form was a closed enum.
-fn tabs_read(node: &Node<layout_model::SavedPane>) -> bool {
+fn tabs_read(node: &Node<SavedPane>) -> bool {
     match node {
         Node::Leaf(pane) => pane
             .tabs

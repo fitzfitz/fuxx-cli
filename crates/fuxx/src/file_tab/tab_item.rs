@@ -9,10 +9,11 @@ use gpui::{Context, Window};
 
 use super::FileTab;
 use super::data::{FileData, load};
-use crate::layout_model::{FileMode, TabId};
 use crate::tab_bar::{TabIcon, file_title};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::TabId;
 
 impl TabItem for FileTab {
     const KIND: &'static str = "file";

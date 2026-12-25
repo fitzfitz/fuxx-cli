@@ -5,7 +5,7 @@ use fuxx_workspace::tab::data_as_mut;
 
 use super::tab_item::AgentData;
 use crate::accounts::AccountId;
-use crate::layout_model::{Model, TabId};
+use fuxx_workspace::model::{Model, TabId};
 
 pub trait AgentLayout {
     /// The background-service session agent tab `tab`'s classic view opened in, if it has one.

@@ -122,9 +122,9 @@ users. Task 7 measures, reviews, fixes and writes the docs.
 **Interfaces:** Consumes Task 2's `Model`. Produces `fuxx_workspace::model::{Model, Workspace, Pane, Tab, Opened, Closed,
 TabDrop, Placed, SavedWorkspace, SavedPane, SAVED_VERSION, …}`, items unchanged.
 
-- [ ] **Step 1:** the move commit, then the split into files. Run `cargo test -p fuxx-workspace model` and the golden tests.
+- [x] **Step 1:** the move commit, then the split into files. Run `cargo test -p fuxx-workspace model` and the golden tests.
   Expected: PASS; moved plus kept tests equal the count before.
-- [ ] **Step 2:** scan rule `no_gpui_in_the_model` (no `gpui` in `fuxx-workspace/src/model/`), seen failing on a planted
+- [x] **Step 2:** scan rule `no_gpui_in_the_model` (no `gpui` in `fuxx-workspace/src/model/`), seen failing on a planted
   line. `scripts/gate.sh`: PASS. Commit `refactor: the layout model moves to fuxx-workspace (Arch 3c)`.
 
 ### Task 4: Overlays: one slot

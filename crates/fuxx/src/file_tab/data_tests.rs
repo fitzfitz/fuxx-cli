@@ -1,10 +1,10 @@
 //! Tests for a file tab's data and the layout's file rules.
 
 use super::*;
-use crate::layout_model::*;
 use crate::layout_test_kit::{file, *};
 use crate::terminal_layout::{self, TerminalLayout};
 use fuxx_workspace::model::split_tree::*;
+use fuxx_workspace::model::*;
 use fuxx_workspace::tab::{SavedTab, TabData};
 
 #[test]

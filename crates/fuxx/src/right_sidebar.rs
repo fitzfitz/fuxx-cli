@@ -1177,7 +1177,7 @@ pub struct RightSidebarState {
     pub(crate) agent_folder: Option<PathBuf>,
     /// That agent tab, while it is followed: the status bar describes it (your report,
     /// 2026-11-22: "it doesn't follow the active tab status").
-    pub(crate) followed_agent: Option<crate::layout_model::TabId>,
+    pub(crate) followed_agent: Option<fuxx_workspace::model::TabId>,
     /// The Agents panel's sessions (chore 2026-12-19; `right_sidebar_agents`): made when an agent
     /// tab is first followed; and its Project / All choice.
     pub(crate) agents: Option<gpui::Entity<crate::agent_sessions::SessionsGroup>>,
@@ -1343,7 +1343,7 @@ impl Workspace {
     /// A pane's right-sidebar icon: that pane takes the focus, then the sidebar opens or closes.
     pub(crate) fn right_sidebar_button(
         &mut self,
-        pane: crate::layout_model::PaneId,
+        pane: fuxx_workspace::model::PaneId,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -2092,7 +2092,7 @@ impl Workspace {
                 return;
             };
             let path = root.join(rel);
-            let mode = crate::layout_model::FileMode::Plain;
+            let mode = fuxx_text::row_map::FileMode::Plain;
             // A single click previews it (M11t); Enter and a double click open it for good.
             if preview {
                 self.preview_file_tab(path, mode, window, cx);

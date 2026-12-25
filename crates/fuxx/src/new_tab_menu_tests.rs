@@ -1,6 +1,6 @@
 use super::*;
-use crate::layout_model::FileMode;
 use crate::terminal_layout::TerminalData;
+use fuxx_text::row_map::FileMode;
 use fuxx_workspace::tab::TabData;
 
 fn agent(provider: &str) -> Box<dyn TabData> {

@@ -23,7 +23,7 @@ pub use views::TabViews;
 mod data_tests;
 #[cfg(test)]
 #[path = "fake_tests.rs"]
-mod fake_tests;
+pub(crate) mod fake_tests;
 #[cfg(test)]
 #[path = "registry_tests.rs"]
 mod registry_tests;

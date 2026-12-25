@@ -10,10 +10,10 @@ use gpui::{Context, Focusable, Window};
 use serde::{Deserialize, Serialize};
 
 use crate::browser_tab::BrowserTab;
-use crate::layout_model::{Model, TabId};
 use crate::tab_bar::{BROWSER_TITLE, TabIcon};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
+use fuxx_workspace::model::{Model, TabId};
 
 /// A browser tab's data: the address to open (none: a blank page), saved only once it has one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

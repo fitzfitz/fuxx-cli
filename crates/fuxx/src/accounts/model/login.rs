@@ -3,7 +3,7 @@
 //! Must not: run anything.
 
 use crate::accounts::{AccountId, Accounts, Status};
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 
 /// What a sign-in terminal is for.
 #[derive(Clone, Debug, PartialEq, Eq)]

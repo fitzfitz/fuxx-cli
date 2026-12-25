@@ -38,7 +38,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -54,7 +54,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/help_shortcuts.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -71,7 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -87,7 +87,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -138,7 +138,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx-term/src/ssh_target.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -732,7 +732,7 @@ fn palette_run_scene() {
                     window,
                     cx,
                 );
-                ws.open_file_tab(opened, crate::layout_model::FileMode::Plain, window, cx);
+                ws.open_file_tab(opened, fuxx_text::row_map::FileMode::Plain, window, cx);
                 ws
             });
             *keep.borrow_mut() = Some(ws.clone());
@@ -1118,9 +1118,9 @@ fn count_in(
 /// terminal) followed, Files says `SSH_NOTE`; with a first listing running, `LISTING` (and on All
 /// no Files section, no note).
 fn palette_files_scene() {
-    use crate::layout_model::FileMode;
     use crate::palette_items::{Key, LISTING, Line, SSH_NOTE, Scope};
     use crate::sidebar::MARK_SLOT;
+    use fuxx_text::row_map::FileMode;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 

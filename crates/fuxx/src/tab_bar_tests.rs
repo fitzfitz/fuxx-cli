@@ -102,8 +102,8 @@ fn terminal(
 fn terminal_tip(label: &str, title: Option<&str>, status: Status, secs: u64) -> String {
     let now = std::time::Instant::now();
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
-        tabs: vec![crate::layout_model::Tab {
+        id: fuxx_workspace::model::PaneId(1),
+        tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
             data: TerminalData::boxed(1),
         }],
@@ -161,21 +161,21 @@ fn the_tooltip_adds_the_program_s_title_on_a_second_line_when_it_says_more() {
 #[test]
 fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
+        id: fuxx_workspace::model::PaneId(1),
         tabs: vec![
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(10),
                 data: TerminalData::boxed(1),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(11),
                 data: crate::browser_tab_item::BrowserData::new(None).boxed(),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(12),
                 data: TerminalData::boxed(2),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(13),
                 data: TerminalData::boxed(9),
             },
@@ -226,8 +226,8 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
 #[test]
 fn a_registry_tab_is_marked_as_its_kind_says() {
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
-        tabs: vec![crate::layout_model::Tab {
+        id: fuxx_workspace::model::PaneId(1),
+        tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
             data: crate::browser_tab_item::BrowserData::new(None).boxed(),
         }],
@@ -246,8 +246,8 @@ fn a_registry_tab_is_marked_as_its_kind_says() {
 #[test]
 fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
-        tabs: vec![crate::layout_model::Tab {
+        id: fuxx_workspace::model::PaneId(1),
+        tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
             data: TerminalData::boxed(1),
         }],
@@ -527,8 +527,8 @@ fn the_gap_shows_where_a_dragged_tab_would_land() {
 
 #[test]
 fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
-    use crate::layout_model::{Model, Tab};
     use fuxx_workspace::model::split_tree::Axis;
+    use fuxx_workspace::model::{Model, Tab};
     let term = |id| TerminalData::boxed(id);
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();
@@ -588,18 +588,18 @@ fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
 fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
     let data = crate::file_tab::data::FileData::new(
         "/w/api/src/main.rs".into(),
-        crate::layout_model::FileMode::Plain,
+        fuxx_text::row_map::FileMode::Plain,
     );
     let file = data.clone().boxed();
     let rust = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("rust"));
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
+        id: fuxx_workspace::model::PaneId(1),
         tabs: vec![
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(10),
                 data: TerminalData::boxed(1),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(11),
                 data: file,
             },
@@ -622,13 +622,13 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
 #[test]
 fn a_browser_tab_shows_its_page_s_title() {
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
+        id: fuxx_workspace::model::PaneId(1),
         tabs: vec![
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(10),
                 data: crate::browser_tab_item::BrowserData::new(None).boxed(),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(11),
                 data: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
                     .boxed(),
@@ -650,9 +650,9 @@ fn a_browser_tab_shows_its_page_s_title() {
 #[test]
 fn an_agent_tab_shows_its_badge_title_and_tip() {
     let pane = Pane {
-        id: crate::layout_model::PaneId(1),
+        id: fuxx_workspace::model::PaneId(1),
         tabs: vec![
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(20),
                 data: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
@@ -667,7 +667,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                 }
                 .boxed(),
             },
-            crate::layout_model::Tab {
+            fuxx_workspace::model::Tab {
                 id: TabId(21),
                 data: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),

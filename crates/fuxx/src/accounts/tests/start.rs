@@ -3,8 +3,8 @@
 
 use crate::accounts::{self, AccountId, Accounts};
 use crate::agent_tab::layout::AgentLayout;
-use crate::layout_model::{Model, SavedWorkspace};
 use crate::terminal_layout::{self};
+use fuxx_workspace::model::{Model, SavedWorkspace};
 use fuxx_workspace::tab::TabData;
 use std::path::{Path, PathBuf};
 

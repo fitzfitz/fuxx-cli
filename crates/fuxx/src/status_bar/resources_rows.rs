@@ -9,7 +9,7 @@ use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use gpui::SharedString;
 
 use super::resources_state::{EnergyShown, Resources, steady};
-use crate::layout_model::{Model, TabId, WorkspaceId};
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// A row you open or close (`toggled`: workspaces start open, the rest closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

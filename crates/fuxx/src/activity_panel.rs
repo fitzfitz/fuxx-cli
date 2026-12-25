@@ -26,7 +26,6 @@ use gpui::{
 };
 
 use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
-use crate::layout_model::TabId;
 use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
@@ -40,6 +39,7 @@ use fuxx_term::status::Status;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::{UiColors, mix, readable};
+use fuxx_workspace::model::TabId;
 
 /// The Activity header's height (part 4): the name and its status pill, a hairline under it.
 /// The panels' one 36 since the designer's redesign (was 42, beside the Files panel's 54).

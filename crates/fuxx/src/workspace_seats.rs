@@ -5,9 +5,9 @@
 
 use fuxx_workspace::tab::{TabData, TabHandle, TabViews};
 
-use crate::layout_model::{Model, TabId};
 use crate::terminal_layout::{TerminalLayout, terminal_in};
 use crate::workspace::{Session, Workspace};
+use fuxx_workspace::model::{Model, TabId};
 
 /// Every terminal tab of `model` holds the view `view_of` gives for its session (one it has none for keeps what it has).
 fn seat(

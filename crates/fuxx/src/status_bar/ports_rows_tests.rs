@@ -5,7 +5,7 @@ use fuxx_term::procs::{Listener, Proc};
 use fuxx_term::resources::{Owner, Roots, Sample, Usage};
 
 use super::*;
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 
 fn proc(pid: u32, ppid: u32, pgid: u32, tpgid: u32, args: &str) -> Proc {
     Proc {

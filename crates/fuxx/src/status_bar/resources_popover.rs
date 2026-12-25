@@ -16,13 +16,13 @@ use super::network_popover::network_columns;
 use super::network_state::View;
 use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
 use super::{TEXT, resources_state::EnergyShown};
-use crate::layout_model::TabId;
 use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::model::TabId;
 
 /// The popover's width, a row's and the header's height, the columns' widths, and a level's
 /// indent.

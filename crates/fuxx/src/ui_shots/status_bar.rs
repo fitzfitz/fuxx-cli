@@ -25,7 +25,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
@@ -143,7 +143,7 @@ pub(super) fn bar_workspace(
 /// A row for each of `ports`, a `node` server under `tab` that Stop is offered for (pids 900
 /// on, as `lsof` would find them).
 pub(super) fn shot_port_rows(
-    tab: crate::layout_model::TabId,
+    tab: fuxx_workspace::model::TabId,
     ports: &[u16],
 ) -> Vec<crate::status_bar::ports_rows::PortRow> {
     use crate::status_bar::ports_rows::{PortRow, StopOffer};

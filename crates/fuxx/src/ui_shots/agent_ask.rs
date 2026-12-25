@@ -838,7 +838,7 @@ pub(super) fn agent_question_anywhere() {
         move |cx, window| {
             let ws = keep.borrow_mut().take().expect("the workspace");
             settle_frames(cx, window);
-            let tabs: Vec<(crate::layout_model::TabId, Entity<AgentTab>)> = cx.read(|cx| {
+            let tabs: Vec<(fuxx_workspace::model::TabId, Entity<AgentTab>)> = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let mut tabs: Vec<_> = ws
                     .agents
@@ -1574,7 +1574,7 @@ pub(super) fn agent_question_agy_anywhere() {
         move |cx, window| {
             let ws = keep.borrow_mut().take().expect("the workspace");
             settle_frames(cx, window);
-            let tabs: Vec<(crate::layout_model::TabId, Entity<AgentTab>)> = cx.read(|cx| {
+            let tabs: Vec<(fuxx_workspace::model::TabId, Entity<AgentTab>)> = cx.read(|cx| {
                 ws.read(cx)
                     .agents
                     .iter()

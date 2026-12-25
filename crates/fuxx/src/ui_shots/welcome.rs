@@ -51,7 +51,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
         ],
@@ -79,7 +79,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
             "crates/fuxx-agent/src/presets.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/workspace_daemon.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
@@ -984,7 +984,7 @@ fn welcome_start_scene() {
                 let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
                 cx.update_window(window, |_, window, cx| {
                     ws.update(cx, |ws, cx| {
-                        ws.open_file_tab(file, crate::layout_model::FileMode::Plain, window, cx)
+                        ws.open_file_tab(file, fuxx_text::row_map::FileMode::Plain, window, cx)
                     })
                 })
                 .expect("open a file tab");

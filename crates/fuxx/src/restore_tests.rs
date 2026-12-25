@@ -1,9 +1,9 @@
 use super::*;
-use crate::layout_model::{SavedPane, SavedWorkspace};
 use crate::terminal_layout::{self};
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{SavedPane, SavedWorkspace};
 use fuxx_workspace::tab::TabData;
 
 /// A version-2 file of two workspaces: "build" shows saved session 0 (a terminal), "docs"
@@ -102,7 +102,7 @@ fn a_file_of_file_tabs_only_comes_back_with_its_paths() {
         pane.tabs = vec![
             crate::file_tab::data::FileData {
                 path: "/w/api/src/main.rs".into(),
-                mode: crate::layout_model::FileMode::Plain,
+                mode: fuxx_text::row_map::FileMode::Plain,
                 preview: false,
                 side_by_side: false,
             }
@@ -119,7 +119,7 @@ fn a_file_of_file_tabs_only_comes_back_with_its_paths() {
     assert!(shows_anything(&model, false), "no plain session instead");
     let file = crate::file_tab::data::FileData::new(
         "/w/api/src/main.rs".into(),
-        crate::layout_model::FileMode::Plain,
+        fuxx_text::row_map::FileMode::Plain,
     )
     .boxed();
     assert_eq!(shown(&model), [(Some("docs".into()), file.clone())]);

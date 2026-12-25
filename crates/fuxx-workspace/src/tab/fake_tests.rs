@@ -8,10 +8,10 @@ use serde_json::{Map, Value};
 use super::{Close, Fields, RenderPolicy, SaveSink, TabData, TabHost, TabItem};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct FakeData {
-    pub(super) path: String,
+pub(crate) struct FakeData {
+    pub(crate) path: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(super) wide: bool,
+    pub(crate) wide: bool,
 }
 
 impl TabData for FakeData {
@@ -33,18 +33,18 @@ impl TabData for FakeData {
 }
 
 /// `FakeData` read back from a saved map.
-pub(super) fn load(map: &Map<String, Value>) -> Option<Box<dyn TabData>> {
+pub(crate) fn load(map: &Map<String, Value>) -> Option<Box<dyn TabData>> {
     let data: FakeData = serde_json::from_value(Value::Object(map.clone())).ok()?;
     Some(Box::new(data))
 }
 
 /// A kind its host seats: tab data that names something the host already runs, shown by one tab at most.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct SeatData(pub(super) u64);
+pub(crate) struct SeatData(pub(crate) u64);
 
 /// Where each seat is in the saved file, filled by the host before the tabs save (one not there isn't saved).
 #[derive(Default)]
-pub(super) struct SeatPlaces(pub(super) std::collections::HashMap<u64, usize>);
+pub(crate) struct SeatPlaces(pub(crate) std::collections::HashMap<u64, usize>);
 
 #[derive(Serialize, Deserialize)]
 struct SavedSeat {
@@ -74,20 +74,26 @@ impl TabData for SeatData {
     }
 }
 
+/// The place a saved seat's fields name; none when they don't read.
+pub(crate) fn seat_place(fields: &Fields) -> Option<usize> {
+    let saved: SavedSeat = serde_json::from_value(Value::Object(fields.clone())).ok()?;
+    Some(saved.place)
+}
+
 /// Whether a saved seat's fields read.
-pub(super) fn seat_reads(fields: &Fields) -> bool {
-    serde_json::from_value::<SavedSeat>(Value::Object(fields.clone())).is_ok()
+pub(crate) fn seat_reads(fields: &Fields) -> bool {
+    seat_place(fields).is_some()
 }
 
 /// The fake kind's view; `KEEP`: its kind keeps a closed one alive (as the browser's).
-pub(super) struct FakeView<const KEEP: bool = false> {
-    pub(super) focus: FocusHandle,
-    pub(super) shown: bool,
-    pub(super) split: bool,
+pub(crate) struct FakeView<const KEEP: bool = false> {
+    pub(crate) focus: FocusHandle,
+    pub(crate) shown: bool,
+    pub(crate) split: bool,
 }
 
 impl<const KEEP: bool> FakeView<KEEP> {
-    pub(super) fn new(focus: FocusHandle) -> Self {
+    pub(crate) fn new(focus: FocusHandle) -> Self {
         Self {
             focus,
             shown: false,
@@ -127,8 +133,8 @@ impl<const KEEP: bool> TabItem for FakeView<KEEP> {
 }
 
 /// The host the tests register with: what the chrome shows is the tab's title.
-pub(super) struct FakeHost {
-    pub(super) titles: Vec<String>,
+pub(crate) struct FakeHost {
+    pub(crate) titles: Vec<String>,
 }
 
 impl TabHost for FakeHost {

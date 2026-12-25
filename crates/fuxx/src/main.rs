@@ -66,7 +66,6 @@ mod help_panel;
 mod help_shortcuts;
 mod host_picker;
 mod lane_follow;
-mod layout_model;
 #[cfg(test)]
 mod layout_test_kit;
 mod link_route;

@@ -56,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/workspace.rs",
         ],
     },
@@ -70,7 +70,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/pane_tab_menu.rs",
             "crates/fuxx/src/tab_menu.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx-ui/src/icons/lucide.rs",
             "crates/fuxx/src/new_tab_menu.rs",
@@ -100,8 +100,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx-workspace/src/model/drag_gap.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/pane_browser.rs",
         ],
@@ -1316,9 +1315,9 @@ pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHand
 /// view, a drop elsewhere or Esc changes nothing, and a moved terminal keeps its `sN`, view,
 /// screen, status and running program, with the keyboard.
 fn tab_drag_scenes() {
-    use crate::layout_model::{PaneId, TabDrop, WorkspaceId};
     use crate::pane_browser::page_hidden;
     use fuxx_term::grid::TextScope;
+    use fuxx_workspace::model::{PaneId, TabDrop, WorkspaceId};
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2229,11 +2228,11 @@ fn browser_tab_scenes() {
 /// overflowing, each tab keeps at least `TAB_MIN_WIDTH`, the row scrolls, and ＋, the splits
 /// and ▥ stay inside each pane, drawn (a narrow pane's bar has no splits: batch 3, chore 1).
 fn tabs_minimal_scenes() {
-    use crate::layout_model::FileMode;
     use crate::tab_bar::{
         AFTER, BUTTON, BUTTON_GAP, BUTTON_ICON, BUTTONS_PAD, CLOSE, PART_GAP, PLUS_GAP,
         SPLIT_TO_TOGGLE, STATUS_DOT, TAB, TAB_MIN_WIDTH, TAB_PAD, TILE,
     };
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::TEXT_MIN;
     use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
     use gpui::Modifiers;
@@ -3264,7 +3263,7 @@ fn new_tab_menu_search_scene() {
 /// browser tab, a browser tab; after a file or a terminal, a terminal. ⇧⌘T in an agent tab is a
 /// terminal. Enter on the + menu with nothing typed does what ⌘T does.
 fn new_tab_like_last_scene() {
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     let name = "new-tab-like-last";
     let dims = size(px(960.0), px(600.0));
     let theme = shot_theme("Catppuccin Mocha");

@@ -15,7 +15,6 @@ use gpui::{
     PromptLevel, Window, actions, div, prelude::*, px,
 };
 
-use crate::layout_model::{self, TabId, WorkspaceId};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_ui::components::overlay_panel;
@@ -24,6 +23,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::text;
 use fuxx_workspace::model::groups::GroupKey;
+use fuxx_workspace::model::{TabId, WorkspaceId};
 
 // Bound in main.rs with the "TabMenu" key context.
 actions!(tab_menu, [Dismiss]);
@@ -244,7 +244,7 @@ impl Workspace {
                     .iter()
                     .map(|w| (w.id, self.workspace_group(w.id)))
                     .collect();
-                let group = |w: &layout_model::Workspace| {
+                let group = |w: &fuxx_workspace::model::Workspace| {
                     groups
                         .iter()
                         .find(|(id, _)| *id == w.id)

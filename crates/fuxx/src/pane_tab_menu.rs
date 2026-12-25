@@ -15,12 +15,12 @@ use gpui::{
     PromptLevel, Window, div, prelude::*, px,
 };
 
-use crate::layout_model::{Pane, TabId};
 use crate::tab_menu::{self, Dismiss};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::model::{Pane, TabId};
 
 /// The menu's width and an item's height (as the row menu's).
 const MENU_WIDTH: f32 = 224.0;

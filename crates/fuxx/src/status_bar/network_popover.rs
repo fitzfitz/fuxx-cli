@@ -12,13 +12,13 @@ use super::resources_popover::{
     CHEVRON, INDENT, cell, chevron, note, row_base, row_name, tab_link, tab_opener, toggle_row,
 };
 use super::resources_rows::{FOOT, OpenKey};
-use crate::layout_model::TabId;
 use crate::sidebar_toggle::Tip;
 use crate::workspace::Workspace;
 use fuxx_term::network::bytes_text;
 use fuxx_term::resources::Breakdown;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::model::TabId;
 
 /// The Network view's columns' widths.
 const NOW_W: f32 = 40.0;

@@ -11,12 +11,12 @@ use serde::{Deserialize, Serialize};
 
 use super::AgentTab;
 use crate::accounts::AccountId;
-use crate::layout_model::{Model, TabId, WorkspaceId};
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
 use crate::workspace_agent::provider_look;
 use fuxx_term::status::Status;
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// The agent tab kind's name, as its data and the saved file give it.
 pub const KIND: &str = "agent";

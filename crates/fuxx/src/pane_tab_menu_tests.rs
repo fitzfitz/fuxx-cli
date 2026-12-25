@@ -1,7 +1,7 @@
 use super::*;
-use crate::layout_model::{PaneId, Tab};
 use crate::terminal_layout::TerminalData;
 use PaneTabAction::*;
+use fuxx_workspace::model::{PaneId, Tab};
 use fuxx_workspace::tab::TabData;
 
 /// The icons chore (2026-12-04): the tab menu's icons; its close rows in red.

@@ -142,7 +142,7 @@ fn the_pill_says_idle_asleep() {
 /// sending says so and keeps the text; nothing starts.
 #[test]
 fn another_fuxx_tab_holds_it() {
-    use crate::layout_model::TabId;
+    use fuxx_workspace::model::TabId;
     let (t1, t2) = (TabId(1), TabId(2));
     let open = |pairs: &[(TabId, &str)]| -> Vec<(TabId, String)> {
         pairs.iter().map(|(t, id)| (*t, id.to_string())).collect()

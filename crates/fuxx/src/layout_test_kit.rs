@@ -1,12 +1,13 @@
-//! What the layout's tests share: tab data of each kind, a model's shape, and a save read back. Tests only.
+//! What the layout's tests share: tab data of each kind, a model's shape. Tests only.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use fuxx_workspace::tab::TabData;
 
-use crate::layout_model::{FileMode, Model, PaneId, Workspace};
-use crate::terminal_layout::{self, TerminalData, terminal_of};
+use crate::terminal_layout::{TerminalData, terminal_of};
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::{Model, PaneId};
 
 pub fn term(id: u64) -> Box<dyn TabData> {
     TerminalData::boxed(id)
@@ -72,23 +73,6 @@ pub fn shape(m: &Model) -> Vec<Vec<Vec<Box<dyn TabData>>>> {
         .collect()
 }
 
-/// Saved through the file shape and back: the same model, ids aside.
-pub fn assert_saves_and_loads(m: &Model) {
-    let live: Vec<u64> = all_terminals(m).into_iter().collect();
-    let session = |id: u64| live.iter().position(|&t| t == id);
-    let (saved, active) = terminal_layout::to_saved(m, session);
-    let terminals: Vec<Option<u64>> = live.iter().copied().map(Some).collect();
-    let back = terminal_layout::from_saved(&saved, active, &terminals);
-    ok(&back);
-    assert_eq!(terminal_layout::to_saved(&back, session), (saved, active));
-    assert_eq!(all_terminals(&back), all_terminals(m));
-}
-
 pub fn started(n: usize) -> Vec<Option<u64>> {
     (0..n as u64).map(|i| Some(100 + i)).collect()
-}
-
-/// A one-terminal workspace's terminal.
-pub fn one_terminal(w: &Workspace) -> u64 {
-    terminal_of(&w.panes[0].tabs[0]).unwrap_or(u64::MAX)
 }

@@ -485,7 +485,7 @@ fn rows_scrolled_out_of_view_are_not_in_view() {
 
 #[test]
 fn a_workspace_without_a_terminal_keeps_its_row_and_the_rows_below_keep_theirs() {
-    use crate::layout_model::Model;
+    use fuxx_workspace::model::Model;
     let mut m = Model::new();
     let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
     let web =
@@ -576,7 +576,7 @@ fn an_agent_winner_row_reads_its_status_age_and_question() {
 /// first.
 #[test]
 fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
-    use crate::layout_model::Model;
+    use fuxx_workspace::model::Model;
     use std::path::PathBuf;
     let agent = || {
         crate::agent_tab::tab_item::AgentData {

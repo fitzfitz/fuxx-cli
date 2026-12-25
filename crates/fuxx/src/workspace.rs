@@ -1,6 +1,6 @@
 //! The root view: a sidebar listing every workspace (with its most urgent terminal's status
 //! mark) and the focused workspace's layout of panes, each showing its active tab (M11b; the
-//! rules are `layout_model`'s). Owns session lifecycle, switching, splits, and background
+//! rules are `fuxx_workspace::model`'s). Owns session lifecycle, switching, splits, and background
 //! notifications. A session is one terminal (`sN`); every session is shown by exactly one tab.
 //!
 //! With persistence on (M10a), the background service runs the sessions: ids come from it,
@@ -42,7 +42,6 @@ use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
-use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::notification_list::{self, NotificationList};
 use crate::notifier;
@@ -90,6 +89,7 @@ use fuxx_wire::events::{Event, Subject, WaitTable};
 use fuxx_workspace::model::drag_gap::Slides;
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
+use fuxx_workspace::model::{Model, PaneId, TabDrop, TabId, WorkspaceId};
 use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
 
 actions!(
@@ -515,10 +515,10 @@ pub(crate) enum At {
 }
 
 /// The `Placed` a workspace remembers as its home for group `key`.
-pub(crate) fn home_of(key: GroupKey) -> crate::layout_model::Placed {
+pub(crate) fn home_of(key: GroupKey) -> fuxx_workspace::model::Placed {
     match key {
-        GroupKey::Folder(path) => crate::layout_model::Placed::Folder(path),
-        GroupKey::Host(host) => crate::layout_model::Placed::Host(host),
+        GroupKey::Folder(path) => fuxx_workspace::model::Placed::Folder(path),
+        GroupKey::Host(host) => fuxx_workspace::model::Placed::Host(host),
     }
 }
 
@@ -2037,7 +2037,7 @@ impl Workspace {
     }
 
     /// The terminal a tab shows (none for a browser or file tab).
-    pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
+    pub(crate) fn terminal_of(&self, tab: fuxx_workspace::model::TabId) -> Option<u64> {
         terminal_layout::terminal_of(self.model.tab(tab)?)
     }
 
@@ -2068,7 +2068,7 @@ impl Workspace {
         self.sessions.items().iter().find(|s| s.id == id)
     }
 
-    /// A workspace's sidebar group (`layout_model::Model::shown_group_of`).
+    /// A workspace's sidebar group (`TerminalLayout::shown_group_of`).
     pub(crate) fn workspace_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
         self.model.shown_group_of(ws, |id| self.session_group(id))
     }
@@ -2083,7 +2083,7 @@ impl Workspace {
     }
 
     /// The group a workspace's folder (or host) puts it in, wherever a drag put it (`placed`):
-    /// its first terminal's, else the folder it remembers (`layout_model::own_group`).
+    /// its first terminal's, else the folder it remembers (`own_group`).
     pub(crate) fn folder_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
         let terminal = self
             .model
@@ -2091,7 +2091,7 @@ impl Workspace {
             .first()
             .and_then(|&first| self.session_group(first));
         let home = self.model.workspace(ws).and_then(|w| w.home.as_ref());
-        crate::layout_model::own_group(terminal, home)
+        fuxx_workspace::model::own_group(terminal, home)
     }
 
     /// Each workspace's group, in sidebar order (pinned ones not moved up).
@@ -2250,7 +2250,7 @@ impl Workspace {
             .and_then(|&first| self.index_of(first))
             .and_then(|i| self.sessions.items()[i].project.clone());
         let home = self.model.workspace(ws).and_then(|w| w.home.as_ref());
-        crate::layout_model::new_tab_folder(terminal, home)
+        fuxx_workspace::model::new_tab_folder(terminal, home)
     }
 
     /// Where session `s` is now (M11u): its shell's own report, else the process look-up;
@@ -2532,7 +2532,12 @@ impl Workspace {
                 if let Some(tab) = self.model.terminal_tab(id) {
                     self.model.select_tab(tab);
                 }
-                self.open_file_tab(path.clone(), layout_model::FileMode::Plain, window, cx);
+                self.open_file_tab(
+                    path.clone(),
+                    fuxx_text::row_map::FileMode::Plain,
+                    window,
+                    cx,
+                );
                 if let Some(line) = *line
                     && let Some(view) = self.focused_file_tab()
                 {
@@ -3375,7 +3380,7 @@ impl Workspace {
         // unless it's its own (2026-11-10), then to its slot there.
         if let Some((_, group, slot)) = at {
             let own = self.folder_group(dragged);
-            let placed = layout_model::placed_for(group.as_ref(), own.as_ref());
+            let placed = fuxx_workspace::model::placed_for(group.as_ref(), own.as_ref());
             self.model.set_placed(dragged, placed);
             self.sync();
             self.move_in_run(dragged, slot);

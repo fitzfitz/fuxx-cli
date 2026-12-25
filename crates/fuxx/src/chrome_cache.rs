@@ -32,8 +32,8 @@ use gpui::{
     div,
 };
 
-use crate::layout_model::PaneId;
 use crate::workspace::Workspace;
+use fuxx_workspace::model::PaneId;
 use fuxx_workspace::model::split_tree::{Node, Rect};
 
 /// Which part of the chrome a `ChromePart` draws.

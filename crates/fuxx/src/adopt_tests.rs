@@ -1,11 +1,11 @@
 use super::*;
-use crate::layout_model::{SavedPane, SavedWorkspace};
 use crate::terminal_layout::{self, TerminalData, terminal_of};
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_wire::daemon::{Dims, Progress};
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{SavedPane, SavedWorkspace};
 
 fn s(name: &str, id: Option<u64>) -> SavedSession {
     SavedSession {
@@ -617,7 +617,7 @@ fn a_service_that_did_not_answer_keeps_every_session_it_ran() {
 }
 
 /// The first terminal of a workspace (its group's).
-fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
+fn shape_first(w: &fuxx_workspace::model::Workspace) -> u64 {
     w.layout
         .leaves()
         .into_iter()
@@ -749,7 +749,7 @@ fn a_saved_focus_on_a_file_tab_stays_there() {
     {
         pane.tabs[2] = crate::file_tab::data::FileData {
             path: "/w/api/README.md".into(),
-            mode: crate::layout_model::FileMode::Plain,
+            mode: fuxx_text::row_map::FileMode::Plain,
             preview: false,
             side_by_side: false,
         }
@@ -763,7 +763,7 @@ fn a_saved_focus_on_a_file_tab_stays_there() {
         &tab.data,
         &crate::file_tab::data::FileData::new(
             "/w/api/README.md".into(),
-            crate::layout_model::FileMode::Plain
+            fuxx_text::row_map::FileMode::Plain
         )
         .boxed(),
         "not moved to the first live terminal"

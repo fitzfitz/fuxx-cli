@@ -32,7 +32,6 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::layout_model::{Model, TabDrop, TabId, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
@@ -63,6 +62,7 @@ use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, mix};
 use fuxx_workspace::model::drag_gap::{self, Slid};
 use fuxx_workspace::model::groups::{self, GroupKey, Row};
+use fuxx_workspace::model::{Model, TabDrop, TabId, WorkspaceId};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from

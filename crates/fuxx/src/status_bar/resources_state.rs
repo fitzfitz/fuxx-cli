@@ -12,7 +12,7 @@ use fuxx_term::resources::{Breakdown, Roots, Sample, breakdown};
 use super::resources_rows::OpenKey;
 
 /// The breakdown's tab key.
-pub type TabKey = crate::layout_model::TabId;
+pub type TabKey = fuxx_workspace::model::TabId;
 
 /// How often fuxx's processes are read while the window is seen.
 pub const RESOURCES_REFRESH: Duration = Duration::from_secs(5);
@@ -51,7 +51,7 @@ pub struct Resources {
     /// The popover's rows you opened or closed (`resources_rows::pop_rows`).
     pub toggled: HashSet<OpenKey>,
     /// The popover's workspaces in the order last shown (`resources_rows::workspace_order`).
-    pub ws_order: Vec<crate::layout_model::WorkspaceId>,
+    pub ws_order: Vec<fuxx_workspace::model::WorkspaceId>,
     /// The agent tabs Sleep is offered for (M11ba would let them sleep now), as of the last read.
     pub sleepy: HashSet<TabKey>,
     /// Where the gauge was drawn: a press there isn't "outside" the popover.

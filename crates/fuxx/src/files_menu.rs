@@ -10,10 +10,10 @@ use gpui::{
 use crate::context_menu::{self, MenuAction};
 use crate::file_tab::data::{FileData, FileLayout};
 use crate::file_tree::Row;
-use crate::layout_model::FileMode;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Workspace};
 use crate::workspace_menu::MenuFrom;
+use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 
 /// Where the Rename box's selection ends in `name`: before the last extension for a file

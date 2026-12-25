@@ -9,7 +9,6 @@ use std::path::PathBuf;
 
 use gpui::{App, Context, Window};
 
-use crate::layout_model::TabId;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Opened, Workspace};
 use crate::workspace_agent::{
@@ -18,6 +17,7 @@ use crate::workspace_agent::{
 use fuxx_agent::presets::Preset;
 use fuxx_agent::providers::{self, Provider};
 use fuxx_term::procs::Proc;
+use fuxx_workspace::model::TabId;
 
 /// What the panel says when no classic view opened because of `holder` (`terminal`: fuxx's terminal running it).
 pub(crate) fn classic_refused(label: &str, holder: &Holder, terminal: Option<&str>) -> String {

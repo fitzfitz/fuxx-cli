@@ -32,7 +32,6 @@ use gpui::{
 };
 
 use crate::file_tab::data::file_of;
-use crate::layout_model::FileMode;
 use crate::right_sidebar::{
     COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
     REFRESH, SECTION_SIDE, SMALL, TEXT, back_off, due, find_root, mark_ink, note,
@@ -47,6 +46,7 @@ use fuxx_git::run::find_git;
 use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
+use fuxx_text::row_map::FileMode;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE};

@@ -789,7 +789,7 @@ fn tab_bar_workspace(
 fn tab_bounds(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-    pane: crate::layout_model::PaneId,
+    pane: fuxx_workspace::model::PaneId,
     i: usize,
 ) -> Option<gpui::Bounds<Pixels>> {
     cx.read(|cx| {
@@ -805,7 +805,7 @@ fn tab_bounds(
 fn shown_panes(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> Vec<crate::layout_model::PaneId> {
+) -> Vec<fuxx_workspace::model::PaneId> {
     cx.read(|cx| {
         ws.read(cx)
             .shown_layout()
@@ -820,7 +820,7 @@ fn shown_panes(
 fn plus_centre(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-    pane: crate::layout_model::PaneId,
+    pane: fuxx_workspace::model::PaneId,
 ) -> Option<gpui::Point<Pixels>> {
     let count = cx.read(|cx| ws.read(cx).model.pane(pane).map(|p| p.tabs.len()))?;
     let last = tab_bounds(cx, ws, pane, count.checked_sub(1)?)?;

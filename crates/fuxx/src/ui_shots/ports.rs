@@ -58,8 +58,8 @@ pub(super) const SCENES: &[Scene] = &[
 /// ago (`Stopping…`), claude's MCP server (an agent's helper: no Stop), agent's server stopped
 /// 6 s ago and still listening (`Force Stop`), and fuxx's own (no link, no Stop).
 fn rows(
-    claude: crate::layout_model::TabId,
-    agent: crate::layout_model::TabId,
+    claude: fuxx_workspace::model::TabId,
+    agent: fuxx_workspace::model::TabId,
 ) -> Vec<crate::status_bar::ports_rows::PortRow> {
     use crate::status_bar::ports_rows::{PortRow, StopOffer};
     use fuxx_term::resources::Owner;

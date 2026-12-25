@@ -18,13 +18,13 @@ use super::ports_rows::{PortRow, StopOffer};
 use super::ports_state::{FORCE_AFTER, RowAction};
 use super::ports_stop;
 use super::resources_popover::{above_bar, note};
-use crate::layout_model::TabId;
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::model::TabId;
 
 /// The popover's width, a row's height, and the port's, the owner's and the action's columns
 /// (the action's fits `Force Stop`, and holds its place on a row with none, so the columns line

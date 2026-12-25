@@ -1,11 +1,10 @@
-//! Tests for the layout model.
+//! Tests for opening, closing, moving and selecting.
 
 use std::collections::BTreeSet;
 
+use super::super::kit_tests::*;
 use super::*;
-use crate::layout_test_kit::*;
-use crate::terminal_layout::{TerminalLayout, terminal_in, terminal_of};
-use fuxx_workspace::model::groups;
+use crate::model::split_tree::*;
 
 #[test]
 fn a_new_workspace_is_one_pane_with_one_tab_and_takes_the_focus() {
@@ -54,8 +53,8 @@ fn a_terminal_is_shown_by_one_tab_only() {
     // A tab may take a new terminal (an SSH reconnect) or keep its own.
     assert_eq!(m.set_data(b.tab, term(2)), Some(term(2)));
     assert_eq!(m.set_data(b.tab, term(9)), Some(term(2)));
-    assert_eq!(m.terminal_tab(9), Some(b.tab));
-    assert_eq!(m.terminal_tab(2), None);
+    assert_eq!(terminal_tab(&m, 9), Some(b.tab));
+    assert_eq!(terminal_tab(&m, 2), None);
     assert_eq!(m.set_data(TabId(999), term(5)), None);
     ok(&m);
 }
@@ -76,7 +75,7 @@ fn split_puts_a_new_pane_with_one_tab_beside_the_pane() {
     assert_eq!(tab_kinds(&m, below.pane), [web("http://localhost:3000")]);
     assert_eq!(m.focused_pane(), Some(below.pane));
     assert_eq!(m.focused_tab(), Some(below.tab));
-    assert_eq!(m.terminals(a.workspace), [1, 2]);
+    assert_eq!(terminals(&m, a.workspace), [1, 2]);
     assert_eq!(m.split(PaneId(999), Axis::Row, term(3)), None);
 }
 
@@ -233,24 +232,6 @@ fn closing_every_tab_of_a_workspace_closes_it() {
     assert_eq!(all_terminals(&m), BTreeSet::from([9]));
     assert_eq!(m.focused_workspace(), Some(keep.workspace));
     ok(&m);
-}
-
-#[test]
-fn a_workspace_s_tabs_are_every_tab_in_reading_order() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let page = m.add_tab(a.pane, web("http://localhost:3000")).unwrap();
-    let right = m.split(a.pane, Axis::Row, web("https://docs.rs")).unwrap();
-    let other = m.new_workspace(1, term(2)).unwrap();
-    assert_eq!(
-        m.tabs_of(a.workspace),
-        [a.tab, page.tab, right.tab],
-        "browser tabs too"
-    );
-    assert_eq!(m.tabs_of(other.workspace), [other.tab]);
-    assert!(m.tabs_of(WorkspaceId(999)).is_empty());
-    // Only the terminals for `terminals`.
-    assert_eq!(m.terminals(a.workspace), [1]);
 }
 
 #[test]
@@ -508,116 +489,6 @@ fn cycle_tab_wraps_within_the_focused_pane() {
 }
 
 #[test]
-fn a_workspace_put_in_another_group_or_none_stays_there_when_saved_and_loaded() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap().workspace;
-    let b = m.new_workspace(1, term(2)).unwrap().workspace;
-    assert_eq!(m.workspace(a).unwrap().placed, None);
-    assert!(m.set_placed(a, Some(Placed::Ungrouped)));
-    assert!(m.set_placed(b, Some(Placed::Folder("/w/api".into()))));
-    assert!(!m.set_placed(WorkspaceId(999), None));
-    let (saved, _) = crate::terminal_layout::to_saved(&m, |id| Some(id as usize - 1));
-    assert_eq!(
-        saved.iter().map(|w| w.placed.clone()).collect::<Vec<_>>(),
-        [
-            Some(Placed::Ungrouped),
-            Some(Placed::Folder("/w/api".into()))
-        ]
-    );
-    assert_saves_and_loads(&m);
-    ok(&m);
-}
-
-#[test]
-fn a_workspace_shows_in_the_group_it_was_put_in_else_its_own() {
-    use groups::GroupKey;
-    let own = || Some(GroupKey::Folder("/w/web".into()));
-    assert_eq!(shown_group(None, own()), own());
-    assert_eq!(shown_group(Some(&Placed::Ungrouped), own()), None);
-    assert_eq!(
-        shown_group(Some(&Placed::Folder("/w/api".into())), own()),
-        Some(GroupKey::Folder("/w/api".into()))
-    );
-    assert_eq!(
-        shown_group(Some(&Placed::Host("box".into())), None),
-        Some(GroupKey::Host("box".into()))
-    );
-    // A drop records only a group that isn't its own.
-    let api = GroupKey::Folder("/w/api".into());
-    assert_eq!(placed_for(own().as_ref(), own().as_ref()), None);
-    assert_eq!(placed_for(None, own().as_ref()), Some(Placed::Ungrouped));
-    assert_eq!(
-        placed_for(None, None),
-        None,
-        "no group of its own: nothing to record"
-    );
-    assert_eq!(
-        placed_for(Some(&api), own().as_ref()),
-        Some(Placed::Folder("/w/api".into()))
-    );
-}
-
-#[test]
-fn pinned_workspaces_come_first_and_unpinning_puts_one_back() {
-    let mut m = Model::new();
-    let ids: Vec<WorkspaceId> = (0..4)
-        .map(|i| m.new_workspace(i, term(i as u64 + 1)).unwrap().workspace)
-        .collect();
-    assert_eq!(m.display_order(), ids);
-    assert!(m.set_pinned(ids[2], true));
-    assert!(m.set_pinned(ids[3], true));
-    assert_eq!(m.display_order(), [ids[2], ids[3], ids[0], ids[1]]);
-    // The sidebar order itself didn't change.
-    assert_eq!(m.workspaces().iter().map(|w| w.id).collect::<Vec<_>>(), ids);
-    assert!(m.set_pinned(ids[2], false));
-    assert_eq!(m.display_order(), [ids[3], ids[0], ids[1], ids[2]]);
-    assert!(!m.set_pinned(WorkspaceId(999), true));
-    ok(&m);
-}
-
-#[test]
-fn shortcuts_follow_the_display_order_up_to_nine() {
-    let mut m = Model::new();
-    let ids: Vec<WorkspaceId> = (0..11)
-        .map(|i| m.new_workspace(i, term(i as u64 + 1)).unwrap().workspace)
-        .collect();
-    assert_eq!(m.by_shortcut(1), Some(ids[0]));
-    assert_eq!(m.by_shortcut(9), Some(ids[8]));
-    // ids[9] and on have none.
-    m.set_pinned(ids[10], true);
-    assert_eq!(m.by_shortcut(1), Some(ids[10]));
-    assert_eq!(m.by_shortcut(2), Some(ids[0]));
-    assert_eq!(m.by_shortcut(9), Some(ids[7]));
-    assert_eq!(m.by_shortcut(0), None);
-    assert_eq!(m.by_shortcut(10), None);
-    assert_eq!(Model::new().by_shortcut(1), None);
-}
-
-#[test]
-fn workspaces_move_and_keep_name_colour_and_pin() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap().workspace;
-    let b = m.new_workspace(1, term(2)).unwrap().workspace;
-    let c = m.new_workspace(2, term(3)).unwrap().workspace;
-    assert!(m.move_workspace(c, 0));
-    assert_eq!(m.display_order(), [c, a, b]);
-    assert!(!m.move_workspace(c, 3));
-    assert!(!m.move_workspace(WorkspaceId(999), 0));
-    assert!(m.set_name(a, Some("api".into())));
-    assert!(m.set_color(a, Some(TabColor::Teal)));
-    let ws = m.workspace(a).unwrap();
-    assert_eq!(
-        (ws.name.as_deref(), ws.color),
-        (Some("api"), Some(TabColor::Teal))
-    );
-    assert!(m.set_name(a, None));
-    assert_eq!(m.workspace(a).unwrap().name, None);
-    assert!(!m.set_name(WorkspaceId(999), None));
-    assert!(!m.set_color(WorkspaceId(999), None));
-    ok(&m);
-}
-
-#[test]
 fn ratios_are_set_by_path_and_clamped() {
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();
@@ -625,7 +496,7 @@ fn ratios_are_set_by_path_and_clamped() {
     assert!(m.set_ratio(a.workspace, &[], 0.01));
     assert!(matches!(
         m.workspace(a.workspace).unwrap().layout,
-        Node::Split { ratio, .. } if ratio == fuxx_workspace::model::split_tree::MIN_RATIO
+        Node::Split { ratio, .. } if ratio == crate::model::split_tree::MIN_RATIO
     ));
     assert!(!m.set_ratio(a.workspace, &[true], 0.5));
     assert!(m.equalize(a.workspace));
@@ -635,274 +506,6 @@ fn ratios_are_set_by_path_and_clamped() {
     ));
     assert!(!m.equalize(WorkspaceId(999)));
     ok(&m);
-}
-
-#[test]
-fn check_reports_a_broken_model() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.split(a.pane, Axis::Row, term(2)).unwrap();
-    ok(&m);
-    let mut empty_pane = m.clone();
-    empty_pane.workspaces[0].panes[0].tabs.clear();
-    assert!(empty_pane.check().is_err());
-    let mut lost_pane = m.clone();
-    lost_pane.workspaces[0].layout = Node::Leaf(a.pane);
-    assert!(lost_pane.check().is_err());
-    let mut twice = m.clone();
-    twice.workspaces[0].panes[1].tabs[0].data = term(1);
-    assert!(twice.check().is_err());
-    let mut bad_active = m.clone();
-    bad_active.workspaces[0].panes[0].active = TabId(999);
-    assert!(bad_active.check().is_err());
-    let mut bad_focus = m.clone();
-    bad_focus.focused = Some(WorkspaceId(999));
-    assert!(bad_focus.check().is_err());
-    let mut bad_pane_focus = m.clone();
-    bad_pane_focus.workspaces[0].focused = PaneId(999);
-    assert!(bad_pane_focus.check().is_err());
-    let mut no_workspace = m.clone();
-    no_workspace.workspaces.clear();
-    assert!(no_workspace.check().is_err()); // focused names a workspace that's gone
-    let mut old_id = m.clone();
-    old_id.next_id = 0;
-    assert!(old_id.check().is_err());
-}
-
-/// A tiny deterministic generator (no crates): Knuth's MMIX LCG, high bits.
-struct Lcg(u64);
-
-impl Lcg {
-    fn below(&mut self, n: usize) -> usize {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        ((self.0 >> 33) % n.max(1) as u64) as usize
-    }
-    fn pick<T: Copy>(&mut self, items: &[T]) -> Option<T> {
-        (!items.is_empty()).then(|| items[self.below(items.len())])
-    }
-}
-
-#[test]
-fn random_op_sequences_keep_every_rule() {
-    for seed in 0..300u64 {
-        let mut rng = Lcg(seed);
-        let mut m = Model::new();
-        let mut live: BTreeSet<u64> = BTreeSet::new();
-        let mut next_terminal = 1u64;
-        for step in 0..120 {
-            let workspaces: Vec<WorkspaceId> = m.workspaces().iter().map(|w| w.id).collect();
-            let panes: Vec<PaneId> = m
-                .workspaces()
-                .iter()
-                .flat_map(|w| w.panes.iter().map(|p| p.id))
-                .collect();
-            let tabs: Vec<TabId> = m
-                .workspaces()
-                .iter()
-                .flat_map(|w| &w.panes)
-                .flat_map(|p| p.tabs.iter().map(|t| t.id))
-                .collect();
-            // A fresh terminal mostly, sometimes a browser or a file, sometimes one already
-            // shown.
-            let mut kind = |rng: &mut Lcg| match rng.below(7) {
-                0 => web("https://r.test"),
-                6 => file("/r/a.rs"),
-                1 if !live.is_empty() => term(*live.iter().nth(rng.below(live.len())).unwrap()),
-                _ => {
-                    next_terminal += 1;
-                    term(next_terminal)
-                }
-            };
-            let note = |opened: Option<Opened>, kind: &dyn TabData, live: &mut BTreeSet<u64>| {
-                if let (Some(_), Some(id)) = (opened, terminal_in(kind)) {
-                    assert!(live.insert(id), "a terminal shown twice");
-                }
-            };
-            let forget = |closed: &Closed, live: &mut BTreeSet<u64>| {
-                for t in &closed.tabs {
-                    if let Some(id) = terminal_of(t) {
-                        assert!(live.remove(&id));
-                    }
-                }
-            };
-            match rng.below(17) {
-                0 | 1 => {
-                    let k = kind(&mut rng);
-                    let opened = m.new_workspace(rng.below(workspaces.len() + 2), k.clone());
-                    note(opened, k.as_ref(), &mut live);
-                }
-                2 | 3 => {
-                    if let Some(p) = rng.pick(&panes) {
-                        let k = kind(&mut rng);
-                        let axis = if rng.below(2) == 0 {
-                            Axis::Row
-                        } else {
-                            Axis::Column
-                        };
-                        note(m.split(p, axis, k.clone()), k.as_ref(), &mut live);
-                    }
-                }
-                4 => {
-                    if let Some(p) = rng.pick(&panes) {
-                        let k = kind(&mut rng);
-                        note(m.add_tab(p, k.clone()), k.as_ref(), &mut live);
-                    }
-                }
-                5 | 6 => {
-                    if let Some(t) = rng.pick(&tabs) {
-                        let closed = m.close_tab(t).unwrap();
-                        assert_eq!(closed.tabs.len(), 1);
-                        assert_eq!(closed.tabs[0].id, t);
-                        forget(&closed, &mut live);
-                    }
-                }
-                7 => {
-                    if let Some(w) = rng.pick(&workspaces) {
-                        for t in m.tabs_of(w) {
-                            let closed = m.close_tab(t).unwrap();
-                            forget(&closed, &mut live);
-                        }
-                        assert!(m.workspace(w).is_none());
-                    }
-                }
-                8 => {
-                    // A drag: dropped in a bar's gap or on a row, as `drop_place` says.
-                    if let (Some(t), Some(p), Some(w)) =
-                        (rng.pick(&tabs), rng.pick(&panes), rng.pick(&workspaces))
-                    {
-                        let drop = if rng.below(3) == 0 {
-                            TabDrop::Workspace(w)
-                        } else {
-                            TabDrop::Bar {
-                                pane: p,
-                                gap: rng.below(5),
-                            }
-                        };
-                        match m.drop_place(t, drop) {
-                            Some((pane, index)) => {
-                                let closed = m.move_tab(t, pane, index).unwrap();
-                                assert!(closed.tabs.is_empty());
-                                let tabs = &m.pane(pane).unwrap().tabs;
-                                assert_eq!(tabs.get(index).map(|t| t.id), Some(t));
-                                assert_eq!(m.focused_tab(), Some(t));
-                            }
-                            None => assert!(m.tab(t).is_some()),
-                        }
-                    }
-                }
-                9 => {
-                    if let (Some(t), Some(p)) = (rng.pick(&tabs), rng.pick(&panes)) {
-                        let closed = m.move_tab(t, p, rng.below(4)).unwrap();
-                        assert!(closed.tabs.is_empty());
-                        assert_eq!(m.locate(t).map(|(_, p)| p), Some(p));
-                        assert_eq!(m.focused_tab(), Some(t));
-                    }
-                }
-                10 => {
-                    if let Some(t) = rng.pick(&tabs) {
-                        assert!(m.select_tab(t));
-                        assert_eq!(m.focused_tab(), Some(t));
-                    }
-                }
-                11 => {
-                    if let Some(p) = rng.pick(&panes) {
-                        assert!(m.focus_pane(p));
-                        assert_eq!(m.focused_pane(), Some(p));
-                    }
-                }
-                12 => {
-                    if let Some(w) = rng.pick(&workspaces) {
-                        assert!(m.focus_workspace(w));
-                    }
-                    m.cycle_tab(rng.below(2) == 0);
-                }
-                13 => {
-                    if let Some(w) = rng.pick(&workspaces) {
-                        m.set_pinned(w, rng.below(2) == 0);
-                        m.move_workspace(w, rng.below(workspaces.len() + 1));
-                    }
-                }
-                14 => {
-                    if let Some(t) = rng.pick(&tabs) {
-                        let k = kind(&mut rng);
-                        let before = m.tab(t).unwrap().data.clone();
-                        if let Some(old) = m.set_data(t, k.clone()) {
-                            assert_eq!(&old, &before);
-                            if let Some(id) = terminal_in(old.as_ref()) {
-                                live.remove(&id);
-                            }
-                            if let Some(id) = terminal_in(k.as_ref()) {
-                                live.insert(id);
-                            }
-                        }
-                    }
-                }
-                15 => {
-                    if let Some(w) = rng.pick(&workspaces) {
-                        let path: Vec<bool> =
-                            (0..rng.below(3)).map(|_| rng.below(2) == 1).collect();
-                        m.set_ratio(w, &path, rng.below(120) as f32 / 100.0);
-                    }
-                }
-                _ => {
-                    if let Some(w) = rng.pick(&workspaces) {
-                        assert!(m.equalize(w));
-                    }
-                }
-            }
-            m.check()
-                .unwrap_or_else(|e| panic!("seed {seed}, step {step}: {e}"));
-            assert_eq!(
-                all_terminals(&m),
-                live,
-                "seed {seed}, step {step}: terminals"
-            );
-            if step % 10 == 9 {
-                assert_saves_and_loads(&m);
-            }
-        }
-    }
-}
-
-#[test]
-fn a_workspace_keeps_its_folder_with_only_an_agent_tab() {
-    let home = Placed::Folder("/x/api".into());
-    assert_eq!(
-        own_group(None, Some(&home)),
-        Some(groups::GroupKey::Folder("/x/api".into()))
-    );
-    assert_eq!(
-        own_group(None, Some(&Placed::Host("box".into()))),
-        Some(groups::GroupKey::Host("box".into()))
-    );
-    assert_eq!(own_group(None, Some(&Placed::Ungrouped)), None);
-}
-
-#[test]
-fn an_old_save_without_a_folder_still_groups_by_its_terminal() {
-    let term = groups::GroupKey::Folder("/x/web".into());
-    assert_eq!(own_group(Some(term.clone()), None), Some(term.clone()));
-    // The terminal says first.
-    let home = Placed::Folder("/x/api".into());
-    assert_eq!(own_group(Some(term.clone()), Some(&home)), Some(term));
-    assert_eq!(own_group(None, None), None);
-}
-
-#[test]
-fn a_new_tab_from_an_agent_only_workspace_gets_its_folder() {
-    let home = Placed::Folder("/x/api".into());
-    assert_eq!(new_tab_folder(None, Some(&home)), Some("/x/api".into()));
-    assert_eq!(
-        new_tab_folder(Some("/x/web".into()), Some(&home)),
-        Some("/x/web".into())
-    );
-    assert_eq!(
-        new_tab_folder(None, Some(&Placed::Host("box".into()))),
-        None
-    );
 }
 
 #[test]
@@ -929,100 +532,4 @@ fn closing_a_panes_last_tab_closes_it_and_then_its_workspace() {
     assert_eq!(last.workspaces, [a.workspace]);
     assert_eq!(m.focused_workspace(), Some(other.workspace));
     assert_eq!(m.close_tab(a.tab), None);
-}
-
-#[test]
-fn a_drag_moves_within_its_pinned_or_unpinned_run_in_display_order() {
-    let mut m = Model::new();
-    let ids: Vec<WorkspaceId> = (0..5)
-        .map(|i| m.new_workspace(i as usize, term(i)).unwrap().workspace)
-        .collect();
-    m.set_pinned(ids[1], true);
-    m.set_pinned(ids[3], true);
-    // Display order: 1 3 | 0 2 4.
-    assert_eq!(m.display_order(), [ids[1], ids[3], ids[0], ids[2], ids[4]]);
-    // 4 to the top of the unpinned run (display place 2).
-    assert!(m.move_workspace_display(ids[4], 2));
-    assert_eq!(m.display_order(), [ids[1], ids[3], ids[4], ids[0], ids[2]]);
-    // 1 below 3 in the pinned run.
-    assert!(m.move_workspace_display(ids[1], 1));
-    assert_eq!(m.display_order(), [ids[3], ids[1], ids[4], ids[0], ids[2]]);
-    // Across the runs, or out of range: refused, nothing moves.
-    assert!(!m.move_workspace_display(ids[0], 0));
-    assert!(!m.move_workspace_display(ids[3], 4));
-    assert!(!m.move_workspace_display(ids[0], 9));
-    assert_eq!(m.display_order(), [ids[3], ids[1], ids[4], ids[0], ids[2]]);
-    // Unpinning still puts one back where it was in the sidebar order.
-    m.set_pinned(ids[1], false);
-    ok(&m);
-}
-
-#[test]
-fn unpinning_puts_a_workspace_back_with_its_group_and_keeps_the_groups_order() {
-    let mut m = Model::new();
-    // A (pinned, G), B (H), D (G): the groups show H then G.
-    let ids: Vec<WorkspaceId> = (0..3)
-        .map(|i| m.new_workspace(i as usize, term(i)).unwrap().workspace)
-        .collect();
-    let (a, b, d) = (ids[0], ids[1], ids[2]);
-    m.set_pinned(a, true);
-    let group = |w: &Workspace| ["G", "H", "G"].get(one_terminal(w) as usize).copied();
-    m.group_together(group);
-    assert!(m.unpin(a, group));
-    // After D, the last of G: H still before G once grouped.
-    m.group_together(group);
-    let order: Vec<WorkspaceId> = m.workspaces().iter().map(|w| w.id).collect();
-    assert_eq!(order, [b, d, a]);
-    assert!(!m.workspace(a).unwrap().pinned);
-    // A group of its own: it stays where it is.
-    m.set_pinned(b, true);
-    assert!(m.unpin(b, group));
-    assert_eq!(m.workspaces()[0].id, b);
-    assert!(!m.unpin(WorkspaceId(999), group));
-    ok(&m);
-}
-
-#[test]
-fn grouping_leaves_pinned_workspaces_where_they_are() {
-    let mut m = Model::new();
-    let ids: Vec<WorkspaceId> = (0..5)
-        .map(|i| m.new_workspace(i as usize, term(i)).unwrap().workspace)
-        .collect();
-    // Groups by terminal: 0 api, 1 web, 2 api, 3 web, 4 api; 1 and 2 pinned.
-    m.set_pinned(ids[1], true);
-    m.set_pinned(ids[2], true);
-    let group = |w: &Workspace| ["api", "web"][one_terminal(w) as usize % 2];
-    // Only the unpinned ones are grouped, in the places they hold: 0 4 api, then 3 web.
-    assert!(m.group_together(|w| Some(group(w))));
-    let order: Vec<WorkspaceId> = m.workspaces().iter().map(|w| w.id).collect();
-    assert_eq!(order, [ids[0], ids[1], ids[2], ids[4], ids[3]]);
-    // The pinned ones keep their own order, whatever their groups (a drag among them sticks).
-    assert!(m.move_workspace_display(ids[2], 0));
-    assert!(!m.group_together(|w| Some(group(w))));
-    assert_eq!(m.display_order()[..2], [ids[2], ids[1]]);
-    ok(&m);
-}
-
-#[test]
-fn grouping_keeps_each_group_together_and_ungrouped_ones_first() {
-    let mut m = Model::new();
-    let ids: Vec<WorkspaceId> = (0..6)
-        .map(|i| m.new_workspace(i as usize, term(i)).unwrap().workspace)
-        .collect();
-    // Groups by terminal: 0 api, 1 none, 2 web, 3 api, 4 none, 5 web.
-    let group = |w: &Workspace| match one_terminal(w) % 3 {
-        0 => Some("api"),
-        1 => None,
-        _ => Some("web"),
-    };
-    let mut moved = m.clone();
-    assert!(moved.group_together(group));
-    ok(&moved);
-    let order: Vec<WorkspaceId> = moved.workspaces().iter().map(|w| w.id).collect();
-    assert_eq!(order, [ids[1], ids[4], ids[0], ids[3], ids[2], ids[5]]);
-    // Already together: nothing moves.
-    assert!(!moved.group_together(group));
-    let focused = m.focused_workspace();
-    m.group_together(group);
-    assert_eq!(m.focused_workspace(), focused);
 }

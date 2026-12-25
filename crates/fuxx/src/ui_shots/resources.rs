@@ -62,9 +62,9 @@ const MB: u64 = 1024 * 1024;
 /// The popover's breakdown: fuxx itself (the app and its service), claude's terminal (claude, a
 /// `cargo test` and its MCP server) and agent's (a shell). Shared with the Network view's scenes.
 pub(super) fn shot_breakdown(
-    claude: crate::layout_model::TabId,
-    agent: crate::layout_model::TabId,
-) -> fuxx_term::resources::Breakdown<crate::layout_model::TabId> {
+    claude: fuxx_workspace::model::TabId,
+    agent: fuxx_workspace::model::TabId,
+) -> fuxx_term::resources::Breakdown<fuxx_workspace::model::TabId> {
     use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
     let row = |pid: u32, name: &str, mb: u64, cpu: f32| Row {
         pid,

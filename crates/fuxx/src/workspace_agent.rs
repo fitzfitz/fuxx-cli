@@ -33,7 +33,6 @@ use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
-use crate::layout_model::{PaneId, TabId, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
@@ -49,6 +48,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::events::Event;
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
 /// reaped before it gives up (the classic view doesn't open: never two writers).
@@ -1129,14 +1129,14 @@ impl Workspace {
             AgentTabEvent::OpenLink(url) => self.open_link(tab, url, window, cx),
             AgentTabEvent::OpenFile(path) => self.open_file_tab(
                 path.clone(),
-                crate::layout_model::FileMode::Plain,
+                fuxx_text::row_map::FileMode::Plain,
                 window,
                 cx,
             ),
             AgentTabEvent::OpenPlan(path) => {
                 self.open_file_tab(
                     path.clone(),
-                    crate::layout_model::FileMode::Plain,
+                    fuxx_text::row_map::FileMode::Plain,
                     window,
                     cx,
                 );
@@ -1145,12 +1145,9 @@ impl Workspace {
             AgentTabEvent::ShellEnded { words, failed } => {
                 self.shell_ended(tab, words, *failed, cx)
             }
-            AgentTabEvent::OpenDiff(path) => self.open_file_tab(
-                path.clone(),
-                crate::layout_model::FileMode::Diff,
-                window,
-                cx,
-            ),
+            AgentTabEvent::OpenDiff(path) => {
+                self.open_file_tab(path.clone(), fuxx_text::row_map::FileMode::Diff, window, cx)
+            }
             AgentTabEvent::RevealInFiles(path) => self.reveal_in_files(path, window, cx),
             AgentTabEvent::OpenChanges => {
                 self.open_right_panel(crate::right_sidebar::Panel::Changes, window, cx)

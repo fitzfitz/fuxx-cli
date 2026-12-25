@@ -19,7 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/right_sidebar.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
@@ -35,7 +35,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/tab_bar.rs",
         ],
     },
@@ -50,7 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -562,11 +562,11 @@ fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::File
 /// file tab, which takes the keyboard; Esc in the tree gives the keyboard back to the pane;
 /// with the filter box focused, ⌥⌘\ closes the sidebar and the terminal takes the keyboard.
 fn files_scenes() {
-    use crate::layout_model::FileMode;
     use crate::right_sidebar::{
         EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
     };
     use fuxx_git::status::Mark;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
@@ -1722,7 +1722,7 @@ fn right_panel_comfortable_scenes() {
 ///   (docs opens), README.md in Diff mode, ⌃⇧Tab back through them by keyboard (each one
 ///   selected in turn): docs/guide.md's file tab shown and its row selected.
 fn files_follow_scenes() {
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use std::cell::RefCell;
     use std::path::Path;
     use std::rc::Rc;

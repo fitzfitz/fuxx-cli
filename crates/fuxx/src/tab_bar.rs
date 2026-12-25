@@ -35,7 +35,6 @@ use gpui::{
 
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
-use crate::layout_model::{Pane, PaneId, TabDrop, TabId};
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
 use crate::tab_facts::TabFacts;
@@ -50,6 +49,7 @@ use fuxx_ui::theme::tokens::text;
 use fuxx_workspace::drag::{PathDrag, PathDrop};
 use fuxx_workspace::model::drag_gap::{self, Slid};
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{Pane, PaneId, TabDrop, TabId};
 
 /// A tab's width: it shrinks from the most toward the least as tabs are added, then the row
 /// scrolls.

@@ -18,9 +18,9 @@ use super::agent_sessions::{SETUP, TICKED};
 use super::settle;
 use crate::agent_sessions::SessionsGroup;
 use crate::context_menu::MenuAction;
-use crate::layout_model::TabId;
 use crate::workspace::Workspace;
 use crate::workspace_menu::MenuFrom;
+use fuxx_workspace::model::TabId;
 
 /// `agent-sessions-sidebar-picked`: fuxx-landing's fold open, SETUP's row under the pointer, both TICKED picked.
 pub(super) fn picked(

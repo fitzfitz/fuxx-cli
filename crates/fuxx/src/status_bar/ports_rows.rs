@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use fuxx_term::procs::{Listener, Proc, descendants, is_known_agent, program_name};
 use fuxx_term::resources::{Owner, Roots, Sample, breakdown, process_label};
 
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 
 /// Whether a row offers Stop.
 #[derive(Clone, Debug, PartialEq, Eq)]

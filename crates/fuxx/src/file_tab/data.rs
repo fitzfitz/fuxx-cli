@@ -8,7 +8,8 @@ use fuxx_workspace::tab::{Fields, TabData, data_as, load_as};
 use serde::{Deserialize, Serialize};
 
 use super::FileTab;
-use crate::layout_model::{FileMode, Model, Opened, PaneId, TabId};
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::{Model, Opened, PaneId, TabId};
 use fuxx_workspace::tab::TabItem;
 
 /// What a file tab shows, as the layout keeps and the file saves it (`path`, `mode`, then the two choices, each

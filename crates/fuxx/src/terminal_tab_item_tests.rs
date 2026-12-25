@@ -52,9 +52,9 @@ fn terminal_facts_say_what_the_bar_said() {
 #[test]
 fn a_busy_terminal_s_tooltip_has_its_age_and_title() {
     let now = Instant::now();
-    let pane = crate::layout_model::Pane {
-        id: crate::layout_model::PaneId(1),
-        tabs: vec![crate::layout_model::Tab {
+    let pane = fuxx_workspace::model::Pane {
+        id: fuxx_workspace::model::PaneId(1),
+        tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
             data: TerminalData::boxed(7),
         }],
