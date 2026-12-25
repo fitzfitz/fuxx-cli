@@ -4,7 +4,17 @@
 
 // Used by the page (Task 4); until then, nothing outside calls in.
 #[allow(dead_code)]
+mod measure;
+#[allow(dead_code)]
 mod places;
+#[allow(dead_code)]
+mod rows;
+#[allow(dead_code)]
+mod state;
 
 #[allow(unused_imports)]
 pub(crate) use places::{AgentPlaces, FuxxPlace, Project, agent_places, fuxx_places, projects};
+#[allow(unused_imports)]
+pub(crate) use rows::{CLAUDE_SESSIONS, Clean, Row, storage_rows};
+#[allow(unused_imports)]
+pub(crate) use state::{Measured, PlaceKey, Places, StorageState};
