@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-25):** **M11bd merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
+- **Latest (2026-12-25):** **M11be (Disk footprint) started**: designed (your "lu yang pilih aja, ambil keputusan
+  terbaik": a Settings → Storage page) and planned on branch `m11be-disk-footprint` (note 112).
+- **Before (2026-12-25):** **M11bd merged to master and pushed** (your "merge ke master", "push tapi jangan rilis
   dulu"), gate green on the merged tree, suite 4115/4115; not released. Your check on the Mac still open (note 111 "Your check").
 - **Before (2026-12-25):** **M11bd (Network monitor) built and reviewed** on branch `m11bd-network-monitor`: one
   review, 1 Important and 11 Minor all fixed; gate green, suite 4115/4115, screenshots 478/478. Waiting for your
@@ -190,6 +192,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-25 — M11be started: designed and planned
+
+- **What:** your "lanjut M11be" → "lu yang pilih aja, ambil keputusan terbaik". Measured on this Mac first: fuxx keeps
+  3.3 GB (its tabs' temp folders), the agents far more (`~/.gemini` 13 GB, `~/.claude` 5 GB, `~/.codex` 0.9 GB), a
+  full measure ~2.6 s. Design `docs/superpowers/specs/2026-12-25-disk-footprint-design.md` (builder-checked: its four
+  questions settled as my calls), plan [[M11be Plan - Disk Footprint]] (5 tasks).
+- **Next task:** Task 1 (measuring on disk; worktrees).
 
 ### 2026-12-25 — M11bd merged to master
 

@@ -210,7 +210,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11bd — Network monitor** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[111 - Milestone 11bd - Network Monitor]]), after M11bc. Added 2026-12-08 by you: which agent is
   talking to which host now, its connections and how much it sent, per agent. Scope: [[12 - Scope]] "Network
   monitor".
-- **M11be — Disk footprint** — ⬜ not started, design first, after M11bd. Added 2026-12-08 by you: what fuxx and its
+- **M11be — Disk footprint** — 🟡 in progress since 2026-12-25 ([[112 - Milestone 11be - Disk Footprint]]: designed, planned, building on `m11be-disk-footprint`), after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
 - **Arch 3a / Arch 3b — The shell** — ⬜ not started, after M11be. `fuxx-ui` (one anchored menu, one list stepper,
