@@ -25,9 +25,15 @@ impl ActiveTheme for App {
 
 static DEFAULT: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(Theme::default);
 
-/// Sets the theme in use: the one writer. Observers of `GlobalTheme` hear of it.
+/// Sets the theme in use: the one writer. A change redraws every window (so a view that only
+/// reads `cx.theme()` needs no subscription) and reaches `GlobalTheme`'s observers (views that
+/// cache colours); the same theme again does nothing.
 pub fn set_theme(cx: &mut App, theme: Theme) {
+    if cx.try_global::<GlobalTheme>().is_some_and(|g| g.0 == theme) {
+        return;
+    }
     cx.set_global(GlobalTheme(theme));
+    cx.refresh_windows();
 }
 
 #[cfg(test)]
