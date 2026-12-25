@@ -392,8 +392,7 @@ impl Workspace {
     /// Each browser tab's view has its page once fuxx's window is known (made at its first
     /// frame, `make_missing_views`).
     pub(crate) fn ensure_browser_pages(&mut self, cx: &mut Context<Self>) {
-        let views: Vec<Entity<BrowserTab>> = self.browser_views().map(|(_, v)| v.clone()).collect();
-        for view in views {
+        for (_, view) in self.browser_views() {
             view.update(cx, |view, cx| view.ensure_page(cx));
         }
     }
@@ -503,7 +502,6 @@ impl Workspace {
     /// The pages of browser tabs just closed leave the window (whoever still holds their views),
     /// and saved data is deleted if the last page that kept it was one of them.
     pub(crate) fn close_browser_pages(&mut self, cx: &mut Context<Self>) {
-        self.tab_views.settle(cx);
         let closed = self.tab_views.release_kept(BrowserTab::KIND);
         if closed.is_empty() {
             return;

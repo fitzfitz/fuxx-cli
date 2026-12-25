@@ -29,8 +29,8 @@ use std::rc::Rc;
 
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, CursorStyle,
-    Div, DragMoveEvent, Focusable, FontWeight, MouseButton, MouseDownEvent, Pixels, Point,
-    ScrollHandle, SharedString, Window, canvas, div, prelude::*, px, relative,
+    Div, DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
+    SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
 use crate::block_view::BlockDrag;
@@ -130,7 +130,7 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
 pub fn bar_tabs(
     pane: &Pane,
     facts: impl Fn(u64) -> Option<TerminalFacts>,
-    item: impl Fn(TabId) -> Option<TabFacts>,
+    item: impl Fn(TabId, &dyn fuxx_workspace::tab::TabData) -> Option<TabFacts>,
     now: Instant,
 ) -> Vec<BarTab> {
     pane.tabs
@@ -150,7 +150,7 @@ pub fn bar_tabs(
                 }
             }
             TabKind::Item(data) => {
-                let f = item(t.id).unwrap_or_else(|| {
+                let f = item(t.id, data.as_ref()).unwrap_or_else(|| {
                     TabFacts::idle(
                         data.kind().to_string().into(),
                         TabIcon::Terminal,
@@ -586,7 +586,7 @@ impl Workspace {
                     age: now.saturating_duration_since(s.status_since),
                 })
             },
-            |tab| self.item_facts(tab),
+            |tab, data| self.tab_kinds.facts(self, tab, data),
             now,
         )
         .into_iter()
@@ -1324,42 +1324,6 @@ impl Workspace {
             }
             None => self.close_kind_tab(tab, ask, window, cx),
         }
-    }
-
-    /// Close browser tab `tab` for an agent (`browser.close`): its page leaves the window at once,
-    /// and the person's focus, menus and boxes stay as they are, unless the keyboard was in the
-    /// tab that went: then the pane's next tab takes it. (The person's closes go through
-    /// `close_item_tab`.)
-    pub(crate) fn close_browser_tab(
-        &mut self,
-        tab: TabId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let had_keyboard = self
-            .browser_tab(tab)
-            .is_some_and(|v| v.read(cx).focus_handle(cx).contains_focused(window, cx));
-        if self.model.close_tab(tab).is_none() {
-            return;
-        }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
-        self.sync();
-        self.close_browser_pages(cx);
-        self.save();
-        if self.all_gone() {
-            let conns = self.subscribers.clone();
-            self.quit_after_flush(conns, None, window, cx);
-            return;
-        }
-        if had_keyboard {
-            self.focus_active(window, cx);
-        }
-        self.note_focus();
-        cx.notify();
     }
 
     /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, in the group of

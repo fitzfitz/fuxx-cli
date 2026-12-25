@@ -661,7 +661,7 @@ impl Workspace {
     /// A new agent tab of `provider` at the end of `pane`'s bar (its + menu, ⌘K), where the
     /// terminal the pane shows is now (else where the active terminal is, else its or the
     /// active one's project, else your home: `new_agent_folder`). Its view is made on the next
-    /// frame (`ensure_agent_tabs`), and takes the keyboard there.
+    /// frame (`make_missing_views`), and takes the keyboard there.
     pub(crate) fn new_agent_tab(
         &mut self,
         pane: PaneId,
@@ -888,6 +888,11 @@ impl Workspace {
 
     /// Whether agent tab `tab` is in a turn or waits for you (closing it asks first). Read from
     /// the view: a decision, not something the chrome draws.
+    /// An agent tab's question waits for you (the palette's "Answer Waiting Question").
+    pub(crate) fn question_waits(&self, cx: &App) -> bool {
+        self.agents.values().any(|s| s.view.read(cx).asking())
+    }
+
     pub(crate) fn agent_busy(&self, tab: TabId, cx: &App) -> bool {
         self.agents.get(&tab).is_some_and(|slot| {
             matches!(
@@ -1978,8 +1983,7 @@ impl Workspace {
     pub(crate) fn tell_ask_targets(&mut self, cx: &mut Context<Self>) {
         let files: Vec<_> = self
             .file_views()
-            .into_iter()
-            .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view)))
+            .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view.clone())))
             .collect();
         for (ws, view) in files {
             let to = self.ask_target(ws, cx);

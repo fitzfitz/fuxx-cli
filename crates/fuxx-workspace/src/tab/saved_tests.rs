@@ -37,3 +37,12 @@ fn the_save_sink_keeps_one_slot_per_type() {
     assert_eq!(sink.take::<Collected>(), Some(Collected(vec![1, 2])));
     assert_eq!(sink.take::<Collected>(), None);
 }
+
+/// A saved tab keeps its fields in the file's order, read and written back (the byte-for-byte promise), whatever other
+/// crate is built with this one.
+#[test]
+fn a_saved_tab_keeps_its_fields_in_the_file_s_order() {
+    let text = r#"{"kind":"fake","wide":true,"path":"/w/x"}"#;
+    let saved: SavedTab = serde_json::from_str(text).unwrap();
+    assert_eq!(serde_json::to_string(&saved).unwrap(), text);
+}

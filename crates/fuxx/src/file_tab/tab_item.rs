@@ -22,11 +22,12 @@ pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
     registry.register(Kind::new(FileTab::KIND, load, make_view, facts));
 }
 
-/// `data` as a file tab's (a file tab's data always is: its kind loaded it).
-fn file(data: &dyn TabData) -> FileData {
-    data_as::<FileData>(data)
-        .cloned()
-        .unwrap_or_else(|| FileData::new(PathBuf::new(), FileMode::Plain))
+/// `data` as a file tab's (a file tab's data always is: its kind loaded it), borrowed; none never happens.
+fn file(data: &dyn TabData) -> std::borrow::Cow<'_, FileData> {
+    data_as::<FileData>(data).map_or_else(
+        || std::borrow::Cow::Owned(FileData::new(PathBuf::new(), FileMode::Plain)),
+        std::borrow::Cow::Borrowed,
+    )
 }
 
 fn make_view(
@@ -54,6 +55,13 @@ pub(crate) fn file_facts(file: &FileData) -> TabFacts {
             TabIcon::File(logo),
             crate::palette_items::Focused::File,
         )
+    }
+}
+
+impl Workspace {
+    /// The files open in file tabs, in every workspace (the palette's open files).
+    pub(crate) fn open_files(&self) -> Vec<PathBuf> {
+        super::data::open_files(&self.model)
     }
 }
 

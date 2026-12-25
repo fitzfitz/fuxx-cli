@@ -624,7 +624,7 @@ pub struct Workspace {
     /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
     pub(crate) tab_views: TabViews,
     /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
-    pub(crate) tab_kinds: Rc<TabRegistry<Self>>,
+    pub(crate) tab_kinds: &'static TabRegistry<Self>,
     /// The agent tabs (M11aa), by tab: each one's view and the chrome's mirror of it
     /// (`workspace_agent::AgentSlot`, R1), made with its view (`make_agent_tab`). `sync` drops those whose
     /// tab has gone (dropping the view ends its process); closing a tab ends it first.
@@ -1005,7 +1005,7 @@ impl Workspace {
             welcome: None,
             agents_frozen: false,
             tab_views: TabViews::default(),
-            tab_kinds: crate::workspace_tabs::registry(cx),
+            tab_kinds: crate::workspace_tabs::kinds(),
             agents: HashMap::new(),
             agents_shown: std::collections::HashSet::new(),
             last_agent: HashMap::new(),
@@ -3567,20 +3567,21 @@ impl Workspace {
         // do), not each time the workspace redraws (the marks' ticker, the sidebar). A terminal
         // whose padding just changed is drawn afresh this frame: it can't notify itself
         // mid-frame.
-        // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
+        // Festive snow behind a tab that shows it (`TabItem::behind`): when it starts or stops, redraw.
         let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
         let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
-            let tabs: Vec<_> = tree
+            // Each shown registry tab redraws (what sits behind it may have come or gone).
+            let views: Vec<_> = tree
                 .leaves()
                 .into_iter()
-                .filter_map(|id| self.pane_agent_tab(id))
+                .filter_map(|id| Some(self.pane_item_view(id)?.entity_id()))
                 .collect();
             cx.defer(move |cx| {
-                for tab in tabs {
-                    tab.update(cx, |_, cx| cx.notify());
+                for view in views {
+                    cx.notify(view);
                 }
             });
         }

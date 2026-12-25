@@ -11,7 +11,7 @@ description = "fuxx's shell (Arch 3b, layer 2): the tab registry every tab kind 
 fuxx-base = { workspace = true }
 gpui = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

@@ -221,11 +221,10 @@ impl Workspace {
     }
 
     /// Every file tab's view.
-    pub(crate) fn file_views(&self) -> Vec<(TabId, Entity<FileTab>)> {
-        let views = self.tab_views.iter();
-        views
-            .filter_map(|(tab, view)| Some((tab, downcast::<FileTab>(view)?.clone())))
-            .collect()
+    pub(crate) fn file_views(&self) -> impl Iterator<Item = (TabId, &Entity<FileTab>)> {
+        self.tab_views
+            .iter()
+            .filter_map(|(tab, view)| Some((tab, downcast::<FileTab>(view)?)))
     }
 
     /// The file tab the focused pane shows, if it shows one.

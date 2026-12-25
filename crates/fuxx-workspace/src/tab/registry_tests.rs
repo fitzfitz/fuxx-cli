@@ -17,12 +17,12 @@ fn make_view(
     cx: &mut gpui::Context<FakeHost>,
 ) -> Box<dyn TabHandle> {
     let focus = cx.focus_handle();
-    Box::new(gpui::AppContext::new(cx, |_| FakeView::new(focus, false)))
+    Box::new(gpui::AppContext::new(cx, |_| <FakeView>::new(focus)))
 }
 
 fn registry() -> TabRegistry<FakeHost> {
     let mut r = TabRegistry::default();
-    r.register(Kind::new(FakeView::KIND, load, make_view, facts));
+    r.register(Kind::new(<FakeView>::KIND, load, make_view, facts));
     r
 }
 
@@ -80,16 +80,16 @@ fn busy(host: &FakeHost, _: TabId, _: &gpui::App) -> bool {
 #[test]
 fn a_kind_may_close_rename_and_ask_for_its_own_tabs() {
     let r = registry();
-    let plain = r.kind(FakeView::KIND).expect("registered");
+    let plain = r.kind(<FakeView>::KIND).expect("registered");
     assert!(plain.close.is_none() && plain.rename.is_none() && plain.busy.is_none());
     let mut r = TabRegistry::<FakeHost>::default();
     r.register(
-        Kind::new(FakeView::KIND, load, make_view, facts)
+        Kind::new(<FakeView>::KIND, load, make_view, facts)
             .closes_with(close_it)
             .renames_with(rename_it)
             .asks_while(busy),
     );
-    let own = r.kind(FakeView::KIND).expect("registered");
+    let own = r.kind(<FakeView>::KIND).expect("registered");
     assert!(own.close.is_some() && own.rename.is_some());
     let cx = gpui::TestAppContext::single();
     let host = FakeHost {

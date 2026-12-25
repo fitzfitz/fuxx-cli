@@ -1679,7 +1679,7 @@ pub struct AgentTab {
     /// The box's sweep (`agent_sweep`): when the last one was asked for (none once you type),
     /// and how many have been (each its own animation).
     pub(crate) sweep_at: Option<Instant>,
-    /// The festive snow under this tab's pane (drawn by the Workspace beside the tab, `festive::behind_snow`).
+    /// The festive snow under this tab's pane (the Workspace draws it under the tab: `TabItem::behind`).
     snow: Entity<fuxx_ui::components::festive::SnowView>,
     pub(crate) sweeps: u64,
     /// The box's text when the sweep started: it ends only when that changes (the composer
@@ -7165,7 +7165,7 @@ impl Render for AgentTab {
             .size_full()
             .flex()
             .flex_col()
-            // Festive snow paints the page under the tab while it shows (`festive::behind_snow`).
+            // Festive snow paints the page under the tab while it shows (`TabItem::behind`).
             .when(!fuxx_ui::components::festive::showing(cx), |d| {
                 d.bg(hsla(c.page))
             })

@@ -1,14 +1,12 @@
-//! The saved form of the tab kinds not yet on the tab registry (Arch 3b, transitional: Task 5 move each kind to
-//! its own module and this file goes). Each struct writes its fields in the order the file always had, so
+//! The saved form of the terminal tab, the one kind not yet on the tab registry (Arch 3b, transitional: it moves with
+//! the session in Arch 3c and this file goes); every other kind loads through the registry. Each struct writes its fields in the order the file always had, so
 //! `sessions.json` reads and writes byte for byte as before. Must not: gain a kind; a moved kind saves itself.
 
 use fuxx_workspace::tab::SavedTab;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::browser_tab::BrowserTab;
-use crate::file_tab::FileTab;
-use fuxx_workspace::tab::{TabData, TabItem, load_as};
+use fuxx_workspace::tab::TabData;
 
 const TERMINAL: &str = "terminal";
 
@@ -47,14 +45,10 @@ fn read<T: for<'de> Deserialize<'de>>(map: &Map<String, Value>) -> Option<T> {
 pub fn load(saved: &SavedTab) -> Option<Loaded> {
     match saved.kind.as_str() {
         TERMINAL => read::<TerminalSaved>(&saved.data).map(|t| Loaded::Terminal(t.session)),
-        kind if kind == BrowserTab::KIND => {
-            load_as::<crate::browser_tab_item::BrowserData>(&saved.data).map(Loaded::Item)
-        }
-        crate::agent_tab::tab_item::KIND => {
-            crate::agent_tab::tab_item::load(&saved.data).map(Loaded::Item)
-        }
-        kind if kind == FileTab::KIND => crate::file_tab::data::load(&saved.data).map(Loaded::Item),
-        _ => None,
+        // Every other kind as the registry loads it (one table with the workspace's).
+        kind => crate::workspace_tabs::kinds()
+            .load(kind, &saved.data)
+            .map(Loaded::Item),
     }
 }
 

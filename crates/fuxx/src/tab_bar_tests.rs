@@ -174,7 +174,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             2 => terminal("claude", Status::Waiting, 95),
             _ => None,
         },
-        |_| Some(crate::browser_tab_item::browser_facts(None)),
+        |_, _| Some(crate::browser_tab_item::browser_facts(None)),
         std::time::Instant::now(),
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
@@ -223,7 +223,7 @@ fn a_registry_tab_is_marked_as_its_kind_says() {
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |_| Some(facts.clone()),
+        |_, _| Some(facts.clone()),
         std::time::Instant::now(),
     );
     assert_eq!(tabs[0].mark, Some((crate::sidebar::AGENT_MARK, 4)));
@@ -248,7 +248,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
             age: Duration::ZERO,
         })
     };
-    let tabs = bar_tabs(&pane, facts, |_| None, std::time::Instant::now());
+    let tabs = bar_tabs(&pane, facts, |_, _| None, std::time::Instant::now());
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -601,7 +601,7 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
     let tabs = bar_tabs(
         &pane,
         |_| terminal("shell", Status::Idle, 0),
-        |_| Some(crate::file_tab::tab_item::file_facts(&data)),
+        |_, _| Some(crate::file_tab::tab_item::file_facts(&data)),
         std::time::Instant::now(),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
@@ -633,7 +633,7 @@ fn a_browser_tab_shows_its_page_s_title() {
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |tab| Some(crate::browser_tab_item::browser_facts(page(tab))),
+        |tab, _| Some(crate::browser_tab_item::browser_facts(page(tab))),
         std::time::Instant::now(),
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();
@@ -705,7 +705,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |tab| {
+        |tab, _| {
             Some(if tab == TabId(20) {
                 crate::agent_tab::tab_item::agent_facts(
                     &data(tab),

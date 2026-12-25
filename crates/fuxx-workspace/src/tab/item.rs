@@ -32,9 +32,8 @@ pub trait TabItem: Render + Focusable + 'static {
         None
     }
 
-    fn on_close(&mut self, _cx: &mut Context<Self>) -> Close {
-        Close::Drop
-    }
+    /// What closing one of its tabs leaves, decided by the kind (no view or frame to ask, so a dropped view goes at once).
+    const CLOSE: Close = Close::Drop;
 
     /// The person chose its tab (an agent lands the keys on a question that waits).
     fn on_shown(&mut self, _cx: &mut Context<Self>) {}

@@ -244,7 +244,8 @@ fn no_tab_kind_string_compared() {
     assert!(stray.is_empty(), "a kind's name compared: {stray:#?}");
 }
 
-/// What only a kind may name: its view's type, its `KIND`, its own predicates and getters.
+/// What only a kind may name: its view's type, its `KIND`, its own predicates and getters (below: its modules, helpers
+/// and state).
 const KIND_WORDS: &[&str] = &[
     "TerminalView",
     "BrowserTab",
@@ -257,20 +258,40 @@ const KIND_WORDS: &[&str] = &[
     "file_of",
 ];
 
+/// A kind's own modules, helpers and state, where the registry answers the same question (`agents` and `agent_busy`
+/// for the `busy` hook, `pane_agent_tab` for a pane's view, `close_browser_tab` for the `close` hook, …).
+const KIND_STATE: &[&str] = &[
+    "agent_tab",
+    "browser_tab",
+    "file_tab",
+    "agents",
+    "agent_busy",
+    "AgentSlot",
+    "browser_titles",
+    "pane_agent_tab",
+    "focused_agent_tab",
+    "close_agent_tab",
+    "close_browser_tab",
+    "close_file_tab",
+];
+
 fn names_a_kind(code: &str) -> bool {
     code.contains("::KIND")
         || code
             .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-            .any(|word| KIND_WORDS.contains(&word))
+            .any(|word| KIND_WORDS.contains(&word) || KIND_STATE.contains(&word))
 }
 
-/// The chrome: the tab bar, the pane tab menu, the palette, the right sidebar, and the pane render.
-const CHROME: &[&str] = &[
-    "tab_bar.rs",
-    "pane_tab_menu.rs",
-    "palette.rs",
-    "right_sidebar.rs",
+/// The written exceptions: paths dropped on an agent tab attach to its prompt (`attachable`); the drag's payload is
+/// the agent's own type until the tab bar moves into the shell with a drag type of its own (Arch 3c).
+const CHROME_MAY: &[&str] = &[
+    "crate::agent_tab::pills::DraggedPaths",
+    "crate::agent_tab::pills::DropPaths",
 ];
+
+/// The chrome: the tab bar, the pane tab menu and the palette whole; the right sidebar's follow and the pane render
+/// below (the rest of the right sidebar is its own panels).
+const CHROME: &[&str] = &["tab_bar.rs", "pane_tab_menu.rs", "palette.rs"];
 
 /// The lines of `fn name`'s body in `file` (from its line to the first `}` back at its indent).
 fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
@@ -298,6 +319,16 @@ fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
+/// A chrome line's code names a kind, bar the written exceptions.
+fn chrome_names_a_kind(line: &str) -> bool {
+    let code = line.split("//").next().unwrap_or("");
+    let mut rest = code.to_string();
+    for allowed in CHROME_MAY {
+        rest = rest.replace(allowed, "");
+    }
+    names_a_kind(&rest)
+}
+
 /// Arch 3b: the chrome asks a tab's kind what to show and do (its facts, its registered hooks); it names no kind's view,
 /// `KIND` or predicate, so a new kind needs no edit here (the terminal's own arm stays until Arch 3c).
 #[test]
@@ -309,17 +340,23 @@ fn no_kind_in_the_chrome() {
             let text = std::fs::read_to_string(path).unwrap();
             text.lines()
                 .enumerate()
-                .filter(|(_, l)| names_a_kind(l.split("//").next().unwrap_or("")))
+                .filter(|(_, l)| chrome_names_a_kind(l))
                 .map(|(i, _)| format!("{rel}:{}", i + 1))
                 .collect::<Vec<_>>()
         })
         .collect();
-    stray.extend(
-        body_of("workspace.rs", "render_panes")
-            .into_iter()
-            .filter(|(_, l)| names_a_kind(l.split("//").next().unwrap_or("")))
-            .map(|(n, _)| format!("fuxx/src/workspace.rs:{n} (render_panes)")),
-    );
+    for (file, body) in [
+        ("workspace.rs", "render_panes"),
+        ("right_sidebar.rs", "follow_terminal"),
+        ("right_sidebar.rs", "of"),
+    ] {
+        stray.extend(
+            body_of(file, body)
+                .into_iter()
+                .filter(|(_, l)| chrome_names_a_kind(l))
+                .map(|(n, _)| format!("fuxx/src/{file}:{n} ({body})")),
+        );
+    }
     assert!(stray.is_empty(), "the chrome names a kind: {stray:#?}");
 }
 

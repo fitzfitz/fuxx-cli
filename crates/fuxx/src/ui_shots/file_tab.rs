@@ -403,7 +403,7 @@ fn file_tab_scenes() {
                     let p = ws.model.pane(pane).expect("known");
                     let kinds: Vec<TabKind> = p.tabs.iter().map(|t| t.kind.clone()).collect();
                     assert_eq!(ws.model.focused_tab(), Some(p.tabs[1].id), "{n}: shown");
-                    assert_eq!(ws.file_views().len(), 1, "{n}: one view");
+                    assert_eq!(ws.file_views().count(), 1, "{n}: one view");
                     assert_eq!(ws.focused_terminal(), None, "{n}: no terminal focused");
                     (kinds, p.tabs[1].id)
                 });
@@ -436,7 +436,7 @@ fn file_tab_scenes() {
                         let ws = ws.read(cx);
                         let p = ws.model.pane(pane).expect("the pane stays");
                         assert_eq!(p.tabs.len(), 1, "{n}: the terminal's tab is left");
-                        assert!(ws.file_views().is_empty(), "{n}: the view went");
+                        assert!(ws.file_views().next().is_none(), "{n}: the view went");
                         let s = ws.sessions.active().expect("the terminal is active again");
                         assert_eq!(ws.focused_terminal(), Some(s.id), "{n}");
                         let keys = s.view.focus_handle(cx).is_focused(window);
@@ -534,7 +534,7 @@ fn file_tab_scenes() {
             cx.simulate_click(window, close.center(), gpui::Modifiers::none());
             cx.read(|cx| {
                 let ws = ws.read(cx);
-                assert!(ws.file_views().is_empty(), "{n}: the tab closed");
+                assert!(ws.file_views().next().is_none(), "{n}: the tab closed");
                 let pane = ws.model.focused_pane().expect("a pane");
                 assert_eq!(ws.model.pane(pane).expect("known").tabs.len(), 1, "{n}");
             });
@@ -2745,7 +2745,7 @@ fn file_diff_scenes() {
                             .unwrap_or_else(|| panic!("not a file tab: {kind:?}"))
                             .mode;
                         assert_eq!(ws.model.focused_tab(), Some(tab), "the same tab");
-                        assert_eq!(ws.file_views().len(), 1, "one view");
+                        assert_eq!(ws.file_views().count(), 1, "one view");
                         (view.read(cx).mode(), model)
                     })
                 };

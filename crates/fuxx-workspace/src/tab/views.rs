@@ -4,15 +4,13 @@
 use std::collections::HashMap;
 
 use fuxx_base::ids::TabId;
-use gpui::App;
 
 use super::{Close, TabHandle};
 
 #[derive(Default)]
 pub struct TabViews {
     views: HashMap<TabId, Box<dyn TabHandle>>,
-    /// Closed (by `close` or `sweep`, which run without the app) and not yet asked what closing leaves (`settle`).
-    closing: Vec<Box<dyn TabHandle>>,
+    /// Closed views their kind keeps alive until it lets them go (`release_kept`).
     kept: Vec<Box<dyn TabHandle>>,
 }
 
@@ -33,9 +31,13 @@ impl TabViews {
         self.views.iter().map(|(&tab, view)| (tab, view.as_ref()))
     }
 
-    /// Tab `tab`'s view goes (its kind is asked what that leaves at the next `settle`).
+    /// Tab `tab`'s view goes: dropped now, or kept alive if its kind says so (`TabItem::CLOSE`).
     pub fn close(&mut self, tab: TabId) {
-        self.closing.extend(self.views.remove(&tab));
+        if let Some(view) = self.views.remove(&tab)
+            && view.on_close() == Close::KeepAlive
+        {
+            self.kept.push(view);
+        }
     }
 
     /// Every view whose tab `keep` no longer wants goes, as `close`.
@@ -43,15 +45,6 @@ impl TabViews {
         let gone: Vec<TabId> = self.views.keys().copied().filter(|&t| !keep(t)).collect();
         for tab in gone {
             self.close(tab);
-        }
-    }
-
-    /// Asks each closed view's kind what closing it leaves: dropped, or kept alive until released (`release_kept`).
-    pub fn settle(&mut self, cx: &mut App) {
-        for view in std::mem::take(&mut self.closing) {
-            if view.close(cx) == Close::KeepAlive {
-                self.kept.push(view);
-            }
         }
     }
 

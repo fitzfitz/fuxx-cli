@@ -3,10 +3,10 @@
 //! closes, renames and says it is at work as its kind does (`close_kind_tab`, `rename_item_tab`, `item_busy`), else
 //! closes plainly (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
 
-use std::rc::Rc;
+use std::sync::OnceLock;
 
 use fuxx_workspace::tab::{Kind, TabHandle, TabHost, TabRegistry};
-use gpui::{App, Context, Global, Window};
+use gpui::{App, Context, Window};
 
 use crate::layout_model::{PaneId, TabId, TabKind};
 use crate::tab_facts::TabFacts;
@@ -16,29 +16,24 @@ impl TabHost for Workspace {
     type Facts = TabFacts;
 }
 
-/// Every tab kind, registered once per app (the first workspace's start) and shared.
-struct Kinds(Rc<TabRegistry<Workspace>>);
+/// Every tab kind, registered once and shared by every workspace and the restore (one table: a kind the layout loads
+/// is a kind the workspace can draw).
+static KINDS: OnceLock<TabRegistry<Workspace>> = OnceLock::new();
 
-impl Global for Kinds {}
-
-impl Default for Kinds {
-    fn default() -> Self {
+/// The tab kinds.
+pub(crate) fn kinds() -> &'static TabRegistry<Workspace> {
+    KINDS.get_or_init(|| {
         let mut registry = TabRegistry::default();
         crate::file_tab::tab_item::register(&mut registry);
         crate::browser_tab_item::register(&mut registry);
         crate::agent_tab::tab_item::register(&mut registry);
-        Self(Rc::new(registry))
-    }
-}
-
-/// The tab kinds, for a workspace to hold.
-pub(crate) fn registry(cx: &mut App) -> Rc<TabRegistry<Workspace>> {
-    cx.default_global::<Kinds>().0.clone()
+        registry
+    })
 }
 
 impl Workspace {
     /// Every registry tab of the model has its view (a restored one, one dragged in, one just opened), made by its
-    /// kind; views closed since are settled. A new view for the focused tab takes the keyboard. Render-safe.
+    /// kind. A new view for the focused tab takes the keyboard. Render-safe.
     pub(crate) fn make_missing_views(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let missing: Vec<(TabId, Box<dyn fuxx_workspace::tab::TabData>)> = self
             .model
@@ -62,7 +57,6 @@ impl Workspace {
             self.tab_views.insert(tab, view);
             focus_it |= Some(tab) == focused;
         }
-        self.tab_views.settle(cx);
         if focus_it {
             self.focus_active(window, cx);
         }
@@ -160,10 +154,9 @@ impl Workspace {
         {
             self.pane_tab_menu = None;
         }
+        // Its view goes now (a browser's is kept until the next frame's `update_pages` takes its page out of the
+        // window).
         self.sync();
-        // What closing leaves is settled now (a browser's view is kept until the next frame's
-        // `update_pages` takes its page out of the window).
-        self.tab_views.settle(cx);
         self.save();
         if self.all_gone() {
             let conns = self.subscribers.clone();

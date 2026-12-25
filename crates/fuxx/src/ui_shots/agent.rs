@@ -2264,7 +2264,7 @@ pub(super) fn agent_tab_close() {
                 ws.open_shot_session("api", project, super::SHELL_TEXT, None, window, cx);
                 let pane = ws.model.focused_pane().expect("a pane");
                 // A folder that exists: the stand-in process starts in it. Its view is made by
-                // `ensure_agent_tabs` on the first frame (with no agent: the scenes').
+                // `make_missing_views` on the first frame (with no agent: the scenes').
                 ws.model
                     .add_tab(
                         pane,

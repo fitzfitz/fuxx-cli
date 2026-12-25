@@ -15,7 +15,7 @@ pub(super) struct FakeData {
 
 impl TabData for FakeData {
     fn kind(&self) -> &'static str {
-        FakeView::KIND
+        <FakeView>::KIND
     }
 
     fn save(&self, _sink: &mut SaveSink) -> Map<String, Value> {
@@ -40,50 +40,40 @@ pub(super) fn load(map: &Map<String, Value>) -> Option<Box<dyn TabData>> {
     Some(Box::new(data))
 }
 
-pub(super) struct FakeView {
+/// The fake kind's view; `KEEP`: its kind keeps a closed one alive (as the browser's).
+pub(super) struct FakeView<const KEEP: bool = false> {
     pub(super) focus: FocusHandle,
-    pub(super) keep: bool,
-    pub(super) closed: bool,
     pub(super) shown: bool,
 }
 
-impl FakeView {
-    pub(super) fn new(focus: FocusHandle, keep: bool) -> Self {
+impl<const KEEP: bool> FakeView<KEEP> {
+    pub(super) fn new(focus: FocusHandle) -> Self {
         Self {
             focus,
-            keep,
-            closed: false,
             shown: false,
         }
     }
 }
 
-impl Render for FakeView {
+impl<const KEEP: bool> Render for FakeView<KEEP> {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
     }
 }
 
-impl Focusable for FakeView {
+impl<const KEEP: bool> Focusable for FakeView<KEEP> {
     fn focus_handle(&self, _: &gpui::App) -> FocusHandle {
         self.focus.clone()
     }
 }
 
-impl TabItem for FakeView {
+impl<const KEEP: bool> TabItem for FakeView<KEEP> {
     const KIND: &'static str = "fake";
+
+    const CLOSE: Close = if KEEP { Close::KeepAlive } else { Close::Drop };
 
     fn render_policy(&self) -> RenderPolicy {
         RenderPolicy::Live
-    }
-
-    fn on_close(&mut self, _: &mut Context<Self>) -> Close {
-        self.closed = true;
-        if self.keep {
-            Close::KeepAlive
-        } else {
-            Close::Drop
-        }
     }
 
     fn on_shown(&mut self, _: &mut Context<Self>) {

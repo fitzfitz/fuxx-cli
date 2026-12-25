@@ -230,7 +230,7 @@ impl Workspace {
                 )
             })
             .count()
-            + tabs.iter().filter(|&&t| self.agent_busy(t, cx)).count();
+            + tabs.iter().filter(|&&t| self.item_busy(t, cx)).count();
         let (message, detail) = confirm_text(tabs.len(), busy);
         let answer = window.prompt(
             PromptLevel::Warning,
