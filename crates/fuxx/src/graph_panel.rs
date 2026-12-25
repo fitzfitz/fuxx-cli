@@ -9,9 +9,10 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, ClickEvent, ClipboardItem, Context, FontWeight, MouseButton,
-    MouseDownEvent, SharedString, anchored, canvas, deferred, div, point, prelude::*, px,
+    MouseDownEvent, SharedString, canvas, div, point, prelude::*, px,
 };
 
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
@@ -753,11 +754,12 @@ impl Workspace {
                     .absolute()
                     .left(px(-PILL_INSET - 6.0))
                     .top(px(0.0))
-                    .child(deferred(
-                        anchored()
+                    .child(popup::placed(
+                        Placement::here()
                             .anchor(Anchor::TopRight)
-                            .snap_to_window_with_margin(px(8.0))
-                            .child(card),
+                            .snap(px(8.0))
+                            .over(),
+                        card,
                     ))
             }));
         // As wide as the panel (inset for the pill), so the subject is cut, not the pills.

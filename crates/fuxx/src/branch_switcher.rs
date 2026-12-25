@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use fuxx_ui::components::popup::{self, Press};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, MouseDownEvent, Pixels, ScrollHandle, Subscription, Window, actions, canvas, div,
@@ -1568,7 +1569,7 @@ impl Render for BranchSwitcher {
             .occlude()
             // A click outside closes it, except while git works on a choice.
             .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                if this.busy.is_none() {
+                if popup::closes_unless_busy(this.busy.is_some(), Press::Close) == Press::Close {
                     cx.emit(BranchSwitcherEvent::Cancel)
                 }
             }))

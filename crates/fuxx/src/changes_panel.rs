@@ -24,10 +24,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, AnyView, App, ClickEvent, Context, Div, ElementId, FontWeight, Hsla,
-    MouseButton, MouseDownEvent, SharedString, Stateful, UniformListScrollHandle, Window, anchored,
-    deferred, div, prelude::*, px, relative, uniform_list,
+    MouseButton, MouseDownEvent, SharedString, Stateful, UniformListScrollHandle, Window, div,
+    prelude::*, px, relative, uniform_list,
 };
 
 use crate::layout_model::{FileMode, TabKind};
@@ -1792,16 +1793,14 @@ impl Workspace {
                         .absolute()
                         .top(px(-TIP_GAP))
                         .right(px(-4.0))
-                        .child(deferred(
-                            anchored()
+                        .child(popup::placed(
+                            Placement::here()
                                 .anchor(Anchor::BottomRight)
-                                .snap_to_window_with_margin(px(4.0))
-                                .child(
-                                    tip_box(tip_head, &ui).flex().flex_col().children(
-                                        tip_meaning
-                                            .map(|m| div().text_color(hsla(ui.text_dim)).child(m)),
-                                    ),
-                                ),
+                                .snap(px(4.0))
+                                .over(),
+                            tip_box(tip_head, &ui).flex().flex_col().children(
+                                tip_meaning.map(|m| div().text_color(hsla(ui.text_dim)).child(m)),
+                            ),
                         )),
                 )
             })

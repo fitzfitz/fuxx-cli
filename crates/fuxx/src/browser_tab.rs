@@ -20,10 +20,11 @@ use std::time::Instant;
 
 use futures::StreamExt;
 use futures::channel::mpsc::{self, UnboundedSender};
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle,
     Focusable, KeyBinding, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Task,
-    Window, actions, anchored, canvas, deferred, div, point, prelude::*, px,
+    Window, actions, canvas, div, point, prelude::*, px,
 };
 use objc2::MainThreadMarker;
 
@@ -946,7 +947,10 @@ impl BrowserTab {
             .text_size(px(text::NAME))
             .children(rows);
         let at = point(field.left(), field.bottom() + px(4.0));
-        Some(deferred(anchored().position(at).snap_to_window().child(panel)).into_any_element())
+        Some(popup::placed(
+            Placement::at(at).snap_to_window().over(),
+            panel,
+        ))
     }
 }
 

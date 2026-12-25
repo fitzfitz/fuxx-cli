@@ -119,13 +119,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, App, Bounds, ClickEvent, ClipboardItem, ContentMask, Context, CursorStyle,
     DispatchPhase, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, Global,
     HighlightStyle, HitboxBehavior, ListAlignment, ListOffset, ListState, MouseButton,
     MouseDownEvent, MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollWheelEvent,
-    SharedString, StyledText, Subscription, TextAlign, TextRun, WeakEntity, Window, anchored,
-    canvas, deferred, div, fill, list, point, prelude::*, px, quad, size,
+    SharedString, StyledText, Subscription, TextAlign, TextRun, WeakEntity, Window, canvas, div,
+    fill, list, point, prelude::*, px, quad, size,
 };
 
 use crate::appearance::Appearance;
@@ -8490,11 +8491,9 @@ impl FileTab {
             .pt(px(TOP_ROOM))
             .pb(px(BOTTOM_ROOM))
             .when_some(tip, |d, (at, words)| {
-                d.child(deferred(
-                    anchored()
-                        .position(at)
-                        .snap_to_window_with_margin(px(4.0))
-                        .child(tip_box(words, &ui)),
+                d.child(popup::placed(
+                    Placement::at(at).snap(px(4.0)).over(),
+                    tip_box(words, &ui),
                 ))
             })
             .children(ask_bar)

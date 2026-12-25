@@ -19,11 +19,12 @@ use std::path::Path;
 use std::rc::Rc;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     Anchor, AnyElement, App, BoxShadow, ClickEvent, Context, DismissEvent, Div, ElementId,
     EventEmitter, FocusHandle, Focusable, FontWeight, Global, Hsla, KeyDownEvent, MouseButton,
-    MouseDownEvent, ScrollHandle, SharedString, Stateful, Subscription, WeakEntity, Window,
-    anchored, canvas, deferred, div, font, point, prelude::*, px,
+    MouseDownEvent, ScrollHandle, SharedString, Stateful, Subscription, WeakEntity, Window, canvas,
+    div, font, point, prelude::*, px,
 };
 
 use crate::appearance::{self, Appearance, CursorFun, OpenLinksIn};
@@ -1603,11 +1604,12 @@ impl PreferencesView {
                         .absolute()
                         .top(px(SIZE_ROW + 6.0))
                         .right_0()
-                        .child(deferred(
-                            anchored()
+                        .child(popup::placed(
+                            Placement::here()
                                 .anchor(Anchor::TopRight)
-                                .snap_to_window_with_margin(px(8.0))
-                                .child(self.font_menu_list(ui, cx)),
+                                .snap(px(8.0))
+                                .over(),
+                            self.font_menu_list(ui, cx),
                         )),
                 )
             })

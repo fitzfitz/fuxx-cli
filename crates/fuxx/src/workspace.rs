@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
+use fuxx_ui::components::popup;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div, Entity,
     EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -4372,17 +4373,19 @@ impl Render for Workspace {
             // The host picker, the palette, the Help panel and the address box: over
             // everything, centred near the top of the window.
             .when_some(self.host_picker.clone(), |root, picker| {
-                root.child(top_panel(picker))
+                root.child(popup::top_centre(picker))
             })
             .when_some(self.palette.clone(), |root, palette| {
-                root.child(top_panel(palette))
+                root.child(popup::top_centre(palette))
             })
             .when_some(self.branch_switcher.clone(), |root, switcher| {
-                root.child(top_panel(switcher))
+                root.child(popup::top_centre(switcher))
             })
-            .when_some(self.help.clone(), |root, help| root.child(top_panel(help)))
+            .when_some(self.help.clone(), |root, help| {
+                root.child(popup::top_centre(help))
+            })
             .when_some(self.address_box.clone(), |root, address| {
-                root.child(top_panel(address))
+                root.child(popup::top_centre(address))
             })
             // The Welcome card over its scrim, below the top band.
             .children(welcome)
@@ -4630,19 +4633,6 @@ impl Workspace {
 /// The window's title for the focused workspace: `fuxx — #<n> <name>`.
 pub(crate) fn window_title(number: usize, name: &str) -> String {
     format!("fuxx — #{number} {name}")
-}
-
-/// `panel` over the window, centred near its top.
-fn top_panel(panel: impl IntoElement) -> impl IntoElement {
-    div()
-        .absolute()
-        .top(px(48.0))
-        .left_0()
-        .right_0()
-        .px_4()
-        .flex()
-        .justify_center()
-        .child(panel)
 }
 
 /// The scripting variables for a shell. While this fuxx serves `socket`: the socket, the

@@ -3,6 +3,7 @@
 //! fields, `preview_shown` and the switch).
 
 use super::*;
+use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::tokens::reader;
 use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
@@ -1110,18 +1111,19 @@ impl FileTab {
             .absolute()
             .top(relative(1.0))
             .right_0()
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(Anchor::TopRight)
                     .offset(point(px(0.0), px(OUTLINE_PANEL_GAP)))
-                    .snap_to_window_with_margin(px(OUTLINE_PANEL_GAP))
-                    .child(div().child(panel).on_mouse_down_out(cx.listener(
-                        move |this, e: &MouseDownEvent, _, cx| {
-                            if !button.get().is_some_and(|b| b.contains(&e.position)) {
-                                this.close_outline_panel(cx);
-                            }
-                        },
-                    ))),
+                    .snap(px(OUTLINE_PANEL_GAP))
+                    .over(),
+                div().child(panel).on_mouse_down_out(cx.listener(
+                    move |this, e: &MouseDownEvent, _, cx| {
+                        if popup::outside(e.position, &[button.get()]) {
+                            this.close_outline_panel(cx);
+                        }
+                    },
+                )),
             ))
             .into_any_element()
     }

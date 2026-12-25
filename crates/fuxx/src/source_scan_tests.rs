@@ -10,6 +10,8 @@
 //!   is still caught in the snapshot that joins them.
 //! - The time is read in one place (`fuxx_base::clock`): the screenshot scenes freeze it, so a
 //!   picture that shows a time is the same every run and on every machine.
+//! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
+//!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
 /// Each line of every source but the `allowed` ones where `breaks` holds, as `<crate>/src/<path>:<line>`.
 fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
@@ -110,6 +112,20 @@ fn the_time_is_read_only_through_the_clock() {
     assert!(
         stray.is_empty(),
         "read the time with fuxx_base::clock (scenes freeze it): {stray:#?}"
+    );
+}
+
+/// A line that anchors an element itself (GPUI's `anchored()`), not through the kit's popup.
+fn anchors(code: &str) -> bool {
+    code.contains("anchored()")
+}
+
+#[test]
+fn no_anchored_outside_the_kit() {
+    let stray = breaking(&["fuxx-ui/src/components/popup/placement.rs"], anchors);
+    assert!(
+        stray.is_empty(),
+        "place popups and tips with fuxx_ui::components::popup (placed, Placement): {stray:#?}"
     );
 }
 

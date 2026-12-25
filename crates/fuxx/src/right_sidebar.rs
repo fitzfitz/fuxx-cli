@@ -58,6 +58,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, App, ClickEvent, Context, DispatchPhase, Entity, FocusHandle, Focusable,
     FontWeight, ListAlignment, ListState, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -400,7 +401,10 @@ fn box_problem(problem: Option<&str>, ui: &UiColors) -> Option<AnyElement> {
             .left(px(0.0))
             .bottom(px(0.0))
             .size(px(0.0))
-            .child(gpui::deferred(gpui::anchored().snap_to_window().child(tip)))
+            .child(popup::placed(
+                Placement::here().snap_to_window().over(),
+                tip,
+            ))
             .into_any_element(),
     )
 }
