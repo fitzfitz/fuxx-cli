@@ -25,7 +25,7 @@ fuxx-cli/
 │                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures)
 ├── crates/fuxx-base/     Arch 1 · the foundation: ids (Arch 2a), paths (the one home), the one capped process runner
 │                         (run_ok, open, alive), the one clock (Arch 2c: scenes freeze it), config, temp files,
-│                         test scratch (/tmp/fuxx-t-<uid>), text, dates
+│                         test scratch (/tmp/fuxx-t-<uid>), text, dates, platform (the run-loop slice, Arch 3a)
 ├── crates/fuxx-plugins/  Arch 2a · plugins: manifest, source, fetch, store, settings, the zsh loader, plugin themes
 ├── crates/fuxx-wire/     Arch 2a · the scripting socket's protocol and events, the daemon's frames, private sockets
 ├── crates/fuxx-text/     Arch 2a · syntax colours, colour maths, diffs, the row map, outlines, fuzzy matching, the edit
@@ -43,6 +43,14 @@ fuxx-cli/
 │                         agent_activity_command/ (shell), agent_items, agent_lanes, agent_shells, agent_compaction,
 │                         agent_process, presets, and fixtures/checks. The drawings of the logos stay in the app
 │                         (`logos::LogoArt`). The src/ list below still names these files where they were added.
+├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
+│                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),
+│                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and
+│                         dismissal, list.rs the one stepper, menu_row, scrollbar, caret_blink, cursor_look,
+│                         cursor_prefs, hover_delay, undo_history, festive/), platform/ (banners, app icon, drag out,
+│                         reduce motion, sounds), settings.rs (`KitPrefs`: the kit's own settings). The plain filter
+│                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
+│                         added.
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
