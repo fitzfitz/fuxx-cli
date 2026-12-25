@@ -1,11 +1,14 @@
-//! What the chrome shows for a tab (Arch 3b): its title, icon, mark and tooltip, as its kind answers through the tab
-//! registry (`Kind::facts`), computed when drawn, never kept. In the app until the tab bar moves to the shell (Arch
+//! What the chrome shows for a tab (Arch 3b): its title, icon, mark and tooltip, and what the chrome may do with it
+//! (the palette's rows, the right sidebar's follow, the pane menu's rows), as its kind answers through the tab registry
+//! (`Kind::facts`), computed when asked, never kept. In the app until the tab bar moves to the shell (Arch
 //! 3c): its icon names an agent's logo. Must not: be stored; nothing reads a stale one.
 
 use std::time::Instant;
 
 use gpui::SharedString;
 
+use crate::palette_items::Focused;
+use crate::right_sidebar::Follow;
 use crate::tab_bar::TabIcon;
 use fuxx_term::status::Status;
 
@@ -23,11 +26,25 @@ pub struct TabFacts {
     pub tip: Option<String>,
     /// A line under its tooltip (a fork's "Forked from …").
     pub note: Option<String>,
+    /// The palette's rows that apply while it has the focus.
+    pub scope: Focused,
+    /// What the right sidebar follows while it has the focus.
+    pub follow: Follow,
+    /// Its menu's Pop Out (a page into its own window).
+    pub pops_out: bool,
+    /// Its menu's Open in Classic View (an agent's conversation in its own terminal): none, no such row; else whether
+    /// it can be chosen (with a conversation).
+    pub classic: Option<bool>,
+    /// Its mark's place and id in the marks' clock (an agent's `aN`); none: no mark of its own.
+    pub mark: Option<(&'static str, u64)>,
+    /// It may be dragged onto an agent's prompt as an attachment.
+    pub attachable: bool,
 }
 
 impl TabFacts {
-    /// An idle tab titled `title` with `icon` (a page, a file).
-    pub fn idle(title: SharedString, icon: TabIcon) -> Self {
+    /// An idle tab titled `title` with `icon` and the palette's `scope` rows (a page, a file): no mark, nothing more
+    /// in its menu, the right sidebar keeping what it followed.
+    pub fn idle(title: SharedString, icon: TabIcon, scope: Focused) -> Self {
         Self {
             title,
             icon,
@@ -36,6 +53,12 @@ impl TabFacts {
             since: None,
             tip: None,
             note: None,
+            scope,
+            follow: Follow::Keep,
+            pops_out: false,
+            classic: None,
+            mark: None,
+            attachable: false,
         }
     }
 }

@@ -1,10 +1,11 @@
 //! The workspace's side of the tab registry (Arch 3b): every registry tab gets its view at the first frame that has
 //! the window (`make_missing_views`), the chrome asks each tab's kind what it shows (`item_facts`), and a registry tab
-//! closes the same way whatever its kind (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
+//! closes, renames and says it is at work as its kind does (`close_kind_tab`, `rename_item_tab`, `item_busy`), else
+//! closes plainly (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
 
 use std::rc::Rc;
 
-use fuxx_workspace::tab::{TabHandle, TabHost, TabRegistry};
+use fuxx_workspace::tab::{Kind, TabHandle, TabHost, TabRegistry};
 use gpui::{App, Context, Global, Window};
 
 use crate::layout_model::{PaneId, TabId, TabKind};
@@ -90,6 +91,59 @@ impl Workspace {
         self.tab_kinds.facts(self, tab, data.as_ref())
     }
 
+    /// Registry tab `tab`'s kind, as registered (none: a terminal, or a tab gone).
+    fn kind_of(&self, tab: TabId) -> Option<&Kind<Workspace>> {
+        let TabKind::Item(data) = &self.model.tab(tab)?.kind else {
+            return None;
+        };
+        self.tab_kinds.kind(data.kind())
+    }
+
+    /// Close registry tab `tab` as its kind closes its tabs (`ask`: it may ask first), else plainly (`close_item_tab`).
+    pub(crate) fn close_kind_tab(
+        &mut self,
+        tab: TabId,
+        ask: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.kind_of(tab).and_then(|k| k.close) {
+            Some(close) => close(self, tab, ask, window, cx),
+            None => self.close_item_tab(tab, window, cx),
+        }
+    }
+
+    /// Whether closing registry tab `tab` may end work (its kind can be at work): Close Tab asks first then.
+    pub(crate) fn item_asks_to_close(&self, tab: TabId) -> bool {
+        self.kind_of(tab).is_some_and(|k| k.busy.is_some())
+    }
+
+    /// Whether registry tab `tab` is at work now, so closing it would end that.
+    pub(crate) fn item_busy(&self, tab: TabId, cx: &App) -> bool {
+        self.kind_of(tab)
+            .and_then(|k| k.busy)
+            .is_some_and(|busy| busy(self, tab, cx))
+    }
+
+    /// Whether registry tab `tab` has a name to change.
+    pub(crate) fn item_renames(&self, tab: TabId) -> bool {
+        self.kind_of(tab).is_some_and(|k| k.rename.is_some())
+    }
+
+    /// Start renaming registry tab `tab` as its kind does; false: it has no name to change.
+    pub(crate) fn rename_item_tab(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(rename) = self.kind_of(tab).and_then(|k| k.rename) else {
+            return false;
+        };
+        rename(self, tab, window, cx);
+        true
+    }
+
     /// Close registry tab `tab` (its ×, ⌘W, its menu, a missing file's Close): its view goes (`sync`), and the
     /// focused tab takes the keyboard as after any close; with nothing left, the window.
     pub(crate) fn close_item_tab(
@@ -119,3 +173,7 @@ impl Workspace {
         self.activate(window, cx);
     }
 }
+
+#[cfg(test)]
+#[path = "workspace_tabs_tests.rs"]
+mod tests;

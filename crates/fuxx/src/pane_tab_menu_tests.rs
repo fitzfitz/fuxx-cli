@@ -62,44 +62,6 @@ fn close_closes_the_tab_and_close_others_the_rest_of_its_pane() {
 }
 
 #[test]
-fn a_file_tab_closes_but_is_neither_renamed_nor_popped_out() {
-    let file = crate::file_tab::data::FileData::new(
-        "/w/a.rs".into(),
-        crate::layout_model::FileMode::Plain,
-    )
-    .kind();
-    let p = pane(&[file, TabKind::Terminal(1)]);
-    assert!(enabled(Close, &p, TabId(1)));
-    assert!(enabled(CloseOthers, &p, TabId(1)));
-    assert!(!enabled(Rename, &p, TabId(1)));
-    assert!(!enabled(PopOut, &p, TabId(1)));
-    assert_eq!(closes(CloseOthers, &p, TabId(1)), [TabId(2)]);
-}
-
-#[test]
-fn close_others_needs_another_tab_and_rename_a_terminal() {
-    let one = pane(&[TabKind::Terminal(1)]);
-    assert!(enabled(Close, &one, TabId(1)));
-    assert!(!enabled(CloseOthers, &one, TabId(1)));
-    assert!(enabled(Rename, &one, TabId(1)));
-    let two = pane(&[TabKind::Terminal(1), browser()]);
-    assert!(enabled(CloseOthers, &two, TabId(1)));
-    assert!(enabled(CloseOthers, &two, TabId(2)));
-    // A browser tab has no terminal to name (its title is the page's).
-    assert!(!enabled(Rename, &two, TabId(2)));
-    assert!(enabled(Close, &two, TabId(2)));
-}
-
-#[test]
-fn only_a_browser_tab_pops_out_and_that_closes_nothing_else() {
-    let two = pane(&[TabKind::Terminal(1), browser()]);
-    assert!(enabled(PopOut, &two, TabId(2)));
-    assert!(!enabled(PopOut, &two, TabId(1)));
-    assert!(!enabled(PopOut, &two, TabId(9)));
-    assert!(closes(PopOut, &two, TabId(2)).is_empty());
-}
-
-#[test]
 fn the_sheet_says_how_many_tabs_and_who_is_busy() {
     assert_eq!(confirm_text(1, 0), ("Close 1 other tab?".to_string(), None));
     assert_eq!(
@@ -111,29 +73,46 @@ fn the_sheet_says_how_many_tabs_and_who_is_busy() {
     );
 }
 
+/// What the asked tab can do, as its kind answers (a terminal and an agent rename, a browser pops out, an agent with a
+/// conversation opens its classic view; the kinds' own tests pin each).
+fn can(rename: bool, pop_out: bool, classic: bool) -> TabMenu {
+    TabMenu {
+        rename,
+        pop_out,
+        classic: Some(classic),
+    }
+}
+
 #[test]
-fn an_agent_tab_renames_and_opens_classic_only_with_a_conversation() {
-    let agent = |conversation: Option<&str>| {
-        crate::agent_tab::tab_item::AgentData {
-            provider: "claude".into(),
-            cwd: "/w".into(),
-            conversation: conversation.map(Into::into),
-            mode: None,
-            title: None,
-            model: None,
-            effort: None,
-            classic: None,
-            account: None,
-        }
-        .kind()
-    };
-    let p = pane(&[agent(Some("c1")), agent(None), TabKind::Terminal(1)]);
-    assert!(enabled(Rename, &p, TabId(1)));
-    assert!(enabled(Rename, &p, TabId(2)));
-    assert!(enabled(OpenClassic, &p, TabId(1)));
-    assert!(!enabled(OpenClassic, &p, TabId(2)));
-    assert!(!enabled(OpenClassic, &p, TabId(3)));
-    assert!(!enabled(PopOut, &p, TabId(1)));
-    assert!(enabled(Close, &p, TabId(1)));
-    assert!(closes(OpenClassic, &p, TabId(1)).is_empty());
+fn close_others_needs_another_tab_and_close_any_tab_of_the_pane() {
+    let one = pane(&[TabKind::Terminal(1)]);
+    assert!(enabled(Close, &one, TabId(1), TabMenu::default()));
+    assert!(!enabled(CloseOthers, &one, TabId(1), TabMenu::default()));
+    let two = pane(&[TabKind::Terminal(1), browser()]);
+    assert!(enabled(CloseOthers, &two, TabId(1), TabMenu::default()));
+    assert!(enabled(CloseOthers, &two, TabId(2), TabMenu::default()));
+    assert!(enabled(Close, &two, TabId(2), TabMenu::default()));
+    assert!(!enabled(Close, &two, TabId(9), can(true, true, true)));
+    assert_eq!(closes(CloseOthers, &two, TabId(1)), [TabId(2)]);
+}
+
+#[test]
+fn rename_pop_out_and_classic_follow_what_the_tab_can_do() {
+    let two = pane(&[TabKind::Terminal(1), browser()]);
+    for (action, flags) in [
+        (Rename, can(true, false, false)),
+        (PopOut, can(false, true, false)),
+        (OpenClassic, can(false, false, true)),
+    ] {
+        assert!(enabled(action, &two, TabId(2), flags), "{action:?}");
+        assert!(
+            !enabled(action, &two, TabId(2), TabMenu::default()),
+            "{action:?}"
+        );
+        assert!(
+            !enabled(action, &two, TabId(9), flags),
+            "{action:?}: not in the pane"
+        );
+        assert!(closes(action, &two, TabId(2)).is_empty(), "{action:?}");
+    }
 }

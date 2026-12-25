@@ -44,6 +44,18 @@ pub(super) struct FakeView {
     pub(super) focus: FocusHandle,
     pub(super) keep: bool,
     pub(super) closed: bool,
+    pub(super) shown: bool,
+}
+
+impl FakeView {
+    pub(super) fn new(focus: FocusHandle, keep: bool) -> Self {
+        Self {
+            focus,
+            keep,
+            closed: false,
+            shown: false,
+        }
+    }
 }
 
 impl Render for FakeView {
@@ -72,6 +84,10 @@ impl TabItem for FakeView {
         } else {
             Close::Drop
         }
+    }
+
+    fn on_shown(&mut self, _: &mut Context<Self>) {
+        self.shown = true;
     }
 }
 

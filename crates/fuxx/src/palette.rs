@@ -25,7 +25,6 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::file_tab::data::file_of;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
 use crate::layout_model::{FileMode, TabKind, WorkspaceId};
@@ -1015,13 +1014,13 @@ pub(crate) fn binding_table(persistent: bool) -> Vec<(String, String)> {
 impl Workspace {
     /// The kind of tab that has the focus (what the palette's actions apply to).
     fn focused_kind(&self) -> Focused {
-        let tab = self.model.focused_tab().and_then(|t| self.model.tab(t));
-        match tab.map(|t| &t.kind) {
+        let Some(tab) = self.model.focused_tab() else {
+            return Focused::Nothing;
+        };
+        match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Terminal(_)) => Focused::Terminal,
-            Some(kind) if crate::browser_tab_item::is_browser(kind) => Focused::Browser,
-            // M11aa: only what applies anywhere (and the agent tabs' own rows).
-            Some(kind) if crate::agent_tab::tab_item::is_agent(kind) => Focused::Agent,
-            Some(TabKind::Item(_)) => Focused::File,
+            // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
+            Some(TabKind::Item(_)) => self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope),
             None => Focused::Nothing,
         }
     }
@@ -1034,20 +1033,9 @@ impl Workspace {
             actions,
             settings: crate::preferences::palette_settings(),
             files: self.palette_files_data(cx),
-            open_files: self.open_file_paths(),
+            open_files: crate::file_tab::data::open_files(&self.model),
             clock: self.clock.clone(),
         }
-    }
-
-    /// The files open in file tabs, in every workspace.
-    fn open_file_paths(&self) -> Vec<PathBuf> {
-        self.model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
-            .filter_map(|t| Some(file_of(&t.kind)?.path.clone()))
-            .collect()
     }
 
     /// What the palette has of the followed terminal's files (`files_data`).

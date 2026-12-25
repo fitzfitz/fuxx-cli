@@ -54,6 +54,17 @@ pub fn file_of(kind: &TabKind) -> Option<&FileData> {
     kind.data::<FileData>()
 }
 
+/// The files open in file tabs, in every workspace (the palette's open files).
+pub fn open_files(model: &Model) -> Vec<PathBuf> {
+    model
+        .workspaces()
+        .iter()
+        .flat_map(|w| &w.panes)
+        .flat_map(|p| &p.tabs)
+        .filter_map(|t| Some(file_of(&t.kind)?.path.clone()))
+        .collect()
+}
+
 /// The rules only file tabs have, on the layout.
 pub trait FileLayout {
     /// Open file `path` in `pane` in `mode`: the pane's tab that already shows it (in either mode), now in `mode`,

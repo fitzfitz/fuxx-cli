@@ -35,6 +35,9 @@ pub trait TabItem: Render + Focusable + 'static {
     fn on_close(&mut self, _cx: &mut Context<Self>) -> Close {
         Close::Drop
     }
+
+    /// The person chose its tab (an agent lands the keys on a question that waits).
+    fn on_shown(&mut self, _cx: &mut Context<Self>) {}
 }
 
 /// How a tab draws this frame: live in a pane resplit this frame (its size changed), else as its kind draws.

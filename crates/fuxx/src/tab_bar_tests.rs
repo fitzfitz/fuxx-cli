@@ -198,6 +198,36 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     assert_eq!(tabs[1].status, Status::Idle);
     assert_eq!(tabs[2].tip, "claude — waiting 1m");
     assert_eq!(tabs[3].tip, "Terminal");
+    // A terminal's mark is its `sN`; a page has none.
+    assert_eq!(tabs[0].mark, Some(("tab", 1)));
+    assert_eq!(tabs[1].mark, None);
+    assert!(!tabs[0].attachable && !tabs[1].attachable);
+}
+
+/// A registry tab's mark and whether it attaches are its kind's answer (an agent's `aN`, while its slot says so).
+#[test]
+fn a_registry_tab_is_marked_as_its_kind_says() {
+    let pane = Pane {
+        id: crate::layout_model::PaneId(1),
+        tabs: vec![crate::layout_model::Tab {
+            id: TabId(10),
+            kind: crate::browser_tab_item::BrowserData::new(None).kind(),
+        }],
+        active: TabId(10),
+    };
+    let facts = crate::tab_facts::TabFacts {
+        mark: Some((crate::sidebar::AGENT_MARK, 4)),
+        attachable: true,
+        ..crate::browser_tab_item::browser_facts(None)
+    };
+    let tabs = bar_tabs(
+        &pane,
+        |_| None,
+        |_| Some(facts.clone()),
+        std::time::Instant::now(),
+    );
+    assert_eq!(tabs[0].mark, Some((crate::sidebar::AGENT_MARK, 4)));
+    assert!(tabs[0].attachable);
 }
 
 #[test]
@@ -651,6 +681,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
     };
     let now = std::time::Instant::now();
     let look = |status| crate::agent_tab::tab_item::AgentLook {
+        id: 1,
         label: "Claude".into(),
         badge: "CC",
         rgb: 0x7a4a2a,
@@ -658,6 +689,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         status,
         since: now - Duration::from_secs(4 * 60),
         asleep: false,
+        attachable: false,
     };
     let data = |tab: TabId| {
         let kind = &pane

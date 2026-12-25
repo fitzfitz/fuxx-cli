@@ -94,6 +94,7 @@ impl AgentSlot {
     /// What it says the chrome shows (`agent_tab::tab_item::agent_facts`).
     pub(crate) fn look(&self) -> crate::agent_tab::tab_item::AgentLook {
         crate::agent_tab::tab_item::AgentLook {
+            id: self.id,
             label: self.label.clone(),
             badge: self.badge,
             rgb: self.badge_rgb,
@@ -101,6 +102,7 @@ impl AgentSlot {
             status: self.status,
             since: self.since,
             asleep: self.asleep,
+            attachable: self.attachable,
         }
     }
 

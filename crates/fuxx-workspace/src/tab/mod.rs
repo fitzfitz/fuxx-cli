@@ -12,7 +12,9 @@ mod views;
 pub use data::{TabData, data_as, data_as_mut};
 pub use handle::{TabHandle, downcast};
 pub use item::{Close, RenderPolicy, TabItem, render_policy};
-pub use registry::{Kind, LoadFn, MakeViewFn, TabHost, TabRegistry};
+pub use registry::{
+    BusyFn, CloseFn, FactsFn, Kind, LoadFn, MakeViewFn, TabFn, TabHost, TabRegistry,
+};
 pub use saved::{Fields, SaveSink, SavedTab, fields_of, load_as};
 pub use views::TabViews;
 

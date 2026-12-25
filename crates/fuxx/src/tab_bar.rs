@@ -38,7 +38,6 @@ use crate::chrome_cache::BarPlace;
 use crate::drag_gap::{self, Slid};
 use crate::layout_model::{Pane, PaneId, TabDrop, TabId, TabKind};
 use crate::restore::{Launch, SavedSession};
-use crate::sidebar::AGENT_MARK;
 use crate::sidebar_toggle::Tip;
 use crate::split_tree::Axis;
 use crate::tab_facts::TabFacts;
@@ -104,6 +103,11 @@ pub struct BarTab {
     pub unseen: bool,
     /// Reached from Telegram (M11bh): a ✈ after its title.
     pub flying: bool,
+    /// Its status mark's place and id in the marks' clock: a terminal's `sN` (while its session is known), else as its
+    /// kind answers (an agent's `aN`); none: no mark.
+    pub mark: Option<(&'static str, u64)>,
+    /// It may be dragged onto an agent's prompt as an attachment.
+    pub attachable: bool,
 }
 
 /// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m");
@@ -133,18 +137,25 @@ pub fn bar_tabs(
         .iter()
         .map(|t| match &t.kind {
             TabKind::Terminal(id) => {
-                let (title, osc, status, age) = match facts(*id) {
+                let known = facts(*id);
+                let mark = known.as_ref().map(|_| ("tab", *id));
+                let (title, osc, status, age) = match known {
                     Some(f) => (f.label, f.title, f.status, f.age),
                     None => ("Terminal".into(), None, Status::Idle, Duration::ZERO),
                 };
                 BarTab {
                     tip: tip(&title, osc.as_deref(), status, age),
+                    mark,
                     ..bar_tab(t.id, pane, Some(*id), TabIcon::Terminal, title, status)
                 }
             }
             TabKind::Item(data) => {
                 let f = item(t.id).unwrap_or_else(|| {
-                    TabFacts::idle(data.kind().to_string().into(), TabIcon::Terminal)
+                    TabFacts::idle(
+                        data.kind().to_string().into(),
+                        TabIcon::Terminal,
+                        crate::palette_items::Focused::Nothing,
+                    )
                 });
                 let age = f
                     .since
@@ -155,6 +166,8 @@ pub fn bar_tabs(
                         Some(note) => format!("{line}\n{note}"),
                         None => line,
                     },
+                    mark: f.mark,
+                    attachable: f.attachable,
                     ..bar_tab(t.id, pane, None, f.icon, f.title, f.status)
                 }
             }
@@ -182,6 +195,8 @@ fn bar_tab(
         preview: false,
         unseen: false,
         flying: false,
+        mark: None,
+        attachable: false,
     }
 }
 
@@ -830,17 +845,10 @@ impl Workspace {
         let surface = look.fill.unwrap_or(ui.card);
         let id = tab.tab;
         let group: SharedString = format!("pane-tab-{}", id.0).into();
-        let session = tab
-            .terminal
-            .and_then(|t| self.sessions.items().iter().find(|s| s.id == t));
         // Its status dot after its title (M11al §4.4), unless Idle: a terminal's (its `sN`) or
-        // an agent tab's (R2: `AGENT_MARK`, its `aN`). Working's turning arc and Waiting's
+        // as its kind marks it (an agent tab's `aN`, R2). Working's turning arc and Waiting's
         // breathing dot are their own views, which the marks' clock turns (M11p).
-        let marked = match (session, self.agents.get(&tab.tab)) {
-            (Some(s), _) => Some(("tab", s.id, s.status)),
-            (None, Some(slot)) => Some((AGENT_MARK, slot.id, slot.status)),
-            (None, None) => None,
-        };
+        let marked = tab.mark.map(|(place, key)| (place, key, tab.status));
         // Only Working and Waiting draw a mark, and a finish you haven't seen its small dot (the
         // 2026-11-24 chores: "the idle and done no need to show"); the tooltip still says done.
         let dot = marked.and_then(|(place, key, status)| {
@@ -917,7 +925,7 @@ impl Workspace {
         let lifted = self.dragged_tab(cx) == Some(id);
         let (source, rows) = (self.tab_drag.clone(), self.sidebar.drag_source.clone());
         let (chip_title, chip_icon) = (tab.title.clone(), tab.icon);
-        let attachable = self.agents.get(&id).is_some_and(|slot| slot.attachable);
+        let attachable = tab.attachable;
         let dark = cx.theme().is_dark();
         let tile = tile(tab.icon, &ui, cx)
             .opacity(icon_opacity(shown, dark))
@@ -1198,9 +1206,9 @@ impl Workspace {
             self.sync();
             self.activate(window, cx);
         }
-        // An agent tab whose question waits: the keys land on its card (batch 3, chore 8).
-        if let Some(slot) = self.agents.get(&tab) {
-            slot.view.update(cx, |t, cx| t.land_on_ask(cx));
+        // Its view hears it (an agent tab whose question waits: the keys land on its card, batch 3, chore 8).
+        if let Some(view) = self.item_view(tab) {
+            view.shown(cx);
         }
     }
 
@@ -1221,13 +1229,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let session = matches!(
-            self.model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Terminal(_))
-        ) || self
-            .model
-            .tab(tab)
-            .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind));
+        let session = match self.model.tab(tab).map(|t| &t.kind) {
+            Some(TabKind::Terminal(_)) => true,
+            Some(TabKind::Item(_)) => self.item_asks_to_close(tab),
+            None => false,
+        };
         let on = cx.global::<crate::appearance::Appearance>().confirm_close;
         if !crate::tab_menu::asks_to_close_tab(session, on) {
             self.close_tab(tab, window, cx);
@@ -1244,7 +1250,7 @@ impl Workspace {
             })
             .map_or_else(|| "this tab".to_string(), |t| t.title.to_string());
         let busy = self
-            .agent_busy(tab, cx)
+            .item_busy(tab, cx)
             .then(|| crate::tab_menu::busy_line(1))
             .flatten();
         let (message, detail) = crate::tab_menu::close_tab_text(&title, busy);
@@ -1265,12 +1271,7 @@ impl Workspace {
                     let off = crate::prefs::confirm_close_values(false);
                     crate::preferences::apply(cx, "confirm-close", &off);
                 }
-                // Asked already: an agent tab doesn't ask again.
-                if this.agents.contains_key(&tab) {
-                    this.close_agent_tab(tab, false, window, cx);
-                } else {
-                    this.close_tab(tab, window, cx);
-                }
+                this.close_tab_asked(tab, window, cx);
             })
             .ok();
         })
@@ -1283,22 +1284,45 @@ impl Workspace {
     /// tab shows, or the pane (then the workspace) goes with its last one; with nothing left,
     /// the window.
     pub(crate) fn close_tab(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_tab_with(tab, true, window, cx);
+    }
+
+    /// Close `tab` once the person has answered a close question: a kind that asks first (an agent at work) doesn't
+    /// ask again.
+    pub(crate) fn close_tab_asked(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_tab_with(tab, false, window, cx);
+    }
+
+    /// `close_tab`; `ask`: a kind that closes its own tabs may ask first (an agent while it works or waits for you,
+    /// M11aa).
+    fn close_tab_with(
+        &mut self,
+        tab: TabId,
+        ask: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // A workspace from an older save learns its folder now, before its terminal may go.
         if let Some((ws, _)) = self.model.locate(tab) {
             self.learn_home(ws);
         }
-        match self.model.tab(tab).map(|t| t.kind.clone()) {
-            Some(TabKind::Terminal(id)) => {
+        let terminal = match &self.model.tab(tab).map(|t| &t.kind) {
+            Some(TabKind::Terminal(id)) => Some(*id),
+            Some(TabKind::Item(_)) => None,
+            None => return,
+        };
+        match terminal {
+            Some(id) => {
                 if let Some(i) = self.index_of(id) {
                     self.close_at(i, window, cx);
                 }
             }
-            // An agent tab: asks first while it works or waits for you (M11aa).
-            Some(kind) if crate::agent_tab::tab_item::is_agent(&kind) => {
-                self.close_agent_tab(tab, true, window, cx)
-            }
-            Some(TabKind::Item(_)) => self.close_item_tab(tab, window, cx),
-            None => {}
+            None => self.close_kind_tab(tab, ask, window, cx),
         }
     }
 

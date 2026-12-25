@@ -57,6 +57,7 @@ fn agent_status_change_shows_in_facts() {
     assert_eq!((before.status, before.since), (Status::Idle, None));
     let since = std::time::Instant::now();
     let look = AgentLook {
+        id: 4,
         label: "Claude Code".into(),
         badge: "CC",
         rgb: 0x7a4a2a,
@@ -64,6 +65,7 @@ fn agent_status_change_shows_in_facts() {
         status: Status::Waiting,
         since,
         asleep: false,
+        attachable: false,
     };
     let waiting = agent_facts(&agent, Some(&look), Some("Forked from fix tests"));
     assert_eq!(waiting.title.as_ref(), "Claude Code");
@@ -88,4 +90,40 @@ fn agent_status_change_shows_in_facts() {
         agent_facts(&titled, Some(&asleep), None).title.as_ref(),
         "fix tests"
     );
+}
+
+/// The chrome's other questions, as an agent tab answers them: the palette's agent rows; the right sidebar follows its
+/// folder; Open in Classic View only with a conversation; its mark is its slot's `aN` (none before its view); it
+/// attaches while its slot says so; it never pops out.
+#[test]
+fn agent_facts_answer_the_chrome_questions() {
+    use crate::palette_items::Focused;
+    use crate::right_sidebar::Follow;
+    use fuxx_term::status::Status;
+    let agent = AgentData::new("claude", "/w/api".into());
+    let before = agent_facts(&agent, None, None);
+    assert_eq!(before.scope, Focused::Agent);
+    assert_eq!(before.follow, Follow::Folder("/w/api".into()));
+    assert_eq!(before.classic, Some(false));
+    assert!(!before.pops_out && !before.attachable);
+    assert_eq!(before.mark, None);
+    let look = AgentLook {
+        id: 4,
+        label: "Claude Code".into(),
+        badge: "CC",
+        rgb: 0x7a4a2a,
+        logo: None,
+        status: Status::Working,
+        since: std::time::Instant::now(),
+        asleep: false,
+        attachable: true,
+    };
+    let talked = AgentData {
+        conversation: Some("c1".into()),
+        ..agent
+    };
+    let now = agent_facts(&talked, Some(&look), None);
+    assert_eq!(now.classic, Some(true));
+    assert!(now.attachable);
+    assert_eq!(now.mark, Some((crate::sidebar::AGENT_MARK, 4)));
 }

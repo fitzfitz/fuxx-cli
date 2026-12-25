@@ -17,6 +17,8 @@ pub trait TabHandle {
     fn behind(&self, cx: &App) -> Option<AnyView>;
     /// Asks the view what closing it leaves (`TabItem::on_close`).
     fn close(&self, cx: &mut App) -> Close;
+    /// Tells the view the person chose its tab (`TabItem::on_shown`).
+    fn shown(&self, cx: &mut App);
     fn boxed_clone(&self) -> Box<dyn TabHandle>;
     fn as_any(&self) -> &dyn Any;
 }
@@ -48,6 +50,10 @@ impl<T: TabItem> TabHandle for Entity<T> {
 
     fn close(&self, cx: &mut App) -> Close {
         self.update(cx, |view, cx| view.on_close(cx))
+    }
+
+    fn shown(&self, cx: &mut App) {
+        self.update(cx, |view, cx| view.on_shown(cx));
     }
 
     fn boxed_clone(&self) -> Box<dyn TabHandle> {

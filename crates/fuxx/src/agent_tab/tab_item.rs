@@ -101,15 +101,20 @@ impl TabItem for AgentTab {
     fn behind(&self, cx: &App) -> Option<AnyView> {
         fuxx_ui::components::festive::showing(cx).then(|| self.snow().into())
     }
+
+    /// Its question waiting: the keys land on its card (batch 3, chore 8).
+    fn on_shown(&mut self, cx: &mut Context<Self>) {
+        self.land_on_ask(cx);
+    }
 }
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
-    registry.register(Kind {
-        name: KIND,
-        load,
-        make_view,
-        facts,
-    });
+    registry.register(
+        Kind::new(KIND, load, make_view, facts)
+            .closes_with(Workspace::close_agent_tab)
+            .renames_with(Workspace::start_agent_rename)
+            .asks_while(Workspace::agent_busy),
+    );
 }
 
 fn make_view(
@@ -127,7 +132,11 @@ fn make_view(
 
 fn facts(workspace: &Workspace, tab: TabId, data: &dyn TabData) -> TabFacts {
     let Some(agent) = data_as::<AgentData>(data) else {
-        return TabFacts::idle(SharedString::default(), TabIcon::Terminal);
+        return TabFacts::idle(
+            SharedString::default(),
+            TabIcon::Terminal,
+            crate::palette_items::Focused::Agent,
+        );
     };
     let look = workspace.agents.get(&tab).map(|slot| slot.look());
     let forked = workspace
@@ -141,6 +150,8 @@ fn facts(workspace: &Workspace, tab: TabId, data: &dyn TabData) -> TabFacts {
 /// since when, whether it sleeps.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgentLook {
+    /// Its slot's `aN`, its mark's id.
+    pub id: u64,
     pub label: SharedString,
     pub badge: &'static str,
     pub rgb: u32,
@@ -149,6 +160,8 @@ pub struct AgentLook {
     pub since: Instant,
     /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
     pub asleep: bool,
+    /// It may be dragged onto an agent's prompt.
+    pub attachable: bool,
 }
 
 /// What the chrome shows for agent tab `agent`: its title (yours or its first message's, else its provider's label),
@@ -187,6 +200,12 @@ pub(crate) fn agent_facts(
         since: look.map(|l| l.since),
         tip: None,
         note: forked.map(str::to_string),
+        scope: crate::palette_items::Focused::Agent,
+        follow: crate::right_sidebar::Follow::Folder(agent.cwd.clone()),
+        pops_out: false,
+        classic: Some(agent.conversation.is_some()),
+        mark: look.map(|l| (crate::sidebar::AGENT_MARK, l.id)),
+        attachable: look.is_some_and(|l| l.attachable),
     }
 }
 

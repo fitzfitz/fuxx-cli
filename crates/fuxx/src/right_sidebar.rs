@@ -197,14 +197,12 @@ pub(crate) enum Follow {
 }
 
 impl Follow {
-    pub(crate) fn of(kind: &crate::layout_model::TabKind) -> Follow {
+    /// What a tab of `kind` has followed: a terminal itself; a registry tab as its kind answers (`item`; none: keep).
+    pub(crate) fn of(kind: &crate::layout_model::TabKind, item: Option<Follow>) -> Follow {
         use crate::layout_model::TabKind;
         match kind {
             TabKind::Terminal(id) => Follow::Terminal(*id),
-            TabKind::Item(_) => match crate::agent_tab::tab_item::agent_of(kind) {
-                Some(agent) => Follow::Folder(agent.cwd.clone()),
-                None => Follow::Keep,
-            },
+            TabKind::Item(_) => item.unwrap_or(Follow::Keep),
         }
     }
 }
@@ -1419,9 +1417,10 @@ impl Workspace {
     pub(crate) fn follow_terminal(&mut self, cx: &mut Context<Self>) {
         // An agent tab focused: its folder; a terminal focused: back to terminals.
         let tab = self.model.focused_tab();
-        let focused = tab
-            .and_then(|t| self.model.tab(t))
-            .map(|t| Follow::of(&t.kind));
+        let focused = tab.and_then(|t| {
+            let kind = &self.model.tab(t)?.kind;
+            Some(Follow::of(kind, self.item_facts(t).map(|f| f.follow)))
+        });
         match focused {
             Some(Follow::Folder(folder)) => {
                 if self.right_sidebar.followed_agent != tab {

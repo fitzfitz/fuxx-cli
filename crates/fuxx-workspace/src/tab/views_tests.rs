@@ -6,11 +6,7 @@ use super::{RenderPolicy, TabHandle, TabViews, downcast, render_policy};
 
 fn view(cx: &mut gpui::App, keep: bool) -> Box<dyn TabHandle> {
     let focus = cx.focus_handle();
-    Box::new(cx.new(|_| FakeView {
-        focus,
-        keep,
-        closed: false,
-    }))
+    Box::new(cx.new(|_| FakeView::new(focus, keep)))
 }
 
 #[test]
@@ -44,6 +40,19 @@ fn a_handle_gives_back_its_view() {
         assert!(!entity.read(cx).closed);
         handle.close(cx);
         assert!(entity.read(cx).closed);
+    });
+}
+
+/// A tab chosen by the person tells its view (an agent lands the keys on a waiting question).
+#[test]
+fn a_shown_tab_hears_it() {
+    let cx = TestAppContext::single();
+    cx.update(|cx| {
+        let handle = view(cx, false);
+        let entity = downcast::<FakeView>(handle.as_ref()).expect("its own type");
+        assert!(!entity.read(cx).shown);
+        handle.shown(cx);
+        assert!(entity.read(cx).shown);
     });
 }
 

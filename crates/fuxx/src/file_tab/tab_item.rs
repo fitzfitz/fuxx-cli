@@ -19,12 +19,7 @@ impl TabItem for FileTab {
 }
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
-    registry.register(Kind {
-        name: FileTab::KIND,
-        load,
-        make_view,
-        facts,
-    });
+    registry.register(Kind::new(FileTab::KIND, load, make_view, facts));
 }
 
 /// `data` as a file tab's (a file tab's data always is: its kind loaded it).
@@ -54,6 +49,14 @@ pub(crate) fn file_facts(file: &FileData) -> TabFacts {
     let logo = fuxx_ui::icons::file_icons::logo_for(&name, fuxx_ui::icons::file_icons::Entry::File);
     TabFacts {
         tip: Some(file.path.display().to_string()),
-        ..TabFacts::idle(file_title(&file.path), TabIcon::File(logo))
+        ..TabFacts::idle(
+            file_title(&file.path),
+            TabIcon::File(logo),
+            crate::palette_items::Focused::File,
+        )
     }
 }
+
+#[cfg(test)]
+#[path = "tab_item_tests.rs"]
+mod tests;

@@ -17,21 +17,12 @@ fn make_view(
     cx: &mut gpui::Context<FakeHost>,
 ) -> Box<dyn TabHandle> {
     let focus = cx.focus_handle();
-    Box::new(gpui::AppContext::new(cx, |_| FakeView {
-        focus,
-        keep: false,
-        closed: false,
-    }))
+    Box::new(gpui::AppContext::new(cx, |_| FakeView::new(focus, false)))
 }
 
 fn registry() -> TabRegistry<FakeHost> {
     let mut r = TabRegistry::default();
-    r.register(Kind {
-        name: FakeView::KIND,
-        load,
-        make_view,
-        facts,
-    });
+    r.register(Kind::new(FakeView::KIND, load, make_view, facts));
     r
 }
 
@@ -65,5 +56,47 @@ fn registry_answers_facts_by_kind() {
     assert_eq!(
         r.facts(&host, TabId(3), &data).as_deref(),
         Some("1 /w/b #3")
+    );
+}
+
+fn close_it(
+    _: &mut FakeHost,
+    _: TabId,
+    _: bool,
+    _: &mut gpui::Window,
+    _: &mut gpui::Context<FakeHost>,
+) {
+}
+
+fn rename_it(_: &mut FakeHost, _: TabId, _: &mut gpui::Window, _: &mut gpui::Context<FakeHost>) {}
+
+fn busy(host: &FakeHost, _: TabId, _: &gpui::App) -> bool {
+    !host.titles.is_empty()
+}
+
+/// A kind may close its own tabs (an agent asks first while it works), rename them, and say when closing one ends
+/// work (Close Tab then asks, with that line, when the person wants it to); by default none: the host closes it plainly,
+/// without asking, and it has no name to change.
+#[test]
+fn a_kind_may_close_rename_and_ask_for_its_own_tabs() {
+    let r = registry();
+    let plain = r.kind(FakeView::KIND).expect("registered");
+    assert!(plain.close.is_none() && plain.rename.is_none() && plain.busy.is_none());
+    let mut r = TabRegistry::<FakeHost>::default();
+    r.register(
+        Kind::new(FakeView::KIND, load, make_view, facts)
+            .closes_with(close_it)
+            .renames_with(rename_it)
+            .asks_while(busy),
+    );
+    let own = r.kind(FakeView::KIND).expect("registered");
+    assert!(own.close.is_some() && own.rename.is_some());
+    let cx = gpui::TestAppContext::single();
+    let host = FakeHost {
+        titles: vec!["x".into()],
+    };
+    assert_eq!(
+        cx.update(|cx| own.busy.map(|b| b(&host, TabId(1), cx))),
+        Some(true)
     );
 }
