@@ -4,8 +4,8 @@ tags: [milestone]
 
 # 110 - Milestone 11bc - Port Manager
 
-**Status:** 🟡 **built and reviewed 2026-12-25** on branch `m11bc-port-manager` (not merged); waiting for your check
-on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end. Your words: "lanjut M11bc" → "A aja,
+**Status:** 🟡 **merged to master 2026-12-25** (your "merge ke master"; `d51f645e`, not pushed, not released);
+waiting for your check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end. Your words: "lanjut M11bc" → "A aja,
 pilih best recommendations" (its own popover from the status bar's right side) → "oke gas, lanjut plan dan
 inplementasi saja, lu yang ambil keputusan… fix jika ada leftover small sampai big, kelarin semua".
 
