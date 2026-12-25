@@ -15,8 +15,8 @@ use super::group::SessionsGroup;
 use crate::accounts::quiet;
 use crate::icons::{Icon, icon};
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A session's marker: `open` (the words differ: "open in a tab" in Settings) or "from your setup".
 pub(super) fn marker(row: &ListRow, open: &'static str) -> Option<&'static str> {

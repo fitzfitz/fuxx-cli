@@ -15,9 +15,9 @@ use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
 use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 impl AgentTab {
     /// The status row, while the status line shows (`status_line_shown`).
@@ -26,7 +26,7 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        use crate::ui_tokens::chat;
+        use fuxx_ui::theme::tokens::chat;
         let theme = cx.global::<Appearance>().theme;
         let (main, chips) = self.status_line_now(&theme)?;
         let mark: AnyElement = match self.worded_status() {

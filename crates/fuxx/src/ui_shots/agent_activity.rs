@@ -623,7 +623,7 @@ pub(super) fn agent_tracks_busy() {
         );
         let group = part(cx, tab, n, "tracks-group");
         assert!(
-            f32::from(group.size.width) <= crate::ui_tokens::chat::COLUMN_MAX,
+            f32::from(group.size.width) <= fuxx_ui::theme::tokens::chat::COLUMN_MAX,
             "{n}: {group:?}"
         );
         // ⌥↑ in the box: the step takes the keyboard on its latest call; Esc gives it back.
@@ -846,7 +846,7 @@ pub(super) fn agent_tracks_earlier() {
         let group = part(cx, tab, n, "tracks-group");
         let toggle = part(cx, tab, n, "tracks-earlier");
         assert!(
-            toggle.top() < group.top() + px(crate::ui_tokens::chat::TRACK_HEAD),
+            toggle.top() < group.top() + px(fuxx_ui::theme::tokens::chat::TRACK_HEAD),
             "{n}: \"+6 earlier\" sits in the header"
         );
         keep_shot(&format!("{n}-collapsed"), &frame_fresh(cx, window));

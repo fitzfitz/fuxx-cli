@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use gpui::{App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
 
 use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 /// The empty box's words while files are dragged over the tab.
 pub(crate) const DROP_PLACEHOLDER: &str = "Drop to add to your message";
@@ -83,7 +83,7 @@ impl Render for PathsChip {
             .bg(hsla(ui.panel))
             .border_1()
             .border_color(hsla(ui.panel_border))
-            .text_size(px(crate::ui_tokens::text::UI))
+            .text_size(px(fuxx_ui::theme::tokens::text::UI))
             .text_color(hsla(ui.text))
             .child(chip_icon(
                 self.first.as_ref(),

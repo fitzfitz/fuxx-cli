@@ -26,9 +26,9 @@ use gpui::{
 };
 
 use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The ticker's interval: 10 frames a second.
 pub const TICK: Duration = Duration::from_millis(100);

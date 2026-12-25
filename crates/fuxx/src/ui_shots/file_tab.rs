@@ -167,7 +167,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -179,7 +179,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx-text/src/outline.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -190,7 +190,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -204,7 +204,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/outline.rs",
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx-text/src/live_lines.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -218,7 +218,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/main.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -244,7 +244,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx-text/src/outline.rs",
             "crates/fuxx-text/src/row_map.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -257,7 +257,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/scrollbar.rs",
             "crates/fuxx-text/src/row_map.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -273,7 +273,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx-text/src/outline.rs",
             "crates/fuxx/src/scrollbar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -301,7 +301,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/diff/cards.rs",
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx-text/src/row_map.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -316,7 +316,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -341,7 +341,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx-text/src/outline.rs",
             "crates/fuxx-text/src/highlight.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
 ];
@@ -472,7 +472,7 @@ fn file_tab_scenes() {
         // Its outer bar (M11al §9) sits in the card: the card's fill, the card's hairline under
         // it, nothing drawn in the first 16 pt (the title starts there). `FILE_TOOLBAR` is 42.
         {
-            use crate::ui_tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
+            use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
             let pane_left = CARD_INSET + HAIRLINE + SIDEBAR_DEFAULT_WIDTH;
             let bar_top = CARD_INSET + HAIRLINE + TAB_BAR;
             let p = pixel_at(&shot, dims, pane_left + 8.0, bar_top + 21.0);
@@ -1029,7 +1029,7 @@ fn file_header_scenes() {
             "{n}: Where is cut ({place:?}; whole, {wide_place:?})"
         );
         assert!(
-            place.size.width >= px(ui_tokens::text::META),
+            place.size.width >= px(fuxx_ui::theme::tokens::text::META),
             "{n}: Where keeps room for its `…` ({place:?})"
         );
         assert!(
@@ -1081,7 +1081,7 @@ fn file_header_scenes() {
             // Its floor as laid out: one em, snapped to device pixels (12.5 is 12 at 1x).
             let floor = cx
                 .update_window(window, |_, window, _| {
-                    window.pixel_snap(px(ui_tokens::text::META))
+                    window.pixel_snap(px(fuxx_ui::theme::tokens::text::META))
                 })
                 .expect("the window");
             assert!(
@@ -1288,10 +1288,10 @@ fn file_header_scenes() {
 /// for the real number).
 fn file_view_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent, MISSING, REFUSED, TOO_LARGE};
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::LineChange;
     use fuxx_text::highlight::Highlighter;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1483,12 +1483,12 @@ fn file_view_scenes() {
         // The tint at the far right of a changed line: its colour at 12 % over the background.
         let right = g.bounds.right() - px(6.0);
         // Line 3 (0-based 2) is where the drag ended: the current line, its tint over the band.
-        let band = crate::theme::mix(
+        let band = fuxx_ui::theme::mix(
             theme.background,
             theme.ui().text,
-            crate::ui_tokens::code::CURRENT_ALPHA,
+            fuxx_ui::theme::tokens::code::CURRENT_ALPHA,
         );
-        let tint = crate::theme::mix(band, green, 0.12);
+        let tint = fuxx_ui::theme::mix(band, green, 0.12);
         let p = at(right, row_y(2));
         assert!(near(p, tint, 6), "{n}: the tint {p:?}, not {tint:?}");
         assert!(
@@ -1699,9 +1699,9 @@ fn file_view_scenes() {
         println!("ui-shots: {}", path.display());
         let shot = render_with(&theme, dims, build, act);
         let (w, h) = (f32::from(dims.width), f32::from(dims.height));
-        let tint = crate::theme::mix(theme.background, fit(theme.palette[4]), 0.12);
+        let tint = fuxx_ui::theme::mix(theme.background, fit(theme.palette[4]), 0.12);
         // The last line, tinted, above the room (left of the scrollbar's lane, which marks it) ...
-        let room = ui_tokens::size::CARD_RADIUS;
+        let room = fuxx_ui::theme::tokens::size::CARD_RADIUS;
         let p = pixel_at(&shot, dims, w - 14.0, h - room - 2.0);
         assert!(
             near(p, tint, 4) && !near(p, theme.background, 4),
@@ -2226,11 +2226,11 @@ fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
     use crate::layout_model::{FileMode, TabKind};
     use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::LineChange;
     use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -2336,7 +2336,7 @@ fn file_diff_scenes() {
                 let (title, change) = (title.expect("a card"), change.expect("its row"));
                 assert_eq!(g.scroll.y, title, "{n}: opened at its first card");
                 assert_eq!(
-                    change - title - px(crate::ui_tokens::code::CARD_TITLE),
+                    change - title - px(fuxx_ui::theme::tokens::code::CARD_TITLE),
                     g.line_height * 3.0,
                     "{n}: its first change 3 rows under the title"
                 );
@@ -2397,16 +2397,16 @@ fn file_diff_scenes() {
         let row_y = |row: usize| g.bounds.top() + tops[row] + g.line_height / 2.0 - g.scroll.y;
         // The tints, inside the card's right side (left of the scrollbar's thumb, which the
         // reveal shows, M11ae).
-        let right = g.bounds.right() - px(crate::ui_tokens::code::CARD_INSET + 16.0);
-        let red_tint = crate::theme::mix(theme.background, red, 0.12);
-        let green_tint = crate::theme::mix(theme.background, green, 0.12);
+        let right = g.bounds.right() - px(fuxx_ui::theme::tokens::code::CARD_INSET + 16.0);
+        let red_tint = fuxx_ui::theme::mix(theme.background, red, 0.12);
+        let green_tint = fuxx_ui::theme::mix(theme.background, green, 0.12);
         // The row the drag ended on is the current row: its tint over the band.
-        let band = crate::theme::mix(
+        let band = fuxx_ui::theme::mix(
             theme.background,
             theme.ui().text,
-            crate::ui_tokens::code::CURRENT_ALPHA,
+            fuxx_ui::theme::tokens::code::CURRENT_ALPHA,
         );
-        let green_current = crate::theme::mix(band, green, 0.12);
+        let green_current = fuxx_ui::theme::mix(band, green, 0.12);
         for (row, tint, what) in [
             (removed, red_tint, "removed"),
             (added, green_current, "added (current)"),
@@ -2470,11 +2470,12 @@ fn file_diff_scenes() {
         // The number columns: (left, right) edges.
         let old_right = g.old_numbers_right.expect("two number columns");
         let old_col = (
-            px(crate::ui_tokens::code::CARD_INSET + crate::ui_tokens::code::GUTTER_LEFT),
+            px(fuxx_ui::theme::tokens::code::CARD_INSET
+                + fuxx_ui::theme::tokens::code::GUTTER_LEFT),
             old_right,
         );
         let new_col = (
-            old_right + px(crate::ui_tokens::code::NUMBER_GAP),
+            old_right + px(fuxx_ui::theme::tokens::code::NUMBER_GAP),
             g.numbers_right,
         );
         let inked = |row: usize, (l, r): (Pixels, Pixels), base: Rgb| {
@@ -2592,14 +2593,14 @@ fn file_diff_scenes() {
             if note.is_some() {
                 assert!(middle, "{n}: the note's words in the middle");
             } else {
-                let red_tint = crate::theme::mix(theme.background, red, 0.12);
+                let red_tint = fuxx_ui::theme::mix(theme.background, red, 0.12);
                 // M11ah: inside its one card, under the card's title.
-                let card = crate::ui_tokens::code::CARD_INSET + 16.0;
+                let card = fuxx_ui::theme::tokens::code::CARD_INSET + 16.0;
                 let p = pixel_at(
                     &shot,
                     dims,
                     w - card,
-                    70.0 + crate::ui_tokens::code::CARD_TITLE,
+                    70.0 + fuxx_ui::theme::tokens::code::CARD_TITLE,
                 );
                 assert!(
                     near(p, red_tint, 5),
@@ -2981,7 +2982,7 @@ fn live_near(p: [u8; 3], c: alacritty_terminal::vte::ansi::Rgb, by: u8) -> bool 
 /// `code::GUTTER_LEFT`, two digits, `NUMBER_GAP`, the fold column (M11ah), `BAR_WIDTH`,
 /// `TEXT_GAP`.
 fn plain_text_left(cell: f32) -> f32 {
-    use crate::ui_tokens::code;
+    use fuxx_ui::theme::tokens::code;
     code::GUTTER_LEFT
         + 2.0 * cell
         + code::NUMBER_GAP
@@ -2997,9 +2998,9 @@ fn plain_text_left(cell: f32) -> f32 {
 /// lines, none for the cooled run); the marks' column open (the text 16 pt further right).
 fn file_live_glow_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::theme::mix;
-    use crate::ui_tokens::{TEXT_MIN, ensure_contrast};
     use fuxx_text::live_lines::{Sure, Who};
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::{TEXT_MIN, ensure_contrast};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -3100,10 +3101,10 @@ fn file_live_glow_scenes() {
 /// leave the column empty.
 fn file_live_marks_scenes() {
     use crate::edit_ledger_global::agent_mark_for;
-    use crate::tab_color::TabColor;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_text::live_lines::{Sure, Who};
+    use fuxx_ui::theme::tab_color::TabColor;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -3885,7 +3886,7 @@ fn file_follow_mode_scenes() {
 /// over the background, to the right edge) and rows 4 and 6 have none; line 5's number is
 /// drawn in `text`, line 4's in the quiet ink (`text_dim`, held to 3:1).
 fn file_code_calm_scenes() {
-    use crate::ui_tokens::{MARK_MIN, code, contrast, ensure_contrast};
+    use fuxx_ui::theme::tokens::{MARK_MIN, code, contrast, ensure_contrast};
     use gpui::{Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -3951,7 +3952,7 @@ fn file_code_calm_scenes() {
             "{n}: the first row's top"
         );
         let bg = theme.background;
-        let band = crate::theme::mix(bg, ui.text, code::CURRENT_ALPHA);
+        let band = fuxx_ui::theme::mix(bg, ui.text, code::CURRENT_ALPHA);
         let right = f32::from(g.bounds.right()) - 3.0;
         let top = f32::from(g.bounds.top());
         let row = f32::from(g.line_height);
@@ -4068,7 +4069,7 @@ const GUIDES_FIXTURE: &str = "fn main() {
 /// block has both; a line outside the `if` has none at cell 4. A wrapped line's continuation
 /// rows (Wrap on) have them too; a flat text file none; Diff mode draws them over its rows.
 fn file_code_guides_scenes() {
-    use crate::ui_tokens::code;
+    use fuxx_ui::theme::tokens::code;
     use gpui::{Modifiers, MouseButton};
 
     let nested = live_file("guides.rs", GUIDES_FIXTURE);
@@ -4085,8 +4086,8 @@ fn file_code_guides_scenes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let bg = theme.background;
-        let faint = crate::theme::mix(bg, ui.text, code::GUIDE_ALPHA);
-        let strong = crate::theme::mix(bg, ui.text, code::GUIDE_ACTIVE_ALPHA);
+        let faint = fuxx_ui::theme::mix(bg, ui.text, code::GUIDE_ALPHA);
+        let strong = fuxx_ui::theme::mix(bg, ui.text, code::GUIDE_ACTIVE_ALPHA);
         // The guide's pixel at `cell`, `dy` points down row `row` (scroll counted).
         let guide = |shot: &Shot, g: &crate::file_tab::Geom, cell: usize, row: usize, dy: f32| {
             let x = f32::from(g.bounds.left() + g.text_left + g.cell_width * cell as f32) + 0.5;
@@ -4183,7 +4184,7 @@ fn file_code_guides_scenes() {
         });
         keep_shot(&n, &shot);
         // M11ah: the rows are in one card, under its title row.
-        let title = crate::ui_tokens::code::CARD_TITLE;
+        let title = fuxx_ui::theme::tokens::code::CARD_TITLE;
         for cell in [0, 4] {
             let p = guide(&shot, &g, cell, 3, f32::from(g.line_height) * 0.5 + title);
             assert!(live_near(p, faint, 3), "{n}: diff row 3 cell {cell} {p:?}");
@@ -4199,9 +4200,9 @@ fn file_code_guides_scenes() {
 /// lines' ▸ is still drawn; a press on any row of a run opens Diff.
 fn file_code_bars_scenes() {
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::code::BAR_WIDTH;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use fuxx_git::status::LineChange;
+    use fuxx_ui::theme::tokens::code::BAR_WIDTH;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Modifiers, MouseButton};
 
     let path = live_file("bars.rs", LIVE_FIXTURE);
@@ -4226,8 +4227,8 @@ fn file_code_bars_scenes() {
             fit(theme.palette[1]),
         );
         let (tint_green, tint_blue) = (
-            crate::theme::mix(bg, green, 0.12),
-            crate::theme::mix(bg, blue, 0.12),
+            fuxx_ui::theme::mix(bg, green, 0.12),
+            fuxx_ui::theme::mix(bg, blue, 0.12),
         );
         let n = format!("file-code-bars-{slug}");
         let (shot, g) = code_shot(&theme, &path, dims, |cx, _, tab| {
@@ -4242,7 +4243,7 @@ fn file_code_bars_scenes() {
         let at = |x: f32, y: f32| pixel_at(&shot, dims, x, y);
         let (y0, y1) = (snap(top + lh * 2.0), snap(top + lh * 5.0));
         // A corner pixel: the row's tint, with as much of the green as the round end covers.
-        let corner = crate::theme::mix(tint_green, green, corner_cover(BAR_WIDTH / 2.0, scale));
+        let corner = fuxx_ui::theme::mix(tint_green, green, corner_cover(BAR_WIDTH / 2.0, scale));
         // The run's middle is the green, at its full width.
         for dx in [0.4, 1.5, 2.6] {
             let p = at(left + dx, y0 + lh * 1.5);
@@ -4395,10 +4396,10 @@ fn fold_fixture() -> String {
 /// change's bar, the warmest glow (just now's) and a mark.
 fn file_code_fold_scenes() {
     use crate::file_tab::{GLOW, WARM_RGB};
-    use crate::theme::mix;
-    use crate::ui_tokens::{MARK_MIN, code, ensure_contrast};
     use fuxx_git::status::LineChange;
     use fuxx_text::live_lines::{Sure, Who};
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::{MARK_MIN, code, ensure_contrast};
 
     let path = live_file("fold.rs", &fold_fixture());
     let dims = size(px(760.0), px(400.0));
@@ -4720,9 +4721,9 @@ fn file_code_fold_keys_scenes() {
 /// faint and ⌥↓ does nothing (no wrap-around); ⌥↑ goes back; a jump ends Follow; plain ↑ / ↓ and
 /// ⌥↓ in the find box change nothing; the buttons click.
 fn file_code_nav_scenes() {
-    use crate::ui_tokens::code;
     use fuxx_git::status::LineChange;
     use fuxx_text::live_lines::{Sure, Who};
+    use fuxx_ui::theme::tokens::code;
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("nav.rs", &fold_fixture());
@@ -4931,7 +4932,7 @@ const STICKY_LINES: usize = 69;
 /// current, Follow off); Follow and a find step land below it (`REVEAL_ABOVE` rows under it), and
 /// a match under it is scrolled clear of it. The line exactly at the top has none over it.
 fn file_code_sticky_scenes() {
-    use crate::ui_tokens::code;
+    use fuxx_ui::theme::tokens::code;
     use gpui::{Focusable, Modifiers, MouseButton};
 
     let path = live_file("sticky.rs", &sticky_fixture());
@@ -5307,7 +5308,7 @@ impl gpui::Render for NarrowHost {
 /// its line on top and current and ends Follow; the file's name goes to the top. No strip in Diff,
 /// in Preview, or for a flat text file; the text's top is the same with names (colours) or none.
 fn file_code_breadcrumb_scenes() {
-    use crate::ui_tokens::code;
+    use fuxx_ui::theme::tokens::code;
     use gpui::{Modifiers, MouseButton};
 
     let text = sticky_fixture();
@@ -5613,9 +5614,9 @@ fn lane_fixture() -> String {
 /// faded; a fold above a change moves its mark up; a press on the lane jumps as a track press.
 fn file_code_lane_scenes() {
     use crate::scrollbar::Axis;
-    use crate::theme::mix;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use fuxx_git::status::LineChange;
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let path = live_file("lane.rs", &lane_fixture());
@@ -5905,11 +5906,11 @@ fn cards_setup(
 /// per card (blue for both, green for added). A new file is one card, `New file · +12`, with
 /// nothing folded.
 fn file_diff_cards_scenes() {
-    use crate::theme::mix;
-    use crate::ui_tokens::code;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_text::diff::cards::CardKind;
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::code;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
 
     let (text, unified) = cards_fixture();
     let path = live_file("cards.rs", &text);
@@ -6271,9 +6272,9 @@ fn words_diff(before: &[&str], old: &str, new: &str, after: &[&str]) -> (String,
 /// and `fresh`). With Wrap on, a word far along a long line is marked on the screen row it is
 /// drawn on and on no other.
 fn file_diff_words_scenes() {
-    use crate::theme::mix;
-    use crate::ui_tokens::code;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::code;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
 
     let (text, unified) = words_diff(
         &[
@@ -6436,9 +6437,9 @@ fn x_of_left(g: &crate::file_tab::Geom) -> f32 {
 fn file_diff_cards_fold_scenes() {
     use crate::file_tab::ShowAllUnchanged;
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::code;
     use fuxx_git::status::LineChange;
     use fuxx_text::row_map::Row;
+    use fuxx_ui::theme::tokens::code;
     use gpui::{Focusable, Modifiers};
 
     let (text, unified) = cards_fixture();
@@ -6838,10 +6839,10 @@ fn side_fixture() -> (String, String) {
 /// row plain on both; each changed word marked on its half; the `⋯` row's words centred across
 /// both halves; a find match on an unchanged line on both halves; the button filled.
 fn file_diff_side_scenes() {
-    use crate::theme::mix;
-    use crate::ui_tokens::code;
-    use crate::ui_tokens::{MARK_MIN, ensure_contrast};
     use fuxx_text::row_map::Row;
+    use fuxx_ui::theme::mix;
+    use fuxx_ui::theme::tokens::code;
+    use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Bounds, Focusable};
 
     let (text, unified) = side_fixture();

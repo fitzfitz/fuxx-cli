@@ -27,10 +27,10 @@ use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
 use crate::cursor_look::{self, Frames, PaintShape};
 use crate::name_input::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
 use crate::terminal_view::CellMetrics;
-use crate::terminal_view::hsla;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
 
 /// Rows shown before the box scrolls.
 const MAX_ROWS: usize = 8;
@@ -2090,8 +2090,13 @@ impl Element for ComposerText {
         // under-layer and a selection's shade go over them, the text over all. An atom is a
         // pill behind its text (its brackets drawn clear: the pill's padding), deeper while the
         // pointer is on it; a code pill (chore 44) has the atoms' fill and no hand.
-        let pill_fill =
-            |deep: f32| hsla(crate::theme::mix(ui.composer_inner, theme.foreground, deep));
+        let pill_fill = |deep: f32| {
+            hsla(fuxx_ui::theme::mix(
+                ui.composer_inner,
+                theme.foreground,
+                deep,
+            ))
+        };
         for (atom, rect, _) in &shaped.pills {
             let deep = if hovered == Some(*atom) {
                 PILL_HOVER
@@ -2308,8 +2313,8 @@ fn wrap_columns(width: Pixels, cell: Pixels) -> usize {
 /// The agent's guess in the empty box (your words, 2026-11-24: "make it greyed out and italic"):
 /// the placeholder's ink taken 35 % toward the box's own fill, so it reads quieter than the
 /// placeholder and never like something you typed.
-fn ghost_ink(ui: &crate::theme::UiColors) -> alacritty_terminal::vte::ansi::Rgb {
-    crate::theme::mix(ui.text_dim, ui.composer_inner, 0.35)
+fn ghost_ink(ui: &fuxx_ui::theme::UiColors) -> alacritty_terminal::vte::ansi::Rgb {
+    fuxx_ui::theme::mix(ui.text_dim, ui.composer_inner, 0.35)
 }
 
 /// The guess's font: the box's own, in italic (JetBrains Mono's italic face is bundled).

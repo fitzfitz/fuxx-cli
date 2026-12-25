@@ -112,7 +112,7 @@ pub(super) fn shot_breakdown(
 fn resources_scenes() {
     use crate::status_bar::resources_state::EnergyShown;
     use crate::status_bar::{PAD, ResourcesShown, bar_text};
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;

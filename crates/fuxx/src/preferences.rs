@@ -32,15 +32,16 @@ use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::restore::RestoreMode;
 use crate::sounds::{self, SoundKey};
-use crate::terminal_view::{hsla, paint_fixed_screen};
-use crate::theme::{Theme, UiColors};
-use crate::ui_tokens::text;
+use crate::terminal_view::paint_fixed_screen;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_agent::providers::Protocol;
 use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{Theme, UiColors};
 
 /// The panel (M11x): this size, or the window less `PANEL_MARGIN` each side when it's smaller.
 const PANEL_WIDTH: f32 = 880.0;

@@ -158,7 +158,7 @@ pub(super) fn agent_subagents_tab() {
         assert!(!drawn(cx, tab, "lane-header"), "{n}: no breadcrumb on Main");
         // No empty band at the top (chore 21): Main's first row starts the chat's standard gap
         // under the tab's top (the top bar's empty 32 pt is gone).
-        let gap = crate::ui_tokens::chat::FIRST_TOP;
+        let gap = fuxx_ui::theme::tokens::chat::FIRST_TOP;
         let first = part(cx, tab, n, "you-bubble");
         assert!(
             f32::from(first.top()) <= gap + 1.0,

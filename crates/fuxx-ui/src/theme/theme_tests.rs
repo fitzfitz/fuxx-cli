@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui_tokens::{contrast, hue};
+use crate::theme::tokens::{contrast, hue};
 use fuxx_base::config::Entry;
 use std::path::{Path, PathBuf};
 
@@ -1013,7 +1013,7 @@ fn ui_colors_follow_light_and_dark_themes() {
 /// a lit line vanishes on white, so a light theme's is a plain edge).
 #[test]
 fn the_inner_box_s_top_edge_shows() {
-    use crate::ui_tokens::{SOFT_LINE_MIN, contrast};
+    use crate::theme::tokens::{SOFT_LINE_MIN, contrast};
     for (name, theme) in every_theme() {
         let ui = theme.ui();
         let got = contrast(ui.composer_glow_top, ui.composer_inner);
@@ -1029,7 +1029,7 @@ fn the_inner_box_s_top_edge_shows() {
 /// the top); on a light theme the light still comes from above.
 #[test]
 fn the_box_steps_up_softly_and_is_lit_from_above() {
-    use crate::ui_tokens::{contrast, relative_luminance as l};
+    use crate::theme::tokens::{contrast, relative_luminance as l};
     for (name, theme) in every_theme() {
         let ui = theme.ui();
         assert!(
@@ -1058,7 +1058,7 @@ fn the_box_steps_up_softly_and_is_lit_from_above() {
 fn the_model_menus_rule_and_check_show() {
     // The lead designer's second pass (2026-11-22): a divider that shows on the menu's
     // fill, and a ✓ that shows on it and on a hovered row.
-    use crate::ui_tokens::{MARK_MIN, SOFT_LINE_MIN, contrast};
+    use crate::theme::tokens::{MARK_MIN, SOFT_LINE_MIN, contrast};
     for (name, theme) in every_theme() {
         let ui = theme.ui();
         let got = contrast(ui.menu_rule, ui.composer_inner);
@@ -1072,7 +1072,7 @@ fn the_model_menus_rule_and_check_show() {
 
 #[test]
 fn the_menus_current_row_stays_readable() {
-    use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast};
+    use crate::theme::tokens::{MARK_MIN, TEXT_MIN, contrast};
     for (name, theme) in every_theme() {
         let ui = theme.ui();
         for (what, on) in [
@@ -1264,5 +1264,18 @@ fn terminal_cell_colours_are_unchanged() {
     }
     insta::with_settings!({ prepend_module_to_snapshot => false }, {
         insta::assert_snapshot!("terminal_cell_colours", out.join("\n"));
+    });
+}
+
+/// Every theme's full chrome colours, pinned (Arch 3a): `ui()` is mixed in one long pass, and
+/// any change to how it's organised must leave every colour where it was.
+#[test]
+fn every_theme_chrome_colours() {
+    let out: Vec<String> = every_theme()
+        .iter()
+        .map(|(name, theme)| format!("{name}: {:#?}", theme.ui_uncached()))
+        .collect();
+    insta::with_settings!({ prepend_module_to_snapshot => false }, {
+        insta::assert_snapshot!("every_theme_chrome_colours", out.join("\n"));
     });
 }

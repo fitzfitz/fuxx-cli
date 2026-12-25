@@ -22,7 +22,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx-text/src/highlight.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -39,7 +39,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx-text/src/highlight.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -55,7 +55,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -70,7 +70,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -85,7 +85,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -101,7 +101,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -118,7 +118,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx/src/overlay_panel.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -133,7 +133,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -149,7 +149,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
             "crates/fuxx-text/src/highlight.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -164,7 +164,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/reader.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
 ];
@@ -279,10 +279,10 @@ const SEVENTY: &str = "Clone the repository, run the installer, then open the pr
 fn file_tab_md_reader_column_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::reader::{BODY, BODY_LINE, MEASURE, OUTLINE_GAP, OUTLINE_W};
-    use crate::ui_tokens::size::TERMINAL_PADDING;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{BlockLook, RowKind};
+    use fuxx_ui::theme::tokens::reader::{BODY, BODY_LINE, MEASURE, OUTLINE_GAP, OUTLINE_W};
+    use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{Bounds, ListOffset, Pixels, SharedString};
     use std::cell::RefCell;
     use std::collections::BTreeMap;
@@ -601,10 +601,10 @@ fn file_tab_md_reader_code_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
     use crate::md_preview::{Colours, Copied};
-    use crate::ui_tokens::reader::COPIED;
-    use crate::ui_tokens::{MARK_MIN, TEXT_MIN, ensure_contrast};
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::fence_lang;
+    use fuxx_ui::theme::tokens::reader::COPIED;
+    use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, ensure_contrast};
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1026,11 +1026,11 @@ fn file_tab_md_reader_github_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
-    use crate::ui_tokens::reader::{BLOCK_GAP, HEADING_ABOVE, PILL_H};
-    use crate::ui_tokens::size::TERMINAL_PADDING;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{BlockLook, heading_text};
     use fuxx_text::metrics::FRONT_ROWS;
+    use fuxx_ui::theme::tokens::reader::{BLOCK_GAP, HEADING_ABOVE, PILL_H};
+    use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::fmt::Write as _;
@@ -1423,10 +1423,10 @@ fn file_tab_md_reader_anchor_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent};
     use crate::layout_model::FileMode;
     use crate::md_preview::Copied;
-    use crate::ui_tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE};
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{heading_text, jump_offset};
     use fuxx_text::metrics::JUMP_ROOM;
+    use fuxx_ui::theme::tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE};
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::fmt::Write as _;
@@ -1838,12 +1838,12 @@ const OUTLINE_LONG: &str =
 fn file_tab_md_reader_outline_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::reader::{
-        HEADING_ABOVE, OUTLINE_BAR, OUTLINE_GAP, OUTLINE_ROW, OUTLINE_W, REACH,
-    };
-    use crate::ui_tokens::size::TERMINAL_PADDING;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{current_entry, jump_offset};
+    use fuxx_ui::theme::tokens::reader::{
+        HEADING_ABOVE, OUTLINE_BAR, OUTLINE_GAP, OUTLINE_ROW, OUTLINE_W, REACH,
+    };
+    use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{ListState, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2300,9 +2300,9 @@ fn reader_task_9_fixtures(name: &str) -> (std::path::PathBuf, std::path::PathBuf
 fn file_tab_md_reader_narrow_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::reader::{HEADING_ABOVE, OUTLINE_BAR, OUTLINE_W};
-    use crate::ui_tokens::size::TERMINAL_PADDING;
     use fuxx_text::markdown::reader::jump_offset;
+    use fuxx_ui::theme::tokens::reader::{HEADING_ABOVE, OUTLINE_BAR, OUTLINE_W};
+    use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{Entity, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2664,7 +2664,7 @@ fn file_tab_md_reader_narrow_scenes() {
 fn file_tab_md_reader_progress_scenes() {
     use crate::file_tab::FileTab;
     use crate::layout_model::FileMode;
-    use crate::ui_tokens::reader::PROGRESS;
+    use fuxx_ui::theme::tokens::reader::PROGRESS;
     use gpui::{Entity, ListState};
     use std::cell::RefCell;
     use std::rc::Rc;

@@ -1,15 +1,15 @@
 use super::*;
 use crate::sidebar::FOOTER;
 use crate::sidebar_toggle::{lights_clear, open_button_x};
-use crate::ui_tokens::contrast;
-use crate::ui_tokens::size::STATUS_BAR;
-use crate::ui_tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
+use fuxx_ui::theme::tokens::contrast;
+use fuxx_ui::theme::tokens::size::STATUS_BAR;
+use fuxx_ui::theme::tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
 
 /// M11q Task 8: a failed command's message is in the failure colour, held to the text floor
 /// on the popover's fill, in every theme; a closed entry's faint ink wins.
 #[test]
 fn a_failed_entry_uses_the_failure_colour() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let usual = message_ink(false, false, &ui);
         let failed = message_ink(true, false, &ui);
@@ -65,7 +65,7 @@ fn the_footers_three_buttons_fit_the_narrowest_sidebar_and_keep_apart() {
 
 #[test]
 fn the_popover_hangs_from_the_footers_right_buttons_over_the_sidebar() {
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     for width in [
         SIDEBAR_MIN_WIDTH,
         SIDEBAR_DEFAULT_WIDTH,
@@ -266,7 +266,7 @@ fn the_title_never_meets_the_lights_or_the_button() {
 #[test]
 fn in_a_window_narrower_than_the_sidebar_the_title_keeps_clear_of_the_button() {
     use crate::sidebar_toggle::open_button_at;
-    use crate::ui_tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
     // 240 pt sidebar, 200 pt window: the button comes in to 168, the title (88..152, 8 short
     // of it) still fits; at 180 pt the button (148) would meet it, so it goes.
     assert!(shows_title(240.0, 200.0, false));

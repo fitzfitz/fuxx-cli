@@ -41,14 +41,14 @@ use crate::restore::{Launch, SavedSession};
 use crate::sidebar::AGENT_MARK;
 use crate::sidebar_toggle::Tip;
 use crate::split_tree::Axis;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::MARK_MIN;
-use crate::ui_tokens::size::{CARD_INSET, HAIRLINE, TAB_BAR, TABS_LEFT};
-use crate::ui_tokens::text;
 use crate::workspace::{At, Renaming, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::MARK_MIN;
+use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, TAB_BAR, TABS_LEFT};
+use fuxx_ui::theme::tokens::text;
 
 /// A tab's width: it shrinks from the most toward the least as tabs are added, then the row
 /// scrolls.
@@ -376,7 +376,7 @@ pub fn tile_ink(ui: &UiColors, icon: TabIcon) -> Rgb {
                 g: (rgb >> 8) as u8,
                 b: rgb as u8,
             };
-            crate::theme::readable(provider, &[ui.card_lift], MARK_MIN)
+            fuxx_ui::theme::readable(provider, &[ui.card_lift], MARK_MIN)
         }
     }
 }

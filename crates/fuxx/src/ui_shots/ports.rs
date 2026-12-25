@@ -88,7 +88,7 @@ fn rows(
 
 /// `bar_workspace` with `rows`' five ports, `:5173` stopped just now and `:8080` 6 s ago.
 fn ports_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use std::time::{Duration, Instant};
     let mut ws = bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);
     let tab_of = |ws: &Workspace, i: usize| {
@@ -169,9 +169,9 @@ fn ports_scenes() {
 
 /// Whether the popover's panel is drawn above the bar, its right end at the chip's (the bar's
 /// right end, less `PAD`): its fill just inside that end.
-fn panel_drawn(shot: &Shot, dims: Size<Pixels>, ui: crate::theme::UiColors) -> bool {
+fn panel_drawn(shot: &Shot, dims: Size<Pixels>, ui: fuxx_ui::theme::UiColors) -> bool {
     use crate::status_bar::{CHIP, PAD};
-    use crate::ui_tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let x = w - PAD - 8.0;
     let top = h - STATUS_BAR - CHIP / 2.0;

@@ -47,12 +47,12 @@ use crate::status_bar::status_bar_room;
 use crate::status_mark;
 use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CHROME_LINE, TOP_BAND};
-use crate::ui_tokens::{TEXT_MIN, ensure_contrast, text};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::{self, Status};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CHROME_LINE, TOP_BAND};
+use fuxx_ui::theme::tokens::{TEXT_MIN, ensure_contrast, text};
 
 /// The footer's controls (New, the 🔔, the gear; the lead designer's spec, 2026-11-22: "make
 /// these mess good"): one 28 pt box each, nothing drawn at rest; the least space between New
@@ -157,12 +157,12 @@ pub(crate) fn entry_top(i: usize, count: usize, sidebar_width: f32, viewport_hei
     let (_, y) = popover_anchor(
         sidebar_width,
         viewport_height,
-        crate::ui_tokens::size::STATUS_BAR,
+        fuxx_ui::theme::tokens::size::STATUS_BAR,
     );
     let content = count as f32 * ENTRY + count.saturating_sub(1) as f32 * ENTRY_GAP;
     let list = content.min(list_room(
         viewport_height,
-        crate::ui_tokens::size::STATUS_BAR,
+        fuxx_ui::theme::tokens::size::STATUS_BAR,
     ));
     y - 1.0 - PADDING - list + i as f32 * (ENTRY + ENTRY_GAP)
 }

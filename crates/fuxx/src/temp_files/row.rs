@@ -5,7 +5,7 @@ use gpui::{ClickEvent, Context, Window, div, prelude::*, px};
 
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 /// The row's state: the size once measured, and whether a Clean is running.
 pub(crate) struct TempFilesRow {
@@ -111,7 +111,7 @@ impl Render for TempFilesRow {
 
 /// Settings' "Delete closed tabs' files after" choice (`temp-files-keep`).
 pub(crate) fn keep_switch(
-    ui: crate::theme::UiColors,
+    ui: fuxx_ui::theme::UiColors,
     cx: &Context<crate::preferences::PreferencesView>,
 ) -> gpui::Div {
     use super::Keep;

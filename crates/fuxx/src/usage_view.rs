@@ -6,9 +6,9 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{AnyElement, Div, SharedString, div, prelude::*, px, relative};
 
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, mix, readable};
-use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, text};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, text};
+use fuxx_ui::theme::{Theme, UiColors, mix, readable};
 
 /// The colours of a usage bar and its number, by band (from the theme, held to their floors on
 /// the panel and the bar's track).

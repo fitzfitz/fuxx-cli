@@ -233,9 +233,9 @@ fn a_service_that_does_not_answer_in_time_is_no_answer() {
 #[test]
 fn a_fresh_service_knows_the_theme_before_the_first_session_is_created() {
     use super::service_ready;
-    use crate::theme::{Theme, parse_color};
     use fuxx_term::daemon_client::DaemonClient;
     use fuxx_term::daemon_client::test_support::{daemon, sh_create};
+    use fuxx_ui::theme::{Theme, parse_color};
     let (running, path) = daemon("ws-theme");
     let client = DaemonClient::connect(&path).unwrap();
     let theme = Theme {

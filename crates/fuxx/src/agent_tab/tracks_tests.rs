@@ -1,6 +1,6 @@
 use super::*;
 use crate::agent_steps::Glyph;
-use crate::ui_tokens::chat;
+use fuxx_ui::theme::tokens::chat;
 
 #[test]
 fn tracks_fall_back_to_rows_under_560() {

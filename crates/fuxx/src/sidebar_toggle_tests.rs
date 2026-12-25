@@ -34,7 +34,7 @@ fn the_open_button_sits_at_the_sidebars_right_edge_on_the_gears_centre() {
 
 #[test]
 fn the_open_button_stays_in_a_window_narrower_than_the_sidebar() {
-    use crate::ui_tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
     // As wide as the sidebar or wider: at the sidebar band's right edge, as ever.
     assert_eq!(open_button_at(240.0, 960.0), open_button_x(240.0));
     assert_eq!(open_button_at(240.0, 240.0), open_button_x(240.0));
@@ -63,7 +63,7 @@ fn the_open_button_stays_in_a_window_narrower_than_the_sidebar() {
 /// starts `LIGHTS_GAP` past the green one's edge.
 #[test]
 fn the_band_button_keeps_a_clear_gap_after_the_lights() {
-    use crate::ui_tokens::size::{LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
+    use fuxx_ui::theme::tokens::size::{LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
     let green_edge = TRAFFIC_LIGHTS.0 + 2.0 * LIGHT_PITCH + LIGHT;
     assert_eq!(green_edge, 76.0);
     let icon_left = lights_clear(false) + (HIT - ICON) / 2.0;

@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
     Scene {
@@ -85,7 +85,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
             "crates/fuxx/src/groups.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
             "crates/fuxx-agent/src/providers/event.rs",
@@ -230,7 +230,11 @@ fn sidebar_scenes() {
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         for (scene, width, dims) in [
-            ("sidebar", ui_tokens::size::SIDEBAR_DEFAULT_WIDTH, dims),
+            (
+                "sidebar",
+                fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH,
+                dims,
+            ),
             ("sidebar-narrow", 180.0, size(px(720.0), px(600.0))),
             ("sidebar-wide", 400.0, dims),
         ] {
@@ -260,7 +264,7 @@ fn sidebar_scenes() {
                         f32::from(b.size.height)
                     };
                     // Every row has one line under its name (M11r): two lines, 56 pt (M11al).
-                    let two = ui_tokens::size::SIDEBAR_ROW_TWO;
+                    let two = fuxx_ui::theme::tokens::size::SIDEBAR_ROW_TWO;
                     assert_eq!(height(1), two, "{scene}-{slug}: waiting row");
                     assert_eq!(height(3), two, "{scene}-{slug}: the split workspace's row");
                     assert_eq!(ws.sidebar.scroll.children_count(), 6, "{scene}-{slug}");
@@ -309,7 +313,7 @@ fn sidebar_scenes() {
                     "sidebar-menu" => {
                         // The footer's + (an icon now, no "New" label), at its left, over the
                         // status bar (M11i).
-                        let bar = ui_tokens::size::STATUS_BAR;
+                        let bar = fuxx_ui::theme::tokens::size::STATUS_BAR;
                         let at = point(px(18.0), dims.height - px(bar + 18.0));
                         cx.simulate_click(window, at, none);
                         assert!(cx.read(|cx| ws.read(cx).sidebar.new_menu), "menu opens");
@@ -627,7 +631,10 @@ fn sidebar_row_scenes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         for (scene, width) in [
-            ("sidebar-rows", ui_tokens::size::SIDEBAR_DEFAULT_WIDTH),
+            (
+                "sidebar-rows",
+                fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH,
+            ),
             ("sidebar-rows-narrow", 180.0),
         ] {
             let dims = size(px(width + 300.0), px(720.0));
@@ -720,14 +727,14 @@ fn sidebar_row_scenes() {
                     assert_eq!(first_top - list_top, 10.0, "{n}: the gap under the title");
                     // Every row has one line under its name (M11r): who and where (M11al, no
                     // branch), `SIDEBAR_ROW_TWO` (56) each; headings `GROUP_HEADER`.
-                    let two = ui_tokens::size::SIDEBAR_ROW_TWO;
+                    let two = fuxx_ui::theme::tokens::size::SIDEBAR_ROW_TWO;
                     for i in [0, 1, 2, 4, 6, 8] {
                         let seen = f32::from(bounds(i).size.height);
                         assert_eq!(seen, two, "{n}: row {i}'s height");
                     }
                     for i in [3, 5, 7] {
                         let seen = f32::from(bounds(i).size.height);
-                        let want = ui_tokens::size::GROUP_HEADER;
+                        let want = fuxx_ui::theme::tokens::size::GROUP_HEADER;
                         assert_eq!(seen, want, "{n}: heading {i}'s height");
                     }
                     // Line two says who and where: the folder's last part (an SSH-less row in a
@@ -859,7 +866,7 @@ fn sidebar_comfortable_scenes() {
     use crate::sidebar::{
         AVATAR, BADGE, BADGE_OUT, BADGE_RING, HEADING_ABOVE, ROW_PAD, SidebarRow, place_lines,
     };
-    use crate::ui_tokens::size::{GROUP_HEADER, SIDEBAR_ROW_TWO};
+    use fuxx_ui::theme::tokens::size::{GROUP_HEADER, SIDEBAR_ROW_TWO};
 
     const LONG: &str = "a-really-long-workspace-name-for-a-narrow-sidebar";
     const LONG_PROGRAM: &str = "a-very-long-program-name-that-runs";
@@ -876,11 +883,11 @@ fn sidebar_comfortable_scenes() {
         for (scene, width) in [
             (
                 "sidebar-comfortable",
-                ui_tokens::size::SIDEBAR_DEFAULT_WIDTH,
+                fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH,
             ),
             (
                 "sidebar-comfortable-narrow",
-                ui_tokens::size::SIDEBAR_MIN_WIDTH,
+                fuxx_ui::theme::tokens::size::SIDEBAR_MIN_WIDTH,
             ),
         ] {
             let n = format!("{scene}-{slug}");
@@ -1017,7 +1024,7 @@ fn sidebar_comfortable_scenes() {
             let aged = (right as usize - ROW_PAD as usize - 24..right as usize - ROW_PAD as usize)
                 .filter(|&x| gap(pixel_at(&shot, dims, x as f32, line_one), ui.row_selected) > 48)
                 .count();
-            if width >= ui_tokens::size::SIDEBAR_DEFAULT_WIDTH {
+            if width >= fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH {
                 assert!(aged > 0, "{n}: api's age shows top right");
             } else {
                 assert_eq!(aged, 0, "{n}: no age at 180");
@@ -1301,7 +1308,7 @@ fn sidebar_selection_scenes() {
 fn sidebar_button_scenes() {
     use crate::sidebar_toggle::{BUTTON_Y, open_button_x};
     use crate::title_area::band_buttons;
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use gpui::Modifiers;
     use std::time::Duration;
 
@@ -1372,9 +1379,9 @@ fn sidebar_button_scenes() {
         // Beyond it: the pane's tab bar above its tab (M11al: no fill, the card, which is the
         // terminal's colour; under the `CARD_INSET` strip since 2026-11-20, its room by the
         // lights empty there).
-        let bar_above_tab = ui_tokens::size::CARD_INSET
-            + ui_tokens::size::HAIRLINE
-            + (ui_tokens::size::TAB_BAR - crate::tab_bar::TAB) / 4.0;
+        let bar_above_tab = fuxx_ui::theme::tokens::size::CARD_INSET
+            + fuxx_ui::theme::tokens::size::HAIRLINE
+            + (fuxx_ui::theme::tokens::size::TAB_BAR - crate::tab_bar::TAB) / 4.0;
         let (inside, beyond) = (point(30.0, 58.0), point(150.0, bar_above_tab));
         let p = at("sliding", beyond);
         assert!(near_by(p, theme.background, 1), "{slug}: slid out: {p:?}");
@@ -1463,7 +1470,7 @@ fn sidebar_quiet_scenes() {
     let dims = size(
         px(520.0),
         px(460.0
-            + (crate::ui_tokens::size::STATUS_BAR - 22.0)
+            + (fuxx_ui::theme::tokens::size::STATUS_BAR - 22.0)
             + SIDEBAR_CHROME_GROWTH
             + sidebar_list_growth(5.0, 3.0)),
     );
@@ -1630,7 +1637,7 @@ fn sidebar_band_scenes() {
 
     use crate::sidebar::{FOOTER, SEARCH, SEARCH_BOTTOM, SEARCH_SIDE, SEARCH_TOP};
     use crate::title_area::{FOOTER_BUTTON, FOOTER_SIDE, footer_buttons};
-    use ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, TOP_BAND};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, TOP_BAND};
 
     let dims = size(px(960.0), px(600.0));
     for &(slug, name) in shot_themes() {

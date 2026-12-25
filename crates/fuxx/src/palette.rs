@@ -41,12 +41,12 @@ use crate::preferences::PaletteSetting;
 use crate::sidebar::{MARK_SLOT, tabular};
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::tab_bar::{Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);

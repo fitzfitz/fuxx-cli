@@ -12,8 +12,8 @@ use crate::accounts::AccountId;
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
-use crate::tab_color::{self, TabColor};
 use fuxx_term::status::Status;
+use fuxx_ui::theme::tab_color::TabColor;
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;
@@ -199,7 +199,7 @@ pub struct SavedWorkspace {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "tab_color::lenient"
+        deserialize_with = "fuxx_ui::theme::tab_color::lenient"
     )]
     pub color: Option<TabColor>,
     #[serde(default)]

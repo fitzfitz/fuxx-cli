@@ -997,7 +997,7 @@ impl AgentTab {
         div()
             .flex()
             .flex_col()
-            .text_size(px(crate::ui_tokens::text::MENU))
+            .text_size(px(fuxx_ui::theme::tokens::text::MENU))
             .children(header)
             .child(
                 div()
@@ -1089,7 +1089,7 @@ impl AgentTab {
             .id("agent-box-effort")
             .child(
                 menu_inside(ui)
-                    .text_size(px(crate::ui_tokens::text::MENU))
+                    .text_size(px(fuxx_ui::theme::tokens::text::MENU))
                     .children(items),
             )
             .with_animation(
@@ -1491,7 +1491,7 @@ impl AgentTab {
         let small = |words: String| {
             div()
                 .flex_none()
-                .text_size(px(crate::ui_tokens::text::MENU_META))
+                .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
                 .text_color(hsla(ui.text_dim))
                 .child(SharedString::from(words))
         };
@@ -1603,7 +1603,7 @@ impl AgentTab {
             .child(div().flex_1().child("Older models"))
             .child(
                 div()
-                    .text_size(px(crate::ui_tokens::text::MENU_META))
+                    .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
                     .child(SharedString::from(count.to_string())),
             )
             .child(
@@ -1743,7 +1743,7 @@ fn menu_surface(ui: &UiColors, dark: bool, width: f32) -> Div {
             shadow(1., 2., if dark { 0.30 } else { 0.06 }),
             shadow(12., 32., if dark { 0.40 } else { 0.12 }),
         ])
-        .text_size(px(crate::ui_tokens::text::NAME))
+        .text_size(px(fuxx_ui::theme::tokens::text::NAME))
         .text_color(hsla(ui.text))
 }
 
@@ -1798,7 +1798,7 @@ fn model_heading(ui: &UiColors) -> AnyElement {
         .px(px(8.))
         .flex()
         .items_center()
-        .text_size(px(crate::ui_tokens::text::MENU_META))
+        .text_size(px(fuxx_ui::theme::tokens::text::MENU_META))
         .text_color(hsla(ui.text_dim))
         .child(MODEL_HEADING)
         .into_any_element()

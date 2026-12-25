@@ -12,9 +12,9 @@ use super::card_parts::slim_button;
 use super::{AgentTab, DETAIL_LINES, Look, on_tab};
 use crate::agent_chat::chat;
 use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use fuxx_agent::agent_conversation::Answer;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// The card's padding (the plan card's, chore 23).
 const PAD: f32 = 12.0;

@@ -21,11 +21,11 @@ use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::composer::{Composer, ComposerEvent};
 use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_agent::providers::Provider;
 use fuxx_git::run::find_git;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 gpui::actions!(commit_line, [CommitStaged]);
 
@@ -236,7 +236,7 @@ pub fn commit_buttons(staged: usize, message: &str, busy: bool) -> CommitButtons
 /// An off button's ink: halfway from the dim ink to the card's `fill` (the theme's faint ink is
 /// its dim one, so an off button looked on).
 pub fn off_ink(dim: Rgb, fill: Rgb) -> Rgb {
-    crate::theme::mix(dim, fill, OFF_MIX)
+    fuxx_ui::theme::mix(dim, fill, OFF_MIX)
 }
 
 /// How far an off button's ink goes toward the card's fill.

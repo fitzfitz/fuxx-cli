@@ -69,7 +69,7 @@ fn each_mark_has_its_drawing() {
 #[test]
 fn codex_follows_the_theme_ink() {
     use alacritty_terminal::vte::ansi::Rgb;
-    let theme = |bg: u8, fg: u8| crate::theme::Theme {
+    let theme = |bg: u8, fg: u8| fuxx_ui::theme::Theme {
         background: Rgb {
             r: bg,
             g: bg,

@@ -7,9 +7,9 @@
 use gpui::{Div, ElementId, SharedString, Stateful, div, prelude::*, px};
 
 use crate::icons::{Icon, icon};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// A row's height, its side padding and corner, and its icon's size.
 pub(crate) const ITEM: f32 = 26.0;

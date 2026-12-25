@@ -25,18 +25,18 @@ use gpui::{
 
 use crate::file_tab::expand_tabs;
 use crate::tab_bar::{Glyph, ICON, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, mix};
-use crate::ui_tokens::reader::TABLE_COL_MIN;
-use crate::ui_tokens::size::TERMINAL_PADDING;
-use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast};
 use fuxx_text::markdown::reader::{
     Badge, BlockLook, Callout, Front, ReaderPlan, RowKind, fence_lang, is_badge_src,
 };
 use fuxx_text::markdown::{Align, Md, Span};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::reader::TABLE_COL_MIN;
+use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
+use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast};
+use fuxx_ui::theme::{Theme, mix};
 
 /// The sizes a Markdown block is drawn with (M11ai plan-time call 1): agent chat keeps today's
-/// (`CHAT`), the Preview's reader has its own (`reader()`, from `ui_tokens::reader`). Line
+/// (`CHAT`), the Preview's reader has its own (`reader()`, from `fuxx_ui::theme::tokens::reader`). Line
 /// heights are multiples of their text's size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sizes {
@@ -95,7 +95,7 @@ impl Sizes {
 
     /// The Preview's reader (M11ai spec A): bigger type, more room.
     pub fn reader() -> Sizes {
-        use crate::ui_tokens::reader as r;
+        use fuxx_ui::theme::tokens::reader as r;
         Sizes {
             body: r::BODY,
             line: r::BODY_LINE,
@@ -420,12 +420,16 @@ impl Colours {
         // is all but the page there).
         let code_bg = mix(bg, ui.text, 0.07);
         // A shade darker than the code's fill, in a dark theme too (spec A).
-        let code_header_bg = mix(code_bg, BLACK, crate::ui_tokens::reader::CODE_HEADER_SHADE);
-        let stripe = mix(bg, ui.text, crate::ui_tokens::reader::STRIPE);
+        let code_header_bg = mix(
+            code_bg,
+            BLACK,
+            fuxx_ui::theme::tokens::reader::CODE_HEADER_SHADE,
+        );
+        let stripe = mix(bg, ui.text, fuxx_ui::theme::tokens::reader::STRIPE);
         let link = ensure_contrast(ui.accent, bg, TEXT_MIN);
         let dim = ensure_contrast(ui.text_dim, bg, TEXT_MIN);
-        let pill_bg = mix(bg, ui.text, crate::ui_tokens::reader::PILL_FILL);
-        let pill_value_bg = mix(bg, ui.text, crate::ui_tokens::reader::PILL_VALUE_FILL);
+        let pill_bg = mix(bg, ui.text, fuxx_ui::theme::tokens::reader::PILL_FILL);
+        let pill_value_bg = mix(bg, ui.text, fuxx_ui::theme::tokens::reader::PILL_VALUE_FILL);
         // Held on the stronger fill first, then on the softer one.
         let pill_text = ensure_contrast(
             ensure_contrast(ui.text, pill_value_bg, TEXT_MIN),
@@ -481,7 +485,7 @@ impl Colours {
             progress: ensure_contrast(ui.accent, bg, MARK_MIN),
             callouts: Callout::ALL.map(|kind| {
                 let hue = theme.palette[callout_palette(kind)];
-                let wash = mix(bg, hue, crate::ui_tokens::reader::CALLOUT_WASH);
+                let wash = mix(bg, hue, fuxx_ui::theme::tokens::reader::CALLOUT_WASH);
                 CalloutColours {
                     bar: ensure_contrast(hue, wash, MARK_MIN),
                     wash,
@@ -883,7 +887,7 @@ const ANCHOR_GROUP: &str = "md-anchor";
 /// while `copied` says so (shown then without a hover). Its element id is from `row`; it sits
 /// outside the heading's text, so its click is not the text's.
 fn reader_heading(row: usize, level: u8, md: &Md, draw: &Draw, reader: &ReaderDraw) -> AnyElement {
-    use crate::ui_tokens::reader::{ANCHOR_GAP, ANCHOR_TEXT, COPY_GAP};
+    use fuxx_ui::theme::tokens::reader::{ANCHOR_GAP, ANCHOR_TEXT, COPY_GAP};
     let (c, s) = (draw.ink(), &draw.sizes);
     let size = heading_size(s, level);
     let copied = reader.copied == Some(Copied::Anchor(row));
@@ -986,7 +990,7 @@ fn reader_callout(
     draw: &Draw,
     reader: &ReaderDraw,
 ) -> AnyElement {
-    use crate::ui_tokens::reader::{CALLOUT_BAR, CALLOUT_GAP, CALLOUT_PAD, CALLOUT_RADIUS};
+    use fuxx_ui::theme::tokens::reader::{CALLOUT_BAR, CALLOUT_GAP, CALLOUT_PAD, CALLOUT_RADIUS};
     let (c, s) = (draw.colours.callout(kind), &draw.sizes);
     let title = div()
         .flex()
@@ -1046,7 +1050,7 @@ fn reader_callout(
 /// so), then its code: coloured once the colour job's answer for block `b` is in, else in the
 /// code colour. The button's element id is from `row`.
 fn reader_code(row: usize, b: usize, md: &Md, draw: &Draw, reader: &ReaderDraw) -> AnyElement {
-    use crate::ui_tokens::reader::COPY_GAP;
+    use fuxx_ui::theme::tokens::reader::COPY_GAP;
     let Md::Code { lang, text: code } = md else {
         return block(md, draw);
     };
@@ -1147,7 +1151,7 @@ fn code_frame(
     text: AnyElement,
     draw: &Draw,
 ) -> AnyElement {
-    use crate::ui_tokens::reader::{CODE_BORDER, CODE_HEADER, CODE_HEADER_TEXT};
+    use fuxx_ui::theme::tokens::reader::{CODE_BORDER, CODE_HEADER, CODE_HEADER_TEXT};
     let (c, s) = (draw.ink(), &draw.sizes);
     let header = div()
         .flex()
@@ -1201,7 +1205,7 @@ fn front_table(
     draw: &Draw,
     #[cfg_attr(not(feature = "ui-shots"), allow(unused_variables))] reader: &ReaderDraw,
 ) -> AnyElement {
-    use crate::ui_tokens::reader::{FRONT_GRID, FRONT_TEXT, TABLE_CELL, TABLE_RADIUS};
+    use fuxx_ui::theme::tokens::reader::{FRONT_GRID, FRONT_TEXT, TABLE_CELL, TABLE_RADIUS};
     let c = draw.ink();
     let (key_cols, cols) = FRONT_GRID;
     let more = (t.more > 0).then(|| more_label(t.more));
@@ -1318,7 +1322,7 @@ fn front_raw(
 
 /// A badge row (M11ai spec C): its pills in a wrapping row, `PILL_GAP` apart.
 fn reader_badges(row: usize, badges: &[Badge], draw: &Draw, reader: &ReaderDraw) -> AnyElement {
-    use crate::ui_tokens::reader::PILL_GAP;
+    use fuxx_ui::theme::tokens::reader::PILL_GAP;
     div()
         .w_full()
         .flex()
@@ -1344,7 +1348,7 @@ fn pill_of(
     draw: &Draw,
     #[cfg_attr(not(feature = "ui-shots"), allow(unused_variables))] reader: &ReaderDraw,
 ) -> AnyElement {
-    use crate::ui_tokens::reader::{PILL_H, PILL_PAD, PILL_TEXT};
+    use fuxx_ui::theme::tokens::reader::{PILL_H, PILL_PAD, PILL_TEXT};
     let c = draw.ink();
     let round = px(PILL_H / 2.0);
     let two = badge.value.is_some();
@@ -1526,7 +1530,7 @@ pub fn column(blocks: &[Md], base: usize, draw: &Draw) -> AnyElement {
 /// whichever is less, its height kept in proportion; or its code (`code`: the reader's, with
 /// its header), with the reason under it.
 fn mermaid_block(shown: &Shown, draw: &Draw, code: impl FnOnce() -> AnyElement) -> AnyElement {
-    use crate::ui_tokens::reader::{DIAGRAM_RADIUS, NOTE_GAP, NOTE_LINE, NOTE_TEXT};
+    use fuxx_ui::theme::tokens::reader::{DIAGRAM_RADIUS, NOTE_GAP, NOTE_LINE, NOTE_TEXT};
     match shown {
         Shown::Diagram { image, w, h } => div()
             .w_full()
@@ -1695,7 +1699,7 @@ fn table(
     min: Option<f32>,
     draw: &Draw,
 ) -> AnyElement {
-    use crate::ui_tokens::reader::TABLE_RADIUS;
+    use fuxx_ui::theme::tokens::reader::TABLE_RADIUS;
     let c = draw.ink();
     let n = head.len().max(1);
     // The reader's tables (M11ai): more room in a cell, every 2nd body row striped; chat's as

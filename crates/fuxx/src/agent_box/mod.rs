@@ -25,14 +25,14 @@ use crate::name_input::{NameInput, NameInputEvent};
 use crate::palette::name_cell;
 use crate::palette_items::FileHit;
 pub use crate::shared_commands::{SlashRow, slash_rows};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use fuxx_agent::providers::{
     AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
     Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
 };
 use fuxx_text::fuzzy::fuzzy;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
 /// The room around the box: at its sides, above the folder row, under the box.
@@ -1602,7 +1602,7 @@ impl AgentTab {
             .child(crate::agent_tab::centred(
                 div()
                     .w_full()
-                    .max_w(px(crate::ui_tokens::chat::COLUMN_MAX))
+                    .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
                     .flex()
                     .flex_col()
                     .children(self.at_list(c, mono.clone(), cx))

@@ -49,9 +49,9 @@ fn network_workspace(
 ) -> Workspace {
     use crate::status_bar::resources_rows::OpenKey;
     use crate::status_bar::resources_state::EnergyShown;
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use fuxx_term::network::Flow;
     use fuxx_term::resources::Owner;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use std::time::{Duration, Instant};
 
     let mut ws = bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);
@@ -107,7 +107,7 @@ fn network_workspace(
 fn network_scenes() {
     use crate::status_bar::network_state::View;
     use crate::status_bar::{PAD, POPOVER_HEADER as HEADER, POPOVER_ROW as ROW, POPOVER_WIDTH};
-    use crate::ui_tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;

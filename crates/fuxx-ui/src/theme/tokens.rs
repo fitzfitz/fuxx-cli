@@ -415,5 +415,5 @@ pub fn hue(c: Rgb) -> f32 {
 }
 
 #[cfg(test)]
-#[path = "ui_tokens_tests.rs"]
+#[path = "tokens_tests.rs"]
 mod tests;

@@ -17,10 +17,10 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
-use crate::terminal_view::hsla;
-use crate::ui_tokens::text;
 use fuxx_term::ssh_hosts::{self, Recent};
 use fuxx_term::ssh_target::{self, Effective, SshTarget};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "HostPicker" key context; Enter and Escape are the box's own.
 actions!(

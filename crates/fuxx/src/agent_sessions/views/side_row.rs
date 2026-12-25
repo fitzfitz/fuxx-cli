@@ -17,8 +17,8 @@ use super::super::tidy::ListRow;
 use super::group::SessionsGroup;
 use crate::icons::{Icon, icon};
 use crate::right_sidebar::{EDGE, NAME, SMALL};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A session's row: its title over its line.
 pub(super) const SESSION_ROW: f32 = 46.0;

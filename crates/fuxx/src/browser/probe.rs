@@ -26,9 +26,9 @@ use super::{
     BarLook, Browser, CLOSED, EVAL_REFUSED_HINT, PageState, WINDOW_SIZE, png_size, within,
 };
 use crate::browser_js::{self, Snapshot};
-use crate::theme::{self, Theme};
 use crate::workspace_browser::bar_look;
 use fuxx_base::config as settings;
+use fuxx_ui::theme::{self, Theme};
 
 /// The bar the probe's other browsers have (the bar's own checks make theirs from themes).
 const PROBE_LOOK: BarLook = BarLook {

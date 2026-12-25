@@ -40,25 +40,25 @@ use crate::restore::SavedState;
 use crate::sidebar_toggle::{Tip, open_button_at};
 use crate::status_mark;
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
-use crate::tab_color::TabColor;
 use crate::tab_menu::TabMenu;
-use crate::terminal_view::hsla;
-use crate::theme::{UiColors, mix};
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
     FOOTER_WORDS_MIN, NOTIFICATIONS_TIP, PREFERENCES_GROUP, PREFERENCES_TIP, footer_icon,
     unseen_dot,
 };
-use crate::ui_tokens::size::{
-    DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-    SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
-};
-use crate::ui_tokens::text;
 use crate::workspace::{Renaming, Workspace};
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::size::{
+    DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
+    SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
+};
+use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{UiColors, mix};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from

@@ -789,7 +789,7 @@ pub(super) fn agent_box_code_pill() {
         });
         let fill_rgb = cx.read(|cx| {
             let theme = cx.global::<crate::appearance::Appearance>().theme;
-            crate::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
+            fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
         let tick_shows = |cx: &mut VisualTestAppContext| {
@@ -1747,7 +1747,7 @@ pub(super) fn agent_box_card() {
             let page = [page.r, page.g, page.b];
             let dims = size(px(DIMS.0), px(DIMS.1));
             let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 4);
-            let r = crate::ui_tokens::size::CARD_RADIUS;
+            let r = fuxx_ui::theme::tokens::size::CARD_RADIUS;
             let (w, h) = (DIMS.0, DIMS.1);
             for (x, y) in [(0.5, h - 0.5), (w - 0.5, h - 0.5)] {
                 let p = super::pixel_at(&shot, dims, x, y);
@@ -2416,7 +2416,7 @@ pub(super) fn agent_box_image_chip() {
         let shot = frame_fresh(cx, window);
         let pill_rgb = cx.read(|cx| {
             let theme = cx.global::<crate::appearance::Appearance>().theme;
-            crate::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
+            fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         for pill in &pills {
             assert!(

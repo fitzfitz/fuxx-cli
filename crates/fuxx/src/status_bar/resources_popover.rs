@@ -17,10 +17,10 @@ use super::{TEXT, resources_state::EnergyShown};
 use crate::icons::{Icon, icon};
 use crate::layout_model::{TabId, TabKind};
 use crate::sidebar::tabular;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The popover's width, a row's and the header's height, the columns' widths, and a level's
 /// indent.
@@ -43,7 +43,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = cx.global::<crate::appearance::Appearance>().theme;
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
@@ -377,7 +377,7 @@ pub(super) fn note(text: &'static str, ui: UiColors) -> AnyElement {
     div()
         .px(px(8.))
         .py(px(6.))
-        .text_size(px(crate::ui_tokens::text::META))
+        .text_size(px(fuxx_ui::theme::tokens::text::META))
         .text_color(hsla(ui.text_dim))
         .child(text)
         .into_any_element()

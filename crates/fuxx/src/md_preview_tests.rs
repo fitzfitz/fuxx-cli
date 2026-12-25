@@ -83,8 +83,8 @@ fn t(s: &str) -> Span {
 /// on what they're drawn on.
 #[test]
 fn the_reader_s_colours_meet_the_text_floor_in_every_theme() {
-    use crate::ui_tokens::contrast;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colours::of(&theme);
         let bg = theme.background;
         for (what, fg, on) in [
@@ -114,8 +114,8 @@ fn the_reader_s_colours_meet_the_text_floor_in_every_theme() {
 /// hover); the current entry's bar the mark floor on the page.
 #[test]
 fn the_outline_s_colours_meet_their_floors_in_every_theme() {
-    use crate::ui_tokens::contrast;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colours::of(&theme);
         let bg = theme.background;
         assert_eq!(
@@ -151,8 +151,8 @@ fn the_outline_s_colours_meet_their_floors_in_every_theme() {
 /// accent at the mark floor on the page.
 #[test]
 fn the_outline_panel_s_and_the_progress_line_s_colours_meet_their_floors() {
-    use crate::ui_tokens::contrast;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colours::of(&theme);
         let ui = theme.ui();
         let p = c.outline_panel;
@@ -182,9 +182,9 @@ fn the_outline_panel_s_and_the_progress_line_s_colours_meet_their_floors() {
 /// the text).
 #[test]
 fn stripes_and_pills_are_tints_of_the_text() {
-    use crate::ui_tokens::contrast;
-    use crate::ui_tokens::reader::STRIPE;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    use fuxx_ui::theme::tokens::reader::STRIPE;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colours::of(&theme);
         let bg = theme.background;
         assert_eq!(c.stripe, mix(bg, theme.ui().text, STRIPE), "{name}");
@@ -257,8 +257,8 @@ fn a_badge_in_a_sentence_has_the_badge_look_in_the_reader_only() {
 /// bar and icon the mark floor.
 #[test]
 fn callout_colours_meet_their_floors_in_every_theme() {
-    use crate::ui_tokens::contrast;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::contrast;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let colours = Colours::of(&theme);
         for kind in Callout::ALL {
             let c = colours.callout(kind);
@@ -281,8 +281,8 @@ fn callout_colours_meet_their_floors_in_every_theme() {
 /// "Code blocks"), dark ones too.
 #[test]
 fn the_code_header_is_darker_than_the_code_in_every_theme() {
-    use crate::ui_tokens::relative_luminance;
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::relative_luminance;
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let c = Colours::of(&theme);
         let (header, code) = (
             relative_luminance(c.code_header_bg),
@@ -298,7 +298,7 @@ fn the_code_header_is_darker_than_the_code_in_every_theme() {
 /// A chat row's links get ids from its own base, so two rows' links never share one.
 #[test]
 fn column_link_ids_start_at_base() {
-    let theme = crate::theme::every_theme()
+    let theme = fuxx_ui::theme::every_theme()
         .into_iter()
         .next()
         .expect("a theme")
@@ -496,12 +496,12 @@ fn the_reader_s_gaps() {
     assert_eq!((r.code_pad, r.code_radius), ((12.0, 10.0), 6.0));
 }
 
-/// Every size the reader draws with is a `ui_tokens::reader` token (spec: every size a named
+/// Every size the reader draws with is a `fuxx_ui::theme::tokens::reader` token (spec: every size a named
 /// token), and today's values are kept: the list's indent and a number's gap, a quote's
 /// padding and bar, a rule's margin and line, a table cell's padding.
 #[test]
 fn the_reader_s_sizes_are_its_tokens() {
-    use crate::ui_tokens::reader as t;
+    use fuxx_ui::theme::tokens::reader as t;
     let r = Sizes::reader();
     assert_eq!((r.indent, r.marker_gap), (t::LIST_INDENT, t::MARKER_GAP));
     assert_eq!((r.quote_pad, r.quote_bar), (t::QUOTE_PAD, t::QUOTE_BAR));

@@ -21,10 +21,10 @@ use crate::help_shortcuts::{ShortcutRow, binding_pairs, row_matches, shortcut_ro
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::switcher::{LIST_MAX_HEIGHT, ROW, ROW_GAP};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "HelpPanel" key context; Escape is the box's own.
 actions!(help_panel, [ScrollUp, ScrollDown]);

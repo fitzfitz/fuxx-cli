@@ -52,13 +52,12 @@ objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "
 block2 = { workspace = true }
 # Apple's UserNotifications framework: native banners from the app bundle (M11c).
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
-# Syntax colours for the file tabs (M11g): the pure-Rust fancy-regex engine (no Oniguruma C library);
-# two-face's bundled syntaxes live with the highlighter in fuxx-text.
-syntect = { workspace = true }
 
 [dev-dependencies]
 # The agent core's test helpers and scrubbed agent folders, for the app's tests (Arch 2c).
 fuxx-agent = { workspace = true, features = ["test-support"] }
+# `every_theme` for the contrast tests (Arch 3a).
+fuxx-ui = { workspace = true, features = ["test-support"] }
 # The terminal core's test helpers (a daemon in a temp folder, a quiet host), for the app's tests.
 fuxx-term = { workspace = true, features = ["test-support"] }
 # Mermaid's cache counters, for its tests here (Arch 2a).
@@ -73,7 +72,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

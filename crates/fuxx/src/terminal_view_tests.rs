@@ -18,8 +18,8 @@ use super::{
     CursorMotion, GridLayout, Screen, breath_redraw, breath_sleep, cursor_cells, inset,
     is_typed_text,
 };
-use crate::theme::Theme;
 use fuxx_term::grid::CellView;
+use fuxx_ui::theme::Theme;
 
 /// The main screen of an 80x24 terminal, not scrolled back, never cleared.
 const MAIN: Screen = Screen {

@@ -22,10 +22,10 @@ use super::state::{Measured, PlaceKey, Places, StorageState};
 use crate::agent_sessions::SessionsGroup;
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_base::temp_files::model::size_label;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// "Manage →" on an agent's sessions line: show Settings → Agents at `0`'s sessions.
 pub(crate) struct ManageSessions(pub String);

@@ -112,9 +112,6 @@ use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
 use crate::status_mark;
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, mix, readable};
-use crate::ui_tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use crate::workspace_agent::Holder;
 use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
 use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
@@ -125,6 +122,9 @@ use fuxx_agent::providers::{
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
+use fuxx_ui::theme::{Theme, UiColors, mix, readable};
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
 // reach the list, not the caret, only while it is open).
@@ -1164,7 +1164,7 @@ pub struct Colors {
     pub relay_dim: Rgb,
     /// The subagent row chore (2026-11-24): a live subagent's robot (its row, its lane's
     /// row): of the theme's blue, magenta and cyan the hue farthest from
-    /// the accent and the status colours (`ui_tokens::lane_hue`), else `panel_dim`; held to
+    /// the accent and the status colours (`fuxx_ui::theme::tokens::lane_hue`), else `panel_dim`; held to
     /// `MARK_MIN` on the rows' fills and the page.
     pub lane_ink: Rgb,
     /// The agent activity chore: an edit's ink in the tracks (its tile and band; orange, the
@@ -1201,7 +1201,7 @@ impl Colors {
                 0.035,
             )
         };
-        let ask_cursor = readable(lit, &[ask_fill], crate::ui_tokens::SOFT_LINE_MIN);
+        let ask_cursor = readable(lit, &[ask_fill], fuxx_ui::theme::tokens::SOFT_LINE_MIN);
         let ask_well = if theme.is_dark() {
             mix(ask_fill, BLACK, 0.25)
         } else {
@@ -1241,12 +1241,12 @@ impl Colors {
                 if theme.is_dark() { 0.12 } else { 0.08 },
             ),
             &[ui.composer_outer],
-            crate::ui_tokens::SOFT_LINE_MIN,
+            fuxx_ui::theme::tokens::SOFT_LINE_MIN,
         );
         let panel_dim = readable(ui.text_dim, &[ui.panel, row_hover], TEXT_MIN);
         let p = theme.palette;
         let lane_ink = readable(
-            crate::ui_tokens::lane_hue(
+            fuxx_ui::theme::tokens::lane_hue(
                 &[p[4], p[5], p[6]],
                 &[ui.accent, ui.ring_working, ui.ring_waiting, ui.ring_done],
             )
@@ -1299,10 +1299,10 @@ impl Colors {
             stop_hover,
             stop_square: readable(ui.composer_inner, &[stop_fill, stop_hover], MARK_MIN),
             force_square: readable(ui.ring_waiting, &[stop_fill, stop_hover], MARK_MIN),
-            send_empty: crate::theme::readable(
+            send_empty: fuxx_ui::theme::readable(
                 mix(ui.composer_outer, theme.foreground, 0.08),
                 &[ui.composer_outer],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             // Your reference (2026-11-22): the accent's circle, its arrow on it.
             send_hover: mix(
@@ -1339,12 +1339,12 @@ impl Colors {
             tool_divider: readable(
                 mix(ui.panel, theme.foreground, 0.07),
                 &[ui.panel],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             todo_track: readable(
                 mix(ui.panel, theme.foreground, 0.10),
                 &[ui.panel],
-                crate::ui_tokens::SOFT_LINE_MIN,
+                fuxx_ui::theme::tokens::SOFT_LINE_MIN,
             ),
             error_fill,
             error_edge: readable(
@@ -1376,12 +1376,12 @@ impl Colors {
             relay_dim: readable(ui.text_dim, &[relay_fill], TEXT_MIN),
             lane_ink,
             bead_edit: readable(
-                ui.tab_colors[crate::tab_color::TabColor::Orange as usize],
+                ui.tab_colors[fuxx_ui::theme::tab_color::TabColor::Orange as usize],
                 &[ui.panel, row_hover],
                 MARK_MIN,
             ),
             track_look: readable(
-                ui.tab_colors[crate::tab_color::TabColor::Blue as usize],
+                ui.tab_colors[fuxx_ui::theme::tab_color::TabColor::Blue as usize],
                 &[ui.panel, row_hover],
                 MARK_MIN,
             ),
@@ -5741,7 +5741,7 @@ impl AgentTab {
             div()
                 .id("agent-image-panel")
                 .w_full()
-                .max_w(px(crate::ui_tokens::chat::COLUMN_MAX + 160.))
+                .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX + 160.))
                 .h_full()
                 .flex()
                 .flex_col()
@@ -5768,7 +5768,7 @@ impl AgentTab {
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+                .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
                 .p(px(24.))
                 .flex()
                 .flex_col()
@@ -6147,7 +6147,7 @@ impl AgentTab {
             .left_0()
             .right_0()
             .bottom_0()
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .pt(px(16.))
             .pb(px(24.))
             .flex()
@@ -6238,7 +6238,11 @@ impl AgentTab {
         let top = self.top.clone();
         let on = c.outer;
         let ink = |p: &crate::agent_top::Pill| {
-            crate::ui_tokens::ensure_contrast(p.word_ink, on, crate::ui_tokens::TEXT_MIN)
+            fuxx_ui::theme::tokens::ensure_contrast(
+                p.word_ink,
+                on,
+                fuxx_ui::theme::tokens::TEXT_MIN,
+            )
         };
         let now = pill(status, stopping, theme);
         let to_ink = ink(&now);
@@ -6255,8 +6259,11 @@ impl AgentTab {
                 self.top_mark.clone().into_any_element()
             }
             PillMark::DoneCheck => {
-                let check =
-                    crate::ui_tokens::ensure_contrast(now.mark_ink, on, crate::ui_tokens::MARK_MIN);
+                let check = fuxx_ui::theme::tokens::ensure_contrast(
+                    now.mark_ink,
+                    on,
+                    fuxx_ui::theme::tokens::MARK_MIN,
+                );
                 let slot = div()
                     .flex_none()
                     .size(px(MARK))
@@ -7158,7 +7165,7 @@ impl Render for AgentTab {
             .when(!crate::festive::showing(cx), |d| d.bg(hsla(c.page)))
             // Its page reaches the card's bottom: rounded there as the terminal is, so nothing
             // square shows past the card's corner (GPUI's clip is a rectangle; M11al §3.4).
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .when(self.provider.is_some(), |d| {
                 d.drag_over::<BlockDrag>(move |s, _, _, _| s.bg(hsla(drop_fill)))
                     .on_drop(cx.listener(|_, drag: &BlockDrag, _, cx| {

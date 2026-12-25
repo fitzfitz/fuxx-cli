@@ -9,8 +9,8 @@ use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, S
 
 use super::{AgentTab, Colors};
 use crate::agent_box::menus::MenuPlace;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A row's height, its room left and right, the gap between its cells and its corners.
 pub(crate) const ROW_H: f32 = 26.0;

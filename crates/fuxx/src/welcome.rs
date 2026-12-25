@@ -28,10 +28,6 @@ use crate::help_shortcuts::keys_for;
 use crate::overlay_panel;
 use crate::palette::binding_table;
 use crate::sidebar::tabular;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::TOP_BAND;
-use crate::ui_tokens::text;
 use crate::welcome_items::{
     CHOOSE, COPIED, COPY, Choice, Effect, FOLDER_NUDGE, HEADING_AGENT, HEADING_FOLDER,
     HEADING_SHORTCUTS, HINT, NO_PRESETS, Origin, PLAIN_TERMINAL, Row, SHORTCUTS, SKIP, SUBTITLE,
@@ -41,6 +37,10 @@ use crate::welcome_items::{
 use crate::workspace::{At, CloseSession, Opened, Overlay, Workspace, folder_panel};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_base::paths::home_relative;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::TOP_BAND;
+use fuxx_ui::theme::tokens::text;
 
 /// The card's width (less in a narrow window) and its inner padding.
 const CARD_WIDTH: f32 = 520.0;
@@ -365,7 +365,7 @@ impl Welcome {
         cx.notify();
         cx.spawn(async move |this, cx| {
             cx.background_executor()
-                .timer(crate::ui_tokens::reader::COPIED)
+                .timer(fuxx_ui::theme::tokens::reader::COPIED)
                 .await;
             this.update(cx, |this, cx| {
                 if this.copy_gen == press {

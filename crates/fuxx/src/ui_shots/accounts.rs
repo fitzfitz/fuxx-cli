@@ -167,7 +167,7 @@ fn prefs_agents_accounts() {
 
 /// The usage popover open on Claude: its limits under an Account switcher (System, Work — active).
 fn usage_popover_accounts() {
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     let dims = size(px(1000.0), px(760.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);

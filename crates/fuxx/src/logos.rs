@@ -27,7 +27,7 @@ pub use fuxx_agent::providers::Logo;
 pub trait LogoArt {
     /// Which drawing of it a theme takes: Codex's text colour (`0xRRGGBB`), opencode's dark (1) or
     /// light (0) mark; 0 for the rest, drawn the same on every theme.
-    fn tone(self, theme: &crate::theme::Theme) -> u32;
+    fn tone(self, theme: &fuxx_ui::theme::Theme) -> u32;
     /// Its drawing in `tone`.
     fn svg(self, tone: u32) -> String;
     /// Its key in the image cache.
@@ -35,7 +35,7 @@ pub trait LogoArt {
 }
 
 impl LogoArt for Logo {
-    fn tone(self, theme: &crate::theme::Theme) -> u32 {
+    fn tone(self, theme: &fuxx_ui::theme::Theme) -> u32 {
         match self {
             Logo::Codex => {
                 let c = theme.foreground;

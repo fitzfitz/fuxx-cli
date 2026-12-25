@@ -8,8 +8,8 @@ use gpui::{
 };
 
 use crate::accounts::{self, Shown, Store};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// `agent`'s accounts as a switcher; none while it has only System (nothing to switch to).
 pub(crate) fn popover_row(agent: &'static str, ui: &UiColors, cx: &App) -> Option<AnyElement> {
@@ -28,7 +28,7 @@ pub(crate) fn popover_row(agent: &'static str, ui: &UiColors, cx: &App) -> Optio
             .flex()
             .items_center()
             .rounded(px(6.))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .when(row.active, |c| c.bg(hsla(active)).text_color(hsla(ui.text)))
             .when(!row.active, |c| {
                 c.text_color(hsla(ui.text_dim))
@@ -51,7 +51,7 @@ pub(crate) fn popover_row(agent: &'static str, ui: &UiColors, cx: &App) -> Optio
             .child(
                 div()
                     .mr(px(4.))
-                    .text_size(px(crate::ui_tokens::text::META))
+                    .text_size(px(fuxx_ui::theme::tokens::text::META))
                     .text_color(hsla(ui.text_faint))
                     .child("Account"),
             )

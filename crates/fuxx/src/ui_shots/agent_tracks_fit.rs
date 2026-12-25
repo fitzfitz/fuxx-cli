@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::agent_activity::{Turn, give, part, shoot, tracks};
 use super::{Kind, Scene, Themes, frame_fresh, keep_shot};
-use crate::ui_tokens::chat;
+use fuxx_ui::theme::tokens::chat;
 
 pub(super) const FILE: &str = file!();
 

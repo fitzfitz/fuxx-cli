@@ -14,8 +14,8 @@ use crate::accounts::{self, AccountId, AccountRow, RemoveAsk, Shown, SignInAsk, 
 use crate::appearance::Appearance;
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// What Remove says it does before you say yes.
 const REMOVE_SAYS: &str = "Signs it out and deletes its folder.";

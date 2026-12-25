@@ -14,7 +14,7 @@ use crate::agent_ledger::Scope;
 use crate::agent_status_line::ChipKind;
 use crate::appearance::Appearance;
 use crate::changed_files::{FileStatus, Group, How};
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 /// The list, at most this tall (it scrolls past it).
 const LIST_MAX: f32 = 360.0;

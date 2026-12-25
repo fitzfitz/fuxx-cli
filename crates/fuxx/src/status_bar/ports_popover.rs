@@ -19,10 +19,10 @@ use super::resources_popover::{above_bar, note};
 use crate::layout_model::{TabId, TabKind};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The popover's width, a row's height, and the port's, the owner's and the action's columns
 /// (the action's fits `Force Stop`, and holds its place on a row with none, so the columns line
@@ -45,7 +45,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = cx.global::<crate::appearance::Appearance>().theme;
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let now = Instant::now();
         let rows: Vec<AnyElement> = match self.ports.rows() {
             [] => vec![note(EMPTY, ui)],

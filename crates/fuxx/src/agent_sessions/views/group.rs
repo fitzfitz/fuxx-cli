@@ -15,9 +15,9 @@ use super::super::{Keep, Sessions, Why, entries, forget, mark_deleting, open_ids
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// A question open before deleting: what it would take.
 pub(super) struct Ask {

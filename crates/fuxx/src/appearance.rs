@@ -10,11 +10,11 @@ use gpui::{App, Font, Global, WindowAppearance};
 
 use crate::fonts;
 use crate::restore::RestoreMode;
-use crate::theme::{self, Theme};
 use fuxx_agent::presets::{self, Preset};
 use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_from_entries};
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
+use fuxx_ui::theme::{self, Theme};
 
 pub struct Appearance {
     pub theme: Theme,

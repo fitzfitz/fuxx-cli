@@ -124,18 +124,15 @@ mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;
-mod tab_color;
 mod tab_menu;
 mod temp_files;
 mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
-mod theme;
 mod title_area;
 #[cfg(feature = "ui-shots")]
 mod ui_shots;
-mod ui_tokens;
 mod undo_history;
 mod update_release;
 mod updater;
@@ -171,9 +168,9 @@ use serde_json::{Value, json};
 
 use api_client::ClientError;
 use cli::Cli;
+use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use prefs::FontStep;
-use ui_tokens::size::TRAFFIC_LIGHTS;
 
 use terminal_view::{
     Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,

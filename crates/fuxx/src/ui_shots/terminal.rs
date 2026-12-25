@@ -92,7 +92,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/theme.rs",
+            "crates/fuxx-ui/src/theme/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/name_input.rs",
@@ -1600,7 +1600,7 @@ fn cards_rig(theme: Theme, text: &str, dims: Size<Pixels>) -> CursorRig {
 
 /// The terminal's size for `dims` in today's view (the pane less its padding).
 fn plain_dims(dims: Size<Pixels>, (cell_w, line_h): (f32, f32)) -> fuxx_term::term_dims::TermDims {
-    let (pad_x, pad_y) = crate::ui_tokens::size::TERMINAL_PADDING;
+    let (pad_x, pad_y) = fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     fuxx_term::term_dims::TermDims {
         cols: (((f32::from(dims.width) - 2.0 * pad_x) / cell_w).floor() as usize).max(2),
         rows: (((f32::from(dims.height) - 2.0 * pad_y) / line_h).floor() as usize).max(1),
@@ -1657,7 +1657,7 @@ fn shell_cards_scene() {
             .first()
             .unwrap_or_else(|| panic!("{n}: a fold row in view"));
         let bg = pixel_at(&shot, dims, x + 30.0, y + 1.0);
-        let side = crate::ui_tokens::text::META;
+        let side = fuxx_ui::theme::tokens::text::META;
         let top = y + (h - side) / 2.0;
         let inked = (0..(side as usize))
             .flat_map(|dy| (0..(side as usize)).map(move |dx| (dx, dy)))
@@ -2127,7 +2127,7 @@ fn shell_cards_toggle_scene() {
 fn command_blocks_narrow_scene() {
     // The split's padding each side (a token): a 200 pt grid area.
     let dims = size(
-        px(200.0 + 2.0 * crate::ui_tokens::size::SPLIT_TERMINAL_PADDING.0),
+        px(200.0 + 2.0 * fuxx_ui::theme::tokens::size::SPLIT_TERMINAL_PADDING.0),
         px(240.0),
     );
     for &(slug, name) in shot_themes() {
@@ -2705,7 +2705,7 @@ fn command_blocks_rerun_scene() {
                 )
             })
             .map(|p| {
-                crate::ui_tokens::contrast(
+                fuxx_ui::theme::tokens::contrast(
                     alacritty_terminal::vte::ansi::Rgb {
                         r: p[0],
                         g: p[1],
@@ -2715,7 +2715,7 @@ fn command_blocks_rerun_scene() {
                 )
             })
             .fold(0.0f32, f32::max);
-        let enabled = crate::ui_tokens::contrast(ui.text_dim, ui.panel);
+        let enabled = fuxx_ui::theme::tokens::contrast(ui.text_dim, ui.panel);
         assert!(
             strongest > 1.05 && strongest < enabled - 0.3,
             "{n}: Rerun's label {strongest:.2} vs enabled {enabled:.2}"

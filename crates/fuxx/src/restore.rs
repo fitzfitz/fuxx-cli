@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::layout_model::{self, Model, SavedWorkspace};
 use crate::split_tree::Node;
-use crate::tab_color::{self, TabColor};
 use fuxx_agent::presets::Preset;
 use fuxx_base::config::Entry;
 use fuxx_term::ssh_target::SshTarget;
+use fuxx_ui::theme::tab_color::TabColor;
 
 /// How much of the last run comes back at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -84,7 +84,7 @@ pub struct SavedSession {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "tab_color::lenient"
+        deserialize_with = "fuxx_ui::theme::tab_color::lenient"
     )]
     pub color: Option<TabColor>,
     /// The folder it was last in (M11u): a reopen starts there, if it still exists.

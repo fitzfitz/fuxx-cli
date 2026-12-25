@@ -17,9 +17,9 @@ use crate::agent_ask::{
     chip_of, dock_kind, dock_shows, header_of, layout_for, preview_lines, recommended, shown_label,
     strip_covers_card, summary_spans,
 };
-use crate::ui_tokens::ask as size;
 use fuxx_agent::agent_conversation::Reply;
 use fuxx_agent::providers::{QAnswer, Question};
+use fuxx_ui::theme::tokens::ask as size;
 use gpui::{HighlightStyle, ScrollHandle, StyledText, canvas};
 
 /// The preview well's text size.

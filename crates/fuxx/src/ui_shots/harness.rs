@@ -17,11 +17,11 @@ use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::restore::RestoreMode;
-use crate::terminal_view::hsla;
-use crate::theme::{self, Theme, UiColors};
 use crate::workspace::Workspace;
 use fuxx_base::config as settings;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::{self, Theme, UiColors};
 
 /// The two themes every scene is shot in: (file slug, built-in theme name).
 pub const SHOT_THEMES: [(&str, &str); 2] =

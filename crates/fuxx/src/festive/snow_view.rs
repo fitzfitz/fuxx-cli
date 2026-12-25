@@ -14,8 +14,8 @@ use gpui::{
 
 use super::snow::{Clock, DRIFT_FULL, TICK_MS, drift, flake_rgb, flakes, in_corner, keeps_ticking};
 use crate::appearance::Appearance;
-use crate::terminal_view::hsla;
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::theme::hsla;
 
 /// The snow behind one agent tab.
 pub struct SnowView {
@@ -145,7 +145,7 @@ impl Render for SnowView {
 /// One frame over `bounds`, the flakes `t` seconds in over a drift `bank` high: the page (rounded at the bottom like
 /// the agent tab's, `CARD_RADIUS`), the flakes, the drift; nothing outside `bounds` or in the rounded corners.
 fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, bank: f32, page: Rgb, ink: Rgb) {
-    let round = crate::ui_tokens::size::CARD_RADIUS;
+    let round = fuxx_ui::theme::tokens::size::CARD_RADIUS;
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
     let (left, top) = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     window.with_content_mask(Some(ContentMask { bounds }), |window| {
@@ -172,7 +172,7 @@ fn paint(window: &mut Window, bounds: Bounds<Pixels>, t: f32, bank: f32, page: R
             );
         }
         // Opaque (the page mixed in), so where humps overlap no seam shows.
-        let fill = hsla(crate::theme::mix(page, ink, 0.85));
+        let fill = hsla(fuxx_ui::theme::mix(page, ink, 0.85));
         for m in drift(w, bank, round) {
             let centre_y = top + h - m.top + m.r;
             window.paint_quad(

@@ -15,7 +15,7 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::terminal_view::hsla;
+use fuxx_ui::theme::hsla;
 
 // Bound in main.rs with the "NameInput" key context, so these keys never reach the terminal.
 actions!(
@@ -671,8 +671,8 @@ impl Render for NameInput {
             // anything (the selected row's accent, with its ink).
             .when(!self.bare, |d| {
                 // Chore 29: the text and caret clear of the edge.
-                d.px(px(crate::ui_tokens::input::PAD_X))
-                    .py(px(crate::ui_tokens::input::PAD_Y))
+                d.px(px(fuxx_ui::theme::tokens::input::PAD_X))
+                    .py(px(fuxx_ui::theme::tokens::input::PAD_Y))
                     .rounded_sm()
                     .border_1()
                     .border_color(hsla(edge))

@@ -22,10 +22,9 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{
     AnyView, App, Bounds, BoxShadow, ClipboardItem, Context, Corners, CursorStyle, DispatchPhase,
     Entity, EventEmitter, FocusHandle, Focusable, Font, FontStyle, FontWeight, HitboxBehavior,
-    Hsla, KeyDownEvent, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Rgba, ScrollWheelEvent, SharedString, Subscription, Task,
-    TextAlign, TextRun, TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point,
-    prelude::*, px, size,
+    KeyDownEvent, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, ScrollWheelEvent, SharedString, Subscription, Task, TextAlign, TextRun,
+    TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
 use crate::appearance::{Appearance, CursorFun, CursorShapeSetting};
@@ -35,8 +34,6 @@ use crate::block_view::{
 };
 use crate::cursor_look::{self, Frames, Glide, PaintShape, Spark};
 use crate::sidebar_toggle::Tip;
-use crate::theme::{Theme, UiColors};
-use crate::ui_tokens::size as ui_size;
 use fuxx_term::blocks::{Block, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
@@ -48,6 +45,8 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_ui::theme::tokens::size as ui_size;
+use fuxx_ui::theme::{Theme, UiColors, hsla};
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
 // so these win over the byte mapping. The command-block actions (M11l): ⇧⌘↑ / ⇧⌘↓ / ⇧⌘C; Copy
@@ -2067,7 +2066,7 @@ impl TerminalView {
                 .id(SharedString::from(format!("card-{label}-{key}")))
                 .px(px(6.0))
                 .rounded(px(5.0))
-                .text_size(px(crate::ui_tokens::text::META))
+                .text_size(px(fuxx_ui::theme::tokens::text::META))
                 .text_color(hsla(ui.text_dim))
                 .cursor_pointer()
                 .hover(|s| s.bg(hsla(ui.panel_hover)))
@@ -2731,7 +2730,7 @@ impl Render for BlockDragChip {
             .border_1()
             .border_color(hsla(ui.panel_border))
             .text_color(hsla(ui.text))
-            .text_size(px(crate::ui_tokens::text::META))
+            .text_size(px(fuxx_ui::theme::tokens::text::META))
             .whitespace_nowrap()
             .child(self.words.clone())
     }
@@ -3034,16 +3033,6 @@ pub fn paint_fixed_screen(
         window,
         cx,
     );
-}
-
-pub fn hsla(c: Rgb) -> Hsla {
-    Rgba {
-        r: c.r as f32 / 255.0,
-        g: c.g as f32 / 255.0,
-        b: c.b as f32 / 255.0,
-        a: 1.0,
-    }
-    .into()
 }
 
 /// What the canvas knows of the cursor before it paints (read in `render`).
@@ -3702,7 +3691,7 @@ fn paint_cards(
     let width = content.size.width;
     let w = f32::from(width);
     let ui_font = window.text_style().font();
-    let meta = px(crate::ui_tokens::text::META);
+    let meta = px(fuxx_ui::theme::tokens::text::META);
     // What the pointer can reach this frame: rows to select in, cards' hit areas.
     let mut regions: Vec<Region> = Vec::new();
     let mut hits: Vec<CardHit> = Vec::new();
@@ -3915,7 +3904,7 @@ fn paint_cards(
                     let (r_tab, r_body) = (px(14.0), px(15.0));
                     // Your reference (2026-11-21, "the FEELS"): the box rests on the page with a
                     // soft shadow under it.
-                    let dark = crate::ui_tokens::relative_luminance(p.ui.card) < 0.5;
+                    let dark = fuxx_ui::theme::tokens::relative_luminance(p.ui.card) < 0.5;
                     window.paint_drop_shadows(
                         body,
                         Corners::all(r_body),
@@ -4120,7 +4109,7 @@ fn paint_cards(
                             && at == (crate::card_view::INDENT_COLS as f32, 0.0)
                             && let Some(first) = words.chars().next()
                         {
-                            let letter = crate::theme::mix(p.ui.text_dim, ink, alpha);
+                            let letter = fuxx_ui::theme::mix(p.ui.text_dim, ink, alpha);
                             let first = first.to_string();
                             paint_words(
                                 &first,

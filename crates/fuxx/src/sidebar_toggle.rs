@@ -13,10 +13,10 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CHROME_LINE, LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CHROME_LINE, LIGHT, LIGHT_PITCH, TRAFFIC_LIGHTS};
 
 /// How long the slide takes.
 pub const SLIDE: Duration = Duration::from_millis(160);
@@ -139,7 +139,7 @@ impl Render for Tip {
         // GPUI lays a tooltip out at its least width, so wrapping text would break at every
         // word: one line (its own lines) while it fits, else wrapped at `TIP_MAX`.
         let style = window.text_style();
-        let size = px(crate::ui_tokens::text::META);
+        let size = px(fuxx_ui::theme::tokens::text::META);
         let widest = self
             .0
             .lines()
@@ -173,7 +173,7 @@ pub(crate) fn tip_box(text: SharedString, ui: &UiColors) -> Div {
         .bg(hsla(ui.panel))
         .border_1()
         .border_color(hsla(ui.panel_border))
-        .text_size(px(crate::ui_tokens::text::META))
+        .text_size(px(fuxx_ui::theme::tokens::text::META))
         .text_color(hsla(ui.text))
         .whitespace_nowrap()
         .child(text)

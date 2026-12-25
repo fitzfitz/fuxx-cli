@@ -125,7 +125,7 @@ fn every_rule_colour_reaches_3_to_1_on_the_background() {
                 g: c.g,
                 b: c.b,
             };
-            let ratio = crate::ui_tokens::contrast(rgb, theme.background);
+            let ratio = crate::theme::tokens::contrast(rgb, theme.background);
             assert!(ratio >= MARK_MIN - 0.01, "{name}: {rgb:?} {ratio}");
         }
     }

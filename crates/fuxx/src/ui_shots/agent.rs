@@ -173,7 +173,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_box/mod.rs",
-            "crates/fuxx/src/ui_tokens.rs",
+            "crates/fuxx-ui/src/theme/tokens.rs",
             "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
     },
@@ -583,13 +583,16 @@ pub(super) fn tab_of(slot: &Slot) -> Entity<AgentTab> {
 }
 
 /// The window's view: the tab, made with no process, the keyboard in its composer.
-fn build(theme: crate::theme::Theme, slot: Slot) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
+fn build(
+    theme: fuxx_ui::theme::Theme,
+    slot: Slot,
+) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     build_in(theme, slot, start())
 }
 
 /// `build`, starting as `start` says.
 fn build_in(
-    theme: crate::theme::Theme,
+    theme: fuxx_ui::theme::Theme,
     slot: Slot,
     start: Start,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
@@ -599,7 +602,7 @@ fn build_in(
 /// `build_in`, a tab of `provider`.
 pub(super) fn build_with(
     provider: &'static dyn Provider,
-    theme: crate::theme::Theme,
+    theme: fuxx_ui::theme::Theme,
     slot: Slot,
     start: Start,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
@@ -1276,7 +1279,7 @@ pub(super) fn agent_tab_wide() {
                 .unwrap_or_else(|| panic!("{n}: the reply's avatar column"));
             let (l, r) = (f32::from(outer.left()), f32::from(outer.right()));
             assert!(
-                r - l <= crate::ui_tokens::chat::COLUMN_MAX + 1.0,
+                r - l <= fuxx_ui::theme::tokens::chat::COLUMN_MAX + 1.0,
                 "{n}: the box as wide as the column at most ({l}..{r})"
             );
             assert!(
@@ -2801,7 +2804,7 @@ pub(super) fn agent_tab_review() {
 /// M11aa Task 8: a Workspace the agent-workspace scenes draw (the sidebar's presets, no hint
 /// card), built by `build`, kept in `slot`.
 pub(super) fn agent_workspace(
-    theme: crate::theme::Theme,
+    theme: fuxx_ui::theme::Theme,
     slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>>,
     build: impl FnOnce(
         &mut crate::workspace::Workspace,

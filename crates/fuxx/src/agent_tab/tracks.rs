@@ -9,8 +9,8 @@ use super::*;
 use crate::agent_phases::{Phase, bands, column_phases, column_tip};
 use crate::agent_step_words::head_time;
 use crate::agent_steps::{Bead, Glyph, MAX_TRACKS, Track, Tracks};
-use crate::theme::mix;
-use crate::ui_tokens::chat;
+use fuxx_ui::theme::mix;
+use fuxx_ui::theme::tokens::chat;
 
 /// The summary column's width while a step shows every column (it scrolls sideways then).
 const SUMMARY_W: f32 = 220.0;
@@ -791,7 +791,7 @@ impl AgentTab {
     ) -> Stateful<gpui::Div> {
         let c = &look.c;
         let view = look.view.clone();
-        let edge = crate::theme::mix(c.panel_border, c.panel_text, 0.25);
+        let edge = fuxx_ui::theme::mix(c.panel_border, c.panel_text, 0.25);
         card_frame(c)
             .id(id)
             .h(px(chat::TOOL_ROW + 4.))

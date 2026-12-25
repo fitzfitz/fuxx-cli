@@ -500,9 +500,9 @@ fn a_follow_is_due_only_for_a_change() {
 /// `side_selected`).
 #[test]
 fn type_tints_and_marks_read_on_every_files_row_fill() {
-    use crate::ui_tokens::contrast;
+    use fuxx_ui::theme::tokens::contrast;
     let mut failures = vec![];
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let fills = [
             ("side", ui.side),
@@ -527,7 +527,7 @@ fn type_tints_and_marks_read_on_every_files_row_fill() {
 #[test]
 fn the_rows_inks_are_the_marks() {
     // (Part 4: the tree's icons are one quiet grey; the type tints are the palette's.)
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let inks = RowInks::of(&theme);
         for mark in [Mark::Modified, Mark::Added, Mark::Deleted] {
             assert_eq!(

@@ -132,7 +132,7 @@ fn asleep_reads_idle() {
 
 #[test]
 fn the_pill_says_idle_asleep() {
-    let theme = crate::theme::Theme::default();
+    let theme = fuxx_ui::theme::Theme::default();
     let pill = |asleep| crate::agent_top::pill(shown(Status::Done, asleep), false, &theme).word;
     assert_eq!(pill(true), "Idle");
     assert_eq!(pill(false), "Done");

@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{Bounds, Pixels, Window, fill, point, px, size};
 
-use crate::terminal_view::hsla;
-use crate::ui_tokens::code;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::code;
 
 /// The thumb's width (6 pt), corner radius, inset from the text's edge, and least length.
 const WIDTH: f32 = 6.0;

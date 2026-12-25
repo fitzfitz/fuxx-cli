@@ -5,9 +5,9 @@
 use alacritty_terminal::index::Line;
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::theme::UiColors;
 use fuxx_term::blocks::Outcome;
 use fuxx_term::grid::BlockView;
+use fuxx_ui::theme::UiColors;
 
 /// A block's bar: its width, its width while hovered or chosen, and its corner radius.
 pub const GUTTER_BAR: f32 = 2.0;
@@ -100,9 +100,11 @@ pub fn chip_label(outcome: Outcome, cmd: Option<&str>) -> String {
 /// on the chip's `panel`, anything else in `text_dim`.
 pub fn outcome_ink(outcome: Outcome, ui: &UiColors) -> Rgb {
     match outcome {
-        Outcome::Failed(_) => {
-            crate::ui_tokens::ensure_contrast(ui.block_failed, ui.panel, crate::ui_tokens::TEXT_MIN)
-        }
+        Outcome::Failed(_) => fuxx_ui::theme::tokens::ensure_contrast(
+            ui.block_failed,
+            ui.panel,
+            fuxx_ui::theme::tokens::TEXT_MIN,
+        ),
         _ => ui.text_dim,
     }
 }
@@ -114,7 +116,7 @@ pub const DISABLED_ALPHA: f32 = 0.5;
 /// Disabled controls are exempt from the text floor; this keeps them apart from enabled ones on
 /// every theme (Latte's `text_dim` and `text_faint` are nearly the same colour).
 pub fn disabled_ink(ui: &UiColors) -> Rgb {
-    crate::theme::mix(ui.panel, ui.text_dim, DISABLED_ALPHA)
+    fuxx_ui::theme::mix(ui.panel, ui.text_dim, DISABLED_ALPHA)
 }
 
 /// Where a block's gutter can be pointed at, in window points (`top..bottom`): its prompt and

@@ -37,11 +37,11 @@ use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::pane_browser::{Overlays, Showing};
 use crate::split_tree::Axis;
-use crate::terminal_view::hsla;
-use crate::theme::Theme;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use crate::workspace_api::{opt_str, required_str};
+use fuxx_ui::theme::Theme;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed

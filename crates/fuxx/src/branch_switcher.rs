@@ -40,15 +40,15 @@ use crate::overlay_panel;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
 use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_base::paths::home_relative;
 use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_git::run::branch_at;
 use fuxx_term::procs::ProgramState;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);

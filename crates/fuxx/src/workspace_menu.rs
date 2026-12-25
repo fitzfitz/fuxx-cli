@@ -16,9 +16,9 @@ use crate::code_ask::{AskTo, CodeRef};
 use crate::context_menu::{self, Entry, MenuAction};
 use crate::layout_model::TabId;
 use crate::split_tree::Rect;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::{Overlay, Workspace};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 actions!(
     context_menu,

@@ -418,7 +418,7 @@ fn the_question_line_says_how_many_more() {
 #[test]
 fn the_dock_shows_while_the_card_is_below_its_place() {
     let (bottom, dock) = (600.0, 200.0);
-    let line = bottom - crate::ui_tokens::chat::LAST_BOTTOM - dock;
+    let line = bottom - fuxx_ui::theme::tokens::chat::LAST_BOTTOM - dock;
     assert!(
         !dock_shows(Some(line), false, bottom, dock, true),
         "at the pixel: the card"
@@ -444,7 +444,7 @@ fn the_dock_shows_while_the_card_is_below_its_place() {
 
 #[test]
 fn the_dock_is_full_compact_or_tiny() {
-    use crate::ui_tokens::ask::{DOCK_MAX, TINY_DOCK_BELOW};
+    use fuxx_ui::theme::tokens::ask::{DOCK_MAX, TINY_DOCK_BELOW};
     assert_eq!(dock_kind(Some(200.0), 600.0), (DockKind::Full, 200.0));
     assert_eq!(
         dock_kind(Some(300.0), 600.0),
@@ -547,7 +547,7 @@ fn the_placeholder_names_the_question_and_the_review_s_enter() {
 /// 440 only the current chip; under 460 no hint.
 #[test]
 fn the_card_s_width_decides_its_layout() {
-    use crate::ui_tokens::ask::{PAD_X, SIDE_GAP, SIDE_MIN};
+    use fuxx_ui::theme::tokens::ask::{PAD_X, SIDE_GAP, SIDE_MIN};
     assert_eq!(
         card_width(2000.0),
         728.0,
@@ -656,7 +656,7 @@ fn a_label_ending_a_sentence_joins_its_answer_with_a_space() {
 /// at its right edge (the width from the card's layout, a monospace advance per character).
 #[test]
 fn a_preview_running_past_the_well_fades_at_its_edge() {
-    use crate::ui_tokens::ask::{PAD_X, SIDE_GAP, WELL_PAD_X};
+    use fuxx_ui::theme::tokens::ask::{PAD_X, SIDE_GAP, WELL_PAD_X};
     let wide = layout_for(728.0);
     let inner = 728.0 - 2.0 * PAD_X - 2.0;
     assert_eq!(

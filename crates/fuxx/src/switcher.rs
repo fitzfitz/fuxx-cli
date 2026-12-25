@@ -16,12 +16,12 @@ use crate::groups::{self, GroupKey};
 use crate::layout_model::TabId;
 use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
 use crate::status_mark;
-use crate::tab_color::TabColor;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::text;
 
 /// The space between rows (the Help panel's and the palette's too).
 pub(crate) const ROW_GAP: f32 = 2.0;

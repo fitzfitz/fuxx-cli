@@ -38,10 +38,6 @@ use crate::right_sidebar::{
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, footer_glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::{Theme, UiColors, readable};
-use crate::ui_tokens::TEXT_MIN;
-use crate::ui_tokens::size::{CARD_RADIUS, HAIRLINE};
 use crate::workspace::Workspace;
 use fuxx_git::branch_list::Head;
 use fuxx_git::branches::FetchMode;
@@ -49,6 +45,10 @@ use fuxx_git::run::find_git;
 use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::TEXT_MIN;
+use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE};
+use fuxx_ui::theme::{Theme, UiColors, readable};
 
 pub(crate) const NO_CHANGES: &str = "No changes since the last commit.";
 pub(crate) const NO_REPO: &str = "Not a git repository.";

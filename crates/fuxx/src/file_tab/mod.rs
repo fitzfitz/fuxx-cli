@@ -139,13 +139,7 @@ use crate::reduce_motion::WindowVisible;
 use crate::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, glyph};
-use crate::tab_color::TabColor;
-use crate::terminal_view::{CellMetrics, Copy, hsla};
-use crate::theme::{Theme, UiColors, mix};
-use crate::ui_tokens::code::CARD_TITLE;
-use crate::ui_tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEXT_GAP, TOP_ROOM};
-use crate::ui_tokens::size::CARD_RADIUS;
-use crate::ui_tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
+use crate::terminal_view::{CellMetrics, Copy};
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
 use fuxx_git::run::{GIT_CAP, find_git, run_git};
@@ -167,6 +161,13 @@ use fuxx_text::outline::{self as code_outline, Outline};
 use fuxx_text::row_map::{
     CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
 };
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_ui::theme::tokens::code::CARD_TITLE;
+use fuxx_ui::theme::tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEXT_GAP, TOP_ROOM};
+use fuxx_ui::theme::tokens::size::CARD_RADIUS;
+use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
+use fuxx_ui::theme::{Theme, UiColors, mix};
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
 // M11ah: ⌥⌘[ / ⌥⌘] fold and unfold the block the current line is in; the palette folds or

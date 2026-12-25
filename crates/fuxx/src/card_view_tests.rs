@@ -677,7 +677,7 @@ fn a_running_command_shows_only_its_output() {
 }
 
 fn cells(text: &str, cols: usize) -> Vec<CellView> {
-    let theme = crate::theme::Theme::default();
+    let theme = fuxx_ui::theme::Theme::default();
     let mut line: Vec<CellView> = text
         .chars()
         .map(|ch| CellView {

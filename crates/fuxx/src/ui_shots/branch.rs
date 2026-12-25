@@ -198,8 +198,8 @@ fn branch_switcher_scene() {
                     let (left, top) = cx
                         .read(|cx| sw.read(cx).input_insets(cx))
                         .expect("the field is drawn");
-                    let pad = crate::ui_tokens::input::PAD_X;
-                    let pad_y = crate::ui_tokens::input::PAD_Y;
+                    let pad = fuxx_ui::theme::tokens::input::PAD_X;
+                    let pad_y = fuxx_ui::theme::tokens::input::PAD_Y;
                     assert!(
                         (left - pad).abs() < 0.5 && (top - pad_y).abs() < 0.5,
                         "{n}: the field's inside padding ({left}, {top})"

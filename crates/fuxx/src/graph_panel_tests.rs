@@ -86,9 +86,9 @@ fn the_graph_starts_closed() {
 /// `side_hover`; every lane ink reaches `MARK_MIN` on both, in every built-in theme.
 #[test]
 fn lane_inks_read_on_side_and_side_hover() {
-    use crate::ui_tokens::contrast;
+    use fuxx_ui::theme::tokens::contrast;
     let mut failures = vec![];
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         for (i, ink) in lane_inks(&theme).into_iter().enumerate() {
             for (fill_name, fill) in [("side", ui.side), ("side_hover", ui.side_hover)] {

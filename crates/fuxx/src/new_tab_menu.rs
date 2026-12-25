@@ -24,12 +24,12 @@ use crate::restore::{Launch, SavedSession};
 use crate::scrollbar::{self, Axis as ScrollAxis};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::TabIcon;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
 use crate::workspace::{At, Overlay, Workspace};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_text::fuzzy::fuzzy;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
 #[derive(Clone, Debug, PartialEq, Eq)]

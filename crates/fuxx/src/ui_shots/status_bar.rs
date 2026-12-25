@@ -164,7 +164,7 @@ pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspa
     use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];
-    let width = crate::ui_tokens::size::SIDEBAR_MIN_WIDTH;
+    let width = fuxx_ui::theme::tokens::size::SIDEBAR_MIN_WIDTH;
     let mut ws = bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx);
     // The resources' total on the left (M11bb), as read.
     let total = Cost {
@@ -248,7 +248,7 @@ fn chip_corner_inset() -> f32 {
 /// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bar along the
 /// window's bottom; the cards reach down instead.
 fn status_bar_hidden_scenes() {
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -348,7 +348,7 @@ pub(super) fn usage_catalogs() -> crate::agent_catalog::Catalogs {
 /// M11ap: the usage strip (Claude 77 % · 1h, Antigravity 98 % · 4h), then its popover open
 /// with both agents' limits as "% used" in their bands.
 fn status_bar_usage_scenes() {
-    use crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -450,8 +450,8 @@ fn status_bar_scenes() {
     use crate::status_bar::{
         ITEM_GAP, PAD, RESOURCE_GAP, RESOURCE_ICON, ResourcesShown, bar_text, text_width,
     };
-    use crate::ui_tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use fuxx_term::resources::{Breakdown, Cost};
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use gpui::FontWeight;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -627,7 +627,7 @@ fn status_bar_scenes() {
 ///   doesn't); clicked again, it closes.
 fn status_bar_ports_scenes() {
     use crate::status_bar::{CHIP, PAD};
-    use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -721,8 +721,8 @@ fn status_bar_narrow_scenes() {
     use crate::status_bar::{
         ITEM_GAP, PAD, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, text_width,
     };
-    use crate::ui_tokens::size::STATUS_BAR;
     use crate::updater::Updates;
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
     use gpui::FontWeight;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -850,9 +850,9 @@ fn update_button_scenes() {
         PAD, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
         text_width,
     };
-    use crate::ui_tokens::size::STATUS_BAR;
     use crate::update_release::Version;
     use crate::updater::{UpdateState, Updates};
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
     use gpui::{FontWeight, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;

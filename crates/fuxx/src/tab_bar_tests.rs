@@ -1,5 +1,5 @@
 use super::*;
-use crate::theme::Theme;
+use fuxx_ui::theme::Theme;
 
 #[test]
 fn done_while_not_shown_is_unseen() {
@@ -224,7 +224,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
 fn tile_glyphs_take_their_kind_s_colour() {
     // M11al §4.3: a terminal's and a browser's glyph in the accent, a file's in `text_dim`,
     // an agent's in its provider's colour, held to the marks' floor on the tile.
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         assert_eq!(tile_ink(&ui, TabIcon::Terminal), ui.accent, "{name}");
         assert_eq!(tile_ink(&ui, TabIcon::Globe), ui.accent, "{name}");
@@ -236,9 +236,9 @@ fn tile_glyphs_take_their_kind_s_colour() {
             logo: None,
         };
         let ink = tile_ink(&ui, agent);
-        let floor = crate::ui_tokens::MARK_MIN;
+        let floor = fuxx_ui::theme::tokens::MARK_MIN;
         assert!(
-            crate::ui_tokens::contrast(ink, ui.card_lift) >= floor,
+            fuxx_ui::theme::tokens::contrast(ink, ui.card_lift) >= floor,
             "{name}: {ink:?} on the tile"
         );
         let brown = Rgb {
@@ -248,7 +248,7 @@ fn tile_glyphs_take_their_kind_s_colour() {
         };
         assert_eq!(
             ink,
-            crate::theme::readable(brown, &[ui.card_lift], floor),
+            fuxx_ui::theme::readable(brown, &[ui.card_lift], floor),
             "{name}"
         );
     }
@@ -314,8 +314,8 @@ fn look_inactive_is_a_quiet_pill_with_faint_text() {
 /// stands out; its icon is quieter on dark themes until it is hovered.
 #[test]
 fn inactive_tabs_are_quieter_than_the_shown_one() {
-    use crate::ui_tokens::{contrast, relative_luminance};
-    for (name, theme) in crate::theme::every_theme() {
+    use fuxx_ui::theme::tokens::{contrast, relative_luminance};
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let l = relative_luminance;
         let (card, idle, hover, active) = (
@@ -336,7 +336,7 @@ fn inactive_tabs_are_quieter_than_the_shown_one() {
         for on in [ui.tab_idle, ui.tab_idle_hover] {
             let got = contrast(ui.tab_idle_text, on);
             assert!(
-                got >= crate::ui_tokens::MARK_MIN - 0.01,
+                got >= fuxx_ui::theme::tokens::MARK_MIN - 0.01,
                 "{name}: title {got:.2}"
             );
             assert!(

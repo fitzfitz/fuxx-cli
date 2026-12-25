@@ -13,7 +13,7 @@ fn the_update_pill_is_blue_rounded_and_readable() {
     );
     // White text meets the 4.5:1 floor on both fills, whatever the theme.
     for fill in [UPDATE_FILL, UPDATE_HOVER] {
-        let ratio = crate::ui_tokens::contrast(UPDATE_TEXT, fill);
+        let ratio = fuxx_ui::theme::tokens::contrast(UPDATE_TEXT, fill);
         assert!(ratio >= 4.5, "white on {fill:?} is {ratio:.2}");
     }
 }

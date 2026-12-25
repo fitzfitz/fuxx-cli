@@ -42,12 +42,12 @@ use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::split_tree::Axis;
 use crate::status_mark::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
-use crate::terminal_view::hsla;
-use crate::theme::{self, Theme, UiColors};
-use crate::ui_tokens::{self, contrast};
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::contrast;
+use fuxx_ui::theme::{self, Theme, UiColors};
 
 mod accounts;
 mod acp;
@@ -167,8 +167,8 @@ pub(super) const SHARED: &[&str] = &[
     "crates/fuxx/src/ui_shots/teardown.rs",
     "crates/fuxx/src/ui_shots/processes.rs",
     "crates/fuxx/src/ui_shots/mod.rs",
-    "crates/fuxx/src/theme.rs",
-    "crates/fuxx/src/ui_tokens.rs",
+    // The UI kit (Arch 3a): every scene draws with it.
+    "crates/fuxx-ui/",
     "crates/fuxx/src/workspace.rs",
     "crates/fuxx/src/appearance.rs",
     "crates/fuxx/src/main.rs",
@@ -199,7 +199,8 @@ fn is_test_file(file: &str) -> bool {
 }
 
 /// The scenes the `changed` files (repo-relative) touch: those whose `sources` claim one of
-/// them. A `shared` file, or a `src/` or `assets/` file no scene claims, means all of them; a
+/// them. A `shared` file (or one under a shared folder), or a `src/` or `assets/` file no scene
+/// claims, means all of them; a
 /// file elsewhere (docs, scripts), or one in `registry::RUNNER_ONLY`, means none. A source
 /// ending in `/` claims everything under it. (`registry::claiming` adds each area's own file to
 /// its scenes' sources.)
@@ -215,7 +216,7 @@ pub(super) fn affected(changed: &[&str], scenes: &[Scene], shared: &[&str]) -> A
         if registry::RUNNER_ONLY.contains(file) || is_test_file(file) {
             continue;
         }
-        if shared.contains(file) {
+        if shared.iter().any(|s| claims(s, file)) {
             if !shared_hit.iter().any(|u| u == file) {
                 shared_hit.push(file.to_string());
             }
@@ -643,7 +644,7 @@ const WEB: &str = "/Users/me/code/web";
 /// margin, `FOOTER` now): a scene whose window was sized for the old room adds this to its
 /// height, so the list keeps the rows it showed (a tight window scrolls the list to the active
 /// row, which a cached and a full redraw may do differently).
-pub(super) const SIDEBAR_CHROME_GROWTH: f32 = (ui_tokens::size::TOP_BAND - 38.0)
+pub(super) const SIDEBAR_CHROME_GROWTH: f32 = (fuxx_ui::theme::tokens::size::TOP_BAND - 38.0)
     + (crate::sidebar::SEARCH - 30.0)
     + crate::sidebar::SEARCH_BOTTOM
     + (crate::sidebar::FOOTER - 36.0);
@@ -653,8 +654,8 @@ pub(super) const SIDEBAR_CHROME_GROWTH: f32 = (ui_tokens::size::TOP_BAND - 38.0)
 /// `GROUP_HEADER`): a scene whose window was sized for the old rows adds this to its height, so
 /// the list keeps the rows it showed.
 pub(super) const fn sidebar_list_growth(rows: f32, headers: f32) -> f32 {
-    rows * (ui_tokens::size::SIDEBAR_ROW_TWO - 52.0)
-        + headers * (ui_tokens::size::GROUP_HEADER - 28.0)
+    rows * (fuxx_ui::theme::tokens::size::SIDEBAR_ROW_TWO - 52.0)
+        + headers * (fuxx_ui::theme::tokens::size::GROUP_HEADER - 28.0)
 }
 
 /// A workspace showing `sessions` (each over a silent `cat`), statuses set the way the app
@@ -714,7 +715,7 @@ fn slotted(slot: &Slot) -> gpui::Entity<Workspace> {
 
 /// The canvas round the one card (M11al §3.1): above it (the drag strip), at its right and
 /// under it.
-const CARD_INSET: f32 = ui_tokens::size::CARD_INSET;
+const CARD_INSET: f32 = fuxx_ui::theme::tokens::size::CARD_INSET;
 
 /// The right sidebar's panel's left (just right of its hairline) in a window `window_right` wide
 /// with it `width` wide (M11al §3.2): it runs from there to the card's outer right.
@@ -725,7 +726,7 @@ fn right_panel_left(window_right: f32, width: f32) -> f32 {
 /// The right sidebar's panel's right in a window `window_right` wide: inside the card's 1 pt
 /// edge, `CARD_INSET` from the window's right (M11al §3.2).
 fn right_panel_right(window_right: f32) -> f32 {
-    window_right - CARD_INSET - ui_tokens::size::HAIRLINE
+    window_right - CARD_INSET - fuxx_ui::theme::tokens::size::HAIRLINE
 }
 
 /// A workspace for the tab bar scenes, focused on api. `four`: two panes, the left one with

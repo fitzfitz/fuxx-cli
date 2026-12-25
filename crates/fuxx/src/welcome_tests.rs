@@ -1,6 +1,6 @@
 use super::*;
-use crate::theme::every_theme;
-use crate::ui_tokens::{TEXT_MIN, contrast};
+use fuxx_ui::theme::every_theme;
+use fuxx_ui::theme::tokens::{TEXT_MIN, contrast};
 
 /// Every ink the card draws, on every surface it draws it on.
 #[test]

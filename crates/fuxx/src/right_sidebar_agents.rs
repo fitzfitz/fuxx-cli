@@ -12,9 +12,9 @@ use gpui::{AnyElement, ClickEvent, Context, InteractiveElement, div, prelude::*,
 use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
 use crate::layout_model::TabKind;
 use crate::right_sidebar::{EDGE, Panel, SMALL};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The Project / All switch's segments: height, corners, padding.
 const SCOPE_HEIGHT: f32 = 24.0;

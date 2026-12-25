@@ -50,14 +50,14 @@ use gpui::{
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::size::STATUS_BAR;
 use crate::updater;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::resources::{Cost, memory_text};
 use fuxx_term::status::{Status, age_label};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::STATUS_BAR;
 
 /// Between a status word and its age (`Working · 4m`), and a waiting row's status and question.
 pub const SEPARATOR: &str = " · ";
@@ -491,7 +491,7 @@ impl Workspace {
         };
         // A light hover, as the menus' (the lead designer's review, 2026-11-22: `panel_hover`
         // was much heavier in Latte, against "one light").
-        let hover = crate::theme::mix(ui.panel, theme.foreground, 0.04);
+        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let header = div()
             .h(px(28.))
             .px(px(8.))
@@ -507,7 +507,7 @@ impl Workspace {
             )
             .children(updated.map(|u| {
                 div()
-                    .text_size(px(crate::ui_tokens::text::META))
+                    .text_size(px(fuxx_ui::theme::tokens::text::META))
                     .text_color(hsla(ui.text_dim))
                     .child(u)
             }))
@@ -585,7 +585,7 @@ impl Workspace {
                     )
                     .children(reset.map(|r| {
                         div()
-                            .text_size(px(crate::ui_tokens::text::META))
+                            .text_size(px(fuxx_ui::theme::tokens::text::META))
                             .text_color(hsla(ui.text_dim))
                             .child(r)
                     }))
@@ -657,7 +657,7 @@ impl Workspace {
                     .when(failed, |d| {
                         d.child(
                             div()
-                                .text_size(px(crate::ui_tokens::text::META))
+                                .text_size(px(fuxx_ui::theme::tokens::text::META))
                                 .text_color(hsla(ui.text_dim))
                                 .child("Couldn't refresh"),
                         )
@@ -955,12 +955,16 @@ impl Workspace {
             let theme = cx.global::<crate::appearance::Appearance>().theme;
             let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
             let pct_ink = |used: Option<u8>| match used.map(crate::agent_top::band) {
-                Some(crate::agent_top::Band::Caution) => {
-                    crate::theme::readable(theme.palette[3], &on, crate::ui_tokens::TEXT_MIN)
-                }
-                Some(crate::agent_top::Band::Critical) => {
-                    crate::theme::readable(theme.palette[1], &on, crate::ui_tokens::TEXT_MIN)
-                }
+                Some(crate::agent_top::Band::Caution) => fuxx_ui::theme::readable(
+                    theme.palette[3],
+                    &on,
+                    fuxx_ui::theme::tokens::TEXT_MIN,
+                ),
+                Some(crate::agent_top::Band::Critical) => fuxx_ui::theme::readable(
+                    theme.palette[1],
+                    &on,
+                    fuxx_ui::theme::tokens::TEXT_MIN,
+                ),
                 _ => ui.text_dim,
             };
             let shown_ix: Vec<usize> = match shown.usage {

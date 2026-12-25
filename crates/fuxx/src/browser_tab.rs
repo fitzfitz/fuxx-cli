@@ -36,9 +36,9 @@ use crate::name_input::{NameInput, NameInputEvent};
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{BROWSER_TITLE, Glyph, glyph};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
-use crate::ui_tokens::text;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::text;
 
 // Bound in main.rs: ⌘L in a browser tab; ↑ / ↓ in its address field.
 actions!(browser_tab, [FocusAddress, SuggestPrev, SuggestNext]);
@@ -83,7 +83,7 @@ pub fn browser_tab_title(url: &str, title: &str) -> String {
 /// mistaken (in a light theme the faint text is nearly as dark as the text). A control that
 /// can't be used has no contrast floor; a usable one keeps well over the marks' 3:1.
 pub fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
-    (ui.text, crate::theme::mix(ui.text_faint, ui.panel, 0.5))
+    (ui.text, fuxx_ui::theme::mix(ui.text_faint, ui.panel, 0.5))
 }
 
 /// While a browser tab has fuxx's focus (its page has the keyboard, or the tab, or its address
@@ -967,7 +967,7 @@ impl Render for BrowserTab {
             .min_h(px(0.0))
             .w_full()
             .bg(hsla(theme.background))
-            .rounded_b(px(crate::ui_tokens::size::CARD_RADIUS))
+            .rounded_b(px(fuxx_ui::theme::tokens::size::CARD_RADIUS))
             .child(
                 canvas(
                     move |bounds, window, _| {

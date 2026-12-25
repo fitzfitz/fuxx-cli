@@ -4,5 +4,7 @@
 
 use gpui::App;
 
+pub mod theme;
+
 /// Sets up the kit's globals. The app calls it first, before any view is made.
 pub fn init(_cx: &mut App) {}

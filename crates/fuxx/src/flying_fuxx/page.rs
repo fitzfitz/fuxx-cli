@@ -7,9 +7,9 @@ use super::{Flying, PairingState, guide, host, pairing};
 use crate::accounts::{quiet, row_box};
 use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use fuxx_remote::ChatKind;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 use gpui::{App, ClickEvent, Context, Div, Subscription, Window, div, prelude::*, px};
 
 const APP_ONLY: &str = "Flying fuxx works in the installed fuxx app.";

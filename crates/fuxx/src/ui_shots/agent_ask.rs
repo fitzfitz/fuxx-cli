@@ -1123,7 +1123,7 @@ pub(super) fn agent_tab_question_dock_long() {
         only when a build fails before its first release; a failure after one is answered with \
         a fix in the chat, and the popup would change that rule for every tab that started a \
         build, including the ones already waiting on a long test run in the background.";
-    let line_h = crate::ui_tokens::text::NAME * 1.45;
+    let line_h = fuxx_ui::theme::tokens::text::NAME * 1.45;
     scene_sized(
         "agent-tab-question-dock-long",
         DIMS,

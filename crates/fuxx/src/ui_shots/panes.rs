@@ -28,7 +28,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/tab_color.rs",
+            "crates/fuxx-ui/src/theme/tab_color.rs",
             "crates/fuxx/src/tab_menu.rs",
             "crates/fuxx/src/palette.rs",
         ],
@@ -87,7 +87,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/mark_view.rs",
             "crates/fuxx/src/status_mark.rs",
-            "crates/fuxx/src/theme.rs",
+            "crates/fuxx-ui/src/theme/",
         ],
     },
     Scene {
@@ -236,7 +236,7 @@ fn cached_panes() {
 /// Panics unless the dots are drawn in their colour on the rows, the menu opens on the row
 /// right-clicked, a click on a swatch sets the colour, and ⌘P opens the palette on Workspaces.
 fn tab_scenes() {
-    use crate::tab_color::TabColor;
+    use fuxx_ui::theme::tab_color::TabColor;
     use gpui::{Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -263,7 +263,7 @@ fn tab_scenes() {
             let width = if scene == "tabs-narrow" {
                 180.0
             } else {
-                ui_tokens::size::SIDEBAR_DEFAULT_WIDTH
+                fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH
             };
             let dims = if scene == "tabs-narrow" {
                 size(px(720.0), px(600.0))
@@ -349,7 +349,7 @@ fn tab_scenes() {
                 let y = dot_y.get();
                 // Its gradient's middle, give or take the blend.
                 let (top, bottom, _) = ui.avatars[TabColor::Blue as usize];
-                let mid = crate::theme::mix(top, bottom, 0.5);
+                let mid = fuxx_ui::theme::mix(top, bottom, 0.5);
                 let scale = shot.width as f32 / f32::from(dims.width);
                 let dots = (0..(width * scale) as usize)
                     .filter(|&x| gap(pixel_at(&shot, dims, x as f32 / scale, y), mid) <= 14)
@@ -506,7 +506,7 @@ fn centre_of(
 /// strength.
 pub(super) fn quiet_line(
     canvas: [u8; 3],
-    ui: &crate::theme::UiColors,
+    ui: &fuxx_ui::theme::UiColors,
 ) -> alacritty_terminal::vte::ansi::Rgb {
     let half = |c: u8, t: u8| (u16::from(c) + u16::from(t)).div_ceil(2) as u8;
     alacritty_terminal::vte::ansi::Rgb {
@@ -550,7 +550,7 @@ fn split_scenes() {
             };
             // The card's inside, and the middle of the vertical hairline: the sides give it up
             // in proportion.
-            use crate::ui_tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
+            use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
             let (area_left, area_right) = (
                 SIDEBAR_DEFAULT_WIDTH + HAIRLINE,
                 960.0 - CARD_INSET - HAIRLINE,
@@ -725,7 +725,7 @@ fn workspace_scenes() {
                 };
                 // The waiting one with "Needs input" under its name; api, in its folder's group,
                 // who and where under its name: every row `SIDEBAR_ROW_TWO` (56, M11al).
-                let two = crate::ui_tokens::size::SIDEBAR_ROW_TWO;
+                let two = fuxx_ui::theme::tokens::size::SIDEBAR_ROW_TWO;
                 assert_eq!(height(2), two, "{n}: agent's waiting row");
                 assert_eq!(height(4), two, "{n}: api's row");
                 let api = ws.model.focused_workspace().expect("focused");
@@ -767,7 +767,7 @@ const SPLIT_RIGHT_FROM_EDGE: f32 =
     SPLIT_DOWN_FROM_EDGE + crate::tab_bar::BUTTON + crate::tab_bar::BUTTON_GAP;
 
 /// A bar's buttons sit in its middle.
-const BUTTON_TOP: f32 = (ui_tokens::size::TAB_BAR - crate::tab_bar::BUTTON) / 2.0;
+const BUTTON_TOP: f32 = (fuxx_ui::theme::tokens::size::TAB_BAR - crate::tab_bar::BUTTON) / 2.0;
 
 /// What a tab's place in a bar holds after the tab: the separator and its room (M11al §4.2).
 const AFTER: f32 = crate::tab_bar::AFTER;
@@ -780,10 +780,10 @@ const TAB_BARS_WIDTH: f32 = 1440.0;
 /// the sidebar's edge to `CARD_INSET` short of the window's right, less its 1 pt edge on either
 /// side), less half the 1 pt hairline between the panes.
 const LEFT_BAR_WIDTH: f32 = (TAB_BARS_WIDTH
-    - ui_tokens::size::SIDEBAR_DEFAULT_WIDTH
-    - ui_tokens::size::CARD_INSET
-    - 2.0 * ui_tokens::size::HAIRLINE
-    - ui_tokens::size::HAIRLINE)
+    - fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH
+    - fuxx_ui::theme::tokens::size::CARD_INSET
+    - 2.0 * fuxx_ui::theme::tokens::size::HAIRLINE
+    - fuxx_ui::theme::tokens::size::HAIRLINE)
     / 2.0;
 
 /// Pane tab bars (M11b Task 3; M11al's minimal tabs, §4), from real workspaces in both themes:
@@ -815,7 +815,7 @@ fn tab_bar_scenes() {
 
     let wide = size(px(TAB_BARS_WIDTH), px(600.0));
     use crate::tab_bar::{BUTTON, CLOSE, TAB, TAB_MAX_WIDTH, TAB_MIN_WIDTH, TAB_PAD};
-    use crate::ui_tokens::size::{HAIRLINE, TAB_BAR};
+    use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     // The bars' top, inside the card's 1 pt edge under the `CARD_INSET` strip; the tabs' top,
     // `TAB` tall in the bar's middle.
     let bar_top = CARD_INSET + HAIRLINE;
@@ -914,7 +914,7 @@ fn tab_bar_scenes() {
                     }
                     "tab-bars-split" => {
                         // The pointer on the left bar's Split Right: hovered, nothing split.
-                        let right = tabs[0].left() - px(crate::ui_tokens::size::TABS_LEFT)
+                        let right = tabs[0].left() - px(fuxx_ui::theme::tokens::size::TABS_LEFT)
                             + px(LEFT_BAR_WIDTH);
                         let at = point(right - px(SPLIT_RIGHT_FROM_EDGE), tabs[0].center().y);
                         cx.simulate_mouse_move(window, at, None, none);
@@ -975,7 +975,7 @@ fn tab_bar_scenes() {
             let (api, claude, codex) = (tabs[0], tabs[1], tabs[2]);
             let middle = f32::from(api.center().y);
             let bar_right =
-                f32::from(api.left()) - crate::ui_tokens::size::TABS_LEFT + LEFT_BAR_WIDTH;
+                f32::from(api.left()) - fuxx_ui::theme::tokens::size::TABS_LEFT + LEFT_BAR_WIDTH;
             // A tab's right end (its place less the separator's room).
             let right_of = |b: gpui::Bounds<Pixels>| f32::from(b.right()) - AFTER;
             // Away from the text, the tile, the dot and the ×: in each tab's right padding.
@@ -1023,7 +1023,7 @@ fn tab_bar_scenes() {
                     // Its slot shows its Working mark, not the × (they share it since
                     // 2026-11-22) — faint, at 0.2 on its pill, as it isn't the shown tab.
                     let right = right_of(codex) - TAB_PAD;
-                    let faint = crate::theme::mix(
+                    let faint = fuxx_ui::theme::mix(
                         ui.tab_idle,
                         ui.ring_working,
                         crate::tab_bar::INACTIVE_MARK,
@@ -1232,7 +1232,8 @@ fn tab_bar_scenes() {
             assert_eq!(codex_gone, None, "{n}: codex ended");
             // The left bar's Split Right (the right pane, tests, has the focus): the left pane
             // splits, beside it a third pane, focused; the right pane is still last.
-            let right = api.left() - px(crate::ui_tokens::size::TABS_LEFT) + px(LEFT_BAR_WIDTH);
+            let right =
+                api.left() - px(fuxx_ui::theme::tokens::size::TABS_LEFT) + px(LEFT_BAR_WIDTH);
             let split = point(right - px(SPLIT_RIGHT_FROM_EDGE), api.center().y);
             cx.simulate_click(window, split, none);
             let panes_now = shown_panes(cx, &ws);
@@ -1533,7 +1534,7 @@ fn tab_drag_scenes() {
                 _ => {
                     // The ring along docs's row's left edge, mid-height (M11al: the row is its
                     // place's full width, no group card around it).
-                    let ring = crate::ui_tokens::size::DIVIDER_ACTIVE / 2.0;
+                    let ring = fuxx_ui::theme::tokens::size::DIVIDER_ACTIVE / 2.0;
                     let (x, y) = (f32::from(g.row.left()) + ring, f32::from(g.row.center().y));
                     assert!(is(px_at(x, y), ui.accent), "{n}: docs's row ringed");
                     // Its own bar closed up: codex's width at its end is empty.
@@ -2016,8 +2017,9 @@ fn browser_tab_scenes() {
                 // `CARD_INSET` strip, inside its 1 pt edge.
                 assert_eq!(f32::from(field.size.height), 24.0, "{n}: field height");
                 let top = f32::from(field.top());
-                let bar_bottom =
-                    CARD_INSET + crate::ui_tokens::size::HAIRLINE + crate::ui_tokens::size::TAB_BAR;
+                let bar_bottom = CARD_INSET
+                    + fuxx_ui::theme::tokens::size::HAIRLINE
+                    + fuxx_ui::theme::tokens::size::TAB_BAR;
                 assert!(
                     (bar_bottom + 3.0..=bar_bottom + 6.0).contains(&top),
                     "{n}: field top {top}"
@@ -2252,8 +2254,8 @@ fn tabs_minimal_scenes() {
         AFTER, BUTTON, BUTTON_GAP, BUTTON_ICON, BUTTONS_PAD, CLOSE, PART_GAP, PLUS_GAP,
         SPLIT_TO_TOGGLE, STATUS_DOT, TAB, TAB_MIN_WIDTH, TAB_PAD, TILE,
     };
-    use crate::ui_tokens::TEXT_MIN;
-    use crate::ui_tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
+    use fuxx_ui::theme::tokens::TEXT_MIN;
+    use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
     use gpui::Modifiers;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2478,7 +2480,7 @@ fn tabs_minimal_scenes() {
                 // and a hovered one's, whole.
                 let lit = i == 0 || (i == 2 && scene == "tabs-minimal-hover");
                 let alpha = crate::tab_bar::icon_opacity(lit, theme.is_dark());
-                let glyph = crate::theme::mix(fill, glyphs[i], alpha);
+                let glyph = fuxx_ui::theme::mix(fill, glyphs[i], alpha);
                 let ink = nearest(&inside, glyph);
                 assert!(
                     ink <= 30,
@@ -2526,7 +2528,7 @@ fn tabs_minimal_scenes() {
                         let want = if i == 0 {
                             mark
                         } else {
-                            crate::theme::mix(fill, mark, crate::tab_bar::INACTIVE_MARK)
+                            fuxx_ui::theme::mix(fill, mark, crate::tab_bar::INACTIVE_MARK)
                         };
                         let off = nearest(&dot, want);
                         assert!(off <= 12, "{what}: its dot {want:?} off by {off}");
@@ -2658,7 +2660,7 @@ fn tabs_minimal_scenes() {
         );
         let across = left + 0.5 * (right - left - HAIRLINE) + HAIRLINE / 2.0;
         let (row_left, row_right) = (
-            across + HAIRLINE / 2.0 + crate::ui_tokens::size::TABS_LEFT,
+            across + HAIRLINE / 2.0 + fuxx_ui::theme::tokens::size::TABS_LEFT,
             right - buttons_narrow,
         );
         assert!(
@@ -2822,7 +2824,7 @@ fn tabs_minimal_scenes() {
 /// A workspace for the + menu's scenes: api's terminal (the built-in presets, the app's keys).
 /// `more`: whatever else the scene sets up.
 fn new_tab_menu_build(
-    theme: crate::theme::Theme,
+    theme: fuxx_ui::theme::Theme,
     keep: Slot,
     more: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {

@@ -1142,7 +1142,7 @@ fn columns_use_the_code_sizes() {
 
 #[test]
 fn quiet_numbers_stay_readable() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let quiet = number_ink(&ui, theme.background, false);
         assert!(
@@ -1396,19 +1396,19 @@ fn a_diff_is_coloured_only_when_both_sides_are_at_most_2_mb() {
 
 #[test]
 fn diff_signs_numbers_and_text_read_on_their_tints() {
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let bg = theme.background;
         let bars = BarColours::of(&theme);
         let (removed, added) = sign_inks(&bars, bg);
         let faint = theme.ui().text_faint;
-        use crate::ui_tokens::TEXT_MIN;
+        use fuxx_ui::theme::tokens::TEXT_MIN;
         for (what, bar, sign) in [
             ("removed", bars.deleted, removed),
             ("added", bars.added, added),
         ] {
             // As painted: the bar colour at `TINT` over the background.
             let tint = mix(bg, bar, TINT);
-            let c = |ink| crate::ui_tokens::contrast(ink, tint);
+            let c = |ink| fuxx_ui::theme::tokens::contrast(ink, tint);
             assert!(
                 c(sign) >= MARK_MIN,
                 "{name}: the {what} sign {:.2}",

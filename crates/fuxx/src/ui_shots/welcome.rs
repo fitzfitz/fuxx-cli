@@ -330,7 +330,7 @@ fn welcome_scene() {
             right - left
         );
         let (cx_, cy) = ((left + right) / 2.0, (top + bottom) / 2.0);
-        let band = ui_tokens::size::TOP_BAND;
+        let band = fuxx_ui::theme::tokens::size::TOP_BAND;
         let below = band + (600.0 - band) / 2.0;
         assert!(
             (cx_ - 480.0).abs() <= 1.0 && (cy - below).abs() <= 1.0,
@@ -385,7 +385,7 @@ fn welcome_scene() {
         // On the first tab (the card's colour: the bar beside it can be pure black, with
         // nothing to dim), which reaches down past the band's foot (M11al: the card starts
         // `CARD_INSET` down).
-        let tab_x = ui_tokens::size::SIDEBAR_DEFAULT_WIDTH + 60.0;
+        let tab_x = fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH + 60.0;
         let (above, below) = (
             pixel_at(&shot, dims, tab_x, band - 1.0),
             pixel_at(&bare, dims, tab_x, band - 1.0),
@@ -670,7 +670,7 @@ fn welcome_keys_scene() {
             let plus = plus_centre(cx, &ws, pane).expect("the bar's +");
             assert_eq!(
                 f32::from(plus.y),
-                CARD_INSET + 1.0 + ui_tokens::size::TAB_BAR / 2.0,
+                CARD_INSET + 1.0 + fuxx_ui::theme::tokens::size::TAB_BAR / 2.0,
                 "{n}: + in the top band"
             );
             cx.simulate_click(window, plus, gpui::Modifiers::none());
@@ -749,7 +749,10 @@ fn welcome_narrow_scene() {
 
     // 420 pt under the old 38 pt band: the card keeps its room (and the chosen row its place)
     // under M11al's 52 pt one.
-    let (w, h) = (480.0_f32, 420.0 + (ui_tokens::size::TOP_BAND - 38.0));
+    let (w, h) = (
+        480.0_f32,
+        420.0 + (fuxx_ui::theme::tokens::size::TOP_BAND - 38.0),
+    );
     let dims = size(px(w), px(h));
     let nine: Vec<fuxx_agent::presets::Preset> = (1..=9)
         .map(|i| fuxx_agent::presets::Preset {
@@ -812,7 +815,7 @@ fn welcome_narrow_scene() {
             "{n}: the sides at {left} and {right}"
         );
         assert!(
-            top >= ui_tokens::size::TOP_BAND - 0.5 && bottom <= h - 16.0 + 0.5,
+            top >= fuxx_ui::theme::tokens::size::TOP_BAND - 0.5 && bottom <= h - 16.0 + 0.5,
             "{n}: the top at {top}, the bottom at {bottom}"
         );
         assert!(

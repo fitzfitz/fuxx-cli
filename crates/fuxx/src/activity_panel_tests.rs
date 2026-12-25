@@ -1,6 +1,6 @@
 use super::*;
-use crate::ui_tokens::{MARK_MIN, contrast};
 use fuxx_term::command_name::Ending;
+use fuxx_ui::theme::tokens::{MARK_MIN, contrast};
 use std::time::Duration;
 
 /// The designer's redesign: one rhythm across the panels, Activity's header the Files
@@ -194,7 +194,7 @@ fn the_timeline_groups_events_under_their_day() {
 #[test]
 fn the_panel_reads_on_every_theme() {
     let mut failures = vec![];
-    for (name, theme) in crate::theme::every_theme() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
         let ui = theme.ui();
         let mut check = |what: &str, ink, fill, floor: f32| {
             let ratio = contrast(ink, fill);

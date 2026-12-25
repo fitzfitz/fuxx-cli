@@ -6,7 +6,7 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::theme::mix;
+use fuxx_ui::theme::mix;
 
 /// The pass: a short wait (the box laid out), then one lap.
 pub const DELAY_MS: f32 = 60.0;

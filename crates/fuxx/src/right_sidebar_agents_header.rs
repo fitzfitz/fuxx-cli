@@ -5,9 +5,9 @@ use gpui::{App, IntoElement, ParentElement, Styled, div, px};
 
 use crate::agent_sessions::{Scope, header_count};
 use crate::right_sidebar::{EDGE, SMALL};
-use crate::terminal_view::hsla;
-use crate::theme::UiColors;
 use crate::workspace::Workspace;
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
 
 /// The header's agent mark.
 const MARK: f32 = 18.0;

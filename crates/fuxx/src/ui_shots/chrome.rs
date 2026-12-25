@@ -515,9 +515,9 @@ pub(super) fn chrome_status_elsewhere() {
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_model_edits() {
     use crate::groups::GroupKey;
-    use crate::tab_color::TabColor;
     use crate::tab_menu::TabAction;
     use crate::workspace::MoveSessionDown;
+    use fuxx_ui::theme::tab_color::TabColor;
 
     let n = "chrome-model-edits";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {
@@ -604,7 +604,7 @@ pub(super) fn chrome_model_edits() {
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_notifications() {
     use crate::title_area::{FOOTER_BUTTON, footer_buttons};
-    use crate::ui_tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::STATUS_BAR;
 
     let n = "chrome-notifications";
     let (mut cx, window, ws) = elsewhere_window();
@@ -1324,7 +1324,7 @@ pub(super) fn chrome_agent_tabs() {
     // (it was right, "dates", but not on screen) and the "typed into" step passed only by
     // chance (M11al Task 7 review: 5 of 6 runs failed).
     let dims = size(
-        px(900.0 + (crate::ui_tokens::size::SIDEBAR_DEFAULT_WIDTH - 240.0)),
+        px(900.0 + (fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH - 240.0)),
         px(500.0),
     );
     let (mut cx, window, ws) = elsewhere_window_sized(dims);
@@ -2763,7 +2763,7 @@ pub(super) fn chrome_bars_and_edges() {
     );
     let plus = point(
         px(crate::sidebar::ROW_INSET + 20.0),
-        px(height - crate::ui_tokens::size::STATUS_BAR - crate::sidebar::FOOTER / 2.0),
+        px(height - fuxx_ui::theme::tokens::size::STATUS_BAR - crate::sidebar::FOOTER / 2.0),
     );
     steps.step(&mut cx, window, "the + menu opened", Seen::Changes, |cx| {
         cx.simulate_mouse_move(window, plus, None, none);

@@ -62,9 +62,7 @@ use crate::split_tree::{Axis, Dir, Node, Rect};
 use crate::status_bar::{Ports, Resources};
 use crate::status_mark;
 use crate::tab_bar::TabGrab;
-use crate::terminal_view::{TerminalEvent, TerminalView, hsla};
-use crate::theme::UiColors;
-use crate::ui_tokens::size::{CARD_INSET, TOP_BAND};
+use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::welcome::Welcome;
 use crate::welcome_items::Origin;
 use crate::workspace_agent::AgentSlot;
@@ -82,6 +80,9 @@ use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::theme::UiColors;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
 
@@ -3683,7 +3684,7 @@ impl Workspace {
                                     StyleRefinement::default()
                                         .flex_none()
                                         .w_full()
-                                        .h(px(crate::ui_tokens::size::TAB_BAR)),
+                                        .h(px(fuxx_ui::theme::tokens::size::TAB_BAR)),
                                 )
                                 .into_any_element()
                         }
@@ -4116,7 +4117,7 @@ impl Render for Workspace {
                         StyleRefinement::default()
                             .flex_none()
                             .w_full()
-                            .h(px(crate::ui_tokens::size::STATUS_BAR)),
+                            .h(px(fuxx_ui::theme::tokens::size::STATUS_BAR)),
                     )
                     .into_any_element(),
                 None => self.render_status_bar(ui, window, cx),

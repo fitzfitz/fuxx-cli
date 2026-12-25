@@ -776,7 +776,7 @@ fn chrome_notify_redraws_parts() {
     });
     let on = tab.center();
     assert!(
-        f32::from(on.y) < crate::ui_tokens::size::TOP_BAND,
+        f32::from(on.y) < fuxx_ui::theme::tokens::size::TOP_BAND,
         "{n}: the tab ({on:?}) is under the title's box"
     );
     cx.simulate_click(window, on, Modifiers::none());
