@@ -2,6 +2,7 @@
 //! box, a banner's click and a background `session.new`.
 
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -278,7 +279,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     let npm = ws.open_shot_at(None, invitee, SHELL_TEXT, At::Tab(left), window, cx);
     let api = ws.open_shot_at(Some("api"), fuxx, AGENT_TEXT, At::Tab(left), window, cx);
     let url = Some(PAGE_URL.to_string());
-    let page = crate::browser_tab_item::BrowserData::new(url.clone()).kind();
+    let page = crate::browser_tab_item::BrowserData::new(url.clone()).boxed();
     let opened = ws.model.split(left, Axis::Row, page).expect("split");
     ws.sync();
     ws.make_missing_views(window, cx);
@@ -421,7 +422,7 @@ fn names() {
                 let tips: Vec<&str> = bars
                     .iter()
                     .flatten()
-                    .filter(|t| t.terminal.is_some())
+                    .filter(|t| t.click_renames)
                     .map(|t| t.tip.as_str())
                     .collect();
                 assert_eq!(
@@ -737,7 +738,7 @@ fn renames() {
                     let tabs = ws.pane_bar_tabs(ws.model.pane(pane).expect("its pane"), now);
                     let tab = tabs
                         .iter()
-                        .find(|t| t.terminal == Some(id))
+                        .find(|t| t.mark == Some(("tab", id)))
                         .expect("its tab");
                     let w = ws.model.focused_workspace().expect("shown");
                     let row = ws.rows_in_view(now).into_iter().find_map(|row| match row {

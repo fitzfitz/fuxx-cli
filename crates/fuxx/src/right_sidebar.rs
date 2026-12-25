@@ -49,6 +49,7 @@
 //! `guides`, `mark_look` and `root_path_line`
 //! (the status bar's) are pure and tested, as is the tree.
 
+use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 #[cfg(feature = "ui-shots")]
 use std::cell::Cell;
@@ -194,17 +195,6 @@ pub(crate) enum Follow {
     Terminal(u64),
     Folder(PathBuf),
     Keep,
-}
-
-impl Follow {
-    /// What a tab of `kind` has followed: a terminal itself; a registry tab as its kind answers (`item`; none: keep).
-    pub(crate) fn of(kind: &crate::layout_model::TabKind, item: Option<Follow>) -> Follow {
-        use crate::layout_model::TabKind;
-        match kind {
-            TabKind::Terminal(id) => Follow::Terminal(*id),
-            TabKind::Item(_) => item.unwrap_or(Follow::Keep),
-        }
-    }
 }
 
 /// A panel the right sidebar shows (M11h), chosen with the tabs in its strip.
@@ -535,14 +525,14 @@ fn file_row(
     let (menu_rel, ctrl_rel) = (rel.clone(), rel.clone());
     // Batch 3, chore 5: dragged to an agent tab, it becomes a path pill (to a terminal, its
     // path typed). Not while it is being renamed.
-    let drag =
-        root.filter(|_| rename.is_none())
-            .map(|root| crate::agent_tab::pills::DraggedPaths {
-                paths: vec![crate::agent_tab::pills::PillPath {
-                    path: root.join(&rel),
-                    is_dir,
-                }],
-            });
+    let drag = root
+        .filter(|_| rename.is_none())
+        .map(|root| fuxx_workspace::drag::PathDrag {
+            paths: vec![fuxx_workspace::drag::DraggedPath {
+                path: root.join(&rel),
+                is_dir,
+            }],
+        });
     // Batch 3, chore 7: renaming this row: its box in place of the name.
     let name: AnyElement = match rename {
         Some((input, problem)) => div()
@@ -1417,10 +1407,7 @@ impl Workspace {
     pub(crate) fn follow_terminal(&mut self, cx: &mut Context<Self>) {
         // An agent tab focused: its folder; a terminal focused: back to terminals.
         let tab = self.model.focused_tab();
-        let focused = tab.and_then(|t| {
-            let kind = &self.model.tab(t)?.kind;
-            Some(Follow::of(kind, self.item_facts(t).map(|f| f.follow)))
-        });
+        let focused = tab.and_then(|t| Some(self.item_facts(t)?.follow));
         match focused {
             Some(Follow::Folder(folder)) => {
                 if self.right_sidebar.followed_agent != tab {

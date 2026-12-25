@@ -6,6 +6,7 @@
 //! processes: the ports chip's and popover's rows (M11bc, `ports_rows`); and one `nettop`: what each
 //! tab sent and received (M11bd, `network_watch`).
 
+use crate::terminal_layout::TerminalLayout;
 use std::time::Instant;
 
 use gpui::{App, Context};

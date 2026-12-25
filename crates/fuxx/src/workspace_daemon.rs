@@ -662,6 +662,9 @@ impl Workspace {
             // A rename, note or progress while it was lost reached only the window.
             self.push_meta(index, cx);
         }
+        // Their tabs show the new views before the keyboard goes to one (the old ones are gone from the sessions, not
+        // from the tabs).
+        self.seat_terminals();
         self.focus_active(window, cx);
     }
 
@@ -697,7 +700,7 @@ impl Workspace {
         // The browser tabs go with their workspaces (their pages leave the window on the next
         // frame), and the popped-out windows with them.
         self.browser_titles.clear();
-        self.tab_views.sweep(|_| false);
+        self.tab_views.clear();
         let ids: Vec<u64> = self.agents.values().map(|s| s.id).collect();
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));

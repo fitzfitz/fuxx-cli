@@ -1,4 +1,5 @@
 use super::*;
+use crate::terminal_layout::{TerminalData, terminal_in};
 use fuxx_ui::theme::Theme;
 
 #[test]
@@ -80,13 +81,38 @@ fn ui() -> UiColors {
     Theme::default().ui()
 }
 
-fn terminal(label: &str, status: Status, secs: u64) -> Option<TerminalFacts> {
-    Some(TerminalFacts {
+/// What terminal `sN`'s kind tells the bar at `now`, `secs` into `status`; `title`: the program's own.
+fn terminal(
+    id: u64,
+    (label, title): (&str, Option<&str>),
+    status: Status,
+    secs: u64,
+    now: std::time::Instant,
+) -> TabFacts {
+    let look = crate::terminal_tab_item::TerminalLook {
         label: label.to_string().into(),
-        title: None,
+        title: title.map(|t| t.to_string().into()),
         status,
-        age: Duration::from_secs(secs),
-    })
+        since: now - Duration::from_secs(secs),
+    };
+    crate::terminal_tab_item::terminal_facts(id, Some(look))
+}
+
+/// The tooltip of a pane's one terminal tab, that long in `status`.
+fn terminal_tip(label: &str, title: Option<&str>, status: Status, secs: u64) -> String {
+    let now = std::time::Instant::now();
+    let pane = Pane {
+        id: crate::layout_model::PaneId(1),
+        tabs: vec![crate::layout_model::Tab {
+            id: TabId(10),
+            data: TerminalData::boxed(1),
+        }],
+        active: TabId(10),
+    };
+    let facts = terminal(1, (label, title), status, secs, now);
+    bar_tabs(&pane, |_, _| Some(facts.clone()), now)[0]
+        .tip
+        .clone()
 }
 
 #[test]
@@ -104,43 +130,32 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
 #[test]
 fn the_tooltip_adds_status_and_age_while_busy() {
     assert_eq!(
-        tip("shell", None, Status::Idle, Duration::from_secs(900)),
+        tip("shell", Status::Idle, Duration::from_secs(900)),
         "shell"
     );
     assert_eq!(
-        tip(
-            "claude",
-            None,
-            Status::Waiting,
-            Duration::from_secs(4 * 60 + 12)
-        ),
+        tip("claude", Status::Waiting, Duration::from_secs(4 * 60 + 12)),
         "claude — waiting 4m"
     );
     assert_eq!(
-        tip("codex", None, Status::Working, Duration::from_secs(32)),
+        tip("codex", Status::Working, Duration::from_secs(32)),
         "codex — working 32s"
     );
 }
 
 #[test]
 fn the_tooltip_adds_the_program_s_title_on_a_second_line_when_it_says_more() {
-    let idle = Duration::ZERO;
     assert_eq!(
-        tip("fuxx-cli", Some("me@mac:~/fuxx-cli"), Status::Idle, idle),
+        terminal_tip("fuxx-cli", Some("me@mac:~/fuxx-cli"), Status::Idle, 0),
         "fuxx-cli\nme@mac:~/fuxx-cli"
     );
     assert_eq!(
-        tip(
-            "api",
-            Some("✳ Fix the tests"),
-            Status::Working,
-            Duration::from_secs(32)
-        ),
+        terminal_tip("api", Some("✳ Fix the tests"), Status::Working, 32),
         "api — working 32s\n✳ Fix the tests"
     );
     // The same as the name, or blank: nothing more.
-    assert_eq!(tip("vim", Some("vim"), Status::Idle, idle), "vim");
-    assert_eq!(tip("vim", Some(" "), Status::Idle, idle), "vim");
+    assert_eq!(terminal_tip("vim", Some("vim"), Status::Idle, 0), "vim");
+    assert_eq!(terminal_tip("vim", Some(" "), Status::Idle, 0), "vim");
 }
 
 #[test]
@@ -150,32 +165,35 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(10),
-                kind: TabKind::Terminal(1),
+                data: TerminalData::boxed(1),
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
+                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
             },
             crate::layout_model::Tab {
                 id: TabId(12),
-                kind: TabKind::Terminal(2),
+                data: TerminalData::boxed(2),
             },
             crate::layout_model::Tab {
                 id: TabId(13),
-                kind: TabKind::Terminal(9),
+                data: TerminalData::boxed(9),
             },
         ],
         active: TabId(12),
     };
+    let now = std::time::Instant::now();
     let tabs = bar_tabs(
         &pane,
-        |id| match id {
-            1 => terminal("shell", Status::Idle, 0),
-            2 => terminal("claude", Status::Waiting, 95),
-            _ => None,
+        |_, data| {
+            Some(match terminal_in(data) {
+                Some(1) => terminal(1, ("shell", None), Status::Idle, 0, now),
+                Some(2) => terminal(2, ("claude", None), Status::Waiting, 95, now),
+                Some(id) => crate::terminal_tab_item::terminal_facts(id, None),
+                None => crate::browser_tab_item::browser_facts(None),
+            })
         },
-        |_, _| Some(crate::browser_tab_item::browser_facts(None)),
-        std::time::Instant::now(),
+        now,
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
     assert_eq!(ids, [TabId(10), TabId(11), TabId(12), TabId(13)]);
@@ -193,8 +211,8 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     );
     let active: Vec<bool> = tabs.iter().map(|t| t.active).collect();
     assert_eq!(active, [false, false, true, false]);
-    assert_eq!(tabs[0].terminal, Some(1));
-    assert_eq!(tabs[1].terminal, None);
+    // A double click renames a terminal's, not a page's.
+    assert!(tabs[0].click_renames && !tabs[1].click_renames);
     assert_eq!(tabs[1].status, Status::Idle);
     assert_eq!(tabs[2].tip, "claude — waiting 1m");
     assert_eq!(tabs[3].tip, "Terminal");
@@ -211,7 +229,7 @@ fn a_registry_tab_is_marked_as_its_kind_says() {
         id: crate::layout_model::PaneId(1),
         tabs: vec![crate::layout_model::Tab {
             id: TabId(10),
-            kind: crate::browser_tab_item::BrowserData::new(None).kind(),
+            data: crate::browser_tab_item::BrowserData::new(None).boxed(),
         }],
         active: TabId(10),
     };
@@ -220,12 +238,7 @@ fn a_registry_tab_is_marked_as_its_kind_says() {
         attachable: true,
         ..crate::browser_tab_item::browser_facts(None)
     };
-    let tabs = bar_tabs(
-        &pane,
-        |_| None,
-        |_, _| Some(facts.clone()),
-        std::time::Instant::now(),
-    );
+    let tabs = bar_tabs(&pane, |_, _| Some(facts.clone()), std::time::Instant::now());
     assert_eq!(tabs[0].mark, Some((crate::sidebar::AGENT_MARK, 4)));
     assert!(tabs[0].attachable);
 }
@@ -236,19 +249,14 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
         id: crate::layout_model::PaneId(1),
         tabs: vec![crate::layout_model::Tab {
             id: TabId(10),
-            kind: TabKind::Terminal(1),
+            data: TerminalData::boxed(1),
         }],
         active: TabId(10),
     };
-    let facts = |_| {
-        Some(TerminalFacts {
-            label: "fuxx-cli".into(),
-            title: Some("me@mac:~/fuxx-cli".into()),
-            status: Status::Idle,
-            age: Duration::ZERO,
-        })
-    };
-    let tabs = bar_tabs(&pane, facts, |_, _| None, std::time::Instant::now());
+    let now = std::time::Instant::now();
+    let program = Some("me@mac:~/fuxx-cli");
+    let facts = terminal(1, ("fuxx-cli", program), Status::Idle, 0, now);
+    let tabs = bar_tabs(&pane, |_, _| Some(facts.clone()), now);
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -521,7 +529,7 @@ fn the_gap_shows_where_a_dragged_tab_would_land() {
 fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
     use crate::layout_model::{Model, Tab};
     use fuxx_workspace::model::split_tree::Axis;
-    let term = |id| TabKind::Terminal(id);
+    let term = |id| TerminalData::boxed(id);
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();
     for id in 2..=4 {
@@ -582,32 +590,31 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
         "/w/api/src/main.rs".into(),
         crate::layout_model::FileMode::Plain,
     );
-    let file = data.clone().kind();
+    let file = data.clone().boxed();
     let rust = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("rust"));
     let pane = Pane {
         id: crate::layout_model::PaneId(1),
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(10),
-                kind: TabKind::Terminal(1),
+                data: TerminalData::boxed(1),
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: file,
+                data: file,
             },
         ],
         active: TabId(11),
     };
     let tabs = bar_tabs(
         &pane,
-        |_| terminal("shell", Status::Idle, 0),
         |_, _| Some(crate::file_tab::tab_item::file_facts(&data)),
         std::time::Instant::now(),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
     assert_eq!(tabs[1].icon, rust, "the icons chore: its kind's logo");
     assert_eq!(tabs[1].tip, "/w/api/src/main.rs");
-    assert_eq!(tabs[1].terminal, None);
+    assert!(!tabs[1].click_renames);
     assert_eq!(tabs[1].status, Status::Idle);
     assert!(tabs[1].active);
 }
@@ -619,12 +626,12 @@ fn a_browser_tab_shows_its_page_s_title() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(10),
-                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
+                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
-                    .kind(),
+                data: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
+                    .boxed(),
             },
         ],
         active: TabId(11),
@@ -632,7 +639,6 @@ fn a_browser_tab_shows_its_page_s_title() {
     let page = |tab| (tab == TabId(11)).then_some("Docs.rs");
     let tabs = bar_tabs(
         &pane,
-        |_| None,
         |tab, _| Some(crate::browser_tab_item::browser_facts(page(tab))),
         std::time::Instant::now(),
     );
@@ -648,7 +654,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(20),
-                kind: crate::agent_tab::tab_item::AgentData {
+                data: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -659,11 +665,11 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     classic: None,
                     account: None,
                 }
-                .kind(),
+                .boxed(),
             },
             crate::layout_model::Tab {
                 id: TabId(21),
-                kind: crate::agent_tab::tab_item::AgentData {
+                data: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -674,7 +680,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     classic: None,
                     account: None,
                 }
-                .kind(),
+                .boxed(),
             },
         ],
         active: TabId(20),
@@ -697,14 +703,13 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
             .iter()
             .find(|t| t.id == tab)
             .expect("its tab")
-            .kind;
-        crate::agent_tab::tab_item::agent_of(kind)
+            .data;
+        crate::agent_tab::tab_item::agent_of(kind.as_ref())
             .expect("an agent tab")
             .clone()
     };
     let tabs = bar_tabs(
         &pane,
-        |_| None,
         |tab, _| {
             Some(if tab == TabId(20) {
                 crate::agent_tab::tab_item::agent_facts(
@@ -733,7 +738,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
     assert_eq!(tabs[0].title.as_ref(), "fix tests");
     assert_eq!(tabs[0].tip, "fix tests — waiting 4m");
     assert_eq!(tabs[0].status, Status::Waiting);
-    assert_eq!(tabs[0].terminal, None);
+    assert!(!tabs[0].click_renames);
     // Untitled: its provider's label; a fork says where it came from under it.
     assert_eq!(tabs[1].title.as_ref(), "Claude");
     assert_eq!(

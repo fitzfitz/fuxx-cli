@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "active": null,
+  "collapsed": [],
+  "collapsed_hosts": [],
+  "sessions": [
+    {
+      "name": "build",
+      "project": null,
+      "preset": null
+    }
+  ],
+  "workspaces": [
+    {
+      "name": "fuxx-cli",
+      "pinned": false,
+      "layout": {
+        "leaf": {
+          "tabs": [
+            {
+              "kind": "file",
+              "path": "/Users/me/a.md",
+              "mode": "plain"
+            },
+            {
+              "kind": "terminal",
+              "session": 0
+            },
+            {
+              "kind": "file",
+              "path": "/Users/me/b.md",
+              "mode": "plain"
+            }
+          ],
+          "active": 2
+        }
+      },
+      "focused": 0
+    }
+  ],
+  "active_workspace": 0
+}

@@ -15,10 +15,9 @@ use gpui::{
     PromptLevel, Window, div, prelude::*, px,
 };
 
-use crate::layout_model::{Pane, TabId, TabKind};
+use crate::layout_model::{Pane, TabId};
 use crate::tab_menu::{self, Dismiss};
 use crate::workspace::{Overlay, Workspace};
-use fuxx_term::status::Status;
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -140,22 +139,13 @@ impl Workspace {
         }
     }
 
-    /// What tab `tab` can do beyond closing: a terminal renames; a registry tab as its kind answers.
+    /// What tab `tab` can do beyond closing, as its kind answers.
     pub(crate) fn tab_menu(&self, tab: TabId) -> TabMenu {
-        match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(_)) => TabMenu {
-                rename: true,
-                ..TabMenu::default()
-            },
-            Some(TabKind::Item(_)) => {
-                let facts = self.item_facts(tab);
-                TabMenu {
-                    rename: self.item_renames(tab),
-                    pop_out: facts.as_ref().is_some_and(|f| f.pops_out),
-                    classic: facts.and_then(|f| f.classic),
-                }
-            }
-            None => TabMenu::default(),
+        let facts = self.item_facts(tab);
+        TabMenu {
+            rename: self.item_renames(tab),
+            pop_out: facts.as_ref().is_some_and(|f| f.pops_out),
+            classic: facts.and_then(|f| f.classic),
         }
     }
 
@@ -189,14 +179,11 @@ impl Workspace {
                 self.focus_active(window, cx);
                 self.confirm_close_tabs(closes(action, &pane, tab), window, cx);
             }
-            PaneTabAction::Rename => match self.terminal_of(tab) {
-                Some(id) => self.start_tab_rename(id, window, cx),
-                None => {
-                    if !self.rename_item_tab(tab, window, cx) {
-                        self.focus_active(window, cx);
-                    }
+            PaneTabAction::Rename => {
+                if !self.rename_item_tab(tab, window, cx) {
+                    self.focus_active(window, cx);
                 }
-            },
+            }
             PaneTabAction::OpenClassic => {
                 self.focus_active(window, cx);
                 self.open_classic(tab, window, cx);
@@ -219,18 +206,7 @@ impl Workspace {
         if tabs.is_empty() {
             return;
         }
-        let busy = tabs
-            .iter()
-            .filter_map(|&t| self.terminal_of(t))
-            .filter_map(|id| self.index_of(id))
-            .filter(|&i| {
-                matches!(
-                    self.sessions.items()[i].status,
-                    Status::Working | Status::Waiting
-                )
-            })
-            .count()
-            + tabs.iter().filter(|&&t| self.item_busy(t, cx)).count();
+        let busy = tabs.iter().filter(|&&t| self.item_busy(t, cx)).count();
         let (message, detail) = confirm_text(tabs.len(), busy);
         let answer = window.prompt(
             PromptLevel::Warning,

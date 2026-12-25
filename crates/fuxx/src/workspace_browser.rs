@@ -12,6 +12,7 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
+use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -140,7 +141,7 @@ pub fn browser_place(
 ) -> BrowserPlace {
     let mut best: Option<(TabId, u64)> = None;
     for tab in model.tabs_of(ws) {
-        if !model.tab(tab).is_some_and(|t| is_browser(&t.kind)) {
+        if !model.tab(tab).is_some_and(|t| is_browser(t.data.as_ref())) {
             continue;
         }
         let u = used(tab);
@@ -549,7 +550,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let blank = url.is_none();
-        let Some(opened) = self.model.add_tab(pane, BrowserData::new(url).kind()) else {
+        let Some(opened) = self.model.add_tab(pane, BrowserData::new(url).boxed()) else {
             return;
         };
         self.sync();
@@ -586,7 +587,7 @@ impl Workspace {
                 let ws_focus = self.model.workspace(ws).map(|w| w.focused);
                 let opened = self
                     .model
-                    .split(pane, Axis::Row, BrowserData::default().kind())?;
+                    .split(pane, Axis::Row, BrowserData::default().boxed())?;
                 if !by_person {
                     // The agent's workspace keeps its focused pane, and the person theirs.
                     if let Some(p) = ws_focus {

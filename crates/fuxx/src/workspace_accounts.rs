@@ -2,6 +2,7 @@
 //! in and an agent tab's Log in each open a terminal tab running the agent's own sign-in; when it ends, the account's
 //! status is read again, and a tab that waited on it sends its message again.
 
+use crate::agent_tab::layout::AgentLayout;
 use gpui::{Context, Window};
 
 use crate::accounts::{self, AccountId, Store};

@@ -12,6 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
+use crate::terminal_layout::{TerminalLayout, terminal_of};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::f32::consts::TAU;
@@ -31,7 +32,7 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::layout_model::{Model, TabDrop, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{Model, TabDrop, TabId, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
@@ -1414,7 +1415,7 @@ impl Workspace {
             .and_then(|w| self.model.pane(w.focused))
             .and_then(|p| self.model.tab(p.active));
         let active_agent = active
-            .and_then(|t| crate::agent_tab::tab_item::agent_of(&t.kind))
+            .and_then(|t| crate::agent_tab::tab_item::agent_of(t.data.as_ref()))
             .map(|a| a.provider.as_str());
         let terminal = (self.named_terminal(ws)).and_then(|id| items.iter().find(|s| s.id == id));
         let program = terminal.and_then(|s| match self.programs.state(s.id) {
@@ -1531,10 +1532,7 @@ impl Workspace {
             .into_iter()
             .filter_map(|pane| self.model.pane(pane))
             .flat_map(|p| &p.tabs)
-            .filter_map(|t| match t.kind {
-                TabKind::Terminal(id) => self.index_of(id),
-                TabKind::Item(_) => None,
-            })
+            .filter_map(|t| self.index_of(terminal_of(t)?))
             .collect()
     }
 

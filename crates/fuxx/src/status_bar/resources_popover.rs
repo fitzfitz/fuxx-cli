@@ -16,7 +16,7 @@ use super::network_popover::network_columns;
 use super::network_state::View;
 use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
 use super::{TEXT, resources_state::EnergyShown};
-use crate::layout_model::{TabId, TabKind};
+use crate::layout_model::TabId;
 use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
@@ -49,7 +49,7 @@ impl Workspace {
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
-                .any(|t| crate::browser_tab_item::is_browser(&t.kind))
+                .any(|t| crate::browser_tab_item::is_browser(t.data.as_ref()))
         });
         let energy = self.resources.energy();
         let network = self.resources.network.view == View::Network;
@@ -110,9 +110,11 @@ impl Workspace {
 
     /// A tab's name as its tab shows it: a terminal's label, an agent tab's title.
     pub(super) fn bar_tab_name(&self, tab: TabId) -> SharedString {
-        match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(id)) => self.terminal_label(*id),
-            Some(kind) if crate::agent_tab::tab_item::is_agent(kind) => self.agent_title(tab),
+        if let Some(id) = self.terminal_of(tab) {
+            return self.terminal_label(id);
+        }
+        match self.model.tab(tab).map(|t| t.data.as_ref()) {
+            Some(data) if crate::agent_tab::tab_item::is_agent(data) => self.agent_title(tab),
             _ => SharedString::default(),
         }
     }

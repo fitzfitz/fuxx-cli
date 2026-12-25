@@ -5,6 +5,7 @@
 use super::*;
 use crate::context_menu::{self, Entry};
 use crate::layout_model::{FileMode, TabId};
+use crate::terminal_layout::TerminalLayout;
 
 /// Show tab `tab` (as a click on it does).
 fn select(
@@ -809,7 +810,7 @@ fn context_menu_chat() {
                             .iter()
                             .flat_map(|p| p.tabs.iter())
                             .any(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.as_deref())
                                     == Some(CHAT_URL)
                             })
@@ -1468,7 +1469,7 @@ fn link_opens_split() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1522,7 +1523,7 @@ fn link_opens_split() {
         let (kind, line) = cx.read(|cx| {
             let ws = ws.read(cx);
             let tab = ws.model.focused_tab().expect("a tab");
-            let kind = ws.model.tab(tab).map(|t| t.kind.clone());
+            let kind = ws.model.tab(tab).map(|t| t.data.clone_box());
             let line = ws
                 .file_tab(tab)
                 .and_then(|v| v.read(cx).current_line_for_shots());
@@ -1530,7 +1531,7 @@ fn link_opens_split() {
         });
         assert!(
             kind.as_ref()
-                .and_then(crate::file_tab::data::file_of)
+                .and_then(|d| crate::file_tab::data::file_of(d.as_ref()))
                 .is_some_and(|f| f.path == file),
             "{n}: the file opened: {kind:?}"
         );
@@ -1620,7 +1621,7 @@ fn link_auto_open() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1727,7 +1728,8 @@ fn link_auto_open() {
                     .iter()
                     .flat_map(|p| &p.tabs)
                     .filter_map(|t| {
-                        crate::browser_tab_item::browser_of(&t.kind).and_then(|b| b.url.clone())
+                        crate::browser_tab_item::browser_of(t.data.as_ref())
+                            .and_then(|b| b.url.clone())
                     })
                     .collect();
                 let focus = ws.model.pane(w.focused).map(|p| p.active);
@@ -2032,14 +2034,14 @@ fn files_menu() {
                             .model
                             .focused_tab()
                             .and_then(|t| ws.model.tab(t))
-                            .map(|t| t.kind.clone());
+                            .map(|t| t.data.clone_box());
                         (panes, tab)
                     });
                     assert_eq!(side.0, 2, "{n}: a pane on the right");
                     assert!(
                         side.1
                             .as_ref()
-                            .and_then(crate::file_tab::data::file_of)
+                            .and_then(|d| crate::file_tab::data::file_of(d.as_ref()))
                             .is_some_and(|f| f.path == main),
                         "{n}: main.rs in it: {:?}",
                         side.1

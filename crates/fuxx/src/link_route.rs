@@ -9,6 +9,7 @@
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
 
+use crate::terminal_layout::TerminalLayout;
 use serde_json::{Value, json};
 
 use crate::appearance::OpenLinksIn;
@@ -154,7 +155,7 @@ pub fn link_place(
             .map(|p| {
                 p.tabs
                     .iter()
-                    .filter_map(|t| Some((t.id, browser_of(&t.kind)?.url.as_deref())))
+                    .filter_map(|t| Some((t.id, browser_of(t.data.as_ref())?.url.as_deref())))
                     .collect()
             })
             .unwrap_or_default()
@@ -266,7 +267,7 @@ impl crate::workspace::Workspace {
             self.browser_used(t, cx)
         });
         let (before, ws_before) = focus_before(&self.model, ws);
-        let kind = || BrowserData::default().kind();
+        let kind = || BrowserData::default().boxed();
         let (tab, pane, reused) = match place {
             LinkPlace::Os => {
                 self.open_url_outside(url, cx);

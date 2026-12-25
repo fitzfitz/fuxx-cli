@@ -11,6 +11,8 @@
 //! `FUXX_SHOTS_KEEP_GOING=1`: a stale step is reported and the scene goes on, failing at its end
 //! (to see every step's outcome under one deliberate break of a source).
 
+use crate::agent_tab::layout::AgentLayout;
+use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -1317,7 +1319,6 @@ pub(super) fn chrome_renaming() {
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_tabs() {
-    use crate::layout_model::TabKind;
     let n = "chrome-agent-tabs";
     // 900 pt over the old 240 pt sidebar, wider by what the default sidebar grew: its three
     // panes (api, tests, the agent tab) keep their width. At 900 the agent tab's pane is about
@@ -1477,7 +1478,7 @@ pub(super) fn chrome_agent_tabs() {
             .expect("its pane")
             .tabs
             .iter()
-            .map(|t| matches!(t.kind, TabKind::Terminal(_)))
+            .map(|t| crate::terminal_layout::terminal_of(t).is_some())
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws
@@ -2589,7 +2590,7 @@ pub(super) fn chrome_session_facts() {
             let tab = ws
                 .pane_bar_tabs(ws.model.pane(pane).expect("its pane"), Instant::now())
                 .into_iter()
-                .find(|t| t.terminal == Some(unnamed))
+                .find(|t| t.mark == Some(("tab", unnamed)))
                 .expect("its tab");
             (
                 tab.title.to_string(),

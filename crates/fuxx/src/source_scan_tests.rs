@@ -248,6 +248,8 @@ fn no_tab_kind_string_compared() {
 /// and state).
 const KIND_WORDS: &[&str] = &[
     "TerminalView",
+    "TerminalData",
+    "terminal_in",
     "BrowserTab",
     "FileTab",
     "AgentTab",
@@ -282,13 +284,6 @@ fn names_a_kind(code: &str) -> bool {
             .any(|word| KIND_WORDS.contains(&word) || KIND_STATE.contains(&word))
 }
 
-/// The written exceptions: paths dropped on an agent tab attach to its prompt (`attachable`); the drag's payload is
-/// the agent's own type until the tab bar moves into the shell with a drag type of its own (Arch 3c).
-const CHROME_MAY: &[&str] = &[
-    "crate::agent_tab::pills::DraggedPaths",
-    "crate::agent_tab::pills::DropPaths",
-];
-
 /// The chrome: the tab bar, the pane tab menu and the palette whole; the right sidebar's follow and the pane render
 /// below (the rest of the right sidebar is its own panels).
 const CHROME: &[&str] = &["tab_bar.rs", "pane_tab_menu.rs", "palette.rs"];
@@ -319,18 +314,13 @@ fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
-/// A chrome line's code names a kind, bar the written exceptions.
+/// A chrome line's code names a kind.
 fn chrome_names_a_kind(line: &str) -> bool {
-    let code = line.split("//").next().unwrap_or("");
-    let mut rest = code.to_string();
-    for allowed in CHROME_MAY {
-        rest = rest.replace(allowed, "");
-    }
-    names_a_kind(&rest)
+    names_a_kind(line.split("//").next().unwrap_or(""))
 }
 
 /// Arch 3b: the chrome asks a tab's kind what to show and do (its facts, its registered hooks); it names no kind's view,
-/// `KIND` or predicate, so a new kind needs no edit here (the terminal's own arm stays until Arch 3c).
+/// `KIND` or predicate, so a new kind needs no edit here. The terminal's too, and with no exception, since Arch 3c.
 #[test]
 fn no_kind_in_the_chrome() {
     let mut stray: Vec<String> = sources()
@@ -348,7 +338,6 @@ fn no_kind_in_the_chrome() {
     for (file, body) in [
         ("workspace.rs", "render_panes"),
         ("right_sidebar.rs", "follow_terminal"),
-        ("right_sidebar.rs", "of"),
     ] {
         stray.extend(
             body_of(file, body)
@@ -358,6 +347,77 @@ fn no_kind_in_the_chrome() {
         );
     }
     assert!(stray.is_empty(), "the chrome names a kind: {stray:#?}");
+}
+
+/// Arch 3c: a session leaves the list in one place, which lets its tab's view go in the same step. Its view held past
+/// it (a second handle, dropped at the next draw) is a shell that outlives its close.
+#[test]
+fn a_session_is_removed_with_its_view() {
+    let removes = |code: &str| code.contains("self.sessions.remove(");
+    let stray = app_lines(removes, &["workspace_seats.rs"]);
+    assert!(stray.is_empty(), "removed without its view: {stray:#?}");
+    let body = code_of("workspace_seats.rs", "remove_session");
+    let closed = body.iter().position(|l| l.contains("tab_views.close("));
+    let removed = body.iter().position(|l| removes(l));
+    assert!(
+        closed.is_some() && closed < removed,
+        "the view goes first: {body:#?}"
+    );
+}
+
+/// Arch 3c: a restore's tab ids start again at 0, so no view of the old layout may stay for them.
+#[test]
+fn a_restore_starts_with_no_views() {
+    for (file, body) in [
+        ("workspace.rs", "set_model"),
+        ("workspace_daemon.rs", "end_all_and_quit"),
+    ] {
+        let body = code_of(file, body);
+        assert!(
+            body.iter().any(|l| l.contains("tab_views.clear()")),
+            "{file}: the views go with the layout: {body:#?}"
+        );
+    }
+    let stray = app_lines(
+        |code| code.contains("self.model = "),
+        &["workspace.rs", "workspace_daemon.rs"],
+    );
+    assert!(
+        stray.is_empty(),
+        "the layout replaced elsewhere: {stray:#?}"
+    );
+}
+
+/// The app's own lines where `breaks` holds, bar the `allowed` files' (by their path in `fuxx/src`).
+fn app_lines(breaks: impl Fn(&str) -> bool, allowed: &[&str]) -> Vec<String> {
+    let mut lines = breaking(&[], breaks);
+    lines.retain(|l| {
+        l.strip_prefix("fuxx/src/")
+            .and_then(|l| l.split(':').next())
+            .is_some_and(|file| !allowed.contains(&file))
+    });
+    lines
+}
+
+/// Arch 3c: seating a view never moves the keyboard (an SSH session connected again by its timer must not take it from
+/// the box you type in).
+#[test]
+fn seating_never_focuses() {
+    let body = code_of("workspace_seats.rs", "seat_terminals");
+    assert!(
+        !body
+            .iter()
+            .any(|l| l.contains("focus") || l.contains("window")),
+        "{body:#?}"
+    );
+}
+
+/// `fn name`'s body in `file`, its comments left out.
+fn code_of(file: &str, name: &str) -> Vec<String> {
+    body_of(file, name)
+        .into_iter()
+        .map(|(_, l)| l.split("//").next().unwrap_or("").to_string())
+        .collect()
 }
 
 /// The fuxx crates the shell may use: the base and the kit. Never the app, never a feature core.

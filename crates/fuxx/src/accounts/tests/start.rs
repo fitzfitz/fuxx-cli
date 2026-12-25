@@ -2,7 +2,10 @@
 //! and the account a tab keeps.
 
 use crate::accounts::{self, AccountId, Accounts};
-use crate::layout_model::{Model, SavedWorkspace, TabKind};
+use crate::agent_tab::layout::AgentLayout;
+use crate::layout_model::{Model, SavedWorkspace};
+use crate::terminal_layout::{self};
+use fuxx_workspace::tab::TabData;
 use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "/h/.config/fuxx/accounts/x/a0";
@@ -85,7 +88,7 @@ fn agy_and_added_agents_have_system_only() {
     }
 }
 
-fn agent(provider: &str) -> TabKind {
+fn agent(provider: &str) -> Box<dyn TabData> {
     crate::agent_tab::tab_item::AgentData {
         provider: provider.into(),
         cwd: PathBuf::from("/p"),
@@ -97,7 +100,7 @@ fn agent(provider: &str) -> TabKind {
         classic: None,
         account: None,
     }
-    .kind()
+    .boxed()
 }
 
 #[test]
@@ -117,14 +120,14 @@ fn a_tab_keeps_its_account_after_a_switch() {
         work.id
     );
     // Saved with the tab: a restart starts it on the same account.
-    let (saved, active) = m.to_saved(|_| None);
+    let (saved, active) = terminal_layout::to_saved(&m, |_| None);
     let json = serde_json::to_string(&saved).unwrap();
     assert!(
         json.contains(&format!(r#""account":"{}""#, work.id.as_str())),
         "{json}"
     );
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = Model::from_saved(&back, active, &[]);
+    let m2 = terminal_layout::from_saved(&back, active, &[]);
     let tab2 = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert_eq!(
         accounts::account_for_tab(m2.agent_account(tab2), "claude", &list),
@@ -139,10 +142,10 @@ fn a_tab_saved_before_accounts_stays_on_system() {
     list.set_active("claude", &work.id);
     let mut m = Model::new();
     m.new_workspace(0, agent("claude"));
-    let (saved, active) = m.to_saved(|_| None);
+    let (saved, active) = terminal_layout::to_saved(&m, |_| None);
     let json = serde_json::to_string(&saved).unwrap();
     assert!(!json.contains("account"), "{json}");
-    let m2 = Model::from_saved(
+    let m2 = terminal_layout::from_saved(
         &serde_json::from_str::<Vec<SavedWorkspace>>(&json).unwrap(),
         active,
         &[],

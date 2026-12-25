@@ -4,11 +4,11 @@
 
 use std::path::PathBuf;
 
-use fuxx_workspace::tab::{Fields, TabData, load_as};
+use fuxx_workspace::tab::{Fields, TabData, data_as, load_as};
 use serde::{Deserialize, Serialize};
 
 use super::FileTab;
-use crate::layout_model::{FileMode, Model, Opened, PaneId, TabId, TabKind};
+use crate::layout_model::{FileMode, Model, Opened, PaneId, TabId};
 use fuxx_workspace::tab::TabItem;
 
 /// What a file tab shows, as the layout keeps and the file saves it (`path`, `mode`, then the two choices, each
@@ -36,9 +36,16 @@ impl FileData {
         }
     }
 
-    /// The layout's kind for a file tab showing this.
-    pub fn kind(self) -> TabKind {
-        TabKind::Item(Box::new(self))
+    /// The layout's data for a file tab showing this.
+    pub fn boxed(self) -> Box<dyn TabData> {
+        Box::new(self)
+    }
+
+    /// A saved file tab showing this (the tests' shorthand).
+    #[cfg(test)]
+    pub fn saved(self) -> fuxx_workspace::tab::SavedTab {
+        fuxx_workspace::tab::SavedTab::from_data(&self, &mut Default::default())
+            .expect("a file tab saves")
     }
 }
 
@@ -49,19 +56,16 @@ pub fn load(fields: &Fields) -> Option<Box<dyn TabData>> {
     load_as::<FileData>(fields)
 }
 
-/// The file `kind` shows, if it's a file tab's.
-pub fn file_of(kind: &TabKind) -> Option<&FileData> {
-    kind.data::<FileData>()
+/// The file tab data `data` shows, if it's a file tab's.
+pub fn file_of(data: &dyn TabData) -> Option<&FileData> {
+    data_as::<FileData>(data)
 }
 
 /// The files open in file tabs, in every workspace (the palette's open files).
 pub fn open_files(model: &Model) -> Vec<PathBuf> {
     model
-        .workspaces()
-        .iter()
-        .flat_map(|w| &w.panes)
-        .flat_map(|p| &p.tabs)
-        .filter_map(|t| Some(file_of(&t.kind)?.path.clone()))
+        .tabs()
+        .filter_map(|t| Some(file_of(t.data.as_ref())?.path.clone()))
         .collect()
 }
 
@@ -94,14 +98,14 @@ fn file_mut(model: &mut Model, tab: TabId) -> Option<&mut FileData> {
 
 /// File tab `tab`'s data.
 fn file(model: &Model, tab: TabId) -> Option<&FileData> {
-    file_of(&model.tab(tab)?.kind)
+    file_of(model.tab(tab)?.data.as_ref())
 }
 
 /// The tab of `pane` showing `path`, if one does.
 fn showing(model: &Model, pane: PaneId, path: &std::path::Path) -> Option<TabId> {
     let tabs = &model.pane(pane)?.tabs;
     tabs.iter()
-        .find(|t| file_of(&t.kind).is_some_and(|f| f.path == path))
+        .find(|t| file_of(t.data.as_ref()).is_some_and(|f| f.path == path))
         .map(|t| t.id)
 }
 
@@ -109,7 +113,7 @@ impl FileLayout for Model {
     fn open_file(&mut self, pane: PaneId, path: PathBuf, mode: FileMode) -> Option<Opened> {
         let workspace = self.locate_pane(pane)?;
         let Some(tab) = showing(self, pane, &path) else {
-            return self.add_tab(pane, FileData::new(path, mode).kind());
+            return self.add_tab(pane, FileData::new(path, mode).boxed());
         };
         // Opened for good (a double click on what a single click previewed): kept.
         self.pin(tab);
@@ -142,11 +146,11 @@ impl FileLayout for Model {
                     side_by_side,
                     ..FileData::new(path, mode)
                 };
-                self.replace_data(tab, Box::new(data))?;
+                self.set_data(tab, data.boxed())?;
                 tab
             }
             (None, None) => {
-                let opened = self.add_tab(pane, FileData::new(path, mode).kind())?;
+                let opened = self.add_tab(pane, FileData::new(path, mode).boxed())?;
                 self.mark_preview(opened.tab);
                 return Some(opened);
             }
@@ -198,3 +202,7 @@ impl FileLayout for Model {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "data_tests.rs"]
+mod tests;

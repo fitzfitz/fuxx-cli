@@ -37,8 +37,12 @@ pub struct TabFacts {
     pub classic: Option<bool>,
     /// Its mark's place and id in the marks' clock (an agent's `aN`); none: no mark of its own.
     pub mark: Option<(&'static str, u64)>,
-    /// It may be dragged onto an agent's prompt as an attachment.
+    /// It takes what is dragged onto its pill (a command block, paths) into its prompt (an agent's).
     pub attachable: bool,
+    /// Its own close question says it is at work (an agent's; a terminal's only counts when several close at once).
+    pub says_busy: bool,
+    /// A double click on its pill renames it (a terminal's); else it keeps a preview.
+    pub click_renames: bool,
 }
 
 impl TabFacts {
@@ -59,6 +63,8 @@ impl TabFacts {
             classic: None,
             mark: None,
             attachable: false,
+            says_busy: false,
+            click_renames: false,
         }
     }
 }

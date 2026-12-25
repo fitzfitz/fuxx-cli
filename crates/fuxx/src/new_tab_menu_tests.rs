@@ -1,7 +1,9 @@
 use super::*;
 use crate::layout_model::FileMode;
+use crate::terminal_layout::TerminalData;
+use fuxx_workspace::tab::TabData;
 
-fn agent(provider: &str) -> TabKind {
+fn agent(provider: &str) -> Box<dyn TabData> {
     crate::agent_tab::tab_item::AgentData {
         provider: provider.into(),
         cwd: PathBuf::from("/Users/me/code/my-app"),
@@ -13,22 +15,26 @@ fn agent(provider: &str) -> TabKind {
         classic: None,
         account: None,
     }
-    .kind()
+    .boxed()
 }
 
 #[test]
 fn command_t_follows_the_last_tab() {
     assert_eq!(
-        plan_like(Some(&TabKind::Terminal(3)), true),
+        plan_like(Some(TerminalData::boxed(3).as_ref()), true),
         NewTabPlan::Terminal
     );
     assert_eq!(
-        plan_like(Some(&TabKind::Terminal(3)), false),
+        plan_like(Some(TerminalData::boxed(3).as_ref()), false),
         NewTabPlan::Terminal
     );
     assert_eq!(
         plan_like(
-            Some(&crate::browser_tab_item::BrowserData::new(None).kind()),
+            Some(
+                crate::browser_tab_item::BrowserData::new(None)
+                    .boxed()
+                    .as_ref()
+            ),
             true
         ),
         NewTabPlan::Browser
@@ -37,8 +43,8 @@ fn command_t_follows_the_last_tab() {
         PathBuf::from("fuxx-cli/src/main.rs"),
         FileMode::Plain,
     )
-    .kind();
-    assert_eq!(plan_like(Some(&file), true), NewTabPlan::Terminal);
+    .boxed();
+    assert_eq!(plan_like(Some(file.as_ref()), true), NewTabPlan::Terminal);
     assert_eq!(plan_like(None, true), NewTabPlan::Terminal);
 }
 
@@ -47,7 +53,7 @@ fn command_t_in_an_agent_tab_makes_the_same_agent_in_its_folder() {
     // Its folder, model and effort carried; its mode isn't (the provider's default).
     for provider in ["claude", "agy"] {
         assert_eq!(
-            plan_like(Some(&agent(provider)), true),
+            plan_like(Some(agent(provider).as_ref()), true),
             NewTabPlan::Agent {
                 provider: fuxx_agent::providers::by_name(provider)
                     .unwrap()
@@ -61,9 +67,12 @@ fn command_t_in_an_agent_tab_makes_the_same_agent_in_its_folder() {
         );
     }
     // An agent fuxx doesn't know, or one in a workspace not on this Mac: a terminal.
-    assert_eq!(plan_like(Some(&agent("aider")), true), NewTabPlan::Terminal);
     assert_eq!(
-        plan_like(Some(&agent("claude")), false),
+        plan_like(Some(agent("aider").as_ref()), true),
+        NewTabPlan::Terminal
+    );
+    assert_eq!(
+        plan_like(Some(agent("claude").as_ref()), false),
         NewTabPlan::Terminal
     );
 }

@@ -11,34 +11,22 @@ use gpui::{App, AppContext, Context, IntoElement, ParentElement, Render, Styled,
 
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::drag::{DraggedPath, PathDrag, PathDrop};
 
 /// The empty box's words while files are dragged over the tab.
 pub(crate) const DROP_PLACEHOLDER: &str = "Drop to add to your message";
-
-/// What the Files tree's rows carry while dragged (batch 3, chore 5): each path, and whether
-/// it is a folder.
-#[derive(Clone, Debug)]
-pub(crate) struct DraggedPaths {
-    pub paths: Vec<PillPath>,
-}
-
-/// Paths dropped on an agent tab: from the Files tree, or from Finder.
-pub(crate) enum DropPaths {
-    Tree(Vec<PillPath>),
-    External(Vec<PathBuf>),
-}
 
 /// The chip that follows the pointer while tree rows are dragged: a pill (the tab chip's
 /// family) 28 tall with round ends, at most 240 wide, the file's or folder's icon and its name.
 pub(crate) struct PathsChip {
     pub name: gpui::SharedString,
     /// Its first path (its logo's: the icons chore, 2026-12-04).
-    pub first: Option<PillPath>,
+    pub first: Option<DraggedPath>,
 }
 
 impl PathsChip {
     /// The chip for `dragged`: its first path's name (one more: "and 1 more").
-    pub(crate) fn of(dragged: &DraggedPaths) -> Self {
+    pub(crate) fn of(dragged: &PathDrag) -> Self {
         let first = dragged.paths.first();
         let mut name = first
             .and_then(|p| p.path.file_name())
@@ -99,7 +87,7 @@ impl Render for PathsChip {
 /// A file chip's icon (the icons chore, 2026-12-04): `pill`'s file's logo (a folder's closed),
 /// today's outline icon in `ink` if it can't be drawn; a paperclip for an attachment (no pill).
 pub(crate) fn chip_icon(
-    pill: Option<&PillPath>,
+    pill: Option<&DraggedPath>,
     size: f32,
     ink: gpui::Hsla,
     painter: &fuxx_ui::icons::file_icons::Painter,
@@ -116,13 +104,6 @@ pub(crate) fn chip_icon(
     painter.draw(logo_for(&name, entry), size, fallback, ink)
 }
 
-/// A path pill's file: where it is and whether it is a folder.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PillPath {
-    pub path: PathBuf,
-    pub is_dir: bool,
-}
-
 /// What a path pill says in the box (and is sent as): the path as the `@` list inserts it
 /// (`inserted_path`: from the agent's folder `cwd` when inside it, else whole), a folder's
 /// ending in "/".
@@ -136,8 +117,8 @@ pub(crate) fn pill_text(cwd: &Path, path: &Path, is_dir: bool) -> String {
 
 /// The chips' words for `paths` (each with whether it is a folder): its name (a folder's with
 /// "/"); two with the same name show their parent too.
-pub(crate) fn pill_labels(paths: &[PillPath]) -> Vec<String> {
-    let name = |p: &PillPath| {
+pub(crate) fn pill_labels(paths: &[DraggedPath]) -> Vec<String> {
+    let name = |p: &DraggedPath| {
         let mut n = p
             .path
             .file_name()
@@ -242,7 +223,7 @@ impl super::AgentTab {
     /// error tab (no agent) takes none.
     pub(crate) fn add_path_pills(
         &mut self,
-        paths: Vec<PillPath>,
+        paths: Vec<DraggedPath>,
         at_caret: bool,
         cx: &mut Context<Self>,
     ) {
@@ -288,14 +269,14 @@ impl super::AgentTab {
                 .into_iter()
                 .map(|path| {
                     let is_dir = path.is_dir();
-                    PillPath { path, is_dir }
+                    DraggedPath { path, is_dir }
                 })
                 .collect::<Vec<_>>()
         });
         cx.spawn(async move |this, cx| {
             let found = job.await;
             this.update(cx, |this, cx| {
-                let (images, others): (Vec<PillPath>, Vec<PillPath>) = found
+                let (images, others): (Vec<DraggedPath>, Vec<DraggedPath>) = found
                     .into_iter()
                     .partition(|p| !p.is_dir && super::media_type_for(&p.path).is_some());
                 this.add_path_pills(others, at_caret, cx);
@@ -310,13 +291,13 @@ impl super::AgentTab {
 
     /// Paths dropped on the tab (its page, its box or its tab pill): pills at the caret when
     /// the box has the keyboard, else at the end.
-    pub(crate) fn drop_on_tab(&mut self, drop: DropPaths, window: &Window, cx: &mut Context<Self>) {
+    pub(crate) fn drop_on_tab(&mut self, drop: PathDrop, window: &Window, cx: &mut Context<Self>) {
         use gpui::Focusable;
         let at_caret = self.composer.read(cx).focus_handle(cx).is_focused(window);
         self.set_drop_over(false, cx);
         match drop {
-            DropPaths::Tree(paths) => self.add_path_pills(paths, at_caret, cx),
-            DropPaths::External(paths) => self.drop_external(paths, at_caret, cx),
+            PathDrop::Tree(paths) => self.add_path_pills(paths, at_caret, cx),
+            PathDrop::External(paths) => self.drop_external(paths, at_caret, cx),
         }
     }
 
@@ -337,7 +318,7 @@ impl super::AgentTab {
 
     /// A path pill (or its sent chip) clicked: its file opens in a tab, its folder shows in
     /// the Files tree.
-    pub(super) fn open_pill(&mut self, pill: PillPath, cx: &mut Context<Self>) {
+    pub(super) fn open_pill(&mut self, pill: DraggedPath, cx: &mut Context<Self>) {
         cx.emit(if pill.is_dir {
             super::AgentTabEvent::RevealInFiles(pill.path)
         } else {
@@ -350,7 +331,7 @@ impl super::AgentTab {
     /// none).
     pub(super) fn take_sent_pills(&mut self, text: &str) -> Vec<super::Attachment> {
         let keys: Vec<String> = self.file_pills.keys().cloned().collect();
-        let found: Vec<PillPath> = pills_in(text, &keys)
+        let found: Vec<DraggedPath> = pills_in(text, &keys)
             .into_iter()
             .filter_map(|k| self.file_pills.get(&k).cloned())
             .collect();
@@ -383,7 +364,7 @@ impl super::AgentTab {
                 let text = pill_text(&self.start.cwd, path, *is_dir);
                 self.file_pills.insert(
                     text,
-                    PillPath {
+                    DraggedPath {
                         path: path.clone(),
                         is_dir: *is_dir,
                     },
@@ -393,7 +374,7 @@ impl super::AgentTab {
     }
 
     /// The file a sent message's chip `label` stands for, if it was a path pill.
-    pub(super) fn sent_pill(&self, label: &str) -> Option<&PillPath> {
+    pub(super) fn sent_pill(&self, label: &str) -> Option<&DraggedPath> {
         self.sent_pills.get(label)
     }
 }

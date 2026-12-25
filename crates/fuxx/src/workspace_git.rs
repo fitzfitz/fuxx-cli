@@ -4,6 +4,7 @@
 //! folder report counts only when it is about this Mac (`is_this_mac`). git itself runs through
 //! `git_branch`'s runner.
 
+use crate::terminal_layout::TerminalLayout;
 use std::collections::HashMap;
 use std::ffi::c_int;
 use std::path::{Path, PathBuf};

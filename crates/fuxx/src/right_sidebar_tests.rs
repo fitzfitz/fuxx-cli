@@ -1,5 +1,6 @@
 use super::*;
 use crate::restore::decode;
+use crate::terminal_layout::TerminalData;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -20,16 +21,14 @@ fn a_file_without_the_right_sidebar_opens_it_closed_and_300_wide() {
     assert_eq!(state.width, 560.0);
 }
 
-/// Your report "agent tab doesnt update the right panel": a terminal is followed itself; a registry tab as its kind
-/// answers (an agent tab by its folder, its own test), and one that doesn't answer keeps what was followed.
+/// Your report "agent tab doesnt update the right panel": a terminal is followed itself, an agent tab by its
+/// folder (its own test), and a page or a file keeps what was followed.
 #[test]
 fn a_tab_is_followed_as_its_kind_says() {
-    use crate::layout_model::TabKind;
-    assert_eq!(Follow::of(&TabKind::Terminal(7), None), Follow::Terminal(7));
-    let page = crate::browser_tab_item::BrowserData::new(None).kind();
-    let folder = Follow::Folder(PathBuf::from("/w/api"));
-    assert_eq!(Follow::of(&page, Some(folder.clone())), folder);
-    assert_eq!(Follow::of(&page, None), Follow::Keep);
+    let terminal = crate::terminal_tab_item::terminal_facts(7, None);
+    assert_eq!(terminal.follow, Follow::Terminal(7));
+    let page = crate::browser_tab_item::browser_facts(None);
+    assert_eq!(page.follow, Follow::Keep);
 }
 #[test]
 fn the_git_tab_hides_outside_a_repo() {
@@ -648,7 +647,6 @@ fn agents_panel_only_while_an_agent_is_followed() {
 
 #[test]
 fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
-    use crate::layout_model::TabKind;
     use crate::right_sidebar_agents::agent_sessions_of;
     let agent = |provider: &str| {
         crate::agent_tab::tab_item::AgentData {
@@ -662,24 +660,24 @@ fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
             classic: None,
             account: None,
         }
-        .kind()
+        .boxed()
     };
     assert_eq!(
-        agent_sessions_of(&agent("claude")),
+        agent_sessions_of(agent("claude").as_ref()),
         Some(("claude".to_string(), PathBuf::from("/w/api")))
     );
     // A Native tab's id names its protocol too; the record keeps the agent's plain name (review finding 1).
     assert_eq!(
-        agent_sessions_of(&agent("claude+native")),
+        agent_sessions_of(agent("claude+native").as_ref()),
         Some(("claude".to_string(), PathBuf::from("/w/api")))
     );
     assert_eq!(
-        agent_sessions_of(&agent("codex+native")),
+        agent_sessions_of(agent("codex+native").as_ref()),
         Some(("codex".to_string(), PathBuf::from("/w/api")))
     );
-    assert_eq!(agent_sessions_of(&agent("agy")), None);
-    assert_eq!(agent_sessions_of(&agent("my-own-agent")), None);
-    assert_eq!(agent_sessions_of(&TabKind::Terminal(3)), None);
+    assert_eq!(agent_sessions_of(agent("agy").as_ref()), None);
+    assert_eq!(agent_sessions_of(agent("my-own-agent").as_ref()), None);
+    assert_eq!(agent_sessions_of(TerminalData::boxed(3).as_ref()), None);
 }
 
 #[test]

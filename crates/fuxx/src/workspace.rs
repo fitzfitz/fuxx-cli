@@ -11,6 +11,7 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
@@ -41,7 +42,7 @@ use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::help_panel::HelpPanel;
 use crate::host_picker::HostPicker;
-use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::notification_list::{self, NotificationList};
 use crate::notifier;
@@ -1233,7 +1234,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let model = Model::from_state(&state, terminals);
+        let model = terminal_layout::from_state(&state, terminals);
         if !restore::shows_anything(&model, !self.sessions.is_empty()) {
             eprintln!("[fuxx] restore: no saved session could start, opening a new one");
             self.open_first(window, cx);
@@ -1255,6 +1256,8 @@ impl Workspace {
     /// gets a workspace of its own, so none runs unseen.
     pub(crate) fn set_model(&mut self, model: Model) {
         self.model = model;
+        // Its tab ids start again at 0: a view kept under one of the old layout's would show in another tab.
+        self.tab_views.clear();
         self.model.reconcile(&self.session_ids());
         self.sync();
     }
@@ -1555,7 +1558,8 @@ impl Workspace {
                 GroupKey::Host(host) => collapsed_hosts.push(host.clone()),
             }
         }
-        let (workspaces, active_workspace) = self.model.to_saved(|id| self.index_of(id));
+        let (workspaces, active_workspace) =
+            terminal_layout::to_saved(&self.model, |id| self.index_of(id));
         // An agent tab's classic view (R13) is saved as a plain shell: restoring with agents
         // would type today's preset of the provider's name into it (`--continue`, say: a second
         // writer of the tab's conversation), so it keeps neither its preset nor its agent.
@@ -1848,13 +1852,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let kind = TabKind::Terminal(session_id);
+        let data = TerminalData::boxed(session_id);
         let placed = match at {
             At::Replace(old) => {
                 return self.replace_session(old, session_id, view, saved, window, cx);
             }
-            At::Split(axis, pane) => self.model.split(pane, axis, kind.clone()),
-            At::Tab(pane) => self.model.add_tab(pane, kind.clone()),
+            At::Split(axis, pane) => self.model.split(pane, axis, data.clone()),
+            At::Tab(pane) => self.model.add_tab(pane, data.clone()),
             At::New => None,
         };
         if placed.is_none() {
@@ -1864,7 +1868,7 @@ impl Workspace {
                 saved.project.as_deref(),
             );
             let at = groups::insert_index(&key_refs(&keys), key.as_ref());
-            let Some(opened) = self.model.new_workspace(at, kind) else {
+            let Some(opened) = self.model.new_workspace(at, data) else {
                 eprintln!("[fuxx] session: s{session_id} is already shown");
                 return false;
             };
@@ -1985,20 +1989,18 @@ impl Workspace {
         // `close_browser_pages` takes it out of the window).
         let model = &self.model;
         self.browser_titles
-            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(&t.kind)));
-        // A registry tab gone: its view goes.
-        self.tab_views.sweep(|tab| {
-            model
-                .tab(tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Item(_)))
-        });
+            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(t.data.as_ref())));
+        // A tab gone: its view goes. Every terminal tab has its session's.
+        self.tab_views.sweep(|tab| model.tab(tab).is_some());
+        self.seat_terminals();
+        let model = &self.model;
         // An agent tab gone: its slot and view go, and its process with them (`AgentProcess`'s
         // drop; the closes that can, `close_agent_tab`, end it first), and its classic view's
         // note.
         let is_agent = |tab: &TabId| {
             model
                 .tab(*tab)
-                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind))
+                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(t.data.as_ref()))
         };
         // A slot that left by any road leaves nothing open in the edit ledger.
         let ended = &mut self.agents_ended;
@@ -2036,10 +2038,7 @@ impl Workspace {
 
     /// The terminal a tab shows (none for a browser or file tab).
     pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
-        match self.model.tab(tab)?.kind {
-            TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) => None,
-        }
+        terminal_layout::terminal_of(self.model.tab(tab)?)
     }
 
     /// Session `sN`'s place in the list.
@@ -2209,7 +2208,7 @@ impl Workspace {
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
                 let tab = self.model.pane(w.focused)?.active;
-                let file = file_of(&self.model.tab(tab)?.kind)?;
+                let file = file_of(self.model.tab(tab)?.data.as_ref())?;
                 Some(file.path.file_name()?.to_string_lossy().into_owned().into())
             })
             .unwrap_or_else(|| sidebar::BROWSER_NAME.into())
@@ -2311,12 +2310,12 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let kind = self
+        let shown = self
             .model
             .pane(pane)
             .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.kind.clone());
-        match crate::new_tab_menu::plan_like(kind.as_ref(), self.pane_is_local(pane)) {
+            .map(|t| t.data.as_ref());
+        match crate::new_tab_menu::plan_like(shown, self.pane_is_local(pane)) {
             crate::new_tab_menu::NewTabPlan::Terminal => {
                 self.new_terminal_tab(pane, true, window, cx)
             }
@@ -2837,16 +2836,11 @@ impl Workspace {
         let mut replied = self.check_waits(&[Subject::Terminal(session_id)], cx);
         self.dragging = None; // the layout changes under a drag
         self.divider_hover = None; // and a divider may be gone, with no leave event
-        // Its tab goes: the pane's next tab shows, or the pane's neighbour takes its space (and
-        // the focus if it had it), or the workspace goes (the next one gets the focus).
-        if let Some(tab) = self.model.terminal_tab(session_id) {
-            self.model.close_tab(tab);
-        }
         // A session gone while working (closed, lost or held) leaves no span open.
         crate::edit_ledger_global::update(cx, |l, now| l.end_working(session_id, now));
-        // Dropping the Session drops its view -> TerminalCore -> Pty, which kills the child
-        // (Local), or detaches (background service; `close_at` already ended it there).
-        self.sessions.remove(index);
+        // It, its tab and its view go. Dropping the last handle on the view drops TerminalCore -> Pty, which kills
+        // the child (Local), or detaches (background service; `close_at` already ended it there).
+        drop(self.remove_session(index));
         // Browser tabs or popped-out windows may still be there; with nothing left at all the
         // window goes.
         if self.all_gone() {
@@ -3243,6 +3237,15 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The tab `what` renames, in its bar; none: a workspace's name, in its row.
+    pub(crate) fn renamed_tab(&self, what: Renaming) -> Option<TabId> {
+        match what {
+            Renaming::Workspace(_) => None,
+            Renaming::Terminal(id) => self.model.terminal_tab(id),
+            Renaming::Agent(tab) => Some(tab),
+        }
+    }
+
     /// Rename Tab…: the rename box in the place of terminal `id`'s tab title, focused. It names
     /// the terminal (as `session.rename`), not its workspace.
     pub(crate) fn start_tab_rename(
@@ -3532,10 +3535,6 @@ impl Workspace {
         }
         if let Some(tab) = self.focused_item_view() {
             tab.focus_handle(cx).focus(window, cx);
-            return;
-        }
-        if let Some(session) = self.sessions.active() {
-            session.view.focus_handle(cx).focus(window, cx);
         }
     }
 
@@ -3551,30 +3550,22 @@ impl Workspace {
         let active = self.model.focused_pane()?;
         let ws = self.model.focused_workspace()?;
         let tree = self.shown_layout()?;
-        let find = |pane: PaneId| self.pane_session(pane).map(|s| s.view.clone());
-        // Shown, so an adopted session fetches its screen now (once; reopening, M10a). Panes
-        // in a split take less padding.
+        // Each shown tab hears it is, and whether its pane is one of several; one that changed its size by that is
+        // drawn afresh this frame: it can't notify itself mid-frame.
         let split = matches!(tree, Node::Split { .. });
         let mut resplit = Vec::new();
         for id in tree.leaves() {
-            if let Some(view) = find(id) {
-                view.read(cx).attach();
-                if view.read(cx).set_split(split) {
-                    resplit.push(id);
-                }
+            if self.pane_item_view(id).is_some_and(|v| v.placed(split, cx)) {
+                resplit.push(id);
             }
         }
-        // Cached: a terminal or a file tab repaints only when it says it changed (or its bounds
-        // do), not each time the workspace redraws (the marks' ticker, the sidebar). A terminal
-        // whose padding just changed is drawn afresh this frame: it can't notify itself
-        // mid-frame.
         // Festive snow behind a tab that shows it (`TabItem::behind`): when it starts or stops, redraw.
         let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
         let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
-            // Each shown registry tab redraws (what sits behind it may have come or gone).
+            // Each shown tab redraws (what sits behind it may have come or gone).
             let views: Vec<_> = tree
                 .leaves()
                 .into_iter()
@@ -3586,8 +3577,9 @@ impl Workspace {
                 }
             });
         }
-        // Each registry tab shown, as its kind draws it, with what sits behind it (an agent
-        // tab's festive snow).
+        // Each tab shown, as its kind draws it (cached: it repaints only when it says it changed, or its bounds do, not
+        // each time the workspace redraws: the marks' ticker, the sidebar), with what sits behind it (an agent tab's
+        // festive snow).
         let items: HashMap<PaneId, (AnyView, RenderPolicy, Option<AnyView>)> = tree
             .leaves()
             .into_iter()
@@ -3598,33 +3590,22 @@ impl Workspace {
             })
             .collect();
         let view = |id: PaneId| {
-            // A registry tab (Arch 3b): drawn as its kind says (cached: only when it says it
-            // changed), over what its kind puts behind it.
-            if let Some((view, policy, behind)) = items.get(&id) {
-                let view = match policy {
-                    RenderPolicy::Cached => view
-                        .clone()
-                        .cached(StyleRefinement::default().size_full())
-                        .into_any_element(),
-                    RenderPolicy::Live => view.clone().into_any_element(),
-                };
-                return Some(match behind {
-                    Some(behind) => div()
-                        .relative()
-                        .size_full()
-                        .child(behind.clone())
-                        .child(view)
-                        .into_any_element(),
-                    None => view,
-                });
-            }
-            find(id).map(|view| {
-                if resplit.contains(&id) {
-                    view.into_any_element()
-                } else {
-                    view.cached(StyleRefinement::default().size_full())
-                        .into_any_element()
-                }
+            let (view, policy, behind) = items.get(&id)?;
+            let view = match policy {
+                RenderPolicy::Cached => view
+                    .clone()
+                    .cached(StyleRefinement::default().size_full())
+                    .into_any_element(),
+                RenderPolicy::Live => view.clone().into_any_element(),
+            };
+            Some(match behind {
+                Some(behind) => div()
+                    .relative()
+                    .size_full()
+                    .child(behind.clone())
+                    .child(view)
+                    .into_any_element(),
+                None => view,
             })
         };
         let this = cx.entity().downgrade();

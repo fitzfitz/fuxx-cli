@@ -1,7 +1,7 @@
 use super::*;
 
-fn pp(path: &str, is_dir: bool) -> PillPath {
-    PillPath {
+fn pp(path: &str, is_dir: bool) -> DraggedPath {
+    DraggedPath {
         path: PathBuf::from(path),
         is_dir,
     }

@@ -240,7 +240,7 @@ fn tabs_read(node: &Node<layout_model::SavedPane>) -> bool {
         Node::Leaf(pane) => pane
             .tabs
             .iter()
-            .all(|t| crate::tab_kinds::load(t).is_some()),
+            .all(|t| crate::workspace_tabs::kinds().reads(&t.kind, &t.data)),
         Node::Split { first, second, .. } => tabs_read(first) && tabs_read(second),
     }
 }

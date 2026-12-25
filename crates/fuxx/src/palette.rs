@@ -27,7 +27,7 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::layout_model::{FileMode, TabKind, WorkspaceId};
+use crate::layout_model::{FileMode, WorkspaceId};
 use crate::mark_view::MarkClock;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
@@ -1017,12 +1017,8 @@ impl Workspace {
         let Some(tab) = self.model.focused_tab() else {
             return Focused::Nothing;
         };
-        match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(_)) => Focused::Terminal,
-            // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
-            Some(TabKind::Item(_)) => self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope),
-            None => Focused::Nothing,
-        }
+        // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
+        self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope)
     }
 
     /// The palette's sources as it opens: the actions that apply where the focus is now (the

@@ -91,23 +91,23 @@ users. Task 7 measures, reviews, fixes and writes the docs.
   usize>)` (the sink's slot). Arguments and results as the methods have today.
 - `Workspace::{seat_terminals(&mut self), remove_session(&mut self, index) -> Option<Session>}`.
 
-- [ ] **Step 1:** golden files against today's code: `left_out.json` (a terminal with no saved session between two files:
+- [x] **Step 1:** golden files against today's code: `left_out.json` (a terminal with no saved session between two files:
   saved without it, the shown tab still right) and `untabbed.json` (a started session in no tab: a last workspace,
   the focus where it was). Tests `golden_a_terminal_without_a_session_is_left_out`,
   `golden_an_untabbed_session_gets_a_workspace`. Expected: PASS today.
-- [ ] **Step 2:** crate tests, a fake seated kind beside the fake made one: `a_tab_may_save_nothing`,
+- [x] **Step 2:** crate tests, a fake seated kind beside the fake made one: `a_tab_may_save_nothing`,
   `a_unique_kind_is_shown_once`, `reads_answers_for_made_and_seated_kinds`, `seating_replaces_a_view_that_changed`,
   `seating_the_same_view_changes_nothing`, `a_cleared_map_holds_no_view`. Expected: FAIL (not defined). Build; PASS.
-- [ ] **Step 3:** app tests: `terminal_facts_say_what_the_bar_said` (title, tooltip with the program's own title, mark,
+- [x] **Step 3:** app tests: `terminal_facts_say_what_the_bar_said` (title, tooltip with the program's own title, mark,
   scope, follow), `removing_a_session_drops_its_view_now` (a weak handle upgrades to none before any `sync`),
   `a_restore_starts_with_no_views`, `seating_never_focuses`. Where `Workspace` can't be made in a test, the rule is
   tested on `TabViews` and held in the app by a `source_scan` rule: `sessions.remove` appears only in
   `remove_session`, and `set_model` calls `tab_views.clear()`. Expected: FAIL.
-- [ ] **Step 4:** the terminal on the registry; its rules and the agent's out of the model, tests with them; `TabKind`,
+- [x] **Step 4:** the terminal on the registry; its rules and the agent's out of the model, tests with them; `TabKind`,
   `TerminalFacts`, `tab_kinds.rs` gone. Run the golden tests, `cargo test -p fuxx terminal_layout`, step 3's. PASS.
-- [ ] **Step 5:** the drag type and `takes_paths`; `CHROME_MAY` goes from `source_scan_tests.rs`. Expected: the rule passes
+- [x] **Step 5:** the drag type and `takes_paths`; `CHROME_MAY` goes from `source_scan_tests.rs`. Expected: the rule passes
   with no exception.
-- [ ] **Step 6:** `scripts/gate.sh`, then `scripts/ui-shots.sh --changed <task 1's commit>`: PASS, 0 look different.
+- [x] **Step 6:** `scripts/gate.sh`, then `scripts/ui-shots.sh --changed <task 1's commit>`: PASS, 0 look different.
   Commits: `refactor: the terminal tab on the registry; TabKind goes (Arch 3c)`, `refactor: a shell drag type for paths
   (Arch 3c)`.
 

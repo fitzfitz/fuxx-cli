@@ -4,6 +4,7 @@
 //! the scope (Auto → All → Current), ◎ go to HEAD, and Refresh. Read with the Changes panel's
 //! refresh, only while it shows and GRAPH is open, and only when a ref moved (`stamp`).
 
+use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};

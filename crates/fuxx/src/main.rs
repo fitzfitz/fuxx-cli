@@ -67,6 +67,8 @@ mod help_shortcuts;
 mod host_picker;
 mod lane_follow;
 mod layout_model;
+#[cfg(test)]
+mod layout_test_kit;
 mod link_route;
 mod logos;
 mod mark_view;
@@ -108,9 +110,10 @@ mod stroke_stamps;
 mod switcher;
 mod tab_bar;
 mod tab_facts;
-mod tab_kinds;
 mod tab_menu;
 mod temp_files;
+mod terminal_layout;
+mod terminal_tab_item;
 mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
@@ -135,6 +138,7 @@ mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
+mod workspace_seats;
 mod workspace_sessions;
 mod workspace_ssh;
 mod workspace_tabs;

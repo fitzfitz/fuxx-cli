@@ -548,7 +548,7 @@ fn command_name() {
                     let tab = ws
                         .pane_bar_tabs(ws.model.pane(pane).expect("its pane"), now)
                         .into_iter()
-                        .find(|t| t.terminal == Some(id))
+                        .find(|t| t.mark == Some(("tab", id)))
                         .expect("its tab");
                     let row = ws
                         .rows(now)

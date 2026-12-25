@@ -2,6 +2,7 @@
 
 use super::status_bar::{FUXX, bar_workspace, narrow_bar_workspace};
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -308,7 +309,7 @@ fn ports_open() {
         let urls: Vec<Option<String>> = (ws.model.tabs_of(ws_id).into_iter())
             .filter_map(|t| {
                 Some(
-                    crate::browser_tab_item::browser_of(&ws.model.tab(t)?.kind)?
+                    crate::browser_tab_item::browser_of(ws.model.tab(t)?.data.as_ref())?
                         .url
                         .clone(),
                 )
@@ -316,7 +317,7 @@ fn ports_open() {
             .collect();
         let focused = (ws.model.focused_tab())
             .and_then(|t| ws.model.tab(t))
-            .map(|t| crate::browser_tab_item::is_browser(&t.kind));
+            .map(|t| crate::browser_tab_item::is_browser(t.data.as_ref()));
         (urls, focused, ws.ports.open())
     });
     assert_eq!(

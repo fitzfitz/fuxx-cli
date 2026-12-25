@@ -19,6 +19,8 @@ pub trait TabHandle {
     fn on_close(&self) -> Close;
     /// Tells the view the person chose its tab (`TabItem::on_shown`).
     fn shown(&self, cx: &mut App);
+    /// Tells the view it is about to be drawn (`TabItem::placed`); true: its size changed.
+    fn placed(&self, split: bool, cx: &mut App) -> bool;
     fn as_any(&self) -> &dyn Any;
 }
 
@@ -53,6 +55,10 @@ impl<T: TabItem> TabHandle for Entity<T> {
 
     fn shown(&self, cx: &mut App) {
         self.update(cx, |view, cx| view.on_shown(cx));
+    }
+
+    fn placed(&self, split: bool, cx: &mut App) -> bool {
+        self.update(cx, |view, cx| view.placed(split, cx))
     }
 
     fn as_any(&self) -> &dyn Any {

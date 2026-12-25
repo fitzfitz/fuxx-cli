@@ -80,7 +80,7 @@ pub(super) fn reach(
         cx.read(|cx| {
             let ws = ws.read(cx);
             let t = ws.model.focused_tab().expect("a focused tab");
-            (t, ws.model.tab(t).map(|t| t.kind.clone()))
+            (t, ws.model.tab(t).map(|t| t.data.clone_box()))
         })
     };
     match what {
@@ -103,7 +103,7 @@ pub(super) fn reach(
             assert_ne!(now, tab, "{n}: the closed tab isn't back");
             assert!(
                 kind.as_ref()
-                    .and_then(crate::agent_tab::tab_item::agent_of)
+                    .and_then(|d| crate::agent_tab::tab_item::agent_of(d.as_ref()))
                     .and_then(|a| a.conversation.as_deref())
                     == Some(TICKED[0]),
                 "{n}: gone, it resumes: {kind:?}"

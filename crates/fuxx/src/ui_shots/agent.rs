@@ -2279,7 +2279,7 @@ pub(super) fn agent_tab_close() {
                             classic: None,
                             account: None,
                         }
-                        .kind(),
+                        .boxed(),
                     )
                     .expect("an agent tab");
                 ws.sync();

@@ -1409,14 +1409,14 @@ fn changes_scenes() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    let kind = ws.model.tab(tab).expect("known").kind.clone();
+                    let kind = &ws.model.tab(tab).expect("known").data;
                     assert_eq!(
                         kind,
-                        crate::file_tab::data::FileData::new(
+                        &crate::file_tab::data::FileData::new(
                             root.join("src/main.rs"),
                             FileMode::Diff
                         )
-                        .kind(),
+                        .boxed(),
                         "{n}: the click opens src/main.rs's diff"
                     );
                     let view = ws.focused_file_tab().expect("its view");

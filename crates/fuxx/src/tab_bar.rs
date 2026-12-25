@@ -35,11 +35,11 @@ use gpui::{
 
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
-use crate::layout_model::{Pane, PaneId, TabDrop, TabId, TabKind};
+use crate::layout_model::{Pane, PaneId, TabDrop, TabId};
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
 use crate::tab_facts::TabFacts;
-use crate::workspace::{At, Renaming, Workspace};
+use crate::workspace::{At, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
 use fuxx_ui::theme::UiColors;
@@ -47,6 +47,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, TAB_BAR, TABS_LEFT};
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::drag::{PathDrag, PathDrop};
 use fuxx_workspace::model::drag_gap::{self, Slid};
 use fuxx_workspace::model::split_tree::Axis;
 
@@ -74,21 +75,10 @@ pub enum TabIcon {
     },
 }
 
-/// What the bar knows of a terminal: its name (`Workspace::terminal_label`), the program's own
-/// title (OSC; for the tooltip), its status and for how long it has had it.
-pub struct TerminalFacts {
-    pub label: SharedString,
-    pub title: Option<SharedString>,
-    pub status: Status,
-    pub age: Duration,
-}
-
 /// One tab as the bar draws it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarTab {
     pub tab: TabId,
-    /// The terminal it shows (`sN`); none for a browser or file tab.
-    pub terminal: Option<u64>,
     pub title: SharedString,
     pub icon: TabIcon,
     /// Idle for a browser or file tab.
@@ -106,98 +96,60 @@ pub struct BarTab {
     /// Its status mark's place and id in the marks' clock: a terminal's `sN` (while its session is known), else as its
     /// kind answers (an agent's `aN`); none: no mark.
     pub mark: Option<(&'static str, u64)>,
-    /// It may be dragged onto an agent's prompt as an attachment.
+    /// It takes what is dragged onto it into its prompt (`TabFacts::attachable`).
     pub attachable: bool,
+    /// A double click renames it (`TabFacts::click_renames`).
+    pub click_renames: bool,
 }
 
-/// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m");
-/// under it, the program's own title (`osc`) when it says something the name doesn't.
-pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> String {
-    let line = match status {
+/// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m").
+pub fn tip(title: &str, status: Status, age: Duration) -> String {
+    match status {
         Status::Idle => title.to_string(),
         _ => format!("{title} — {} {}", status.as_str(), status::age_label(age)),
-    };
-    match crate::session_words::extra_title(title, osc) {
-        Some(osc) => format!("{line}\n{osc}"),
-        None => line,
     }
 }
 
-/// `pane`'s tabs in bar order, `now`. `facts` tells about a terminal; one it doesn't know (never, while tabs and
-/// sessions are in step) is drawn as an idle "Terminal". `item` tells about a registry tab (Arch 3b), as its kind
-/// answers: its title, icon, mark and tooltip; one it doesn't know (never: an unknown saved kind reads as absent) is
-/// drawn by its kind's name.
+/// `pane`'s tabs in bar order, `now`. `facts` tells about a tab, as its kind answers (Arch 3b): its title, icon, mark
+/// and tooltip; one it doesn't know (never: an unknown saved kind reads as absent) is drawn by its kind's name.
 pub fn bar_tabs(
     pane: &Pane,
-    facts: impl Fn(u64) -> Option<TerminalFacts>,
-    item: impl Fn(TabId, &dyn fuxx_workspace::tab::TabData) -> Option<TabFacts>,
+    facts: impl Fn(TabId, &dyn fuxx_workspace::tab::TabData) -> Option<TabFacts>,
     now: Instant,
 ) -> Vec<BarTab> {
     pane.tabs
         .iter()
-        .map(|t| match &t.kind {
-            TabKind::Terminal(id) => {
-                let known = facts(*id);
-                let mark = known.as_ref().map(|_| ("tab", *id));
-                let (title, osc, status, age) = match known {
-                    Some(f) => (f.label, f.title, f.status, f.age),
-                    None => ("Terminal".into(), None, Status::Idle, Duration::ZERO),
-                };
-                BarTab {
-                    tip: tip(&title, osc.as_deref(), status, age),
-                    mark,
-                    ..bar_tab(t.id, pane, Some(*id), TabIcon::Terminal, title, status)
-                }
-            }
-            TabKind::Item(data) => {
-                let f = item(t.id, data.as_ref()).unwrap_or_else(|| {
-                    TabFacts::idle(
-                        data.kind().to_string().into(),
-                        TabIcon::Terminal,
-                        crate::palette_items::Focused::Nothing,
-                    )
-                });
-                let age = f
-                    .since
-                    .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
-                let line = f.tip.unwrap_or_else(|| tip(&f.title, None, f.worded, age));
-                BarTab {
-                    tip: match f.note {
-                        Some(note) => format!("{line}\n{note}"),
-                        None => line,
-                    },
-                    mark: f.mark,
-                    attachable: f.attachable,
-                    ..bar_tab(t.id, pane, None, f.icon, f.title, f.status)
-                }
+        .map(|t| {
+            let f = facts(t.id, t.data.as_ref()).unwrap_or_else(|| {
+                TabFacts::idle(
+                    t.data.kind().to_string().into(),
+                    TabIcon::Terminal,
+                    crate::palette_items::Focused::Nothing,
+                )
+            });
+            let age = f
+                .since
+                .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
+            let line = f.tip.unwrap_or_else(|| tip(&f.title, f.worded, age));
+            BarTab {
+                tab: t.id,
+                tip: match f.note {
+                    Some(note) => format!("{line}\n{note}"),
+                    None => line,
+                },
+                title: f.title,
+                icon: f.icon,
+                status: f.status,
+                active: t.id == pane.active,
+                preview: false,
+                unseen: false,
+                flying: false,
+                mark: f.mark,
+                attachable: f.attachable,
+                click_renames: f.click_renames,
             }
         })
         .collect()
-}
-
-/// Tab `tab` of `pane` as the bar draws it, its tooltip empty (each kind's own).
-fn bar_tab(
-    tab: TabId,
-    pane: &Pane,
-    terminal: Option<u64>,
-    icon: TabIcon,
-    title: SharedString,
-    status: Status,
-) -> BarTab {
-    BarTab {
-        tab,
-        terminal,
-        icon,
-        tip: String::new(),
-        title,
-        status,
-        active: tab == pane.active,
-        preview: false,
-        unseen: false,
-        flying: false,
-        mark: None,
-        attachable: false,
-    }
 }
 
 /// A file tab's title: its file's name (the whole path when it has none, as `/`).
@@ -572,31 +524,17 @@ impl Workspace {
             .map(|t| t.tip)
     }
 
-    /// Pane `p`'s tabs as its bar draws them `now`: each terminal by its name
-    /// (`terminal_label`), a browser tab by its page's title, a file tab by its file's name.
+    /// Pane `p`'s tabs as its bar draws them `now`, each as its kind says.
     pub(crate) fn pane_bar_tabs(&self, p: &Pane, now: Instant) -> Vec<BarTab> {
-        bar_tabs(
-            p,
-            |id| {
-                let s = self.sessions.items().iter().find(|s| s.id == id)?;
-                Some(TerminalFacts {
-                    label: self.terminal_label(id),
-                    title: s.title.clone(),
-                    status: s.status,
-                    age: now.saturating_duration_since(s.status_since),
-                })
-            },
-            |tab, data| self.tab_kinds.facts(self, tab, data),
-            now,
-        )
-        .into_iter()
-        .map(|mut t| {
-            t.preview = self.model.is_preview(t.tab);
-            t.unseen = self.done_unseen.contains(&t.tab);
-            t.flying = self.flying.contains_key(&t.tab);
-            t
-        })
-        .collect()
+        bar_tabs(p, |tab, data| self.tab_kinds.facts(self, tab, data), now)
+            .into_iter()
+            .map(|mut t| {
+                t.preview = self.model.is_preview(t.tab);
+                t.unseen = self.done_unseen.contains(&t.tab);
+                t.flying = self.flying.contains_key(&t.tab);
+                t
+            })
+            .collect()
     }
 
     /// `pane`'s tab bar: its tabs (scrolling sideways when they don't fit) and, pinned on the
@@ -876,10 +814,7 @@ impl Workspace {
         let rename_box = self
             .renaming
             .as_ref()
-            .filter(|(r, _)| {
-                tab.terminal.is_some_and(|t| *r == Renaming::Terminal(t))
-                    || *r == Renaming::Agent(tab.tab)
-            })
+            .filter(|(r, _)| self.renamed_tab(*r) == Some(tab.tab))
             .map(|(_, input)| input.clone());
         let title: AnyElement = match rename_box {
             Some(input) => div()
@@ -917,7 +852,7 @@ impl Workspace {
                 cx.stop_propagation(); // not also a click on the tab
                 this.ask_close_tab(id, window, cx)
             }));
-        let terminal = tab.terminal;
+        let click_renames = tab.click_renames;
         // The tooltip says the tab's age as it opens, not as the bar was last drawn (M11p: a
         // cached bar's frame, and its tooltip, can be older than the age it shows).
         let tip = tab.tip.clone();
@@ -1025,14 +960,15 @@ impl Workspace {
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 this.select_tab(id, window, cx);
                 if event.click_count() == 2 {
-                    match terminal {
-                        Some(terminal) => this.start_tab_rename(terminal, window, cx),
+                    if click_renames {
+                        this.rename_item_tab(id, window, cx);
+                    } else {
                         // A preview's double click keeps it (M11t).
-                        None => this.pin_tab(id, cx),
+                        this.pin_tab(id, cx);
                     }
                 }
             }))
-            // An agent tab takes a command block dropped on it (M11aa Task 11), tinted toward the
+            // A tab whose kind takes them (an agent's) takes a command block dropped on it (M11aa Task 11), tinted toward the
             // accent while one is over it (GPUI's element-local style: no Workspace field changes
             // in a drag-over); dropped, the block is attached to its next message and the tab
             // shown.
@@ -1044,22 +980,16 @@ impl Workspace {
                     }))
                     // Batch 3, chore 5: files from the tree or Finder, as path pills in its box;
                     // the tab is shown.
-                    .drag_over::<crate::agent_tab::pills::DraggedPaths>(move |s, _, _, _| {
-                        s.bg(hsla(ui.drop_tab))
-                    })
+                    .drag_over::<PathDrag>(move |s, _, _, _| s.bg(hsla(ui.drop_tab)))
                     .drag_over::<gpui::ExternalPaths>(move |s, _, _, _| s.bg(hsla(ui.drop_tab)))
-                    .on_drop(cx.listener(
-                        move |this, drag: &crate::agent_tab::pills::DraggedPaths, window, cx| {
-                            let drop = crate::agent_tab::pills::DropPaths::Tree(drag.paths.clone());
-                            this.drop_on_agent_tab(id, drop, window, cx);
-                        },
-                    ))
+                    .on_drop(cx.listener(move |this, drag: &PathDrag, window, cx| {
+                        let drop = PathDrop::Tree(drag.paths.clone());
+                        this.drop_on_kind_tab(id, drop, window, cx);
+                    }))
                     .on_drop(
                         cx.listener(move |this, paths: &gpui::ExternalPaths, window, cx| {
-                            let drop = crate::agent_tab::pills::DropPaths::External(
-                                paths.paths().to_vec(),
-                            );
-                            this.drop_on_agent_tab(id, drop, window, cx);
+                            let drop = PathDrop::External(paths.paths().to_vec());
+                            this.drop_on_kind_tab(id, drop, window, cx);
                         }),
                     )
             })
@@ -1229,11 +1159,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let session = match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(_)) => true,
-            Some(TabKind::Item(_)) => self.item_asks_to_close(tab),
-            None => false,
-        };
+        let session = self.item_asks_to_close(tab);
         let on = cx.global::<crate::appearance::Appearance>().confirm_close;
         if !crate::tab_menu::asks_to_close_tab(session, on) {
             self.close_tab(tab, window, cx);
@@ -1249,8 +1175,8 @@ impl Workspace {
                     .find(|t| t.tab == tab)
             })
             .map_or_else(|| "this tab".to_string(), |t| t.title.to_string());
-        let busy = self
-            .item_busy(tab, cx)
+        let says = self.item_facts(tab).is_some_and(|f| f.says_busy);
+        let busy = (says && self.item_busy(tab, cx))
             .then(|| crate::tab_menu::busy_line(1))
             .flatten();
         let (message, detail) = crate::tab_menu::close_tab_text(&title, busy);
@@ -1311,19 +1237,7 @@ impl Workspace {
         if let Some((ws, _)) = self.model.locate(tab) {
             self.learn_home(ws);
         }
-        let terminal = match &self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(id)) => Some(*id),
-            Some(TabKind::Item(_)) => None,
-            None => return,
-        };
-        match terminal {
-            Some(id) => {
-                if let Some(i) = self.index_of(id) {
-                    self.close_at(i, window, cx);
-                }
-            }
-            None => self.close_kind_tab(tab, ask, window, cx),
-        }
+        self.close_kind_tab(tab, ask, window, cx);
     }
 
     /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, in the group of

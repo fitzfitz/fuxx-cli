@@ -19,6 +19,25 @@ impl TabViews {
         self.views.insert(tab, view);
     }
 
+    /// Tab `tab` shows `view`, one its host already had (a seated kind); the one it showed goes, as `close`. False:
+    /// it shows that very view already.
+    pub fn seat(&mut self, tab: TabId, view: Box<dyn TabHandle>) -> bool {
+        if self
+            .get(tab)
+            .is_some_and(|now| now.entity_id() == view.entity_id())
+        {
+            return false;
+        }
+        self.close(tab);
+        self.insert(tab, view);
+        true
+    }
+
+    /// Every view goes, as `close` (the layout is replaced: its tab ids may come again for other tabs).
+    pub fn clear(&mut self) {
+        self.sweep(|_| false);
+    }
+
     pub fn get(&self, tab: TabId) -> Option<&dyn TabHandle> {
         self.views.get(&tab).map(AsRef::as_ref)
     }

@@ -4501,7 +4501,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
                             classic: None,
                             account: None,
                         }
-                        .kind(),
+                        .boxed(),
                     )
                     .expect("an agent tab");
                 ws.sync();

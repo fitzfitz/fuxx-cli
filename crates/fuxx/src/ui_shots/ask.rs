@@ -238,9 +238,9 @@ fn tabs_of(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> (TabId, Vec
         let mut file = None;
         let mut agents = Vec::new();
         for tab in all.panes.iter().flat_map(|p| &p.tabs) {
-            if let Some(agent) = crate::agent_tab::tab_item::agent_of(&tab.kind) {
+            if let Some(agent) = crate::agent_tab::tab_item::agent_of(tab.data.as_ref()) {
                 agents.push((agent.provider.clone(), tab.id));
-            } else if crate::file_tab::data::file_of(&tab.kind).is_some() {
+            } else if crate::file_tab::data::file_of(tab.data.as_ref()).is_some() {
                 file = Some(tab.id);
             }
         }
@@ -264,7 +264,7 @@ fn ask_existing_tab() {
             if beside {
                 // The file tab in a pane of its own, to the right.
                 let kind =
-                    crate::file_tab::data::FileData::new(path.clone(), FileMode::Plain).kind();
+                    crate::file_tab::data::FileData::new(path.clone(), FileMode::Plain).boxed();
                 ws.model
                     .split(pane, fuxx_workspace::model::split_tree::Axis::Row, kind);
                 ws.sync();

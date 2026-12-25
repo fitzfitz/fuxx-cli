@@ -1354,7 +1354,7 @@ impl Workspace {
     fn changes_selected(&self) -> Option<PathBuf> {
         let root = self.right_sidebar.changes.root.as_ref()?;
         let tab = self.model.tab(self.model.focused_tab()?)?;
-        let file = file_of(&tab.kind).filter(|f| f.mode == FileMode::Diff)?;
+        let file = file_of(tab.data.as_ref()).filter(|f| f.mode == FileMode::Diff)?;
         file.path.strip_prefix(root).ok().map(Path::to_path_buf)
     }
 

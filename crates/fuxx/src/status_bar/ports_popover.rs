@@ -18,7 +18,7 @@ use super::ports_rows::{PortRow, StopOffer};
 use super::ports_state::{FORCE_AFTER, RowAction};
 use super::ports_stop;
 use super::resources_popover::{above_bar, note};
-use crate::layout_model::{TabId, TabKind};
+use crate::layout_model::TabId;
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::workspace::Workspace;
@@ -272,12 +272,7 @@ impl Workspace {
         };
         // A terminal tab's shell: its foreground group gets Ctrl-C.
         let shell = match row.owner {
-            Owner::Tab(tab)
-                if matches!(
-                    self.model.tab(tab).map(|t| &t.kind),
-                    Some(TabKind::Terminal(_))
-                ) =>
-            {
+            Owner::Tab(tab) if self.terminal_of(tab).is_some() => {
                 let roots = self.resource_roots(cx);
                 roots
                     .tabs

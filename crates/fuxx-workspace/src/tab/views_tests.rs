@@ -85,3 +85,70 @@ fn resplit_pane_renders_live() {
     );
     assert_eq!(render_policy(RenderPolicy::Live, false), RenderPolicy::Live);
 }
+
+/// The host seats a view it already has: the tab shows that one from then, and the one it had is let go at once (a
+/// terminal whose service came back, an SSH session connected again).
+#[test]
+fn seating_replaces_a_view_that_changed() {
+    let cx = TestAppContext::single();
+    let (views, weak, now) = cx.update(|cx| {
+        let mut views = TabViews::default();
+        let old = view(cx, false);
+        let weak = downcast::<FakeView>(old.as_ref())
+            .expect("its own type")
+            .downgrade();
+        assert!(views.seat(TabId(1), old));
+        let new = view(cx, false);
+        let now = new.entity_id();
+        assert!(views.seat(TabId(1), new));
+        (views, weak, now)
+    });
+    cx.update(|_| assert!(weak.upgrade().is_none(), "the old view is let go"));
+    assert_eq!(views.get(TabId(1)).map(|v| v.entity_id()), Some(now));
+}
+
+#[test]
+fn seating_the_same_view_changes_nothing() {
+    let cx = TestAppContext::single();
+    cx.update(|cx| {
+        let mut views = TabViews::default();
+        let handle = view(cx, false);
+        let entity = downcast::<FakeView>(handle.as_ref())
+            .expect("its own type")
+            .clone();
+        assert!(views.seat(TabId(1), handle));
+        assert!(!views.seat(TabId(1), Box::new(entity)), "that very view");
+        assert_eq!(views.iter().count(), 1);
+    });
+}
+
+/// A restore reuses tab ids from 0, so it starts with no view at all: one kept under an old id would show in another
+/// kind's tab.
+#[test]
+fn a_cleared_map_holds_no_view() {
+    let cx = TestAppContext::single();
+    let (views, weak) = cx.update(|cx| {
+        let mut views = TabViews::default();
+        let handle = view(cx, false);
+        let weak = downcast::<FakeView>(handle.as_ref())
+            .expect("its own type")
+            .downgrade();
+        views.insert(TabId(0), handle);
+        views.insert(TabId(1), view(cx, false));
+        views.clear();
+        (views, weak)
+    });
+    assert_eq!(views.iter().count(), 0);
+    cx.update(|_| assert!(weak.upgrade().is_none()));
+}
+
+/// A tab about to be drawn hears whether its pane is one of several, and says when that changed its size.
+#[test]
+fn a_placed_tab_says_when_it_changed() {
+    let cx = TestAppContext::single();
+    cx.update(|cx| {
+        let handle = view(cx, false);
+        assert!(handle.placed(true, cx));
+        assert!(!handle.placed(true, cx), "already so");
+    });
+}

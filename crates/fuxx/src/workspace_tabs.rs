@@ -1,14 +1,16 @@
-//! The workspace's side of the tab registry (Arch 3b): every registry tab gets its view at the first frame that has
-//! the window (`make_missing_views`), the chrome asks each tab's kind what it shows (`item_facts`), and a registry tab
-//! closes, renames and says it is at work as its kind does (`close_kind_tab`, `rename_item_tab`, `item_busy`), else
-//! closes plainly (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
+//! The workspace's side of the tab registry (Arch 3b): every tab whose kind the registry makes gets its view at the first
+//! frame that has the window (`make_missing_views`; a terminal's is seated, `workspace_seats`), the chrome asks each
+//! tab's kind what it shows (`item_facts`), and a tab closes, renames, takes dropped paths and says it is at work as its
+//! kind does (`close_kind_tab`, `rename_item_tab`, `drop_on_kind_tab`, `item_busy`), else closes plainly
+//! (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
 
 use std::sync::OnceLock;
 
+use fuxx_workspace::drag::PathDrop;
 use fuxx_workspace::tab::{Kind, TabHandle, TabHost, TabRegistry};
 use gpui::{App, Context, Window};
 
-use crate::layout_model::{PaneId, TabId, TabKind};
+use crate::layout_model::{PaneId, TabId};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
 
@@ -24,6 +26,7 @@ static KINDS: OnceLock<TabRegistry<Workspace>> = OnceLock::new();
 pub(crate) fn kinds() -> &'static TabRegistry<Workspace> {
     KINDS.get_or_init(|| {
         let mut registry = TabRegistry::default();
+        crate::terminal_tab_item::register(&mut registry);
         crate::file_tab::tab_item::register(&mut registry);
         crate::browser_tab_item::register(&mut registry);
         crate::agent_tab::tab_item::register(&mut registry);
@@ -32,25 +35,19 @@ pub(crate) fn kinds() -> &'static TabRegistry<Workspace> {
 }
 
 impl Workspace {
-    /// Every registry tab of the model has its view (a restored one, one dragged in, one just opened), made by its
+    /// Every tab the registry makes has its view (a restored one, one dragged in, one just opened), made by its
     /// kind. A new view for the focused tab takes the keyboard. Render-safe.
     pub(crate) fn make_missing_views(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let missing: Vec<(TabId, Box<dyn fuxx_workspace::tab::TabData>)> = self
             .model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
+            .tabs()
             .filter(|t| !self.tab_views.contains(t.id))
-            .filter_map(|t| match &t.kind {
-                TabKind::Item(data) => Some((t.id, data.clone())),
-                _ => None,
-            })
+            .map(|t| (t.id, t.data.clone()))
             .collect();
         let focused = self.model.focused_tab();
         let mut focus_it = false;
         for (tab, data) in missing {
-            let Some(make) = self.tab_kinds.kind(data.kind()).map(|k| k.make_view) else {
+            let Some(make) = self.tab_kinds.kind(data.kind()).and_then(Kind::make_view) else {
                 continue;
             };
             let view = make(self, tab, data.as_ref(), window, cx);
@@ -62,38 +59,33 @@ impl Workspace {
         }
     }
 
-    /// Registry tab `tab`'s view, if it has one.
+    /// Tab `tab`'s view, if it has one.
     pub(crate) fn item_view(&self, tab: TabId) -> Option<&dyn TabHandle> {
         self.tab_views.get(tab)
     }
 
-    /// The registry tab pane `pane` shows, if it shows one with a view.
+    /// The view pane `pane` shows, if its tab has one.
     pub(crate) fn pane_item_view(&self, pane: PaneId) -> Option<&dyn TabHandle> {
         self.item_view(self.model.pane(pane)?.active)
     }
 
-    /// The registry tab the focused pane shows, if it shows one with a view.
+    /// The view the focused pane shows, if its tab has one.
     pub(crate) fn focused_item_view(&self) -> Option<&dyn TabHandle> {
         self.item_view(self.model.focused_tab()?)
     }
 
-    /// What the chrome shows for registry tab `tab`, as its kind answers now.
+    /// What the chrome shows for tab `tab`, as its kind answers now.
     pub(crate) fn item_facts(&self, tab: TabId) -> Option<TabFacts> {
-        let TabKind::Item(data) = &self.model.tab(tab)?.kind else {
-            return None;
-        };
-        self.tab_kinds.facts(self, tab, data.as_ref())
+        let data = self.model.tab(tab)?.data.as_ref();
+        self.tab_kinds.facts(self, tab, data)
     }
 
-    /// Registry tab `tab`'s kind, as registered (none: a terminal, or a tab gone).
+    /// Tab `tab`'s kind, as registered (none: a tab gone).
     fn kind_of(&self, tab: TabId) -> Option<&Kind<Workspace>> {
-        let TabKind::Item(data) = &self.model.tab(tab)?.kind else {
-            return None;
-        };
-        self.tab_kinds.kind(data.kind())
+        self.tab_kinds.kind(self.model.tab(tab)?.data.kind())
     }
 
-    /// Close registry tab `tab` as its kind closes its tabs (`ask`: it may ask first), else plainly (`close_item_tab`).
+    /// Close tab `tab` as its kind closes its tabs (`ask`: it may ask first), else plainly (`close_item_tab`).
     pub(crate) fn close_kind_tab(
         &mut self,
         tab: TabId,
@@ -107,24 +99,24 @@ impl Workspace {
         }
     }
 
-    /// Whether closing registry tab `tab` may end work (its kind can be at work): Close Tab asks first then.
+    /// Whether closing tab `tab` may end work (its kind can be at work): Close Tab asks first then.
     pub(crate) fn item_asks_to_close(&self, tab: TabId) -> bool {
         self.kind_of(tab).is_some_and(|k| k.busy.is_some())
     }
 
-    /// Whether registry tab `tab` is at work now, so closing it would end that.
+    /// Whether tab `tab` is at work now, so closing it would end that.
     pub(crate) fn item_busy(&self, tab: TabId, cx: &App) -> bool {
         self.kind_of(tab)
             .and_then(|k| k.busy)
             .is_some_and(|busy| busy(self, tab, cx))
     }
 
-    /// Whether registry tab `tab` has a name to change.
+    /// Whether tab `tab` has a name to change.
     pub(crate) fn item_renames(&self, tab: TabId) -> bool {
         self.kind_of(tab).is_some_and(|k| k.rename.is_some())
     }
 
-    /// Start renaming registry tab `tab` as its kind does; false: it has no name to change.
+    /// Start renaming tab `tab` as its kind does; false: it has no name to change.
     pub(crate) fn rename_item_tab(
         &mut self,
         tab: TabId,
@@ -138,7 +130,20 @@ impl Workspace {
         true
     }
 
-    /// Close registry tab `tab` (its ×, ⌘W, its menu, a missing file's Close): its view goes (`sync`), and the
+    /// Paths dropped on tab `tab`'s pill: its kind takes them, if it does.
+    pub(crate) fn drop_on_kind_tab(
+        &mut self,
+        tab: TabId,
+        drop: PathDrop,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(take) = self.kind_of(tab).and_then(|k| k.takes_paths) {
+            take(self, tab, drop, window, cx);
+        }
+    }
+
+    /// Close tab `tab` (its ×, ⌘W, its menu, a missing file's Close): its view goes (`sync`), and the
     /// focused tab takes the keyboard as after any close; with nothing left, the window.
     pub(crate) fn close_item_tab(
         &mut self,

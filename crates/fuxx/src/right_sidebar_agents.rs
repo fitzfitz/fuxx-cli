@@ -10,22 +10,22 @@ use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, ClickEvent, Context, InteractiveElement, div, prelude::*, px};
 
 use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
-use crate::layout_model::TabKind;
 use crate::right_sidebar::{EDGE, Panel, SMALL};
 use crate::workspace::Workspace;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::tab::TabData;
 
 /// The Project / All switch's segments: height, corners, padding.
 const SCOPE_HEIGHT: f32 = 24.0;
 const SCOPE_RADIUS: f32 = 7.0;
 
-/// The agent and folder an agent tab of `kind` lists in the Agents panel: the agent's plain name, as the record keeps
+/// The agent and folder an agent tab with `data` lists in the Agents panel: the agent's plain name, as the record keeps
 /// it (a Native tab's id, `codex+native`, names its protocol too); none for a terminal, a browser or file tab, or an
 /// agent whose sessions fuxx doesn't record (agy, added agents).
-pub(crate) fn agent_sessions_of(kind: &TabKind) -> Option<(String, PathBuf)> {
+pub(crate) fn agent_sessions_of(data: &dyn TabData) -> Option<(String, PathBuf)> {
     let agent =
-        crate::agent_tab::tab_item::agent_of(kind).filter(|a| records_sessions(&a.provider))?;
+        crate::agent_tab::tab_item::agent_of(data).filter(|a| records_sessions(&a.provider))?;
     let name = fuxx_agent::providers::by_name(&agent.provider)?.info().name;
     Some((name.to_string(), agent.cwd.clone()))
 }
@@ -43,7 +43,7 @@ impl Workspace {
         self.right_sidebar
             .followed_agent
             .and_then(|tab| self.model.tab(tab))
-            .and_then(|t| crate::agent_tab::tab_item::agent_of(&t.kind))
+            .and_then(|t| crate::agent_tab::tab_item::agent_of(t.data.as_ref()))
             .is_some_and(|a| records_sessions(&a.provider))
     }
 
@@ -51,7 +51,7 @@ impl Workspace {
     /// strip shows the Agents tab only then.
     pub(crate) fn agents_followed(&self) -> Option<(String, PathBuf)> {
         let tab = self.right_sidebar.followed_agent?;
-        agent_sessions_of(&self.model.tab(tab)?.kind)
+        agent_sessions_of(self.model.tab(tab)?.data.as_ref())
     }
 
     /// Points the panel's group at the followed agent tab (made the first time its panel shows).

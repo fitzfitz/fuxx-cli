@@ -763,8 +763,10 @@ fn tab_bar_workspace(
         ws.open_shot_tab(s.name, project, s.text, window, cx);
     }
     let pane = ws.model.focused_pane().expect("a pane");
-    ws.model
-        .add_tab(pane, crate::browser_tab_item::BrowserData::new(None).kind());
+    ws.model.add_tab(
+        pane,
+        crate::browser_tab_item::BrowserData::new(None).boxed(),
+    );
     ws.sync();
     ws.open_shot_session("tests", project, SHELL_TEXT, Some(Axis::Row), window, cx);
     let tests = shot("tests", API, Status::Done, 720, "");
@@ -847,7 +849,7 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
         .split(
             pane,
             Axis::Row,
-            crate::browser_tab_item::BrowserData::new(url.clone()).kind(),
+            crate::browser_tab_item::BrowserData::new(url.clone()).boxed(),
         )
         .expect("split");
     ws.sync();

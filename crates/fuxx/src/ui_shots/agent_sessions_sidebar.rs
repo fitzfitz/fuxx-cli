@@ -226,7 +226,7 @@ fn shoot(name: &'static str, step: Step) {
                     let resumed = cx.read(|cx| {
                         let ws = ws.read(cx);
                         let focused = ws.model.focused_tab().expect("a focused tab");
-                        let kind = ws.model.tab(focused).map(|t| t.kind.clone());
+                        let kind = ws.model.tab(focused).map(|t| t.data.clone_box());
                         (focused != tab, kind)
                     });
                     assert!(resumed.0, "{n}: Resume opened a tab");
@@ -234,7 +234,7 @@ fn shoot(name: &'static str, step: Step) {
                         resumed
                             .1
                             .as_ref()
-                            .and_then(crate::agent_tab::tab_item::agent_of)
+                            .and_then(|d| crate::agent_tab::tab_item::agent_of(d.as_ref()))
                             .and_then(|a| a.conversation.as_deref())
                             == Some(SETUP),
                         "{n}: on that session: {:?}",

@@ -1,6 +1,8 @@
 use super::*;
 use crate::layout_model::{PaneId, Tab};
+use crate::terminal_layout::TerminalData;
 use PaneTabAction::*;
+use fuxx_workspace::tab::TabData;
 
 /// The icons chore (2026-12-04): the tab menu's icons; its close rows in red.
 #[test]
@@ -23,7 +25,7 @@ fn tab_menu_icons_and_danger() {
 }
 
 /// A pane of `kinds`, tab ids 1, 2, …, the first one active.
-fn pane(kinds: &[TabKind]) -> Pane {
+fn pane(kinds: &[Box<dyn TabData>]) -> Pane {
     Pane {
         id: PaneId(100),
         tabs: kinds
@@ -31,24 +33,24 @@ fn pane(kinds: &[TabKind]) -> Pane {
             .enumerate()
             .map(|(i, kind)| Tab {
                 id: TabId(i as u64 + 1),
-                kind: kind.clone(),
+                data: kind.clone(),
             })
             .collect(),
         active: TabId(1),
     }
 }
 
-fn browser() -> TabKind {
-    crate::browser_tab_item::BrowserData::new(None).kind()
+fn browser() -> Box<dyn TabData> {
+    crate::browser_tab_item::BrowserData::new(None).boxed()
 }
 
 #[test]
 fn close_closes_the_tab_and_close_others_the_rest_of_its_pane() {
     let p = pane(&[
-        TabKind::Terminal(1),
+        TerminalData::boxed(1),
         browser(),
-        TabKind::Terminal(2),
-        TabKind::Terminal(3),
+        TerminalData::boxed(2),
+        TerminalData::boxed(3),
     ]);
     assert_eq!(closes(Close, &p, TabId(3)), [TabId(3)]);
     assert_eq!(
@@ -85,10 +87,10 @@ fn can(rename: bool, pop_out: bool, classic: bool) -> TabMenu {
 
 #[test]
 fn close_others_needs_another_tab_and_close_any_tab_of_the_pane() {
-    let one = pane(&[TabKind::Terminal(1)]);
+    let one = pane(&[TerminalData::boxed(1)]);
     assert!(enabled(Close, &one, TabId(1), TabMenu::default()));
     assert!(!enabled(CloseOthers, &one, TabId(1), TabMenu::default()));
-    let two = pane(&[TabKind::Terminal(1), browser()]);
+    let two = pane(&[TerminalData::boxed(1), browser()]);
     assert!(enabled(CloseOthers, &two, TabId(1), TabMenu::default()));
     assert!(enabled(CloseOthers, &two, TabId(2), TabMenu::default()));
     assert!(enabled(Close, &two, TabId(2), TabMenu::default()));
@@ -98,7 +100,7 @@ fn close_others_needs_another_tab_and_close_any_tab_of_the_pane() {
 
 #[test]
 fn rename_pop_out_and_classic_follow_what_the_tab_can_do() {
-    let two = pane(&[TabKind::Terminal(1), browser()]);
+    let two = pane(&[TerminalData::boxed(1), browser()]);
     for (action, flags) in [
         (Rename, can(true, false, false)),
         (PopOut, can(false, true, false)),

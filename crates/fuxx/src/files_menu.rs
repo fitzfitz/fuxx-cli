@@ -311,7 +311,7 @@ impl Workspace {
             None => self.model.split(
                 pane,
                 fuxx_workspace::model::split_tree::Axis::Row,
-                FileData::new(path.clone(), FileMode::Plain).kind(),
+                FileData::new(path.clone(), FileMode::Plain).boxed(),
             ),
         };
         if opened.is_none() {

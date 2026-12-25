@@ -1,8 +1,9 @@
+use crate::terminal_layout::TerminalData;
+use fuxx_workspace::tab::TabData;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
-use crate::layout_model::TabKind;
 use alacritty_terminal::vte::ansi::Rgb;
 
 /// A browser that says when it has been dropped (its window closed).
@@ -93,13 +94,13 @@ fn a_new_browser_under_a_number_replaces_the_old_one() {
 /// Workspace one: terminal s1 alone in its pane; workspace two: s2.
 fn two_workspaces() -> (Model, PaneId, PaneId) {
     let mut m = Model::new();
-    let one = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
-    let two = m.new_workspace(1, TabKind::Terminal(2)).unwrap();
+    let one = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
+    let two = m.new_workspace(1, TerminalData::boxed(2)).unwrap();
     (m, one.pane, two.pane)
 }
 
-fn browser() -> TabKind {
-    crate::browser_tab_item::BrowserData::new(None).kind()
+fn browser() -> Box<dyn TabData> {
+    crate::browser_tab_item::BrowserData::new(None).boxed()
 }
 
 #[test]

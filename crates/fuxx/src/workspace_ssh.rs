@@ -3,6 +3,7 @@
 //! connection fails (ssh exits 255) with a reconnect line, and reconnecting it in place (Enter,
 //! or with tmux a timer). Grouping by host is in `groups`, saving in `restore`.
 
+use crate::terminal_layout::{TerminalData, TerminalLayout};
 use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -11,7 +12,6 @@ use std::time::{Duration, Instant};
 use gpui::{Context, Entity, EntityId, Focusable, Task, Window, prelude::*};
 
 use crate::host_picker::{HostPicker, HostPickerEvent};
-use crate::layout_model::TabKind;
 use crate::restore::{Launch, SavedSession};
 use crate::terminal_view::TerminalView;
 use crate::workspace::{At, Opened, Overlay, Session, Workspace};
@@ -345,7 +345,7 @@ impl Workspace {
         let swapped = self
             .model
             .terminal_tab(old_id)
-            .and_then(|tab| self.model.set_kind(tab, TabKind::Terminal(session_id)));
+            .and_then(|tab| self.model.set_data(tab, TerminalData::boxed(session_id)));
         if swapped.is_none() {
             eprintln!("[fuxx] ssh: s{old_id}'s tab couldn't take s{session_id}");
             return false;

@@ -7,6 +7,7 @@
 
 use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::drag::{PathDrag, PathDrop};
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -16,7 +17,6 @@ use gpui::{
 };
 
 use crate::agent_catalog::{Catalogs, Lookup};
-use crate::agent_tab::pills::{DraggedPaths, DropPaths};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip};
 use crate::appearance::Appearance;
 use crate::folder_picker::{
@@ -1560,14 +1560,14 @@ impl AgentTab {
                 // over it); while files are over the tab, its edge is ringed (drawn over it:
                 // nothing moves).
                 .drag_over::<gpui::ExternalPaths>(move |s, _, _, _| s.bg(hsla(drop_fill)))
-                .drag_over::<DraggedPaths>(move |s, _, _, _| s.bg(hsla(drop_fill)))
+                .drag_over::<PathDrag>(move |s, _, _, _| s.bg(hsla(drop_fill)))
                 .on_drop(
                     cx.listener(|this, paths: &gpui::ExternalPaths, window, cx| {
-                        this.drop_on_tab(DropPaths::External(paths.paths().to_vec()), window, cx)
+                        this.drop_on_tab(PathDrop::External(paths.paths().to_vec()), window, cx)
                     }),
                 )
-                .on_drop(cx.listener(|this, drag: &DraggedPaths, window, cx| {
-                    this.drop_on_tab(DropPaths::Tree(drag.paths.clone()), window, cx)
+                .on_drop(cx.listener(|this, drag: &PathDrag, window, cx| {
+                    this.drop_on_tab(PathDrop::Tree(drag.paths.clone()), window, cx)
                 }))
                 .when(self.dropping(cx), |d| {
                     d.child(

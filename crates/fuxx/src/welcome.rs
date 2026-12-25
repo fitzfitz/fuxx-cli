@@ -10,6 +10,7 @@
 //! the card). It closes on Esc, Skip, a click on the scrim, a pick or another overlay, never
 //! on losing the keyboard (the folder panel takes it while it's up). Nothing in it animates.
 
+use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};

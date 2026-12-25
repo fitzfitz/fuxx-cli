@@ -9,12 +9,6 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::accounts::AccountId;
-use crate::agent_tab::tab_item::{AgentData, agent_of};
-use crate::restore::SavedState;
-use crate::session_words;
-use crate::tab_kinds;
-use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_workspace::model::groups;
 use fuxx_workspace::model::split_tree::{self, Axis, Node};
@@ -23,39 +17,21 @@ use fuxx_workspace::tab::{SaveSink, TabData, data_as, data_as_mut};
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;
 
-/// What a tab shows: a terminal (by its scripting id, `sN`), a web page, or a file, read-only
-/// (M11g).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TabKind {
-    Terminal(u64),
-    /// A kind on the tab registry (Arch 3b): its own data, owned by its kind (a file tab's file and mode, a browser
-    /// tab's address).
-    Item(Box<dyn TabData>),
-}
-
-impl TabKind {
-    /// Its kind's name, as the saved file writes it.
-    pub fn name(&self) -> &str {
-        match self {
-            TabKind::Terminal(_) => "terminal",
-            TabKind::Item(data) => data.kind(),
-        }
-    }
-
-    /// Its data as kind type `T`'s, if it's a registry tab of that kind.
-    pub fn data<T: TabData>(&self) -> Option<&T> {
-        match self {
-            TabKind::Item(data) => data_as::<T>(data.as_ref()),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Tab {
     pub id: TabId,
-    pub kind: TabKind,
+    /// What it shows, its kind's own (Arch 3b).
+    pub data: Box<dyn TabData>,
 }
+
+// By hand: the derive would move the boxed data out of the reference.
+impl PartialEq for Tab {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && *self.data == *other.data
+    }
+}
+
+impl Eq for Tab {}
 
 /// One pane: its tabs in tab-bar order (never empty) and the one it shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -243,7 +219,12 @@ impl Model {
     }
 
     pub fn tab(&self, id: TabId) -> Option<&Tab> {
-        self.panes().flat_map(|p| &p.tabs).find(|t| t.id == id)
+        self.tabs().find(|t| t.id == id)
+    }
+
+    /// Every tab: workspaces in sidebar order, each one's panes in no particular order, tabs in tab-bar order.
+    pub fn tabs(&self) -> impl Iterator<Item = &Tab> {
+        self.panes().flat_map(|p| &p.tabs)
     }
 
     /// The workspace and pane that hold `tab`.
@@ -254,31 +235,6 @@ impl Model {
                 .find(|p| p.tabs.iter().any(|t| t.id == tab))
                 .map(|p| (w.id, p.id))
         })
-    }
-
-    /// The tab showing terminal `sN`.
-    pub fn terminal_tab(&self, terminal: u64) -> Option<TabId> {
-        self.panes()
-            .flat_map(|p| &p.tabs)
-            .find(|t| t.kind == TabKind::Terminal(terminal))
-            .map(|t| t.id)
-    }
-
-    /// A workspace's terminals: panes in reading order, tabs in tab-bar order.
-    pub fn terminals(&self, workspace: WorkspaceId) -> Vec<u64> {
-        let Some(w) = self.workspace(workspace) else {
-            return Vec::new();
-        };
-        w.layout
-            .leaves()
-            .into_iter()
-            .filter_map(|id| w.pane(id))
-            .flat_map(|p| &p.tabs)
-            .filter_map(|t| match t.kind {
-                TabKind::Terminal(id) => Some(id),
-                TabKind::Item(_) => None,
-            })
-            .collect()
     }
 
     /// Every tab of a workspace, browser and file tabs too: panes in reading order, tabs in tab-bar
@@ -330,13 +286,13 @@ impl Model {
     }
 
     /// A new workspace at `at` in sidebar order (clamped): one pane, one tab; it gets the focus.
-    /// None (nothing changes) when `kind` is a terminal another tab already shows.
-    pub fn new_workspace(&mut self, at: usize, kind: TabKind) -> Option<Opened> {
-        if self.shown_elsewhere(&kind, None) {
+    /// None (nothing changes) when only one tab may show `data` and another does (`TabData::unique`: a terminal).
+    pub fn new_workspace(&mut self, at: usize, data: Box<dyn TabData>) -> Option<Opened> {
+        if self.shown_elsewhere(data.as_ref(), None) {
             return None;
         }
         let workspace = WorkspaceId(self.next());
-        let pane = self.new_pane(kind);
+        let pane = self.new_pane(data);
         let opened = Opened {
             workspace,
             pane: pane.id,
@@ -362,13 +318,13 @@ impl Model {
     }
 
     /// A new pane with one tab beside `pane`: right of it (`Row`) or under it (`Column`). It
-    /// gets the focus. None when `pane` is unknown or the terminal is already shown.
-    pub fn split(&mut self, pane: PaneId, axis: Axis, kind: TabKind) -> Option<Opened> {
+    /// gets the focus. None when `pane` is unknown or `data` may not be shown twice.
+    pub fn split(&mut self, pane: PaneId, axis: Axis, data: Box<dyn TabData>) -> Option<Opened> {
         let w = self.index_of_pane(pane)?;
-        if self.shown_elsewhere(&kind, None) {
+        if self.shown_elsewhere(data.as_ref(), None) {
             return None;
         }
-        let new = self.new_pane(kind);
+        let new = self.new_pane(data);
         let opened = Opened {
             workspace: self.workspaces[w].id,
             pane: new.id,
@@ -383,15 +339,15 @@ impl Model {
     }
 
     /// A new tab at the end of `pane`'s bar; it gets the focus. None as for `split`.
-    pub fn add_tab(&mut self, pane: PaneId, kind: TabKind) -> Option<Opened> {
+    pub fn add_tab(&mut self, pane: PaneId, data: Box<dyn TabData>) -> Option<Opened> {
         let w = self.index_of_pane(pane)?;
-        if self.shown_elsewhere(&kind, None) {
+        if self.shown_elsewhere(data.as_ref(), None) {
             return None;
         }
         let tab = TabId(self.next());
         let ws = &mut self.workspaces[w];
         let p = ws.pane_mut(pane)?;
-        p.tabs.push(Tab { id: tab, kind });
+        p.tabs.push(Tab { id: tab, data });
         p.active = tab;
         ws.focused = pane;
         self.focused = Some(ws.id);
@@ -419,7 +375,7 @@ impl Model {
 
     /// Tab `tab`'s data as kind type `T`'s, if it's a registry tab of that kind.
     pub fn data_of<T: TabData>(&self, tab: TabId) -> Option<&T> {
-        self.tab(tab)?.kind.data::<T>()
+        data_as::<T>(self.tab(tab)?.data.as_ref())
     }
 
     /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a registry tab of that kind.
@@ -435,24 +391,16 @@ impl Model {
             .flat_map(|w| &mut w.panes)
             .flat_map(|p| &mut p.tabs)
             .find(|t| t.id == tab)?;
-        match &mut t.kind {
-            TabKind::Item(data) => Some(data.as_mut()),
-            _ => None,
-        }
+        Some(t.data.as_mut())
     }
 
-    /// Tab `tab` shows `data` instead (a preview tab's next file); none when `tab` is unknown or not a registry tab.
-    pub fn replace_data(&mut self, tab: TabId, data: Box<dyn TabData>) -> Option<Box<dyn TabData>> {
-        let t = self
-            .workspaces
+    /// Every tab's data, to change in place.
+    pub fn all_data_mut(&mut self) -> impl Iterator<Item = &mut dyn TabData> {
+        self.workspaces
             .iter_mut()
             .flat_map(|w| &mut w.panes)
             .flat_map(|p| &mut p.tabs)
-            .find(|t| t.id == tab)?;
-        let TabKind::Item(old) = &mut t.kind else {
-            return None;
-        };
-        Some(std::mem::replace(old, data))
+            .map(|t| t.data.as_mut())
     }
 
     /// Keep `tab`: no longer its pane's preview. False when it wasn't one.
@@ -462,59 +410,11 @@ impl Model {
         self.previews.len() != before
     }
 
-    /// The background-service session agent tab `tab`'s classic view opened in, if it has one.
-    pub fn agent_classic(&self, tab: TabId) -> Option<u64> {
-        agent_of(&self.tab(tab)?.kind)?.classic
-    }
-
-    /// Note (or forget, `None`) the background-service session agent tab `tab`'s classic view
-    /// opened in. False when `tab` is unknown, not an agent tab, or already so.
-    pub fn set_agent_classic(&mut self, tab: TabId, session: Option<u64>) -> bool {
-        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
-            return false;
-        };
-        let changed = agent.classic != session;
-        agent.classic = session;
-        changed
-    }
-
-    /// The account agent tab `tab` runs on (M11aw); None until the tab picks one.
-    pub fn agent_account(&self, tab: TabId) -> Option<AccountId> {
-        agent_of(&self.tab(tab)?.kind)?.account.clone()
-    }
-
-    /// Note the account agent tab `tab` runs on. False when `tab` is unknown, not an agent tab, or already so.
-    pub fn set_agent_account(&mut self, tab: TabId, account: Option<AccountId>) -> bool {
-        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
-            return false;
-        };
-        let changed = agent.account != account;
-        agent.account = account;
-        changed
-    }
-
-    /// Forget every agent tab's classic view in background-service session `session` (its
-    /// terminal closed). False when none was there.
-    pub fn forget_agent_classics_in(&mut self, session: u64) -> bool {
-        let mut any = false;
-        let tabs = self.workspaces.iter_mut().flat_map(|w| &mut w.panes);
-        for t in tabs.flat_map(|p| &mut p.tabs) {
-            if let TabKind::Item(data) = &mut t.kind
-                && let Some(agent) = data_as_mut::<AgentData>(data.as_mut())
-                && agent.classic == Some(session)
-            {
-                agent.classic = None;
-                any = true;
-            }
-        }
-        any
-    }
-
-    /// Show something else in `tab` (a reconnected terminal, a browser's new page); returns
-    /// what it showed. None when `tab` is unknown or another tab already shows the terminal.
-    /// The caller ends the terminal it showed (the model only places terminals).
-    pub fn set_kind(&mut self, tab: TabId, kind: TabKind) -> Option<TabKind> {
-        if self.tab(tab).is_none() || self.shown_elsewhere(&kind, Some(tab)) {
+    /// Show something else in `tab` (a reconnected terminal, a preview tab's next file); returns what it showed. None
+    /// when `tab` is unknown or another tab shows `data` and only one may. The caller ends what it showed (the model
+    /// only places it).
+    pub fn set_data(&mut self, tab: TabId, data: Box<dyn TabData>) -> Option<Box<dyn TabData>> {
+        if self.shown_elsewhere(data.as_ref(), Some(tab)) {
             return None;
         }
         let t = self
@@ -523,7 +423,7 @@ impl Model {
             .flat_map(|w| &mut w.panes)
             .flat_map(|p| &mut p.tabs)
             .find(|t| t.id == tab)?;
-        Some(std::mem::replace(&mut t.kind, kind))
+        Some(std::mem::replace(&mut t.data, data))
     }
 
     /// Close `tab`. Its pane shows its right-hand neighbour (else its left) if it was showing
@@ -534,34 +434,6 @@ impl Model {
         let (taken, mut closed) = self.take_tab(tab)?;
         closed.tabs.insert(0, taken);
         Some(closed)
-    }
-
-    /// Make the terminal tabs match the terminals that run (`live`), a repair (by the rules
-    /// they always match): a tab whose terminal is gone closes (as `close_tab`), and a live
-    /// terminal no tab shows gets a workspace of its own at the end. What it repaired, for a
-    /// log line; empty when they matched.
-    pub fn reconcile(&mut self, live: &[u64]) -> Vec<String> {
-        let mut repaired = Vec::new();
-        let gone: Vec<(TabId, u64)> = self
-            .panes()
-            .flat_map(|p| &p.tabs)
-            .filter_map(|t| match t.kind {
-                TabKind::Terminal(id) if !live.contains(&id) => Some((t.id, id)),
-                _ => None,
-            })
-            .collect();
-        for (tab, id) in gone {
-            self.close_tab(tab);
-            repaired.push(format!("closed the tab of s{id}, which no longer runs"));
-        }
-        for &id in live {
-            if self.terminal_tab(id).is_none() {
-                let at = self.workspaces.len();
-                self.new_workspace(at, TabKind::Terminal(id));
-                repaired.push(format!("gave s{id}, shown by no tab, a workspace"));
-            }
-        }
-        repaired
     }
 
     /// Move `tab` to `index` (clamped) in `pane`'s bar, in the same or another pane; it is shown
@@ -743,27 +615,10 @@ impl Model {
             .is_some()
     }
 
-    /// The workspace's ring: its most urgent terminal (Waiting > Done > Working > Idle; a tie
-    /// goes to the first in reading order) and that status. None when it has no terminal.
-    pub fn rollup(
-        &self,
-        workspace: WorkspaceId,
-        status: impl Fn(u64) -> Status,
-    ) -> Option<(u64, Status)> {
-        let mut best: Option<(u64, Status)> = None;
-        for id in self.terminals(workspace) {
-            let s = status(id);
-            if best.is_none_or(|(_, b)| session_words::urgency(s) > session_words::urgency(b)) {
-                best = Some((id, s));
-            }
-        }
-        best
-    }
-
     /// Every rule the ops keep; the first one broken, if any.
     pub fn check(&self) -> Result<(), String> {
         let mut ids = HashSet::new();
-        let mut terminals = HashSet::new();
+        let mut only: Vec<&dyn TabData> = Vec::new(); // what one tab alone may show
         let mut fresh = |id: u64, what: &str| {
             if id >= self.next_id {
                 Err(format!("{what} {id} was never handed out"))
@@ -799,10 +654,11 @@ impl Model {
                 }
                 for t in &p.tabs {
                     fresh(t.id.0, "tab")?;
-                    if let TabKind::Terminal(id) = t.kind
-                        && !terminals.insert(id)
-                    {
-                        return Err(format!("terminal s{id} is in two tabs"));
+                    if t.data.unique() {
+                        if only.contains(&t.data.as_ref()) {
+                            return Err(format!("{:?} is in two tabs", t.data));
+                        }
+                        only.push(t.data.as_ref());
                     }
                 }
             }
@@ -815,31 +671,21 @@ impl Model {
         }
     }
 
-    /// The model for the file, workspaces in sidebar order, and the focused one's index.
-    /// `session` gives a terminal's index in the file's `sessions`; a terminal without one is
-    /// left out (and a pane or workspace left empty by that with it).
-    pub fn to_saved(
-        &self,
-        session: impl Fn(u64) -> Option<usize>,
-    ) -> (Vec<SavedWorkspace>, Option<usize>) {
+    /// The model for the file, workspaces in sidebar order, and the focused one's index. Each tab saves as its kind
+    /// says, reading and writing `sink`; one its kind leaves out goes, and a pane or workspace left empty by that with
+    /// it.
+    pub fn to_saved(&self, sink: &mut SaveSink) -> (Vec<SavedWorkspace>, Option<usize>) {
         let mut saved = Vec::new();
         let mut active = None;
-        let mut sink = SaveSink::default();
         for ws in &self.workspaces {
             let mut kept = Vec::new();
-            let layout = filter_leaves(&ws.layout, &mut |&id: &PaneId| {
+            let layout = split_tree::filter_leaves(&ws.layout, &mut |&id: &PaneId| {
                 let pane = ws.pane(id)?;
                 let mut tabs = Vec::new();
                 let mut shown = 0;
                 for t in &pane.tabs {
-                    let tab = match &t.kind {
-                        TabKind::Terminal(id) => {
-                            let Some(session) = session(*id) else {
-                                continue;
-                            };
-                            tab_kinds::terminal(session)
-                        }
-                        TabKind::Item(data) => SavedTab::from_data(data.as_ref(), &mut sink),
+                    let Some(tab) = SavedTab::from_data(t.data.as_ref(), sink) else {
+                        continue;
                     };
                     if t.id == pane.active {
                         shown = tabs.len();
@@ -871,25 +717,20 @@ impl Model {
         (saved, active)
     }
 
-    /// The model from a saved file. `terminals[i]` is the terminal opened for saved session `i`
-    /// (none: it didn't start). A tab whose session is unknown, didn't start or is already shown
-    /// is dropped, then empty panes and workspaces; a started session no tab shows becomes a
-    /// workspace of its own at the end, so no terminal is lost. `active` is the focused
-    /// workspace's index in `saved`.
+    /// The model from a saved file: `load` gives each saved tab's data back, in the file's order. A tab it gives none
+    /// for is dropped, then empty panes and workspaces. `active` is the focused workspace's index in `saved`.
     pub fn from_saved(
         saved: &[SavedWorkspace],
         active: Option<usize>,
-        terminals: &[Option<u64>],
+        load: &mut dyn FnMut(&SavedTab) -> Option<Box<dyn TabData>>,
     ) -> Self {
         let mut m = Model::new();
-        let mut used = vec![false; terminals.len()];
-        let mut shown = HashSet::new();
         let mut focused = None;
         for (i, sw) in saved.iter().enumerate() {
             let mut panes = Vec::new();
             let mut by_place = Vec::new(); // the saved panes in reading order: kept or not
-            let layout = filter_leaves(&sw.layout, &mut |sp: &SavedPane| {
-                let pane = m.restored_pane(sp, terminals, &mut used, &mut shown);
+            let layout = split_tree::filter_leaves(&sw.layout, &mut |sp: &SavedPane| {
+                let pane = m.restored_pane(sp, load);
                 by_place.push(pane.as_ref().map(|p| p.id));
                 let id = pane.as_ref().map(|p| p.id);
                 panes.extend(pane);
@@ -913,67 +754,17 @@ impl Model {
                 focused = Some(id);
             }
         }
-        for (session, terminal) in terminals.iter().enumerate() {
-            let Some(terminal) = *terminal else { continue };
-            if used[session] || !shown.insert(terminal) {
-                continue;
-            }
-            used[session] = true;
-            let at = m.workspaces.len();
-            m.new_workspace(at, TabKind::Terminal(terminal));
-        }
         m.focused = focused.or_else(|| m.display_order().first().copied());
         m
     }
 
-    /// The model from a version-1 file: each saved layout becomes a workspace and each of its
-    /// panes a pane with one terminal tab; a session in no layout is a workspace of its own.
-    /// Bad layouts (an unknown or repeated session) are dropped, so their sessions stand alone,
-    /// as version 1 did. A workspace takes the first name and colour its sessions had (those
-    /// were the sidebar row's). `terminals` is as for `from_saved`.
-    pub fn from_old(state: &SavedState, terminals: &[Option<u64>]) -> Self {
-        let (mut trees, _) = split_tree::sanitize(state.layouts.clone(), state.sessions.len());
-        // Layouts were kept in the order they were made; the sidebar listed the sessions in
-        // order, so each workspace goes where its first row was.
-        trees.sort_by_key(|t| t.leaves().into_iter().min());
-        let mut active = None;
-        let saved: Vec<SavedWorkspace> = trees
-            .iter()
-            .enumerate()
-            .map(|(i, tree)| {
-                let order = tree.leaves();
-                let sessions = order.iter().map(|&s| &state.sessions[s]);
-                let at = state
-                    .active
-                    .and_then(|a| order.iter().position(|&s| s == a));
-                if at.is_some() {
-                    active = Some(i);
-                }
-                SavedWorkspace {
-                    name: sessions.clone().find_map(|s| s.name.clone()),
-                    color: sessions.clone().find_map(|s| s.color),
-                    pinned: false,
-                    placed: None,
-                    home: None,
-                    layout: tree.map(&|session| SavedPane {
-                        tabs: vec![tab_kinds::terminal(session)],
-                        active: 0,
-                    }),
-                    focused: at.unwrap_or(0),
-                }
-            })
-            .collect();
-        Self::from_saved(&saved, active, terminals)
-    }
-
-    /// The model from a saved file: by its workspaces (version 2), or else by the layouts of
-    /// a version-1 file (`from_old`). `terminals` is as for `from_saved`.
-    pub fn from_state(state: &SavedState, terminals: &[Option<u64>]) -> Self {
-        if state.workspaces.is_empty() {
-            Self::from_old(state, terminals)
-        } else {
-            Self::from_saved(&state.workspaces, state.active_workspace, terminals)
-        }
+    /// A workspace of its own at the end for `data` (a restore's session in no saved tab): the focus stays where it is
+    /// (it takes it only when nothing has it).
+    pub fn append_workspace(&mut self, data: Box<dyn TabData>) -> Option<Opened> {
+        let focused = self.focused;
+        let opened = self.new_workspace(self.workspaces.len(), data)?;
+        self.focused = focused.or(self.focused);
+        Some(opened)
     }
 
     /// A sidebar drag: move a workspace to `to` in display order, inside its own run (pinned or
@@ -1029,85 +820,40 @@ impl Model {
         true
     }
 
-    /// The group the sidebar shows workspace `ws` in: where a drag put it, else its own
-    /// (`own_group`: its first terminal's, by `terminal_group`, else its home).
-    pub fn shown_group_of(
-        &self,
-        ws: WorkspaceId,
-        terminal_group: impl Fn(u64) -> Option<groups::GroupKey>,
-    ) -> Option<groups::GroupKey> {
-        let w = self.workspace(ws)?;
-        let terminal = self.terminals(ws).first().and_then(|&t| terminal_group(t));
-        shown_group(w.placed.as_ref(), own_group(terminal, w.home.as_ref()))
-    }
-
-    /// `group_together` by the groups the sidebar shows (`shown_group_of`), so an agent-only
-    /// workspace stays in its home folder's run. True when something moved.
-    pub fn regroup(&mut self, terminal_group: impl Fn(u64) -> Option<groups::GroupKey>) -> bool {
-        let shown: Vec<(WorkspaceId, Option<groups::GroupKey>)> = self
-            .workspaces
-            .iter()
-            .map(|w| (w.id, self.shown_group_of(w.id, &terminal_group)))
-            .collect();
-        self.group_together(|w| {
-            shown
-                .iter()
-                .find(|(id, _)| *id == w.id)
-                .and_then(|(_, key)| key.clone())
-        })
-    }
-
     /// The next unused id (ids are shared by workspaces, panes and tabs).
     fn next(&mut self) -> u64 {
         self.next_id += 1;
         self.next_id - 1
     }
 
-    /// A pane with one tab showing `kind`.
-    fn new_pane(&mut self, kind: TabKind) -> Pane {
+    /// A pane with one tab showing `data`.
+    fn new_pane(&mut self, data: Box<dyn TabData>) -> Pane {
         let id = PaneId(self.next());
         let tab = TabId(self.next());
         Pane {
             id,
-            tabs: vec![Tab { id: tab, kind }],
+            tabs: vec![Tab { id: tab, data }],
             active: tab,
         }
     }
 
-    /// A saved pane's tabs that can come back (their session started, and neither it nor its
-    /// terminal is shown yet), marking those used; none when no tab can.
+    /// A saved pane's tabs that `load` gives back; none when no tab can come back.
     fn restored_pane(
         &mut self,
         saved: &SavedPane,
-        terminals: &[Option<u64>],
-        used: &mut [bool],
-        shown: &mut HashSet<u64>,
+        load: &mut dyn FnMut(&SavedTab) -> Option<Box<dyn TabData>>,
     ) -> Option<Pane> {
         let mut tabs = Vec::new();
         let mut active = None;
         for (i, st) in saved.tabs.iter().enumerate() {
-            let Some(loaded) = tab_kinds::load(st) else {
+            let Some(data) = load(st) else {
                 continue;
-            };
-            let kind = match loaded {
-                tab_kinds::Loaded::Terminal(session) => {
-                    let Some(Some(terminal)) = terminals.get(session) else {
-                        continue;
-                    };
-                    if used[session] || !shown.insert(*terminal) {
-                        continue;
-                    }
-                    used[session] = true;
-                    TabKind::Terminal(*terminal)
-                }
-                // A file gone since comes back too: its tab says so (M11g Task 6).
-                tab_kinds::Loaded::Item(data) => TabKind::Item(data),
             };
             let id = TabId(self.next());
             if i == saved.active {
                 active = Some(id);
             }
-            tabs.push(Tab { id, kind });
+            tabs.push(Tab { id, data });
         }
         let first = tabs.first()?.id;
         Some(Pane {
@@ -1138,14 +884,12 @@ impl Model {
             .position(|w| w.panes.iter().any(|p| p.id == pane))
     }
 
-    /// Whether `kind` is a terminal some tab other than `except` already shows (a page or a file
-    /// may be open in any number of tabs).
-    fn shown_elsewhere(&self, kind: &TabKind, except: Option<TabId>) -> bool {
-        matches!(kind, TabKind::Terminal(_))
+    /// Whether a tab other than `except` shows `data`, and only one may (`TabData::unique`).
+    fn shown_elsewhere(&self, data: &dyn TabData, except: Option<TabId>) -> bool {
+        data.unique()
             && self
-                .panes()
-                .flat_map(|p| &p.tabs)
-                .any(|t| t.kind == *kind && Some(t.id) != except)
+                .tabs()
+                .any(|t| *t.data == *data && Some(t.id) != except)
     }
 
     /// Take `tab` out of its pane, closing the pane (and then its workspace) if it is left
@@ -1209,114 +953,6 @@ impl Workspace {
 
     fn pane_mut(&mut self, id: PaneId) -> Option<&mut Pane> {
         self.panes.iter_mut().find(|p| p.id == id)
-    }
-}
-
-/// The session the file's focused tab shows (its index in `sessions`): by the focused
-/// workspace's focused pane's shown tab (version 2), else the active session (version 1). None
-/// when that is out of range.
-pub fn saved_focus(state: &SavedState) -> Option<SavedFocus> {
-    if state.workspaces.is_empty() {
-        return state.active.map(SavedFocus::Terminal);
-    }
-    let ws = state.workspaces.get(state.active_workspace?)?;
-    let pane = nth_leaf(&ws.layout, ws.focused)?;
-    let tab = pane.tabs.get(pane.active)?;
-    Some(match tab_kinds::load(tab) {
-        Some(tab_kinds::Loaded::Terminal(session)) => SavedFocus::Terminal(session),
-        _ => SavedFocus::Tab(tab.kind.clone()),
-    })
-}
-
-/// What a file's focused tab showed: a saved session (its index in `sessions`), or a tab of
-/// another kind (by its kind's name: a page, a file, an agent).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SavedFocus {
-    Terminal(usize),
-    Tab(String),
-}
-
-/// `node`'s `n`th leaf in reading order.
-fn nth_leaf<T>(node: &Node<T>, n: usize) -> Option<&T> {
-    fn walk<'a, T>(node: &'a Node<T>, n: &mut usize) -> Option<&'a T> {
-        match node {
-            Node::Leaf(leaf) if *n == 0 => Some(leaf),
-            Node::Leaf(_) => {
-                *n -= 1;
-                None
-            }
-            Node::Split { first, second, .. } => walk(first, n).or_else(|| walk(second, n)),
-        }
-    }
-    walk(node, &mut { n })
-}
-
-/// Saved workspaces with each terminal tab's session renumbered by `map` (none: left out, with
-/// a pane or workspace it leaves empty); `active` follows its workspace (none if it went).
-pub fn renumber(
-    saved: &[SavedWorkspace],
-    active: Option<usize>,
-    map: impl Fn(usize) -> Option<usize>,
-) -> (Vec<SavedWorkspace>, Option<usize>) {
-    let mut kept = Vec::new();
-    let mut kept_active = None;
-    for (i, sw) in saved.iter().enumerate() {
-        // Each saved pane's new place in reading order, if kept.
-        let mut places: Vec<Option<usize>> = Vec::new();
-        let mut placed = 0;
-        let layout = filter_leaves(&sw.layout, &mut |sp: &SavedPane| {
-            let mut tabs = Vec::new();
-            let mut active = 0;
-            for (t, tab) in sp.tabs.iter().enumerate() {
-                let tab = match tab_kinds::load(tab) {
-                    Some(tab_kinds::Loaded::Terminal(session)) => match map(session) {
-                        Some(session) => tab_kinds::terminal(session),
-                        None => continue,
-                    },
-                    _ => tab.clone(),
-                };
-                if t <= sp.active {
-                    active = tabs.len();
-                }
-                tabs.push(tab);
-            }
-            let pane = (!tabs.is_empty()).then_some(SavedPane { tabs, active });
-            places.push(pane.as_ref().map(|_| placed));
-            placed += usize::from(pane.is_some());
-            pane
-        });
-        let Some(layout) = layout else { continue };
-        if active == Some(i) {
-            kept_active = Some(kept.len());
-        }
-        kept.push(SavedWorkspace {
-            layout,
-            focused: places.get(sw.focused).copied().flatten().unwrap_or(0),
-            ..sw.clone()
-        });
-    }
-    (kept, kept_active)
-}
-
-/// `node` with each leaf mapped by `keep` (in reading order); a leaf it drops gives its space
-/// to its sibling, and ratios are clamped. None when every leaf is dropped.
-fn filter_leaves<A, B>(node: &Node<A>, keep: &mut impl FnMut(&A) -> Option<B>) -> Option<Node<B>> {
-    match node {
-        Node::Leaf(a) => keep(a).map(Node::Leaf),
-        Node::Split {
-            axis,
-            ratio,
-            first,
-            second,
-        } => match (filter_leaves(first, keep), filter_leaves(second, keep)) {
-            (Some(first), Some(second)) => Some(Node::Split {
-                axis: *axis,
-                ratio: split_tree::clamp_ratio(*ratio),
-                first: Box::new(first),
-                second: Box::new(second),
-            }),
-            (one, other) => one.or(other),
-        },
     }
 }
 

@@ -1,10 +1,17 @@
 use super::*;
 use crate::accounts::AccountId;
-use crate::layout_model::{Model, TabKind};
+use crate::agent_tab::layout::AgentLayout;
+use crate::layout_model::*;
+use crate::layout_test_kit::*;
+use crate::restore;
+use crate::terminal_layout::{self, TerminalData, TerminalLayout};
+use fuxx_workspace::model::groups;
+use fuxx_workspace::model::split_tree::*;
 use fuxx_workspace::tab::SavedTab;
+use fuxx_workspace::tab::TabData;
 
-fn data(m: &Model, tab: crate::layout_model::TabId) -> AgentData {
-    agent_of(&m.tab(tab).expect("known").kind)
+fn data(m: &Model, tab: TabId) -> AgentData {
+    agent_of(m.tab(tab).expect("known").data.as_ref())
         .expect("an agent tab")
         .clone()
 }
@@ -14,16 +21,16 @@ fn data(m: &Model, tab: crate::layout_model::TabId) -> AgentData {
 #[test]
 fn agent_classic_and_account_save_from_the_tab() {
     let mut m = Model::new();
-    let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
+    let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
     let g = m
-        .add_tab(a.pane, AgentData::new("claude", "/w".into()).kind())
+        .add_tab(a.pane, AgentData::new("claude", "/w".into()).boxed())
         .unwrap();
     let work = AccountId::from_file("a1");
     assert!(m.set_agent_classic(g.tab, Some(7)));
     assert!(m.set_agent_account(g.tab, Some(work.clone())));
     assert_eq!(data(&m, g.tab).classic, Some(7));
     assert_eq!(data(&m, g.tab).account, Some(work.clone()));
-    let (saved, _) = m.to_saved(|_| Some(0));
+    let (saved, _) = terminal_layout::to_saved(&m, |_| Some(0));
     let json = serde_json::to_string(&saved).unwrap();
     assert!(
         json.contains(
@@ -32,7 +39,7 @@ fn agent_classic_and_account_save_from_the_tab() {
         "{json}"
     );
     assert!(m.set_agent_account(g.tab, Some(AccountId::system())));
-    let (saved, _) = m.to_saved(|_| Some(0));
+    let (saved, _) = terminal_layout::to_saved(&m, |_| Some(0));
     let json = serde_json::to_string(&saved).unwrap();
     assert!(!json.contains("account"), "System is not written: {json}");
     let old: SavedTab =
@@ -126,4 +133,272 @@ fn agent_facts_answer_the_chrome_questions() {
     assert_eq!(now.classic, Some(true));
     assert!(now.attachable);
     assert_eq!(now.mark, Some((crate::sidebar::AGENT_MARK, 4)));
+}
+
+#[test]
+fn an_agent_only_workspace_is_regrouped_with_its_home_folder() {
+    // The sidebar draws an agent-only workspace under its home folder, so the regroup must
+    // keep it there too, not in the ungrouped run (else its folder header shows twice).
+    let mut m = Model::new();
+    let lone = m.new_workspace(0, term(1)).unwrap().workspace;
+    let agent_a = m
+        .new_workspace(1, agent(Some("a"), None))
+        .unwrap()
+        .workspace;
+    m.set_home(agent_a, Some(Placed::Folder("/x/a".into())));
+    let agent_b = m
+        .new_workspace(2, agent(Some("b"), None))
+        .unwrap()
+        .workspace;
+    m.set_home(agent_b, Some(Placed::Folder("/x/b".into())));
+    let term_a = m.new_workspace(3, term(2)).unwrap().workspace;
+    let term_b = m.new_workspace(4, term(3)).unwrap().workspace;
+    let folder = |id: u64| match id {
+        2 => Some(groups::GroupKey::Folder("/x/a".into())),
+        3 => Some(groups::GroupKey::Folder("/x/b".into())),
+        _ => None,
+    };
+    assert_eq!(
+        m.shown_group_of(agent_a, folder),
+        Some(groups::GroupKey::Folder("/x/a".into()))
+    );
+    assert!(m.regroup(folder));
+    let order: Vec<_> = m.workspaces().iter().map(|w| w.id).collect();
+    assert_eq!(order, [lone, agent_a, term_a, agent_b, term_b]);
+    ok(&m);
+}
+
+/// `kind` as a restore gives it back: an agent tab saved with no account runs on System (M11aw).
+fn on_system(kind: Box<dyn TabData>) -> Box<dyn TabData> {
+    match crate::agent_tab::tab_item::agent_of(kind.as_ref()) {
+        Some(agent) => crate::agent_tab::tab_item::AgentData {
+            account: Some(crate::accounts::AccountId::system()),
+            ..agent.clone()
+        }
+        .boxed(),
+        None => kind,
+    }
+}
+
+/// `shape` as a restore gives it back (`on_system`).
+fn on_system_all(shape: Vec<Vec<Vec<Box<dyn TabData>>>>) -> Vec<Vec<Vec<Box<dyn TabData>>>> {
+    let tabs = |p: Vec<Box<dyn TabData>>| p.into_iter().map(on_system).collect();
+    shape
+        .into_iter()
+        .map(|w| w.into_iter().map(tabs).collect())
+        .collect()
+}
+
+#[test]
+fn agent_tab_round_trips_through_saved() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, term(1)).unwrap();
+    m.split(a.pane, Axis::Row, agent(Some("c1"), Some("fix")))
+        .unwrap();
+    let session = |id: u64| Some((id - 1) as usize);
+    let (saved, active) = terminal_layout::to_saved(&m, session);
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(json.contains(r#""kind":"agent""#), "{json}");
+    assert!(json.contains(r#""cwd":"/w/app""#), "{json}");
+    assert!(json.contains(r#""conversation":"c1""#), "{json}");
+    assert!(!json.contains("mode"), "{json}");
+    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, saved);
+    let m2 = terminal_layout::from_saved(&back, active, &[Some(1)]);
+    ok(&m2);
+    assert_eq!(
+        shape(&m2),
+        [vec![
+            vec![term(1)],
+            vec![on_system(agent(Some("c1"), Some("fix")))]
+        ]]
+    );
+    assert_eq!(shape(&m2), on_system_all(shape(&m)));
+    assert_eq!(terminal_layout::to_saved(&m2, session), (saved, active));
+}
+
+/// R13: an agent tab's classic view in a background-service terminal is kept across a
+/// restart (by that session's id); without one the file reads as before, and an older file
+/// (no such field) loads with none.
+#[test]
+fn agent_tab_keeps_its_classic_view_across_a_restart() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, term(1)).unwrap();
+    let g = m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
+    let session = |id: u64| Some((id - 1) as usize);
+    // None: written as before (no field), and read back as none.
+    let (saved, active) = terminal_layout::to_saved(&m, session);
+    let old = serde_json::to_string(&saved).unwrap();
+    assert!(!old.contains("classic"), "{old}");
+    let back: Vec<SavedWorkspace> = serde_json::from_str(&old).unwrap();
+    let m2 = terminal_layout::from_saved(&back, active, &[Some(1)]);
+    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
+    assert_eq!(m2.agent_classic(tab), None);
+    // Noted: saved with the tab, and back after a restart.
+    assert!(m.set_agent_classic(g.tab, Some(7)));
+    assert!(!m.set_agent_classic(g.tab, Some(7)), "already so");
+    assert!(!m.set_agent_classic(TabId(999), Some(7)), "no such tab");
+    let (saved, active) = terminal_layout::to_saved(&m, session);
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(json.contains(r#""classic":7"#), "{json}");
+    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
+    let m2 = terminal_layout::from_saved(&back, active, &[Some(1)]);
+    ok(&m2);
+    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
+    assert_eq!(m2.agent_classic(tab), Some(7));
+    assert_eq!(terminal_layout::to_saved(&m2, session), (saved, active));
+    // Forgotten, and gone with its tab.
+    assert!(m.set_agent_classic(g.tab, None));
+    assert_eq!(m.agent_classic(g.tab), None);
+    m.set_agent_classic(g.tab, Some(7));
+    m.close_tab(g.tab).unwrap();
+    assert_eq!(m.agent_classic(g.tab), None);
+}
+
+/// R13: when the background-service terminal an agent tab's classic view opened in closes,
+/// the tab forgets it (a reused id after a service restart would hold it for nothing), and
+/// the next save writes no `classic`.
+#[test]
+fn an_agent_tab_forgets_its_classic_view_when_that_terminal_closes() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, term(1)).unwrap();
+    let g = m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
+    let h = m.split(g.pane, Axis::Row, agent(Some("c2"), None)).unwrap();
+    m.set_agent_classic(g.tab, Some(7));
+    m.set_agent_classic(h.tab, Some(8));
+    let session = |id: u64| Some((id - 1) as usize);
+    // Another terminal closing: nothing forgotten.
+    assert!(!m.forget_agent_classics_in(9));
+    assert_eq!(m.agent_classic(g.tab), Some(7));
+    // Its terminal closing: forgotten, the other tab's kept.
+    assert!(m.forget_agent_classics_in(7));
+    assert_eq!(m.agent_classic(g.tab), None);
+    assert_eq!(m.agent_classic(h.tab), Some(8));
+    assert!(!m.forget_agent_classics_in(7), "already forgotten");
+    let (saved, _) = terminal_layout::to_saved(&m, session);
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(!json.contains(r#""classic":7"#), "{json}");
+    assert!(json.contains(r#""classic":8"#), "{json}");
+}
+
+/// R5: an agent tab is not a terminal, so two fresh ones in one folder are both kept.
+#[test]
+fn two_fresh_agent_tabs_in_one_folder_both_restore() {
+    let fresh = || {
+        crate::agent_tab::tab_item::AgentData {
+            provider: "claude".into(),
+            cwd: PathBuf::from("/w"),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .boxed()
+    };
+    let mut m = Model::new();
+    let a = m.new_workspace(0, fresh()).unwrap();
+    m.add_tab(a.pane, fresh()).unwrap();
+    let (saved, active) = terminal_layout::to_saved(&m, |_| None);
+    let back = terminal_layout::from_saved(&saved, active, &[]);
+    ok(&back);
+    assert_eq!(
+        shape(&back),
+        [vec![vec![on_system(fresh()), on_system(fresh())]]]
+    );
+}
+
+#[test]
+fn unknown_provider_restores_as_error_tab() {
+    let saved = vec![SavedWorkspace {
+        name: None,
+        color: None,
+        pinned: false,
+        placed: None,
+        home: None,
+        layout: Node::Leaf(SavedPane {
+            tabs: vec![crate::agent_tab::tab_item::saved(
+                crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w")),
+            )],
+            active: 0,
+        }),
+        focused: 0,
+    }];
+    let m = terminal_layout::from_saved(&saved, Some(0), &[]);
+    ok(&m);
+    let gone = crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w"));
+    assert_eq!(shape(&m), [vec![vec![on_system(gone.boxed())]]]);
+}
+
+#[test]
+fn agent_tabs_lists_only_agents() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, term(1)).unwrap();
+    let g = m.add_tab(a.pane, agent(None, None)).unwrap();
+    m.add_tab(a.pane, file("/w/a.rs")).unwrap();
+    assert_eq!(
+        crate::agent_tab::tab_item::agent_tabs(&m, a.workspace),
+        [g.tab]
+    );
+    assert_eq!(m.terminals(a.workspace), [1]);
+    assert!(crate::agent_tab::tab_item::agent_tabs(&m, WorkspaceId(999)).is_empty());
+}
+
+#[test]
+fn a_focused_agent_tab_is_saved_focus_agent() {
+    let json = r#"{"version": 2, "sessions": [{"name": null, "project": "/w", "preset": null}],
+          "workspaces": [{"layout": {"leaf": {"tabs": [{"kind": "terminal", "session": 0},
+            {"kind": "agent", "provider": "claude", "cwd": "/w"}], "active": 1}}}],
+          "active_workspace": 0}"#;
+    let state = restore::decode(json).expect("an agent tab decodes");
+    assert_eq!(
+        terminal_layout::saved_focus(&state),
+        Some(terminal_layout::SavedFocus::Tab("agent".into()))
+    );
+}
+
+#[test]
+fn an_agent_tab_keeps_its_model_and_effort() {
+    let chosen = crate::agent_tab::tab_item::AgentData {
+        provider: "claude".into(),
+        cwd: PathBuf::from("/w/app"),
+        conversation: Some("c1".into()),
+        mode: None,
+        title: None,
+        model: Some("sonnet".into()),
+        effort: Some("low".into()),
+        classic: None,
+        account: None,
+    }
+    .boxed();
+    let mut m = Model::new();
+    let a = m.new_workspace(0, term(1)).unwrap();
+    m.split(a.pane, Axis::Row, chosen.clone()).unwrap();
+    let session = |id: u64| Some((id - 1) as usize);
+    let (saved, active) = terminal_layout::to_saved(&m, session);
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(json.contains(r#""model":"sonnet""#), "{json}");
+    assert!(json.contains(r#""effort":"low""#), "{json}");
+    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
+    let m2 = terminal_layout::from_saved(&back, active, &[Some(1)]);
+    assert_eq!(shape(&m2), [vec![vec![term(1)], vec![on_system(chosen)]]]);
+    // Without them nothing is written, and an older file (none) loads with none.
+    let (plain, _) = {
+        let mut m = Model::new();
+        let a = m.new_workspace(0, term(1)).unwrap();
+        m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
+        terminal_layout::to_saved(&m, session)
+    };
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(
+        !json.contains("model") && !json.contains("effort"),
+        "{json}"
+    );
+    let old: SavedTab =
+        serde_json::from_str(r#"{"kind":"agent","provider":"claude","cwd":"/w"}"#).unwrap();
+    let old = crate::agent_tab::tab_item::load(&old.data).expect("it reads");
+    let old = fuxx_workspace::tab::data_as::<crate::agent_tab::tab_item::AgentData>(old.as_ref());
+    assert!(old.is_some_and(|a| a.model.is_none() && a.effort.is_none()));
 }

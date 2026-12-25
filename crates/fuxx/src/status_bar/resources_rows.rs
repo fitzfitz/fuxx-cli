@@ -4,11 +4,12 @@
 //! nothing counted still listed so every tab can be found. The foot line while a browser tab is
 //! open (its pages aren't counted). Pure.
 
+use crate::terminal_layout::terminal_of;
 use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use gpui::SharedString;
 
 use super::resources_state::{EnergyShown, Resources, steady};
-use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{Model, TabId, WorkspaceId};
 
 /// A row you open or close (`toggled`: workspaces start open, the rest closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -179,9 +180,10 @@ fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<
             let mut tabs: Vec<(TabId, bool)> = model
                 .tabs_of(w.id)
                 .into_iter()
-                .filter_map(|t| match &model.tab(t)?.kind {
-                    TabKind::Terminal(_) => Some((t, false)),
-                    kind => crate::agent_tab::tab_item::is_agent(kind).then_some((t, true)),
+                .filter_map(|t| {
+                    let tab = model.tab(t)?;
+                    let agent = crate::agent_tab::tab_item::is_agent(tab.data.as_ref());
+                    (agent || terminal_of(tab).is_some()).then_some((t, agent))
                 })
                 .collect();
             tabs.sort_by_key(|(t, _)| place(*t));

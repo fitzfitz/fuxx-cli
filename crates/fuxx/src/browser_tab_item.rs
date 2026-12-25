@@ -4,13 +4,13 @@
 //! `workspace_browser` do.
 
 use fuxx_workspace::tab::{
-    Close, Kind, RenderPolicy, TabData, TabHandle, TabItem, TabRegistry, load_as,
+    Close, Kind, RenderPolicy, TabData, TabHandle, TabItem, TabRegistry, data_as, load_as,
 };
 use gpui::{Context, Focusable, Window};
 use serde::{Deserialize, Serialize};
 
 use crate::browser_tab::BrowserTab;
-use crate::layout_model::{Model, TabId, TabKind};
+use crate::layout_model::{Model, TabId};
 use crate::tab_bar::{BROWSER_TITLE, TabIcon};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
@@ -29,9 +29,9 @@ impl BrowserData {
         Self { url }
     }
 
-    /// The layout's kind for a browser tab opening this.
-    pub fn kind(self) -> TabKind {
-        TabKind::Item(Box::new(self))
+    /// The layout's data for a browser tab opening this.
+    pub fn boxed(self) -> Box<dyn TabData> {
+        Box::new(self)
     }
 }
 
@@ -48,14 +48,14 @@ impl TabItem for BrowserTab {
     const CLOSE: Close = Close::KeepAlive;
 }
 
-/// The browser `kind` opens, if it's a browser tab's.
-pub fn browser_of(kind: &TabKind) -> Option<&BrowserData> {
-    kind.data::<BrowserData>()
+/// The browser tab data `data` opens, if it's a browser tab's.
+pub fn browser_of(data: &dyn TabData) -> Option<&BrowserData> {
+    data_as::<BrowserData>(data)
 }
 
-/// Whether `kind` is a browser tab's.
-pub fn is_browser(kind: &TabKind) -> bool {
-    browser_of(kind).is_some()
+/// Whether `data` is a browser tab's.
+pub fn is_browser(data: &dyn TabData) -> bool {
+    browser_of(data).is_some()
 }
 
 /// Browser tab `tab`'s page is at `url` now: kept as the address it reopens (not a blank page). Whether that changed
@@ -88,7 +88,7 @@ fn make_view(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Box<dyn TabHandle> {
-    let url = fuxx_workspace::tab::data_as::<BrowserData>(data).and_then(|b| b.url.clone());
+    let url = browser_of(data).and_then(|b| b.url.clone());
     Box::new(workspace.make_browser_tab(tab, url, window, cx))
 }
 
@@ -147,7 +147,7 @@ impl Workspace {
     }
 }
 
-/// A saved browser tab (the tests' shorthand and the transitional loader's).
+/// A saved browser tab (the tests' shorthand).
 #[cfg(test)]
 pub fn saved(url: Option<String>) -> fuxx_workspace::tab::SavedTab {
     use fuxx_workspace::tab::SavedTab;
@@ -155,6 +155,7 @@ pub fn saved(url: Option<String>) -> fuxx_workspace::tab::SavedTab {
         &BrowserData::new(url),
         &mut fuxx_workspace::tab::SaveSink::default(),
     )
+    .expect("a page saves")
 }
 
 #[cfg(test)]

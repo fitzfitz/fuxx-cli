@@ -1,4 +1,5 @@
 use super::*;
+use crate::terminal_layout::TerminalData;
 use std::path::PathBuf;
 
 #[test]
@@ -369,12 +370,11 @@ fn a_tall_row_s_copy_over_any_gap_of_its_run_lands_there() {
 
 #[test]
 fn a_dropped_row_goes_exactly_where_its_gap_was() {
-    use crate::layout_model::TabKind;
     // Two pinned workspaces, then four unpinned: every unpinned one to every slot of its run.
     let mut m = Model::new();
     let ids: Vec<WorkspaceId> = (0..6)
         .map(|i| {
-            m.new_workspace(i, TabKind::Terminal(i as u64 + 1))
+            m.new_workspace(i, TerminalData::boxed(i as u64 + 1))
                 .unwrap()
                 .workspace
         })
@@ -485,13 +485,13 @@ fn rows_scrolled_out_of_view_are_not_in_view() {
 
 #[test]
 fn a_workspace_without_a_terminal_keeps_its_row_and_the_rows_below_keep_theirs() {
-    use crate::layout_model::{Model, TabKind};
+    use crate::layout_model::Model;
     let mut m = Model::new();
-    let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
+    let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
     let web =
-        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind();
+        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed();
     let b = m.new_workspace(1, web).unwrap();
-    let c = m.new_workspace(2, TabKind::Terminal(2)).unwrap();
+    let c = m.new_workspace(2, TerminalData::boxed(2)).unwrap();
     m.focus_workspace(c.workspace);
     // Sessions s1 and s2 are at places 0 and 1 of the session list.
     let index_of = |id: u64| Some(id as usize - 1);
@@ -576,7 +576,7 @@ fn an_agent_winner_row_reads_its_status_age_and_question() {
 /// first.
 #[test]
 fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
-    use crate::layout_model::{Model, TabKind};
+    use crate::layout_model::Model;
     use std::path::PathBuf;
     let agent = || {
         crate::agent_tab::tab_item::AgentData {
@@ -590,11 +590,11 @@ fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
             classic: None,
             account: None,
         }
-        .kind()
+        .boxed()
     };
     let mut m = Model::new();
-    let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
-    let b = m.new_workspace(1, TabKind::Terminal(2)).unwrap();
+    let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
+    let b = m.new_workspace(1, TerminalData::boxed(2)).unwrap();
     let c = m.new_workspace(2, agent()).unwrap();
     let a_tab = m.add_tab(a.pane, agent()).unwrap().tab;
     m.add_tab(b.pane, agent()).unwrap();

@@ -2,6 +2,7 @@
 
 use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::tab::TabData;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -17,7 +18,7 @@ use gpui::{
 use crate::agent_detect::Found;
 use crate::appearance::Appearance;
 use crate::browser_history::{self, BrowserHistory};
-use crate::layout_model::{PaneId, TabId, TabKind};
+use crate::layout_model::{PaneId, TabId};
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
@@ -54,11 +55,11 @@ pub enum NewTabPlan {
 /// browser tab, a browser tab; after an agent tab of a provider fuxx has, in a workspace on this
 /// Mac (`local`), the same agent in that tab's folder with its model and effort; after anything
 /// else (a file, an agent fuxx doesn't know, no tab), a terminal.
-pub fn plan_like(kind: Option<&TabKind>, local: bool) -> NewTabPlan {
-    match kind {
-        Some(kind) if crate::browser_tab_item::is_browser(kind) => NewTabPlan::Browser,
-        Some(kind) if local && crate::agent_tab::tab_item::is_agent(kind) => {
-            let a = crate::agent_tab::tab_item::agent_of(kind).expect("an agent tab");
+pub fn plan_like(shown: Option<&dyn TabData>, local: bool) -> NewTabPlan {
+    let agent = shown.and_then(crate::agent_tab::tab_item::agent_of);
+    match (shown, agent) {
+        (Some(data), _) if crate::browser_tab_item::is_browser(data) => NewTabPlan::Browser,
+        (_, Some(a)) if local => {
             let (provider, cwd, model, effort) = (&a.provider, &a.cwd, &a.model, &a.effort);
             match fuxx_agent::providers::by_name(provider) {
                 Some(p) => NewTabPlan::Agent {
@@ -1256,12 +1257,12 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let kind = self
+        let shown = self
             .model
             .pane(pane)
             .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.kind.clone());
-        let plan = plan_like(kind.as_ref(), local);
+            .map(|t| t.data.as_ref());
+        let plan = plan_like(shown, local);
         let tabs = self.tab_entries();
         let menu =
             cx.new(|cx| NewTabMenu::new(agents, commands.clone(), &plan, tabs, local, window, cx));

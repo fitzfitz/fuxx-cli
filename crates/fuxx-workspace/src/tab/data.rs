@@ -12,8 +12,14 @@ pub trait TabData: Any + Debug {
     /// The kind's name, as the saved file writes it (`"file"`, …).
     fn kind(&self) -> &'static str;
     /// Its fields for the saved file, in the order the file writes them (`kind` goes first, added by `SavedTab`);
-    /// what the kind writes outside its tab goes in `sink`.
-    fn save(&self, sink: &mut SaveSink) -> Fields;
+    /// what the kind writes outside its tab goes in `sink`. None: the tab is left out of the file (a terminal with no
+    /// saved session).
+    fn save(&self, sink: &mut SaveSink) -> Option<Fields>;
+    /// Only one tab may show this (a terminal: one running program, one view of it). The default: any number may (a
+    /// file, a page).
+    fn unique(&self) -> bool {
+        false
+    }
     fn clone_box(&self) -> Box<dyn TabData>;
     fn eq_dyn(&self, other: &dyn TabData) -> bool;
 }
@@ -52,8 +58,11 @@ macro_rules! serde_tab_data {
                 $kind
             }
 
-            fn save(&self, _sink: &mut $crate::tab::SaveSink) -> $crate::tab::Fields {
-                $crate::tab::fields_of(self)
+            fn save(
+                &self,
+                _sink: &mut $crate::tab::SaveSink,
+            ) -> ::std::option::Option<$crate::tab::Fields> {
+                ::std::option::Option::Some($crate::tab::fields_of(self))
             }
 
             fn clone_box(&self) -> ::std::boxed::Box<dyn $crate::tab::TabData> {

@@ -1204,13 +1204,13 @@ fn palette_files_scene() {
                         let kind = cx.read(|cx| {
                             let ws = ws.read(cx);
                             let tab = ws.model.focused_tab()?;
-                            ws.model.tab(tab).map(|t| t.kind.clone())
+                            ws.model.tab(tab).map(|t| t.data.clone_box())
                         });
                         assert_eq!(
                             kind,
                             Some(
                                 crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
-                                    .kind()
+                                    .boxed()
                             ),
                             "{n}: the best for \"view\""
                         );
@@ -1262,13 +1262,13 @@ fn palette_files_scene() {
                         let kind = cx.read(|cx| {
                             let ws = ws.read(cx);
                             let tab = ws.model.focused_tab()?;
-                            ws.model.tab(tab).map(|t| t.kind.clone())
+                            ws.model.tab(tab).map(|t| t.data.clone_box())
                         });
                         assert_eq!(
                             kind,
                             Some(
                                 crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
-                                    .kind()
+                                    .boxed()
                             ),
                             "{n}: the best for \"view\", not the last answer's"
                         );
@@ -1364,7 +1364,7 @@ fn palette_files_scene() {
                             let kind = cx.read(|cx| {
                                 let ws = ws.read(cx);
                                 let tab = ws.model.focused_tab()?;
-                                ws.model.tab(tab).map(|t| t.kind.clone())
+                                ws.model.tab(tab).map(|t| t.data.clone_box())
                             });
                             assert_eq!(
                                 kind,
@@ -1373,7 +1373,7 @@ fn palette_files_scene() {
                                         view.clone(),
                                         FileMode::Plain
                                     )
-                                    .kind()
+                                    .boxed()
                                 ),
                                 "{n}: a Plain file tab, focused"
                             );

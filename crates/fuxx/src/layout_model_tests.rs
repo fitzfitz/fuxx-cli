@@ -1,53 +1,11 @@
+//! Tests for the layout model.
+
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::file_tab::data::{FileData, FileLayout};
-use crate::restore::{self, SavedSession};
-use crate::session_words;
+use crate::layout_test_kit::*;
+use crate::terminal_layout::{TerminalLayout, terminal_in, terminal_of};
 use fuxx_workspace::model::groups;
-
-fn term(id: u64) -> TabKind {
-    TabKind::Terminal(id)
-}
-fn web(url: &str) -> TabKind {
-    crate::browser_tab_item::BrowserData::new(Some(url.into())).kind()
-}
-fn ok(m: &Model) {
-    m.check().unwrap_or_else(|e| panic!("{e}"));
-}
-/// Every terminal any tab shows.
-fn all_terminals(m: &Model) -> BTreeSet<u64> {
-    m.workspaces()
-        .iter()
-        .flat_map(|w| &w.panes)
-        .flat_map(|p| &p.tabs)
-        .filter_map(|t| match t.kind {
-            TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) => None,
-        })
-        .collect()
-}
-fn tab_kinds(m: &Model, pane: PaneId) -> Vec<TabKind> {
-    m.pane(pane)
-        .unwrap()
-        .tabs
-        .iter()
-        .map(|t| t.kind.clone())
-        .collect()
-}
-/// Each workspace's terminals by pane in reading order: the shape a migration produced.
-fn shape(m: &Model) -> Vec<Vec<Vec<TabKind>>> {
-    m.workspaces()
-        .iter()
-        .map(|w| {
-            w.layout
-                .leaves()
-                .into_iter()
-                .map(|p| tab_kinds(m, p))
-                .collect()
-        })
-        .collect()
-}
 
 #[test]
 fn a_new_workspace_is_one_pane_with_one_tab_and_takes_the_focus() {
@@ -90,15 +48,15 @@ fn a_terminal_is_shown_by_one_tab_only() {
     assert_eq!(m.split(a.pane, Axis::Row, term(1)), None);
     assert_eq!(m.add_tab(a.pane, term(1)), None);
     let b = m.add_tab(a.pane, term(2)).unwrap();
-    assert_eq!(m.set_kind(b.tab, term(1)), None);
+    assert_eq!(m.set_data(b.tab, term(1)), None);
     assert_eq!(m.workspaces().len(), 1);
     assert_eq!(tab_kinds(&m, a.pane), [term(1), term(2)]);
     // A tab may take a new terminal (an SSH reconnect) or keep its own.
-    assert_eq!(m.set_kind(b.tab, term(2)), Some(term(2)));
-    assert_eq!(m.set_kind(b.tab, term(9)), Some(term(2)));
+    assert_eq!(m.set_data(b.tab, term(2)), Some(term(2)));
+    assert_eq!(m.set_data(b.tab, term(9)), Some(term(2)));
     assert_eq!(m.terminal_tab(9), Some(b.tab));
     assert_eq!(m.terminal_tab(2), None);
-    assert_eq!(m.set_kind(TabId(999), term(5)), None);
+    assert_eq!(m.set_data(TabId(999), term(5)), None);
     ok(&m);
 }
 
@@ -164,7 +122,7 @@ fn closing_the_shown_tab_shows_its_right_neighbour_else_its_left() {
         Closed {
             tabs: vec![Tab {
                 id: b.tab,
-                kind: term(2)
+                data: term(2)
             }],
             ..Closed::default()
         }
@@ -219,7 +177,7 @@ fn closing_a_workspace_s_last_pane_closes_the_workspace() {
         Closed {
             tabs: vec![Tab {
                 id: b.tab,
-                kind: term(2)
+                data: term(2)
             }],
             panes: vec![b.pane],
             workspaces: vec![b.workspace],
@@ -293,32 +251,6 @@ fn a_workspace_s_tabs_are_every_tab_in_reading_order() {
     assert!(m.tabs_of(WorkspaceId(999)).is_empty());
     // Only the terminals for `terminals`.
     assert_eq!(m.terminals(a.workspace), [1]);
-}
-
-#[test]
-fn reconciling_closes_tabs_of_gone_terminals_and_shows_untabbed_ones() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.split(a.pane, Axis::Row, term(2)).unwrap();
-    let b = m.new_workspace(1, term(3)).unwrap();
-    m.add_tab(b.pane, web("https://kept.test")).unwrap();
-    // Matching: nothing to repair, nothing changes.
-    let before = m.clone();
-    assert!(m.reconcile(&[1, 2, 3]).is_empty());
-    assert_eq!(m, before);
-    // A desync: terminal 2 is gone (its tab stayed) and 7 runs with no tab.
-    let repaired = m.reconcile(&[1, 3, 7]);
-    ok(&m);
-    assert_eq!(repaired.len(), 2, "{repaired:?}");
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(1)]],
-            vec![vec![term(3), web("https://kept.test")]],
-            vec![vec![term(7)]]
-        ]
-    );
-    assert!(m.reconcile(&[1, 3, 7]).is_empty());
 }
 
 #[test]
@@ -576,52 +508,6 @@ fn cycle_tab_wraps_within_the_focused_pane() {
 }
 
 #[test]
-fn rollup_is_the_most_urgent_terminal() {
-    use Status::*;
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.add_tab(a.pane, web("https://x.test")).unwrap();
-    let b = m.split(a.pane, Axis::Row, term(2)).unwrap();
-    m.add_tab(b.pane, term(3)).unwrap();
-    let of = |statuses: [Status; 3]| move |id: u64| statuses[(id - 1) as usize];
-    assert_eq!(
-        m.rollup(a.workspace, of([Idle, Idle, Idle])),
-        Some((1, Idle))
-    );
-    assert_eq!(
-        m.rollup(a.workspace, of([Idle, Working, Idle])),
-        Some((2, Working))
-    );
-    // A working terminal beats a finished one (your report, 2026-11-21).
-    assert_eq!(
-        m.rollup(a.workspace, of([Done, Working, Idle])),
-        Some((2, Working))
-    );
-    assert_eq!(
-        m.rollup(a.workspace, of([Done, Working, Waiting])),
-        Some((3, Waiting))
-    );
-    // A tie goes to the first in reading order.
-    assert_eq!(
-        m.rollup(a.workspace, of([Idle, Done, Done])),
-        Some((2, Done))
-    );
-    // The same order as a collapsed group's roll-up.
-    for s in [
-        [Idle, Working, Done],
-        [Waiting, Done, Idle],
-        [Working, Idle, Idle],
-    ] {
-        let (_, got) = m.rollup(a.workspace, of(s)).unwrap();
-        assert_eq!(got, session_words::rolled_up(s));
-    }
-    // Browser tabs have no ring.
-    let w = m.new_workspace(0, web("https://y.test")).unwrap();
-    assert_eq!(m.rollup(w.workspace, of([Waiting; 3])), None);
-    assert_eq!(m.rollup(WorkspaceId(999), of([Waiting; 3])), None);
-}
-
-#[test]
 fn a_workspace_put_in_another_group_or_none_stays_there_when_saved_and_loaded() {
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap().workspace;
@@ -630,7 +516,7 @@ fn a_workspace_put_in_another_group_or_none_stays_there_when_saved_and_loaded() 
     assert!(m.set_placed(a, Some(Placed::Ungrouped)));
     assert!(m.set_placed(b, Some(Placed::Folder("/w/api".into()))));
     assert!(!m.set_placed(WorkspaceId(999), None));
-    let (saved, _) = m.to_saved(|id| Some(id as usize - 1));
+    let (saved, _) = crate::terminal_layout::to_saved(&m, |id| Some(id as usize - 1));
     assert_eq!(
         saved.iter().map(|w| w.placed.clone()).collect::<Vec<_>>(),
         [
@@ -764,7 +650,7 @@ fn check_reports_a_broken_model() {
     lost_pane.workspaces[0].layout = Node::Leaf(a.pane);
     assert!(lost_pane.check().is_err());
     let mut twice = m.clone();
-    twice.workspaces[0].panes[1].tabs[0].kind = term(1);
+    twice.workspaces[0].panes[1].tabs[0].data = term(1);
     assert!(twice.check().is_err());
     let mut bad_active = m.clone();
     bad_active.workspaces[0].panes[0].active = TabId(999);
@@ -785,6 +671,7 @@ fn check_reports_a_broken_model() {
 
 /// A tiny deterministic generator (no crates): Knuth's MMIX LCG, high bits.
 struct Lcg(u64);
+
 impl Lcg {
     fn below(&mut self, n: usize) -> usize {
         self.0 = self
@@ -796,18 +683,6 @@ impl Lcg {
     fn pick<T: Copy>(&mut self, items: &[T]) -> Option<T> {
         (!items.is_empty()).then(|| items[self.below(items.len())])
     }
-}
-
-/// Saved through the file shape and back: the same model, ids aside.
-fn assert_saves_and_loads(m: &Model) {
-    let live: Vec<u64> = all_terminals(m).into_iter().collect();
-    let session = |id: u64| live.iter().position(|&t| t == id);
-    let (saved, active) = m.to_saved(session);
-    let terminals: Vec<Option<u64>> = live.iter().copied().map(Some).collect();
-    let back = Model::from_saved(&saved, active, &terminals);
-    ok(&back);
-    assert_eq!(back.to_saved(session), (saved, active));
-    assert_eq!(all_terminals(&back), all_terminals(m));
 }
 
 #[test]
@@ -841,14 +716,14 @@ fn random_op_sequences_keep_every_rule() {
                     term(next_terminal)
                 }
             };
-            let note = |opened: Option<Opened>, kind: &TabKind, live: &mut BTreeSet<u64>| {
-                if let (Some(_), TabKind::Terminal(id)) = (opened, kind) {
-                    assert!(live.insert(*id), "a terminal shown twice");
+            let note = |opened: Option<Opened>, kind: &dyn TabData, live: &mut BTreeSet<u64>| {
+                if let (Some(_), Some(id)) = (opened, terminal_in(kind)) {
+                    assert!(live.insert(id), "a terminal shown twice");
                 }
             };
             let forget = |closed: &Closed, live: &mut BTreeSet<u64>| {
                 for t in &closed.tabs {
-                    if let TabKind::Terminal(id) = t.kind {
+                    if let Some(id) = terminal_of(t) {
                         assert!(live.remove(&id));
                     }
                 }
@@ -857,7 +732,7 @@ fn random_op_sequences_keep_every_rule() {
                 0 | 1 => {
                     let k = kind(&mut rng);
                     let opened = m.new_workspace(rng.below(workspaces.len() + 2), k.clone());
-                    note(opened, &k, &mut live);
+                    note(opened, k.as_ref(), &mut live);
                 }
                 2 | 3 => {
                     if let Some(p) = rng.pick(&panes) {
@@ -867,13 +742,13 @@ fn random_op_sequences_keep_every_rule() {
                         } else {
                             Axis::Column
                         };
-                        note(m.split(p, axis, k.clone()), &k, &mut live);
+                        note(m.split(p, axis, k.clone()), k.as_ref(), &mut live);
                     }
                 }
                 4 => {
                     if let Some(p) = rng.pick(&panes) {
                         let k = kind(&mut rng);
-                        note(m.add_tab(p, k.clone()), &k, &mut live);
+                        note(m.add_tab(p, k.clone()), k.as_ref(), &mut live);
                     }
                 }
                 5 | 6 => {
@@ -953,13 +828,13 @@ fn random_op_sequences_keep_every_rule() {
                 14 => {
                     if let Some(t) = rng.pick(&tabs) {
                         let k = kind(&mut rng);
-                        let before = m.tab(t).unwrap().kind.clone();
-                        if let Some(old) = m.set_kind(t, k.clone()) {
-                            assert_eq!(old, before);
-                            if let TabKind::Terminal(id) = old {
+                        let before = m.tab(t).unwrap().data.clone();
+                        if let Some(old) = m.set_data(t, k.clone()) {
+                            assert_eq!(&old, &before);
+                            if let Some(id) = terminal_in(old.as_ref()) {
                                 live.remove(&id);
                             }
-                            if let TabKind::Terminal(id) = k {
+                            if let Some(id) = terminal_in(k.as_ref()) {
                                 live.insert(id);
                             }
                         }
@@ -1031,419 +906,6 @@ fn a_new_tab_from_an_agent_only_workspace_gets_its_folder() {
 }
 
 #[test]
-fn a_workspace_home_is_saved_and_an_old_save_has_none() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    m.set_home(a.workspace, Some(Placed::Folder("/x/api".into())));
-    let (saved, active) = m.to_saved(|_| Some(0));
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""home":{"folder":"/x/api"}"#), "{json}");
-    let m2 = Model::from_saved(&saved, active, &[Some(11)]);
-    assert_eq!(
-        m2.workspaces()[0].home,
-        Some(Placed::Folder("/x/api".into()))
-    );
-    let old: SavedWorkspace =
-        serde_json::from_str(r#"{"layout": {"leaf": {"tabs": [{"kind": "browser"}]}}}"#).unwrap();
-    assert_eq!(old.home, None);
-}
-
-#[test]
-fn the_saved_shape_round_trips_through_json() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    m.add_tab(a.pane, web("http://localhost:3000")).unwrap();
-    let b = m.split(a.pane, Axis::Column, term(12)).unwrap();
-    m.set_ratio(a.workspace, &[], 0.3);
-    m.set_name(a.workspace, Some("api".into()));
-    m.set_color(a.workspace, Some(TabColor::Purple));
-    let c = m.new_workspace(1, term(13)).unwrap();
-    m.set_pinned(c.workspace, true);
-    m.select_tab(a.tab);
-    let session = |id: u64| Some((id - 11) as usize);
-    let (saved, active) = m.to_saved(session);
-    assert_eq!(active, Some(0));
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(
-        json.contains(r#""kind":"browser","url":"http://localhost:3000""#),
-        "{json}"
-    );
-    assert!(json.contains(r#""kind":"terminal","session":0"#), "{json}");
-    assert!(json.contains(r#""pinned":true"#), "{json}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    assert_eq!(back, saved);
-    let m2 = Model::from_saved(&back, active, &[Some(11), Some(12), Some(13)]);
-    ok(&m2);
-    assert_eq!(m2.to_saved(session), (saved, active));
-    assert_eq!(
-        m2.focused_tab().and_then(|t| m2.tab(t)).unwrap().kind,
-        term(11)
-    );
-    assert_eq!(m2.workspaces()[0].panes.len(), 2);
-    let _ = b;
-    // A colour this fuxx doesn't know reads as none; missing fields take their defaults.
-    let lenient: SavedWorkspace = serde_json::from_str(
-        r#"{"color": "chartreuse", "layout": {"leaf": {"tabs": [{"kind": "browser"}]}}}"#,
-    )
-    .unwrap();
-    assert_eq!(lenient.color, None);
-    assert!(!lenient.pinned);
-    assert_eq!(lenient.focused, 0);
-    assert_eq!(SAVED_VERSION, 2);
-}
-
-#[test]
-fn from_saved_drops_bad_references_without_losing_a_terminal() {
-    let pane = |tabs: Vec<SavedTab>, active| SavedPane { tabs, active };
-    let t = |session| crate::tab_kinds::terminal(session);
-    let saved = vec![
-        SavedWorkspace {
-            name: Some("w".into()),
-            color: None,
-            pinned: false,
-            placed: None,
-            home: None,
-            layout: Node::Split {
-                axis: Axis::Row,
-                ratio: 7.0, // clamped
-                first: Box::new(Node::Leaf(pane(vec![t(0), t(9), t(0)], 2))),
-                second: Box::new(Node::Leaf(pane(vec![t(1)], 0))), // didn't start
-            },
-            focused: 1,
-        },
-        // Every tab dropped: the workspace goes.
-        SavedWorkspace {
-            name: None,
-            color: None,
-            pinned: true,
-            placed: None,
-            home: None,
-            layout: Node::Leaf(pane(vec![t(0), t(1)], 0)),
-            focused: 0,
-        },
-        SavedWorkspace {
-            name: None,
-            color: None,
-            pinned: false,
-            placed: None,
-            home: None,
-            layout: Node::Leaf(pane(vec![crate::browser_tab_item::saved(None)], 5)),
-            focused: 4,
-        },
-    ];
-    // Sessions 2 and 3 started but no tab shows them; 3 shares 0's terminal (a damaged file).
-    let m = Model::from_saved(&saved, Some(1), &[Some(10), None, Some(12), Some(10)]);
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(10)]],
-            vec![vec![crate::browser_tab_item::BrowserData::new(None).kind()]],
-            vec![vec![term(12)]],
-        ]
-    );
-    assert!(matches!(m.workspaces()[0].layout, Node::Leaf(_)));
-    // The focused workspace was dropped: the first in display order gets the focus.
-    assert_eq!(m.focused_workspace(), Some(m.workspaces()[0].id));
-    assert_eq!(Model::from_saved(&[], Some(3), &[]), Model::new());
-    let clamped = Model::from_saved(
-        &[SavedWorkspace {
-            name: None,
-            color: None,
-            pinned: false,
-            placed: None,
-            home: None,
-            layout: Node::Split {
-                axis: Axis::Row,
-                ratio: f32::NAN,
-                first: Box::new(Node::Leaf(pane(vec![t(0)], 0))),
-                second: Box::new(Node::Leaf(pane(vec![t(1)], 0))),
-            },
-            focused: 1,
-        }],
-        None,
-        &[Some(1), Some(2)],
-    );
-    ok(&clamped);
-    assert!(matches!(clamped.workspaces()[0].layout, Node::Split { ratio, .. } if ratio == 0.5));
-    assert_eq!(
-        clamped
-            .focused_tab()
-            .and_then(|t| clamped.tab(t))
-            .unwrap()
-            .kind,
-        term(2)
-    );
-}
-
-#[test]
-fn from_saved_shows_a_shared_terminal_once_within_a_workspace() {
-    // A damaged file: sessions 0 and 1 got the same terminal, in two panes of one workspace.
-    let pane = |session| {
-        Box::new(Node::Leaf(SavedPane {
-            tabs: vec![crate::tab_kinds::terminal(session)],
-            active: 0,
-        }))
-    };
-    let saved = [SavedWorkspace {
-        name: None,
-        color: None,
-        pinned: false,
-        placed: None,
-        home: None,
-        layout: Node::Split {
-            axis: Axis::Row,
-            ratio: 0.5,
-            first: pane(0),
-            second: pane(1),
-        },
-        focused: 1,
-    }];
-    let m = Model::from_saved(&saved, Some(0), &[Some(10), Some(10)]);
-    ok(&m);
-    assert_eq!(shape(&m), [vec![vec![term(10)]]]);
-}
-
-#[test]
-fn to_saved_leaves_out_only_the_terminals_without_a_session() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let b = m.add_tab(a.pane, web("https://kept.test")).unwrap();
-    m.add_tab(a.pane, term(2)).unwrap();
-    m.select_tab(b.tab);
-    let only = m.new_workspace(1, term(3)).unwrap();
-    let (saved, active) = m.to_saved(|id| (id == 2).then_some(0));
-    assert_eq!(
-        saved,
-        [SavedWorkspace {
-            name: None,
-            color: None,
-            pinned: false,
-            placed: None,
-            home: None,
-            layout: Node::Leaf(SavedPane {
-                tabs: vec![
-                    crate::browser_tab_item::saved(Some("https://kept.test".into())),
-                    crate::tab_kinds::terminal(0),
-                ],
-                active: 0,
-            }),
-            focused: 0,
-        }]
-    );
-    // The focused workspace had nothing to save.
-    assert_eq!(m.focused_workspace(), Some(only.workspace));
-    assert_eq!(active, None);
-}
-
-/// A version-1 file as fuxx M11 wrote it: three lone sessions, an M8 layout of four panes
-/// (with a session named in it), and a two-pane layout; the third session is active.
-const RECORDED_V1: &str = r#"{
-  "version": 1,
-  "active": 7,
-  "collapsed": ["/w/api"],
-  "collapsed_hosts": [],
-  "sessions": [
-    {"name": null, "project": "/w/api", "preset": {"name": "claude", "command": "claude"}},
-    {"name": "notes", "project": "/w/api", "preset": null},
-    {"name": null, "project": "/w/web", "preset": null, "color": "teal"},
-    {"name": null, "project": "/w/web", "preset": null},
-    {"name": null, "project": null, "preset": null, "ssh": {"host": "devbox", "tmux": true, "tmux_name": "devbox-0a0b0c"}},
-    {"name": null, "project": "/w/web", "preset": null},
-    {"name": "logs", "project": "/w/web", "preset": null, "color": "purple"},
-    {"name": "tests", "project": "/w/web", "preset": null},
-    {"name": null, "project": null, "preset": null}
-  ],
-  "layouts": [
-    {"leaf": 0},
-    {"leaf": 1},
-    {"split": {"axis": "row", "ratio": 0.5,
-      "first": {"split": {"axis": "column", "ratio": 0.5, "first": {"leaf": 2}, "second": {"leaf": 7}}},
-      "second": {"split": {"axis": "column", "ratio": 0.4, "first": {"leaf": 6}, "second": {"leaf": 3}}}}},
-    {"leaf": 4},
-    {"split": {"axis": "row", "ratio": 0.5, "first": {"leaf": 5}, "second": {"leaf": 8}}}
-  ],
-  "sidebar_width": 260.0,
-  "sidebar_hidden": false,
-  "hint_dismissed": true,
-  "browser_data_kept": false
-}"#;
-
-fn started(n: usize) -> Vec<Option<u64>> {
-    (0..n as u64).map(|i| Some(100 + i)).collect()
-}
-
-#[test]
-fn a_recorded_old_file_becomes_workspaces_of_one_tab_panes() {
-    let state = restore::decode(RECORDED_V1).expect("the recorded file loads");
-    let m = Model::from_old(&state, &started(9));
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(100)]],
-            vec![vec![term(101)]],
-            vec![
-                vec![term(102)],
-                vec![term(107)],
-                vec![term(106)],
-                vec![term(103)]
-            ],
-            vec![vec![term(104)]],
-            vec![vec![term(105)], vec![term(108)]],
-        ]
-    );
-    // The split kept its axes and ratios.
-    let ws = &m.workspaces()[2];
-    let Node::Split {
-        axis,
-        ratio,
-        second,
-        ..
-    } = &ws.layout
-    else {
-        panic!("a split")
-    };
-    assert_eq!((*axis, *ratio), (Axis::Row, 0.5));
-    assert!(matches!(**second, Node::Split { axis: Axis::Column, ratio, .. } if ratio == 0.4));
-    // The row's name and colour: the first its sessions had (row order: 2, 7, 6, 3).
-    assert_eq!(ws.name.as_deref(), Some("tests"));
-    assert_eq!(ws.color, Some(TabColor::Teal));
-    assert_eq!(m.workspaces()[1].name.as_deref(), Some("notes"));
-    assert_eq!(m.workspaces()[0].name, None);
-    assert!(m.workspaces().iter().all(|w| !w.pinned));
-    // The active session (7) is focused, in its workspace's pane.
-    assert_eq!(m.focused_workspace(), Some(ws.id));
-    assert_eq!(m.focused_tab(), m.terminal_tab(107));
-    // Every session became exactly one terminal tab.
-    assert_eq!(all_terminals(&m), (100..109).collect());
-}
-
-#[test]
-fn old_lone_sessions_and_files_without_layouts_load() {
-    // Before M8 there were no layouts: every session is a workspace of its own.
-    let state = restore::decode(
-        r#"{"version": 1, "active": 1, "sessions": [{"name": "a"}, {}, {"color": "blue"}]}"#,
-    )
-    .unwrap();
-    let m = Model::from_old(&state, &started(3));
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(100)]],
-            vec![vec![term(101)]],
-            vec![vec![term(102)]]
-        ]
-    );
-    assert_eq!(m.workspaces()[0].name.as_deref(), Some("a"));
-    assert_eq!(m.workspaces()[2].color, Some(TabColor::Blue));
-    assert_eq!(m.focused_tab(), m.terminal_tab(101));
-    // No sessions: no workspaces.
-    let empty = Model::from_old(&restore::decode(r#"{"version": 1}"#).unwrap(), &[]);
-    ok(&empty);
-    assert!(empty.workspaces().is_empty());
-    assert_eq!(empty.focused_workspace(), None);
-}
-
-#[test]
-fn old_layouts_with_bad_indices_are_dropped_safely() {
-    let leaf = |i| Box::new(Node::Leaf(i));
-    let state = SavedState {
-        active: Some(9), // out of range: the first workspace is focused
-        sessions: vec![SavedSession::default(); 4],
-        layouts: vec![
-            Node::Split {
-                axis: Axis::Row,
-                ratio: 0.5,
-                first: leaf(0),
-                second: leaf(7),
-            },
-            Node::Split {
-                axis: Axis::Column,
-                ratio: 0.5,
-                first: leaf(1),
-                second: leaf(2),
-            },
-            Node::Split {
-                axis: Axis::Row,
-                ratio: 0.5,
-                first: leaf(2),
-                second: leaf(3),
-            },
-            Node::Split {
-                axis: Axis::Row,
-                ratio: 0.5,
-                first: leaf(3),
-                second: leaf(3),
-            },
-        ],
-        ..SavedState::default()
-    };
-    let m = Model::from_old(&state, &started(4));
-    ok(&m);
-    // Only (1 over 2) is good; 0 and 3 stand alone, as version 1 did. The workspaces are in
-    // the old sidebar's order: by the first row each one held.
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(100)]],
-            vec![vec![term(101)], vec![term(102)]],
-            vec![vec![term(103)]],
-        ]
-    );
-    assert_eq!(m.focused_workspace(), Some(m.workspaces()[0].id));
-}
-
-#[test]
-fn old_sessions_that_did_not_start_leave_their_neighbours_the_space() {
-    let state = restore::decode(RECORDED_V1).unwrap();
-    let mut terminals = started(9);
-    terminals[7] = None; // the active one
-    terminals[4] = None; // a lone one
-    let m = Model::from_old(&state, &terminals);
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(100)]],
-            vec![vec![term(101)]],
-            vec![vec![term(102)], vec![term(106)], vec![term(103)]],
-            vec![vec![term(105)], vec![term(108)]],
-        ]
-    );
-    // The active session's workspace is still focused, on its first pane.
-    assert_eq!(m.focused_workspace(), Some(m.workspaces()[2].id));
-    // Fewer terminals than sessions: the rest didn't start.
-    let short = Model::from_old(&state, &started(2));
-    ok(&short);
-    assert_eq!(
-        shape(&short),
-        [vec![vec![term(100)]], vec![vec![term(101)]]]
-    );
-}
-
-#[test]
-fn old_layouts_come_back_in_the_old_sidebar_order() {
-    // Layouts were kept in the order they were made; the sidebar listed sessions in order.
-    let state = restore::decode(
-        r#"{"version": 1, "active": 0, "sessions": [{}, {}, {}],
-                "layouts": [{"leaf": 2}, {"split": {"axis": "row", "ratio": 0.5,
-                  "first": {"leaf": 1}, "second": {"leaf": 0}}}]}"#,
-    )
-    .unwrap();
-    let m = Model::from_old(&state, &started(3));
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [
-            vec![vec![term(101)], vec![term(100)]],
-            vec![vec![term(102)]]
-        ]
-    );
-}
-
-#[test]
 fn closing_a_panes_last_tab_closes_it_and_then_its_workspace() {
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();
@@ -1504,7 +966,7 @@ fn unpinning_puts_a_workspace_back_with_its_group_and_keeps_the_groups_order() {
         .collect();
     let (a, b, d) = (ids[0], ids[1], ids[2]);
     m.set_pinned(a, true);
-    let group = |w: &Workspace| ["G", "H", "G"].get(m_terminal(w) as usize).copied();
+    let group = |w: &Workspace| ["G", "H", "G"].get(one_terminal(w) as usize).copied();
     m.group_together(group);
     assert!(m.unpin(a, group));
     // After D, the last of G: H still before G once grouped.
@@ -1529,7 +991,7 @@ fn grouping_leaves_pinned_workspaces_where_they_are() {
     // Groups by terminal: 0 api, 1 web, 2 api, 3 web, 4 api; 1 and 2 pinned.
     m.set_pinned(ids[1], true);
     m.set_pinned(ids[2], true);
-    let group = |w: &Workspace| ["api", "web"][m_terminal(w) as usize % 2];
+    let group = |w: &Workspace| ["api", "web"][one_terminal(w) as usize % 2];
     // Only the unpinned ones are grouped, in the places they hold: 0 4 api, then 3 web.
     assert!(m.group_together(|w| Some(group(w))));
     let order: Vec<WorkspaceId> = m.workspaces().iter().map(|w| w.id).collect();
@@ -1548,7 +1010,7 @@ fn grouping_keeps_each_group_together_and_ungrouped_ones_first() {
         .map(|i| m.new_workspace(i as usize, term(i)).unwrap().workspace)
         .collect();
     // Groups by terminal: 0 api, 1 none, 2 web, 3 api, 4 none, 5 web.
-    let group = |w: &Workspace| match m_terminal(w) % 3 {
+    let group = |w: &Workspace| match one_terminal(w) % 3 {
         0 => Some("api"),
         1 => None,
         _ => Some("web"),
@@ -1563,829 +1025,4 @@ fn grouping_keeps_each_group_together_and_ungrouped_ones_first() {
     let focused = m.focused_workspace();
     m.group_together(group);
     assert_eq!(m.focused_workspace(), focused);
-}
-
-/// A one-terminal workspace's terminal.
-fn m_terminal(w: &Workspace) -> u64 {
-    match w.panes[0].tabs[0].kind {
-        TabKind::Terminal(id) => id,
-        TabKind::Item(_) => u64::MAX,
-    }
-}
-
-#[test]
-fn a_file_loads_by_its_workspaces_or_else_its_old_layouts() {
-    let old = restore::decode(RECORDED_V1).unwrap();
-    assert_eq!(
-        Model::from_state(&old, &started(9)),
-        Model::from_old(&old, &started(9))
-    );
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(100)).unwrap();
-    m.split(a.pane, Axis::Column, term(101)).unwrap();
-    m.new_workspace(1, term(102)).unwrap();
-    let (workspaces, active) = m.to_saved(|id| Some((id - 100) as usize));
-    let state = SavedState {
-        sessions: vec![SavedSession::default(); 3],
-        workspaces,
-        active_workspace: active,
-        ..SavedState::default()
-    };
-    let back = Model::from_state(
-        &restore::decode(&restore::encode(&state)).unwrap(),
-        &started(3),
-    );
-    ok(&back);
-    assert_eq!(shape(&back), shape(&m));
-    assert_eq!(
-        back.focused_workspace(),
-        Some(back.workspaces()[1].id),
-        "the focused workspace comes back"
-    );
-}
-
-#[test]
-fn renumbering_saved_sessions_drops_the_ones_left_out() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(0)).unwrap();
-    let b = m.split(a.pane, Axis::Row, term(1)).unwrap();
-    m.add_tab(b.pane, term(2)).unwrap();
-    m.new_workspace(1, term(3)).unwrap();
-    m.focus_pane(b.pane);
-    let (saved, active) = m.to_saved(|id| Some(id as usize));
-    // Sessions 1 and 3 are left out; 0 and 2 are now 0 and 1.
-    let map = |i: usize| match i {
-        0 => Some(0),
-        2 => Some(1),
-        _ => None,
-    };
-    let (kept, kept_active) = renumber(&saved, active, map);
-    let back = Model::from_saved(&kept, kept_active, &[Some(10), Some(12)]);
-    ok(&back);
-    assert_eq!(shape(&back), [vec![vec![term(10)], vec![term(12)]]]);
-    // The focus stays on the pane that held 1, now showing 2.
-    assert_eq!(back.focused_tab(), back.terminal_tab(12));
-    // The focused workspace's own sessions all left: no focused one.
-    let (_, none) = renumber(&saved, Some(1), map);
-    assert_eq!(none, None);
-}
-
-fn file(path: &str) -> TabKind {
-    crate::file_tab::data::FileData::new(PathBuf::from(path), FileMode::Plain).kind()
-}
-
-#[test]
-fn a_file_tab_round_trips_through_the_saved_shape() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    let f = m.add_tab(a.pane, file("/w/api/src/main.rs")).unwrap();
-    m.split(a.pane, Axis::Row, file("/w/api/Cargo.toml"))
-        .unwrap();
-    m.select_tab(f.tab);
-    let session = |id: u64| Some((id - 11) as usize);
-    let (saved, active) = m.to_saved(session);
-    assert_eq!(
-        nth_leaf(&saved[0].layout, 0).unwrap().tabs,
-        [
-            crate::tab_kinds::terminal(0),
-            crate::tab_kinds::file(FileData {
-                path: PathBuf::from("/w/api/src/main.rs"),
-                mode: FileMode::Plain,
-                preview: false,
-                side_by_side: false
-            }),
-        ]
-    );
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(
-        json.contains(r#""kind":"file","path":"/w/api/src/main.rs","mode":"plain""#),
-        "{json}"
-    );
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    assert_eq!(back, saved);
-    let m2 = Model::from_saved(&back, active, &[Some(11)]);
-    ok(&m2);
-    assert_eq!(shape(&m2), shape(&m));
-    assert_eq!(
-        m2.focused_tab().and_then(|t| m2.tab(t)).unwrap().kind,
-        file("/w/api/src/main.rs"),
-        "the file tab keeps the focus"
-    );
-    assert_eq!(m2.to_saved(session), (saved, active));
-}
-
-/// A saved file tab's data, as its kind reads it.
-fn loaded_file(tab: &SavedTab) -> FileData {
-    match crate::tab_kinds::load(tab) {
-        Some(crate::tab_kinds::Loaded::Item(data)) => {
-            fuxx_workspace::tab::data_as::<FileData>(data.as_ref())
-                .cloned()
-                .expect("a file tab's data")
-        }
-        _ => panic!("not a file tab: {tab:?}"),
-    }
-}
-
-#[test]
-fn a_saved_file_tab_without_a_mode_loads_as_plain() {
-    let tab: SavedTab = serde_json::from_str(r#"{"kind":"file","path":"/x"}"#).unwrap();
-    assert_eq!(
-        loaded_file(&tab),
-        FileData::new("/x".into(), FileMode::Plain)
-    );
-    let diff: SavedTab =
-        serde_json::from_str(r#"{"kind":"file","path":"/x","mode":"diff"}"#).unwrap();
-    assert_eq!(
-        loaded_file(&diff),
-        FileData::new("/x".into(), FileMode::Diff)
-    );
-    assert_eq!(FileMode::default(), FileMode::Plain);
-}
-
-/// M11ac: a file tab's Markdown Preview is saved with it; a file from before has it off,
-/// and a tab with it off is written as before (no `preview` key).
-#[test]
-fn a_saved_file_tab_keeps_its_preview_and_an_old_one_has_it_off() {
-    let old: SavedTab = serde_json::from_str(r#"{"kind":"file","path":"/x.md"}"#).unwrap();
-    assert_eq!(
-        loaded_file(&old),
-        FileData::new("/x.md".into(), FileMode::Plain)
-    );
-    let off = serde_json::to_string(&old).unwrap();
-    assert!(!off.contains("preview"), "{off}");
-    let on = crate::tab_kinds::file(FileData {
-        path: PathBuf::from("/x.md"),
-        mode: FileMode::Plain,
-        preview: true,
-        side_by_side: false,
-    });
-    let json = serde_json::to_string(&on).unwrap();
-    assert!(json.contains(r#""preview":true"#), "{json}");
-    assert_eq!(serde_json::from_str::<SavedTab>(&json).unwrap(), on);
-}
-
-#[test]
-fn a_file_tab_s_preview_round_trips_and_follows_a_move() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    let f = m.add_tab(a.pane, file("/w/README.md")).unwrap();
-    let g = m.add_tab(a.pane, file("/w/notes.md")).unwrap();
-    assert!(!m.md_preview(f.tab));
-    assert!(m.set_md_preview(f.tab, true));
-    assert!(!m.set_md_preview(f.tab, true), "already on");
-    assert!(!m.set_md_preview(TabId(999), true), "unknown");
-    assert!(!m.set_md_preview(a.tab, true), "not a file tab");
-    // Moved to its own pane: still on.
-    m.split(a.pane, Axis::Row, file("/w/other.md")).unwrap();
-    let right = m.focused_pane().unwrap();
-    m.move_tab(f.tab, right, 0).unwrap();
-    assert!(m.md_preview(f.tab));
-    let session = |id: u64| Some((id - 11) as usize);
-    let (saved, active) = m.to_saved(session);
-    let back = Model::from_saved(&saved, active, &[Some(11)]);
-    let previews: Vec<PathBuf> = back
-        .panes()
-        .flat_map(|p| &p.tabs)
-        .filter(|t| back.md_preview(t.id))
-        .filter_map(|t| match &t.kind {
-            TabKind::Item(_) => crate::file_tab::data::file_of(&t.kind).map(|f| f.path.clone()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(previews, [PathBuf::from("/w/README.md")]);
-    assert_eq!(back.to_saved(session), (saved, active));
-    // Off again, and closed: forgotten.
-    assert!(m.set_md_preview(f.tab, false));
-    assert!(!m.md_preview(f.tab));
-    m.set_md_preview(g.tab, true);
-    m.close_tab(g.tab);
-    assert!(!m.md_preview(g.tab));
-}
-
-/// M11ah: a file tab's side by side is saved with it; a file from before has it off, a tab
-/// with it off is written as before (no `side_by_side` key), and a closed tab forgets it.
-#[test]
-fn side_by_side_is_saved_per_file_tab_and_off_by_default() {
-    let old: SavedTab =
-        serde_json::from_str(r#"{"kind":"file","path":"/x.rs","mode":"diff"}"#).unwrap();
-    assert_eq!(
-        loaded_file(&old),
-        FileData::new("/x.rs".into(), FileMode::Diff)
-    );
-    let off = serde_json::to_string(&old).unwrap();
-    assert!(!off.contains("side_by_side"), "{off}");
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    let f = m.add_tab(a.pane, file("/w/src/main.rs")).unwrap();
-    let g = m.add_tab(a.pane, file("/w/src/lib.rs")).unwrap();
-    assert!(!m.side_by_side(f.tab), "off by default");
-    assert!(m.set_side_by_side(f.tab, true));
-    assert!(!m.set_side_by_side(f.tab, true), "already on");
-    assert!(!m.set_side_by_side(TabId(999), true), "unknown");
-    assert!(!m.set_side_by_side(a.tab, true), "not a file tab");
-    assert!(m.side_by_side(f.tab));
-    assert!(!m.side_by_side(g.tab), "per tab");
-    let session = |id: u64| Some((id - 11) as usize);
-    let (saved, active) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""side_by_side":true"#), "{json}");
-    assert_eq!(
-        json.matches("side_by_side").count(),
-        1,
-        "only its tab: {json}"
-    );
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = Model::from_saved(&back, active, &[Some(11)]);
-    let on: Vec<PathBuf> = m2
-        .panes()
-        .flat_map(|p| &p.tabs)
-        .filter(|t| m2.side_by_side(t.id))
-        .filter_map(|t| match &t.kind {
-            TabKind::Item(_) => crate::file_tab::data::file_of(&t.kind).map(|f| f.path.clone()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(on, [PathBuf::from("/w/src/main.rs")]);
-    assert_eq!(m2.to_saved(session), (saved, active));
-    assert!(m.set_side_by_side(f.tab, false));
-    assert!(!m.side_by_side(f.tab));
-    m.set_side_by_side(g.tab, true);
-    m.close_tab(g.tab);
-    assert!(!m.side_by_side(g.tab), "closed: forgotten");
-}
-
-/// A single click's preview tab (M11t) showing another file shows it as source.
-#[test]
-fn a_preview_tab_showing_another_file_turns_preview_off() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let first = m
-        .preview_file(a.pane, PathBuf::from("/w/a.md"), FileMode::Plain)
-        .unwrap();
-    m.set_md_preview(first.tab, true);
-    let again = m
-        .preview_file(a.pane, PathBuf::from("/w/a.md"), FileMode::Plain)
-        .unwrap();
-    assert!(m.md_preview(again.tab), "the same file keeps it");
-    let next = m
-        .preview_file(a.pane, PathBuf::from("/w/b.md"), FileMode::Plain)
-        .unwrap();
-    assert_eq!(next.tab, first.tab);
-    assert!(!m.md_preview(next.tab));
-}
-
-/// A version-2 file as fuxx wrote it before file tabs: a pane of a terminal and a page, and
-/// a pane of one terminal.
-const RECORDED_V2: &str = r#"{
-  "version": 2,
-  "sessions": [
-    {"name": null, "project": "/w/api", "preset": null},
-    {"name": "logs", "project": "/w/api", "preset": null}
-  ],
-  "workspaces": [
-    {"name": "api", "layout": {"split": {"axis": "row", "ratio": 0.5,
-      "first": {"leaf": {"tabs": [{"kind": "terminal", "session": 0},
-                                  {"kind": "browser", "url": "http://localhost:3000"}],
-                         "active": 1}},
-      "second": {"leaf": {"tabs": [{"kind": "terminal", "session": 1}]}}}},
-     "focused": 1}
-  ],
-  "active_workspace": 0
-}"#;
-
-#[test]
-fn files_from_before_file_tabs_still_load() {
-    // Version 1 (sessions and layouts).
-    let old = restore::decode(RECORDED_V1).expect("the v1 file loads");
-    let m = Model::from_state(&old, &started(9));
-    ok(&m);
-    assert_eq!(m.workspaces().len(), 5);
-    // Version 2 with terminal and browser tabs only.
-    let v2 = restore::decode(RECORDED_V2).expect("the v2 file loads");
-    let m = Model::from_state(&v2, &started(2));
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [vec![
-            vec![term(100), web("http://localhost:3000")],
-            vec![term(101)]
-        ]]
-    );
-    assert_eq!(m.focused_tab(), m.terminal_tab(101));
-}
-
-fn agent(conversation: Option<&str>, title: Option<&str>) -> TabKind {
-    crate::agent_tab::tab_item::AgentData {
-        provider: "claude".into(),
-        cwd: PathBuf::from("/w/app"),
-        conversation: conversation.map(str::to_string),
-        mode: None,
-        title: title.map(str::to_string),
-        model: None,
-        effort: None,
-        classic: None,
-        account: None,
-    }
-    .kind()
-}
-
-#[test]
-fn an_agent_only_workspace_is_regrouped_with_its_home_folder() {
-    // The sidebar draws an agent-only workspace under its home folder, so the regroup must
-    // keep it there too, not in the ungrouped run (else its folder header shows twice).
-    let mut m = Model::new();
-    let lone = m.new_workspace(0, term(1)).unwrap().workspace;
-    let agent_a = m
-        .new_workspace(1, agent(Some("a"), None))
-        .unwrap()
-        .workspace;
-    m.set_home(agent_a, Some(Placed::Folder("/x/a".into())));
-    let agent_b = m
-        .new_workspace(2, agent(Some("b"), None))
-        .unwrap()
-        .workspace;
-    m.set_home(agent_b, Some(Placed::Folder("/x/b".into())));
-    let term_a = m.new_workspace(3, term(2)).unwrap().workspace;
-    let term_b = m.new_workspace(4, term(3)).unwrap().workspace;
-    let folder = |id: u64| match id {
-        2 => Some(groups::GroupKey::Folder("/x/a".into())),
-        3 => Some(groups::GroupKey::Folder("/x/b".into())),
-        _ => None,
-    };
-    assert_eq!(
-        m.shown_group_of(agent_a, folder),
-        Some(groups::GroupKey::Folder("/x/a".into()))
-    );
-    assert!(m.regroup(folder));
-    let order: Vec<_> = m.workspaces().iter().map(|w| w.id).collect();
-    assert_eq!(order, [lone, agent_a, term_a, agent_b, term_b]);
-    ok(&m);
-}
-
-/// `kind` as a restore gives it back: an agent tab saved with no account runs on System (M11aw).
-fn on_system(kind: TabKind) -> TabKind {
-    match crate::agent_tab::tab_item::agent_of(&kind) {
-        Some(agent) => crate::agent_tab::tab_item::AgentData {
-            account: Some(crate::accounts::AccountId::system()),
-            ..agent.clone()
-        }
-        .kind(),
-        None => kind,
-    }
-}
-
-/// `shape` as a restore gives it back (`on_system`).
-fn on_system_all(shape: Vec<Vec<Vec<TabKind>>>) -> Vec<Vec<Vec<TabKind>>> {
-    let tabs = |p: Vec<TabKind>| p.into_iter().map(on_system).collect();
-    shape
-        .into_iter()
-        .map(|w| w.into_iter().map(tabs).collect())
-        .collect()
-}
-
-#[test]
-fn agent_tab_round_trips_through_saved() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.split(a.pane, Axis::Row, agent(Some("c1"), Some("fix")))
-        .unwrap();
-    let session = |id: u64| Some((id - 1) as usize);
-    let (saved, active) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""kind":"agent""#), "{json}");
-    assert!(json.contains(r#""cwd":"/w/app""#), "{json}");
-    assert!(json.contains(r#""conversation":"c1""#), "{json}");
-    assert!(!json.contains("mode"), "{json}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    assert_eq!(back, saved);
-    let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    ok(&m2);
-    assert_eq!(
-        shape(&m2),
-        [vec![
-            vec![term(1)],
-            vec![on_system(agent(Some("c1"), Some("fix")))]
-        ]]
-    );
-    assert_eq!(shape(&m2), on_system_all(shape(&m)));
-    assert_eq!(m2.to_saved(session), (saved, active));
-}
-
-/// R13: an agent tab's classic view in a background-service terminal is kept across a
-/// restart (by that session's id); without one the file reads as before, and an older file
-/// (no such field) loads with none.
-#[test]
-fn agent_tab_keeps_its_classic_view_across_a_restart() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let g = m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
-    let session = |id: u64| Some((id - 1) as usize);
-    // None: written as before (no field), and read back as none.
-    let (saved, active) = m.to_saved(session);
-    let old = serde_json::to_string(&saved).unwrap();
-    assert!(!old.contains("classic"), "{old}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&old).unwrap();
-    let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
-    assert_eq!(m2.agent_classic(tab), None);
-    // Noted: saved with the tab, and back after a restart.
-    assert!(m.set_agent_classic(g.tab, Some(7)));
-    assert!(!m.set_agent_classic(g.tab, Some(7)), "already so");
-    assert!(!m.set_agent_classic(TabId(999), Some(7)), "no such tab");
-    let (saved, active) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""classic":7"#), "{json}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    ok(&m2);
-    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
-    assert_eq!(m2.agent_classic(tab), Some(7));
-    assert_eq!(m2.to_saved(session), (saved, active));
-    // Forgotten, and gone with its tab.
-    assert!(m.set_agent_classic(g.tab, None));
-    assert_eq!(m.agent_classic(g.tab), None);
-    m.set_agent_classic(g.tab, Some(7));
-    m.close_tab(g.tab).unwrap();
-    assert_eq!(m.agent_classic(g.tab), None);
-}
-
-/// R13: when the background-service terminal an agent tab's classic view opened in closes,
-/// the tab forgets it (a reused id after a service restart would hold it for nothing), and
-/// the next save writes no `classic`.
-#[test]
-fn an_agent_tab_forgets_its_classic_view_when_that_terminal_closes() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let g = m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
-    let h = m.split(g.pane, Axis::Row, agent(Some("c2"), None)).unwrap();
-    m.set_agent_classic(g.tab, Some(7));
-    m.set_agent_classic(h.tab, Some(8));
-    let session = |id: u64| Some((id - 1) as usize);
-    // Another terminal closing: nothing forgotten.
-    assert!(!m.forget_agent_classics_in(9));
-    assert_eq!(m.agent_classic(g.tab), Some(7));
-    // Its terminal closing: forgotten, the other tab's kept.
-    assert!(m.forget_agent_classics_in(7));
-    assert_eq!(m.agent_classic(g.tab), None);
-    assert_eq!(m.agent_classic(h.tab), Some(8));
-    assert!(!m.forget_agent_classics_in(7), "already forgotten");
-    let (saved, _) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(!json.contains(r#""classic":7"#), "{json}");
-    assert!(json.contains(r#""classic":8"#), "{json}");
-}
-
-/// R5: an agent tab is not a terminal, so two fresh ones in one folder are both kept.
-#[test]
-fn two_fresh_agent_tabs_in_one_folder_both_restore() {
-    let fresh = || {
-        crate::agent_tab::tab_item::AgentData {
-            provider: "claude".into(),
-            cwd: PathBuf::from("/w"),
-            conversation: None,
-            mode: None,
-            title: None,
-            model: None,
-            effort: None,
-            classic: None,
-            account: None,
-        }
-        .kind()
-    };
-    let mut m = Model::new();
-    let a = m.new_workspace(0, fresh()).unwrap();
-    m.add_tab(a.pane, fresh()).unwrap();
-    let (saved, active) = m.to_saved(|_| None);
-    let back = Model::from_saved(&saved, active, &[]);
-    ok(&back);
-    assert_eq!(
-        shape(&back),
-        [vec![vec![on_system(fresh()), on_system(fresh())]]]
-    );
-}
-
-#[test]
-fn old_files_without_agent_tabs_still_load() {
-    let state = restore::decode(RECORDED_V2).expect("the v2 file loads");
-    assert_eq!(state.version, 2);
-    let m = Model::from_state(&state, &started(2));
-    ok(&m);
-    assert!(crate::agent_tab::tab_item::agent_tabs(&m, m.workspaces()[0].id).is_empty());
-    let with_file = RECORDED_V2.replace(
-        r#"{"kind": "browser", "url": "http://localhost:3000"}"#,
-        r#"{"kind": "file", "path": "/w/a.rs"}"#,
-    );
-    let state = restore::decode(&with_file).expect("terminal/file tabs load");
-    let m = Model::from_state(&state, &started(2));
-    ok(&m);
-    assert_eq!(
-        shape(&m),
-        [vec![vec![term(100), file("/w/a.rs")], vec![term(101)]]]
-    );
-}
-
-#[test]
-fn unknown_provider_restores_as_error_tab() {
-    let saved = vec![SavedWorkspace {
-        name: None,
-        color: None,
-        pinned: false,
-        placed: None,
-        home: None,
-        layout: Node::Leaf(SavedPane {
-            tabs: vec![crate::agent_tab::tab_item::saved(
-                crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w")),
-            )],
-            active: 0,
-        }),
-        focused: 0,
-    }];
-    let m = Model::from_saved(&saved, Some(0), &[]);
-    ok(&m);
-    let gone = crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w"));
-    assert_eq!(shape(&m), [vec![vec![on_system(gone.kind())]]]);
-}
-
-#[test]
-fn agent_tabs_lists_only_agents() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let g = m.add_tab(a.pane, agent(None, None)).unwrap();
-    m.add_tab(a.pane, file("/w/a.rs")).unwrap();
-    assert_eq!(
-        crate::agent_tab::tab_item::agent_tabs(&m, a.workspace),
-        [g.tab]
-    );
-    assert_eq!(m.terminals(a.workspace), [1]);
-    assert!(crate::agent_tab::tab_item::agent_tabs(&m, WorkspaceId(999)).is_empty());
-}
-
-#[test]
-fn a_focused_agent_tab_is_saved_focus_agent() {
-    let json = r#"{"version": 2, "sessions": [{"name": null, "project": "/w", "preset": null}],
-          "workspaces": [{"layout": {"leaf": {"tabs": [{"kind": "terminal", "session": 0},
-            {"kind": "agent", "provider": "claude", "cwd": "/w"}], "active": 1}}}],
-          "active_workspace": 0}"#;
-    let state = restore::decode(json).expect("an agent tab decodes");
-    assert_eq!(saved_focus(&state), Some(SavedFocus::Tab("agent".into())));
-}
-
-#[test]
-fn closing_a_file_tab_leaves_the_terminals_alone() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let f = m.add_tab(a.pane, file("/w/notes.md")).unwrap();
-    m.add_tab(a.pane, term(2)).unwrap();
-    let closed = m.close_tab(f.tab).unwrap();
-    ok(&m);
-    assert_eq!(closed.tabs.len(), 1);
-    assert_eq!(closed.tabs[0].kind, file("/w/notes.md"));
-    assert!(closed.panes.is_empty() && closed.workspaces.is_empty());
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), term(2)]);
-    assert_eq!(m.terminals(a.workspace), [1, 2]);
-    // A file tab alone in a pane: its pane closes with it, the terminal's stays.
-    let lone = m.split(a.pane, Axis::Row, file("/w/a.rs")).unwrap();
-    let closed = m.close_tab(lone.tab).unwrap();
-    ok(&m);
-    assert_eq!(closed.panes, [lone.pane]);
-    assert_eq!(shape(&m), [vec![vec![term(1), term(2)]]]);
-    assert_eq!(m.focused_pane(), Some(a.pane));
-}
-
-#[test]
-fn a_file_tab_holds_no_terminal() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.add_tab(a.pane, file("/w/a.rs")).unwrap();
-    // The same file may be open in two panes (it isn't a terminal, which shows once).
-    let b = m.split(a.pane, Axis::Row, file("/w/a.rs")).unwrap();
-    ok(&m);
-    assert_eq!(m.terminals(a.workspace), [1]);
-    assert_eq!(m.tabs_of(a.workspace).len(), 3);
-    // A workspace of a file only.
-    let only = m.new_workspace(1, file("/w/b.rs")).unwrap();
-    ok(&m);
-    assert!(m.terminals(only.workspace).is_empty());
-    let _ = b;
-}
-
-/// A single click previews a file (M11t, 2026-11-11, your call): the pane's one preview tab
-/// shows it, replaced by the next preview; opening it (a double click) keeps it.
-#[test]
-fn a_preview_tab_is_reused_until_a_file_is_opened_for_good() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let p = |path: &str| PathBuf::from(path);
-    let first = m
-        .preview_file(a.pane, p("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    ok(&m);
-    assert!(m.is_preview(first.tab));
-    assert_eq!(m.focused_tab(), Some(first.tab));
-    // Another preview: the same tab, now showing b.
-    let second = m
-        .preview_file(a.pane, p("/w/b.rs"), FileMode::Plain)
-        .unwrap();
-    assert_eq!(second.tab, first.tab);
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), file("/w/b.rs")]);
-    // Opened for good (the double click): the same tab, no longer a preview.
-    let kept = m.open_file(a.pane, p("/w/b.rs"), FileMode::Plain).unwrap();
-    assert_eq!(kept.tab, first.tab);
-    assert!(!m.is_preview(kept.tab));
-    // The next preview is a new tab; a file already open is only selected.
-    let third = m
-        .preview_file(a.pane, p("/w/c.rs"), FileMode::Plain)
-        .unwrap();
-    assert_ne!(third.tab, kept.tab);
-    assert!(m.is_preview(third.tab));
-    let back = m
-        .preview_file(a.pane, p("/w/b.rs"), FileMode::Plain)
-        .unwrap();
-    assert_eq!(back.tab, kept.tab);
-    assert!(!m.is_preview(kept.tab), "still kept");
-    assert_eq!(
-        tab_kinds(&m, a.pane),
-        [term(1), file("/w/b.rs"), file("/w/c.rs")]
-    );
-    // Pinned by hand; a closed preview is forgotten.
-    assert!(m.pin(third.tab));
-    assert!(!m.is_preview(third.tab));
-    let fourth = m
-        .preview_file(a.pane, p("/w/d.rs"), FileMode::Diff)
-        .unwrap();
-    m.close_tab(fourth.tab);
-    assert!(!m.is_preview(fourth.tab));
-    // Each pane has its own; a preview moved to another pane is kept for good there.
-    let b = m.split(a.pane, Axis::Row, term(2)).unwrap();
-    let here = m
-        .preview_file(a.pane, p("/w/e.rs"), FileMode::Plain)
-        .unwrap();
-    let there = m
-        .preview_file(b.pane, p("/w/f.rs"), FileMode::Plain)
-        .unwrap();
-    assert_ne!(here.tab, there.tab);
-    assert!(m.is_preview(here.tab) && m.is_preview(there.tab));
-    m.move_tab(here.tab, b.pane, 0);
-    assert!(!m.is_preview(here.tab));
-    ok(&m);
-    // An unknown pane previews nothing.
-    assert_eq!(
-        m.preview_file(PaneId(999), p("/w/x"), FileMode::Plain),
-        None
-    );
-}
-
-#[test]
-fn opening_a_file_twice_in_one_pane_gives_one_tab_selected() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let first = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    assert_eq!(first.pane, a.pane);
-    m.select_tab(a.tab);
-    let again = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    ok(&m);
-    assert_eq!(again, first, "the tab it had");
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), file("/w/a.rs")]);
-    assert_eq!(m.focused_tab(), Some(first.tab));
-    // Another file is a new tab; the same file in another pane is that pane's own.
-    let other = m
-        .open_file(a.pane, PathBuf::from("/w/b.rs"), FileMode::Plain)
-        .unwrap();
-    assert_ne!(other.tab, first.tab);
-    let b = m.split(a.pane, Axis::Row, term(2)).unwrap();
-    let there = m
-        .open_file(b.pane, PathBuf::from("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    ok(&m);
-    assert_eq!(there.pane, b.pane);
-    assert_ne!(there.tab, first.tab);
-    assert_eq!(m.focused_tab(), Some(there.tab));
-    // An unknown pane opens nothing.
-    assert_eq!(
-        m.open_file(PaneId(999), PathBuf::from("/w/a.rs"), FileMode::Plain),
-        None
-    );
-}
-
-fn diff_file(path: &str) -> TabKind {
-    crate::file_tab::data::FileData::new(PathBuf::from(path), FileMode::Diff).kind()
-}
-
-#[test]
-fn opening_a_file_sets_its_mode_and_keeps_one_tab() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let plain = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    // The same file in Diff: the same tab, now in Diff.
-    let diff = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Diff)
-        .unwrap();
-    ok(&m);
-    assert_eq!(diff, plain, "the tab it had");
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), diff_file("/w/a.rs")]);
-    assert_eq!(m.focused_tab(), Some(plain.tab));
-    // Plain again: the same tab, Plain.
-    m.select_tab(a.tab);
-    let back = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Plain)
-        .unwrap();
-    assert_eq!(back, plain);
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), file("/w/a.rs")]);
-    assert_eq!(m.focused_tab(), Some(plain.tab));
-    // Another pane gets its own tab, in its own mode.
-    let b = m.split(a.pane, Axis::Row, term(2)).unwrap();
-    let there = m
-        .open_file(b.pane, PathBuf::from("/w/a.rs"), FileMode::Diff)
-        .unwrap();
-    ok(&m);
-    assert_ne!(there.tab, plain.tab);
-    assert_eq!(tab_kinds(&m, b.pane), [term(2), diff_file("/w/a.rs")]);
-    assert_eq!(tab_kinds(&m, a.pane), [term(1), file("/w/a.rs")]);
-}
-
-#[test]
-fn set_file_mode_is_false_for_a_terminal_or_the_same_mode() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    let f = m.add_tab(a.pane, file("/w/a.rs")).unwrap();
-    assert!(!m.set_file_mode(a.tab, FileMode::Diff), "a terminal");
-    assert!(!m.set_file_mode(TabId(999), FileMode::Diff), "unknown");
-    assert!(!m.set_file_mode(f.tab, FileMode::Plain), "the same mode");
-    assert!(m.set_file_mode(f.tab, FileMode::Diff));
-    assert_eq!(m.tab(f.tab).unwrap().kind, diff_file("/w/a.rs"));
-    assert!(!m.set_file_mode(f.tab, FileMode::Diff), "the same mode");
-    assert!(m.set_file_mode(f.tab, FileMode::Plain));
-    assert_eq!(m.tab(f.tab).unwrap().kind, file("/w/a.rs"));
-    ok(&m);
-}
-
-#[test]
-fn a_diff_tab_round_trips_with_its_mode() {
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(11)).unwrap();
-    let f = m
-        .open_file(a.pane, PathBuf::from("/w/a.rs"), FileMode::Diff)
-        .unwrap();
-    let session = |id: u64| Some((id - 11) as usize);
-    let (saved, active) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""mode":"diff""#), "{json}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = Model::from_saved(&back, active, &[Some(11)]);
-    ok(&m2);
-    assert_eq!(
-        m2.tab(m2.focused_tab().unwrap()).unwrap().kind,
-        diff_file("/w/a.rs")
-    );
-    let _ = f;
-}
-
-#[test]
-fn an_agent_tab_keeps_its_model_and_effort() {
-    let chosen = crate::agent_tab::tab_item::AgentData {
-        provider: "claude".into(),
-        cwd: PathBuf::from("/w/app"),
-        conversation: Some("c1".into()),
-        mode: None,
-        title: None,
-        model: Some("sonnet".into()),
-        effort: Some("low".into()),
-        classic: None,
-        account: None,
-    }
-    .kind();
-    let mut m = Model::new();
-    let a = m.new_workspace(0, term(1)).unwrap();
-    m.split(a.pane, Axis::Row, chosen.clone()).unwrap();
-    let session = |id: u64| Some((id - 1) as usize);
-    let (saved, active) = m.to_saved(session);
-    let json = serde_json::to_string(&saved).unwrap();
-    assert!(json.contains(r#""model":"sonnet""#), "{json}");
-    assert!(json.contains(r#""effort":"low""#), "{json}");
-    let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    assert_eq!(shape(&m2), [vec![vec![term(1)], vec![on_system(chosen)]]]);
-    // Without them nothing is written, and an older file (none) loads with none.
-    let (plain, _) = {
-        let mut m = Model::new();
-        let a = m.new_workspace(0, term(1)).unwrap();
-        m.split(a.pane, Axis::Row, agent(Some("c1"), None)).unwrap();
-        m.to_saved(session)
-    };
-    let json = serde_json::to_string(&plain).unwrap();
-    assert!(
-        !json.contains("model") && !json.contains("effort"),
-        "{json}"
-    );
-    let old: SavedTab =
-        serde_json::from_str(r#"{"kind":"agent","provider":"claude","cwd":"/w"}"#).unwrap();
-    let old = crate::agent_tab::tab_item::load(&old.data).expect("it reads");
-    let old = fuxx_workspace::tab::data_as::<crate::agent_tab::tab_item::AgentData>(old.as_ref());
-    assert!(old.is_some_and(|a| a.model.is_none() && a.effort.is_none()));
 }

@@ -3,6 +3,7 @@
 
 use super::branch::{scratch_git, settle_until};
 use super::*;
+use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -352,7 +353,6 @@ pub(super) const SCENES: &[Scene] = &[
 /// exists", and its Close button closes the tab. Shot once per theme (opened). Then the viewer
 /// itself (`file_view_scenes`).
 fn file_tab_scenes() {
-    use crate::layout_model::TabKind;
     use gpui::Focusable;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -401,20 +401,24 @@ fn file_tab_scenes() {
                 let (kinds, file_tab) = cx.read(|cx| {
                     let ws = ws.read(cx);
                     let p = ws.model.pane(pane).expect("known");
-                    let kinds: Vec<TabKind> = p.tabs.iter().map(|t| t.kind.clone()).collect();
+                    let kinds: Vec<Box<dyn TabData>> =
+                        p.tabs.iter().map(|t| t.data.clone_box()).collect();
                     assert_eq!(ws.model.focused_tab(), Some(p.tabs[1].id), "{n}: shown");
                     assert_eq!(ws.file_views().count(), 1, "{n}: one view");
                     assert_eq!(ws.focused_terminal(), None, "{n}: no terminal focused");
                     (kinds, p.tabs[1].id)
                 });
-                assert!(matches!(kinds[0], TabKind::Terminal(_)), "{n}");
+                assert!(
+                    crate::terminal_layout::terminal_in(kinds[0].as_ref()).is_some(),
+                    "{n}"
+                );
                 assert_eq!(
                     kinds[1..],
                     [crate::file_tab::data::FileData::new(
                         file.clone(),
                         crate::layout_model::FileMode::Plain
                     )
-                    .kind()],
+                    .boxed()],
                     "{n}: one file tab for the file opened twice"
                 );
                 let keys = cx
@@ -2674,11 +2678,11 @@ fn file_diff_scenes() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    let kind = ws.model.tab(tab).expect("known").kind.clone();
+                    let kind = &ws.model.tab(tab).expect("known").data;
                     assert_eq!(
                         kind,
-                        crate::file_tab::data::FileData::new(view_rs.clone(), FileMode::Diff)
-                            .kind(),
+                        &crate::file_tab::data::FileData::new(view_rs.clone(), FileMode::Diff)
+                            .boxed(),
                         "{n}"
                     );
                     assert_eq!(view.read(cx).diff_state_name(), "rows", "{n}");
@@ -2740,8 +2744,8 @@ fn file_diff_scenes() {
                 let modes = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
                         let ws = ws.read(cx);
-                        let kind = &ws.model.tab(tab).expect("the same tab").kind;
-                        let model = crate::file_tab::data::file_of(kind)
+                        let kind = &ws.model.tab(tab).expect("the same tab").data;
+                        let model = crate::file_tab::data::file_of(kind.as_ref())
                             .unwrap_or_else(|| panic!("not a file tab: {kind:?}"))
                             .mode;
                         assert_eq!(ws.model.focused_tab(), Some(tab), "the same tab");
@@ -2859,8 +2863,8 @@ fn file_diff_scenes() {
                     "{n}: a Files click"
                 );
                 let path = cx.read(|cx| {
-                    let kind = &ws.read(cx).model.tab(tab).expect("known").kind;
-                    crate::file_tab::data::file_of(kind)
+                    let kind = &ws.read(cx).model.tab(tab).expect("known").data;
+                    crate::file_tab::data::file_of(kind.as_ref())
                         .expect("a file tab")
                         .path
                         .clone()

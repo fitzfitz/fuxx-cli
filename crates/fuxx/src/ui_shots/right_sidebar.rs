@@ -1073,14 +1073,14 @@ fn files_scenes() {
                     let active = p.tabs.iter().find(|t| t.id == p.active).expect("its tab");
                     let view = ws.focused_file_tab().expect("the file tab's view");
                     (
-                        active.kind.clone(),
+                        active.data.clone(),
                         view.read(cx).focus_handle(cx).is_focused(window),
                     )
                 })
                 .expect("read");
             assert_eq!(
-                kind,
-                crate::file_tab::data::FileData::new(main_rs, FileMode::Plain).kind(),
+                &kind,
+                &crate::file_tab::data::FileData::new(main_rs, FileMode::Plain).boxed(),
                 "{n}: the click opens main.rs"
             );
             assert!(tab_keys, "{n}: the file tab has the keyboard");
@@ -1094,7 +1094,7 @@ fn files_scenes() {
                     let active = p.tabs.iter().find(|t| t.id == p.active).expect("its tab");
                     (
                         active.id,
-                        active.kind.clone(),
+                        active.data.clone(),
                         ws.model.is_preview(active.id),
                         p.tabs.len(),
                     )
@@ -1107,9 +1107,9 @@ fn files_scenes() {
             let (again, kind, preview, after) = shown(cx);
             assert_eq!(again, first, "{n}: the same preview tab");
             assert_eq!(
-                kind,
-                crate::file_tab::data::FileData::new(root_for.join("src/new.rs"), FileMode::Plain)
-                    .kind(),
+                &kind,
+                &crate::file_tab::data::FileData::new(root_for.join("src/new.rs"), FileMode::Plain)
+                    .boxed(),
                 "{n}: now showing new.rs"
             );
             assert!(preview && after == count, "{n}: no new tab");

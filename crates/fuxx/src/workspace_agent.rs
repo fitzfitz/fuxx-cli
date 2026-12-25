@@ -16,6 +16,8 @@
 //!
 //! `launch_plan_for`, `agent_row_label`, `after_classic` and `row_winner` are pure and tested.
 
+use crate::agent_tab::layout::AgentLayout;
+use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};
@@ -745,7 +747,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Option<TabId> {
         let cwd = agent.cwd.clone();
-        let opened = self.model.add_tab(pane, agent.kind())?;
+        let opened = self.model.add_tab(pane, agent.boxed())?;
         let place = after.and_then(|after| {
             let tabs = &self.model.pane(pane)?.tabs;
             tabs.iter().position(|t| t.id == after)
@@ -785,7 +787,7 @@ impl Workspace {
         );
         let agent = self.new_agent_kind(provider, folder, None, None, cx);
         let cwd = agent.cwd.clone();
-        if self.model.split(pane, Axis::Row, agent.kind()).is_none() {
+        if self.model.split(pane, Axis::Row, agent.boxed()).is_none() {
             return;
         }
         self.note_recent_folder(cwd, cx);
@@ -2059,7 +2061,7 @@ impl Workspace {
     pub(crate) fn drop_on_agent_tab(
         &mut self,
         tab: TabId,
-        drop: crate::agent_tab::pills::DropPaths,
+        drop: fuxx_workspace::drag::PathDrop,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

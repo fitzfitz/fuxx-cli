@@ -2,6 +2,8 @@
 
 use super::sidebar::{EIGHT, row_point, with_progress};
 use super::*;
+use crate::terminal_layout::{TerminalData, terminal_in, terminal_of};
+use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -807,7 +809,6 @@ const LEFT_BAR_WIDTH: f32 = (TAB_BARS_WIDTH
 /// shows a tab, × closes one, a middle-click closes one, and a bar's Split Right and Split Down
 /// split the pane whose bar it is (not the focused one), the new pane focused.
 fn tab_bar_scenes() {
-    use crate::layout_model::TabKind;
     use crate::workspace::{NextTab, PrevTab, Renaming};
     use gpui::{KeyBinding, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent};
     use std::cell::RefCell;
@@ -1186,12 +1187,13 @@ fn tab_bar_scenes() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    match &ws.model.tab(tab).expect("known").kind {
-                        TabKind::Terminal(id) => {
-                            let i = ws.index_of(*id).expect("a session");
+                    let data = ws.model.tab(tab).expect("known").data.as_ref();
+                    match terminal_in(data) {
+                        Some(id) => {
+                            let i = ws.index_of(id).expect("a session");
                             ws.sessions.items()[i].label().to_string()
                         }
-                        TabKind::Item(data) => data.kind().to_string(),
+                        None => data.kind().to_string(),
                     }
                 })
             };
@@ -1314,7 +1316,7 @@ pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHand
 /// view, a drop elsewhere or Esc changes nothing, and a moved terminal keeps its `sN`, view,
 /// screen, status and running program, with the keyboard.
 fn tab_drag_scenes() {
-    use crate::layout_model::{PaneId, TabDrop, TabKind, WorkspaceId};
+    use crate::layout_model::{PaneId, TabDrop, WorkspaceId};
     use crate::pane_browser::page_hidden;
     use fuxx_term::grid::TextScope;
     use gpui::{Focusable, Modifiers, MouseButton};
@@ -1563,12 +1565,12 @@ fn tab_drag_scenes() {
                     };
                     p.tabs
                         .iter()
-                        .map(|t| match t.kind {
-                            TabKind::Terminal(id) => {
+                        .map(|t| match terminal_of(t) {
+                            Some(id) => {
                                 let i = ws.index_of(id).expect("a session");
                                 ws.sessions.items()[i].label().to_string()
                             }
-                            TabKind::Item(ref data) => data.kind().to_string(),
+                            None => t.data.kind().to_string(),
                         })
                         .collect()
                 })
@@ -1596,13 +1598,14 @@ fn tab_drag_scenes() {
                 cx.update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    match ws.model.tab(tab).expect("known").kind {
-                        TabKind::Terminal(id) => {
+                    let data = ws.model.tab(tab).expect("known").data.as_ref();
+                    match terminal_in(data) {
+                        Some(id) => {
                             let s = &ws.sessions.items()[ws.index_of(id).expect("a session")];
                             let keys = s.view.focus_handle(cx).is_focused(window);
                             (s.label().to_string(), keys)
                         }
-                        TabKind::Item(ref data) => {
+                        None => {
                             let view = ws.item_view(tab).expect("its view");
                             let keys = view.focus_handle(cx).is_focused(window);
                             (data.kind().to_string(), keys)
@@ -1953,7 +1956,6 @@ fn shot_history() -> Vec<crate::browser_history::Visit> {
 fn browser_tab_scenes() {
     use crate::browser_history::BrowserHistory;
     use crate::browser_tab::SuggestNext;
-    use crate::layout_model::TabKind;
     use crate::workspace::{CloseSession, NextTab, OpenSwitcher, PrevTab};
     use gpui::{KeyBinding, Modifiers};
     use std::cell::RefCell;
@@ -2100,22 +2102,13 @@ fn browser_tab_scenes() {
                     let ws = ws.read(cx);
                     let pane = ws.model.focused_pane().expect("a pane");
                     let p = ws.model.pane(pane).expect("known");
-                    p.tabs
-                        .iter()
-                        .map(|t| match t.kind {
-                            TabKind::Terminal(_) => "terminal",
-                            TabKind::Item(ref data) => data.kind(),
-                        })
-                        .collect::<Vec<_>>()
+                    p.tabs.iter().map(|t| t.data.kind()).collect::<Vec<_>>()
                 })
             };
             let focused_kind = |cx: &mut VisualTestAppContext| {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    match ws.model.tab(ws.model.focused_tab()?)?.kind {
-                        TabKind::Terminal(_) => Some("terminal"),
-                        TabKind::Item(ref data) => Some(data.kind()),
-                    }
+                    Some(ws.model.tab(ws.model.focused_tab()?)?.data.kind())
                 })
             };
             // "New browser tab" on the browser's pane: a second browser tab, its field typed in.
@@ -2154,7 +2147,7 @@ fn browser_tab_scenes() {
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
                     ws.model
-                        .new_workspace(1, crate::browser_tab_item::BrowserData::new(None).kind());
+                        .new_workspace(1, crate::browser_tab_item::BrowserData::new(None).boxed());
                     ws.sync();
                     ws.activate(window, cx);
                 })
@@ -2307,8 +2300,10 @@ fn tabs_minimal_scenes() {
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);
-                    ws.model
-                        .add_tab(pane, crate::browser_tab_item::BrowserData::new(None).kind());
+                    ws.model.add_tab(
+                        pane,
+                        crate::browser_tab_item::BrowserData::new(None).boxed(),
+                    );
                     ws.sync();
                     ws.preview_file_tab(notes.clone(), FileMode::Plain, window, cx);
                     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
@@ -3089,7 +3084,7 @@ fn new_tab_menu_scene() {
                 let last = p.tabs.last().expect("a tab");
                 assert_eq!(p.active, last.id, "{n}: at the end, shown");
                 assert!(
-                    crate::agent_tab::tab_item::agent_of(&last.kind)
+                    crate::agent_tab::tab_item::agent_of(last.data.as_ref())
                         .is_some_and(|a| a.provider == "codex+native"),
                     "{n}: codex's Native agent tab"
                 );
@@ -3198,7 +3193,7 @@ fn new_tab_menu_search_scene() {
             cx.read(|cx| {
                 let ws = ws.read(cx);
                 let p = ws.model.pane(pane).expect("the pane");
-                ws.model.tab(p.active).map(|t| t.kind.clone())
+                ws.model.tab(p.active).map(|t| t.data.clone_box())
             })
         };
         open(cx, "web");
@@ -3207,7 +3202,7 @@ fn new_tab_menu_search_scene() {
             last_kind(cx),
             Some(
                 crate::browser_tab_item::BrowserData::new(Some("https://webkit.org/".into()))
-                    .kind()
+                    .boxed()
             ),
             "{n}: the history row's page"
         );
@@ -3224,7 +3219,7 @@ fn new_tab_menu_search_scene() {
         assert!(
             opened
                 .as_ref()
-                .and_then(crate::browser_tab_item::browser_of)
+                .and_then(|d| crate::browser_tab_item::browser_of(d.as_ref()))
                 .and_then(|b| b.url.as_deref())
                 .is_some_and(|u| u.contains("localhost:3000")),
             "{n}: {opened:?}"
@@ -3269,7 +3264,7 @@ fn new_tab_menu_search_scene() {
 /// browser tab, a browser tab; after a file or a terminal, a terminal. ⇧⌘T in an agent tab is a
 /// terminal. Enter on the + menu with nothing typed does what ⌘T does.
 fn new_tab_like_last_scene() {
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     let name = "new-tab-like-last";
     let dims = size(px(960.0), px(600.0));
     let theme = shot_theme("Catppuccin Mocha");
@@ -3286,13 +3281,13 @@ fn new_tab_like_last_scene() {
             classic: None,
             account: None,
         }
-        .kind()
+        .boxed()
     };
     let file = crate::file_tab::data::FileData::new(
         concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
         FileMode::Plain,
     )
-    .kind();
+    .boxed();
     // What ⌘T made: the same agent in its folder with its model and effort, in Auto (none: a
     // terminal).
     let made = |provider: &str| {
@@ -3308,20 +3303,26 @@ fn new_tab_like_last_scene() {
                 classic: None,
                 account: None,
             }
-            .kind(),
+            .boxed(),
         )
     };
-    let starts: Vec<(&str, TabKind, &str, Option<TabKind>)> = vec![
+    type Start = (
+        &'static str,
+        Box<dyn TabData>,
+        &'static str,
+        Option<Box<dyn TabData>>,
+    );
+    let starts: Vec<Start> = vec![
         ("claude", agent("claude"), "cmd-t", made("claude")),
         ("agy", agent("agy"), "cmd-t", made("agy")),
         (
             "browser",
-            crate::browser_tab_item::BrowserData::new(None).kind(),
+            crate::browser_tab_item::BrowserData::new(None).boxed(),
             "cmd-t",
-            Some(crate::browser_tab_item::BrowserData::new(None).kind()),
+            Some(crate::browser_tab_item::BrowserData::new(None).boxed()),
         ),
         ("file", file, "cmd-t", None),
-        ("terminal", TabKind::Terminal(0), "cmd-t", None),
+        ("terminal", TerminalData::boxed(0), "cmd-t", None),
         ("claude-shift", agent("claude"), "cmd-shift-t", None),
         ("claude-menu", agent("claude"), "menu", made("claude")),
     ];
@@ -3330,7 +3331,7 @@ fn new_tab_like_last_scene() {
         let build = new_tab_menu_build(theme, slot.clone(), {
             let start = start.clone();
             move |ws, window, cx| {
-                if !matches!(start, TabKind::Terminal(_)) {
+                if terminal_in(start.as_ref()).is_none() {
                     let pane = ws.model.focused_pane().expect("a pane");
                     let opened = ws.model.add_tab(pane, start).expect("added");
                     ws.sync();
@@ -3366,12 +3367,12 @@ fn new_tab_like_last_scene() {
                 let p = ws.model.pane(pane).expect("the pane");
                 let tab = p.tabs.last().expect("a tab");
                 assert_eq!(p.active, tab.id, "{n}: at the end of the bar, shown");
-                tab.kind.clone()
+                tab.data.clone_box()
             });
             match &want {
                 Some(want) => assert_eq!(&kind, want, "{n}"),
                 None => assert!(
-                    matches!(kind, TabKind::Terminal(_)),
+                    terminal_in(kind.as_ref()).is_some(),
                     "{n}: a terminal: {kind:?}"
                 ),
             }
