@@ -40,14 +40,15 @@ fn owner(owner: Owner<TabId>, rows: Vec<Row>) -> OwnerCost<TabId> {
 
 /// Workspace one: terminal tab `a` (nothing counted) and agent tab `b` (500 MB in two
 /// processes); workspace two: terminal tab `c` (50 MB); a browser tab in workspace two.
-struct Fixture {
-    model: Model,
-    ws: (WorkspaceId, WorkspaceId),
-    tabs: (TabId, TabId, TabId),
-    breakdown: Breakdown<TabId>,
+pub(in crate::status_bar) struct Fixture {
+    pub model: Model,
+    pub ws: (WorkspaceId, WorkspaceId),
+    pub tabs: (TabId, TabId, TabId),
+    pub breakdown: Breakdown<TabId>,
 }
 
-fn fixture() -> Fixture {
+/// Shared with `network_rows_tests` (M11bd): the same tree, its traffic added there.
+pub(in crate::status_bar) fn fixture() -> Fixture {
     let mut model = Model::new();
     let one = model
         .new_workspace(0, TabKind::Terminal(1))

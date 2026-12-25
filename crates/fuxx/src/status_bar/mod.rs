@@ -17,6 +17,7 @@
 //! `status_word`, `word_text` and `fit_status_bar` are pure and tested here; the drawing is
 //! checked by the `status-bar` ui-shots.
 
+pub(crate) mod network_rows;
 pub(crate) mod network_state;
 mod network_watch;
 mod ports_popover;
