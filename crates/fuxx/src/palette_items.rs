@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 use crate::help_shortcuts::{ShortcutGroup, key_label, keys_for};
 use crate::preferences::{PaletteSetting, Section};
 use crate::switcher::{Entry, urgency_order};
-use fuxx_text::fuzzy::{LOOSE, NUMBER, fuzzy, loose};
+use fuxx_text::fuzzy::{LOOSE, NUMBER, Needle, fuzzy, loose};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
@@ -928,7 +928,7 @@ fn match_item(
     texts.extend_from_slice(rest);
     let typed_keys = || {
         let typed = key_label(&query.split_whitespace().collect::<Vec<_>>().join("-"));
-        keys.is_some_and(|k| k.to_lowercase().contains(&typed.to_lowercase()))
+        keys.is_some_and(|k| Needle::new(&typed).in_text(k))
     };
     (loose(query, &texts) || typed_keys()).then(|| (LOOSE, Vec::new()))
 }

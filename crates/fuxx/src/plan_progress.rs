@@ -6,6 +6,7 @@
 //! UI thread and hands the text here.
 
 use fuxx_agent::providers::{TodoItem, TodoState};
+use fuxx_text::fuzzy::Needle;
 
 /// Where a task stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -170,12 +171,12 @@ pub fn match_planned(
     planned: &[Option<String>],
 ) {
     for (task, want) in tasks.iter_mut().zip(planned) {
-        let Some(want) = want.as_deref().map(str::to_lowercase) else {
+        let Some(want) = want.as_deref().map(Needle::new) else {
             continue;
         };
         if let Some((hash, _)) = commits
             .iter()
-            .find(|(_, subject)| subject.trim().to_lowercase().starts_with(&want))
+            .find(|(_, subject)| want.starts(subject.trim()))
         {
             task.state = TaskState::Done {
                 commit: Some(hash.clone()),

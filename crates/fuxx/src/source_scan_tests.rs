@@ -148,6 +148,26 @@ fn no_index_stepping_outside_the_kit() {
     );
 }
 
+/// A line that filters case-blind itself (`x.to_lowercase().contains(y)` or `.starts_with(y)` on a
+/// typed value), not through `fuxx_text::fuzzy::Needle`. A fixed word in quotes isn't a filter.
+fn filters_by_hand(code: &str) -> bool {
+    ["to_lowercase().contains(", "to_lowercase().starts_with("]
+        .iter()
+        .any(|call| {
+            code.match_indices(call)
+                .any(|(at, _)| !code[at + call.len()..].starts_with('"'))
+        })
+}
+
+#[test]
+fn no_plain_filter_outside_the_needle() {
+    let stray = breaking(&["fuxx-text/src/fuzzy/needle.rs"], filters_by_hand);
+    assert!(
+        stray.is_empty(),
+        "filter case-blind with fuxx_text::fuzzy::Needle: {stray:#?}"
+    );
+}
+
 /// A line that anchors an element itself (GPUI's `anchored()`), not through the kit's popup.
 fn anchors(code: &str) -> bool {
     code.contains("anchored()")
