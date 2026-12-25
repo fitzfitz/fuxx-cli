@@ -16,11 +16,12 @@ Measured today (below), that is too much for one milestone of 4–7 tasks. **Cal
 milestones**, as the parent design allows ("a phase may take more than one milestone"):
 
 - **Arch 3b (this design): the tab registry.** The crate, the `TabItem` trait and its registry, one generic tab event,
-  one mirror of what the chrome shows, the `Setting` trait; all four tab kinds onto them; `TabKind` and the four
+  one mirror of what the chrome shows; all four tab kinds onto them; `TabKind` and the four
   tab maps go; the layout model moves into the crate. The biggest and most-touched part, and the one M11bf needs.
 - **Arch 3c (next): the rest of the shell.** `Panel`, `Overlay`, `StatusItem`, `Session`, the event bus (its first
   subscribers are those panels); the per-kind state still on
-  `Workspace` (about 30 fields) into each feature's own state; `Appearance` split into per-feature `Setting`s. Its own
+  `Workspace` (about 30 fields) into each feature's own state; the `Setting` trait and registry, with `Appearance` split
+  into per-feature settings. Its own
   design when it's next.
 
 Order: Arch 3b → Arch 3c → M11bf → Arch 4a… (M11bf keeps its place "after the shell phase").
@@ -78,53 +79,62 @@ crates/fuxx-workspace/        layer 2: depends on fuxx-base, fuxx-ui, gpui, serd
 └── src/
     ├── lib.rs                the one door
     ├── model/                Model (workspaces → panes → tabs), split tree, drag gaps, groups, saved layout
-    ├── tab/                  TabItem, TabHandle, TabFacts (the mirror), TabEvent, TabRegistry, SavedTab, SaveSink
-    └── settings.rs           the settings registry (load, reload) over fuxx-base's Setting
-crates/fuxx-base/src/config   + the Setting trait (GPUI-free: parse from entries, name its keys)
+    └── tab/                  TabItem, TabHandle, TabFacts (the mirror), TabEvent, TabRegistry, SavedTab, SaveSink
 ```
 
-### The tab trait
+### The tab's data and the tab trait
+
+Call (made while building Task 1, ledgered; it replaces the first draft's "save reads the view" and its pending
+slots): **the model keeps each tab's data, owned by its kind, as it does today.** Today the model is the one source of
+a tab's data: saving and restoring are pure functions of it, and views are made lazily from it at the first render.
+That stays; only the data's type changes from the closed `TabKind` enum to a kind-owned trait object:
 
 ```rust
-pub trait TabItem: Render + Focusable + EventEmitter<TabEvent> + Sized + 'static {
-    const KIND: &'static str;                                   // "terminal", "browser", "file", "agent"
-    fn save(&self, cx: &App, sink: &mut SaveSink) -> serde_json::Map<String, Value>;
+pub trait TabData: Any + Debug + Send + 'static {               // in the model: no GPUI
+    fn kind(&self) -> &'static str;                             // "terminal", "browser", "file", "agent"
+    fn save(&self, sink: &mut SaveSink) -> serde_json::Map<String, Value>;
+    fn clone_box(&self) -> Box<dyn TabData>;
+    fn eq_dyn(&self, other: &dyn TabData) -> bool;
+}
+
+pub trait TabItem: Render + Focusable + EventEmitter<TabEvent> + 'static {   // the view
+    const KIND: &'static str;
     fn render_policy(&self) -> RenderPolicy { RenderPolicy::Cached }
+    fn behind(&self, _cx: &App) -> Option<AnyView> { None }                   // the agent's festive snow
     fn on_close(&mut self, _cx: &mut Context<Self>) -> Close { Close::Drop }   // the browser: KeepAlive
 }
 ```
 
-- **`TabHandle`** is implemented for every `Entity<T: TabItem>`: `id`, `kind`, `save`, `view() -> AnyView`,
+The model's `Tab` is `{ id, data: Box<dyn TabData> }`. A kind's code reads its own data by downcast and writes it
+back with `Model::set_data` where `set_kind` runs today (a URL change, an agent's conversation). Saving stays a pure
+model function (no `App`, no view read), so it stays as fast as today and testable without a window; a tab never
+drawn saves exactly what it was restored with. The registry maps a kind name to `load(map) -> Box<dyn TabData>` (pure,
+used by restore) and to `make_view(tab, &dyn TabData, window, cx) -> Box<dyn TabHandle>` (today's `ensure_*`, now one
+generic step at the first render).
+
+- **`TabHandle`** is implemented for every `Entity<T: TabItem>`: `id`, `kind`, `view() -> AnyView`,
   `focus_handle`, `downcast::<T>()`. The workspace holds one `HashMap<TabId, Box<dyn TabHandle>>`, as the four maps
   are keyed today.
-- **`TabFacts`** (the mirror) is plain data the chrome reads: title, tooltip, icon (a `fuxx-ui` icon or a logo
-  image), status + since + question, busy (close confirm), palette scope (a name the palette's command places match),
-  follow target (a folder, a terminal id, or keep), and the pane-menu flags (rename, pop out, open classic). The
-  shell keeps one `TabFacts` per tab in a store and the chrome reads only the store, so it never reads a view during
-  render (today's mirrors' reason); `browser_titles` and the chrome halves of `AgentSlot` and `Session` go.
-  Call (builder check 1): **each kind publishes its tab's facts whole**, through one function per kind that builds the
-  entire record from wherever that kind's state lives today (the view for file and browser tabs; `Session` and the
-  workspace's program state for terminals; `AgentSlot` and `fork_origins` for agents), called where that state changes
-  today (`set_status`, `set_agent_status`, a title or label change, the file and browser tabs' `Changed`). A whole
-  record, never a field, so a kind can't forget one. Drift guard: in test and screenshot builds the tab bar's render
-  rebuilds every tab's facts with the same function and fails on a difference, so a missed publish shows up in the
-  scenes, not on your screen. Moving terminal and agent state into their own feature state is Arch 3c.
-- **`TabEvent`** is the shell's one event, for the shared meanings: `Changed` (the kind publishes its facts again),
-  `Close`, `OpenLink`, `OpenFile`, `ContextMenu`, `Activate`. Each kind keeps its own event enum
+- **`TabFacts`** is plain data the chrome reads: title, the program's own title (for the tooltip), tooltip extras (a
+  file's path, a fork's line), icon (a `fuxx-ui` icon, a file logo, or a badge with a logo image), status + since +
+  asleep, busy (close confirm), palette scope, follow target (a folder, a terminal id, or keep), and the pane-menu
+  flags (rename, pop out, open classic). Call (made while building Task 2, ledgered; it replaces the first draft's
+  published store and its drift guard): **the chrome asks the registry for a tab's facts at render**, and each kind
+  answers with one function `facts(host, tab, data, cx) -> TabFacts` reading wherever its state lives today
+  (`Session`, `AgentSlot` and `fork_origins`, the page title, the file's path). That is what `bar_tabs`' closures do
+  today, at the same cost; with no copy kept, nothing can go stale, so no publish step and no drift guard are needed.
+  The chrome still never reads a view during render. Moving terminal and agent state into their own feature state is
+  Arch 3c.
+- **`TabEvent`** is the shell's one event, for the shared meanings: `Close`, `OpenLink`, `OpenFile`, `ContextMenu`, `Activate`. Each kind keeps its own event enum
   for its own meanings (`AgentTabEvent` keeps `Fork`, `LogIn`, …), handled by its feature code, which stays in the
   app crate until Arch 4.
-- **`TabRegistry`** (a global): kind name → `restore(saved map, cx) -> Box<dyn TabHandle>`. Each kind registers itself
-  from its own module's `init(cx)`; `main` calls the four inits. Restore needs the window, so it runs where the lazy
-  `ensure_*` steps run today (the first render). Call (builder check 3): a saved tab of a kind this build doesn't know
+- **`TabRegistry<H>`** (generic over the host, the app's `Workspace`, so the crate names no app type): kind name →
+  `load`, `make_view(host, tab, data, window, cx)` and `facts(host, tab, data, cx)`. Each kind registers itself from its own module's
+  `init`; `main` calls the four inits. `load` is pure, so the restore stays a model function; `make_view` needs the
+  window and runs where the lazy `ensure_*` steps run today (the first render). Call (builder check 3): a saved tab of a kind this build doesn't know
   (a file from a newer fuxx) behaves as today: the file reads as absent. No hidden tabs, no placeholder, no change.
-- **A tab before its view exists.** Views are made at the first render (today's `ensure_*`, for every tab of every
-  workspace), because a restore or a script adds tabs without a window. Call: the workspace's map holds a slot,
-  `Pending(SavedTab)` until the first render turns it into `Live(Box<dyn TabHandle>)` through the registry. A restore
-  and every windowless creation (a script) add a pending slot with the kind's saved data, so they share one path; a
-  kind's own code that has the window (a menu, a key) may make the view at once and add it live. A save of a pending slot writes its saved data as it is, so a tab saved before it was ever
-  drawn keeps everything.
 - **`SavedTab`** becomes `{ kind: String, data: Map }` with `data` flattened after `kind`. With `preserve_order`, a
-  kind's own `#[derive(Serialize)]` struct writes the same keys in the same order, so `sessions.json` stays
+  kind's `TabData::save` (its own `#[derive(Serialize)]` struct) writes the same keys in the same order, so `sessions.json` stays
   byte-identical. The four model side tables move into the file and agent kinds' own saved data. **`SaveSink`** carries
   what a kind adds outside its tab: the terminal kind writes the file's whole `sessions` list once per save, in the
   session list's order (today's order, not tab order), and each terminal tab writes its index into it, as the format
@@ -133,8 +143,8 @@ pub trait TabItem: Render + Focusable + EventEmitter<TabEvent> + Sized + 'static
 
 ### The model
 
-`TabKind` goes. The model's `Tab` is `{ id, kind: &'static str }` and the model offers kind-blind questions (tabs of a
-kind in a workspace, in order). The model, split tree, drag gaps, groups and the saved layout move to
+`TabKind` goes. The model's `Tab` is `{ id, data: Box<dyn TabData> }` and the model offers kind-blind questions (tabs
+of a kind in a workspace, in order; a tab's data). The model, split tree, drag gaps, groups and the saved layout move to
 `fuxx-workspace/model`, with `fuxx-term`'s `Status` and the agent's `AccountId` gone from it. Call: the model stays
 free of GPUI types inside the crate (its tests run without an `App`).
 
@@ -153,21 +163,17 @@ switcher, the status bar), which Arch 3c moves; in Arch 3b they still render fro
 subscribe to nothing. A bus with no event and no subscriber is an empty door, the kind Arch 3a's review removed
 (`fuxx_ui::init`). The tab handle's own `TabEvent` (below) is all the tab move needs.
 
-### Settings
+### Settings (Arch 3c)
 
-`fuxx_base::config::Setting` (GPUI-free): `const KEYS: &[&str]` and `fn from_entries(&[Entry]) -> (Self, Vec<String>)`,
-for a setting read from the config's entries alone. The one install rule (set a global only when it changed, and
-redraw every window then: Arch 3a's `KitPrefs::install` rule, now shared) lives in `fuxx-ui::settings`, since the kit
-uses it and the shell depends on the kit; `fuxx-workspace::settings` holds the registry of `Setting`s that a load or
-reload walks. Arch 3b puts the kit's four entry-only settings (festive, cursor,
-motion, sounds) on the trait and the registry. The theme already installs through the rule (Arch 3a). `Appearance`
-(it reads files: fonts, plugin folders) keeps today's install, which tells its observers on every reload, so no
-observer runs less often than today; it goes onto the rule as Arch 3c splits it by feature. Call: warnings keep today's order.
+Call (made while building Task 1, ledgered): **the `Setting` trait and its registry move to Arch 3c.** Read against
+the code, nothing lists setting keys today, and in Arch 3b the only implementors would be the kit's four settings,
+whose one caller (`KitPrefs::from_entries`) already lists them; a registry would walk four entries the kit already
+walks. Arch 3c splits `Appearance` (31 fields) into per-feature settings: that gives the trait its implementors and the
+registry its walk. Same rule as the bus: no door without a user.
 
 ## Tasks (sized for the plan)
 
-1. Baseline and the crate: `fuxx-workspace` skeleton, `Setting` + the settings registry and the shared install rule
-   (the kit's settings on it), the baseline screenshot run, measures taken.
+1. Baseline: the screenshot run and the measures (the crate is made in Task 2, with its first content).
 2. `TabItem`, `TabHandle`, `TabFacts`, `TabEvent`, `TabRegistry`, `SavedTab` with the sink and the byte-identical
    golden tests; the shell's generic questions (tab bar, tooltip, icon, render, focus, close, follow, palette, pane
    menu) go through the handle; the **file** tab moves first (fewest special cases).
@@ -211,11 +217,10 @@ observer runs less often than today; it goes onto the rule as Arch 3c splits it 
 
 ## Testing
 
-- The registry, the handle and the saved form have unit tests in the crate (a fake kind: restore, save round-trip,
-  unknown kind kept, facts refreshed on `Changed` only).
+- The registry, the handle and the saved form have unit tests in the crate (a fake kind: load, save round-trip, a
+  never-drawn tab saving its data unchanged, facts answered by kind).
 - Golden `sessions.json` files (every kind, every optional field, a version-1 file) load and save byte-identical; a
   file with an unknown kind reads as absent, as today.
-- The facts drift guard (test and screenshot builds) runs in every scene.
 - Each moved kind keeps its existing tests; the screenshot scenes prove the chrome (tab bar, tooltips, marks, menus,
   sidebar, switcher, palette scopes) is unchanged.
 - Can't be unit-tested: focus moves and render caching across kinds; held by the scenes and your check on the Mac.
@@ -224,13 +229,14 @@ observer runs less often than today; it goes onto the rule as Arch 3c splits it 
 
 A fresh reader (Opus) asked three questions; all settled as my calls above:
 
-1. Terminal and agent facts live on `Workspace`, not in their views: each kind publishes its whole record from where
-   its state lives today, with a drift guard in test builds ("The tab trait").
+1. Terminal and agent facts live on `Workspace`, not in their views: each kind answers them at render through the
+   host-generic registry, from where its state lives today (first settled as a published store with a drift guard;
+   simplified while building, "The tab trait").
 2. Model rules that read kind data, and the panels that ask "terminal or agent": the rules move to the kinds' feature
    code with their tests; the panels use typed helpers until Arch 3c; the scan rule is written exactly (goal 6).
 3. An unknown saved kind: unchanged from today (the file reads as absent).
 
-It also noted, as builder's calls: restore needs the window (it runs at the first render, as `ensure_*` does), and
+It also noted, as builder's calls: making a view needs the window (it runs at the first render, as `ensure_*` does), and
 `sessions` keeps the session list's order (written into "The tab trait").
 
 ## Left to the builder

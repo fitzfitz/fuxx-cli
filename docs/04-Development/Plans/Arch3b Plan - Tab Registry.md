@@ -29,7 +29,8 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
 - The screenshot run shows **0 look different** against `tests/ui-shots-ref/` (refreshed at Arch 3a's merge).
 - `fuxx-workspace` depends on `fuxx-base`, `fuxx-ui`, `fuxx-wire`, `gpui`, `serde`, `serde_json` only; it names no tab
   kind, no app type, no `fuxx-term`/`fuxx-agent`/`fuxx-git` type.
-- The chrome never reads a tab view during render: it reads the facts store (spec "The tab trait").
+- The chrome never reads a tab view during render: it asks the registry for each tab's facts, which each kind answers
+  from the state it reads today (spec "The tab's data and the tab trait").
 - New crate: `version.workspace = true`, the `[lints]` table of note 50 rule 12, `//!` header on every file, tests in
   sibling `*_tests.rs`, no new file over 800 lines; an existing file grows ≤ 50 lines in the milestone.
 - Commits as `fitzgeralmedia@gmail.com`, no AI trailer, files staged by name.
@@ -39,10 +40,10 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
 ## Review Focus
 
 1. A tab saved before its view was ever made (restored into a workspace you never opened, or opened by a script
-   without a window) must keep every saved field — pinned by Task 2's `pending_slot_saves_its_data_unchanged`.
+   without a window) must keep every saved field — pinned by Task 2's `a_never_drawn_tab_saves_its_data_unchanged`.
 2. A terminal or agent tab whose status changes while another pane is focused must show the new mark, tooltip and
-   close-confirm text at once (a missed facts publish) — pinned by the drift guard (Task 2) and Task 4's
-   `agent_status_change_publishes_facts`, Task 5's `terminal_status_change_publishes_facts`.
+   close-confirm text at once — pinned by Task 4's
+   `agent_status_change_shows_in_facts`, Task 5's `terminal_status_change_shows_in_facts`.
 3. A closed browser tab must keep its pages alive until the browser code lets them go (reopen, the daemon reset) —
    pinned by Task 3's `keep_alive_close_keeps_the_view_until_released`.
 4. A restore where a terminal's session didn't come back, or a started session no tab shows, must repair exactly as
@@ -104,52 +105,53 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
   (the file kind's `init`)
 
 **Interfaces:**
-- Produces: `trait TabItem: Render + Focusable + EventEmitter<TabEvent> + 'static { const KIND: &'static str; fn
-  save(&self, sink: &mut SaveSink, cx: &App) -> serde_json::Map<String, Value>; fn render_policy(&self) ->
-  RenderPolicy { RenderPolicy::Cached } fn behind(&self, cx: &App) -> Option<AnyView> { None } fn on_close(&mut self,
-  cx: &mut Context<Self>) -> Close { Close::Drop } }` (`behind`: a view drawn under the tab's own, the agent's
-  festive snow).
+- Produces (model side, no GPUI): `trait TabData: Any + Debug + Send + 'static { fn kind(&self) -> &'static str; fn
+  save(&self, sink: &mut SaveSink) -> serde_json::Map<String, Value>; fn clone_box(&self) -> Box<dyn TabData>; fn
+  eq_dyn(&self, other: &dyn TabData) -> bool; }`; `fn data_as<T: TabData>(d: &dyn TabData) -> Option<&T>`;
+  `Model::set_data(tab, Box<dyn TabData>)` (where `set_kind` runs today).
+- Produces (view side): `trait TabItem: Render + Focusable + EventEmitter<TabEvent> + 'static { const KIND: &'static
+  str; fn render_policy(&self) -> RenderPolicy { RenderPolicy::Cached } fn behind(&self, cx: &App) -> Option<AnyView>
+  { None } fn on_close(&mut self, cx: &mut Context<Self>) -> Close { Close::Drop } }` (`behind`: a view drawn under
+  the tab's own, the agent's festive snow).
 - Produces: `trait TabHandle { fn kind(&self) -> &'static str; fn view(&self) -> AnyView; fn focus_handle(&self, cx:
-  &App) -> FocusHandle; fn save(&self, sink: &mut SaveSink, cx: &App) -> Map; fn render_policy(&self, cx: &App) ->
+  &App) -> FocusHandle; fn render_policy(&self, cx: &App) ->
   RenderPolicy; fn behind(&self, cx: &App) -> Option<AnyView>; fn close(&self, cx: &mut App) -> Close; fn
   as_any(&self) -> &dyn Any; }`, implemented for `Entity<T: TabItem>`; `fn downcast<T: TabItem>(h: &dyn TabHandle) ->
   Option<Entity<T>>`.
 - Produces: `enum RenderPolicy { Cached, Live }` (a pane resplit this frame renders `Live` whatever the kind: today's
   terminal rule, kind-blind); `enum Close { Drop, KeepAlive }`.
-- Produces: `enum TabEvent { Changed, Close, OpenLink(..), OpenFile(..), ContextMenu(..), Activate }` with the
+- Produces: `enum TabEvent { Close, OpenLink(..), OpenFile(..), ContextMenu(..), Activate }` with the
   payloads the kinds' events carry today (the builder matches them).
-- Produces: `enum TabSlot { Pending(SavedTab), Live(Box<dyn TabHandle>) }`, `struct TabSlots` (by `TabId`:
-  `insert_pending`, `insert_live`, `get`, `remove`, `pending() -> impl Iterator<Item = (TabId, &SavedTab)>`,
-  `make_live(tab, handle)`, `kept` for `Close::KeepAlive` handles and `release_kept(kind)`).
-- Produces: `struct TabFacts { title, tip, icon: TabIcon, status: Status, since: Option<Instant>, question:
-  Option<SharedString>, busy: Option<String>, scope: &'static str, follow: Follow, menu: MenuFlags, after_title:
-  Option<&'static str> }` (the builder may refine names; every field today's chrome reads); `struct FactsStore`
-  (`publish(tab, TabFacts)`, `get(tab) -> Option<&TabFacts>`, `remove`); `enum Follow { Folder(PathBuf),
+- Produces: `struct TabViews` (by `TabId`: `insert`, `get`, `remove`, `missing(model) -> Vec<TabId>` for the
+  first-render step, `kept` for `Close::KeepAlive` handles and `release_kept(kind)`).
+- Produces: `struct TabFacts` with every field today's chrome reads (title, the program's own title, tooltip extras,
+  icon, status, since, asleep, busy, palette scope, follow, the pane-menu flags; the builder names them), computed at
+  render through the registry, never stored; `enum Follow { Folder(PathBuf),
   Terminal(u64), Keep }`; `TabIcon` moves here with kind-blind variants (a kit icon, a file logo, a badge with an
   optional logo image).
 - Produces: `struct SavedTab { kind: String, #[serde(flatten)] data: Map<String, Value> }`, `struct SaveSink` (a type
   map: `slot::<T: Default + 'static>() -> &mut T`, `take::<T>() -> Option<T>`).
-- Produces: `TabRegistry` (a global): `register::<T: TabItem>(cx, restore: fn(TabId, &Map, &mut Window, &mut App) ->
-  Option<Box<dyn TabHandle>>)`, `restore(kind, tab, data, window, cx)`, `knows(kind) -> bool`.
+- Produces: `TabRegistry<H: 'static>` (a global per host; the app's host is `Workspace`): `register(kind, load:
+  fn(&Map) -> Option<Box<dyn TabData>>, make_view: fn(&mut H, TabId, &dyn TabData, &mut Window, &mut Context<H>) ->
+  Box<dyn TabHandle>, facts: fn(&H, TabId, &dyn TabData, &App) -> TabFacts)`, `load`, `make_view`, `facts`, `knows`.
 
 - [ ] **Step 1:** golden tests first, against today's code: fixtures `every_kind.json` (a terminal, a browser with and
   without a URL, a file plain / preview / side by side / each mode, an agent with every optional field incl.
   `classic` and `account`), `version_1.json`, `unknown_kind.json`; tests `golden_sessions_round_trip_every_kind`,
   `golden_sessions_round_trip_version_1`, `golden_unknown_kind_reads_as_absent` (decode → `None`). Run them. Expected:
   PASS today (they pin current bytes); they must stay green through Task 5.
-- [ ] **Step 2:** the crate's tests with a fake kind: `restore_makes_a_live_slot`, `pending_slot_saves_its_data_unchanged`,
+- [ ] **Step 2:** the crate's tests with a fake kind: `registry_loads_and_makes_a_view`, `a_never_drawn_tab_saves_its_data_unchanged`,
   `saved_tab_writes_kind_first_then_the_kinds_fields`, `keep_alive_close_holds_the_handle_until_released`,
-  `facts_store_replaces_the_whole_record`, `resplit_pane_renders_live`. Run `cargo test -p fuxx-workspace tab`.
+  `resplit_pane_renders_live`, `registry_answers_facts_by_kind`. Run `cargo test -p fuxx-workspace tab`.
   Expected: FAIL (nothing defined).
 - [ ] **Step 3:** build the tab module; make the tests pass.
 - [ ] **Step 4:** the app: `SavedTab` becomes the crate's (the four kinds' saved structs: the file kind's in
-  `file_tab/tab_item.rs`, the others in `tab_kinds.rs`); `Workspace.tabs: TabSlots`; the restore and the first-render
-  step make live slots through the registry (`ensure_file_tabs` becomes the generic `make_pending_live`); the chrome
-  reads `FactsStore` for every kind (the not-yet-moved kinds publish through builders in `tab_kinds.rs`, from today's
-  `Session`, `AgentSlot`, `browser_titles`). The drift guard: in `cfg(any(test, feature = "ui-shots"))` builds the tab
-  bar's render rebuilds each tab's facts and panics on a difference; test `facts_drift_is_caught` plants a stale record.
+  `file_tab/tab_item.rs`, the others in `tab_kinds.rs`); `Workspace.tab_views: TabViews`; the first-render step makes
+  missing views through the registry (`ensure_file_tabs` becomes the generic `make_missing_views`); the chrome
+  asks `TabRegistry::facts` for every kind (the not-yet-moved kinds answer through functions in `tab_kinds.rs`, from
+  today's `Session`, `AgentSlot`, `browser_titles`).
 - [ ] **Step 5:** the file tab moves: `impl TabItem for FileTab` (`KIND = "file"`), its events' shared meanings go out
-  as `TabEvent` (`Close`, `OpenFile`, `OpenLink`, `ContextMenu`, `Changed`), its own (`Mode`, `Preview`,
+  as `TabEvent` (`Close`, `OpenFile`, `OpenLink`, `ContextMenu`), its own (`Mode`, `Preview`,
   `SideBySide`, `Ask`) stay `FileTabEvent`; `file_tabs` goes; the file rules and their tests move to the file kind
   (same test names). Run `cargo test -p fuxx file_tab` and the golden tests. Expected: PASS.
 - [ ] **Step 6:** `scripts/gate.sh`. Expected: PASS. Commits: `feat(workspace): the tab trait, slots, facts and saved
@@ -168,10 +170,9 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
   `render_policy() -> RenderPolicy::Live`; `on_close() -> Close::KeepAlive`.
 
 - [ ] **Step 1:** tests first: `keep_alive_close_keeps_the_view_until_released` (a closed browser tab's view lives in
-  `kept` until `close_browser_pages`), `browser_url_change_saves_without_set_kind` (the saved URL comes from the view
-  on save). Run. Expected: FAIL.
-- [ ] **Step 2:** the move: `BrowserTabEvent::Changed` → `TabEvent::Changed` (facts publish), `Clicked` stays the
-  browser's own; the `set_kind` URL sync goes (save reads the view); pop out and page updates stay browser code
+  `kept` until `close_browser_pages`), `browser_url_change_updates_its_data` (a page change writes the URL into the tab's data with `set_data`). Run. Expected: FAIL.
+- [ ] **Step 2:** the move: `BrowserTabEvent::Changed` stays the browser's own (its handler updates the title the facts read and
+  the URL in the tab's data), `Clicked` too; the `set_kind` URL sync becomes `set_data`; pop out and page updates stay browser code
   (downcast there). Run the step-1 tests and `cargo test -p fuxx browser`. Expected: PASS.
 - [ ] **Step 3:** `scripts/gate.sh`, then `scripts/ui-shots.sh --changed <task 2's last commit>`. Expected: PASS, 0 look
   different. Commit `refactor: the browser tab on TabItem (Arch 3b)`.
@@ -192,12 +193,11 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
   for the panels until Arch 3c: `Workspace::agent_tabs_in(ws: WorkspaceId) -> impl Iterator<Item = (TabId,
   &AgentSlot)>` (replaces `Model::agent_tabs`).
 
-- [ ] **Step 1:** tests first: `agent_status_change_publishes_facts` (`set_agent_status` while another pane is focused
-  updates the tab's facts: mark, since, question, busy), `agent_classic_and_account_save_from_the_tab`. Run.
+- [ ] **Step 1:** tests first: `agent_status_change_shows_in_facts` (`set_agent_status` while another pane is focused
+  changes the tab's facts: mark, since, busy), `agent_classic_and_account_save_from_the_tab`. Run.
   Expected: FAIL.
 - [ ] **Step 2:** the move: the shared meanings go out as `TabEvent`; the others stay `AgentTabEvent` (`Fork`,
-  `LogIn`, …) on the agent's own subscription; facts are published wherever `AgentSlot`'s chrome fields changed
-  today. Run the step-1 tests and `cargo test -p fuxx agent`. Expected: PASS.
+  `LogIn`, …) on the agent's own subscription; its facts function reads `AgentSlot` and `fork_origins`. Run the step-1 tests and `cargo test -p fuxx agent`. Expected: PASS.
 - [ ] **Step 3:** `scripts/gate.sh`, then `scripts/ui-shots.sh --changed <task 3's commit>`. Expected: PASS, 0 look
   different. Commit `refactor: the agent tab on TabItem (Arch 3b)`.
 
@@ -221,10 +221,10 @@ the not-yet-moved kinds and gains one transitional variant, `TabKind::Item(&'sta
   and kind-blind `Model::tabs_of(ws: WorkspaceId, kind: &str) -> impl Iterator<Item = TabId>`; typed terminal helpers
   for the panels until Arch 3c (`Workspace::terminals_in`, `terminal_of_tab`, `tab_of_terminal`).
 
-- [ ] **Step 1:** tests first: `terminal_status_change_publishes_facts`, `sessions_list_keeps_the_session_order` (the
+- [ ] **Step 1:** tests first: `terminal_status_change_shows_in_facts`, `sessions_list_keeps_the_session_order` (the
   sink writes `sessions` in the session list's order, not tab order). Run. Expected: FAIL.
-- [ ] **Step 2:** the terminal tab moves; `TerminalEvent`'s shared meanings (`StatusChanged`/`TitleChanged` →
-  `Changed`, `OpenLink`, `OpenFile`, `ContextMenu`) go out as `TabEvent`, the rest stay; the terminal rules move to
+- [ ] **Step 2:** the terminal tab moves; `TerminalEvent`'s shared meanings (`OpenLink`, `OpenFile`,
+  `ContextMenu`) go out as `TabEvent`, the rest stay (status and title keep updating `Session`, which the facts read); the terminal rules move to
   `terminal_layout.rs` with their tests; `TabKind` and the transitional variant are deleted; `tab_kinds.rs` goes.
 - [ ] **Step 3:** the model moves into `fuxx-workspace/src/model/` (a move commit carrying only path edits, then the
   edits: no `fuxx-term`, `fuxx-agent` or `AccountId` in it).
