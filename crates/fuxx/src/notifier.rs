@@ -1,9 +1,9 @@
 use std::process::Command;
 use std::time::Duration;
 
-use crate::native_notify::{self, About, Permission, PostError};
 use fuxx_term::command_name::Finished;
 use fuxx_term::status::{self, Status, age_label, message};
+use fuxx_ui::platform::native_notify::{self, About, Permission, PostError};
 
 /// Which way a banner goes out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

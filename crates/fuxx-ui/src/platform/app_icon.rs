@@ -6,11 +6,11 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSImage};
 use objc2_foundation::NSData;
 
-use crate::native_notify;
+use crate::platform::native_notify;
 
 /// The icon as one picture (made by `scripts/make_app_icon.py`, on Apple's icon grid like the
 /// package's icon, so it's the size of its Dock neighbours).
-const PNG: &[u8] = include_bytes!("../../../assets/logo/3d-cyber/fuxx-app-icon-512.png");
+const PNG: &[u8] = include_bytes!("../../../../assets/logo/3d-cyber/fuxx-app-icon-512.png");
 
 /// Show fuxx's icon in the Dock, unless the app package already does. Call once the app has
 /// started, on the main thread; anywhere else it does nothing.

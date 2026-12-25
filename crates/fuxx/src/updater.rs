@@ -151,7 +151,9 @@ fn running_update_app() -> Option<PathBuf> {
 /// Whether this fuxx can update itself to `release`: run from a `fuxx.app` it may swap
 /// (`self_update_target`), and the release has a checked zip.
 fn can_self_update(release: &Release) -> bool {
-    crate::native_notify::is_bundled() && installable(release) && running_update_app().is_some()
+    fuxx_ui::platform::native_notify::is_bundled()
+        && installable(release)
+        && running_update_app().is_some()
 }
 
 /// How many sessions restarting ends: none while the background service holds them (the new
@@ -656,7 +658,7 @@ pub fn clean_previous(app: &Path) {
 /// the first after `FIRST_CHECK`, then every `EVERY`, each only while `check-updates` is on
 /// (read again each time, so turning it off in Preferences stops them).
 pub fn start_schedule(cx: &mut App) {
-    if !crate::native_notify::is_bundled() {
+    if !fuxx_ui::platform::native_notify::is_bundled() {
         return;
     }
     let executor = cx.background_executor().clone();

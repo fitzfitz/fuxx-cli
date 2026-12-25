@@ -307,7 +307,7 @@ fn notification_bodies() {
 
 #[test]
 fn native_only_when_bundled_and_allowed() {
-    use crate::native_notify::Permission::{Allowed, Denied, NotDetermined};
+    use fuxx_ui::platform::native_notify::Permission::{Allowed, Denied, NotDetermined};
     assert_eq!(route(true, Some(Allowed)), Route::Native);
     for p in [Some(NotDetermined), Some(Denied), None] {
         assert_eq!(route(true, p), Route::Script);

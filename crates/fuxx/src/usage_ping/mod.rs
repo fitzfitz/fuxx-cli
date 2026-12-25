@@ -22,7 +22,7 @@ const RECORD_EVERY: Duration = Duration::from_secs(60 * 60);
 
 /// Starts the record and send timers; all file and network work on the background executor.
 pub fn start(cx: &mut App) {
-    if !crate::native_notify::is_bundled() {
+    if !fuxx_ui::platform::native_notify::is_bundled() {
         return;
     }
     let Some(dir) = host::state_dir() else {

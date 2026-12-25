@@ -1,7 +1,7 @@
 use super::{
     ISSUE_URL_BASE, NOTIFICATION_SETTINGS_URL, help_target, issue_body, issue_url, status_message,
 };
-use crate::native_notify::Permission;
+use fuxx_ui::platform::native_notify::Permission;
 
 #[test]
 fn help_goes_to_the_key_window_if_it_is_a_main_one() {

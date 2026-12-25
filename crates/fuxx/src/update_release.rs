@@ -236,7 +236,7 @@ pub fn verify(
     if u.bundle_id.is_empty() {
         return Err("not fuxx (no bundle id)".into());
     }
-    if u.bundle_id != crate::native_notify::BUNDLE_ID {
+    if u.bundle_id != fuxx_ui::platform::native_notify::BUNDLE_ID {
         return Err(format!("not fuxx ({})", u.bundle_id));
     }
     if parse_version(&u.version) != Some(expected) {

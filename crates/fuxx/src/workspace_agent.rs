@@ -1608,8 +1608,8 @@ impl Workspace {
             return;
         }
         // It names its tab, so a click goes there (the opens fixed, 2026-11-23).
-        let about = Some(crate::native_notify::About::Tab {
-            run: crate::native_notify::this_run(),
+        let about = Some(fuxx_ui::platform::native_notify::About::Tab {
+            run: fuxx_ui::platform::native_notify::this_run(),
             id: tab.0,
         });
         self.post_banner(summary, subtitle, body, about, cx);

@@ -897,8 +897,8 @@ pub(super) fn agent_question_anywhere() {
             // A banner naming its tab (the opens fixed, 2026-11-23): that tab, the keys on its
             // card, though another asked first; one naming a tab gone since: the oldest.
             let named = |id: u64| {
-                Some(crate::native_notify::About::Tab {
-                    run: crate::native_notify::this_run(),
+                Some(fuxx_ui::platform::native_notify::About::Tab {
+                    run: fuxx_ui::platform::native_notify::this_run(),
                     id,
                 })
             };

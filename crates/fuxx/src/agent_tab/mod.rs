@@ -40,6 +40,7 @@ use crate::agent_box::{
     AREA_X, AtRow, BoxMenu, Change, PLACEHOLDER, SLASH_LIMIT, SlashRow, Step, at_rows, slash_query,
     slash_rows, step_for, switched_notice,
 };
+mod drag_link;
 mod rows;
 
 mod lanes_view;
@@ -1642,7 +1643,7 @@ pub struct AgentTab {
     chat_selecting: bool,
     /// A press on a chat link: moved past `drag_out::DRAG_SLOP` while held, the link is dragged
     /// out of fuxx (chore 42); let go, it is a click.
-    link_press: crate::drag_out::LinkPress,
+    link_press: fuxx_ui::platform::drag_out::LinkPress,
     chat_drag_at: Option<gpui::Point<gpui::Pixels>>,
     chat_autoscrolling: bool,
     chat_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
@@ -1974,17 +1975,17 @@ impl AgentTab {
     /// selection starts on the link); past it, the link is dragged out of fuxx and the selection
     /// goes. True when the move was the link's.
     fn link_drag(&mut self, e: &gpui::MouseMoveEvent, cx: &mut Context<Self>) -> bool {
-        use crate::drag_out::Moved;
+        use fuxx_ui::platform::drag_out::Moved;
         let held = e.pressed_button == Some(MouseButton::Left);
         let (url, from) = match self.link_press.moved(e.position, held) {
             Moved::NotLink => return false,
             Moved::Held => return true,
             Moved::Drag(url, from) => (url, from),
         };
-        let Some(item) = crate::drag_out::drag_out_of(&self.start.cwd, &url) else {
+        let Some(item) = drag_link::drag_out_of(&self.start.cwd, &url) else {
             return false;
         };
-        if !crate::drag_out::start(&item, &url, from) {
+        if !fuxx_ui::platform::drag_out::start(&item, &url, from) {
             return false;
         }
         self.link_press.dragged_out();

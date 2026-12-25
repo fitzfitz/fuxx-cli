@@ -44,7 +44,7 @@ impl FuxxPlace {
 /// bundle id, and `fuxx` for an unbundled build); "Fonts and settings" is the rest of fuxx's cache
 /// and support folders (the other build's temp folder too).
 pub(crate) fn fuxx_places(home: &Path, dev: bool) -> Vec<(FuxxPlace, Vec<PathBuf>)> {
-    use crate::native_notify::BUNDLE_ID;
+    use fuxx_ui::platform::native_notify::BUNDLE_ID;
     let library = home.join("Library");
     let caches = library.join("Caches/fuxx");
     let support = library.join("Application Support/fuxx");

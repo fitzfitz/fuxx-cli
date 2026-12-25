@@ -67,7 +67,7 @@ impl Flying {
 
 /// Starts Flying fuxx in the bundled app: the token and pairing are read off the UI thread, and a paired fuxx polls.
 pub fn start(cx: &mut App) {
-    if !crate::native_notify::is_bundled() {
+    if !fuxx_ui::platform::native_notify::is_bundled() {
         return;
     }
     let Some(dir) = files::state_dir() else {

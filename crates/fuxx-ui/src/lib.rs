@@ -7,6 +7,7 @@ use gpui::App;
 pub mod components;
 pub mod icons;
 pub mod marks;
+pub mod platform;
 pub mod theme;
 
 mod prefs;

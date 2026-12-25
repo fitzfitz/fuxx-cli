@@ -29,7 +29,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/native_notify.rs",
+            "crates/fuxx-ui/src/platform/native_notify.rs",
             "crates/fuxx-term/src/daemon_client/",
             "crates/fuxx/src/layout_model.rs",
         ],
@@ -961,8 +961,8 @@ fn banner_click() {
         );
 
         // This workspace runs its sessions itself: this run numbers them.
-        let run = crate::native_notify::this_run();
-        use crate::native_notify::{About, Terminal};
+        let run = fuxx_ui::platform::native_notify::this_run();
+        use fuxx_ui::platform::native_notify::{About, Terminal};
         let ours = |id: u64| Some(About::Terminal(Terminal { run, id }));
         let earlier = Some(About::Terminal(Terminal {
             run: run.wrapping_add(1),

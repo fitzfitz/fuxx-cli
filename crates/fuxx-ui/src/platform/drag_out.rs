@@ -2,11 +2,9 @@
 //! Notes, a chat app), as its URL. The pinned GPUI only takes drops in; this starts the macOS
 //! drag itself (`beginDraggingSessionWithItems:event:source:` on the window's view).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use gpui::{Pixels, Point};
-
-use crate::md_preview::{LinkTarget, link_target};
 
 /// How far (in points, either way) a press on a link moves before it is a drag, not a click.
 pub const DRAG_SLOP: f32 = 4.0;
@@ -18,16 +16,6 @@ pub enum DragOut {
     Url(String),
     /// A file on disk (as a file URL: Finder copies it, a browser opens it).
     File(PathBuf),
-}
-
-/// What link `url`, in a chat whose agent works in `cwd`, drags out: a web or mail address, or
-/// a file that is one on disk; nothing for a heading, another scheme, or a file that isn't there.
-pub fn drag_out_of(cwd: &Path, url: &str) -> Option<DragOut> {
-    match link_target(cwd, url) {
-        LinkTarget::Web(url) => Some(DragOut::Url(url)),
-        LinkTarget::File(path, _) if path.is_file() => Some(DragOut::File(path)),
-        _ => None,
-    }
 }
 
 /// Whether the pointer, pressed at `from`, has moved far enough at `to` to drag.
@@ -122,7 +110,7 @@ mod native {
     use super::DragOut;
 
     /// Where the drag began: its window, the press (window coordinates) and its event's time.
-    pub struct Began {
+    struct Began {
         window: Retained<NSWindow>,
         at: NSPoint,
         time: f64,
@@ -133,7 +121,7 @@ mod native {
         #[unsafe(super = NSObject)]
         #[thread_kind = MainThreadOnly]
         #[ivars = Began]
-        pub struct DragSource;
+        struct DragSource;
 
         // SAFETY: NSObjectProtocol has no safety requirements.
         unsafe impl NSObjectProtocol for DragSource {}
