@@ -15,6 +15,7 @@
 //!
 //! `ProcessEnd`, `resume_failed` and the small text helpers are pure and tested.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
@@ -4852,16 +4853,29 @@ impl AgentTab {
     }
 
     fn at_up(&mut self, _: &AtUp, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_pick(-1, cx);
+    }
+
+    /// The `/` or `@` list's choice `delta` rows on; the ends stay put.
+    fn step_pick(&mut self, delta: i32, cx: &mut Context<Self>) {
+        const CLAMP: StepRule = StepRule {
+            ends: Ends::Clamp,
+            from_none: FromNone::First,
+            selectable: None,
+        };
+        let to = |at: usize, len: usize| list::step(Some(at), len, delta, &CLAMP).unwrap_or(0);
         if self.slash.is_some() {
+            let len = self.slash_picks(cx).len();
             if let Some(list) = &mut self.slash {
-                list.selected = list.selected.saturating_sub(1);
+                list.selected = to(list.selected, len);
                 let selected = list.selected;
                 self.scroll_slash_to(selected, cx);
             }
             return;
         }
+        let len = self.at_pick_count(cx);
         if let Some(at) = &mut self.at {
-            at.selected = at.selected.saturating_sub(1);
+            at.selected = to(at.selected, len);
             let selected = at.selected;
             self.scroll_at_to(selected, cx);
         }
@@ -4967,21 +4981,7 @@ impl AgentTab {
     }
 
     fn at_down(&mut self, _: &AtDown, _: &mut Window, cx: &mut Context<Self>) {
-        if self.slash.is_some() {
-            let last = self.slash_picks(cx).len().saturating_sub(1);
-            if let Some(list) = &mut self.slash {
-                list.selected = (list.selected + 1).min(last);
-                let selected = list.selected;
-                self.scroll_slash_to(selected, cx);
-            }
-            return;
-        }
-        let last = self.at_pick_count(cx).saturating_sub(1);
-        if let Some(at) = &mut self.at {
-            at.selected = (at.selected + 1).min(last);
-            let selected = at.selected;
-            self.scroll_at_to(selected, cx);
-        }
+        self.step_pick(1, cx);
     }
 
     /// Keep pick `selected` of the `@` list in view (the lists never show together, so they

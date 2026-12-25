@@ -54,8 +54,7 @@ pub fn step(current: Option<usize>, len: usize, delta: i32, rule: &StepRule) -> 
     // Where `current` is among them; a choice that isn't selectable sits between two that are.
     let found = match rule.selectable {
         Some(rows) => rows.binary_search(&current),
-        None if current < len => Ok(current),
-        None => Err(len),
+        None => Ok(current),
     };
     let delta = i64::from(delta);
     let to = match found {
@@ -74,12 +73,14 @@ pub fn step(current: Option<usize>, len: usize, delta: i32, rule: &StepRule) -> 
 }
 
 /// The row whose key is the `chosen` one, after a refilter (the palette, the branch switcher and the
-/// host picker keep their choice); the top row if it is gone or there was none.
-pub fn keep_by_key<K: PartialEq>(chosen: Option<&K>, keys: impl Iterator<Item = K>) -> usize {
-    let Some(chosen) = chosen else {
-        return 0;
-    };
-    keys.into_iter().position(|k| &k == chosen).unwrap_or(0)
+/// host picker keep their choice); none if it is gone or there was none (each list has its own
+/// fallback: the top, or the old place held in range).
+pub fn keep_by_key<K: PartialEq>(
+    chosen: Option<&K>,
+    mut keys: impl Iterator<Item = K>,
+) -> Option<usize> {
+    let chosen = chosen?;
+    keys.position(|k| &k == chosen)
 }
 
 #[cfg(test)]

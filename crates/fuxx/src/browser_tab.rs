@@ -13,6 +13,7 @@
 //!
 //! `browser_tab_title` and `BarState` are the pure part; the rest draws and acts.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -632,13 +633,12 @@ impl BrowserTab {
         if n == 0 {
             return;
         }
-        editing.chosen = match (editing.chosen, delta > 0) {
-            (None, true) => Some(0),
-            (None, false) => Some(n - 1),
-            (Some(i), true) => (i + 1 < n).then_some(i + 1),
-            (Some(0), false) => None,
-            (Some(i), false) => Some(i - 1),
+        let rule = StepRule {
+            ends: Ends::NoneAtEnds,
+            from_none: FromNone::ByDirection,
+            selectable: None,
         };
+        editing.chosen = list::step(editing.chosen, n, delta, &rule);
         cx.notify();
     }
 

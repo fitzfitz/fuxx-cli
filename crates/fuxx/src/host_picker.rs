@@ -7,6 +7,7 @@
 //! The box is the sidebar's rename box (`NameInput`), so typing, accents and IME work the
 //! same: its Enter opens the selected row, its Escape (or losing focus) closes the picker.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
@@ -69,11 +70,15 @@ pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
 
 /// The row `delta` steps from `current` in a list of `len`, wrapping round both ends.
 pub fn move_selection(current: usize, len: usize, delta: i32) -> usize {
-    if len == 0 {
-        return 0;
-    }
-    (current as i64 + i64::from(delta)).rem_euclid(len as i64) as usize
+    list::step(Some(current), len, delta, &WRAP).unwrap_or(0)
 }
+
+/// The host picker's (and the palette's, the branch switcher's) rule: round both ends.
+const WRAP: StepRule = StepRule {
+    ends: Ends::Wrap,
+    from_none: FromNone::First,
+    selectable: None,
+};
 
 /// Whether the option shows ticked: as the user set it (`chosen`), else as the row was last
 /// opened (a recent host carries its own choice), else off.
@@ -201,11 +206,9 @@ impl HostPicker {
         self.rows = filter_rows(&hosts, &self.query);
         let last = self.rows.len().saturating_sub(1);
         self.selected = match before {
-            Some(row) if !from_top => self
-                .rows
-                .iter()
-                .position(|r| *r == row)
-                .unwrap_or(self.selected.min(last)),
+            Some(row) if !from_top => {
+                list::keep_by_key(Some(&&row), self.rows.iter()).unwrap_or(self.selected.min(last))
+            }
             _ => 0,
         };
         self.scroll.scroll_to_item(self.selected);

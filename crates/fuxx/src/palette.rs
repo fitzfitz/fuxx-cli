@@ -556,11 +556,9 @@ impl Palette {
             valid: &valid,
         });
         self.rows = selectable(&self.lines);
-        let kept = before.and_then(|key| {
-            self.rows
-                .iter()
-                .position(|&at| line_key(&self.lines[at]).as_ref() == Some(&key))
-        });
+        let before = before.map(Some);
+        let keys = self.rows.iter().map(|&at| line_key(&self.lines[at]));
+        let kept = fuxx_ui::components::list::keep_by_key(before.as_ref(), keys);
         match kept {
             Some(at) => {
                 if at != self.selected {

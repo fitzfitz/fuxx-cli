@@ -90,11 +90,26 @@ fn step_when_nothing_is_selectable_is_none() {
 
 #[test]
 fn keep_by_key_finds_the_chosen_row() {
-    assert_eq!(keep_by_key(Some(&"b"), ["a", "b", "c"].into_iter()), 1);
+    assert_eq!(
+        keep_by_key(Some(&"b"), ["a", "b", "c"].into_iter()),
+        Some(1)
+    );
 }
 
+/// Gone, or nothing chosen: none, and the list falls back its own way (the top, mostly).
 #[test]
 fn keep_by_key_falls_back_to_the_top() {
-    assert_eq!(keep_by_key(Some(&"z"), ["a", "b"].into_iter()), 0);
-    assert_eq!(keep_by_key(None::<&&str>, ["a", "b"].into_iter()), 0);
+    assert_eq!(keep_by_key(Some(&"z"), ["a", "b"].into_iter()), None);
+    assert_eq!(keep_by_key(None::<&&str>, ["a", "b"].into_iter()), None);
+    assert_eq!(
+        keep_by_key(Some(&"z"), ["a", "b"].into_iter()).unwrap_or(0),
+        0
+    );
+}
+
+/// A choice left past a list that shrank counts from where it is: wrapped round, clamped, or none.
+#[test]
+fn step_brings_a_stale_choice_back_in_range() {
+    assert_eq!(step(Some(5), 3, 0, &WRAP), Some(2));
+    assert_eq!(step(Some(5), 3, 1, &CLAMP), Some(2));
 }

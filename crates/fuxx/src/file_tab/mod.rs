@@ -107,6 +107,7 @@
 //! event handlers and reads, never while drawing, and nothing animates (M11p).
 
 pub(crate) use fuxx_text::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -460,15 +461,12 @@ fn lower_match(rest: &str, q: &[char]) -> Option<usize> {
 /// The next (or previous) of `count` matches after `current`, round the ends; with none current,
 /// the first (or last).
 pub fn step(current: Option<usize>, count: usize, forward: bool) -> Option<usize> {
-    if count == 0 {
-        return None;
-    }
-    Some(match (current, forward) {
-        (None, true) => 0,
-        (None, false) => count - 1,
-        (Some(c), true) => (c + 1) % count,
-        (Some(c), false) => (c + count - 1) % count,
-    })
+    let rule = StepRule {
+        ends: Ends::Wrap,
+        from_none: FromNone::ByDirection,
+        selectable: None,
+    };
+    list::step(current, count, if forward { 1 } else { -1 }, &rule)
 }
 
 /// The first match on or after `line`, else the first of all.

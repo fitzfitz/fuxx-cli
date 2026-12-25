@@ -1061,11 +1061,9 @@ impl BranchSwitcher {
             })
             .collect();
         self.lines = lines;
-        let kept = before.and_then(|target| {
-            self.selectable
-                .iter()
-                .position(|&at| self.line_target(at).as_ref() == Some(&target))
-        });
+        let before = before.map(Some);
+        let targets = self.selectable.iter().map(|&at| self.line_target(at));
+        let kept = fuxx_ui::components::list::keep_by_key(before.as_ref(), targets);
         match kept {
             Some(at) => self.selected = at,
             None if keep => {

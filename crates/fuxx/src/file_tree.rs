@@ -20,6 +20,7 @@
 //! - Every change that can change the rows moves the tree's `generation` on; `RowCache` builds
 //!   the rows again only then (or for another filter), not on every frame.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -500,7 +501,14 @@ impl FileTree {
             .and_then(|s| rows.iter().position(|r| &r.rel == s));
         let last = rows.len() - 1;
         let to = match at {
-            Some(at) => at.saturating_add_signed(delta).min(last),
+            Some(at) => {
+                let rule = StepRule {
+                    ends: Ends::Clamp,
+                    from_none: FromNone::First,
+                    selectable: None,
+                };
+                list::step(Some(at), rows.len(), delta as i32, &rule).unwrap_or(0)
+            }
             // Its row has gone (its folder closed, the file deleted, the filter): its nearest
             // folder that shows, else the row now where it was; the top only with neither.
             None => self

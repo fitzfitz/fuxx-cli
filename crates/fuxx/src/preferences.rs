@@ -13,6 +13,7 @@
 //! palette's settings list reads too. It opens on the section last used in this run.
 
 use fuxx_ui::components::festive::Festive;
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::Path;
@@ -325,12 +326,18 @@ impl Section {
     /// The next section down (`down`) or up the list; the ends stay put.
     fn step(self, down: bool) -> Section {
         let i = Section::ALL.iter().position(|&s| s == self).unwrap_or(0);
-        let i = if down {
-            (i + 1).min(Section::ALL.len() - 1)
-        } else {
-            i.saturating_sub(1)
+        let rule = StepRule {
+            ends: Ends::Clamp,
+            from_none: FromNone::First,
+            selectable: None,
         };
-        Section::ALL[i]
+        let i = list::step(
+            Some(i),
+            Section::ALL.len(),
+            if down { 1 } else { -1 },
+            &rule,
+        );
+        Section::ALL[i.unwrap_or(0)]
     }
 }
 

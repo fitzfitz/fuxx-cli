@@ -1,5 +1,6 @@
 //! The pane bar's + menu (chore 2026-11-23) and what ⌘T makes.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -476,14 +477,17 @@ impl MenuModel {
         if stops.is_empty() {
             return;
         }
-        let at = match self
+        let lit = self
             .lit
             .as_ref()
-            .and_then(|l| stops.iter().position(|s| s == l))
-        {
-            Some(i) => crate::host_picker::move_selection(i, stops.len(), delta),
-            None if delta > 0 => 0,
-            None => stops.len() - 1,
+            .and_then(|l| stops.iter().position(|s| s == l));
+        let rule = StepRule {
+            ends: Ends::Wrap,
+            from_none: FromNone::ByDirection,
+            selectable: None,
+        };
+        let Some(at) = list::step(lit, stops.len(), delta, &rule) else {
+            return;
         };
         if let Some(Lit::Icon(k)) = self.lit {
             self.icon_last = k;

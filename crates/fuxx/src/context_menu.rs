@@ -7,6 +7,8 @@
 //! The rule: the standard edit items (Copy, Paste, Select All) show disabled when they don't
 //! apply; the context ones (a link's, Add to Chat) are left out.
 
+use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+
 /// The panel's width, its padding, an item's height and a separator's (1 pt with 4 above and
 /// below).
 pub const WIDTH: f32 = 220.0;
@@ -262,13 +264,15 @@ fn litable(entries: &[Entry], i: usize) -> bool {
 /// The next item ↑ (`down` false) or ↓ lights from `lit`, past separators and disabled items;
 /// with nothing lit, ↓ lights the first and ↑ the last. It stops at the ends.
 pub fn step(entries: &[Entry], lit: Option<usize>, down: bool) -> Option<usize> {
-    let found = match (lit, down) {
-        (None, true) => (0..entries.len()).find(|&i| litable(entries, i)),
-        (None, false) => (0..entries.len()).rev().find(|&i| litable(entries, i)),
-        (Some(at), true) => (at + 1..entries.len()).find(|&i| litable(entries, i)),
-        (Some(at), false) => (0..at).rev().find(|&i| litable(entries, i)),
+    let items: Vec<usize> = (0..entries.len())
+        .filter(|&i| litable(entries, i))
+        .collect();
+    let rule = StepRule {
+        ends: Ends::Clamp,
+        from_none: FromNone::ByDirection,
+        selectable: Some(&items),
     };
-    found.or(lit)
+    list::step(lit, entries.len(), if down { 1 } else { -1 }, &rule).or(lit)
 }
 
 /// The menu's height: its items and separators, its padding and its edge.
