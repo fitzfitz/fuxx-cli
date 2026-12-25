@@ -58,9 +58,9 @@ pub enum MenuAction {
 
 impl MenuAction {
     /// Its row's icon (the icons chore, 2026-12-04); none for Open, whose name says it.
-    pub fn icon(&self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(&self) -> Option<fuxx_ui::icons::Icon> {
         use MenuAction as A;
+        use fuxx_ui::icons::Icon;
         Some(match self {
             A::OpenLink(_) => Icon::Link,
             A::OpenInBrowser(_) => Icon::OpenExternal,

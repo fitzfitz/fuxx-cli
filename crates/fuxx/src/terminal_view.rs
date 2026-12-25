@@ -1872,8 +1872,8 @@ impl TerminalView {
             .flex()
             .items_center()
             .justify_center()
-            .child(crate::icons::icon(
-                crate::icons::Icon::Terminal,
+            .child(fuxx_ui::icons::icon(
+                fuxx_ui::icons::Icon::Terminal,
                 px(20.0),
                 hsla(ui.text_dim),
             ));
@@ -1912,7 +1912,7 @@ impl TerminalView {
 
     fn context_row(&self, ui: &UiColors, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         use crate::card_view::{CTX_ROW, EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (composer, (ox, oy), view) = {
             let cards = self.cards.borrow();
             (cards.composer, cards.origin, cards.view_rect)
@@ -3484,7 +3484,7 @@ pub(crate) fn paint_tab_step(
     edge: gpui::Hsla,
     cx: &App,
 ) {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     paint_step_shapes(
         window,
         (x, y),
@@ -3502,7 +3502,7 @@ pub(crate) fn paint_tab_step_left(
     edge: gpui::Hsla,
     cx: &App,
 ) {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     paint_step_shapes(
         window,
         (x - TAB_STEP, y),
@@ -3515,7 +3515,7 @@ pub(crate) fn paint_tab_step_left(
 fn paint_step_shapes(
     window: &mut Window,
     (x, y): (f32, f32),
-    shapes: [(crate::icons::Icon, gpui::Hsla); 2],
+    shapes: [(fuxx_ui::icons::Icon, gpui::Hsla); 2],
     cx: &App,
 ) {
     let square = Bounds::new(

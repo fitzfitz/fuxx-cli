@@ -162,11 +162,11 @@ impl AgentTab {
             .cursor_pointer()
             .hover(|d| d.text_color(hsla(c.text)))
             .children(tracks::fold_words(&words, failed, None, c))
-            .child(crate::icons::icon(
+            .child(fuxx_ui::icons::icon(
                 if opened {
-                    crate::icons::Icon::ChevronUp
+                    fuxx_ui::icons::Icon::ChevronUp
                 } else {
-                    crate::icons::Icon::ChevronDown
+                    fuxx_ui::icons::Icon::ChevronDown
                 },
                 px(12.),
                 hsla(c.dim),

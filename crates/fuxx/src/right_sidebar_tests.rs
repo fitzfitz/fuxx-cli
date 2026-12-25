@@ -600,7 +600,7 @@ fn a_changed_file_is_coloured_and_a_folder_with_changes_gets_a_dot() {
 #[test]
 fn the_switch_shows_each_panel_as_an_icon_with_its_name_in_the_tooltip() {
     // Your call (2026-11-20): "a full width tab with icons only, tooltip for the label".
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     assert_eq!(
         Panel::ALL.map(Panel::icon),
         [Icon::Folder, Icon::GitCompare, Icon::Activity, Icon::Users]
@@ -656,7 +656,7 @@ fn agents_panel_only_while_an_agent_is_followed() {
     assert_eq!(Panel::Agents.shown_as(Some(true), false), Panel::Files);
     assert_eq!(Panel::Agents.shown_as(None, true), Panel::Agents);
     assert_eq!(Panel::Changes.shown_as(Some(false), true), Panel::Files);
-    assert_eq!(Panel::Agents.icon(), crate::icons::Icon::Users);
+    assert_eq!(Panel::Agents.icon(), fuxx_ui::icons::Icon::Users);
 }
 
 #[test]

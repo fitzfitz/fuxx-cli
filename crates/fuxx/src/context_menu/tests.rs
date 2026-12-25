@@ -5,8 +5,8 @@ use super::*;
 /// The icons chore (2026-12-04): each row's icon; Open has none (its name says it).
 #[test]
 fn every_action_says_its_icon() {
-    use crate::icons::Icon::*;
     use MenuAction as A;
+    use fuxx_ui::icons::Icon::*;
     let u = || "u".to_string();
     let cases = [
         (A::OpenLink(u()), Some(Link)),

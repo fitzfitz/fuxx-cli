@@ -65,7 +65,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/caret_blink.rs",
+            "crates/fuxx-ui/src/components/caret_blink.rs",
         ],
     },
     Scene {

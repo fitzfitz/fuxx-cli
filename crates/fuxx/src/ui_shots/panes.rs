@@ -70,7 +70,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_menu.rs",
             "crates/fuxx/src/layout_model.rs",
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/icons.rs",
+            "crates/fuxx-ui/src/icons/lucide.rs",
             "crates/fuxx/src/new_tab_menu.rs",
             // `providers::all()`: one New ⟨agent⟩ Tab item per provider.
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -86,7 +86,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx-ui/src/theme/",
         ],
     },
@@ -118,7 +118,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_detect.rs",
             "crates/fuxx/src/logos.rs",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
         ],
     },
     Scene {

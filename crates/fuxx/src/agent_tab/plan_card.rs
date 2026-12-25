@@ -12,10 +12,10 @@ use gpui::{
 use super::card_parts::slim_button;
 use super::{AgentTab, Look, Refocus, on_tab};
 use crate::agent_chat::chat;
-use crate::icons::{Icon, icon};
 use fuxx_agent::agent_conversation::Answer;
 use fuxx_agent::providers::PlanDraft;
 use fuxx_text::markdown::{Md, Span};
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::hsla;
 
 /// What Enter in the box does while a plan waits: empty, the highlighted answer (auto-accept,

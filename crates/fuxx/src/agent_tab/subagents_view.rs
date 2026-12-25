@@ -43,7 +43,7 @@ impl AgentTab {
             self.corner_pill(
                 "agent-subagents-tab",
                 "subagents-tab",
-                crate::icons::Icon::Bot,
+                fuxx_ui::icons::Icon::Bot,
                 tab_words(lanes),
                 ink,
                 BoxMenu::Subagents,

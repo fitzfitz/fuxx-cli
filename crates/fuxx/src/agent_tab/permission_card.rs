@@ -11,8 +11,8 @@ use gpui::{
 use super::card_parts::slim_button;
 use super::{AgentTab, DETAIL_LINES, Look, on_tab};
 use crate::agent_chat::chat;
-use crate::icons::{Icon, icon};
 use fuxx_agent::agent_conversation::Answer;
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 

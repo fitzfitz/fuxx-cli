@@ -64,7 +64,7 @@ pub enum TabIcon {
     Terminal,
     Globe,
     /// A file tab's (M11g): its kind's logo (the icons chore, 2026-12-04).
-    File(crate::file_icons::FileLogo),
+    File(fuxx_ui::icons::file_icons::FileLogo),
     /// An agent tab's (M11aa): its provider's badge, two letters in its colour.
     Agent {
         badge: &'static str,
@@ -124,9 +124,9 @@ pub struct BarTab {
 pub fn icon(kind: &TabKind) -> TabIcon {
     match kind {
         TabKind::Browser { .. } => TabIcon::Globe,
-        TabKind::File { path, .. } => TabIcon::File(crate::file_icons::logo_for(
+        TabKind::File { path, .. } => TabIcon::File(fuxx_ui::icons::file_icons::logo_for(
             &path.file_name().unwrap_or_default().to_string_lossy(),
-            crate::file_icons::Entry::File,
+            fuxx_ui::icons::file_icons::Entry::File,
         )),
         TabKind::Agent { provider, .. } => {
             let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
@@ -386,13 +386,17 @@ pub fn tile_ink(ui: &UiColors, icon: TabIcon) -> Rgb {
 /// letters (`TILE_GLYPH`) in its provider's colour.
 pub(crate) fn tile(icon: TabIcon, ui: &UiColors, cx: &App) -> Div {
     let ink = tile_ink(ui, icon);
-    let line = |i| crate::icons::icon(i, px(TILE), hsla(ink)).into_any_element();
+    let line = |i| fuxx_ui::icons::icon(i, px(TILE), hsla(ink)).into_any_element();
     let inside = match icon {
-        TabIcon::Terminal => line(crate::icons::Icon::Terminal),
-        TabIcon::Globe => line(crate::icons::Icon::Globe),
-        TabIcon::File(logo) => {
-            crate::file_icons::file_logo(logo, TILE, crate::icons::Icon::File, hsla(ink), cx)
-        }
+        TabIcon::Terminal => line(fuxx_ui::icons::Icon::Terminal),
+        TabIcon::Globe => line(fuxx_ui::icons::Icon::Globe),
+        TabIcon::File(logo) => fuxx_ui::icons::file_icons::file_logo(
+            logo,
+            TILE,
+            fuxx_ui::icons::Icon::File,
+            hsla(ink),
+            cx,
+        ),
         TabIcon::Agent {
             logo: Some(logo), ..
         } if let Some(image) = crate::logos::image(logo, TILE, cx) => {
@@ -1477,17 +1481,17 @@ pub(crate) fn render_button(
         (false, _) => (ui.text_faint, ui.text_faint),
     };
     let kind = match button {
-        BarButton::NewTab => crate::icons::Icon::Plus,
-        BarButton::SplitRight => crate::icons::Icon::SplitRight,
-        BarButton::SplitDown => crate::icons::Icon::SplitDown,
-        BarButton::RightSidebar => crate::icons::Icon::PanelRight,
+        BarButton::NewTab => fuxx_ui::icons::Icon::Plus,
+        BarButton::SplitRight => fuxx_ui::icons::Icon::SplitRight,
+        BarButton::SplitDown => fuxx_ui::icons::Icon::SplitDown,
+        BarButton::RightSidebar => fuxx_ui::icons::Icon::PanelRight,
     };
     let tip = button.tooltip();
     // Where it was last painted: the + menu opens under it.
     let placed: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
     let place = placed.clone();
     // Its icon of the set (chore 2026-11-20), in the hover colour while the pointer is on it.
-    let icon = crate::icons::icon(kind, px(BUTTON_ICON), hsla(dim))
+    let icon = fuxx_ui::icons::icon(kind, px(BUTTON_ICON), hsla(dim))
         .group_hover(group.clone(), move |s| s.text_color(hsla(lit)));
     div().child(
         div()
@@ -1535,7 +1539,7 @@ pub(crate) fn render_button(
 /// The bars' line icons (the tab bars', the browser and file tabs' bars, the sidebar's and the
 /// panels'): the app's icon set, `icons::Icon` (Lucide outlines since 2026-11-20, your call:
 /// "find icon with outline no backgrounds… we need to have icon sets"; drawn here before).
-pub(crate) type Glyph = crate::icons::Icon;
+pub(crate) type Glyph = fuxx_ui::icons::Icon;
 
 /// `kind` in `color`, in a 12 px box.
 pub(crate) fn glyph(kind: Glyph, color: Rgb) -> Div {
@@ -1547,7 +1551,7 @@ pub(crate) fn footer_glyph(kind: Glyph, color: Rgb, size: f32) -> Div {
     div()
         .flex_none()
         .size(px(size))
-        .child(crate::icons::icon(kind, px(size), hsla(color)))
+        .child(fuxx_ui::icons::icon(kind, px(size), hsla(color)))
 }
 
 #[cfg(test)]

@@ -44,11 +44,11 @@ use crate::preferences;
 use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
 use crate::sidebar_toggle::{self, HIT, Tip, band_button};
 use crate::status_bar::status_bar_room;
-use crate::status_mark;
 use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
 use crate::workspace::{Overlay, Workspace};
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CHROME_LINE, TOP_BAND};
@@ -614,7 +614,7 @@ pub(crate) fn message_ink(failed: bool, closed: bool, ui: &UiColors) -> Rgb {
 
 /// `status`'s mark, still, on the popover.
 fn status_mark(status: Status, ui: UiColors) -> AnyElement {
-    status_mark::mark_on(status, &ui, 0.0, None, px(mark_size(status)), ui.panel).into_any_element()
+    marks::mark_on(status, &ui, 0.0, None, px(mark_size(status)), ui.panel).into_any_element()
 }
 
 /// One of the footer's icons (`kind`: the +, the 🔔 or the gear), a line icon in the tab bars'

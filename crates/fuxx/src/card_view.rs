@@ -762,12 +762,12 @@ pub struct Panel {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fold {
     pub words: String,
-    pub chevron: crate::icons::Icon,
+    pub chevron: fuxx_ui::icons::Icon,
 }
 
 /// The fold row of an output with `hidden` lines folded away (0: open, it folds back).
 pub fn fold_of(hidden: usize) -> Fold {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     match hidden {
         0 => Fold {
             words: "Show less".into(),

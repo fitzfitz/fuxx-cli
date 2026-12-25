@@ -207,7 +207,7 @@ impl ShotApp {
         let started = Instant::now();
         let cx = gpui::VisualTestAppContext::with_asset_source(
             current_platform(false),
-            std::sync::Arc::new(crate::icons::Assets),
+            std::sync::Arc::new(fuxx_ui::icons::Assets),
         );
         let app = Self::from(cx);
         let t = prof::lap(prof::NEW_APP, started);

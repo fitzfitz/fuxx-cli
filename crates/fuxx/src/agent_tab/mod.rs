@@ -108,11 +108,9 @@ use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
-use crate::icons::{Icon, icon};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
-use crate::status_mark;
 use crate::workspace_agent::Holder;
 use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
 use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
@@ -123,6 +121,8 @@ use fuxx_agent::providers::{
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
+use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::marks;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
@@ -1790,9 +1790,9 @@ pub struct AgentTab {
     /// that closed another's).
     pub(crate) chip_closed_menu: Option<BoxMenu>,
     /// The usage gauge's panel opens on a rest over it (the 2026-11-24 chores: hover, not click).
-    pub(crate) usage_hover: crate::hover_delay::HoverDelay,
+    pub(crate) usage_hover: fuxx_ui::components::hover_delay::HoverDelay,
     /// The clock's cost and context panel opens the same way.
-    pub(crate) clock_hover: crate::hover_delay::HoverDelay,
+    pub(crate) clock_hover: fuxx_ui::components::hover_delay::HoverDelay,
     /// Plan progress (the 2026-11-24 chores): the burger tab's tasks, the checklist file they
     /// come from (none: the agent's own todo list), and whether to read them again.
     pub(crate) plan: Vec<crate::plan_progress::PlanTask>,
@@ -5630,7 +5630,7 @@ struct Look {
     /// colours.
     logo_image: Option<Arc<gpui::RenderImage>>,
     /// Draws a file chip's logo (the icons chore, 2026-12-04).
-    files: crate::file_icons::Painter,
+    files: fuxx_ui::icons::file_icons::Painter,
     draw: md_preview::Draw,
     diff: DiffRowColours,
     view: WeakEntity<AgentTab>,
@@ -5872,17 +5872,14 @@ impl AgentTab {
             if finished > 0 {
                 slot.with_animation(
                     ("agent-modal-done", finished),
-                    Animation::new(status_mark::POP),
+                    Animation::new(marks::POP),
                     move |slot, t| {
-                        slot.child(status_mark::done_check(
-                            ink,
-                            px(MARK * status_mark::pop_curve(t)),
-                        ))
+                        slot.child(marks::done_check(ink, px(MARK * marks::pop_curve(t))))
                     },
                 )
                 .into_any_element()
             } else {
-                slot.child(status_mark::done_check(ink, px(MARK)))
+                slot.child(marks::done_check(ink, px(MARK)))
                     .into_any_element()
             }
         };
@@ -6271,20 +6268,17 @@ impl AgentTab {
                     .flex()
                     .items_center()
                     .justify_center();
-                if !still && animating(top.pill_at, clock_now, status_mark::POP) {
+                if !still && animating(top.pill_at, clock_now, marks::POP) {
                     slot.with_animation(
                         ("agent-pill-done", top.pill_key),
-                        Animation::new(status_mark::POP),
+                        Animation::new(marks::POP),
                         move |slot, t| {
-                            slot.child(status_mark::done_check(
-                                check,
-                                px(MARK * status_mark::pop_curve(t)),
-                            ))
+                            slot.child(marks::done_check(check, px(MARK * marks::pop_curve(t))))
                         },
                     )
                     .into_any_element()
                 } else {
-                    slot.child(status_mark::done_check(check, px(MARK)))
+                    slot.child(marks::done_check(check, px(MARK)))
                         .into_any_element()
                 }
             }
@@ -6912,7 +6906,7 @@ impl Render for AgentTab {
             logo_image: info
                 .and_then(|i| i.logo)
                 .and_then(|logo| crate::logos::image(logo, LOGO, cx)),
-            files: crate::file_icons::Painter::of(cx),
+            files: fuxx_ui::icons::file_icons::Painter::of(cx),
             draw: md_preview::Draw {
                 colours: md_preview::Colours::of(&theme),
                 code_font: mono.clone(),

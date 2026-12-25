@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn the_tab_step_svgs_are_the_steps_radius() {
-    use crate::icons::{Icon, view_box};
+    use fuxx_ui::icons::{Icon, view_box};
     for i in [Icon::TabStepFill, Icon::TabStepEdge] {
         assert_eq!(
             view_box(i),

@@ -136,8 +136,8 @@ impl Section {
     ];
 
     /// Its icon in the list (the icons chore, 2026-12-04).
-    pub(crate) fn icon(self) -> crate::icons::Icon {
-        use crate::icons::Icon;
+    pub(crate) fn icon(self) -> fuxx_ui::icons::Icon {
+        use fuxx_ui::icons::Icon;
         match self {
             Section::General => Icon::Gear,
             Section::Agents => Icon::Bot,
@@ -1284,7 +1284,7 @@ impl PreferencesView {
                     .when(current, |r| r.bg(hsla(ui.row_active)))
                     .when(!current, |r| r.hover(|s| s.bg(hsla(ui.row_hover))))
                     .cursor_pointer()
-                    .child(crate::icons::icon(section.icon(), px(14.0), hsla(ink)))
+                    .child(fuxx_ui::icons::icon(section.icon(), px(14.0), hsla(ink)))
                     .child(section.title())
                     .on_click(
                         cx.listener(move |this, _: &ClickEvent, _, cx| this.select(section, cx)),

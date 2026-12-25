@@ -201,7 +201,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/name_input.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/reduce_motion.rs",
         ],
     },
@@ -1855,7 +1855,7 @@ fn palette_motion_scene() {
                 // The marks' clock on by 200 ms whether or not its ticker runs.
                 let clock = cx.read(|cx| ws.read(cx).clock.clone());
                 clock.update(cx, |clock, cx| {
-                    clock.phase = status_mark::advance(status_mark::advance(clock.phase));
+                    clock.phase = marks::advance(marks::advance(clock.phase));
                     cx.notify();
                 });
                 settle(cx, window);

@@ -4,6 +4,9 @@
 
 use gpui::App;
 
+pub mod components;
+pub mod icons;
+pub mod marks;
 pub mod theme;
 
 /// Sets up the kit's globals. The app calls it first, before any view is made.

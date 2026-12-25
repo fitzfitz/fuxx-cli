@@ -15,11 +15,11 @@ use super::network_popover::network_columns;
 use super::network_state::View;
 use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
 use super::{TEXT, resources_state::EnergyShown};
-use crate::icons::{Icon, icon};
 use crate::layout_model::{TabId, TabKind};
 use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 

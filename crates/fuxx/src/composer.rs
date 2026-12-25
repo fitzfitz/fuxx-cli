@@ -600,7 +600,7 @@ pub struct Composer {
     buf: EditBuffer,
     /// ⌘Z / ⇧⌘Z (the 2026-11-24 chores): the text, selection and its direction before each
     /// step.
-    history: crate::undo_history::UndoHistory<(String, Range<usize>, bool)>,
+    history: fuxx_ui::components::undo_history::UndoHistory<(String, Range<usize>, bool)>,
     placeholder: SharedString,
     /// The agent's guess at your next message, drawn faint in place of the placeholder while
     /// the box is empty, "⇥" after it; Tab takes it (`TakeSuggestion`). Typing hides it,
@@ -655,7 +655,7 @@ pub struct Composer {
     plain_caret: bool,
     /// Text between backticks draws as a pill (chore 44): the agent box's only.
     code_pills: bool,
-    blink: crate::caret_blink::Blinker,
+    blink: fuxx_ui::components::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
     /// A changed cursor setting redraws the box.
     _appearance: Subscription,
@@ -718,7 +718,7 @@ impl Composer {
             breathing: false,
             plain_caret: false,
             code_pills: false,
-            blink: crate::caret_blink::Blinker::new(Instant::now()),
+            blink: fuxx_ui::components::caret_blink::Blinker::new(Instant::now()),
             blink_timer: None,
             _appearance: cx.observe_global::<Appearance>(|_, cx| cx.notify()),
         }
@@ -752,7 +752,7 @@ impl Composer {
     /// The plain caret's blink for this render (`set_plain_caret`): solid after any change of
     /// text, caret or focus, then one timer at a time that redraws only this box.
     fn blink(&mut self, window: &Window, cx: &mut Context<Self>) {
-        use crate::caret_blink::{drive, seen_of};
+        use fuxx_ui::components::caret_blink::{drive, seen_of};
         let focused = self.focus_handle.is_focused(window);
         let selection = self.buf.selection();
         let seen = seen_of((
@@ -801,7 +801,7 @@ impl Composer {
     /// An older prompt recalled with ↑ (or a newer one with ↓): as `set_text`, but ⌘Z brings
     /// back what was in the box (the 2026-11-24 chores).
     pub fn recall_text(&mut self, text: String, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Recall);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Recall);
         self.buf.set_text(&text);
         self.marked = None;
         self.follow_caret = true;
@@ -818,7 +818,7 @@ impl Composer {
     }
 
     /// A step for ⌘Z before an edit of `kind`.
-    fn remember(&mut self, kind: crate::undo_history::EditKind) {
+    fn remember(&mut self, kind: fuxx_ui::components::undo_history::EditKind) {
         let now = self.snapshot();
         self.history.record(now, kind);
     }
@@ -858,7 +858,7 @@ impl Composer {
 
     /// `text` at the caret (in place of the selection).
     pub fn insert(&mut self, text: &str, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Paste);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
         self.buf.insert(&clean(text));
         self.marked = None;
         self.follow_caret = true;
@@ -878,7 +878,7 @@ impl Composer {
 
     /// `text` in place of byte range `range`, the caret after it.
     pub fn replace(&mut self, range: Range<usize>, text: &str, cx: &mut Context<Self>) {
-        self.remember(crate::undo_history::EditKind::Paste);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
         self.buf.replace(range, &clean(text));
         self.marked = None;
         self.follow_caret = true;
@@ -1080,7 +1080,7 @@ impl Composer {
     /// A key that changes the text (⌫, ⌦, ⌘⌫, ⏎, a cut): a step for ⌘Z. A run of deletes is one
     /// step; a deleted selection or a new line one of its own.
     fn edit(&mut self, f: impl FnOnce(&mut EditBuffer), cx: &mut Context<Self>) {
-        use crate::undo_history::EditKind;
+        use fuxx_ui::components::undo_history::EditKind;
         self.marked = None;
         let before = self.snapshot();
         f(&mut self.buf);
@@ -1453,8 +1453,10 @@ impl EntityInputHandler for Composer {
         // is a step of its own.
         let mut chars = new_text.chars();
         let kind = match (chars.next(), chars.next()) {
-            (Some(c), None) if self.marked.is_none() => crate::undo_history::EditKind::Typed(c),
-            _ => crate::undo_history::EditKind::Paste,
+            (Some(c), None) if self.marked.is_none() => {
+                fuxx_ui::components::undo_history::EditKind::Typed(c)
+            }
+            _ => fuxx_ui::components::undo_history::EditKind::Paste,
         };
         // Typing over a selection is a step of its own, not the end of the last word.
         if !range.is_empty() {

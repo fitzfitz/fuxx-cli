@@ -24,7 +24,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
     },
@@ -54,7 +54,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
         ],
     },
     Scene {
@@ -255,7 +255,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx-ui/src/theme/tokens.rs",
         ],
@@ -272,7 +272,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/diff/rows.rs",
             "crates/fuxx-text/src/row_map.rs",
             "crates/fuxx-text/src/outline.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
             "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
@@ -1947,7 +1947,7 @@ fn file_view_scenes() {
 ///   show nothing, and a press in that edge's 12 pt starts a selection.
 fn file_tab_scrollbar_scenes() {
     use crate::file_tab::FileTab;
-    use crate::scrollbar::Axis;
+    use fuxx_ui::components::scrollbar::Axis;
     use gpui::{Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -5613,8 +5613,8 @@ fn lane_fixture() -> String {
 /// tick at each match, the current one brighter; the marks are still drawn once the thumb has
 /// faded; a fold above a change moves its mark up; a press on the lane jumps as a track press.
 fn file_code_lane_scenes() {
-    use crate::scrollbar::Axis;
     use fuxx_git::status::LineChange;
+    use fuxx_ui::components::scrollbar::Axis;
     use fuxx_ui::theme::mix;
     use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};

@@ -1,6 +1,6 @@
 //! File and folder logos (the icons chore, 2026-12-04): each file and folder fuxx names shows its
 //! kind's full-colour logo from the Material icon set (`assets/icons/material/NOTICE.md`), drawn
-//! as an image like the agents' marks (`logos::svg_image`). The one door: `logo_for` (a name's
+//! as an image like the agents' marks (`svg_image`). The one door: `logo_for` (a name's
 //! logo), `svg_name` (its light variant on a light theme), `file_logo` (drawn).
 
 mod assets;
@@ -9,7 +9,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 
-use fuxx_ui::theme::ActiveTheme;
+use crate::theme::ActiveTheme;
 use gpui::{AnyElement, App, Hsla, img, prelude::*, px};
 
 use crate::icons::{Icon, icon};
@@ -68,7 +68,7 @@ impl Painter {
     pub fn draw(&self, logo: FileLogo, size: f32, fallback: Icon, ink: Hsla) -> AnyElement {
         let name = svg_name(logo, self.dark);
         let image = assets::svg(name).and_then(|svg| {
-            crate::logos::svg_image(name, 0, size, || svg.to_string(), &self.renderer)
+            crate::icons::svg_image(name, 0, size, || svg.to_string(), &self.renderer)
         });
         match image {
             Some(image) => img(image).flex_none().size(px(size)).into_any_element(),

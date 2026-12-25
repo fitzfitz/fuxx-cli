@@ -350,8 +350,8 @@ impl AgentTab {
                 mark_slot(
                     self.marked(
                         "relay-target-bot",
-                        div().child(crate::icons::icon(
-                            crate::icons::Icon::Bot,
+                        div().child(fuxx_ui::icons::icon(
+                            fuxx_ui::icons::Icon::Bot,
                             px(12.),
                             hsla(c.relay_text),
                         )),
@@ -411,13 +411,11 @@ impl AgentTab {
         // Every mark in the same 12 pt slot, so the words never shift by state.
         let (mark, ink) = match why {
             Bar::Finished(LaneStatus::Done) => (
-                mark_slot(crate::status_mark::done_check(c.bar_ok, px(MARK)).into_any_element()),
+                mark_slot(fuxx_ui::marks::done_check(c.bar_ok, px(MARK)).into_any_element()),
                 c.bar_text,
             ),
             Bar::Finished(LaneStatus::Failed(_)) => (
-                mark_slot(
-                    crate::status_mark::failed_cross(c.bar_failed, px(MARK)).into_any_element(),
-                ),
+                mark_slot(fuxx_ui::marks::failed_cross(c.bar_failed, px(MARK)).into_any_element()),
                 c.bar_failed,
             ),
             Bar::Finished(_) => (mark_slot(ring(c.bar_dim)), c.bar_text),
@@ -899,11 +897,9 @@ impl AgentTab {
                 Some(mark) => mark.clone().into_any_element(),
                 None => dot(c.todo_active, false),
             },
-            LaneStatus::Done => {
-                crate::status_mark::done_check(c.tool_ok, px(MARK)).into_any_element()
-            }
+            LaneStatus::Done => fuxx_ui::marks::done_check(c.tool_ok, px(MARK)).into_any_element(),
             LaneStatus::Failed(_) => {
-                crate::status_mark::failed_cross(c.failed_panel, px(MARK)).into_any_element()
+                fuxx_ui::marks::failed_cross(c.failed_panel, px(MARK)).into_any_element()
             }
             LaneStatus::Stopped | LaneStatus::Ended => dot(c.panel_dim, true),
         };

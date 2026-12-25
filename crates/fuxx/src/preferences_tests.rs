@@ -4,7 +4,7 @@ use crate::prefs::FontStep;
 /// The icons chore (2026-12-04): an outline icon before each section's name.
 #[test]
 fn each_section_has_its_icon() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     let icons = Section::ALL.map(Section::icon);
     assert_eq!(
         icons,

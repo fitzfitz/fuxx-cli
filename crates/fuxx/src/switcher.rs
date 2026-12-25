@@ -15,9 +15,9 @@ use gpui::{
 use crate::groups::{self, GroupKey};
 use crate::layout_model::TabId;
 use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
-use crate::status_mark;
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
@@ -159,7 +159,7 @@ pub(crate) fn workspace_row(
             .font_features(tabular())
             .text_color(hsla(color))
     };
-    let mark = status_mark::mark_on(
+    let mark = marks::mark_on(
         entry.status,
         &ui,
         phase,

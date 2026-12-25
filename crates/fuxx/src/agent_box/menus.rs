@@ -2,9 +2,9 @@
 //! rows they share (moved out of `agent_box.rs`, which keeps the pure part and the box itself).
 
 use super::*;
-use crate::hover_delay::{HoverDelay, Part};
 use crate::usage_view::{heading, quiet};
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::hover_delay::{HoverDelay, Part};
 use fuxx_ui::theme::ActiveTheme;
 use gpui::{Animation, AnimationExt, FontWeight};
 
@@ -503,7 +503,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (glyph, label, more) = match row {
             PickerRow::Heading(h) => return heading((*h).into(), ui),
             PickerRow::Folder {
@@ -574,7 +574,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.composer_pill_hover;
         let tile = div()
             .flex_none()
@@ -819,11 +819,11 @@ impl AgentTab {
         let wait = if on {
             hover
                 .enter(part)
-                .map(|t| (t, crate::hover_delay::OPEN_AFTER))
+                .map(|t| (t, fuxx_ui::components::hover_delay::OPEN_AFTER))
         } else {
             hover
                 .leave(part)
-                .map(|t| (t, crate::hover_delay::CLOSE_GRACE))
+                .map(|t| (t, fuxx_ui::components::hover_delay::CLOSE_GRACE))
         };
         let Some((ticket, wait)) = wait else {
             return;
@@ -1350,7 +1350,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.panel_hover;
         let row = div()
             .id(("box-mode", i))
@@ -1479,7 +1479,7 @@ impl AgentTab {
         else {
             return div().into_any_element();
         };
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let (ix, hover, current) = (*ix, ui.composer_pill_hover, *current);
         let open = efforts_of == Some(ix);
         // "Default (recommended)" reads "Default" with "recommended" quiet beside it.
@@ -1585,7 +1585,7 @@ impl AgentTab {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let hover = ui.composer_pill_hover;
         let row = div()
             .id("box-model-older")
@@ -1671,15 +1671,15 @@ impl AgentTab {
             )
             // The check on the right, in the accent (the lead designer's spec, 2026-11-22).
             .when(check, |d| {
-                d.child(crate::icons::icon(
-                    crate::icons::Icon::Check,
+                d.child(fuxx_ui::icons::icon(
+                    fuxx_ui::icons::Icon::Check,
                     px(14.),
                     hsla(ui.accent),
                 ))
             })
             .when(more, |d| {
-                d.child(crate::icons::icon(
-                    crate::icons::Icon::ChevronRight,
+                d.child(fuxx_ui::icons::icon(
+                    fuxx_ui::icons::Icon::ChevronRight,
                     px(14.),
                     hsla(ui.text_dim),
                 ))
@@ -1779,7 +1779,9 @@ fn check_col(ink: Option<Rgb>) -> Div {
         .flex()
         .items_center()
         .justify_center()
-        .children(ink.map(|ink| crate::icons::icon(crate::icons::Icon::Check, px(12.), hsla(ink))))
+        .children(
+            ink.map(|ink| fuxx_ui::icons::icon(fuxx_ui::icons::Icon::Check, px(12.), hsla(ink))),
+        )
 }
 
 /// The model menu's divider: a 1 pt `menu_rule` line, 8 in, 4 above and below.

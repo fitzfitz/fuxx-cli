@@ -102,7 +102,7 @@ fn a_band_shows_its_word_only_where_it_fits() {
 
 #[test]
 fn every_glyph_but_the_arc_has_an_icon() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     assert_eq!(
         [
             Glyph::Read,

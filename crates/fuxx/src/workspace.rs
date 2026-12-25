@@ -61,7 +61,6 @@ use crate::sidebar::{
 use crate::sidebar_toggle::{self, Slide};
 use crate::split_tree::{Axis, Dir, Node, Rect};
 use crate::status_bar::{Ports, Resources};
-use crate::status_mark;
 use crate::tab_bar::TabGrab;
 use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::welcome::Welcome;
@@ -81,6 +80,7 @@ use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
@@ -846,7 +846,7 @@ pub struct Workspace {
     /// pointer is on the strip or the popover, and whether it is open).
     pub(crate) usage_detail: Option<&'static str>,
     pub(crate) usage_rows_at: UsageRowsAt,
-    pub(crate) usage_hover: crate::hover_delay::HoverDelay,
+    pub(crate) usage_hover: fuxx_ui::components::hover_delay::HoverDelay,
 }
 
 impl Workspace {
@@ -3873,7 +3873,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Whether the marks' ticker should run now (`status_mark::should_tick`). Without the
+    /// Whether the marks' ticker should run now (`marks::should_tick`). Without the
     /// macOS globals (UI screenshots), Reduce motion is off and the window counts as visible.
     fn marks_move(&self, cx: &App) -> bool {
         let animations = cx.global::<Appearance>().animations;
@@ -3882,7 +3882,7 @@ impl Workspace {
         // The palette's workspace rows too, while it's open.
         let mut on_screen = self.visible_statuses();
         on_screen.extend(self.palette_shown(cx).into_iter().map(|(status, _)| status));
-        status_mark::should_tick(animations, reduce, seen, &on_screen)
+        marks::should_tick(animations, reduce, seen, &on_screen)
     }
 
     /// Start the marks' 100 ms ticker unless it's running or nothing on screen moves; it stops,
@@ -3897,7 +3897,7 @@ impl Workspace {
         self.marks_ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor().timer(status_mark::TICK).await;
+                cx.background_executor().timer(marks::TICK).await;
                 let moving = this
                     .update(cx, |this, cx| {
                         this.marks_ticking = this.marks_move(cx);
@@ -3907,7 +3907,7 @@ impl Workspace {
                             // the workspace isn't notified, so no other part is redrawn and
                             // the rows aren't built again.
                             this.clock.update(cx, |clock, cx| {
-                                clock.phase = status_mark::advance(clock.phase);
+                                clock.phase = marks::advance(clock.phase);
                                 cx.notify();
                             });
                         }

@@ -117,15 +117,15 @@ impl AgentTab {
                 let hover = ui.panel_hover;
                 *n += 1;
                 let chevron = if folded {
-                    crate::icons::Icon::ChevronRight
+                    fuxx_ui::icons::Icon::ChevronRight
                 } else {
-                    crate::icons::Icon::ChevronDown
+                    fuxx_ui::icons::Icon::ChevronDown
                 };
                 let folder = popover::row()
                     .id((id, 10_000 + *n))
                     .cursor_pointer()
                     .hover(move |s| s.bg(hsla(hover)))
-                    .child(popover::mark_cell(crate::icons::icon(
+                    .child(popover::mark_cell(fuxx_ui::icons::icon(
                         chevron,
                         px(12.),
                         hsla(ui.text_dim),

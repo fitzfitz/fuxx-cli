@@ -42,7 +42,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx-term/src/status.rs",
         ],
     },
@@ -192,7 +192,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/title_area.rs",
@@ -287,7 +287,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/groups.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
         ],
     },
     Scene {
@@ -484,7 +484,7 @@ pub(super) fn chrome_status_elsewhere() {
         Seen::Changes,
         |cx| {
             for _ in 0..3 {
-                cx.advance_clock(crate::status_mark::TICK);
+                cx.advance_clock(fuxx_ui::marks::TICK);
                 cx.run_until_parked();
             }
         },
@@ -955,7 +955,7 @@ pub(super) fn chrome_globals() {
     steps.step(&mut cx, window, "Reduce motion on", Seen::Maybe, |cx| {
         cx.update(|cx| reduce_motion_changed(true, cx));
         // The ticker's next tick finds nothing moving and stops.
-        cx.advance_clock(crate::status_mark::TICK);
+        cx.advance_clock(fuxx_ui::marks::TICK);
     });
     assert!(!ticking(&mut cx), "{n}: the marks stopped");
     steps.step(&mut cx, window, "Reduce motion off", Seen::Maybe, |cx| {
@@ -967,7 +967,7 @@ pub(super) fn chrome_globals() {
     steps.step(&mut cx, window, "the window hidden", Seen::Maybe, |cx| {
         cx.update(|cx| visibility_changed(false, cx));
         // The ticker's next tick finds the window unseen and stops.
-        cx.advance_clock(crate::status_mark::TICK);
+        cx.advance_clock(fuxx_ui::marks::TICK);
     });
     assert!(!ticking(&mut cx), "{n}: hidden, the marks stopped");
     steps.step(
@@ -2104,7 +2104,7 @@ pub(super) fn chrome_agent_status() {
         Seen::Changes,
         |cx| {
             for _ in 0..3 {
-                cx.advance_clock(crate::status_mark::TICK);
+                cx.advance_clock(fuxx_ui::marks::TICK);
                 cx.run_until_parked();
             }
         },

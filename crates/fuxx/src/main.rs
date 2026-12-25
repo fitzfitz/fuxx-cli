@@ -40,7 +40,6 @@ mod browser_js;
 mod browser_tab;
 mod browser_url;
 mod card_view;
-mod caret_blink;
 mod changed_files;
 mod changes_panel;
 mod chat_select;
@@ -58,7 +57,6 @@ mod drag_out;
 mod edit_ledger_global;
 mod edit_notes;
 mod festive;
-mod file_icons;
 mod file_tab;
 mod file_tree;
 mod files_menu;
@@ -72,8 +70,6 @@ mod help_menu;
 mod help_panel;
 mod help_shortcuts;
 mod host_picker;
-mod hover_delay;
-mod icons;
 mod lane_follow;
 mod layout_model;
 mod link_route;
@@ -81,7 +77,6 @@ mod logos;
 mod mark_view;
 mod mcp;
 mod md_preview;
-mod menu_row;
 mod mermaid_render;
 mod mode_memory;
 mod name_input;
@@ -108,7 +103,6 @@ mod right_sidebar;
 mod right_sidebar_agents;
 mod right_sidebar_agents_header;
 mod scroll_trace;
-mod scrollbar;
 mod session_list;
 mod shared_commands;
 mod sidebar;
@@ -119,7 +113,6 @@ mod sounds;
 mod source_scan;
 mod split_tree;
 mod status_bar;
-mod status_mark;
 mod storage;
 mod stroke_stamps;
 mod switcher;
@@ -133,7 +126,6 @@ mod test_temp_scan;
 mod title_area;
 #[cfg(feature = "ui-shots")]
 mod ui_shots;
-mod undo_history;
 mod update_release;
 mod updater;
 mod usage_ping;
@@ -1151,7 +1143,7 @@ fn main() {
 
     // macOS apps normally keep running with no windows; a terminal should quit instead.
     application()
-        .with_assets(icons::Assets)
+        .with_assets(fuxx_ui::icons::Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(move |cx: &mut App| {
             cx.bind_keys(new_bindings());

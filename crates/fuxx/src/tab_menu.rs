@@ -57,8 +57,8 @@ pub enum TabAction {
 
 impl TabAction {
     /// Its row's icon (the icons chore, 2026-12-04); the close-many rows have none.
-    pub fn icon(self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(self) -> Option<fuxx_ui::icons::Icon> {
+        use fuxx_ui::icons::Icon;
         match self {
             TabAction::Close => Some(Icon::Close),
             TabAction::ShowAll => Some(Icon::Eye),
@@ -385,7 +385,7 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: TabAction| {
             let on = enabled(action, &shown, len, at);
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
                 keys: None,
@@ -393,7 +393,7 @@ impl Workspace {
                 danger: action.danger(),
                 lit: false,
             };
-            crate::menu_row::menu_row(("tab-menu", n), look, &ui)
+            fuxx_ui::components::menu_row::menu_row(("tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))
@@ -520,8 +520,8 @@ fn no_color(ui: UiColors) -> impl IntoElement {
         .rounded_full()
         .border_1()
         .border_color(hsla(color))
-        .child(crate::icons::icon(
-            crate::icons::Icon::SwatchSlash,
+        .child(fuxx_ui::icons::icon(
+            fuxx_ui::icons::Icon::SwatchSlash,
             px(SWATCH - 2.0),
             hsla(color),
         ))

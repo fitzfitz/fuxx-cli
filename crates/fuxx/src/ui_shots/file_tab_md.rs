@@ -19,7 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx/src/scrollbar.rs",
+            "crates/fuxx-ui/src/components/scrollbar.rs",
             "crates/fuxx/src/name_input.rs",
         ],
     },
@@ -264,7 +264,7 @@ fn file_tab_md_scenes() {
         // wheel step, a thumb drag to below the list scrolls it to the end; a short file never
         // shows one.
         {
-            use crate::scrollbar::Axis;
+            use fuxx_ui::components::scrollbar::Axis;
             use gpui::{MouseButton, ScrollDelta, ScrollWheelEvent, TouchPhase};
             let n = format!("file-tab-md-preview-scrollbar-{slug}");
             let slot: TabSlot = Rc::default();
@@ -636,7 +636,7 @@ fn file_tab_md_mermaid_scenes() {
         let slot: TabSlot = Rc::default();
         let mut cx = gpui::VisualTestAppContext::with_asset_source(
             current_platform(false),
-            std::sync::Arc::new(crate::icons::Assets),
+            std::sync::Arc::new(fuxx_ui::icons::Assets),
         );
         fonts::register_bundled_fonts(&cx.text_system().all_font_names());
         let build = build_for(theme, slot.clone());
@@ -768,7 +768,7 @@ fn file_tab_md_mermaid_scenes() {
     let slot: TabSlot = Rc::default();
     let mut cx = gpui::VisualTestAppContext::with_asset_source(
         current_platform(false),
-        std::sync::Arc::new(crate::icons::Assets),
+        std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
     let path = net.clone();
@@ -851,7 +851,7 @@ fn file_tab_md_mermaid_scenes() {
     let slot: TabSlot = Rc::default();
     let mut cx = gpui::VisualTestAppContext::with_asset_source(
         current_platform(false),
-        std::sync::Arc::new(crate::icons::Assets),
+        std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
     cx.update(|cx| Mermaids::set_limits(2, fuxx_text::markdown::mermaid::CACHE_BYTES, cx));

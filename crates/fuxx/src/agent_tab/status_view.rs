@@ -42,7 +42,7 @@ impl AgentTab {
                 .rounded_full()
                 .bg(hsla(c.ask_edge))
                 .into_any_element(),
-            Status::Done => crate::status_mark::done_check(c.dim, px(12.)).into_any_element(),
+            Status::Done => fuxx_ui::marks::done_check(c.dim, px(12.)).into_any_element(),
             Status::Working | Status::Idle => self.thinking_mark.clone().into_any_element(),
         };
         let chips = (!chips.is_empty()).then(|| self.status_chips(&chips, c, cx));
@@ -160,7 +160,7 @@ impl AgentTab {
     /// One chip: its glyph and words; a click opens its part of the ledger's popover, or shuts
     /// it (not the click whose press just shut it).
     fn status_chip(&self, chip: &Chip, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let failed = chip.state == ChipState::Failed;
         let ink = if failed { c.ledger_failing } else { c.dim };
         let glyph: AnyElement = match chip.state {

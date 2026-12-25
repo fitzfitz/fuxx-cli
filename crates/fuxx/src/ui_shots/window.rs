@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::One,
         serial: false,
         kind: Kind::Visual,
-        sources: &["crates/fuxx/src/status_mark.rs"],
+        sources: &["crates/fuxx-ui/src/marks/status_mark.rs"],
     },
     Scene {
         name: "title-area",
@@ -969,7 +969,7 @@ impl Render for MarkBoard {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(status_mark::mark_on(
+                        .child(marks::mark_on(
                             status,
                             &ui,
                             phase,

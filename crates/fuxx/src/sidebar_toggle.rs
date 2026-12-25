@@ -181,7 +181,7 @@ pub(crate) fn tip_box(text: SharedString, ui: &UiColors) -> Div {
 
 /// The icon: the icon set's panel-left, dim, full on hover of the button.
 fn icon(ui: UiColors) -> gpui::Svg {
-    crate::icons::icon(crate::icons::Icon::PanelLeft, px(ICON), hsla(ui.text_dim))
+    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::PanelLeft, px(ICON), hsla(ui.text_dim))
         .group_hover("sidebar-toggle", move |s| s.text_color(hsla(ui.text)))
 }
 

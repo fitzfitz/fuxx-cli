@@ -44,7 +44,7 @@ fn pop_curve_ends_at_rest() {
 }
 
 fn ui() -> UiColors {
-    fuxx_ui::theme::Theme::default().ui()
+    crate::theme::Theme::default().ui()
 }
 
 fn rgb(r: u8, g: u8, b: u8) -> Rgb {

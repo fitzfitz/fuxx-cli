@@ -26,9 +26,9 @@ use gpui::{
 };
 
 use crate::icons::{Icon, icon};
+use crate::theme::UiColors;
+use crate::theme::hsla;
 use fuxx_term::status::Status;
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
 
 /// The ticker's interval: 10 frames a second.
 pub const TICK: Duration = Duration::from_millis(100);
@@ -176,7 +176,7 @@ const CHECK_BOX: f32 = 8.0;
 /// the arc and the check SVG sprites (the scroll-lag chore, 2026-11-25): each painted path cost
 /// the GPU a whole-window pass, and a long chat drew one per finished step, every frame.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Layer {
+pub enum Layer {
     Disc {
         d: f32,
         color: Hsla,
@@ -197,7 +197,7 @@ pub(crate) enum Layer {
 }
 
 impl Layer {
-    pub(crate) fn d(&self) -> f32 {
+    pub fn d(&self) -> f32 {
         match self {
             Layer::Disc { d, .. } | Layer::Ring { d, .. } | Layer::Glyph { d, .. } => *d,
         }
@@ -241,7 +241,7 @@ fn centred(at: f32, d: f32) -> gpui::Div {
 }
 
 /// What `status`'s mark is made of in a `box_` px box (see `mark_on`); `still` is motion off.
-pub(crate) fn layers(
+pub fn layers(
     status: Status,
     ui: &UiColors,
     phase: f32,

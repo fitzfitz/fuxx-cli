@@ -77,13 +77,13 @@ pub struct NameInput {
     bare: bool,
     /// Its caret's blink (the 2026-11-24 chores; `caret_blink::Blinker` since chore 28): one
     /// timer at a time, only while the caret will flip again.
-    blink: crate::caret_blink::Blinker,
+    blink: fuxx_ui::components::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
     /// The frame as last painted (scenes measure the text's inset in it, chore 29).
     #[cfg(feature = "ui-shots")]
     frame: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// ⌘Z / ⇧⌘Z (the 2026-11-24 chores): the text and selection before each step.
-    history: crate::undo_history::UndoHistory<(String, Range<usize>)>,
+    history: fuxx_ui::components::undo_history::UndoHistory<(String, Range<usize>)>,
     _blur: Subscription,
 }
 
@@ -113,7 +113,7 @@ impl NameInput {
             last_origin: None,
             last_bounds: None,
             bare: false,
-            blink: crate::caret_blink::Blinker::new(std::time::Instant::now()),
+            blink: fuxx_ui::components::caret_blink::Blinker::new(std::time::Instant::now()),
             blink_timer: None,
             #[cfg(feature = "ui-shots")]
             frame: Default::default(),
@@ -149,7 +149,7 @@ impl NameInput {
     }
 
     /// A step for ⌘Z before an edit of `kind`.
-    fn remember(&mut self, kind: crate::undo_history::EditKind) {
+    fn remember(&mut self, kind: fuxx_ui::components::undo_history::EditKind) {
         let now = (self.text.clone(), self.selected.clone());
         self.history.record(now, kind);
     }
@@ -358,7 +358,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(crate::undo_history::EditKind::Delete);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -370,7 +370,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(crate::undo_history::EditKind::Delete);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -382,7 +382,7 @@ impl NameInput {
             return;
         }
         self.forget_run_if_selected();
-        self.remember(crate::undo_history::EditKind::Delete);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
         self.put(erased, "");
         cx.notify();
     }
@@ -413,7 +413,7 @@ impl NameInput {
             self.text[range.clone()].to_string(),
         ));
         self.forget_run_if_selected();
-        self.remember(crate::undo_history::EditKind::Delete);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Delete);
         self.put(range, "");
         cx.notify();
     }
@@ -424,7 +424,7 @@ impl NameInput {
             return;
         };
         let range = self.edit_range(None);
-        self.remember(crate::undo_history::EditKind::Paste);
+        self.remember(fuxx_ui::components::undo_history::EditKind::Paste);
         self.put(range, &printable(&text));
         cx.notify();
     }
@@ -586,8 +586,10 @@ impl EntityInputHandler for NameInput {
         // commit) is a step of its own.
         let mut chars = text.chars();
         let kind = match (chars.next(), chars.next()) {
-            (Some(c), None) if self.marked.is_none() => crate::undo_history::EditKind::Typed(c),
-            _ => crate::undo_history::EditKind::Paste,
+            (Some(c), None) if self.marked.is_none() => {
+                fuxx_ui::components::undo_history::EditKind::Typed(c)
+            }
+            _ => fuxx_ui::components::undo_history::EditKind::Paste,
         };
         // Typing over a selection is a step of its own, not the end of the last word.
         if !range.is_empty() {
@@ -744,7 +746,7 @@ impl NameInput {
     /// The caret's blink for this render: a change of text, selection or focus makes it solid
     /// again; the next flip, if any, is one timer that redraws only this field.
     fn blink(&mut self, window: &Window, cx: &mut Context<Self>) {
-        use crate::caret_blink::{drive, seen_of};
+        use fuxx_ui::components::caret_blink::{drive, seen_of};
         let focused = self.focus_handle.is_focused(window);
         let seen = seen_of((&self.text, self.selected.start, self.selected.end, focused));
         let wait = self.blink.update(

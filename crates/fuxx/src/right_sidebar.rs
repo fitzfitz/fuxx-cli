@@ -222,12 +222,12 @@ impl Panel {
     pub const ALL: [Panel; 4] = [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents];
 
     /// Its segment's icon in the switch (since 2026-11-20 the switch shows icons only).
-    pub fn icon(self) -> crate::icons::Icon {
+    pub fn icon(self) -> fuxx_ui::icons::Icon {
         match self {
-            Panel::Files => crate::icons::Icon::Folder,
-            Panel::Changes => crate::icons::Icon::GitCompare,
-            Panel::Activity => crate::icons::Icon::Activity,
-            Panel::Agents => crate::icons::Icon::Users,
+            Panel::Files => fuxx_ui::icons::Icon::Folder,
+            Panel::Changes => fuxx_ui::icons::Icon::GitCompare,
+            Panel::Activity => fuxx_ui::icons::Icon::Activity,
+            Panel::Agents => fuxx_ui::icons::Icon::Users,
         }
     }
 
@@ -415,8 +415,8 @@ pub(crate) fn file_icon(
     ui: &UiColors,
     cx: &App,
 ) -> AnyElement {
-    use crate::file_icons::{Entry, file_logo, logo_for};
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
+    use fuxx_ui::icons::file_icons::{Entry, file_logo, logo_for};
     let (entry, fallback) = match (is_dir, open) {
         (true, true) => (Entry::Folder { open }, Icon::FolderOpen),
         (true, false) => (Entry::Folder { open }, Icon::Folder),
@@ -1803,7 +1803,7 @@ impl Workspace {
                 } else {
                     (ui.text_dim, ui.text)
                 };
-                crate::icons::icon(panel.icon(), px(SWITCH_ICON), hsla(ink))
+                fuxx_ui::icons::icon(panel.icon(), px(SWITCH_ICON), hsla(ink))
                     .group_hover(group.clone(), move |s| s.text_color(hsla(hover)))
             });
         // Where it is (the screenshots click it).

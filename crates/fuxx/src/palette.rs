@@ -709,12 +709,15 @@ impl Palette {
                     .into_owned();
                 let (name, name_at, folder, folder_at) = file_parts(&rel, positions);
                 // Its kind's logo (the icons chore, 2026-12-04).
-                let logo = crate::file_icons::logo_for(&name, crate::file_icons::Entry::File);
+                let logo = fuxx_ui::icons::file_icons::logo_for(
+                    &name,
+                    fuxx_ui::icons::file_icons::Entry::File,
+                );
                 let ink = hsla(ui.text_dim);
-                let icon = crate::file_icons::file_logo(
+                let icon = fuxx_ui::icons::file_icons::file_logo(
                     logo,
                     crate::tab_bar::ICON,
-                    crate::icons::Icon::File,
+                    fuxx_ui::icons::Icon::File,
                     ink,
                     cx,
                 );

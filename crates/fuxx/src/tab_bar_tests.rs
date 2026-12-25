@@ -228,7 +228,7 @@ fn tile_glyphs_take_their_kind_s_colour() {
         let ui = theme.ui();
         assert_eq!(tile_ink(&ui, TabIcon::Terminal), ui.accent, "{name}");
         assert_eq!(tile_ink(&ui, TabIcon::Globe), ui.accent, "{name}");
-        let file = TabIcon::File(crate::file_icons::FileLogo("file"));
+        let file = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("file"));
         assert_eq!(tile_ink(&ui, file), ui.text_dim, "{name}");
         let agent = TabIcon::Agent {
             badge: "CC",
@@ -549,7 +549,7 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
         path: "/w/api/src/main.rs".into(),
         mode: crate::layout_model::FileMode::Plain,
     };
-    let rust = TabIcon::File(crate::file_icons::FileLogo("rust"));
+    let rust = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("rust"));
     assert_eq!(icon(&file), rust, "the icons chore: its kind's logo");
     let pane = Pane {
         id: crate::layout_model::PaneId(1),

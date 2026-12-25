@@ -49,7 +49,7 @@ impl AgentTab {
             self.corner_pill(
                 "agent-shells-tab",
                 "shells-tab",
-                crate::icons::Icon::Terminal,
+                fuxx_ui::icons::Icon::Terminal,
                 tab_words(shells),
                 ink,
                 BoxMenu::Shells,

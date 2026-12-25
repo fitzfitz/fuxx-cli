@@ -137,7 +137,6 @@ use crate::mermaid_render::{Drawn, Mermaids, Waiter};
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use crate::reduce_motion::WindowVisible;
-use crate::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, glyph};
 use crate::terminal_view::{CellMetrics, Copy};
@@ -162,6 +161,7 @@ use fuxx_text::outline::{self as code_outline, Outline};
 use fuxx_text::row_map::{
     CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
 };
+use fuxx_ui::components::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::code::CARD_TITLE;

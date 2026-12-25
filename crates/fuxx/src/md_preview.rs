@@ -1465,7 +1465,7 @@ fn code_copy_button(
     copied: &Rc<Cell<Option<(u64, std::time::Instant)>>>,
     draw: &Draw,
 ) -> AnyElement {
-    use crate::icons::{Icon, icon};
+    use fuxx_ui::icons::{Icon, icon};
     let c = draw.ink();
     let key = code_key(code);
     let done = shows_copied(copied.get(), key, std::time::Instant::now());

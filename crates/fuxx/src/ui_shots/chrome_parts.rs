@@ -113,7 +113,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/mark_view.rs",
-            "crates/fuxx/src/status_mark.rs",
+            "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -394,7 +394,7 @@ fn chrome_ages_current() {
     })
     .expect("focus tests");
     settle_frames(&mut cx, window);
-    cx.advance_clock(status_mark::TICK);
+    cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
     let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
     assert!(ticking(&mut cx), "{n}: the marks tick while api works");
@@ -463,7 +463,7 @@ fn chrome_working_marks() {
     })
     .expect("focus api");
     settle_frames(&mut cx, window);
-    cx.advance_clock(status_mark::TICK);
+    cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
     assert!(
         cx.read(|cx| ws.read(cx).marks_ticking),
@@ -498,7 +498,7 @@ fn chrome_working_marks() {
     );
     chrome_cache::reset();
     for _ in 0..10 {
-        cx.advance_clock(status_mark::TICK);
+        cx.advance_clock(marks::TICK);
         settle_frames(&mut cx, window);
     }
     let frames = chrome_cache::get(Counted::Workspace);
@@ -543,7 +543,7 @@ fn chrome_working_marks() {
     let before = moving(&mut cx);
     chrome_cache::reset();
     for _ in 0..10 {
-        cx.advance_clock(status_mark::TICK);
+        cx.advance_clock(marks::TICK);
         settle_frames(&mut cx, window);
     }
     let parts = PARTS.map(|c| (c, chrome_cache::get(c)));
@@ -590,12 +590,12 @@ fn chrome_working_marks() {
         })
     });
     settle_frames(&mut cx, window);
-    cx.advance_clock(status_mark::TICK);
+    cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
     let ticking = cx.read(|cx| ws.read(cx).marks_ticking);
     chrome_cache::reset();
     for _ in 0..10 {
-        cx.advance_clock(status_mark::TICK);
+        cx.advance_clock(marks::TICK);
         settle_frames(&mut cx, window);
     }
     let frames = chrome_cache::get(Counted::Workspace);

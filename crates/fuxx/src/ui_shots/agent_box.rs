@@ -1966,7 +1966,7 @@ fn rest_on(cx: &mut VisualTestAppContext, window: AnyWindowHandle, spot: Bounds<
     cx.simulate_mouse_move(window, away, None, Modifiers::none());
     cx.run_until_parked();
     cx.simulate_mouse_move(window, spot.center(), None, Modifiers::none());
-    cx.advance_clock(crate::hover_delay::OPEN_AFTER);
+    cx.advance_clock(fuxx_ui::components::hover_delay::OPEN_AFTER);
     cx.run_until_parked();
     let _ = frame_fresh(cx, window);
 }
@@ -4027,7 +4027,7 @@ pub(super) fn open_usage(
     window: AnyWindowHandle,
     tab: &Entity<AgentTab>,
 ) {
-    use crate::hover_delay::OPEN_AFTER;
+    use fuxx_ui::components::hover_delay::OPEN_AFTER;
     let button = part(cx, tab, n, "usage-button");
     // The pointer comes from elsewhere (a hover starts on arriving).
     let away = gpui::point(button.center().x, px(40.));
@@ -4123,7 +4123,7 @@ pub(super) fn agent_box_usage_claude() {
             let button = part(cx, tab, n, "usage-button");
             let away = gpui::point(button.center().x, px(40.));
             cx.simulate_mouse_move(window, away, None, Modifiers::none());
-            cx.advance_clock(crate::hover_delay::CLOSE_GRACE);
+            cx.advance_clock(fuxx_ui::components::hover_delay::CLOSE_GRACE);
             cx.run_until_parked();
             assert_eq!(menu(cx, tab), None, "{n}: leaving closes it");
             // And the panel is back for the shot.

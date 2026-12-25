@@ -70,8 +70,8 @@ pub fn cursor_moved(col: Option<usize>, dir: i8, shown: Range<usize>) -> usize {
 }
 
 /// A call's icon in its tile (the 2026-11-24 chores); none for a running call (its arc).
-pub fn glyph_icon(g: Glyph) -> Option<crate::icons::Icon> {
-    use crate::icons::Icon;
+pub fn glyph_icon(g: Glyph) -> Option<fuxx_ui::icons::Icon> {
+    use fuxx_ui::icons::Icon;
     Some(match g {
         Glyph::Read => Icon::Eye,
         Glyph::Search => Icon::Search,
@@ -358,8 +358,8 @@ impl AgentTab {
                                 .id(("agent-tracks-fold", ix))
                                 .ml(px(8.))
                                 .cursor_pointer()
-                                .child(crate::icons::icon(
-                                    crate::icons::Icon::ChevronUp,
+                                .child(fuxx_ui::icons::icon(
+                                    fuxx_ui::icons::Icon::ChevronUp,
                                     px(12.),
                                     hsla(c.panel_dim),
                                 ))
@@ -576,7 +576,7 @@ impl AgentTab {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(crate::icons::icon(icon, px(TILE_ICON), hsla(ink)));
+                        .child(fuxx_ui::icons::icon(icon, px(TILE_ICON), hsla(ink)));
                     // A planned failure (a test written first) is an outlined tile: expected.
                     let tile = if bead.glyph == Glyph::Planned {
                         tile.border_1().border_color(hsla(ink))
@@ -805,8 +805,8 @@ impl AgentTab {
             .text_color(hsla(c.panel_text))
             .cursor_pointer()
             .hover(|d| d.bg(hsla(c.row_hover)))
-            .child(crate::icons::icon(
-                crate::icons::Icon::Activity,
+            .child(fuxx_ui::icons::icon(
+                fuxx_ui::icons::Icon::Activity,
                 px(14.),
                 hsla(c.panel_dim),
             ))
@@ -819,11 +819,11 @@ impl AgentTab {
                     .overflow_hidden()
                     .children(words),
             )
-            .child(crate::icons::icon(
+            .child(fuxx_ui::icons::icon(
                 if opened {
-                    crate::icons::Icon::ChevronUp
+                    fuxx_ui::icons::Icon::ChevronUp
                 } else {
-                    crate::icons::Icon::ChevronDown
+                    fuxx_ui::icons::Icon::ChevronDown
                 },
                 px(14.),
                 hsla(c.panel_dim),

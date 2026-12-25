@@ -7,18 +7,18 @@
 use gpui::{Div, ElementId, SharedString, Stateful, div, prelude::*, px};
 
 use crate::icons::{Icon, icon};
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
-use fuxx_ui::theme::tokens::text;
+use crate::theme::UiColors;
+use crate::theme::hsla;
+use crate::theme::tokens::text;
 
 /// A row's height, its side padding and corner, and its icon's size.
-pub(crate) const ITEM: f32 = 26.0;
+pub const ITEM: f32 = 26.0;
 const PAD_X: f32 = 8.0;
 const RADIUS: f32 = 5.0;
 const ICON: f32 = 14.0;
 
 /// What a row shows.
-pub(crate) struct RowLook {
+pub struct RowLook {
     pub icon: Option<Icon>,
     pub label: SharedString,
     /// Its shortcut as the menu shows it (`⌘C`).
@@ -31,7 +31,7 @@ pub(crate) struct RowLook {
 }
 
 /// The row `look`, as `id`.
-pub(crate) fn menu_row(id: impl Into<ElementId>, look: RowLook, ui: &UiColors) -> Stateful<Div> {
+pub fn menu_row(id: impl Into<ElementId>, look: RowLook, ui: &UiColors) -> Stateful<Div> {
     let ink = if !look.on {
         ui.text_faint
     } else if look.danger {

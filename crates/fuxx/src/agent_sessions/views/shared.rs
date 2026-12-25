@@ -13,8 +13,8 @@ use super::super::Why;
 use super::super::tidy::{ListRow, foot_text};
 use super::group::SessionsGroup;
 use crate::accounts::quiet;
-use crate::icons::{Icon, icon};
 use crate::preferences_plugins::action;
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 

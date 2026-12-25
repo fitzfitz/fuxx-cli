@@ -413,7 +413,7 @@ impl Workspace {
         on_popover: Option<bool>,
         cx: &mut Context<Self>,
     ) {
-        use crate::hover_delay::Part;
+        use fuxx_ui::components::hover_delay::Part;
         let (part, on) = match (on_strip, on_popover) {
             (Some(on), _) => (Part::Anchor, on),
             (None, Some(on)) => (Part::Panel, on),
@@ -450,9 +450,9 @@ impl Workspace {
     /// panel's rows. It closes as the pointer leaves it and the strip, on Esc, or a press outside.
     fn usage_popover(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         use crate::agent_catalog::{Catalogs, Lookup};
-        use crate::icons::{Icon, icon};
         use crate::usage_strip::StripValue;
         use crate::usage_view::UsageInk;
+        use fuxx_ui::icons::{Icon, icon};
         use gpui::{
             Animation, AnimationExt, Transformation, anchored, deferred, percentage, point,
         };
@@ -820,7 +820,7 @@ impl Workspace {
 
         // The left side (M11bb): the gauge and fuxx's total; a click opens the resources popover.
         let left = {
-            use crate::icons::{Icon, icon};
+            use fuxx_ui::icons::{Icon, icon};
             let words = bar_text(total, shown.resources);
             div()
                 .id("status-resources")
@@ -866,7 +866,7 @@ impl Workspace {
         let ports_el = match (shown.ports, port_words) {
             (PortsShown::None, _) | (_, None) => None,
             (shown_ports, Some(words)) => {
-                use crate::icons::{Icon, icon};
+                use fuxx_ui::icons::{Icon, icon};
                 let words = match shown_ports {
                     PortsShown::Full => words,
                     _ => port_count,

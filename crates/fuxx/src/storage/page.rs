@@ -418,7 +418,7 @@ fn quiet(text: impl Into<SharedString>, ui: UiColors) -> gpui::Div {
 }
 
 fn chevron(open: bool, ui: UiColors) -> gpui::Svg {
-    use crate::icons::{Icon, icon};
+    use fuxx_ui::icons::{Icon, icon};
     let glyph = if open {
         Icon::ChevronDown
     } else {

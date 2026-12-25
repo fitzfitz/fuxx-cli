@@ -149,7 +149,7 @@ impl AgentTab {
         // (a clock of its own that never ticks holds it still).
         let clock = if self.conversation.questions_by_message() {
             cx.new(|_| MarkClock {
-                phase: crate::status_mark::STILL_PHASE,
+                phase: fuxx_ui::marks::STILL_PHASE,
             })
         } else {
             self.clock.clone()

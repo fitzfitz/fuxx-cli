@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use super::{AgentTab, Colors, button};
-use crate::icons::{Icon, icon};
+use fuxx_ui::icons::{Icon, icon};
 
 /// The answer buttons' height (chore 23).
 pub const SLIM_H: f32 = 24.0;

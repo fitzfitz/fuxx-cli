@@ -21,10 +21,10 @@ use gpui::{
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::composer::{Composer, ComposerEvent};
-use crate::icons::{Icon, icon};
 use crate::workspace::Workspace;
 use fuxx_agent::providers::Provider;
 use fuxx_git::run::find_git;
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 

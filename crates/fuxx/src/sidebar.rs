@@ -39,7 +39,6 @@ use crate::preferences;
 use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{Tip, open_button_at};
-use crate::status_mark;
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
 use crate::tab_menu::TabMenu;
 use crate::title_area::{
@@ -52,6 +51,7 @@ use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::marks;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::size::{
@@ -1205,7 +1205,7 @@ fn badge(status: Status, running: bool, ui: UiColors, surface: Rgb, hover: Optio
         BadgeLook::Dot { color, .. } => (fill, Some(dot(color)), on_row),
         BadgeLook::Check(color) => (
             fill,
-            Some(status_mark::done_check(color, px(BADGE)).into_any_element()),
+            Some(marks::done_check(color, px(BADGE)).into_any_element()),
             on_row,
         ),
     };
@@ -1260,7 +1260,7 @@ pub(crate) fn color_dot(color: TabColor, ui: UiColors) -> Div {
 /// in its `CHEVRON` box.
 fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
     let side = px(crate::right_sidebar::CHEVRON);
-    crate::icons::icon(crate::icons::Icon::ChevronRight, side, hsla(color))
+    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
         .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
 
@@ -1882,7 +1882,7 @@ impl Workspace {
                     self.mark_view(HEADER_MARK, key, status, size, ui.sidebar_background, cx)
                 }
                 ClosedMark::Done => {
-                    status_mark::done_check(ui.text_dim, px(STATUS_MARK)).into_any_element()
+                    marks::done_check(ui.text_dim, px(STATUS_MARK)).into_any_element()
                 }
             };
             div().flex_none().ml(px(6.0)).child(mark)
@@ -2752,7 +2752,7 @@ impl Workspace {
         }
         let hover = ui.panel_hover;
         let item = |id: (&'static str, usize), icon, label: String, keys: String| {
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: Some(icon),
                 label: label.into(),
                 keys: Some(keys.into()),
@@ -2760,7 +2760,7 @@ impl Workspace {
                 danger: false,
                 lit: false,
             };
-            crate::menu_row::menu_row(id, look, &ui)
+            fuxx_ui::components::menu_row::menu_row(id, look, &ui)
                 .cursor_pointer()
                 .hover(move |style| style.bg(hsla(hover)))
         };
@@ -2768,7 +2768,7 @@ impl Workspace {
         let items = [
             item(
                 ("new-menu", 0),
-                crate::icons::Icon::Plus,
+                fuxx_ui::icons::Icon::Plus,
                 new.into(),
                 new_keys.into(),
             )
@@ -2779,7 +2779,7 @@ impl Workspace {
             .into_any_element(),
             item(
                 ("new-menu", 1),
-                crate::icons::Icon::FolderPlus,
+                fuxx_ui::icons::Icon::FolderPlus,
                 in_folder.into(),
                 in_folder_keys.into(),
             )

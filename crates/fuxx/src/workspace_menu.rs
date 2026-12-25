@@ -440,7 +440,7 @@ impl Workspace {
                     .into_any_element();
             };
             let lit = menu.lit == Some(i) && item.enabled;
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: item.action.icon(),
                 label: item.label.clone().into(),
                 keys: item.keys.map(Into::into),
@@ -448,7 +448,7 @@ impl Workspace {
                 danger: item.danger,
                 lit,
             };
-            crate::menu_row::menu_row(("context-menu", i), look, &ui)
+            fuxx_ui::components::menu_row::menu_row(("context-menu", i), look, &ui)
                 .when(item.enabled, |row| {
                     row.on_hover(cx.listener(move |this, over: &bool, _, cx| {
                         let lit = this.context_menu.as_ref().and_then(|m| m.lit);

@@ -47,8 +47,8 @@ pub enum PaneTabAction {
 
 impl PaneTabAction {
     /// Its row's icon (the icons chore, 2026-12-04); Close Others has none.
-    pub fn icon(self) -> Option<crate::icons::Icon> {
-        use crate::icons::Icon;
+    pub fn icon(self) -> Option<fuxx_ui::icons::Icon> {
+        use fuxx_ui::icons::Icon;
         match self {
             PaneTabAction::Close => Some(Icon::Close),
             PaneTabAction::CloseOthers => None,
@@ -260,7 +260,7 @@ impl Workspace {
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: PaneTabAction| {
             let on = enabled(action, pane, menu.tab);
-            let look = crate::menu_row::RowLook {
+            let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
                 keys: None,
@@ -268,7 +268,7 @@ impl Workspace {
                 danger: action.danger(),
                 lit: false,
             };
-            crate::menu_row::menu_row(("pane-tab-menu", n), look, &ui)
+            fuxx_ui::components::menu_row::menu_row(("pane-tab-menu", n), look, &ui)
                 .when(on, |item| {
                     item.cursor_pointer()
                         .hover(move |s| s.bg(hsla(hover)))

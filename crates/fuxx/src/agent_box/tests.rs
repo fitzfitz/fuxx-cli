@@ -5,7 +5,7 @@ use fuxx_agent::providers::claude::CLAUDE;
 
 #[test]
 fn the_notch_svgs_fit_the_box_its_constants_give() {
-    use crate::icons::{Icon, view_box};
+    use fuxx_ui::icons::{Icon, view_box};
     let side = NOTCH_REACH + NOTCH_OVER;
     assert_eq!(
         side, 58.0,
@@ -427,7 +427,7 @@ fn effort_words() {
 /// checklist to plan, a bolt for auto; anything else the shield.
 #[test]
 fn each_mode_has_its_icon() {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     assert_eq!(mode_icon("default"), Icon::Shield);
     assert_eq!(mode_icon("acceptEdits"), Icon::FilePen);
     assert_eq!(mode_icon("plan"), Icon::ListChecks);

@@ -35,7 +35,7 @@ macro_rules! icon_set {
 
         /// The embedded files, by asset path (a file two icons share is here twice).
         const FILES: &[(&str, &[u8])] = &[
-            $((concat!("icons/", $file), include_bytes!(concat!("../../../assets/icons/", $file))),)*
+            $((concat!("icons/", $file), include_bytes!(concat!("../../../../assets/icons/", $file))),)*
         ];
     };
 }
@@ -187,7 +187,7 @@ pub fn icon(icon: Icon, size: Pixels, color: Hsla) -> Svg {
 
 /// `icon`'s viewBox, `(x, y, width, height)`: a test checks a shape against the box it's
 /// painted in.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn view_box(icon: Icon) -> (f32, f32, f32, f32) {
     let bytes = Assets.load(icon.path()).unwrap().unwrap();
     let text = std::str::from_utf8(&bytes).unwrap();
@@ -203,5 +203,5 @@ pub fn view_box(icon: Icon) -> (f32, f32, f32, f32) {
 }
 
 #[cfg(test)]
-#[path = "icons_tests.rs"]
+#[path = "lucide_tests.rs"]
 mod tests;

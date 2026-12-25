@@ -3,7 +3,7 @@
 /// `include_str!` of a file in `assets/icons/material/`.
 macro_rules! material {
     ($file:literal) => {
-        include_str!(concat!("../../../../assets/icons/material/", $file))
+        include_str!(concat!("../../../../../assets/icons/material/", $file))
     };
 }
 

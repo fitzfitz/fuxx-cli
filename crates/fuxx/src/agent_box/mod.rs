@@ -361,8 +361,8 @@ pub fn mode_chip_text(
 
 /// The mode pill's and the mode menu's icon for mode `id` (the designer's details): shield to
 /// ask before edits, a pen to accept them, a checklist to plan, a bolt for auto; else the shield.
-pub fn mode_icon(id: &str) -> crate::icons::Icon {
-    use crate::icons::Icon;
+pub fn mode_icon(id: &str) -> fuxx_ui::icons::Icon {
+    use fuxx_ui::icons::Icon;
     match id {
         "acceptEdits" => Icon::FilePen,
         "plan" => Icon::ListChecks,
@@ -1024,7 +1024,7 @@ impl AgentTab {
         // the chat on agent tab to be more likely in terminal tab"): the app's icons, the
         // name ending in "…" past `PILL_MAX`.
         use crate::card_view::{PILL_H, PILL_MAX};
-        use crate::icons::{Icon, icon};
+        use fuxx_ui::icons::{Icon, icon};
         let pill = |id: &'static str, glyph: Icon, words: String| {
             div()
                 .id(id)
@@ -1114,8 +1114,8 @@ impl AgentTab {
                     .rounded_full()
                     // No fill until hovered (your words, 2026-11-22: "only show background when
                     // hover"), as the pills and the usage button.
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Plus,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Plus,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1194,8 +1194,8 @@ impl AgentTab {
                     .items_center()
                     .justify_center()
                     .rounded_full()
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Clock,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Clock,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1205,14 +1205,14 @@ impl AgentTab {
             })
             .hover(move |s| s.bg(hsla(clock_hover_fill)))
             .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                this.clock_hovered(crate::hover_delay::Part::Anchor, *on, cx)
+                this.clock_hovered(fuxx_ui::components::hover_delay::Part::Anchor, *on, cx)
             }))
             .when(menu_on(|m| matches!(m, BoxMenu::Clock)), |d| {
                 let panel = div()
                     .id("agent-clock-panel")
                     .p(px(12.))
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.clock_hovered(crate::hover_delay::Part::Panel, *on, cx)
+                        this.clock_hovered(fuxx_ui::components::hover_delay::Part::Panel, *on, cx)
                     }))
                     .children(self.cost_context(c))
                     .into_any_element();
@@ -1238,8 +1238,8 @@ impl AgentTab {
                     .items_center()
                     .justify_center()
                     .rounded_full()
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Gauge,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Gauge,
                         px(CONTROL_ICON),
                         hsla(c.dim),
                     )),
@@ -1252,7 +1252,7 @@ impl AgentTab {
             .when(self.provider.is_some(), |d| {
                 d.hover(move |s| s.bg(hsla(usage_hover)))
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.usage_hovered(crate::hover_delay::Part::Anchor, *on, cx)
+                        this.usage_hovered(fuxx_ui::components::hover_delay::Part::Anchor, *on, cx)
                     }))
             })
             .when(menu_on(|m| matches!(m, BoxMenu::Usage)), |d| {
@@ -1260,7 +1260,7 @@ impl AgentTab {
                 let panel = div()
                     .id("agent-usage-panel")
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                        this.usage_hovered(crate::hover_delay::Part::Panel, *on, cx)
+                        this.usage_hovered(fuxx_ui::components::hover_delay::Part::Panel, *on, cx)
                     }))
                     .child(self.usage_panel(&ui, cx))
                     .into_any_element();
@@ -1343,8 +1343,8 @@ impl AgentTab {
                 let lane = self.shown_lane().map(|l| l.id.clone()).unwrap_or_default();
                 self.marked("send", circle("agent-back"))
                     .bg(hsla(c.send_fill))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Back,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Back,
                         px(18.),
                         hsla(c.send_ink),
                     ))
@@ -1388,8 +1388,8 @@ impl AgentTab {
                 let tip = if empty { ANSWER_EMPTY_TIP } else { ANSWER_TIP };
                 self.marked("send", circle("agent-answer"))
                     .bg(hsla(if empty { c.send_empty } else { c.send_fill }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::Check,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::Check,
                         px(18.),
                         hsla(if empty { c.dim } else { c.send_ink }),
                     ))
@@ -1406,8 +1406,8 @@ impl AgentTab {
                 let hover = c.send_hover;
                 self.marked("send", circle("agent-send"))
                     .bg(hsla(if ready { c.send_fill } else { c.send_empty }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::ArrowUp,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::ArrowUp,
                         px(18.),
                         hsla(if ready { c.send_ink } else { c.dim }),
                     ))
@@ -1431,8 +1431,8 @@ impl AgentTab {
                 let hover = c.send_hover;
                 self.marked("send", circle("agent-send"))
                     .bg(hsla(if empty { c.send_empty } else { c.send_fill }))
-                    .child(crate::icons::icon(
-                        crate::icons::Icon::ArrowUp,
+                    .child(fuxx_ui::icons::icon(
+                        fuxx_ui::icons::Icon::ArrowUp,
                         px(18.),
                         hsla(if empty { c.dim } else { c.send_ink }),
                     ))
@@ -1816,7 +1816,7 @@ impl AgentTab {
         &self,
         id: &'static str,
         part: &'static str,
-        icon: crate::icons::Icon,
+        icon: fuxx_ui::icons::Icon,
         words: String,
         ink: alacritty_terminal::vte::ansi::Rgb,
         menu: BoxMenu,
@@ -1844,7 +1844,7 @@ impl AgentTab {
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(hover)))
                 .when(open, |d| d.bg(hsla(hover)))
-                .child(crate::icons::icon(icon, px(13.), hsla(ink)))
+                .child(fuxx_ui::icons::icon(icon, px(13.), hsla(ink)))
                 // A finished tab has no words (chore 34): its icon alone.
                 .when(!words.is_empty(), |d| d.child(SharedString::from(words)))
                 .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into())
@@ -1899,7 +1899,7 @@ impl AgentTab {
             self.corner_pill(
                 "agent-plan-tab",
                 "plan-tab",
-                crate::icons::Icon::Menu,
+                fuxx_ui::icons::Icon::Menu,
                 words,
                 ink,
                 BoxMenu::Plan,
@@ -2466,7 +2466,7 @@ const NOTCH_OVER: f32 = 2.0;
 /// lower colour, 0.5 pt outside the box. Both are SVG sprites (`assets/icons/shapes/notch-*`;
 /// paths cost the GPU a whole-window pass each, 2026-11-25).
 fn notch(c: &Colors) -> impl IntoElement {
-    use crate::icons::Icon;
+    use fuxx_ui::icons::Icon;
     use gpui::{Bounds, canvas, point, size};
     let (outer, rim) = (hsla(c.outer), hsla(c.glow_bottom));
     canvas(
@@ -2660,11 +2660,11 @@ fn paint_sweep(
 /// 4 after them.
 fn control_pill(
     id: &'static str,
-    glyph: Option<crate::icons::Icon>,
+    glyph: Option<fuxx_ui::icons::Icon>,
     text: String,
     c: &Colors,
 ) -> Stateful<Div> {
-    use crate::icons::{Icon, icon};
+    use fuxx_ui::icons::{Icon, icon};
     let dim = hsla(c.dim);
     div()
         .id(id)
