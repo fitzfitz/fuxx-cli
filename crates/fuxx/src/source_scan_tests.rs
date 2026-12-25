@@ -228,3 +228,118 @@ fn no_recording_names_a_real_home() {
     }
     assert!(found.is_empty(), "a real home folder: {found:#?}");
 }
+
+/// The kinds' names as the saved file writes them.
+const KIND_NAMES: &[&str] = &["\"terminal\"", "\"browser\"", "\"file\"", "\"agent\""];
+
+fn compares_kind_string(code: &str) -> bool {
+    (code.contains(".kind") || code.contains("kind()"))
+        && KIND_NAMES.iter().any(|name| code.contains(name))
+}
+
+/// Arch 3b: a tab's kind is asked of the registry, never matched by its saved name (a kind compares its own `KIND`).
+#[test]
+fn no_tab_kind_string_compared() {
+    let stray = breaking(&[], compares_kind_string);
+    assert!(stray.is_empty(), "a kind's name compared: {stray:#?}");
+}
+
+/// What only a kind may name: its view's type, its `KIND`, its own predicates and getters.
+const KIND_WORDS: &[&str] = &[
+    "TerminalView",
+    "BrowserTab",
+    "FileTab",
+    "AgentTab",
+    "is_agent",
+    "is_browser",
+    "agent_of",
+    "browser_of",
+    "file_of",
+];
+
+fn names_a_kind(code: &str) -> bool {
+    code.contains("::KIND")
+        || code
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(|word| KIND_WORDS.contains(&word))
+}
+
+/// The chrome: the tab bar, the pane tab menu, the palette, the right sidebar, and the pane render.
+const CHROME: &[&str] = &[
+    "tab_bar.rs",
+    "pane_tab_menu.rs",
+    "palette.rs",
+    "right_sidebar.rs",
+];
+
+/// The lines of `fn name`'s body in `file` (from its line to the first `}` back at its indent).
+fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join(file),
+    )
+    .unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines
+        .iter()
+        .position(|l| {
+            l.trim_start().starts_with(&format!("fn {name}("))
+                || l.contains(&format!(" fn {name}("))
+        })
+        .unwrap_or_else(|| panic!("{file} has fn {name}"));
+    let indent = lines[start].len() - lines[start].trim_start().len();
+    let close = format!("{}}}", " ".repeat(indent));
+    lines[start..]
+        .iter()
+        .enumerate()
+        .take_while(|(i, l)| *i == 0 || **l != close)
+        .map(|(i, l)| (start + i + 1, (*l).to_string()))
+        .collect()
+}
+
+/// Arch 3b: the chrome asks a tab's kind what to show and do (its facts, its registered hooks); it names no kind's view,
+/// `KIND` or predicate, so a new kind needs no edit here (the terminal's own arm stays until Arch 3c).
+#[test]
+fn no_kind_in_the_chrome() {
+    let mut stray: Vec<String> = sources()
+        .into_iter()
+        .filter(|(rel, _)| CHROME.iter().any(|f| rel == &format!("fuxx/src/{f}")))
+        .flat_map(|(rel, path)| {
+            let text = std::fs::read_to_string(path).unwrap();
+            text.lines()
+                .enumerate()
+                .filter(|(_, l)| names_a_kind(l.split("//").next().unwrap_or("")))
+                .map(|(i, _)| format!("{rel}:{}", i + 1))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    stray.extend(
+        body_of("workspace.rs", "render_panes")
+            .into_iter()
+            .filter(|(_, l)| names_a_kind(l.split("//").next().unwrap_or("")))
+            .map(|(n, _)| format!("fuxx/src/workspace.rs:{n} (render_panes)")),
+    );
+    assert!(stray.is_empty(), "the chrome names a kind: {stray:#?}");
+}
+
+/// The fuxx crates the shell may use: the base and the kit. Never the app, never a feature core.
+const SHELL_MAY_USE: &[&str] = &["fuxx-base", "fuxx-ui"];
+
+/// Arch 3b: `fuxx-workspace` names no app type and no feature (the dependency rule): its manifest lists no fuxx crate
+/// beyond the base and the kit.
+#[test]
+fn no_app_crate_in_the_workspace() {
+    let manifest =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../fuxx-workspace/Cargo.toml");
+    let text = std::fs::read_to_string(manifest).unwrap();
+    let stray: Vec<&str> = text
+        .lines()
+        .filter_map(|l| l.split('=').next())
+        .map(str::trim)
+        .filter(|name| {
+            (*name == "fuxx" || name.starts_with("fuxx-")) && !SHELL_MAY_USE.contains(name)
+        })
+        .collect();
+    assert!(stray.is_empty(), "the shell depends on: {stray:?}");
+}
