@@ -5,7 +5,7 @@ tags: [milestone]
 # 110 - Milestone 11bc - Port Manager
 
 **Status:** 🟡 **merged to master and pushed 2026-12-25** (your "merge ke master", "push tapi jangan rilis dulu";
-`d51f645e`, not released);
+`d51f645e`; released in v0.17.0 on 2026-12-26, your "push dan rilis");
 waiting for your check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end. Your words: "lanjut M11bc" → "A aja,
 pilih best recommendations" (its own popover from the status bar's right side) → "oke gas, lanjut plan dan
 inplementasi saja, lu yang ambil keputusan… fix jika ada leftover small sampai big, kelarin semua".

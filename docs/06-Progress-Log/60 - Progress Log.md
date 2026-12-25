@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3b merged to master** (your "1": merge locally) as `ff8391c2`, gate green on the
+- **Latest (2026-12-26):** **v0.17.0 released** (your "push dan rilis"): M11bi, M11bb–M11be, Arch 3a and Arch 3b;
+  release commit `c730d7a8`, tag `v0.17.0`, run 51818443043 (the release job re-run once: no macOS arm64 runner),
+  asset `fuxx-0.17.0.zip`. Your checks on the Mac still open (notes 109–114).
+- **Before (2026-12-26):** **Arch 3b merged to master** (your "1": merge locally) as `ff8391c2`, gate green on the
   merged tree, suite 4233/4233; not pushed, not released. Your check on the Mac still open (note 114 "Your check").
 - **Before (2026-12-26):** **Arch 3b (tab registry) built and reviewed** on branch `arch3b-workspace-shell`:
   `fuxx-workspace` holds the tab registry, the file, browser and agent tabs moved onto it, and the chrome asks
@@ -215,6 +218,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — v0.17.0 released
+
+- **What:** your "push dan rilis": master pushed (16 commits, all as the gmail address; the outgoing diff's privacy
+  grep clean), version 0.16.5 → 0.17.0 (new features since v0.16.5: Discord for Flying fuxx, the resource, port and
+  network monitors, Settings → Storage; and the shell's UI kit and tab registry), release commit `c730d7a8`, tag
+  `v0.17.0`. Run 51818443043: test and both slices green, the release job cancelled unstarted (GitHub had no macOS
+  arm64 runner); re-run with `gh run rerun --failed`, tag unmoved, green. Release:
+  https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.17.0 with `fuxx-0.17.0.zip`.
+- **Next task:** your checks on the real Mac (notes 109–114 "Your check"); then Arch 3c (design first).
 
 ### 2026-12-26 — Arch 3b merged to master
 

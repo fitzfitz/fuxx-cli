@@ -196,7 +196,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   clock, no dead code or lint allows, a deterministic screenshot suite, `scripts/gate.sh`); your checks on the real app
   passed 2026-12-14. Big files split as they move. The steps, turns, ledger and subagents stay in the app until Arch 4 (your word,
   2026-12-14).
-- **M11bb — Resource manager** — 🟡 merged to master and pushed 2026-12-24 (not released), your check on the Mac still open ([[109 - Milestone 11bb - Resource Manager]]; the open question answered: Sleep only, no stop), after M11bi. Added 2026-12-08 by you
+- **M11bb — Resource manager** — 🟡 merged to master and pushed 2026-12-24, released in v0.17.0 (2026-12-26), your check on the Mac still open ([[109 - Milestone 11bb - Resource Manager]]; the open question answered: Sleep only, no stop), after M11bi. Added 2026-12-08 by you
   ("the left side of it is rather useless"; "maybe a resource manager … how many memory it used and we can breakdown
   of it? it will show a popover when clicked the icon?"; "yes we put this into next milestone"): the status bar's
   left side becomes an icon with fuxx's total memory and CPU; a click opens a popover breaking it down by workspace,
@@ -204,16 +204,16 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   going to that tab, and each row's energy impact (macOS's own figure; added 2026-12-08, "love all these ideas!").
   Ports and the update pill stay on the right. Open: whether the popover can stop things or only shows. Scope:
   [[12 - Scope]] "Resource manager".
-- **M11bc — Port manager** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[110 - Milestone 11bc - Port Manager]]), after M11bb. Added 2026-12-08 by you ("love all these
+- **M11bc — Port manager** — 🟡 merged to master and pushed 2026-12-25, released in v0.17.0 (2026-12-26), your check on the Mac open ([[110 - Milestone 11bc - Port Manager]]), after M11bb. Added 2026-12-08 by you ("love all these
   ideas!"): every listening port across all workspaces (not only the followed terminal's), each with the process and
   tab that holds it, open and stop. Scope: [[12 - Scope]] "Port manager".
-- **M11bd — Network monitor** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[111 - Milestone 11bd - Network Monitor]]), after M11bc. Added 2026-12-08 by you: which agent is
+- **M11bd — Network monitor** — 🟡 merged to master and pushed 2026-12-25, released in v0.17.0 (2026-12-26), your check on the Mac open ([[111 - Milestone 11bd - Network Monitor]]), after M11bc. Added 2026-12-08 by you: which agent is
   talking to which host now, its connections and how much it sent, per agent. Scope: [[12 - Scope]] "Network
   monitor".
-- **M11be — Disk footprint** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[112 - Milestone 11be - Disk Footprint]]), after M11bd. Added 2026-12-08 by you: what fuxx and its
+- **M11be — Disk footprint** — 🟡 merged to master and pushed 2026-12-25, released in v0.17.0 (2026-12-26), your check on the Mac open ([[112 - Milestone 11be - Disk Footprint]]), after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
-- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; not released; waiting for your check on the Mac); Arch 3b 🟡 merged to master 2026-12-26 ([[114 - Milestone Arch 3b - Tab Registry]]: the tab registry in `fuxx-workspace`, the file, browser and agent tabs on it, the chrome kind-blind; not pushed, not released; waiting for your check on the Mac); **Arch 3c** ⬜ after it (slotted 2026-12-25, my call under your "lu yang pilih aja": phase 3's second half measured ~3× a milestone, so panels, overlays, status items, sessions, the bus and the `Appearance` split follow the tabs, before M11bf; since 2026-12-26 also the terminal tab with `Session`, the end of `TabKind`, the layout model's move into `fuxx-workspace`, the `Setting` trait, and a shell drag type for the tab bar's path drop). `fuxx-ui` (one anchored menu, one list stepper,
+- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25, released in v0.17.0 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; waiting for your check on the Mac); Arch 3b 🟡 merged to master 2026-12-26, pushed and released in v0.17.0 ([[114 - Milestone Arch 3b - Tab Registry]]: the tab registry in `fuxx-workspace`, the file, browser and agent tabs on it, the chrome kind-blind; waiting for your check on the Mac); **Arch 3c** ⬜ after it (slotted 2026-12-25, my call under your "lu yang pilih aja": phase 3's second half measured ~3× a milestone, so panels, overlays, status items, sessions, the bus and the `Appearance` split follow the tabs, before M11bf; since 2026-12-26 also the terminal tab with `Session`, the end of `TabKind`, the layout model's move into `fuxx-workspace`, the `Setting` trait, and a shell drag type for the tab bar's path drop). `fuxx-ui` (one anchored menu, one list stepper,
   one filter box, platform) and `fuxx-workspace` with the `TabItem` / `Panel` / `Overlay` / `StatusItem` / `Session`
   traits, their registries, the event bus and the `Setting` trait; tab kinds, panels and overlays move onto them.
 - **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after Arch 3b (moved 2026-12-09 from
@@ -249,7 +249,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   `docs/superpowers/specs/2026-12-10-flying-fuxx-design.md`; plan [[M11bh Plan - Flying fuxx]] (6 tasks, branch `m11bh-flying-fuxx`). Scope: [[12 - Scope]]
   "Flying fuxx — agent tabs from Telegram".
 - **M11bi — Flying fuxx: Discord** — ✅ **done 2026-12-24**: built, reviewed, fixed (and its minors), your check passed
-  ("udah gw cek, aman"), merged to master (note 108 "Built"); design approved 2026-12-24 (your "oke sikat, lanjut plan"), plan written the same day
+  ("udah gw cek, aman"), merged to master (note 108 "Built"), released in v0.17.0 (2026-12-26); design approved 2026-12-24 (your "oke sikat, lanjut plan"), plan written the same day
   ([[M11bi Plan - Flying fuxx on Discord]], 6 tasks; note [[108 - Milestone 11bi - Flying fuxx on Discord]]); branch
   `m11bi-flying-fuxx-discord`. Design `docs/superpowers/specs/2026-12-24-flying-fuxx-discord-design.md`. The same core, a Discord adapter. Includes the typing sign while a tab works (Discord's typing call) and markdown sent as written
   (Discord shows it itself), as Telegram has since the 2026-12-15 chore (your "put the same behaviour in discord plan").

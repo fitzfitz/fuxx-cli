@@ -5,7 +5,7 @@ tags: [milestone]
 # 111 - Milestone 11bd - Network Monitor
 
 **Status:** 🟡 **merged to master and pushed 2026-12-25** (your "merge ke master", "push tapi jangan rilis dulu";
-`db6b78f7`, not released);
+`db6b78f7`; released in v0.17.0 on 2026-12-26, your "push dan rilis");
 waiting for your check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end.
 Your words: "lanjut M11bd" → "lu yang pilih aja, ambil keputusan terbaik".
 

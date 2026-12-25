@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 114 - Milestone Arch 3b - Tab Registry
 
-**Status:** 🟡 **merged to master 2026-12-26** (`ff8391c2`, your "1": merge locally); not pushed, not released.
+**Status:** 🟡 **merged to master 2026-12-26** (`ff8391c2`, your "1": merge locally), pushed and released in v0.17.0 (2026-12-26, your "push dan rilis").
 Built and reviewed on branch `arch3b-workspace-shell` (see "Built"); waiting for your check on the Mac. Built with executing-plans, the gate after each task, one whole-branch review
 at the end. Your words: "lanjut Arch 3b, lu yang
 pilih aja rekomendasi, tapi, ambil keputusan terbaik. pastikan kita selalu mengutamakan scalability, performance dan
