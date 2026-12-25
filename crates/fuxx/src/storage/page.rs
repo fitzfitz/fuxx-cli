@@ -61,6 +61,20 @@ impl StoragePage {
         }
     }
 
+    /// For the screenshots: `places` with `measured` (none: still measuring) and `open` rows.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot(&mut self, places: Places, measured: Vec<Measured>, open: &[PlaceKey]) {
+        let job = self.state.start(places);
+        let done = !measured.is_empty();
+        for m in measured {
+            self.state.take(job, m);
+        }
+        if done {
+            self.state.done(job, Instant::now());
+        }
+        self.state.open = open.iter().copied().collect();
+    }
+
     /// What's read on the UI thread before a measure (outside any draw: the workspace is read).
     fn inputs(&self, cx: &App) -> Inputs {
         let home = fuxx_base::paths::home().unwrap_or_default();

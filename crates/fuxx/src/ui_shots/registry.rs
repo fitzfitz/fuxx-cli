@@ -21,7 +21,7 @@ use super::{
     agent_turn_motion, ask, branch, changes, chrome, chrome_parts, command, compaction_usage,
     file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, network,
     notes, overlays, palette, panes, payoff, ports, remote_discord, resources, right_sidebar,
-    shared_commands, sidebar, status_bar, temp_files, terminal, welcome, window,
+    shared_commands, sidebar, status_bar, storage, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -83,6 +83,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (accounts::FILE, accounts::SCENES),
     (temp_files::FILE, temp_files::SCENES),
     (agent_sessions::FILE, agent_sessions::SCENES),
+    (storage::FILE, storage::SCENES),
     (agent_sessions_sidebar::FILE, agent_sessions_sidebar::SCENES),
     (agent_idle::FILE, agent_idle::SCENES),
     (agent_idle_wake::FILE, agent_idle_wake::SCENES),
@@ -469,6 +470,9 @@ pub(super) const ORDER: &[&str] = &[
     "prefs-temp-files",
     "prefs-agent-sessions",
     "prefs-agent-sessions-list",
+    "prefs-storage",
+    "prefs-storage-measuring",
+    "prefs-storage-manage",
     "agent-sessions-sidebar-project",
     "agent-sessions-sidebar-all",
     "agent-sessions-sidebar-ask",

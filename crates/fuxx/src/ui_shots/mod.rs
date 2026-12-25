@@ -107,6 +107,7 @@ mod right_sidebar;
 mod shared_commands;
 mod sidebar;
 mod status_bar;
+mod storage;
 mod teardown;
 mod temp_files;
 mod terminal;

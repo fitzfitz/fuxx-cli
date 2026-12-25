@@ -11,7 +11,9 @@ mod rows;
 mod state;
 
 pub(crate) use page::{ManageSessions, StoragePage};
-#[cfg(test)]
+#[cfg(any(test, feature = "ui-shots"))]
 pub(crate) use places::{AgentPlaces, FuxxPlace, Project};
-#[cfg(test)]
+#[cfg(feature = "ui-shots")]
+pub(crate) use state::PlaceKey;
+#[cfg(any(test, feature = "ui-shots"))]
 pub(crate) use state::{Measured, Places};
