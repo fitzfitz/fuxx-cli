@@ -4,7 +4,7 @@ use gpui::{Context, FocusHandle, Focusable, IntoElement, Render, Window, div};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{Close, RenderPolicy, SaveSink, TabData, TabEvent, TabHost, TabItem};
+use super::{Close, RenderPolicy, SaveSink, TabData, TabHost, TabItem};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct FakeData {
@@ -57,8 +57,6 @@ impl Focusable for FakeView {
         self.focus.clone()
     }
 }
-
-impl gpui::EventEmitter<TabEvent> for FakeView {}
 
 impl TabItem for FakeView {
     const KIND: &'static str = "fake";

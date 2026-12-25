@@ -9,10 +9,10 @@ mod registry;
 mod saved;
 mod views;
 
-pub use data::{TabData, data_as};
+pub use data::{TabData, data_as, data_as_mut};
 pub use handle::{TabHandle, downcast};
-pub use item::{Close, RenderPolicy, TabEvent, TabItem, render_policy};
-pub use registry::{Kind, TabHost, TabRegistry};
+pub use item::{Close, RenderPolicy, TabItem, render_policy};
+pub use registry::{Kind, LoadFn, MakeViewFn, TabHost, TabRegistry};
 pub use saved::{SaveSink, SavedTab};
 pub use views::TabViews;
 

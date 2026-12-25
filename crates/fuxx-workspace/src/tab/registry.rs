@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use fuxx_base::ids::TabId;
-use gpui::{App, Context, Window};
+use gpui::{Context, Window};
 use serde_json::{Map, Value};
 
 use super::{TabData, TabHandle};
@@ -16,16 +16,21 @@ pub trait TabHost: 'static {
     type Facts;
 }
 
+/// A kind's data from a saved tab's fields (none: they don't read).
+pub type LoadFn = fn(&Map<String, Value>) -> Option<Box<dyn TabData>>;
+
+/// A kind's view for tab `tab` showing `data`, made in the host's context (the host subscribes to it).
+pub type MakeViewFn<H> =
+    fn(&mut H, TabId, &dyn TabData, &mut Window, &mut Context<H>) -> Box<dyn TabHandle>;
+
 /// One kind, as its module registers it.
 pub struct Kind<H: TabHost> {
     pub name: &'static str,
-    /// Its data from a saved tab's fields (none: they don't read).
-    pub load: fn(&Map<String, Value>) -> Option<Box<dyn TabData>>,
-    /// Its view for tab `tab` showing `data`, made in the host's context (the host subscribes to it).
-    pub make_view:
-        fn(&mut H, TabId, &dyn TabData, &mut Window, &mut Context<H>) -> Box<dyn TabHandle>,
-    /// What the chrome shows for tab `tab`, now.
-    pub facts: fn(&H, TabId, &dyn TabData, &App) -> H::Facts,
+    pub load: LoadFn,
+    pub make_view: MakeViewFn<H>,
+    /// What the chrome shows for tab `tab`, now: from the host's state and the tab's data, never from a view (the
+    /// chrome asks while it draws, with no context to read one).
+    pub facts: fn(&H, TabId, &dyn TabData) -> H::Facts,
 }
 
 pub struct TabRegistry<H: TabHost> {
@@ -40,8 +45,6 @@ impl<H: TabHost> Default for TabRegistry<H> {
     }
 }
 
-impl<H: TabHost> gpui::Global for TabRegistry<H> {}
-
 impl<H: TabHost> TabRegistry<H> {
     pub fn register(&mut self, kind: Kind<H>) {
         self.kinds.insert(kind.name, kind);
@@ -55,19 +58,12 @@ impl<H: TabHost> TabRegistry<H> {
         (self.kinds.get(kind)?.load)(data)
     }
 
-    pub fn make_view(
-        &self,
-        host: &mut H,
-        tab: TabId,
-        data: &dyn TabData,
-        window: &mut Window,
-        cx: &mut Context<H>,
-    ) -> Option<Box<dyn TabHandle>> {
-        let kind = self.kinds.get(data.kind())?;
-        Some((kind.make_view)(host, tab, data, window, cx))
+    /// Kind `name` as registered (its functions are plain pointers: copy one out to call it with the host).
+    pub fn kind(&self, name: &str) -> Option<&Kind<H>> {
+        self.kinds.get(name)
     }
 
-    pub fn facts(&self, host: &H, tab: TabId, data: &dyn TabData, cx: &App) -> Option<H::Facts> {
-        Some((self.kinds.get(data.kind())?.facts)(host, tab, data, cx))
+    pub fn facts(&self, host: &H, tab: TabId, data: &dyn TabData) -> Option<H::Facts> {
+        Some((self.kinds.get(data.kind())?.facts)(host, tab, data))
     }
 }

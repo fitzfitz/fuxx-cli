@@ -25,6 +25,11 @@ pub fn data_as<T: TabData>(data: &dyn TabData) -> Option<&T> {
     (data as &dyn Any).downcast_ref::<T>()
 }
 
+/// `data` as its kind's own type, to change in place, if it is that type.
+pub fn data_as_mut<T: TabData>(data: &mut dyn TabData) -> Option<&mut T> {
+    (data as &mut dyn Any).downcast_mut::<T>()
+}
+
 impl Clone for Box<dyn TabData> {
     fn clone(&self) -> Self {
         self.clone_box()

@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 use super::fake_tests::{FakeData, FakeHost, FakeView, load};
 use super::{Kind, TabData, TabHandle, TabItem, TabRegistry, data_as};
 
-fn facts(host: &FakeHost, tab: TabId, data: &dyn TabData, _: &gpui::App) -> String {
+fn facts(host: &FakeHost, tab: TabId, data: &dyn TabData) -> String {
     let path = data_as::<FakeData>(data).map_or("?", |d| d.path.as_str());
     format!("{} {path} #{}", host.titles.len(), tab.0)
 }
@@ -54,19 +54,16 @@ fn registry_loads_a_known_kind_only() {
 
 #[test]
 fn registry_answers_facts_by_kind() {
-    let cx = gpui::TestAppContext::single();
-    cx.update(|cx| {
-        let r = registry();
-        let host = FakeHost {
-            titles: vec!["x".into()],
-        };
-        let data = FakeData {
-            path: "/w/b".into(),
-            wide: false,
-        };
-        assert_eq!(
-            r.facts(&host, TabId(3), &data, cx).as_deref(),
-            Some("1 /w/b #3")
-        );
-    });
+    let r = registry();
+    let host = FakeHost {
+        titles: vec!["x".into()],
+    };
+    let data = FakeData {
+        path: "/w/b".into(),
+        wide: false,
+    };
+    assert_eq!(
+        r.facts(&host, TabId(3), &data).as_deref(),
+        Some("1 /w/b #3")
+    );
 }

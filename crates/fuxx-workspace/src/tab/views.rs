@@ -11,6 +11,8 @@ use super::{Close, TabHandle};
 #[derive(Default)]
 pub struct TabViews {
     views: HashMap<TabId, Box<dyn TabHandle>>,
+    /// Closed (by `close` or `sweep`, which run without the app) and not yet asked what closing leaves (`settle`).
+    closing: Vec<Box<dyn TabHandle>>,
     kept: Vec<Box<dyn TabHandle>>,
 }
 
@@ -31,21 +33,25 @@ impl TabViews {
         self.views.iter().map(|(&tab, view)| (tab, view.as_ref()))
     }
 
-    /// Tab `tab`'s view goes; its kind decides whether it stays alive until released (`release_kept`).
-    pub fn close(&mut self, tab: TabId, cx: &mut App) {
-        let Some(view) = self.views.remove(&tab) else {
-            return;
-        };
-        if view.close(cx) == Close::KeepAlive {
-            self.kept.push(view);
+    /// Tab `tab`'s view goes (its kind is asked what that leaves at the next `settle`).
+    pub fn close(&mut self, tab: TabId) {
+        self.closing.extend(self.views.remove(&tab));
+    }
+
+    /// Every view whose tab `keep` no longer wants goes, as `close`.
+    pub fn sweep(&mut self, keep: impl Fn(TabId) -> bool) {
+        let gone: Vec<TabId> = self.views.keys().copied().filter(|&t| !keep(t)).collect();
+        for tab in gone {
+            self.close(tab);
         }
     }
 
-    /// Every view whose tab `keep` no longer wants is closed (`close`).
-    pub fn sweep(&mut self, keep: impl Fn(TabId) -> bool, cx: &mut App) {
-        let gone: Vec<TabId> = self.views.keys().copied().filter(|&t| !keep(t)).collect();
-        for tab in gone {
-            self.close(tab, cx);
+    /// Asks each closed view's kind what closing it leaves: dropped, or kept alive until released (`release_kept`).
+    pub fn settle(&mut self, cx: &mut App) {
+        for view in std::mem::take(&mut self.closing) {
+            if view.close(cx) == Close::KeepAlive {
+                self.kept.push(view);
+            }
         }
     }
 

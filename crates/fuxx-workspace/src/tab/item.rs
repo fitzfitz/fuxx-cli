@@ -1,10 +1,8 @@
-//! A tab's view as the shell sees it: how it draws (cached or live), what may sit behind it, what closing it means,
-//! and the events every kind shares. Must not: hold a kind's own events (a file's mode, an agent's fork); those stay
-//! on the kind's own event type.
+//! A tab's view as the shell sees it: how it draws (cached or live), what may sit behind it, and what closing it
+//! means. Must not: carry a kind's events; each kind subscribes to its own view where it makes it (`Kind::make_view`,
+//! in the host's context), since no two kinds ask the same thing with the same data.
 
-use std::path::PathBuf;
-
-use gpui::{AnyView, App, Context, Focusable, Pixels, Point, Render};
+use gpui::{AnyView, App, Context, Focusable, Render};
 
 /// How a tab's view draws in its pane: from the last frame while nothing in it changed, or every frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,23 +18,8 @@ pub enum Close {
     KeepAlive,
 }
 
-/// What any tab may ask of the shell.
-#[derive(Clone, Debug, PartialEq)]
-pub enum TabEvent {
-    /// Close this tab (a missing file's Close button, an ended conversation).
-    Close,
-    /// Open this address (a link clicked in the tab).
-    OpenLink(String),
-    /// Open this file, at this line if given.
-    OpenFile { path: PathBuf, line: Option<u32> },
-    /// Show the tab's context menu here.
-    ContextMenu(Point<Pixels>),
-    /// The tab was clicked: make it the focused one.
-    Activate,
-}
-
 /// A tab kind's view.
-pub trait TabItem: Render + Focusable + gpui::EventEmitter<TabEvent> + 'static {
+pub trait TabItem: Render + Focusable + 'static {
     /// The kind's name, as its `TabData` gives it.
     const KIND: &'static str;
 

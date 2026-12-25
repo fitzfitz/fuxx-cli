@@ -20,9 +20,14 @@ fn keep_alive_close_holds_the_handle_until_released() {
         let mut views = TabViews::default();
         views.insert(TabId(1), view(cx, true));
         views.insert(TabId(2), view(cx, false));
-        views.close(TabId(1), cx);
-        views.close(TabId(2), cx);
+        views.close(TabId(1));
+        views.sweep(|tab| tab != TabId(2));
         assert!(views.get(TabId(1)).is_none() && views.get(TabId(2)).is_none());
+        assert!(
+            views.release_kept("fake").is_empty(),
+            "nothing kept before settling"
+        );
+        views.settle(cx);
         let kept = views.release_kept("fake");
         assert_eq!(kept.len(), 1, "only the keep-alive view is held");
         assert!(views.release_kept("fake").is_empty());
