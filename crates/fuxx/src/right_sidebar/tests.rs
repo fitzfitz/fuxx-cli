@@ -3,7 +3,6 @@ use super::follow::{Follow, REFRESH, back_off, lookup_due, resolve_folder, root_
 use super::strip::{SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SEGMENT_RADIUS, SWITCH_SIDE};
 use super::*;
 use crate::restore::decode;
-use crate::terminal_layout::TerminalData;
 use fuxx_ui::theme::tokens::size::CARD_INSET;
 use std::path::{Path, PathBuf};
 
@@ -33,57 +32,6 @@ fn a_tab_is_followed_as_its_kind_says() {
     assert_eq!(terminal.follow, Follow::Terminal(7));
     let page = crate::browser_tab_item::browser_facts(None);
     assert_eq!(page.follow, Follow::Keep);
-}
-
-#[test]
-fn the_git_tab_hides_outside_a_repo() {
-    // Your words: "hide git tab if the folder is not git". Only once that's known: while
-    // the folder's root is being looked up the tab stays (no flicker).
-    assert_eq!(
-        Panel::shown(Some(false), true),
-        vec![Panel::Files, Panel::Activity, Panel::Agents]
-    );
-    assert_eq!(Panel::shown(Some(true), true), Panel::ALL.to_vec());
-    assert_eq!(
-        Panel::shown(None, true),
-        Panel::ALL.to_vec(),
-        "not known yet"
-    );
-    // Changes chosen in a folder that isn't a repo: Files shows.
-    assert_eq!(Panel::Changes.shown_as(Some(false), false), Panel::Files);
-    assert_eq!(Panel::Changes.shown_as(None, false), Panel::Changes);
-    assert_eq!(
-        Panel::Activity.shown_as(Some(false), false),
-        Panel::Activity
-    );
-}
-
-#[test]
-fn panels_are_files_changes_activity_and_load_by_key() {
-    assert_eq!(
-        Panel::ALL,
-        [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents]
-    );
-    let labels = Panel::ALL.map(Panel::label);
-    assert_eq!(labels, ["Files", "Changes", "Activity", "Agents"]);
-    let keys = Panel::ALL.map(Panel::key);
-    assert_eq!(keys, ["files", "changes", "activity", "agents"]);
-    for panel in Panel::ALL {
-        assert_eq!(Panel::from_key(Some(panel.key())), panel);
-    }
-    assert_eq!(Panel::from_key(Some("changes")), Panel::Changes);
-    // Missing or unknown (a newer or hand-edited file): Files.
-    assert_eq!(Panel::from_key(None), Panel::Files);
-    assert_eq!(Panel::from_key(Some("bogus")), Panel::Files);
-    assert_eq!(Panel::from_key(Some("Changes")), Panel::Files);
-    assert_eq!(Panel::default(), Panel::Files);
-    // Loaded with the rest of the sidebar's state.
-    let mut state = RightSidebarState::new();
-    let saved = decode(r#"{"version":2,"right_sidebar_panel":"activity"}"#).expect("loads");
-    state.load(&saved);
-    assert_eq!(state.panel, Panel::Activity);
-    state.load(&decode(r#"{"version":2}"#).expect("loads"));
-    assert_eq!(state.panel, Panel::Files);
 }
 
 #[test]
@@ -272,103 +220,6 @@ fn a_root_is_a_repo_s_top_else_the_folder_and_no_answer_is_none() {
         Some((real.to_path_buf(), false, Some(PathBuf::new())))
     );
     assert_eq!(root_from(real, None), None);
-}
-
-/// Part 4: one system for the three panels (note 73): 28 pt rows, a 42 pt header, 14 / 12 pt
-/// text, 16 pt icons, pills inset 6 pt so everything starts on the 12 pt edge.
-#[test]
-fn the_switch_shows_each_panel_as_an_icon_with_its_name_in_the_tooltip() {
-    // Your call (2026-11-20): "a full width tab with icons only, tooltip for the label".
-    use fuxx_ui::icons::Icon;
-    assert_eq!(
-        Panel::ALL.map(Panel::icon),
-        [Icon::Folder, Icon::GitCompare, Icon::Activity, Icon::Users]
-    );
-    assert_eq!(
-        Panel::ALL.map(Panel::label),
-        ["Files", "Changes", "Activity", "Agents"]
-    );
-}
-
-#[test]
-fn agents_panel_only_while_an_agent_is_followed() {
-    assert_eq!(
-        Panel::shown(Some(true), false),
-        [Panel::Files, Panel::Changes, Panel::Activity]
-    );
-    assert_eq!(
-        Panel::shown(Some(false), true),
-        [Panel::Files, Panel::Activity, Panel::Agents]
-    );
-    assert_eq!(Panel::Agents.shown_as(Some(true), false), Panel::Files);
-    assert_eq!(Panel::Agents.shown_as(None, true), Panel::Agents);
-    assert_eq!(Panel::Changes.shown_as(Some(false), true), Panel::Files);
-    assert_eq!(Panel::Agents.icon(), fuxx_ui::icons::Icon::Users);
-}
-
-#[test]
-fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
-    use crate::right_sidebar_agents::agent_sessions_of;
-    let agent = |provider: &str| {
-        crate::agent_tab::tab_item::AgentData {
-            provider: provider.into(),
-            cwd: PathBuf::from("/w/api"),
-            conversation: None,
-            mode: None,
-            title: None,
-            model: None,
-            effort: None,
-            classic: None,
-            account: None,
-        }
-        .boxed()
-    };
-    assert_eq!(
-        agent_sessions_of(agent("claude").as_ref()),
-        Some(("claude".to_string(), PathBuf::from("/w/api")))
-    );
-    // A Native tab's id names its protocol too; the record keeps the agent's plain name (review finding 1).
-    assert_eq!(
-        agent_sessions_of(agent("claude+native").as_ref()),
-        Some(("claude".to_string(), PathBuf::from("/w/api")))
-    );
-    assert_eq!(
-        agent_sessions_of(agent("codex+native").as_ref()),
-        Some(("codex".to_string(), PathBuf::from("/w/api")))
-    );
-    assert_eq!(agent_sessions_of(agent("agy").as_ref()), None);
-    assert_eq!(agent_sessions_of(agent("my-own-agent").as_ref()), None);
-    assert_eq!(agent_sessions_of(TerminalData::boxed(3).as_ref()), None);
-}
-
-#[test]
-fn the_agents_scope_loads_with_the_sidebar() {
-    use crate::agent_sessions::Scope;
-    let mut state = RightSidebarState::new();
-    assert_eq!(state.agents_scope, Scope::Project);
-    let saved = decode(r#"{"version":2,"right_sidebar_agents_scope":"all"}"#).expect("loads");
-    state.load(&saved);
-    assert_eq!(state.agents_scope, Scope::All);
-    state.load(&decode(r#"{"version":2}"#).expect("loads"));
-    assert_eq!(state.agents_scope, Scope::Project);
-}
-
-#[test]
-fn agents_chosen_refreshes_files_at_once() {
-    // With Agents chosen but no agent tab followed, Files stands in: "refresh now" must reach it.
-    let mut state = RightSidebarState::new();
-    state.panel = Panel::Agents;
-    state.files.refreshed = Some(std::time::Instant::now());
-    state.refresh_now();
-    assert!(state.files.refreshed.is_none());
-}
-
-#[test]
-fn the_agents_list_is_made_only_once_its_panel_shows() {
-    use crate::right_sidebar_agents::agents_group_wanted;
-    assert!(agents_group_wanted(Panel::Agents, false));
-    assert!(!agents_group_wanted(Panel::Agents, true), "sidebar closed");
-    assert!(!agents_group_wanted(Panel::Files, false));
 }
 
 #[test]

@@ -4,10 +4,10 @@
 use gpui::canvas;
 use gpui::{AnyElement, ClickEvent, Context, SharedString, div, prelude::*, px};
 
-use super::Panel;
 use crate::workspace::Workspace;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::panel::PanelKind;
 
 /// The panel tabs in the card's strip (the designer's redesign; your words: "yes build it"):
 /// no track, icon tabs as the pane tabs, `SWITCH_SEGMENT` square with `SWITCH_SEGMENT_RADIUS`
@@ -26,17 +26,15 @@ impl Workspace {
     /// panel's name. A click shows its panel.
     pub(super) fn render_panel_tab(
         &self,
-        panel: Panel,
-        agents: bool,
+        panel: &PanelKind<Self>,
+        active: bool,
         ui: UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let repo = self.right_sidebar.changes.repo_known();
-        let active = self.right_sidebar.panel.shown_as(repo, agents) == panel;
-        let i = panel as usize;
-        let group: SharedString = format!("right-panel-tab-{i}").into();
+        let (key, label) = (panel.key, panel.label);
+        let group: SharedString = format!("right-panel-tab-{key}").into();
         let tab = div()
-            .id(("right-panel-tab", i))
+            .id(group.clone())
             .group(group.clone())
             .relative()
             .flex()
@@ -51,11 +49,10 @@ impl Workspace {
                     .hover(move |s| s.bg(hsla(ui.side_tab_hover)))
             })
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.show_right_panel(panel, window, cx)
+                this.show_right_panel(key, window, cx)
             }))
             .tooltip(move |_, cx| -> gpui::AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(panel.label().into()))
-                    .into()
+                cx.new(|_| crate::sidebar_toggle::Tip(label.into())).into()
             })
             .child({
                 let (ink, hover) = if active {
@@ -63,7 +60,7 @@ impl Workspace {
                 } else {
                     (ui.text_dim, ui.text)
                 };
-                fuxx_ui::icons::icon(panel.icon(), px(SWITCH_ICON), hsla(ink))
+                fuxx_ui::icons::icon(panel.icon, px(SWITCH_ICON), hsla(ink))
                     .group_hover(group.clone(), move |s| s.text_color(hsla(hover)))
             });
         // Where it is (the screenshots click it).
@@ -73,9 +70,7 @@ impl Workspace {
             tab.child(
                 canvas(
                     move |b, _, _| {
-                        let mut all = at.get();
-                        all[i] = Some(b);
-                        at.set(all);
+                        at.borrow_mut().insert(key, b);
                     },
                     |_, _, _, _| {},
                 )

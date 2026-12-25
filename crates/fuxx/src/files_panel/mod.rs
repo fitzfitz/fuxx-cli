@@ -37,8 +37,10 @@ use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{self, Glyph};
 use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_workspace::panel::PanelKind;
 use rows::RowInks;
 pub(crate) use state::FilesPanel;
 
@@ -84,13 +86,55 @@ const FILTER_PLACEHOLDER: &str = "Filter files";
 const SSH_NOTE: &str = "Files aren't shown for SSH terminals.";
 const NO_MATCH: &str = "No file matches.";
 
+/// How the sessions file names it (`right_sidebar_panel`).
+pub(crate) const KEY: &str = "files";
+
+/// The panel, as the right sidebar lists it.
+pub(crate) fn panel() -> PanelKind<Workspace> {
+    PanelKind::<Workspace>::new(KEY, "Files", Icon::Folder, |w, room, _, cx| {
+        w.render_files_panel(room.ui, room.width, cx)
+    })
+    .goes_stale(|w| w.panels.files.go_stale())
+    .refreshes(Workspace::refresh_files)
+    .prepares(Workspace::prepare_files_panel)
+    .holds_keys(|w, window, cx| {
+        let focus = w.panels.files.focus.as_ref();
+        focus.is_some_and(|f| f.contains_focused(window, cx))
+    })
+}
+
 impl Workspace {
-    /// The Files panel's focus and filter box, made once (they need a window).
-    pub(crate) fn ensure_files_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.right_sidebar.files.focus.is_none() {
-            self.right_sidebar.files.focus = Some(cx.focus_handle());
+    /// Before a frame that draws the sidebar: the filter box and focus made, the follow checked,
+    /// the rows brought in step.
+    fn prepare_files_panel(&mut self, drawn: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !drawn {
+            return;
         }
-        if self.right_sidebar.files.input.is_some() {
+        self.ensure_files_panel(window, cx);
+        // The follow runs where the focused tab changes (`note_active`) and where a tree
+        // arrives; nothing visible changes in a frame. A route that missed it is caught here,
+        // after the frame (a read now, the follow deferred).
+        let path = self.focused_file_tab().map(|v| v.read(cx).path.clone());
+        if self.panels.files.wants_follow(path.as_deref()) {
+            #[cfg(feature = "ui-shots")]
+            self.panels
+                .files
+                .late_follows
+                .set(self.panels.files.late_follows.get() + 1);
+            let this = cx.entity().downgrade();
+            cx.defer(move |cx| {
+                this.update(cx, |this, cx| this.follow_active_file(cx)).ok();
+            });
+        }
+        self.update_file_rows();
+    }
+
+    /// The Files panel's focus and filter box, made once (they need a window).
+    fn ensure_files_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.panels.files.focus.is_none() {
+            self.panels.files.focus = Some(cx.focus_handle());
+        }
+        if self.panels.files.input.is_some() {
             return;
         }
         // Bare: the filter field draws its fill (part 4).
@@ -114,7 +158,7 @@ impl Workspace {
             let text = input.read(cx).text().to_string();
             this.files_query_changed(text, cx);
         });
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         files.input = Some(input);
         files._subscriptions = vec![events, changes];
     }
@@ -125,7 +169,7 @@ impl Workspace {
     /// opened are listed off the UI thread.
     pub(crate) fn follow_active_file(&mut self, cx: &mut Context<Self>) {
         let path = self.focused_file_tab().map(|v| v.read(cx).path.clone());
-        if let Some(list) = self.right_sidebar.files.follow(path.as_deref()) {
+        if let Some(list) = self.panels.files.follow(path.as_deref()) {
             self.files_list(list, cx);
             cx.notify();
         }
@@ -202,13 +246,8 @@ impl Workspace {
     /// folded away, the header alone. It has its own focus, and the tree's keys (key context
     /// `FileTree`, the box included: ↑ ↓ move through the rows while typing).
     /// (`_width`: nothing here is cut to a measured width since part 4 took the path line away.)
-    pub(crate) fn render_files_panel(
-        &self,
-        ui: UiColors,
-        _width: f32,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let files = &self.right_sidebar.files;
+    fn render_files_panel(&self, ui: UiColors, _width: f32, cx: &mut Context<Self>) -> AnyElement {
+        let files = &self.panels.files;
         let note = |text: &'static str| note(&ui, text);
         let ssh = self.followed_ssh();
         let tree = files.tree.as_ref().filter(|_| !ssh);

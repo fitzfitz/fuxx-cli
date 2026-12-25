@@ -2423,7 +2423,7 @@ pub(super) fn chrome_agent_age() {
         ws.select_tab(agent_tab, window, cx);
         ws.sidebar.hidden = true;
         ws.right_sidebar.hidden = false;
-        ws.right_sidebar.panel = crate::right_sidebar::Panel::Activity;
+        ws.right_sidebar.panel = crate::activity_panel::KEY;
         cx.notify();
     });
     settle_frames(&mut cx, window);

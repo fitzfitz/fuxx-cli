@@ -298,7 +298,7 @@ impl Workspace {
     /// Before the Changes panel draws (with a window): the field made once (and the agents that
     /// can write looked up once), then moved to the panel's repo, its draft swapped in.
     pub(crate) fn prepare_commit_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.right_sidebar.changes.commit.input.is_none() {
+        if self.panels.changes.commit.input.is_none() {
             let input = cx.new(|cx| {
                 // A text area of 2 rows (the 2026-11-25 chores: "need to be textarea, max 2
                 // lines"); its hint is drawn over it here (`field_hint`), so it has none.
@@ -327,22 +327,17 @@ impl Workspace {
             });
             // Typing redraws the line (✓ dims and lights with the message).
             let typed = cx.observe(&input, |_, _, cx| cx.notify());
-            let commit = &mut self.right_sidebar.changes.commit;
+            let commit = &mut self.panels.changes.commit;
             commit.input = Some(input);
             commit.subs.extend([keys, typed]);
             self.look_up_message_agents(cx);
         }
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         let (Some(root), Some(input)) = (changes.repo_root(), changes.commit.input.clone()) else {
             return;
         };
         let holding = input.read(cx).text().to_string();
-        if let Some(text) = self
-            .right_sidebar
-            .changes
-            .commit
-            .swap_draft(&root, &holding)
-        {
+        if let Some(text) = self.panels.changes.commit.swap_draft(&root, &holding) {
             input.update(cx, |input, cx| input.set_text(text, cx));
             self.check_in_progress(root, cx);
         }
@@ -364,7 +359,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.right_sidebar.changes.commit.agents = Some(found);
+                this.panels.changes.commit.agents = Some(found);
                 cx.notify();
             })
             .ok();
@@ -383,10 +378,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.right_sidebar
-                    .changes
-                    .commit
-                    .note_in_progress(root, what);
+                this.panels.changes.commit.note_in_progress(root, what);
                 cx.notify();
             })
             .ok();
@@ -398,7 +390,7 @@ impl Workspace {
     /// something stops it: `commit_blocked`). Done: the field clears and the list and the bar
     /// read again (↑N lights Push); failed: git's output kept, the message too.
     pub(crate) fn commit_now(&mut self, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let (Some(root), Some(input)) = (changes.repo_root(), changes.commit.input.clone()) else {
             return;
         };
@@ -429,14 +421,14 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let commit = &mut this.right_sidebar.changes.commit;
+                let commit = &mut this.panels.changes.commit;
                 if commit.committed(&root, result) == Some(true)
                     && let Some(input) = commit.input.clone()
                 {
                     input.update(cx, |input, cx| input.set_text(String::new(), cx));
                 }
                 this.check_in_progress(root, cx);
-                this.right_sidebar.changes.refreshed = None;
+                this.panels.changes.refreshed = None;
                 this.refresh_changes(cx);
                 cx.notify();
             })
@@ -456,7 +448,7 @@ impl Workspace {
     /// off the UI thread; it lands in the field selected, never committed. Esc stops it.
     pub(crate) fn write_message(&mut self, cx: &mut Context<Self>) {
         let followed = self.followed_agent_name(cx);
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let Some(root) = changes.repo_root() else {
             return;
         };
@@ -499,7 +491,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let commit = &mut this.right_sidebar.changes.commit;
+                let commit = &mut this.panels.changes.commit;
                 match result {
                     Ok(message) => {
                         if let Some(text) = commit.wrote(&root, &flag, message)
@@ -530,10 +522,10 @@ impl Workspace {
     /// Esc while an agent writes: it is stopped (its process killed), its answer dropped.
     pub(crate) fn stop_writing(&mut self, cx: &mut Context<Self>) {
         // The shown repo's run only (another repo's goes on: the review's Important 4).
-        let Some(root) = self.right_sidebar.changes.repo_root() else {
+        let Some(root) = self.panels.changes.repo_root() else {
             return;
         };
-        if self.right_sidebar.changes.commit.stop(&root) {
+        if self.panels.changes.commit.stop(&root) {
             cx.notify();
         }
     }
@@ -541,7 +533,7 @@ impl Workspace {
     /// ✦ pressed: the keyboard into the field, so Esc reaches it (not a terminal's or an agent
     /// tab's Esc: the review's Important 4).
     fn focus_commit_field(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(input) = self.right_sidebar.changes.commit.input.clone() {
+        if let Some(input) = self.panels.changes.commit.input.clone() {
             input.read(cx).focus_handle(cx).focus(window, cx);
         }
     }
@@ -557,7 +549,7 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         let root = changes.repo_root()?;
         let commit = &changes.commit;
         let input = commit.input.clone()?;
@@ -798,7 +790,7 @@ impl Workspace {
                                 .child(if shown { "Hide output" } else { "Show output" })
                                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                     if let Some((_, _, shown)) =
-                                        &mut this.right_sidebar.changes.commit.error
+                                        &mut this.panels.changes.commit.error
                                     {
                                         *shown = !*shown;
                                     }

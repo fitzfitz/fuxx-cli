@@ -1044,9 +1044,7 @@ fn files_drag_pill() {
                     ws.right_sidebar.hidden = false;
                     let id = ws.open_unnamed_shot_session(Some(&root), "", window, cx);
                     ws.agent_beside(id, "claude", window, cx);
-                    ws.right_sidebar
-                        .files
-                        .show_for_shots(files_menu_tree(&root));
+                    ws.panels.files.show_for_shots(files_menu_tree(&root));
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -1819,7 +1817,7 @@ fn files_menu_tree(root: &Path) -> crate::file_tree::FileTree {
 /// The right-click point on Files row `rel`, as last drawn.
 fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -> Point<Pixels> {
     cx.read(|cx| {
-        let files = &ws.read(cx).right_sidebar.files;
+        let files = &ws.read(cx).panels.files;
         let i = files
             .rows
             .iter()
@@ -1835,7 +1833,7 @@ fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -
 
 fn rows(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
     cx.read(|cx| {
-        let files = &ws.read(cx).right_sidebar.files;
+        let files = &ws.read(cx).panels.files;
         files
             .rows
             .iter()
@@ -1875,10 +1873,8 @@ fn files_menu() {
                     ws.sidebar.hint_dismissed = true;
                     ws.right_sidebar.hidden = false;
                     ws.open_shot_session("api", &root.join("src"), "", None, window, cx);
-                    ws.right_sidebar
-                        .files
-                        .show_for_shots(files_menu_tree(&root));
-                    ws.right_sidebar.files.fake_trash = Some(trash.clone());
+                    ws.panels.files.show_for_shots(files_menu_tree(&root));
+                    ws.panels.files.fake_trash = Some(trash.clone());
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -1901,7 +1897,7 @@ fn files_menu() {
                 };
                 let selected = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files
                             .tree
                             .as_ref()
@@ -1948,8 +1944,7 @@ fn files_menu() {
                         "{n}: ⇧F10 on the selected row"
                     );
                     choose(cx, window, &ws, "Reveal in Finder");
-                    let revealed =
-                        cx.read(|cx| ws.read(cx).right_sidebar.files.shot_revealed.clone());
+                    let revealed = cx.read(|cx| ws.read(cx).panels.files.shot_revealed.clone());
                     assert_eq!(revealed, std::slice::from_ref(&main), "{n}: Reveal");
                     // A folder's menu.
                     right(cx, "src");
@@ -1967,7 +1962,7 @@ fn files_menu() {
                     right(cx, "README.md");
                     choose(cx, window, &ws, "Rename\u{2026}");
                     let boxed = cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files
                             .edit
                             .as_ref()
@@ -1991,7 +1986,7 @@ fn files_menu() {
                     cx.simulate_input(window, "main.rs");
                     press_keys(cx, window, "enter");
                     let problem = cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files.edit.as_ref().and_then(|e| e.problem.clone())
                     });
                     assert_eq!(
@@ -2001,7 +1996,7 @@ fn files_menu() {
                     );
                     press_keys(cx, window, "escape");
                     assert!(
-                        cx.read(|cx| ws.read(cx).right_sidebar.files.edit.is_none()),
+                        cx.read(|cx| ws.read(cx).panels.files.edit.is_none()),
                         "{n}: Esc ends it"
                     );
                     assert!(root.join("src/lib.rs").is_file(), "{n}: lib.rs as it was");

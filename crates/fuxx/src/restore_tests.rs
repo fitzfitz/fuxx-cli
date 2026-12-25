@@ -331,8 +331,8 @@ fn the_right_sidebar_panel_round_trips_and_an_old_file_shows_files() {
     let old = decode(r#"{"version":2,"sessions":[{}]}"#).expect("an old file loads");
     assert_eq!(old.right_sidebar_panel, None);
     assert_eq!(
-        crate::right_sidebar::Panel::from_key(old.right_sidebar_panel.as_deref()),
-        crate::right_sidebar::Panel::Files
+        crate::workspace_panels::panel_list().known(old.right_sidebar_panel.as_deref()),
+        crate::files_panel::KEY
     );
     assert!(!encode(&SavedState::default()).contains("right_sidebar_panel"));
 }

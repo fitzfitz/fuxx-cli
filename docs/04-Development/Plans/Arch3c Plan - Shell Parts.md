@@ -172,12 +172,12 @@ TabDrop, Placed, SavedWorkspace, SavedPane, SAVED_VERSION, …}`, items unchange
   &PanelKind<H>` (the first when it isn't shown), `known(Option<&str>) -> &'static str` (the first when unknown), `all()`.
 - `Workspace::{show_right_panel, open_right_panel, right_panel_works}` take a panel's key (`files_panel::KEY`, …).
 
-- [ ] **Step 1:** the split as a pure move commit; `cargo test -p fuxx right_sidebar files_panel`: PASS.
-- [ ] **Step 2:** crate tests: `a_panel_not_shown_gives_the_first`, `an_unknown_key_gives_the_first`,
+- [x] **Step 1:** the split as a pure move commit; `cargo test -p fuxx right_sidebar files_panel`: PASS.
+- [x] **Step 2:** crate tests: `a_panel_not_shown_gives_the_first`, `an_unknown_key_gives_the_first`,
   `only_the_chosen_panel_refreshes_and_every_panel_looks`, `strip_order_is_registration_order`. FAIL, build, PASS.
-- [ ] **Step 3:** the four panels onto it; `Panel` goes; its tests keep their names against the list (`shown_as`, `from_key`
+- [x] **Step 3:** the four panels onto it; `Panel` goes; its tests keep their names against the list (`shown_as`, `from_key`
   cases). Scan rule `the_sidebar_frame_names_no_panel` over `right_sidebar/`, seen failing first.
-- [ ] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 4's commit>`: PASS, 0 look different. Commits:
+- [x] **Step 4:** `scripts/gate.sh`, `scripts/ui-shots.sh --changed <task 4's commit>`: PASS, 0 look different. Commits:
   `refactor: the Files panel in its own folder (Arch 3c)`, `refactor: the right sidebar's panels are a list (Arch 3c)`.
 
 ### Task 6: Status items: a list and one fit rule

@@ -24,7 +24,6 @@ use super::{
     shot_themes, slotted,
 };
 use crate::agent_sessions::Scope;
-use crate::right_sidebar::Panel;
 
 pub(super) const FILE: &str = file!();
 
@@ -158,8 +157,8 @@ fn shoot(name: &'static str, step: Step) {
                         ws.select_tab(tab, window, cx);
                         ws.sidebar.hidden = true;
                         ws.right_sidebar.hidden = false;
-                        ws.right_sidebar.panel = Panel::Agents;
-                        ws.right_sidebar.agents_scope = scope;
+                        ws.right_sidebar.panel = crate::right_sidebar_agents::KEY;
+                        ws.panels.agents.scope = scope;
                         ws.follow_terminal(cx);
                         cx.notify();
                         tab
@@ -168,10 +167,17 @@ fn shoot(name: &'static str, step: Step) {
                 .expect("the window");
             settle(cx, window);
             let (tabs, shown) = cx.read(|cx| ws.read(cx).right_panels_shown());
-            assert!(tabs.contains(&Panel::Agents), "{n}: the strip has Agents");
-            assert_eq!(shown, Panel::Agents, "{n}: the Agents panel shows");
+            assert!(
+                tabs.contains(&crate::right_sidebar_agents::KEY),
+                "{n}: the strip has Agents"
+            );
+            assert_eq!(
+                shown,
+                crate::right_sidebar_agents::KEY,
+                "{n}: the Agents panel shows"
+            );
             let group = cx
-                .read(|cx| ws.read(cx).right_sidebar.agents.clone())
+                .read(|cx| ws.read(cx).panels.agents.group.clone())
                 .expect("the panel's sessions");
             match step {
                 Step::Project => {

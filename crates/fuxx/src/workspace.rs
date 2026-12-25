@@ -62,6 +62,7 @@ use crate::workspace_agent::AgentSlot;
 use crate::workspace_browser::Browsers;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
 use crate::workspace_git::{self, Places};
+use crate::workspace_panels::Panels;
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
@@ -733,6 +734,8 @@ pub struct Workspace {
     /// The right sidebar (M11g): open or closed (⌥⌘\), its width, its slide, the terminal it
     /// follows and that terminal's folder (`right_sidebar`).
     pub(crate) right_sidebar: RightSidebarState,
+    /// What each of its panels keeps.
+    pub(crate) panels: Panels,
     /// Where each workspace is (its folder and git branch), for its row (`git_branch`).
     pub(crate) places: Places,
     /// Each terminal's folder as its shell last reported it (this Mac's), for the sessions file
@@ -800,6 +803,7 @@ impl Workspace {
         if let Some(saved) = read_saved_quietly() {
             this.sidebar.load(&saved);
             this.right_sidebar.load(&saved);
+            this.panels.load(&saved);
             this.recent_folders = RecentFolders::from_saved(saved.recent_folders);
         }
         // While a quit ends sessions first, the red button waits for it.
@@ -1009,6 +1013,7 @@ impl Workspace {
             usage_rows_at: Default::default(),
             usage_hover: Default::default(),
             right_sidebar: RightSidebarState::new(),
+            panels: Panels::new(),
             places: Places::new(
                 fuxx_base::paths::home(),
                 crate::workspace_git::this_hostname(),
@@ -1513,9 +1518,9 @@ impl Workspace {
             welcomed: self.welcomed,
             right_sidebar_hidden: self.right_sidebar.hidden,
             right_sidebar_width: Some(self.right_sidebar.width),
-            right_sidebar_panel: Some(self.right_sidebar.panel.key().to_string()),
-            right_sidebar_agents_scope: Some(self.right_sidebar.agents_scope.key().to_string()),
-            graph_fraction: Some(self.right_sidebar.changes.graph.fraction),
+            right_sidebar_panel: Some(self.right_sidebar.panel.to_string()),
+            right_sidebar_agents_scope: Some(self.panels.agents.scope.key().to_string()),
+            graph_fraction: Some(self.panels.changes.graph.fraction),
             recent_folders: self.recent_folders.folders().to_vec(),
         }
     }
@@ -3633,8 +3638,6 @@ impl Render for Workspace {
         });
         // The followed terminal's folder looked up where due, for the right sidebar.
         self.refresh_right_sidebar(cx);
-        // The Changes tab's commit line: its field made once, moved to the panel's repo (M11aq).
-        self.prepare_commit_line(window, cx);
         self.tick_right_sidebar(cx);
         self.tick_resources(cx);
         let title = self

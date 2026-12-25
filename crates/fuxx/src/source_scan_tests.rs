@@ -458,6 +458,25 @@ fn the_root_render_names_no_overlay() {
     }
 }
 
+/// Arch 3c: the right sidebar's frame draws whichever panel is chosen and runs each one's hooks; it names none (nor what
+/// one keeps), so a new panel changes nothing here.
+#[test]
+fn the_sidebar_frame_names_no_panel() {
+    let keys: Vec<&str> = crate::workspace_panels::panel_list()
+        .all()
+        .iter()
+        .map(|p| p.key)
+        .collect();
+    assert!(keys.len() >= 4, "{keys:?}");
+    let mut stray = breaking(&[], |code| {
+        let code = code.to_lowercase();
+        code.contains(".panels")
+            || idents(&code).any(|word| keys.iter().any(|key| word.contains(key)))
+    });
+    stray.retain(|l| l.starts_with("fuxx/src/right_sidebar/"));
+    assert!(stray.is_empty(), "the frame names a panel: {stray:#?}");
+}
+
 /// Arch 3c: the layout's rules are plain data and functions (tested without a window), so they never name GPUI.
 #[test]
 fn no_gpui_in_the_model() {

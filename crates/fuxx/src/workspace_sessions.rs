@@ -285,14 +285,14 @@ impl Workspace {
             &mut Context<crate::agent_sessions::SessionsGroup>,
         ) + 'static,
     ) {
-        if let Some(group) = self.right_sidebar.agents.clone() {
+        if let Some(group) = self.panels.agents.group.clone() {
             cx.defer(move |cx| group.update(cx, f));
         }
     }
 
     /// The Agents panel's problem line says `text` (outside this update).
     fn tell_sessions(&self, text: String, cx: &mut Context<Self>) {
-        if let Some(group) = self.right_sidebar.agents.clone() {
+        if let Some(group) = self.panels.agents.group.clone() {
             cx.defer(move |cx| group.update(cx, |g, cx| g.set_problem(text, cx)));
         }
     }

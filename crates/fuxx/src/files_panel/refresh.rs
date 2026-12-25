@@ -6,8 +6,9 @@ use std::time::Instant;
 
 use gpui::Context;
 
+use super::KEY;
 use crate::file_tree::{self, FileTree};
-use crate::right_sidebar::{Panel, due, find_root};
+use crate::right_sidebar::{due, find_root};
 use crate::workspace::Workspace;
 use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status, DirEntry};
@@ -74,9 +75,9 @@ impl Workspace {
     /// folder looks its root up (a new root re-roots the tree); otherwise, every 2 s (at once
     /// when asked: shown, another terminal), the open folders are listed again and the marks
     /// read. All of it off the UI thread; an SSH terminal's files aren't looked at.
-    pub(crate) fn refresh_files(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn refresh_files(&mut self, cx: &mut Context<Self>) {
         let folder = self.right_sidebar_folder(cx);
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         // An SSH terminal, or none with a folder: no tree, so no key or click acts on the last
         // one's (its note shows instead).
         let Some((folder, false)) = folder else {
@@ -98,7 +99,7 @@ impl Workspace {
                     .spawn(async move { find_root(&asked) })
                     .await;
                 this.update(cx, |this, cx| {
-                    let files = &mut this.right_sidebar.files;
+                    let files = &mut this.panels.files;
                     // The terminal has moved on since: its own lookup is under way.
                     if files.folder.as_ref() != Some(&folder) {
                         return;
@@ -115,7 +116,7 @@ impl Workspace {
                     // A file tab focused: the new tree shows it (M11ac).
                     this.follow_active_file(cx);
                     // Not while another panel shows: it refreshes when shown again.
-                    if this.right_panel_works(Panel::Files, cx) {
+                    if this.right_panel_works(KEY, cx) {
                         this.refresh_files(cx);
                     }
                     cx.notify();
@@ -164,7 +165,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let files = &mut this.right_sidebar.files;
+                let files = &mut this.panels.files;
                 let before = files.tree.as_ref().map(FileTree::generation);
                 if files.apply_refresh(&root, listings, marks)
                     && files.tree.as_ref().map(FileTree::generation) != before
@@ -180,7 +181,7 @@ impl Workspace {
     /// List folders `rels` of the tree (just opened), off the UI thread; one already being
     /// listed isn't asked for again.
     pub(crate) fn files_list(&mut self, rels: Vec<PathBuf>, cx: &mut Context<Self>) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         let Some(tree) = files.tree.as_ref() else {
             return;
         };
@@ -209,7 +210,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.right_sidebar.files.listed(&root, listings);
+                this.panels.files.listed(&root, listings);
                 cx.notify();
             })
             .ok();

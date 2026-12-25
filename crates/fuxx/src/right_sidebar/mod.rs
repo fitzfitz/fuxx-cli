@@ -21,38 +21,35 @@
 //! sidebar can be seen (`tick_right_sidebar`, which stops once it can't).
 //!
 //! M11h: the panel's top strip, level with the pane tab bars, holds Files · Changes · Activity
-//! (`Panel`; the last one shown is saved), since M11al one segmented switch. Only the shown
-//! panel does any work: Files lists and marks, Changes (`changes_panel`) asks git, Activity
-//! asks nothing; switching brings the new one up to date at once, and leaving Files while it has
-//! the keyboard gives the keyboard to the focused tab (`show_right_panel`).
+//! · Agents (the last one chosen is saved), since M11al one segmented switch. Only the shown
+//! panel refreshes; choosing another brings it up to date at once, and leaving one that has the
+//! keyboard gives the keyboard to the focused tab (`show_right_panel`).
 //!
-//! The frame is here and in `strip`, `edge` and `follow`; each panel in its own module (`files_panel`, `changes_panel`,
-//! `activity_panel`, `right_sidebar_agents`).
+//! The frame is here and in `strip`, `edge` and `follow`. The panels are a list (`workspace_panels`, Arch 3c), each in a
+//! module of its own. Must not: name a panel.
 
 mod edge;
 mod follow;
 mod strip;
 
 #[cfg(feature = "ui-shots")]
-use std::cell::Cell;
+use std::cell::RefCell;
+#[cfg(feature = "ui-shots")]
+use std::collections::HashMap;
 use std::path::PathBuf;
 #[cfg(feature = "ui-shots")]
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{
-    AnyElement, App, Context, ListAlignment, ListState, MouseButton, MouseDownEvent, Window, div,
-    prelude::*, px,
-};
+use gpui::{AnyElement, App, Context, MouseButton, MouseDownEvent, Window, div, prelude::*, px};
 
 #[cfg(feature = "ui-shots")]
 use gpui::{Bounds, Pixels};
 
-use crate::changes_panel::ChangesPanel;
-use crate::files_panel::FilesPanel;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{self, Slide};
 use crate::workspace::Workspace;
+use crate::workspace_panels::panel_list;
 #[cfg(feature = "ui-shots")]
 pub(crate) use edge::drawn_width;
 use edge::{clamp, corner_cap};
@@ -60,82 +57,10 @@ pub(crate) use follow::{Follow, REFRESH, back_off, due, find_root};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE, RIGHT_SIDEBAR_DEFAULT_WIDTH, TAB_BAR};
+use fuxx_workspace::panel::PanelRoom;
 #[cfg(feature = "ui-shots")]
 pub(crate) use strip::SWITCH_SEGMENT;
 pub(crate) use strip::{SWITCH_GAP, SWITCH_SIDE};
-
-/// A panel the right sidebar shows (M11h), chosen with the tabs in its strip.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Panel {
-    #[default]
-    Files,
-    Changes,
-    Activity,
-    /// The followed agent tab's sessions (chore 2026-12-19); only while an agent tab fuxx records is followed.
-    Agents,
-}
-
-impl Panel {
-    /// Every panel, in the strip's order.
-    pub const ALL: [Panel; 4] = [Panel::Files, Panel::Changes, Panel::Activity, Panel::Agents];
-
-    /// Its segment's icon in the switch (since 2026-11-20 the switch shows icons only).
-    pub fn icon(self) -> fuxx_ui::icons::Icon {
-        match self {
-            Panel::Files => fuxx_ui::icons::Icon::Folder,
-            Panel::Changes => fuxx_ui::icons::Icon::GitCompare,
-            Panel::Activity => fuxx_ui::icons::Icon::Activity,
-            Panel::Agents => fuxx_ui::icons::Icon::Users,
-        }
-    }
-
-    /// Its name: its segment's tooltip.
-    pub fn label(self) -> &'static str {
-        match self {
-            Panel::Files => "Files",
-            Panel::Changes => "Changes",
-            Panel::Activity => "Activity",
-            Panel::Agents => "Agents",
-        }
-    }
-
-    /// How the sessions file names it (`right_sidebar_panel`).
-    pub fn key(self) -> &'static str {
-        match self {
-            Panel::Files => "files",
-            Panel::Changes => "changes",
-            Panel::Activity => "activity",
-            Panel::Agents => "agents",
-        }
-    }
-
-    /// The tabs the strip shows: no Changes (git) tab once the folder is known not to be in a
-    /// repo (`repo`: none while unknown), and Agents only while an agent tab is followed.
-    pub fn shown(repo: Option<bool>, agents: bool) -> Vec<Panel> {
-        Panel::ALL
-            .into_iter()
-            .filter(|&p| p.shown_as(repo, agents) == p)
-            .collect()
-    }
-
-    /// The panel that shows for this choice: Files when it's Changes and the folder is known not
-    /// to be in a repo, or Agents with no agent tab followed.
-    pub fn shown_as(self, repo: Option<bool>, agents: bool) -> Panel {
-        if (self == Panel::Changes && repo == Some(false)) || (self == Panel::Agents && !agents) {
-            Panel::Files
-        } else {
-            self
-        }
-    }
-
-    /// The panel saved as `key`; missing or unknown: Files.
-    pub fn from_key(key: Option<&str>) -> Panel {
-        Panel::ALL
-            .into_iter()
-            .find(|p| Some(p.key()) == key)
-            .unwrap_or_default()
-    }
-}
 
 /// The right sidebar's state: what's saved (closed, width) and what isn't.
 pub struct RightSidebarState {
@@ -153,10 +78,6 @@ pub struct RightSidebarState {
     /// That agent tab, while it is followed: the status bar describes it (your report,
     /// 2026-11-22: "it doesn't follow the active tab status").
     pub(crate) followed_agent: Option<fuxx_workspace::model::TabId>,
-    /// The Agents panel's sessions (chore 2026-12-19; `right_sidebar_agents`): made when an agent
-    /// tab is first followed; and its Project / All choice.
-    pub(crate) agents: Option<gpui::Entity<crate::agent_sessions::SessionsGroup>>,
-    pub(crate) agents_scope: crate::agent_sessions::Scope,
     /// The last folder found: for which terminal, the folder (none: not found) and whether that
     /// terminal is an SSH one.
     pub(crate) found: Option<(u64, Option<PathBuf>, bool)>,
@@ -164,21 +85,11 @@ pub struct RightSidebarState {
     looked: Option<(u64, Instant)>,
     /// Whether the 2 s refresh is running (only while the sidebar can be seen).
     ticking: bool,
-    /// The panel shown (M11h; saved).
-    pub(crate) panel: Panel,
-    /// The Files panel.
-    pub(crate) files: FilesPanel,
-    /// The Changes panel (M11h).
-    pub(crate) changes: ChangesPanel,
-    /// The Activity panel's timeline (part 4: a `list`, its events differ in height) and what
-    /// its lines were last made from (whether an agent tab, the terminal's or the tab's id, how
-    /// many lines, its newest event's time): when that changes, or the key is dropped (shown
-    /// again, another subject), the list starts again at its top, the newest.
-    pub(crate) activity_list: ListState,
-    pub(crate) activity_key: std::cell::Cell<Option<crate::activity_panel::ActivityKey>>,
+    /// The chosen panel's key (M11h; saved). Another may show in its place (`PanelList::chosen`).
+    pub(crate) panel: &'static str,
     /// The panel tabs, as last drawn (the screenshots click them).
     #[cfg(feature = "ui-shots")]
-    tabs_at: Rc<Cell<[Option<Bounds<Pixels>>; 4]>>,
+    tabs_at: Rc<RefCell<HashMap<&'static str, Bounds<Pixels>>>>,
 }
 
 impl RightSidebarState {
@@ -194,18 +105,8 @@ impl RightSidebarState {
             looked: None,
             agent_folder: None,
             followed_agent: None,
-            agents: None,
-            agents_scope: crate::agent_sessions::Scope::Project,
             ticking: false,
-            panel: Panel::Files,
-            files: FilesPanel::new(),
-            changes: ChangesPanel::new(),
-            activity_list: ListState::new(
-                0,
-                ListAlignment::Top,
-                px(crate::activity_panel::OVERDRAW),
-            ),
-            activity_key: std::cell::Cell::new(None),
+            panel: panel_list().known(None),
             #[cfg(feature = "ui-shots")]
             tabs_at: Rc::default(),
         }
@@ -215,37 +116,28 @@ impl RightSidebarState {
     pub fn load(&mut self, saved: &SavedState) {
         self.hidden = saved.right_sidebar_hidden;
         self.width = clamp(saved.right_sidebar_width);
-        self.panel = Panel::from_key(saved.right_sidebar_panel.as_deref());
-        self.agents_scope =
-            crate::agent_sessions::Scope::from_key(saved.right_sidebar_agents_scope.as_deref());
-        self.changes.graph.fraction = crate::graph_panel::saved_fraction(saved.graph_fraction);
+        self.panel = panel_list().known(saved.right_sidebar_panel.as_deref());
     }
 
-    /// The Files, Changes and Activity tabs, as last drawn.
+    /// Panel `key`'s tab, as last drawn.
     #[cfg(feature = "ui-shots")]
-    pub(crate) fn panel_tab_bounds(&self) -> [Option<Bounds<Pixels>>; 4] {
-        self.tabs_at.get()
-    }
-
-    /// The shown panel brings itself up to date at once (shown, another terminal); Activity
-    /// starts again at its newest row.
-    pub(super) fn refresh_now(&mut self) {
-        match self.panel {
-            Panel::Files => self.files.refreshed = None,
-            Panel::Changes => self.changes.refreshed = None,
-            Panel::Activity => self.activity_key.set(None),
-            // Files stands in while no agent tab is followed: it refreshes at once (its own refresh does nothing
-            // unless it shows).
-            Panel::Agents => self.files.refreshed = None,
-        }
+    pub(crate) fn panel_tab_bounds(&self, key: &str) -> Option<Bounds<Pixels>> {
+        self.tabs_at.borrow().get(key).copied()
     }
 }
 
 impl Workspace {
+    /// The chosen panel brings itself up to date at once (chosen, shown again, something else followed).
+    pub(super) fn refresh_panel_now(&mut self) {
+        if let Some(panel) = panel_list().get(self.right_sidebar.panel) {
+            (panel.stale)(self);
+        }
+    }
+
     /// ⌥⌘\, View → Toggle Right Sidebar, a pane's icon: open or close the right sidebar. It
     /// slides unless Reduce motion is on (a slide under way turns back from where it got to).
-    /// The keyboard stays where it is, unless the Files panel (its filter box or tree) has it:
-    /// closing then gives it to the focused tab. (Asked of the panel's own focus, as last drawn:
+    /// The keyboard stays where it is, unless a panel has it (`PanelKind::holds_keys`): closing
+    /// then gives it to the focused tab. (Asked of the panel's own focus, as last drawn:
     /// `Window::focused` keeps answering with a handle no longer drawn, so it can't tell.)
     /// Shown again, the shown panel refreshes.
     pub(crate) fn toggle_right_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -255,39 +147,35 @@ impl Workspace {
         let current = state.slide;
         state.slide = (!cx.reduce_motion()).then(|| Slide::start(!state.hidden, current));
         if state.hidden {
-            let panel = state.files.focus.as_ref();
-            if panel.is_some_and(|f| f.contains_focused(window, cx)) {
+            let mut panels = panel_list().all().iter();
+            if panels.any(|p| (p.has_keys)(self, window, cx)) {
                 self.focus_active(window, cx);
             }
         } else {
-            state.refresh_now();
+            self.refresh_panel_now();
         }
         self.save();
         cx.notify();
     }
 
-    /// A panel tab's click: show `panel` (saved), brought up to date at once. Leaving Files
-    /// while its filter box or tree has the keyboard gives the keyboard to the focused tab (as
-    /// closing the sidebar does): Changes and Activity take no keys.
+    /// A panel tab's click: show panel `key` (saved), brought up to date at once. Leaving a panel
+    /// that has the keyboard gives the keyboard to the focused tab, as closing the sidebar does.
     pub(crate) fn show_right_panel(
         &mut self,
-        panel: Panel,
+        key: &'static str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let state = &mut self.right_sidebar;
-        if state.panel == panel {
+        let left = self.right_sidebar.panel;
+        if left == key {
             return;
         }
-        let files_keys = state.panel == Panel::Files
-            && state
-                .files
-                .focus
-                .as_ref()
-                .is_some_and(|f| f.contains_focused(window, cx));
-        state.panel = panel;
-        state.refresh_now();
-        if files_keys {
+        let had_keys = panel_list()
+            .get(left)
+            .is_some_and(|p| (p.has_keys)(self, window, cx));
+        self.right_sidebar.panel = key;
+        self.refresh_panel_now();
+        if had_keys {
             self.focus_active(window, cx);
         }
         self.save();
@@ -296,23 +184,22 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The right sidebar opened (if it was closed) on `panel`: Reveal in Files, a Done card's
-    /// Review (Changes).
+    /// The right sidebar opened (if it was closed) on panel `key`: a menu's reveal, a card's review.
     pub(crate) fn open_right_panel(
         &mut self,
-        panel: Panel,
+        key: &'static str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self.right_sidebar.hidden {
             self.toggle_right_sidebar(window, cx);
         }
-        self.show_right_panel(panel, window, cx);
+        self.show_right_panel(key, window, cx);
     }
 
-    /// Whether `panel` may do its work now: it is the one shown, in a sidebar that can be seen.
-    pub(crate) fn right_panel_works(&self, panel: Panel, cx: &App) -> bool {
-        self.right_sidebar.panel == panel && self.right_sidebar_wanted(cx)
+    /// Whether panel `key` may do its work now: it is the chosen one, in a sidebar that can be seen.
+    pub(crate) fn right_panel_works(&self, key: &str, cx: &App) -> bool {
+        self.right_sidebar.panel == key && self.right_sidebar_wanted(cx)
     }
 
     /// A pane's right-sidebar icon: that pane takes the focus, then the sidebar opens or closes.
@@ -347,31 +234,16 @@ impl Workspace {
         if slide.is_some() {
             window.request_animation_frame();
         }
-        if self.right_sidebar.hidden && slide.is_none() {
-            return (None, None);
-        }
-        // A window too narrow for it beside the panes: no card at all (not an empty stub).
+        // Closed and still, or a window too narrow for it beside the panes: no card at all (not an
+        // empty stub).
         let width = self.right_sidebar_drawn_width(window);
-        if width <= 0.0 {
+        let drawn = (!self.right_sidebar.hidden || slide.is_some()) && width > 0.0;
+        for panel in panel_list().all() {
+            (panel.prepare)(self, drawn, window, cx);
+        }
+        if !drawn {
             return (None, None);
         }
-        self.ensure_files_panel(window, cx);
-        // The follow runs where the focused tab changes (`note_active`) and where a tree
-        // arrives; nothing visible changes in a frame. A route that missed it is caught here,
-        // after the frame (a read now, the follow deferred).
-        let path = self.focused_file_tab().map(|v| v.read(cx).path.clone());
-        if self.right_sidebar.files.wants_follow(path.as_deref()) {
-            #[cfg(feature = "ui-shots")]
-            self.right_sidebar
-                .files
-                .late_follows
-                .set(self.right_sidebar.files.late_follows.get() + 1);
-            let this = cx.entity().downgrade();
-            cx.defer(move |cx| {
-                this.update(cx, |this, cx| this.follow_active_file(cx)).ok();
-            });
-        }
-        self.update_file_rows();
         let node = self.render_right_sidebar(ui, width, window, cx);
         match slide {
             Some(shown) => {
@@ -409,12 +281,12 @@ impl Workspace {
         &self,
         ui: UiColors,
         width: f32,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let corner = px(CARD_RADIUS - HAIRLINE);
-        // Whether an agent tab is followed, worked out once for the strip, its tabs and the body.
-        let agents = self.agents_shown();
+        // The panel that shows, worked out once for the strip and the body.
+        let shown = panel_list().chosen(self.right_sidebar.panel, self);
         // The tabs (the designer's redesign): left-aligned icon tabs, no track. A press on them
         // is theirs (the rest of the strip drags the window, below).
         let track = div()
@@ -428,9 +300,9 @@ impl Workspace {
                 cx.stop_propagation()
             })
             .children(
-                Panel::shown(self.right_sidebar.changes.repo_known(), agents)
-                    .into_iter()
-                    .map(|p| self.render_panel_tab(p, agents, ui, cx)),
+                panel_list()
+                    .shown(self)
+                    .map(|p| self.render_panel_tab(p, p.key == shown.key, ui, cx)),
             );
         let strip = div()
             .id("right-sidebar-band")
@@ -475,16 +347,7 @@ impl Workspace {
         } else {
             self.drag_window_by(strip, cx)
         };
-        let body = match self
-            .right_sidebar
-            .panel
-            .shown_as(self.right_sidebar.changes.repo_known(), agents)
-        {
-            Panel::Files => self.render_files_panel(ui, width, cx),
-            Panel::Changes => self.render_changes_panel(ui, width, window, cx),
-            Panel::Activity => self.render_activity_panel(ui, width, cx),
-            Panel::Agents => self.render_agents_panel(ui, cx),
-        };
+        let body = (shown.render)(self, PanelRoom { ui, width }, window, cx);
         let panel = div()
             .flex()
             .flex_col()
@@ -515,6 +378,16 @@ impl Workspace {
             .child(panel)
             .child(self.render_right_resize_edge(ui, cx))
             .into_any_element()
+    }
+
+    /// The panels whose tabs the strip shows, and the one that shows, by key. For the screenshots' checks.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn right_panels_shown(&self) -> (Vec<&'static str>, &'static str) {
+        let list = panel_list();
+        (
+            list.shown(self).map(|p| p.key).collect(),
+            list.chosen(self.right_sidebar.panel, self).key,
+        )
     }
 }
 

@@ -141,6 +141,7 @@ mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
+mod workspace_panels;
 mod workspace_seats;
 mod workspace_sessions;
 mod workspace_ssh;

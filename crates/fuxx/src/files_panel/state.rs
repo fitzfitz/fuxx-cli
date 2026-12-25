@@ -104,6 +104,11 @@ impl FilesPanel {
         }
     }
 
+    /// The next refresh runs at once.
+    pub(crate) fn go_stale(&mut self) {
+        self.refreshed = None;
+    }
+
     /// Where row `i` of the list was last drawn: a point at its foot, a little in (⇧F10's menu
     /// goes there); none off screen or before the first frame.
     pub(crate) fn row_place(&self, i: usize) -> Option<gpui::Point<gpui::Pixels>> {

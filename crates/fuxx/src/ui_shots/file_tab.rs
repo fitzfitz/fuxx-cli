@@ -2639,7 +2639,7 @@ fn file_diff_scenes() {
                         let (entries, more) = list_dir(&dir.join(&rel), CAP);
                         tree.expand(rel, entries, more);
                     }
-                    ws.right_sidebar.files.show_for_shots(tree);
+                    ws.panels.files.show_for_shots(tree);
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -2847,7 +2847,7 @@ fn file_diff_scenes() {
                     )
                 };
                 let rows = cx.read(|cx| {
-                    let files = &ws.read(cx).right_sidebar.files;
+                    let files = &ws.read(cx).panels.files;
                     files
                         .rows
                         .iter()

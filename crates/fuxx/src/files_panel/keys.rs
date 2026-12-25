@@ -11,7 +11,7 @@ impl Workspace {
     /// The filter box's text changed: the selection stays if it still shows, else the first
     /// matching row.
     pub(super) fn files_query_changed(&mut self, text: String, cx: &mut Context<Self>) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         if text == files.query {
             return;
         }
@@ -38,13 +38,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.right_sidebar.files.tree.is_none() {
+        if self.panels.files.tree.is_none() {
             return;
         }
-        let (want, list) = self.right_sidebar.files.act(key);
+        let (want, list) = self.panels.files.act(key);
         self.files_list(list, cx);
         if let Some(Want::Open(rel)) = want {
-            let Some(root) = self.right_sidebar.files.tree.as_ref().map(|t| t.root()) else {
+            let Some(root) = self.panels.files.tree.as_ref().map(|t| t.root()) else {
                 return;
             };
             let path = root.join(rel);
@@ -56,7 +56,7 @@ impl Workspace {
                 self.open_file_tab(path, mode, window, cx);
             }
         }
-        self.right_sidebar.files.reveal = Some(ScrollStrategy::Nearest);
+        self.panels.files.reveal = Some(ScrollStrategy::Nearest);
         cx.notify();
     }
 
@@ -100,7 +100,7 @@ impl Workspace {
     /// one at an empty prompt (2026-11-10, your call). Nothing otherwise.
     pub(super) fn files_cd(&mut self, rel: &Path, cx: &mut Context<Self>) {
         let Some(root) = self
-            .right_sidebar
+            .panels
             .files
             .tree
             .as_ref()
@@ -124,7 +124,7 @@ impl Workspace {
     /// A click on the root header's name line: the root folds away (only the header shows) or
     /// comes back, remembered for the root.
     pub(super) fn files_toggle_root(&mut self, cx: &mut Context<Self>) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         if let Some(tree) = files.tree.as_mut() {
             tree.set_root_collapsed(!tree.root_collapsed());
             files.reveal = Some(ScrollStrategy::Nearest);
@@ -135,7 +135,7 @@ impl Workspace {
     /// The header's collapse all: every folder closes, the selection goes to its top-level
     /// folder; the filter stays.
     pub(super) fn files_collapse_all(&mut self, cx: &mut Context<Self>) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         if let Some(tree) = files.tree.as_mut() {
             tree.collapse_all();
             files.reveal = Some(ScrollStrategy::Nearest);

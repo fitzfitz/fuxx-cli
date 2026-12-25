@@ -16,18 +16,18 @@
 //! `rows_in`, `timeline` and `pill_inks` are pure and tested.
 
 use fuxx_ui::theme::ActiveTheme;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
-    AnyElement, AnyView, App, Context, FontWeight, SharedString, div, list, prelude::*, px,
-    relative,
+    AnyElement, AnyView, App, Context, FontWeight, ListAlignment, ListState, SharedString, div,
+    list, prelude::*, px, relative,
 };
 
 use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
 use crate::panel_kit::{EDGE, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
-use crate::right_sidebar::Panel;
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::status_bar;
@@ -37,10 +37,12 @@ use fuxx_base::dates::local_day;
 use fuxx_term::command_name::Ending;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::{UiColors, mix, readable};
 use fuxx_workspace::model::TabId;
+use fuxx_workspace::panel::PanelKind;
 
 /// The Activity header's height (part 4): the name and its status pill, a hairline under it.
 /// The panels' one 36 since the designer's redesign (was 42, beside the Files panel's 54).
@@ -375,7 +377,36 @@ fn offset_at(at: SystemTime) -> i64 {
 
 /// What the Activity list's place is kept by (`RightSidebar::activity_key`): whether its subject
 /// is an agent tab, the tab's or terminal's id, its lines, its newest entry's time.
-pub(crate) type ActivityKey = (bool, u64, usize, Option<SystemTime>);
+type ActivityKey = (bool, u64, usize, Option<SystemTime>);
+
+/// How the sessions file names it (`right_sidebar_panel`).
+pub(crate) const KEY: &str = "activity";
+
+/// The panel, as the right sidebar lists it: it asks nothing of anyone, so it only draws.
+pub(crate) fn panel() -> PanelKind<Workspace> {
+    PanelKind::<Workspace>::new(KEY, "Activity", Icon::Activity, |w, room, _, cx| {
+        w.render_activity_panel(room.ui, cx)
+    })
+    .goes_stale(|w| w.panels.activity.key.set(None))
+}
+
+/// Its timeline (part 4: a `list`, its events differ in height) and what its lines were last made
+/// from (whether an agent tab, the terminal's or the tab's id, how many lines, its newest event's
+/// time): when that changes, or the key is dropped (shown again, another subject), the list starts
+/// again at its top, the newest.
+pub(crate) struct ActivityPanel {
+    list: ListState,
+    key: Cell<Option<ActivityKey>>,
+}
+
+impl ActivityPanel {
+    pub(crate) fn new() -> Self {
+        Self {
+            list: ListState::new(0, ListAlignment::Top, px(OVERDRAW)),
+            key: Cell::new(None),
+        }
+    }
+}
 
 /// What the Activity panel is about: the focused agent tab (R9), else the followed terminal.
 enum Subject<'a> {
@@ -439,7 +470,7 @@ impl Workspace {
     /// panel is shown: its since, for the ages' timer (`refresh_ages`; a terminal's there is the
     /// followed one's, timed already).
     pub(crate) fn activity_agent_since(&self) -> Option<Instant> {
-        if self.right_sidebar.hidden || self.right_sidebar.panel != Panel::Activity {
+        if self.right_sidebar.hidden || self.right_sidebar.panel != KEY {
             return None;
         }
         match self.activity_subject()? {
@@ -483,13 +514,7 @@ impl Workspace {
     /// events differ in height), or a note in its place (`activity_note`). The list starts
     /// again at the top (the newest) when its lines change, when it is shown again or follows
     /// another terminal. Nothing in it moves, and it asks nothing of git or the disk.
-    /// (`_width`: as the Files panel's; nothing here is cut to a measured width.)
-    pub(crate) fn render_activity_panel(
-        &self,
-        ui: UiColors,
-        _width: f32,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn render_activity_panel(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let header = self
             .activity_header()
             .map(|(label, words, status)| activity_header_element(label, words, status, &ui));
@@ -498,10 +523,10 @@ impl Workspace {
             None => {
                 let items = Rc::new(self.activity_timeline());
                 let key = self.activity_subject().map(|s| s.key(items.len()));
-                let state = self.right_sidebar.activity_list.clone();
-                if self.right_sidebar.activity_key.get() != key {
+                let state = self.panels.activity.list.clone();
+                if self.panels.activity.key.get() != key {
                     state.reset(items.len());
-                    self.right_sidebar.activity_key.set(key);
+                    self.panels.activity.key.set(key);
                 }
                 let this = cx.entity();
                 list(state, move |i, _window, cx: &mut App| {

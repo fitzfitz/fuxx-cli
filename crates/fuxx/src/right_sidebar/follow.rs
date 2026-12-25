@@ -8,9 +8,9 @@ use std::time::{Duration, Instant};
 
 use gpui::{App, Context};
 
-use super::Panel;
 use crate::workspace::Workspace;
 use crate::workspace_git::is_this_mac;
+use crate::workspace_panels::panel_list;
 use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status};
 use fuxx_term::process_cwd::process_cwd;
@@ -162,17 +162,18 @@ impl Workspace {
                 }
                 if self.right_sidebar.agent_folder.as_ref() != Some(&folder) {
                     self.right_sidebar.agent_folder = Some(folder);
-                    self.right_sidebar.refresh_now();
+                    self.refresh_panel_now();
                     cx.notify();
                 }
-                // The Agents panel lists this tab's agent and folder (unchanged: nothing).
-                self.sync_agent_sessions(cx);
+                for panel in panel_list().all() {
+                    (panel.follow)(self, cx);
+                }
                 return;
             }
             Some(Follow::Terminal(_)) if self.right_sidebar.agent_folder.is_some() => {
                 self.right_sidebar.agent_folder = None;
                 self.right_sidebar.followed_agent = None;
-                self.right_sidebar.refresh_now();
+                self.refresh_panel_now();
                 cx.notify();
             }
             _ => {}
@@ -189,30 +190,22 @@ impl Workspace {
         if let Some(id) = id
             && self.right_sidebar.followed.replace(id) != Some(id)
         {
-            // Another terminal: its files or changes at once.
-            self.right_sidebar.refresh_now();
+            // Another terminal: the panel shows its folder at once.
+            self.refresh_panel_now();
             cx.notify();
         }
     }
 
     /// Look the followed terminal's folder up where due (`lookup_due`: at once for a newly
-    /// followed terminal, else every 2 s) and bring the shown panel up to date (only that one:
-    /// Files or Changes; Activity asks nothing). `render` calls it on every frame (the terminal
+    /// followed terminal, else every 2 s) and bring the shown panel up to date (only that one,
+    /// after every panel's look: `PanelList::refresh`). `render` calls it on every frame (the terminal
     /// followed as last found), the 2 s refresh between frames (following first).
     pub(crate) fn refresh_right_sidebar(&mut self, cx: &mut Context<Self>) {
         if !self.right_sidebar_wanted(cx) {
             return;
         }
         self.look_up_right_sidebar_folder(cx);
-        // Whether the folder is a repo, whichever panel shows: the strip hides the git tab
-        // outside one.
-        self.root_changes(cx);
-        let repo = self.right_sidebar.changes.repo_known();
-        match self.right_sidebar.panel.shown_as(repo, self.agents_shown()) {
-            Panel::Files => self.refresh_files(cx),
-            Panel::Changes => self.refresh_changes(cx),
-            Panel::Activity | Panel::Agents => {}
-        }
+        panel_list().refresh(self.right_sidebar.panel, self, cx);
     }
 
     /// The terminal to follow when none has been: the focused workspace's first, else the

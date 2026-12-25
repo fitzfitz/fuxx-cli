@@ -590,7 +590,7 @@ fn files_scenes() {
     let root = files_fixture();
     let rows_of = |cx: &mut VisualTestAppContext, ws: &gpui::Entity<Workspace>| {
         cx.read(|cx| {
-            let files = &ws.read(cx).right_sidebar.files;
+            let files = &ws.read(cx).panels.files;
             let rows = files.rows.iter().filter(|r| r.more.is_none());
             rows.map(|r| r.rel.display().to_string())
                 .collect::<Vec<_>>()
@@ -617,7 +617,7 @@ fn files_scenes() {
                     let src = root.join("src");
                     ws.open_shot_session("api", &src, SHELL_TEXT, None, window, cx);
                     let tree = files_tree(&root, open_util);
-                    ws.right_sidebar.files.show_for_shots(tree);
+                    ws.panels.files.show_for_shots(tree);
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -672,7 +672,7 @@ fn files_scenes() {
                     let typing = cx
                         .update_window(window, |_, window, cx| {
                             let ws = ws.read(cx);
-                            let input = ws.right_sidebar.files.input.clone().expect("the box");
+                            let input = ws.panels.files.input.clone().expect("the box");
                             input.focus_handle(cx).is_focused(window)
                         })
                         .expect("read");
@@ -870,7 +870,7 @@ fn files_scenes() {
                 frame(cx, window);
                 let state = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
-                        let tree = ws.read(cx).right_sidebar.files.tree.as_ref();
+                        let tree = ws.read(cx).panels.files.tree.as_ref();
                         let tree = tree.expect("the tree");
                         let selected = tree.selected().map(|s| s.display().to_string());
                         (tree.expanded_set(), selected)
@@ -1006,20 +1006,14 @@ fn files_scenes() {
             };
             let selected = |cx: &mut VisualTestAppContext| {
                 cx.read(|cx| {
-                    let files = &ws.read(cx).right_sidebar.files;
+                    let files = &ws.read(cx).panels.files;
                     let tree = files.tree.as_ref().expect("the tree");
                     tree.selected().map(|s| s.display().to_string())
                 })
             };
             let panel_keys = |cx: &mut VisualTestAppContext| {
                 cx.update_window(window, |_, window, cx| {
-                    let focus = ws
-                        .read(cx)
-                        .right_sidebar
-                        .files
-                        .focus
-                        .clone()
-                        .expect("its focus");
+                    let focus = ws.read(cx).panels.files.focus.clone().expect("its focus");
                     (focus.is_focused(window), focus.contains_focused(window, cx))
                 })
                 .expect("read")
@@ -1154,13 +1148,7 @@ fn files_scenes() {
             cx.simulate_click(window, field, Modifiers::none());
             let typing = cx
                 .update_window(window, |_, window, cx| {
-                    let input = ws
-                        .read(cx)
-                        .right_sidebar
-                        .files
-                        .input
-                        .clone()
-                        .expect("the box");
+                    let input = ws.read(cx).panels.files.input.clone().expect("the box");
                     input.focus_handle(cx).is_focused(window)
                 })
                 .expect("read");
@@ -1168,7 +1156,7 @@ fn files_scenes() {
             // ← → from the box don't touch the tree.
             let tree_state = |cx: &mut VisualTestAppContext| {
                 cx.read(|cx| {
-                    let tree = ws.read(cx).right_sidebar.files.tree.as_ref().map(|t| {
+                    let tree = ws.read(cx).panels.files.tree.as_ref().map(|t| {
                         let selected = t.selected().map(|s| s.to_path_buf());
                         (t.expanded_set(), selected)
                     });
@@ -1206,7 +1194,7 @@ pub(super) fn right_panel_workspace(
     theme: Theme,
     root: PathBuf,
     width: f32,
-    panel: crate::right_sidebar::Panel,
+    panel: &'static str,
     slot: Slot,
     ready: impl Fn(&mut Workspace) + Clone + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
@@ -1221,15 +1209,26 @@ pub(super) fn right_panel_workspace(
             ws.right_sidebar.panel = panel;
             let src = root.join("src");
             ws.open_shot_session("api", &src, SHELL_TEXT, None, window, cx);
-            ws.right_sidebar
-                .files
-                .show_for_shots(files_tree(&root, false));
+            ws.panels.files.show_for_shots(files_tree(&root, false));
             ready(&mut ws);
             ws
         });
         *slot.borrow_mut() = Some(ws.clone());
         ws.into()
     }
+}
+
+/// The Files, Changes and Activity tabs of the strip, as last drawn.
+fn panel_tabs(
+    cx: &mut VisualTestAppContext,
+    ws: &gpui::Entity<Workspace>,
+) -> [Option<gpui::Bounds<Pixels>>; 3] {
+    let keys = [
+        crate::files_panel::KEY,
+        crate::changes_panel::KEY,
+        crate::activity_panel::KEY,
+    ];
+    cx.read(|cx| keys.map(|key| ws.read(cx).right_sidebar.panel_tab_bounds(key)))
 }
 
 /// The right sidebar's panel tabs (M11h Task 4) on the Files panel's fixture, in a 1100 × 560
@@ -1247,7 +1246,7 @@ pub(super) fn right_panel_workspace(
 fn right_panel_scenes() {
     use crate::files_panel::FILTER_BAND;
     use crate::panel_kit::HEADER;
-    use crate::right_sidebar::{Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
+    use crate::right_sidebar::{SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Focusable, Modifiers};
     use std::cell::{Cell, RefCell};
@@ -1267,8 +1266,7 @@ fn right_panel_scenes() {
     type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
     let tabs_of = |cx: &mut VisualTestAppContext, ws: &gpui::Entity<Workspace>| {
         // Files, Changes, Activity (no agent tab here, so no Agents tab).
-        let all = cx.read(|cx| ws.read(cx).right_sidebar.panel_tab_bounds());
-        [all[0], all[1], all[2]].map(|b| b.expect("each tab laid out"))
+        panel_tabs(cx, ws).map(|b| b.expect("each tab laid out"))
     };
     let frame = |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
         cx.update_window(window, |_, window, _| window.refresh())
@@ -1297,7 +1295,7 @@ fn right_panel_scenes() {
                 theme,
                 root.clone(),
                 width,
-                Panel::Files,
+                crate::files_panel::KEY,
                 slot.clone(),
                 |_| (),
             );
@@ -1403,7 +1401,7 @@ fn right_panel_scenes() {
             theme,
             root.clone(),
             300.0,
-            Panel::Files,
+            crate::files_panel::KEY,
             slot.clone(),
             |_| (),
         );
@@ -1421,7 +1419,7 @@ fn right_panel_scenes() {
                 let keys = |cx: &mut VisualTestAppContext| {
                     cx.update_window(window, |_, window, cx| {
                         let ws = ws.read(cx);
-                        let files = ws.right_sidebar.files.focus.clone().expect("its focus");
+                        let files = ws.panels.files.focus.clone().expect("its focus");
                         let terminal = ws.sessions.active().expect("the terminal");
                         (
                             files.contains_focused(window, cx),
@@ -1440,7 +1438,11 @@ fn right_panel_scenes() {
                 frame(cx, window);
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    assert_eq!(ws.right_sidebar.panel, Panel::Changes, "{n}: shown");
+                    assert_eq!(
+                        ws.right_sidebar.panel,
+                        crate::changes_panel::KEY,
+                        "{n}: shown"
+                    );
                     assert_eq!(
                         ws.saved_state().right_sidebar_panel.as_deref(),
                         Some("changes"),
@@ -1482,7 +1484,7 @@ fn right_panel_scenes() {
 ///   heading's words in capitals (`text_faint`) and, at its right, the count's `card_lift` pill.
 fn right_panel_comfortable_scenes() {
     use crate::panel_kit::{EDGE, SECTION_SIDE};
-    use crate::right_sidebar::{Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
+    use crate::right_sidebar::{SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -1519,7 +1521,7 @@ fn right_panel_comfortable_scenes() {
         more: 0,
         counts_failed: false,
     };
-    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 4]>>;
+    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -1528,13 +1530,16 @@ fn right_panel_comfortable_scenes() {
                 .zip([c.r, c.g, c.b])
                 .all(|(a, b)| a.abs_diff(b) <= by)
         };
-        for (panel, scene) in [(Panel::Files, "files"), (Panel::Changes, "changes")] {
+        for (panel, scene) in [
+            (crate::files_panel::KEY, "files"),
+            (crate::changes_panel::KEY, "changes"),
+        ] {
             let n = format!("right-panel-comfortable-{scene}-{slug}");
             let slot: Slot = Rc::new(RefCell::new(None));
             let build = {
                 let (root, list) = (root.clone(), list.clone());
                 right_panel_workspace(theme, root.clone(), 300.0, panel, slot.clone(), move |ws| {
-                    ws.right_sidebar
+                    ws.panels
                         .changes
                         .show_for_shots(root.clone(), true, Some(list.clone()));
                 })
@@ -1547,7 +1552,7 @@ fn right_panel_comfortable_scenes() {
                     cx.update_window(window, |_, window, _| window.refresh())
                         .expect("refresh");
                     cx.run_until_parked();
-                    let all = cx.read(|cx| ws.read(cx).right_sidebar.panel_tab_bounds());
+                    let all = panel_tabs(cx, &ws);
                     seen.set(all);
                     // The pointer on the Activity segment: its words `text_dim`.
                     let on = all[2].expect("laid out").center();
@@ -1615,7 +1620,7 @@ fn right_panel_comfortable_scenes() {
             }
             // The shown tab on `side_tab_selected` with the text colour; the hovered one
             // (Activity, the pointer on it) on `side_tab_hover`; the others unfilled, `text_dim`.
-            let shown = usize::from(panel == Panel::Changes);
+            let shown = usize::from(panel == crate::changes_panel::KEY);
             for (i, b) in seg.iter().enumerate() {
                 let p = at(f32::from(b.left()) + 4.0, middle);
                 let fill = match i {
@@ -1637,7 +1642,7 @@ fn right_panel_comfortable_scenes() {
 
             // The filter field under the Files header is `FILTER` (30) tall in `side_field`, with
             // `text_dim` words; read down its right end, clear of the words.
-            if panel == Panel::Files {
+            if panel == crate::files_panel::KEY {
                 let band_top = header_top + crate::panel_kit::HEADER;
                 let x = card_right - crate::panel_kit::EDGE - 20.0;
                 let run = (0..(crate::files_panel::FILTER_BAND * 2.0) as usize)
@@ -1663,7 +1668,7 @@ fn right_panel_comfortable_scenes() {
             // A plain header row (the designer's redesign): no card, the panel's `side`; the
             // folder's name in `text` from the 12 pt edge.
             let top = header_top;
-            let h = if panel == Panel::Files {
+            let h = if panel == crate::files_panel::KEY {
                 crate::panel_kit::HEADER
             } else {
                 crate::changes_panel::HEADER
@@ -1681,7 +1686,7 @@ fn right_panel_comfortable_scenes() {
                 has(cl + 14.0, cl + 120.0, top + 8.0, top + h - 8.0, ui.text, 24),
                 "{n}: the repo's name in the text colour"
             );
-            if panel == Panel::Changes {
+            if panel == crate::changes_panel::KEY {
                 assert!(
                     has(
                         cr - 120.0,
@@ -1753,9 +1758,7 @@ fn files_follow_scenes() {
                     ws.sidebar.hint_dismissed = true;
                     ws.right_sidebar.hidden = false;
                     ws.open_shot_session("api", &root.join("src"), SHELL_TEXT, None, window, cx);
-                    ws.right_sidebar
-                        .files
-                        .show_for_shots(files_tree(&root, false));
+                    ws.panels.files.show_for_shots(files_tree(&root, false));
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -1777,7 +1780,7 @@ fn files_follow_scenes() {
                 };
                 let selected = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files
                             .tree
                             .as_ref()
@@ -1786,7 +1789,7 @@ fn files_follow_scenes() {
                 };
                 let shows = |cx: &mut VisualTestAppContext, rel: &str| {
                     cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files.rows.iter().any(|r| r.rel == Path::new(rel))
                     })
                 };
@@ -1866,7 +1869,7 @@ fn files_follow_scenes() {
                     "{n}: back"
                 );
                 // Review fix: every follow ran where the focused tab changed, none from a frame.
-                let late = cx.read(|cx| ws.read(cx).right_sidebar.files.late_follows.get());
+                let late = cx.read(|cx| ws.read(cx).panels.files.late_follows.get());
                 assert_eq!(late, 0, "{n}: follows started by the frame's safety net");
                 slot.borrow_mut().take();
             }

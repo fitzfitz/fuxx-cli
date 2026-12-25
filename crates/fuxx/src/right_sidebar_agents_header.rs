@@ -18,7 +18,7 @@ impl Workspace {
         let (agent, project) = self.agents_followed()?;
         let provider = fuxx_agent::providers::by_name(&agent)?;
         let info = provider.info();
-        let scope = self.right_sidebar.agents_scope;
+        let scope = self.panels.agents.scope;
         let n = crate::agent_sessions::entries(cx)
             .iter()
             .filter(|e| e.agent == agent && (scope == Scope::All || e.project == project))

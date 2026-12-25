@@ -409,7 +409,7 @@ impl Workspace {
     /// `fraction` of the room tall (held to `GRAPH_MIN`..`GRAPH_MAX`), with the divider on its
     /// top edge to drag.
     pub(crate) fn render_graph_section(&self, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
-        let graph = &self.right_sidebar.changes.graph;
+        let graph = &self.panels.changes.graph;
         let header = self.graph_header_row(ui, cx);
         let section = div()
             .relative()
@@ -431,7 +431,7 @@ impl Workspace {
             count,
             cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
                 let theme = *cx.theme();
-                let rows = this.right_sidebar.changes.graph.rows_shown();
+                let rows = this.panels.changes.graph.rows_shown();
                 range
                     .filter_map(|r| match *rows.get(r)? {
                         GraphRow::Commit(i) => this.graph_commit_row(i, &theme, cx),
@@ -459,7 +459,7 @@ impl Workspace {
     fn render_graph_divider(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         use gpui::{DispatchPhase, MouseMoveEvent, MouseUpEvent};
         let grab = crate::panes::GRAB;
-        let resizing = self.right_sidebar.changes.graph.resizing;
+        let resizing = self.panels.changes.graph.resizing;
         let this = cx.entity().downgrade();
         let follow = canvas(
             |_, _, _| (),
@@ -508,7 +508,7 @@ impl Workspace {
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, _, cx| {
                     cx.stop_propagation(); // not a click on the header
-                    this.right_sidebar.changes.graph.resizing = true;
+                    this.panels.changes.graph.resizing = true;
                     cx.notify();
                 }),
             )
@@ -530,7 +530,7 @@ impl Workspace {
 
     /// The divider follows the pointer to window `y`.
     pub(crate) fn resize_graph(&mut self, y: f32, cx: &mut Context<Self>) {
-        let graph = &mut self.right_sidebar.changes.graph;
+        let graph = &mut self.panels.changes.graph;
         let Some(room) = graph.room.get() else {
             return;
         };
@@ -542,7 +542,7 @@ impl Workspace {
     }
 
     fn end_graph_resize(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.right_sidebar.changes.graph.resizing) {
+        if std::mem::take(&mut self.panels.changes.graph.resizing) {
             self.save(); // once per drag
             cx.notify();
         }
@@ -552,7 +552,7 @@ impl Workspace {
     /// HEAD, Refresh. A click elsewhere on it opens or closes the accordion.
     pub(crate) fn graph_header_row(&self, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
         let ui = *ui;
-        let graph = &self.right_sidebar.changes.graph;
+        let graph = &self.panels.changes.graph;
         let (open, scope) = (graph.open, graph.scope);
         let button = |id: &'static str| {
             div()
@@ -583,11 +583,11 @@ impl Workspace {
             .pr(px(SECTION_SIDE - 4.0))
             .cursor_pointer()
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                let graph = &mut this.right_sidebar.changes.graph;
+                let graph = &mut this.panels.changes.graph;
                 graph.open = !graph.open;
                 if graph.open {
                     graph.stamp = None;
-                    this.right_sidebar.changes.refreshed = None;
+                    this.panels.changes.refreshed = None;
                     this.refresh_changes(cx);
                 }
                 cx.notify();
@@ -619,11 +619,11 @@ impl Workspace {
                         .child(scope_label(scope))
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
-                            let graph = &mut this.right_sidebar.changes.graph;
+                            let graph = &mut this.panels.changes.graph;
                             graph.scope = next_scope(graph.scope);
                             graph.limit = PAGE;
                             graph.forget();
-                            this.right_sidebar.changes.refreshed = None;
+                            this.panels.changes.refreshed = None;
                             this.refresh_changes(cx);
                             cx.notify();
                         })),
@@ -631,7 +631,7 @@ impl Workspace {
                 .child(button("graph-head").child("\u{25ce}").on_click(cx.listener(
                     |this, _: &ClickEvent, _, cx| {
                         cx.stop_propagation();
-                        this.right_sidebar.changes.scroll_to_graph_head();
+                        this.panels.changes.scroll_to_graph_head();
                         cx.notify();
                     },
                 )))
@@ -640,8 +640,8 @@ impl Workspace {
                         .child(glyph(Glyph::Reload, ui.text_dim))
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
-                            this.right_sidebar.changes.graph.stamp = None;
-                            this.right_sidebar.changes.refreshed = None;
+                            this.panels.changes.graph.stamp = None;
+                            this.panels.changes.refreshed = None;
                             this.refresh_changes(cx);
                         })),
                 )
@@ -657,7 +657,7 @@ impl Workspace {
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let graph = &self.right_sidebar.changes.graph;
+        let graph = &self.panels.changes.graph;
         let commit = graph.commits.get(i)?;
         let row = graph.rows.get(i)?;
         let ui = theme.ui();
@@ -776,8 +776,8 @@ impl Workspace {
     /// The pointer entered or left commit row `i`: its card after `CARD_DELAY`, its details
     /// read then (off the UI thread).
     fn graph_hover(&mut self, i: usize, hovered: bool, cx: &mut Context<Self>) {
-        let root = self.right_sidebar.changes.repo_root();
-        let graph = &mut self.right_sidebar.changes.graph;
+        let root = self.panels.changes.repo_root();
+        let graph = &mut self.panels.changes.graph;
         if !hovered {
             if graph.hover.is_some_and(|(h, _)| h == i) {
                 graph.hover = None;
@@ -793,7 +793,7 @@ impl Workspace {
             cx.background_executor().timer(CARD_DELAY).await;
             let still = this
                 .update(cx, |this, cx| {
-                    let graph = &mut this.right_sidebar.changes.graph;
+                    let graph = &mut this.panels.changes.graph;
                     if graph.hover != Some((i, false)) {
                         return false;
                     }
@@ -813,7 +813,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.right_sidebar.changes.graph.details = Some((hash, details));
+                this.panels.changes.graph.details = Some((hash, details));
                 cx.notify();
             })
             .ok();
@@ -825,7 +825,7 @@ impl Workspace {
     /// copies it) and Open on GitHub.
     fn graph_card(&self, commit: &Commit, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let ui = theme.ui();
-        let graph = &self.right_sidebar.changes.graph;
+        let graph = &self.panels.changes.graph;
         let now = fuxx_base::clock::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
@@ -947,10 +947,10 @@ impl Workspace {
 
     /// "Load more": the next page.
     pub(crate) fn graph_load_more(&mut self, cx: &mut Context<Self>) {
-        let graph = &mut self.right_sidebar.changes.graph;
+        let graph = &mut self.panels.changes.graph;
         graph.limit += PAGE;
         graph.stamp = None;
-        self.right_sidebar.changes.refreshed = None;
+        self.panels.changes.refreshed = None;
         self.refresh_changes(cx);
     }
 }

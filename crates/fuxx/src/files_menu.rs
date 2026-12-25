@@ -146,7 +146,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         let Some(tree) = files.tree.as_mut() else {
             return;
         };
@@ -155,7 +155,7 @@ impl Workspace {
         if let Some(focus) = files.focus.clone() {
             focus.focus(window, cx);
         }
-        let files = &self.right_sidebar.files;
+        let files = &self.panels.files;
         let marked = !is_dir && files.rows.iter().any(|r| r.rel == rel && r.mark.is_some());
         let entries = context_menu::file_tree_menu(is_dir, self.files_add_target(cx), marked);
         self.open_context_menu(MenuFrom::FileTree { rel, is_dir }, entries, at, window, cx);
@@ -172,7 +172,7 @@ impl Workspace {
 
     /// ⇧F10 in the tree: the selected row's menu, at its row as last drawn.
     pub(crate) fn files_show_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let files = &self.right_sidebar.files;
+        let files = &self.panels.files;
         let Some(rel) = files
             .tree
             .as_ref()
@@ -197,12 +197,12 @@ impl Workspace {
 
     /// The tree's root.
     fn files_root(&self) -> Option<PathBuf> {
-        Some(self.right_sidebar.files.tree.as_ref()?.root().to_path_buf())
+        Some(self.panels.files.tree.as_ref()?.root().to_path_buf())
     }
 
     /// The selected row and whether it is a folder (the tree's own keys act on it).
     fn files_selected(&self) -> Option<(PathBuf, bool)> {
-        let files = &self.right_sidebar.files;
+        let files = &self.panels.files;
         let rel = files.tree.as_ref()?.selected()?.to_path_buf();
         let is_dir = files
             .rows
@@ -219,7 +219,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.right_sidebar.files.edit.is_some() {
+        if self.panels.files.edit.is_some() {
             return;
         }
         if let Some((rel, is_dir)) = self.files_selected() {
@@ -261,7 +261,7 @@ impl Workspace {
             ),
             MenuAction::NewFile | MenuAction::NewFolder => {
                 let open = self
-                    .right_sidebar
+                    .panels
                     .files
                     .tree
                     .as_ref()
@@ -333,8 +333,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.open_right_panel(crate::right_sidebar::Panel::Files, window, cx);
-        let files = &mut self.right_sidebar.files;
+        self.open_right_panel(crate::files_panel::KEY, window, cx);
+        let files = &mut self.panels.files;
         let Some(tree) = files.tree.as_mut() else {
             return;
         };
@@ -356,7 +356,7 @@ impl Workspace {
     fn reveal_in_finder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         #[cfg(feature = "ui-shots")]
         if self.places.frozen {
-            self.right_sidebar.files.shot_revealed.push(path);
+            self.panels.files.shot_revealed.push(path);
             return;
         }
         cx.background_spawn(async move {
@@ -407,13 +407,13 @@ impl Workspace {
         cx.subscribe_in(&input, window, Self::on_tree_edit_event)
             .detach();
         input.focus_handle(cx).focus(window, cx);
-        self.right_sidebar.files.edit = Some(TreeEdit {
+        self.panels.files.edit = Some(TreeEdit {
             kind,
             input,
             problem: None,
             busy: false,
         });
-        self.right_sidebar.files.reveal = Some(gpui::ScrollStrategy::Nearest);
+        self.panels.files.reveal = Some(gpui::ScrollStrategy::Nearest);
         cx.notify();
     }
 
@@ -424,7 +424,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let files = &mut self.right_sidebar.files;
+        let files = &mut self.panels.files;
         let Some(edit) = files.edit.as_mut().filter(|e| e.input == *input) else {
             return;
         };
@@ -500,7 +500,7 @@ impl Workspace {
         cx.spawn_in(window, async move |this, cx| {
             let done = job.await;
             this.update_in(cx, |this, window, cx| {
-                let files = &mut this.right_sidebar.files;
+                let files = &mut this.panels.files;
                 let Some(edit) = files.edit.as_mut().filter(|e| e.kind == kind) else {
                     return;
                 };
@@ -513,7 +513,7 @@ impl Workspace {
                         }
                         files.reveal = Some(gpui::ScrollStrategy::Nearest);
                         this.files_list(vec![folder], cx);
-                        if let Some(focus) = this.right_sidebar.files.focus.clone() {
+                        if let Some(focus) = this.panels.files.focus.clone() {
                             focus.focus(window, cx);
                         }
                     }
@@ -528,8 +528,8 @@ impl Workspace {
 
     /// The box goes; the tree takes the keyboard back.
     fn end_tree_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.right_sidebar.files.edit.take().is_some() {
-            if let Some(focus) = self.right_sidebar.files.focus.clone() {
+        if self.panels.files.edit.take().is_some() {
+            if let Some(focus) = self.panels.files.focus.clone() {
                 focus.focus(window, cx);
             }
             cx.notify();
@@ -566,7 +566,7 @@ impl Workspace {
         };
         let path = root.join(&rel);
         #[cfg(feature = "ui-shots")]
-        let fake = self.right_sidebar.files.fake_trash.clone();
+        let fake = self.panels.files.fake_trash.clone();
         #[cfg(not(feature = "ui-shots"))]
         let fake: Option<PathBuf> = None;
         let job = {
@@ -578,7 +578,7 @@ impl Workspace {
             let went = job.await;
             this.update(cx, |this, cx| match went {
                 Ok(went) => {
-                    this.right_sidebar.files.trashed.push((path, went));
+                    this.panels.files.trashed.push((path, went));
                     this.files_list(vec![folder], cx);
                     cx.notify();
                 }
@@ -592,7 +592,7 @@ impl Workspace {
     /// ⌘Z in the tree: the last item trashed this session goes back where it was (off the UI
     /// thread), selected; never over something now there.
     pub(crate) fn put_back_trashed(&mut self, cx: &mut Context<Self>) {
-        let Some((to, from)) = self.right_sidebar.files.trashed.pop() else {
+        let Some((to, from)) = self.panels.files.trashed.pop() else {
             return;
         };
         let job = {
@@ -604,7 +604,7 @@ impl Workspace {
             this.update(cx, |this, cx| {
                 if let Err(why) = done {
                     eprintln!("[fuxx] files: couldn't put it back: {why}");
-                    this.right_sidebar.files.trashed.push((to, from));
+                    this.panels.files.trashed.push((to, from));
                     return;
                 }
                 let Some(root) = this.files_root() else {
@@ -614,7 +614,7 @@ impl Workspace {
                     return;
                 };
                 let folder = rel.parent().map(Path::to_path_buf).unwrap_or_default();
-                let files = &mut this.right_sidebar.files;
+                let files = &mut this.panels.files;
                 if let Some(tree) = files.tree.as_mut() {
                     tree.select(&rel);
                 }

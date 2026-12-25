@@ -315,8 +315,8 @@ fn file_row(
 
 impl Workspace {
     /// This frame's rows, and the selected one scrolled into view where asked (once it shows).
-    pub(crate) fn update_file_rows(&mut self) {
-        let files = &mut self.right_sidebar.files;
+    pub(super) fn update_file_rows(&mut self) {
+        let files = &mut self.panels.files;
         let Some(tree) = files.tree.as_ref() else {
             files.rows = Rc::default();
             return;
@@ -349,7 +349,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         use crate::files_menu::EditKind;
-        let files = &self.right_sidebar.files;
+        let files = &self.panels.files;
         let selected = files.tree.as_ref().and_then(|t| t.selected());
         let root = files.tree.as_ref().map(|t| t.root().to_path_buf());
         let edit = files.edit.as_ref();
