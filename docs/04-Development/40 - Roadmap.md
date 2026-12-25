@@ -207,7 +207,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11bc — Port manager** — 🟡 merged to master and pushed 2026-12-25 (not released), your check on the Mac open ([[110 - Milestone 11bc - Port Manager]]), after M11bb. Added 2026-12-08 by you ("love all these
   ideas!"): every listening port across all workspaces (not only the followed terminal's), each with the process and
   tab that holds it, open and stop. Scope: [[12 - Scope]] "Port manager".
-- **M11bd — Network monitor** — 🟡 in progress since 2026-12-25 ([[111 - Milestone 11bd - Network Monitor]]: designed, planned, building on `m11bd-network-monitor`), after M11bc. Added 2026-12-08 by you: which agent is
+- **M11bd — Network monitor** — 🟡 built and reviewed 2026-12-25 on `m11bd-network-monitor`, your check on the Mac open ([[111 - Milestone 11bd - Network Monitor]]), after M11bc. Added 2026-12-08 by you: which agent is
   talking to which host now, its connections and how much it sent, per agent. Scope: [[12 - Scope]] "Network
   monitor".
 - **M11be — Disk footprint** — ⬜ not started, design first, after M11bd. Added 2026-12-08 by you: what fuxx and its
