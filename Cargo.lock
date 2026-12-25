@@ -2297,6 +2297,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuxx-workspace"
+version = "0.16.5"
+dependencies = [
+ "fuxx-base",
+ "gpui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

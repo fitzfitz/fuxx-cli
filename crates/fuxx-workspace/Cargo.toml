@@ -1,0 +1,20 @@
+[package]
+name = "fuxx-workspace"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's shell (Arch 3b, layer 2): the tab registry every tab kind plugs into (its data in the layout, its view, what the chrome shows). Names no feature."
+
+[dependencies]
+fuxx-base = { workspace = true }
+gpui = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

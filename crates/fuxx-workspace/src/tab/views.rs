@@ -1,0 +1,60 @@
+//! The tab views the shell holds, one per tab that has been drawn, and the closed ones a kind keeps alive until it
+//! lets them go. Must not: decide which tabs exist (the layout does) or make a view (the registry's kinds do).
+
+use std::collections::HashMap;
+
+use fuxx_base::ids::TabId;
+use gpui::App;
+
+use super::{Close, TabHandle};
+
+#[derive(Default)]
+pub struct TabViews {
+    views: HashMap<TabId, Box<dyn TabHandle>>,
+    kept: Vec<Box<dyn TabHandle>>,
+}
+
+impl TabViews {
+    pub fn insert(&mut self, tab: TabId, view: Box<dyn TabHandle>) {
+        self.views.insert(tab, view);
+    }
+
+    pub fn get(&self, tab: TabId) -> Option<&dyn TabHandle> {
+        self.views.get(&tab).map(AsRef::as_ref)
+    }
+
+    pub fn contains(&self, tab: TabId) -> bool {
+        self.views.contains_key(&tab)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (TabId, &dyn TabHandle)> {
+        self.views.iter().map(|(&tab, view)| (tab, view.as_ref()))
+    }
+
+    /// Tab `tab`'s view goes; its kind decides whether it stays alive until released (`release_kept`).
+    pub fn close(&mut self, tab: TabId, cx: &mut App) {
+        let Some(view) = self.views.remove(&tab) else {
+            return;
+        };
+        if view.close(cx) == Close::KeepAlive {
+            self.kept.push(view);
+        }
+    }
+
+    /// Every view whose tab `keep` no longer wants is closed (`close`).
+    pub fn sweep(&mut self, keep: impl Fn(TabId) -> bool, cx: &mut App) {
+        let gone: Vec<TabId> = self.views.keys().copied().filter(|&t| !keep(t)).collect();
+        for tab in gone {
+            self.close(tab, cx);
+        }
+    }
+
+    /// The kept-alive views of `kind`, handed back to it to let go.
+    pub fn release_kept(&mut self, kind: &str) -> Vec<Box<dyn TabHandle>> {
+        let (released, kept) = std::mem::take(&mut self.kept)
+            .into_iter()
+            .partition(|v| v.kind() == kind);
+        self.kept = kept;
+        released
+    }
+}

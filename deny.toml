@@ -9,6 +9,8 @@ deny = [
         "fuxx",
         # the UI kit (Arch 3a, layer 2)
         "fuxx-ui",
+        # the shell (Arch 3b, layer 2)
+        "fuxx-workspace",
         # zed's own platform crates (the zed git source), which build on GPUI:
         "gpui_platform", "gpui_macos", "gpui_linux", "gpui_windows", "gpui_web", "gpui_wgpu",
     ] },
