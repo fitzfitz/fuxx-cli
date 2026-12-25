@@ -291,3 +291,7 @@ pub fn launch(saved: &SavedSession, mode: RestoreMode, presets: &[Preset]) -> Op
 #[cfg(test)]
 #[path = "restore_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "golden_sessions_tests.rs"]
+mod golden_sessions_tests;

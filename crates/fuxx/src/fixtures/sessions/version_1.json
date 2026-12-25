@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "active": 1,
+  "collapsed": [],
+  "collapsed_hosts": [],
+  "sessions": [
+    {
+      "name": "left",
+      "project": null,
+      "preset": null,
+      "color": "red"
+    },
+    {
+      "name": null,
+      "project": null,
+      "preset": null
+    },
+    {
+      "name": "alone",
+      "project": null,
+      "preset": null
+    }
+  ],
+  "layouts": [
+    {
+      "split": {
+        "axis": "column",
+        "ratio": 0.4,
+        "first": {
+          "leaf": 0
+        },
+        "second": {
+          "leaf": 1
+        }
+      }
+    }
+  ]
+}

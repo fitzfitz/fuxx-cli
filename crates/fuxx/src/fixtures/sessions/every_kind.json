@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "active": null,
+  "collapsed": [],
+  "collapsed_hosts": [],
+  "sessions": [
+    {
+      "name": "build",
+      "project": "/Users/me/code/fuxx-cli",
+      "preset": null,
+      "daemon_id": 7,
+      "ssh": {
+        "host": "me@box",
+        "tmux": true,
+        "tmux_name": "a1b2"
+      },
+      "color": "teal",
+      "cwd": "/Users/me/code/fuxx-cli/crates",
+      "agent": "claude"
+    },
+    {
+      "name": null,
+      "project": null,
+      "preset": null
+    }
+  ],
+  "workspaces": [
+    {
+      "name": "fuxx-cli",
+      "color": "blue",
+      "pinned": true,
+      "layout": {
+        "split": {
+          "axis": "row",
+          "ratio": 0.5,
+          "first": {
+            "leaf": {
+              "tabs": [
+                {
+                  "kind": "terminal",
+                  "session": 0
+                },
+                {
+                  "kind": "browser",
+                  "url": "https://example.com/"
+                },
+                {
+                  "kind": "browser"
+                },
+                {
+                  "kind": "file",
+                  "path": "/Users/me/code/fuxx-cli/README.md",
+                  "mode": "plain",
+                  "preview": true
+                },
+                {
+                  "kind": "file",
+                  "path": "/Users/me/code/fuxx-cli/src/main.rs",
+                  "mode": "diff",
+                  "side_by_side": true
+                },
+                {
+                  "kind": "file",
+                  "path": "/Users/me/code/fuxx-cli/Cargo.toml",
+                  "mode": "plain"
+                }
+              ],
+              "active": 1
+            }
+          },
+          "second": {
+            "leaf": {
+              "tabs": [
+                {
+                  "kind": "agent",
+                  "provider": "claude",
+                  "cwd": "/Users/me/code/fuxx-cli",
+                  "conversation": "c-123",
+                  "mode": "plan",
+                  "title": "Refactor the tabs",
+                  "model": "opus",
+                  "effort": "high",
+                  "classic": 9,
+                  "account": "a1"
+                },
+                {
+                  "kind": "agent",
+                  "provider": "codex",
+                  "cwd": "/Users/me/code/fuxx-cli"
+                },
+                {
+                  "kind": "terminal",
+                  "session": 1
+                }
+              ],
+              "active": 0
+            }
+          }
+        }
+      },
+      "focused": 1
+    }
+  ],
+  "active_workspace": 0,
+  "sidebar_hidden": false,
+  "hint_dismissed": false,
+  "browser_data_kept": false,
+  "right_sidebar_hidden": true,
+  "welcomed": true
+}
