@@ -973,7 +973,7 @@ impl Workspace {
 struct AgentListEntry<'a> {
     /// Its `aN`.
     id: u64,
-    /// Its provider's name (`TabKind::Agent`'s).
+    /// Its provider's name (`AgentData`'s).
     provider: &'a str,
     /// Its title, else its provider's label.
     name: &'a str,

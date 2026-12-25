@@ -12,7 +12,6 @@ use gpui::{AnyElement, ClickEvent, Context, Entity, InteractiveElement, div, pre
 use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
 use crate::panel_kit::{EDGE, SMALL};
 use crate::workspace::Workspace;
-use crate::workspace_panels::Panels;
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -32,13 +31,7 @@ pub(crate) fn panel() -> PanelKind<Workspace> {
         w.render_agents_panel(room.ui, cx)
     })
     .shown_when(Workspace::agents_shown)
-    .goes_stale(|w| go_stale(&mut w.panels))
     .follows(Workspace::sync_agent_sessions)
-}
-
-/// Files stands in while no agent tab is followed: it refreshes at once (its own refresh does nothing unless it shows).
-pub(crate) fn go_stale(panels: &mut Panels) {
-    panels.files.go_stale();
 }
 
 /// What the panel keeps: the followed agent tab's sessions, made the first time it shows, and the Project / All choice

@@ -199,7 +199,7 @@ fn dims() -> Size<Pixels> {
 }
 
 /// A few frames, so focus changes, menus and work off the UI thread land.
-fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
+pub(super) fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {
         cx.update_window(window, |_, window, cx| window.draw(cx).clear())
             .expect("draw");

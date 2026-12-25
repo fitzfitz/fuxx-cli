@@ -94,6 +94,7 @@ mod naming;
 mod native_agents;
 mod network;
 mod notes;
+mod overlay_falls;
 mod overlays;
 mod palette;
 mod panes;

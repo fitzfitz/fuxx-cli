@@ -159,15 +159,6 @@ fn the_agents_scope_loads_with_the_sidebar() {
 }
 
 #[test]
-fn agents_chosen_refreshes_files_at_once() {
-    // With Agents chosen but no agent tab followed, Files stands in: "refresh now" must reach it.
-    let mut panels = Panels::new();
-    panels.files.refreshed = Some(std::time::Instant::now());
-    right_sidebar_agents::go_stale(&mut panels);
-    assert!(panels.files.refreshed.is_none());
-}
-
-#[test]
 fn the_agents_list_is_made_only_once_its_panel_shows() {
     use crate::right_sidebar_agents::agents_group_wanted;
     assert!(agents_group_wanted(right_sidebar_agents::KEY, false));

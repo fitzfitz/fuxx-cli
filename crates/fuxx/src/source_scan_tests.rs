@@ -284,9 +284,14 @@ fn names_a_kind(code: &str) -> bool {
             .any(|word| KIND_WORDS.contains(&word) || KIND_STATE.contains(&word))
 }
 
-/// The chrome: the tab bar, the pane tab menu and the palette whole; the right sidebar's follow and the pane render
-/// below (the rest of the right sidebar is its own panels).
-const CHROME: &[&str] = &["tab_bar.rs", "pane_tab_menu.rs", "palette.rs"];
+/// The chrome: the tab bar, the pane tab menu, the palette and the right sidebar's frame, whole; the workspace's own
+/// render and its panes' below.
+const CHROME: &[&str] = &[
+    "tab_bar.rs",
+    "pane_tab_menu.rs",
+    "palette.rs",
+    "right_sidebar/",
+];
 
 /// The lines of `fn name`'s body in `file` (from its line to the first `}` back at its indent).
 fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
@@ -325,7 +330,11 @@ fn chrome_names_a_kind(line: &str) -> bool {
 fn no_kind_in_the_chrome() {
     let mut stray: Vec<String> = sources()
         .into_iter()
-        .filter(|(rel, _)| CHROME.iter().any(|f| rel == &format!("fuxx/src/{f}")))
+        .filter(|(rel, _)| {
+            CHROME
+                .iter()
+                .any(|f| rel.starts_with(&format!("fuxx/src/{f}")))
+        })
         .flat_map(|(rel, path)| {
             let text = std::fs::read_to_string(path).unwrap();
             text.lines()
@@ -335,10 +344,7 @@ fn no_kind_in_the_chrome() {
                 .collect::<Vec<_>>()
         })
         .collect();
-    for (file, body) in [
-        ("workspace.rs", "render_panes"),
-        ("right_sidebar/follow.rs", "follow_terminal"),
-    ] {
+    for (file, body) in [("workspace.rs", "render_panes"), ("workspace.rs", "render")] {
         stray.extend(
             body_of(file, body)
                 .into_iter()
@@ -353,34 +359,43 @@ fn no_kind_in_the_chrome() {
 /// it (a second handle, dropped at the next draw) is a shell that outlives its close.
 #[test]
 fn a_session_is_removed_with_its_view() {
-    let removes = |code: &str| code.contains("self.sessions.remove(");
-    let stray = app_lines(removes, &["workspace_seats.rs"]);
+    let removes = |code: &str| code.contains("sessions.remove(");
+    let stray = outside(removes, &[("workspace_seats.rs", "remove_session")]);
     assert!(stray.is_empty(), "removed without its view: {stray:#?}");
-    let body = code_of("workspace_seats.rs", "remove_session");
-    let closed = body.iter().position(|l| l.contains("tab_views.close("));
-    let removed = body.iter().position(|l| removes(l));
-    assert!(
-        closed.is_some() && closed < removed,
-        "the view goes first: {body:#?}"
+    in_order(
+        "workspace_seats.rs",
+        "remove_session",
+        &["tab_views.close(", "sessions.remove("],
     );
+    let replaced = |code: &str| code.contains(".sessions = ");
+    let stray = outside(replaced, &[("workspace_daemon.rs", "end_all_and_quit")]);
+    assert!(stray.is_empty(), "the list replaced elsewhere: {stray:#?}");
 }
 
-/// Arch 3c: a restore's tab ids start again at 0, so no view of the old layout may stay for them.
+/// Arch 3c: a restore's tab ids start again at 0, so no view of the old layout may stay for them, nor be there when the
+/// new one is first put in step.
 #[test]
 fn a_restore_starts_with_no_views() {
-    for (file, body) in [
-        ("workspace.rs", "set_model"),
-        ("workspace_daemon.rs", "end_all_and_quit"),
-    ] {
-        let body = code_of(file, body);
-        assert!(
-            body.iter().any(|l| l.contains("tab_views.clear()")),
-            "{file}: the views go with the layout: {body:#?}"
-        );
-    }
-    let stray = app_lines(
-        |code| code.contains("self.model = "),
-        &["workspace.rs", "workspace_daemon.rs"],
+    in_order(
+        "workspace.rs",
+        "set_model",
+        &["self.model = ", "tab_views.clear()", ".reconcile("],
+    );
+    in_order(
+        "workspace_daemon.rs",
+        "end_all_and_quit",
+        &["self.model = ", "tab_views.clear()"],
+    );
+    let stray = outside(
+        |code| {
+            ["self.model = ", "this.model = ", "ws.model = "]
+                .iter()
+                .any(|set| code.contains(set))
+        },
+        &[
+            ("workspace.rs", "set_model"),
+            ("workspace_daemon.rs", "end_all_and_quit"),
+        ],
     );
     assert!(
         stray.is_empty(),
@@ -388,15 +403,43 @@ fn a_restore_starts_with_no_views() {
     );
 }
 
-/// The app's own lines where `breaks` holds, bar the `allowed` files' (by their path in `fuxx/src`).
-fn app_lines(breaks: impl Fn(&str) -> bool, allowed: &[&str]) -> Vec<String> {
+/// Arch 3c: sessions shown again get new views; their tabs show those before one takes the keyboard (else it goes to a
+/// view that is gone).
+#[test]
+fn views_shown_again_are_seated_before_the_keyboard() {
+    in_order(
+        "workspace_daemon.rs",
+        "reattach_lost",
+        &["seat_terminals()", "focus_active("],
+    );
+}
+
+/// The app's own lines where `breaks` holds, bar those in the `allowed` functions (a file in `fuxx/src`, a name).
+fn outside(breaks: impl Fn(&str) -> bool, allowed: &[(&str, &str)]) -> Vec<String> {
+    let allowed: Vec<String> = allowed
+        .iter()
+        .flat_map(|(file, name)| {
+            body_of(file, name)
+                .into_iter()
+                .map(move |(line, _)| format!("fuxx/src/{file}:{line}"))
+        })
+        .collect();
     let mut lines = breaking(&[], breaks);
-    lines.retain(|l| {
-        l.strip_prefix("fuxx/src/")
-            .and_then(|l| l.split(':').next())
-            .is_some_and(|file| !allowed.contains(&file))
-    });
+    lines.retain(|l| l.starts_with("fuxx/src/") && !allowed.contains(l));
     lines
+}
+
+/// `fn name` in `file` does each of `steps`, first met in this order.
+fn in_order(file: &str, name: &str, steps: &[&str]) {
+    let body = code_of(file, name);
+    let at: Vec<Option<usize>> = steps
+        .iter()
+        .map(|step| body.iter().position(|l| l.contains(step)))
+        .collect();
+    assert!(
+        at.iter().all(Option::is_some) && at.is_sorted(),
+        "{file}, {name}: {steps:?} in this order: {body:#?}"
+    );
 }
 
 /// Arch 3c: seating a view never moves the keyboard (an SSH session connected again by its timer must not take it from

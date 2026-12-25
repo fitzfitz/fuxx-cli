@@ -121,6 +121,26 @@ fn an_overlay_about_something_gone_falls() {
     assert!(host.slot.stands(&host), "one about nothing in particular");
 }
 
+/// The host hears once that one fell (its keyboard may be nobody's); one closed or replaced on purpose is no fall.
+#[test]
+fn a_fall_is_told_once() {
+    let mut slot = OverlaySlot::<Host>::default();
+    slot.fall();
+    assert!(!slot.take_fallen(), "none open: nothing fell");
+    slot.open(Menu { tab: 1 });
+    slot.close();
+    assert!(!slot.take_fallen());
+    slot.open(Menu { tab: 1 });
+    slot.fall();
+    assert!(!slot.is_open());
+    assert!(slot.take_fallen());
+    assert!(!slot.take_fallen(), "told once");
+    slot.open(Menu { tab: 1 });
+    slot.fall();
+    slot.open(type_box().0);
+    assert!(!slot.take_fallen(), "the next one has the keyboard");
+}
+
 #[test]
 fn keeps_keyboard_defaults_to_no() {
     let mut cx = TestAppContext::single();

@@ -26,14 +26,16 @@ fn list() -> PanelList<Host> {
     PanelList::new(vec![
         PanelKind::new("notes", "Notes", Icon::Folder, drawn)
             .looks(|h, _| h.did.push("notes looked"))
-            .refreshes(|h, _| h.did.push("notes refreshed")),
+            .refreshes(|h, _| h.did.push("notes refreshed"))
+            .goes_stale(|h| h.did.push("notes stale")),
         PanelKind::new("git", "Git", Icon::GitCompare, drawn)
             .shown_when(|h| h.in_repo)
             .looks(|h, _| {
                 h.in_repo = true;
                 h.did.push("git looked");
             })
-            .refreshes(|h, _| h.did.push("git refreshed")),
+            .refreshes(|h, _| h.did.push("git refreshed"))
+            .goes_stale(|h| h.did.push("git stale")),
         PanelKind::new("log", "Log", Icon::Activity, drawn),
     ])
 }
@@ -97,6 +99,23 @@ fn only_the_chosen_panel_refreshes_and_every_panel_looks() {
     );
     // One without the hook: nothing, and nobody refreshes in its place.
     assert_eq!(did(&mut cx, "log"), ["notes looked", "git looked"]);
+}
+
+#[test]
+fn a_stand_in_goes_stale_with_the_chosen_one() {
+    let stale = |key: &str, in_repo| {
+        let mut host = Host {
+            in_repo,
+            ..Host::default()
+        };
+        list().go_stale(key, &mut host);
+        host.did
+    };
+    assert_eq!(stale("git", true), ["git stale"]);
+    // Notes shows in its place: it is what the person sees brought up to date.
+    assert_eq!(stale("git", false), ["git stale", "notes stale"]);
+    assert_eq!(stale("notes", true), ["notes stale"], "once");
+    assert!(stale("log", true).is_empty(), "one without the hook");
 }
 
 #[test]

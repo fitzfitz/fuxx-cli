@@ -1,7 +1,6 @@
 //! What the chrome shows for a tab (Arch 3b): its title, icon, mark and tooltip, and what the chrome may do with it
 //! (the palette's rows, the right sidebar's follow, the pane menu's rows), as its kind answers through the tab registry
-//! (`Kind::facts`), computed when asked, never kept. In the app until the tab bar moves to the shell (Arch
-//! 3c): its icon names an agent's logo. Must not: be stored; nothing reads a stale one.
+//! (`Kind::facts`), computed when asked, never kept. In the app, not the shell: its icon names an agent's logo. Must not: be stored; nothing reads a stale one.
 
 use std::time::Instant;
 

@@ -182,12 +182,12 @@ impl Model {
         Some(self.workspaces[self.index_of_pane(pane)?].id)
     }
 
-    /// Tab `tab`'s data as kind type `T`'s, if it's a registry tab of that kind.
+    /// Tab `tab`'s data as kind type `T`'s, if it's a tab of that kind.
     pub fn data_of<T: TabData>(&self, tab: TabId) -> Option<&T> {
         data_as::<T>(self.tab(tab)?.data.as_ref())
     }
 
-    /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a registry tab of that kind.
+    /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a tab of that kind.
     pub fn data_of_mut<T: TabData>(&mut self, tab: TabId) -> Option<&mut T> {
         data_as_mut::<T>(self.data_mut(tab)?)
     }

@@ -555,7 +555,7 @@ pub struct Workspace {
     pub(crate) palette_recent: Recent,
     /// The card's agent detection never runs (the UI screenshots set the answers themselves).
     pub(crate) agents_frozen: bool,
-    /// The registry tabs' views (Arch 3b), by tab: one for each registry tab of the model, made by
+    /// The tabs' views (Arch 3b), by tab: a terminal's seated (`seat_terminals`), any other's made by
     /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
     pub(crate) tab_views: TabViews,
     /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
@@ -672,6 +672,7 @@ pub struct Workspace {
     /// The active session as of the last `focus.changed`.
     pub(crate) focused: Option<u64>,
     _activation: Subscription,
+    _focus_lost: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
     /// when `browser-keep-data` is turned off).
     _appearance: [Subscription; 2],
@@ -881,6 +882,12 @@ impl Workspace {
             }
             cx.notify();
         });
+        // An overlay that fell with the keyboard (`sync`): the focused tab has it, not nobody.
+        let focus_lost = cx.on_focus_lost(window, |this, window, cx| {
+            if this.overlay.take_fallen() {
+                this.focus_active(window, cx);
+            }
+        });
         let appearance = [
             cx.observe_global::<Appearance>(|this, cx| {
                 this.browser_settings_changed(cx);
@@ -979,6 +986,7 @@ impl Workspace {
             waits_ticking: false,
             focused: None,
             _activation: activation,
+            _focus_lost: focus_lost,
             _appearance: appearance,
             _reduce_motion: reduce_motion,
             _window_visible: window_visible,
@@ -1867,7 +1875,7 @@ impl Workspace {
         });
         // A menu or a rename box whose workspace, pane or tab went goes with it.
         if !self.overlay.stands(self) {
-            self.overlay.close();
+            self.overlay.fall();
         }
         let ids = self.session_ids();
         self.places.retain(|id| ids.contains(&id));
@@ -3633,6 +3641,8 @@ impl Render for Workspace {
         // Once this frame is drawn: follow the focused terminal (most focus changes already
         // did, `note_active`; this catches any other route).
         cx.defer_in(window, |this, _, cx| {
+            // Drawn: one that fell without the keyboard took nothing from anyone.
+            this.overlay.take_fallen();
             this.follow_terminal(cx);
             this.note_agents_shown(cx);
         });

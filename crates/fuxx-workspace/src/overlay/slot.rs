@@ -47,11 +47,16 @@ impl<H: 'static, T: Overlay<H>> AnyOverlay<H> for T {
 /// The overlay open over host `H`'s window, if one is.
 pub struct OverlaySlot<H> {
     open: Option<Box<dyn AnyOverlay<H>>>,
+    /// The last one fell (`fall`), and the host hasn't heard yet.
+    fell: bool,
 }
 
 impl<H> Default for OverlaySlot<H> {
     fn default() -> Self {
-        Self { open: None }
+        Self {
+            open: None,
+            fell: false,
+        }
     }
 }
 
@@ -60,6 +65,7 @@ impl<H: 'static> OverlaySlot<H> {
     /// box's late "lost focus" then finds itself gone.)
     pub fn open<T: Overlay<H>>(&mut self, overlay: T) {
         self.open = Some(Box::new(overlay));
+        self.fell = false;
     }
 
     /// The open overlay, if it's a `T`.
@@ -94,6 +100,18 @@ impl<H: 'static> OverlaySlot<H> {
 
     pub fn close(&mut self) {
         self.open = None;
+    }
+
+    /// Close it because what it was about went (`stands`), maybe with the keyboard: nobody chose where that goes, so the
+    /// host asks (`take_fallen`) once it is seen lost.
+    pub fn fall(&mut self) {
+        self.fell |= self.is_open();
+        self.close();
+    }
+
+    /// Whether one fell since last asked, with none opened after it.
+    pub fn take_fallen(&mut self) -> bool {
+        std::mem::take(&mut self.fell)
     }
 
     /// The keyboard is going to a tab: one that closes with that goes (`Overlay::CLOSES_WITH_FOCUS`).

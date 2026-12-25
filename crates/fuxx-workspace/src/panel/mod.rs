@@ -152,6 +152,18 @@ impl<H> PanelList<H> {
             .key
     }
 
+    /// What the sidebar shows is asked again with `key` chosen: that panel goes stale, and the one that shows in its
+    /// place, if another does.
+    pub fn go_stale(&self, key: &str, host: &mut H) {
+        if let Some(panel) = self.get(key) {
+            (panel.stale)(host);
+        }
+        let showing = self.chosen(key, host);
+        if showing.key != key {
+            (showing.stale)(host);
+        }
+    }
+
     /// The sidebar refreshes with `key` chosen: every panel looks, then the one that shows refreshes.
     pub fn refresh(&self, key: &str, host: &mut H, cx: &mut Context<H>) {
         for panel in &self.panels {

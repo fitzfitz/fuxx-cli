@@ -5,9 +5,9 @@
 //! terminal (as `session.rename` does), or an agent tab; Pop Out moves a browser tab's page into
 //! a window of its own (M10c's).
 //!
-//! `closes`, `enabled` and `confirm_text` are the pure model; what a tab can do comes from its kind (`tab_menu`:
-//! a terminal renames; a registry tab as its kind answers). The rest opens, draws and acts on the menu. Like the row menu, it is one of the overlays (one open at a time): it opens at the
-//! pointer and holds the keyboard so Escape closes it, and a click anywhere else closes it too.
+//! `closes`, `enabled` and `confirm_text` are the pure model; what a tab can do comes from its kind (`tab_menu`).
+//! The rest opens, draws and acts on the menu. Like the row menu, it is one of the overlays (one open at a time): it
+//! opens at the pointer and holds the keyboard so Escape closes it, and a click anywhere else closes it too.
 
 use fuxx_ui::components::popup::{self, Buttons, Placement};
 use fuxx_ui::theme::ActiveTheme;

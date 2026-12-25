@@ -127,11 +127,10 @@ impl RightSidebarState {
 }
 
 impl Workspace {
-    /// The chosen panel brings itself up to date at once (chosen, shown again, something else followed).
+    /// The chosen panel, and the one standing in for it, bring themselves up to date at once (chosen, shown again,
+    /// something else followed).
     pub(super) fn refresh_panel_now(&mut self) {
-        if let Some(panel) = panel_list().get(self.right_sidebar.panel) {
-            (panel.stale)(self);
-        }
+        panel_list().go_stale(self.right_sidebar.panel, self);
     }
 
     /// ⌥⌘\, View → Toggle Right Sidebar, a pane's icon: open or close the right sidebar. It

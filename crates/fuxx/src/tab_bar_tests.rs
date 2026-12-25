@@ -222,9 +222,9 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     assert!(!tabs[0].attachable && !tabs[1].attachable);
 }
 
-/// A registry tab's mark and whether it attaches are its kind's answer (an agent's `aN`, while its slot says so).
+/// A tab's mark and whether it attaches are its kind's answer (an agent's `aN`, while its slot says so).
 #[test]
-fn a_registry_tab_is_marked_as_its_kind_says() {
+fn a_tab_is_marked_as_its_kind_says() {
     let pane = Pane {
         id: fuxx_workspace::model::PaneId(1),
         tabs: vec![fuxx_workspace::model::Tab {

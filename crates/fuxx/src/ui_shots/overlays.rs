@@ -251,12 +251,7 @@ fn overlays() {
                 })
             })
             .expect("open it");
-            // Frames, so focus changes (and the boxes' blur events) run.
-            for _ in 0..3 {
-                cx.update_window(window, |_, window, cx| window.draw(cx).clear())
-                    .expect("draw");
-                cx.run_until_parked();
-            }
+            super::menus::frames(cx, window);
             assert_eq!(open(cx), [(expect, true)], "overlays: after opening {step}");
         }
         // Every overlay hides the pages while it's open, and is gone once closed.
