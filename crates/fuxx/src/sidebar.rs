@@ -1260,7 +1260,7 @@ pub(crate) fn color_dot(color: TabColor, ui: UiColors) -> Div {
 /// set's since 2026-11-20), `angle` radians clockwise from pointing right (a quarter turn: down),
 /// in its `CHEVRON` box.
 fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
-    let side = px(crate::right_sidebar::CHEVRON);
+    let side = px(crate::panel_kit::CHEVRON);
     fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
         .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
@@ -1848,7 +1848,7 @@ impl Workspace {
                 let from = if header.collapsed { open } else { closed };
                 div()
                     .flex_none()
-                    .size(px(crate::right_sidebar::CHEVRON))
+                    .size(px(crate::panel_kit::CHEVRON))
                     .with_animation(
                         ("chevron", *n),
                         Animation::new(CHEVRON_TURN),

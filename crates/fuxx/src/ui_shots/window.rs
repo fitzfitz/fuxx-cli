@@ -76,7 +76,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar_toggle.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -88,7 +90,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
     },
@@ -162,7 +166,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -174,7 +180,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -187,7 +195,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
         ],
     },

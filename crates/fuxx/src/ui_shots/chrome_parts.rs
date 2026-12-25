@@ -144,7 +144,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {

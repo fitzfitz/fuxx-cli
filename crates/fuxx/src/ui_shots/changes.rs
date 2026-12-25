@@ -18,7 +18,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-git/src/stage.rs",
             "crates/fuxx-term/src/ssh_target.rs",
@@ -34,7 +36,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/sync.rs",
             "crates/fuxx-git/src/status.rs",
@@ -48,7 +52,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-git/src/stage.rs",
         ],
@@ -92,7 +98,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/graph.rs",
             "crates/fuxx-git/src/graph_layout.rs",
             "crates/fuxx-git/src/status.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -107,7 +115,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/graph.rs",
             "crates/fuxx-git/src/graph_layout.rs",
             "crates/fuxx-git/src/status.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -120,7 +130,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx/src/workspace_command.rs",
@@ -585,7 +597,7 @@ fn changes_sticky_scenes() {
             ),
             "{n}: CHANGES' header is pinned at the top"
         );
-        let m = crate::right_sidebar::mark_color(Mark::Modified, &theme);
+        let m = crate::panel_kit::mark_color(Mark::Modified, &theme);
         assert!(
             !has(
                 sidebar_left + 50.0,
@@ -630,7 +642,8 @@ fn changes_sticky_scenes() {
 /// - `changes-staging-dialog`: the revert dialog over the tab, its red Revert button.
 /// - `changes-staging-all`: everything staged: the header's circle filled, no CHANGES divider.
 fn changes_staging_scenes() {
-    use crate::right_sidebar::{EDGE, Panel};
+    use crate::panel_kit::EDGE;
+    use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -1034,7 +1047,7 @@ fn changes_bar_scenes() {
                 .find(|&y| probe(y, ui.card_border))
                 .expect("the bar's top line");
             assert!(
-                bar_bottom - bar_top >= 2.0 * 14.0 + crate::right_sidebar::HEADER_BUTTON,
+                bar_bottom - bar_top >= 2.0 * 14.0 + crate::panel_kit::HEADER_BUTTON,
                 "{n}: the bar is at least 2 x 14 pt and a button tall: {bar_top}"
             );
             // The buttons are the header's icon buttons (your words, 2026-11-22: "icon button
@@ -1055,7 +1068,7 @@ fn changes_bar_scenes() {
             let edged = starts.iter().any(|&a| {
                 starts
                     .iter()
-                    .any(|&b| (b - a - (crate::right_sidebar::HEADER_BUTTON - 1.0)).abs() <= 1.0)
+                    .any(|&b| (b - a - (crate::panel_kit::HEADER_BUTTON - 1.0)).abs() <= 1.0)
             });
             assert!(!edged, "{n}: the buttons have no edge ({starts:?})");
             assert!(
@@ -1112,7 +1125,8 @@ fn changes_bar_scenes() {
 fn changes_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
-    use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
+    use crate::panel_kit::{PILL_INSET, PILL_PAD, mark_color};
+    use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_text::row_map::FileMode;
@@ -1242,7 +1256,7 @@ fn changes_scenes() {
         // In the plain header row (the designer's redesign): the line (20), a 5 pt gap and the
         // bar (3) centred; its words on the 12 pt edge.
         let line_top = header_top + (HEADER - 28.0) / 2.0;
-        let inset = crate::right_sidebar::EDGE;
+        let inset = crate::panel_kit::EDGE;
         let (left, right) = (sidebar_left + inset - 20.0, sidebar_right - inset);
         assert!(
             has(
@@ -1455,7 +1469,7 @@ fn changes_scenes() {
             pixel_at(
                 &shot,
                 dims,
-                sidebar_left + crate::right_sidebar::PILL_INSET + 4.0,
+                sidebar_left + crate::panel_kit::PILL_INSET + 4.0,
                 row_mid(i),
             )
         };
@@ -1529,7 +1543,7 @@ fn activity_scenes() {
     use crate::activity_panel::{DOT, EVENT_BELOW, RAIL, TITLE_LINE};
     use crate::activity_panel::{NO_ACTIVITY, NO_TERMINAL, RowMark};
     use crate::changes_panel::GIT_ROW as ROW;
-    use crate::right_sidebar::HEADER;
+    use crate::panel_kit::HEADER;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_term::command_name::{Change, Ending, Finished};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};

@@ -56,6 +56,7 @@ mod edit_notes;
 mod file_tab;
 mod file_tree;
 mod files_menu;
+mod files_panel;
 mod flying_fuxx;
 mod folder_picker;
 mod fonts;
@@ -83,6 +84,7 @@ mod palette_files;
 mod palette_items;
 mod pane_browser;
 mod pane_tab_menu;
+mod panel_kit;
 mod panes;
 mod plan_progress;
 mod plugins;
@@ -475,41 +477,41 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         // The right sidebar's Files panel (its tree and its filter box, a NameInput whose Enter
         // and Escape are above): move, open and close folders, open a file, back to the pane.
         // ← → only in the tree: from the box they'd change it out of sight.
-        KeyBinding::new("up", right_sidebar::SelectPrev, Some("FileTree")),
-        KeyBinding::new("down", right_sidebar::SelectNext, Some("FileTree")),
+        KeyBinding::new("up", files_panel::SelectPrev, Some("FileTree")),
+        KeyBinding::new("down", files_panel::SelectNext, Some("FileTree")),
         KeyBinding::new(
             "right",
-            right_sidebar::ExpandSelected,
+            files_panel::ExpandSelected,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "left",
-            right_sidebar::CollapseSelected,
+            files_panel::CollapseSelected,
             Some("FileTree && !NameInput"),
         ),
-        KeyBinding::new("enter", right_sidebar::OpenSelected, Some("FileTree")),
+        KeyBinding::new("enter", files_panel::OpenSelected, Some("FileTree")),
         // Batch 3, chore 7: the Files menu's keys, in the tree (not its boxes).
         KeyBinding::new(
             "alt-cmd-c",
-            right_sidebar::CopyPath,
+            files_panel::CopyPath,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "alt-shift-cmd-c",
-            right_sidebar::CopyRelativePath,
+            files_panel::CopyRelativePath,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "cmd-backspace",
-            right_sidebar::TrashSelected,
+            files_panel::TrashSelected,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "cmd-z",
-            right_sidebar::PutBack,
+            files_panel::PutBack,
             Some("FileTree && !NameInput"),
         ),
-        KeyBinding::new("escape", right_sidebar::BackToPane, Some("FileTree")),
+        KeyBinding::new("escape", files_panel::BackToPane, Some("FileTree")),
         // A sidebar row's tab menu: Escape closes it.
         KeyBinding::new("escape", tab_menu::Dismiss, Some("TabMenu")),
         // The shared right-click menu (batch 3, chore 4): ↑↓ move its light, ↩ chooses, Esc

@@ -337,7 +337,7 @@ fn no_kind_in_the_chrome() {
         .collect();
     for (file, body) in [
         ("workspace.rs", "render_panes"),
-        ("right_sidebar.rs", "follow_terminal"),
+        ("right_sidebar/follow.rs", "follow_terminal"),
     ] {
         stray.extend(
             body_of(file, body)

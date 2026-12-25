@@ -16,7 +16,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
@@ -31,7 +33,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -46,7 +50,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -60,7 +66,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/activity_panel.rs",
@@ -73,7 +81,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/graph_panel.rs",
             "crates/fuxx/src/activity_panel.rs",
@@ -562,9 +572,8 @@ fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::File
 /// file tab, which takes the keyboard; Esc in the tree gives the keyboard back to the pane;
 /// with the filter box focused, ⌥⌘\ closes the sidebar and the terminal takes the keyboard.
 fn files_scenes() {
-    use crate::right_sidebar::{
-        EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
-    };
+    use crate::files_panel::{FILE_ROW, FILTER_BAND, LIST_TOP};
+    use crate::panel_kit::{EDGE, HEADER, HEADER_PAD_RIGHT, mark_color};
     use fuxx_git::status::Mark;
     use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -721,7 +730,7 @@ fn files_scenes() {
             };
             // A row's icon box (M11v part 4): on the 22 pt edge (the pill `PILL_INSET` in, its
             // padding `PILL_PAD`; M11al §6.5), 16 pt a level, no chevron column.
-            let edge = crate::right_sidebar::PILL_INSET + crate::right_sidebar::PILL_PAD;
+            let edge = crate::panel_kit::PILL_INSET + crate::panel_kit::PILL_PAD;
             let icon_left = |row: usize| sidebar_left + edge + depths[row] as f32 * 16.0;
             let ink_in = |row: usize, x0: f32, x1: f32, c: alacritty_terminal::vte::ansi::Rgb| {
                 let y0 = list_top + row as f32 * FILE_ROW;
@@ -823,7 +832,7 @@ fn files_scenes() {
             // Part 4: a level's guide runs down the middle of that level's icon box: 12 pt
             // in, 16 pt a level, 8 pt to its middle.
             // (The icon 12 pt since 2026-11-22: its middle 6 in; the Files tree's 14 since the fold motion chore.)
-            let mid = crate::right_sidebar::FILE_ICON / 2.0;
+            let mid = crate::files_panel::FILE_ICON / 2.0;
             for row in [2, 3, 4, 5] {
                 assert!(guide_at(row, edge + mid), "{n}: row {row}'s depth-1 guide");
             }
@@ -1236,9 +1245,9 @@ pub(super) fn right_panel_workspace(
 /// - `right-panels-narrow`: the sidebar at its narrowest (220 pt): the three tabs fit,
 ///   left-aligned (the designer's redesign: no track).
 fn right_panel_scenes() {
-    use crate::right_sidebar::{
-        FILTER_BAND, HEADER, Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE,
-    };
+    use crate::files_panel::FILTER_BAND;
+    use crate::panel_kit::HEADER;
+    use crate::right_sidebar::{Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Focusable, Modifiers};
     use std::cell::{Cell, RefCell};
@@ -1472,9 +1481,8 @@ fn right_panel_scenes() {
 /// - The same on Changes: the repo card's meta (`N of M staged`) `text_faint`; the STAGED
 ///   heading's words in capitals (`text_faint`) and, at its right, the count's `card_lift` pill.
 fn right_panel_comfortable_scenes() {
-    use crate::right_sidebar::{
-        EDGE, Panel, SECTION_SIDE, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE,
-    };
+    use crate::panel_kit::{EDGE, SECTION_SIDE};
+    use crate::right_sidebar::{Panel, SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -1630,14 +1638,14 @@ fn right_panel_comfortable_scenes() {
             // The filter field under the Files header is `FILTER` (30) tall in `side_field`, with
             // `text_dim` words; read down its right end, clear of the words.
             if panel == Panel::Files {
-                let band_top = header_top + crate::right_sidebar::HEADER;
-                let x = card_right - crate::right_sidebar::EDGE - 20.0;
-                let run = (0..(crate::right_sidebar::FILTER_BAND * 2.0) as usize)
+                let band_top = header_top + crate::panel_kit::HEADER;
+                let x = card_right - crate::panel_kit::EDGE - 20.0;
+                let run = (0..(crate::files_panel::FILTER_BAND * 2.0) as usize)
                     .filter(|&i| near(at(x, band_top + i as f32 * 0.5), ui.side_field, 0))
                     .count() as f32
                     / 2.0;
                 assert!(
-                    (run - crate::right_sidebar::FILTER).abs() <= 1.0,
+                    (run - crate::files_panel::FILTER).abs() <= 1.0,
                     "{n}: the filter field is {run} pt tall"
                 );
                 assert!(
@@ -1645,7 +1653,7 @@ fn right_panel_comfortable_scenes() {
                         sidebar_left + 30.0,
                         sidebar_left + 120.0,
                         band_top,
-                        band_top + crate::right_sidebar::FILTER_BAND,
+                        band_top + crate::files_panel::FILTER_BAND,
                         ui.text_dim,
                         24
                     ),
@@ -1656,7 +1664,7 @@ fn right_panel_comfortable_scenes() {
             // folder's name in `text` from the 12 pt edge.
             let top = header_top;
             let h = if panel == Panel::Files {
-                crate::right_sidebar::HEADER
+                crate::panel_kit::HEADER
             } else {
                 crate::changes_panel::HEADER
             };

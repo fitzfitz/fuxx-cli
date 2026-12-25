@@ -26,7 +26,8 @@ use gpui::{
 };
 
 use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
-use crate::right_sidebar::{EDGE, Panel, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
+use crate::panel_kit::{EDGE, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
+use crate::right_sidebar::Panel;
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::Tip;
 use crate::status_bar;
@@ -67,7 +68,7 @@ const QUESTION_CORNER: f32 = 8.0;
 const QUESTION_TEXT: f32 = 13.0;
 /// A day's heading: its room above and below.
 const DAY_TOP: f32 = 16.0;
-const DAY_BELOW: f32 = crate::right_sidebar::SECTION_BELOW;
+const DAY_BELOW: f32 = crate::panel_kit::SECTION_BELOW;
 /// The header's pill: its padding and how much of its colour tints its fill.
 const PILL_PAD_X: f32 = 8.0;
 const PILL_PAD_Y: f32 = 2.0;

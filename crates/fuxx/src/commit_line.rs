@@ -758,7 +758,7 @@ impl Workspace {
                     _ => d
                         .child(icon(
                             Icon::Check,
-                            px(crate::right_sidebar::HEADER_ICON),
+                            px(crate::panel_kit::HEADER_ICON),
                             hsla(if can { send_ink } else { off }),
                         ))
                         .child(SharedString::from(ready.clone())),

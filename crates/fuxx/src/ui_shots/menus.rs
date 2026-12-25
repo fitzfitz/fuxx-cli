@@ -99,7 +99,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_box/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/files_menu.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
@@ -181,7 +183,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/files_menu.rs",
             "crates/fuxx/src/context_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
@@ -1824,7 +1828,7 @@ fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -
         let foot = files.row_place(i).expect("the row drawn");
         point(
             foot.x + px(20.0),
-            foot.y - px(crate::right_sidebar::FILE_ROW / 2.0),
+            foot.y - px(crate::files_panel::FILE_ROW / 2.0),
         )
     })
 }

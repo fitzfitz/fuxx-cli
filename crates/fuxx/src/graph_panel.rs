@@ -17,7 +17,7 @@ use gpui::{
 };
 
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
-use crate::right_sidebar::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
+use crate::panel_kit::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
 use crate::tab_bar::{Glyph, glyph};
 use crate::workspace::Workspace;
 use fuxx_base::dates::civil_date;
@@ -598,7 +598,7 @@ impl Workspace {
                     .h(px(20.0))
                     .flex()
                     .items_center()
-                    .child(crate::right_sidebar::thin_chevron(open, ui.text_faint)),
+                    .child(crate::panel_kit::thin_chevron(open, ui.text_faint)),
             )
             .child(
                 div()
