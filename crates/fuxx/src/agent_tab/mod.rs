@@ -1795,7 +1795,7 @@ pub struct AgentTab {
     pub(crate) picker: Option<crate::agent_box::FolderPicker>,
     /// Where the press was that last closed the folder or model menu from outside it: that
     /// chip's click from the same press leaves it closed (not closed and opened again).
-    pub(crate) chip_closed_at: Option<gpui::Point<gpui::Pixels>>,
+    pub(crate) chip_closed_at: fuxx_ui::components::popup::ClosedAt,
     /// The menu that press closed (chore 19: a corner pill opens its own popover from a press
     /// that closed another's).
     pub(crate) chip_closed_menu: Option<BoxMenu>,
@@ -2652,7 +2652,7 @@ impl AgentTab {
             attachments: Vec::new(),
             menu: None,
             picker: None,
-            chip_closed_at: None,
+            chip_closed_at: Default::default(),
             chip_closed_menu: None,
             usage_hover: Default::default(),
             clock_hover: Default::default(),

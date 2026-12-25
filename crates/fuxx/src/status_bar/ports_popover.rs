@@ -7,6 +7,7 @@
 use fuxx_ui::theme::ActiveTheme;
 use std::time::Instant;
 
+use fuxx_ui::components::popup;
 use gpui::{
     AnyElement, AnyView, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window,
     div, prelude::*, px,
@@ -79,8 +80,7 @@ impl Workspace {
             .child(list)
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the chip is its own (it closes it), not "outside".
-                let on_chip = this.ports.chip_at.get();
-                if on_chip.is_some_and(|b| b.contains(&event.position)) {
+                if !popup::outside(event.position, &[this.ports.chip_at.get()]) {
                     return;
                 }
                 this.ports.set_open(false);

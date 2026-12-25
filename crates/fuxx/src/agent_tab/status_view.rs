@@ -204,10 +204,10 @@ impl AgentTab {
                     };
                     // This press already shut the open popover (from outside it): that
                     // chip's own click leaves it shut; the other chip's opens its part.
-                    let shut_at = this.chip_closed_at.take();
+                    let shut = this.chip_closed_at.just_closed(pressed);
                     let shut_own = this.chip_closed_menu.take() == Some(BoxMenu::Ledger)
                         && this.ledger_part == Some(kind);
-                    if pressed.is_none() || shut_at != pressed || !shut_own {
+                    if !shut || !shut_own {
                         this.ledger_clicked(kind, cx)
                     }
                 })),

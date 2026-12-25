@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use gpui::{
     Anchor, AnimationExt, AnyElement, App, ClickEvent, Context, Div, Entity, Focusable,
-    MouseButton, MouseDownEvent, SharedString, Stateful, Subscription, Window, anchored, deferred,
-    div, point, prelude::*, px,
+    MouseButton, MouseDownEvent, SharedString, Stateful, Subscription, Window, div, point,
+    prelude::*, px,
 };
 
 use crate::agent_catalog::{Catalogs, Lookup};
@@ -1071,8 +1071,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open picker (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.folder_clicked(window, cx)
                         }
                     }))
@@ -1130,8 +1129,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open menu (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.attach_clicked(cx)
                         }
                     }))
@@ -1161,8 +1159,7 @@ impl AgentTab {
                             _ => None,
                         };
                         // This press already closed the open menu (from outside it).
-                        let closed_at = this.chip_closed_at.take();
-                        if pressed.is_none() || closed_at != pressed {
+                        if !this.chip_closed_at.just_closed(pressed) {
                             this.model_clicked(cx)
                         }
                     }))
@@ -1278,8 +1275,7 @@ impl AgentTab {
                         _ => None,
                     };
                     // This press already closed the open menu (from outside it).
-                    let closed_at = this.chip_closed_at.take();
-                    if pressed.is_none() || closed_at != pressed {
+                    if !this.chip_closed_at.just_closed(pressed) {
                         this.mode_clicked(cx)
                     }
                 }))
@@ -1854,9 +1850,9 @@ impl AgentTab {
                         ClickEvent::Mouse(click) => Some(click.down.position),
                         _ => None,
                     };
-                    let closed_at = this.chip_closed_at.take();
+                    let closed = this.chip_closed_at.just_closed(pressed);
                     let closed_own = this.chip_closed_menu.take().as_ref() == Some(&menu);
-                    if pressed.is_none() || closed_at != pressed || !closed_own {
+                    if !closed || !closed_own {
                         toggle(this, window, cx);
                     }
                 })),

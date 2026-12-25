@@ -43,6 +43,7 @@ use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
     AnyElement, AnyView, ClickEvent, Context, FontWeight, HighlightStyle, MouseButton,
     MouseDownEvent, SharedString, StyledText, TextStyle, Window, div, prelude::*, px,
@@ -453,9 +454,7 @@ impl Workspace {
         use crate::usage_strip::StripValue;
         use crate::usage_view::UsageInk;
         use fuxx_ui::icons::{Icon, icon};
-        use gpui::{
-            Animation, AnimationExt, Transformation, anchored, deferred, percentage, point,
-        };
+        use gpui::{Animation, AnimationExt, Transformation, percentage, point};
         let theme = *cx.theme();
         let ink = UsageInk::of(&theme);
         let catalogs = cx.try_global::<Catalogs>();
@@ -697,11 +696,7 @@ impl Workspace {
             }))
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the strip is its own, not "outside".
-                if this
-                    .usage_strip_at
-                    .get()
-                    .is_some_and(|b| b.contains(&event.position))
-                {
+                if !popup::outside(event.position, &[this.usage_strip_at.get()]) {
                     return;
                 }
                 this.usage_hover.close();
@@ -712,12 +707,13 @@ impl Workspace {
             .absolute()
             .top_0()
             .right_0()
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(gpui::Anchor::BottomRight)
                     .offset(point(px(0.), px(-6.)))
-                    .snap_to_window_with_margin(px(8.))
-                    .child(panels),
+                    .snap(px(8.))
+                    .over(),
+                panels,
             ))
             .into_any_element()
     }

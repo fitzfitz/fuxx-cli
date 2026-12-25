@@ -5,6 +5,7 @@ use super::*;
 use crate::usage_view::{heading, quiet};
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::hover_delay::{HoverDelay, Part};
+use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use gpui::{Animation, AnimationExt, FontWeight};
 
@@ -72,53 +73,46 @@ impl AgentTab {
                 MenuPlace::Left(_) => d.left_0(),
                 MenuPlace::Right(_) => d.right_0(),
             })
-            .child(deferred(
-                anchored()
+            .child(popup::placed(
+                Placement::here()
                     .anchor(corner)
                     .offset(point(px(dx), px(-MENU_GAP)))
-                    .snap_to_window_with_margin(px(MENU_EDGE))
-                    .child(
-                        // A press outside both panels closes it (one in the panel beside the
-                        // menu is a pick, not "outside").
-                        div()
-                            .flex()
-                            .items_end()
-                            .gap(px(MENU_GAP))
-                            .on_mouse_down_out(cx.listener(
-                                |this, event: &MouseDownEvent, _, cx| {
-                                    // The model menu's effort panel hangs beside its row, not
-                                    // in here: a press on it is a pick.
-                                    if this
-                                        .effort_panel_at
-                                        .get()
-                                        .is_some_and(|b| b.contains(&event.position))
-                                    {
-                                        return;
-                                    }
-                                    if matches!(
-                                        this.menu,
-                                        Some(
-                                            BoxMenu::Folder
-                                                | BoxMenu::Model { .. }
-                                                | BoxMenu::Usage
-                                                | BoxMenu::Clock
-                                                | BoxMenu::Plan
-                                                | BoxMenu::Shells
-                                                | BoxMenu::Subagents
-                                                | BoxMenu::Mode
-                                                | BoxMenu::Attach
-                                                | BoxMenu::Ledger
-                                        )
-                                    ) {
-                                        this.chip_closed_at = Some(event.position);
-                                        this.chip_closed_menu = this.menu.clone();
-                                    }
-                                    this.close_menu(cx)
-                                },
-                            ))
-                            .children(panel.map(|panel| self.marked("menu", div().child(panel))))
-                            .children(side),
-                    ),
+                    .snap(px(MENU_EDGE))
+                    .over(),
+                // A press outside both panels closes it (one in the panel beside the
+                // menu is a pick, not "outside").
+                div()
+                    .flex()
+                    .items_end()
+                    .gap(px(MENU_GAP))
+                    .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        // The model menu's effort panel hangs beside its row, not
+                        // in here: a press on it is a pick.
+                        if !popup::outside(event.position, &[this.effort_panel_at.get()]) {
+                            return;
+                        }
+                        if matches!(
+                            this.menu,
+                            Some(
+                                BoxMenu::Folder
+                                    | BoxMenu::Model { .. }
+                                    | BoxMenu::Usage
+                                    | BoxMenu::Clock
+                                    | BoxMenu::Plan
+                                    | BoxMenu::Shells
+                                    | BoxMenu::Subagents
+                                    | BoxMenu::Mode
+                                    | BoxMenu::Attach
+                                    | BoxMenu::Ledger
+                            )
+                        ) {
+                            this.chip_closed_at.stamp(event.position);
+                            this.chip_closed_menu = this.menu.clone();
+                        }
+                        this.close_menu(cx)
+                    }))
+                    .children(panel.map(|panel| self.marked("menu", div().child(panel))))
+                    .children(side),
             ))
             .into_any_element()
     }
@@ -1121,15 +1115,13 @@ impl AgentTab {
             .absolute()
             .top_0()
             .left_0()
-            .child(
-                deferred(
-                    anchored()
-                        .offset(point(px(MODEL_MENU_WIDTH - 5.), px(-5.)))
-                        .snap_to_window_with_margin(px(MENU_EDGE))
-                        .child(bridge),
-                )
-                .with_priority(1),
-            )
+            .child(popup::placed(
+                Placement::here()
+                    .offset(point(px(MODEL_MENU_WIDTH - 5.), px(-5.)))
+                    .snap(px(MENU_EDGE))
+                    .over_at(1),
+                bridge,
+            ))
             .into_any_element()
     }
 

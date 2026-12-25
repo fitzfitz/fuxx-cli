@@ -5,10 +5,11 @@
 //! window's height, then it scrolls. Closes on a second click on the gauge, Esc, or a press
 //! outside.
 
+use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use gpui::{
-    AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, anchored,
-    deferred, div, point, prelude::*, px,
+    AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, div, point,
+    prelude::*, px,
 };
 
 use super::network_popover::network_columns;
@@ -98,8 +99,7 @@ impl Workspace {
             .child(list)
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the gauge is its own (it closes it), not "outside".
-                let on_gauge = this.resources.gauge_at.get();
-                if on_gauge.is_some_and(|b| b.contains(&event.position)) {
+                if !popup::outside(event.position, &[this.resources.gauge_at.get()]) {
                     return;
                 }
                 this.resources.set_open(false);
@@ -353,12 +353,13 @@ pub(super) fn above_bar(panel: impl IntoElement, anchor: gpui::Anchor) -> AnyEle
         _ => corner.left_0(),
     };
     corner
-        .child(deferred(
-            anchored()
+        .child(popup::placed(
+            Placement::here()
                 .anchor(anchor)
                 .offset(point(px(0.), px(-6.)))
-                .snap_to_window_with_margin(px(8.))
-                .child(panel),
+                .snap(px(8.))
+                .over(),
+            panel,
         ))
         .into_any_element()
 }
