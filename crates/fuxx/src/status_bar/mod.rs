@@ -2,30 +2,35 @@
 //! followed terminal (`right_sidebar.followed`: the focused one, or the last one shown).
 //!
 //! Left (M11bb): a gauge and fuxx's total memory and CPU (`1.8 GB · 12%`); a click opens the
-//! resources popover. Right: the usage strip, the TCP ports the followed terminal's programs
-//! listen on as chips (at most 3, then `+N`; a click opens `http://localhost:<port>`), then
-//! the update pill (moved here from above the sidebar's footer).
+//! resources popover. Right: the usage strip, the ports chip (M11bc: every TCP port listening
+//! under fuxx, `:3000` or `3 ports`; a click opens the ports popover), then the update pill
+//! (moved here from above the sidebar's footer).
 //!
 //! Short of room, pieces go in a fixed order (`fit_status_bar`): the update pill's version, the
-//! ports into one `N ports` chip, the usage strip's resets, the CPU, the usage strip down to one
-//! agent, the memory, the usage strip, the ports. The gauge and the update pill always show.
+//! ports chip down to its count, the usage strip's resets, the CPU, the usage strip down to one
+//! agent, the memory, the usage strip, the ports chip. The gauge and the update pill always
+//! show.
 //!
-//! The ports come from one `lsof` (`procs::listening_ports`) over the shell's descendants in the
-//! programs' last `ps` table, off the UI thread, at most every `PORTS_REFRESH`, only while a
-//! program runs in a local followed terminal and the window can be seen; a failed `lsof` waits
-//! `PORTS_RETRY` (`Ports`).
+//! The ports come with M11bb's read (`resources_watch`): one `lsof` over fuxx's processes every
+//! 5 s while the window is seen and the bar is on (`ports_rows`, `ports_state`).
 //!
-//! `status_word`, `word_text`, `fit_status_bar`, `port_chips` and `Ports` are pure and tested
-//! here; the drawing is checked by the `status-bar` ui-shots.
+//! `status_word`, `word_text` and `fit_status_bar` are pure and tested here; the drawing is
+//! checked by the `status-bar` ui-shots.
 
+mod ports_popover;
+pub(crate) mod ports_rows;
+pub(crate) mod ports_state;
+mod ports_stop;
+mod ports_watch;
 mod resources_popover;
 pub(crate) mod resources_rows;
 pub(crate) mod resources_state;
 mod resources_watch;
 
+pub(crate) use ports_state::Ports;
 pub(crate) use resources_state::Resources;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
@@ -45,14 +50,6 @@ use fuxx_term::procs::ProgramState;
 use fuxx_term::resources::{Cost, memory_text};
 use fuxx_term::status::{Status, age_label};
 
-/// How often the followed terminal's listening ports are looked up again, at most.
-pub const PORTS_REFRESH: Duration = Duration::from_secs(5);
-/// The wait after a failed (or missing, or slow) `lsof`.
-pub const PORTS_RETRY: Duration = Duration::from_secs(30);
-/// How often the refresh looks again while a lookup runs (capped at 2 s), so the next lookup
-/// lands `PORTS_REFRESH` after its answer.
-pub const PORTS_ASKING: Duration = Duration::from_secs(1);
-
 /// Between a status word and its age (`Working · 4m`), and a waiting row's status and question.
 pub const SEPARATOR: &str = " · ";
 
@@ -64,13 +61,13 @@ pub const TEXT: f32 = 12.0;
 /// The resources' gauge (M11bb), and the space between it and the total.
 pub const RESOURCE_ICON: f32 = 12.0;
 pub const RESOURCE_GAP: f32 = 6.0;
-/// A port chip: its height, side padding, corners, and the space between chips.
+/// The bar's chips (the ports, the usage strip): height, side padding, corners.
 pub const CHIP: f32 = 16.0;
 pub const CHIP_PAD: f32 = 6.0;
 pub const CHIP_RADIUS: f32 = 4.0;
-pub const CHIP_GAP: f32 = 4.0;
-/// At most this many port chips, then a `+N` one.
-pub const MAX_CHIPS: usize = 3;
+/// The ports chip's icon, and the space between it and the words (M11bc).
+pub const PORT_ICON: f32 = 12.0;
+pub const PORT_GAP: f32 = 4.0;
 /// The update pill: its height, corners, package glyph, the glyph's space before the words,
 /// and the room at each end inside it.
 pub const PILL: f32 = 16.0;
@@ -166,9 +163,9 @@ pub struct Measured {
     /// `RESOURCE_ICON`; 0: nothing read yet).
     pub resources_full: f32,
     pub resources_memory: f32,
-    /// The port chips (at most 3 and `+N`), and the one `N ports` chip.
+    /// The ports chip (`:3000`, `3 ports`), and the chip with its count alone (`3`).
     pub ports: f32,
-    pub ports_collapsed: f32,
+    pub ports_count: f32,
     /// The update pill with its version, and without.
     pub update_wide: f32,
     pub update_narrow: f32,
@@ -176,6 +173,8 @@ pub struct Measured {
     pub usage_full: f32,
     pub usage_short: f32,
     pub usage_one: f32,
+    /// The ports popover is open: its chip (what it hangs from) stays, down to its count.
+    pub ports_pinned: bool,
 }
 
 /// The usage strip as shown (M11ap).
@@ -189,13 +188,13 @@ pub enum UsageShown {
     Hidden,
 }
 
-/// The ports as shown.
+/// The ports chip as shown (M11bc).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortsShown {
-    /// A chip each (at most 3, then `+N`).
-    All,
-    /// One `N ports` chip.
-    Collapsed,
+    /// Its icon and `:3000` / `3 ports`.
+    Full,
+    /// Its icon and the count alone.
+    Count,
     None,
 }
 
@@ -221,7 +220,7 @@ pub struct Shown {
 /// Everything shown, nothing cut.
 const ALL: Shown = Shown {
     update_wide: true,
-    ports: PortsShown::All,
+    ports: PortsShown::Full,
     resources: ResourcesShown::Full,
     usage: UsageShown::Full,
 };
@@ -239,8 +238,8 @@ pub fn needed(m: &Measured, shown: &Shown) -> f32 {
     };
     let left = RESOURCE_ICON + after(RESOURCE_GAP, total);
     let ports = match shown.ports {
-        PortsShown::All => m.ports,
-        PortsShown::Collapsed => m.ports_collapsed,
+        PortsShown::Full => m.ports,
+        PortsShown::Count => m.ports_count,
         PortsShown::None => 0.0,
     };
     let update = if shown.update_wide {
@@ -262,15 +261,15 @@ pub fn needed(m: &Measured, shown: &Shown) -> f32 {
 }
 
 /// What fits in `room` (the bar's width less its end padding): everything if it can; else
-/// pieces go in this order until the rest fits: the update pill's version, the ports into one
-/// `N ports` chip, the usage strip's resets (M11ap), the CPU, the usage strip down to its
-/// tightest agent, the memory, the usage strip, and last the ports chip. The gauge and the
-/// update pill (its short form) always show.
+/// pieces go in this order until the rest fits: the update pill's version, the ports chip down
+/// to its count, the usage strip's resets (M11ap), the CPU, the usage strip down to its
+/// tightest agent, the memory, the usage strip, and last the ports chip (not while its popover is
+/// open). The gauge and the update pill (its short form) always show.
 pub fn fit_status_bar(m: &Measured, room: f32) -> Shown {
     let mut shown = ALL;
     let steps: [fn(&mut Shown); 8] = [
         |s| s.update_wide = false,
-        |s| s.ports = PortsShown::Collapsed,
+        |s| s.ports = PortsShown::Count,
         |s| s.usage = UsageShown::Short,
         |s| s.resources = ResourcesShown::MemoryOnly,
         |s| s.usage = UsageShown::One,
@@ -285,6 +284,9 @@ pub fn fit_status_bar(m: &Measured, room: f32) -> Shown {
             break;
         }
         if m.usage_full == 0.0 && usage_steps.contains(&i) {
+            continue;
+        }
+        if m.ports_pinned && i == steps.len() - 1 {
             continue;
         }
         step(&mut shown);
@@ -304,141 +306,13 @@ pub fn bar_text(total: Option<Cost>, shown: ResourcesShown) -> Option<String> {
     }
 }
 
-/// The port chips' words (`:3000`), at most `MAX_CHIPS`, and how many more there are (the `+N`
-/// chip) if any.
-pub fn port_chips(ports: &[u16]) -> (Vec<String>, Option<usize>) {
-    let chips = ports
-        .iter()
-        .take(MAX_CHIPS)
-        .map(|p| format!(":{p}"))
-        .collect();
-    let more = ports.len().checked_sub(MAX_CHIPS).filter(|&n| n > 0);
-    (chips, more)
-}
-
-/// The one chip all the ports collapse into: `6 ports` (`1 port`).
-pub fn ports_collapsed(count: usize) -> String {
-    match count {
-        1 => "1 port".into(),
-        n => format!("{n} ports"),
-    }
-}
-
-/// The wait before the next ports lookup after one that went `ok` (`PORTS_REFRESH`) or failed
-/// (`PORTS_RETRY`).
-pub fn ports_wait(ok: bool) -> Duration {
-    if ok { PORTS_REFRESH } else { PORTS_RETRY }
-}
-
-/// The followed terminal's listening ports, as last looked up, and when they're next due.
-#[derive(Default)]
-pub struct Ports {
-    /// The terminal they're for (another followed: none shown until its own lookup).
-    of: Option<u64>,
-    found: Vec<u16>,
-    /// When the next lookup for `of` is due.
-    next: Option<Instant>,
-    /// The terminal a lookup is running for.
-    asking: Option<u64>,
-    /// Nothing is looked up (the UI screenshots set what they show).
-    pub frozen: bool,
-    /// Whether the 5 s refresh is running (`Workspace::tick_ports`).
-    pub ticking: bool,
-}
-
-impl Ports {
-    /// Terminal `id`'s ports, as last found (none for another terminal's).
-    pub fn of(&self, id: u64) -> &[u16] {
-        if self.of == Some(id) {
-            &self.found
-        } else {
-            &[]
-        }
-    }
-
-    /// Whether terminal `id`'s ports are looked up `now`: at once for a newly followed
-    /// terminal, else when the wait after the last lookup is over; never while one runs or
-    /// when frozen.
-    pub fn due(&self, id: u64, now: Instant) -> bool {
-        let waited = self.of != Some(id) || self.next.is_none_or(|next| now >= next);
-        !self.frozen && self.asking.is_none() && waited
-    }
-
-    /// A lookup for `id` starts (another terminal's ports are let go).
-    pub fn ask(&mut self, id: u64) {
-        self.asking = Some(id);
-        if self.of != Some(id) {
-            self.of = Some(id);
-            self.found.clear();
-            self.next = None;
-        }
-    }
-
-    /// The lookup for `id` answered `found` (none: `lsof` failed) at `now`; true when what is
-    /// shown changed.
-    pub fn take(&mut self, id: u64, found: Option<Vec<u16>>, now: Instant) -> bool {
-        self.asking = None;
-        if self.of != Some(id) {
-            return false;
-        }
-        self.next = Some(now + ports_wait(found.is_some()));
-        let found = found.unwrap_or_default();
-        let changed = self.found != found;
-        self.found = found;
-        changed
-    }
-
-    /// Forget the ports (no program runs in the followed terminal any more); true when some
-    /// were shown.
-    pub fn clear(&mut self) -> bool {
-        let shown = !self.found.is_empty();
-        self.of = None;
-        self.found.clear();
-        self.next = None;
-        shown
-    }
-
-    /// How long until the refresh should look again, from `now`: until the next lookup is due
-    /// (`PORTS_ASKING` while one runs, so it wakes soon after the answer).
-    pub fn wait(&self, now: Instant) -> Duration {
-        if self.asking.is_some() {
-            return PORTS_ASKING;
-        }
-        self.next
-            .map_or(Duration::ZERO, |next| next.saturating_duration_since(now))
-    }
-
-    /// How long the refresh (`Workspace::tick_ports`) sleeps from `now`: `wait`, never sooner
-    /// than a second nor later than `PORTS_RETRY`.
-    pub fn sleep(&self, now: Instant) -> Duration {
-        self.wait(now).clamp(Duration::from_secs(1), PORTS_RETRY)
-    }
-
-    /// Whether an answer (`take`, which said whether what is shown `changed`) redraws at once:
-    /// what is shown changed, or the terminal followed `now` (`followed`) isn't the one
-    /// answered and its own lookup is due, so the redraw asks it at once (one lookup runs at a
-    /// time, so it waited for this answer).
-    pub fn redraw_after_answer(&self, changed: bool, followed: Option<u64>, now: Instant) -> bool {
-        changed || followed.is_some_and(|id| self.due(id, now))
-    }
-
-    /// Show `found` for terminal `id` (the screenshots; nothing is looked up there).
-    #[cfg(feature = "ui-shots")]
-    pub fn set_for_shots(&mut self, id: u64, found: Vec<u16>) {
-        self.of = Some(id);
-        self.found = found;
-    }
-}
-
 /// What is said about the followed terminal or agent tab (`Workspace::status_bar_facts`): the
-/// Activity header's words, and the bar's ports.
+/// Activity header's words.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarFacts {
     pub status: Status,
     /// The word as said (`Working · 4m`).
     pub text: String,
-    /// The TCP ports its programs listen on.
-    pub ports: Vec<u16>,
 }
 
 /// How wide `text` is drawn at the bar's size (the UI font, `weight`, tabular figures when
@@ -474,12 +348,6 @@ pub(crate) fn text_width(
     f32::from(line.width())
 }
 
-/// The tooltip for the `+N` and `N ports` chips: every port.
-fn all_ports_tip(ports: &[u16]) -> String {
-    let list: Vec<String> = ports.iter().map(|p| format!(":{p}")).collect();
-    format!("Listening on {}", list.join(", "))
-}
-
 /// The room the status bar takes at the window's bottom: `STATUS_BAR`, or none while
 /// Settings → General → Status Bar is off (M11v part 3). The footer's popovers sit above it.
 pub(crate) fn status_bar_room(cx: &gpui::App) -> f32 {
@@ -509,7 +377,6 @@ impl Workspace {
             return Some(BarFacts {
                 status: slot.shown_status(),
                 text: word_text(word, news(word).then(|| slot.since.elapsed())),
-                ports: Vec::new(),
             });
         }
         let id = self.right_sidebar.followed?;
@@ -523,23 +390,7 @@ impl Workspace {
         Some(BarFacts {
             status: s.status,
             text: word_text(word, news(word).then(|| s.status_since.elapsed())),
-            ports: self.ports.of(id).to_vec(),
         })
-    }
-
-    /// Open `http://localhost:<port>` in the followed terminal's workspace's browser tab, or a
-    /// new one split right of its pane (`browser_in`, as you asked for it).
-    fn open_port(&mut self, port: u16, window: &mut Window, cx: &mut Context<Self>) {
-        let place = self
-            .right_sidebar
-            .followed
-            .and_then(|id| self.model.terminal_tab(id))
-            .and_then(|tab| self.model.locate(tab));
-        let url = format!("http://localhost:{port}");
-        let opened = place.and_then(|(ws, pane)| self.browser_in(ws, pane, &url, true, window, cx));
-        if opened.is_none() {
-            eprintln!("[fuxx] status bar: no browser tab could be opened for {url}");
-        }
     }
 
     /// The pointer came onto or left the strip or its popover (Orca-style, your word,
@@ -870,7 +721,6 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         crate::chrome_cache::bump(crate::chrome_cache::Counted::StatusBar);
-        let facts = self.status_bar_facts();
         let update = cx.try_global::<updater::Updates>().map(|u| u.state.clone());
         let wide = update.as_ref().and_then(|s| updater::button(s, true));
         let narrow = update.as_ref().and_then(|s| updater::button(s, false));
@@ -882,18 +732,16 @@ impl Workspace {
                 PILL_PAD + PILL_ICON + PILL_GAP + words + PILL_PAD
             })
         };
-        let chip = |t: &str| CHIP_PAD + text_width(t, FontWeight::NORMAL, true, window) + CHIP_PAD;
-        let ports = facts.as_ref().map_or(&[][..], |f| &f.ports[..]);
-        let (chips, more) = port_chips(ports);
-        let more_text = more.map(|n| format!("+{n}"));
-        let chip_words: Vec<&str> = chips
-            .iter()
-            .map(String::as_str)
-            .chain(more_text.as_deref())
-            .collect();
-        let chips_width = chip_words.iter().map(|t| chip(t)).sum::<f32>()
-            + CHIP_GAP * chip_words.len().saturating_sub(1) as f32;
-        let collapsed_text = ports_collapsed(ports.len());
+        // The ports chip (M11bc): its icon and `:3000` / `3 ports`, or the count alone.
+        let port_words = ports_rows::chip_text(self.ports.rows(), self.ports.open());
+        let port_count = self.ports.rows().len().to_string();
+        let port_chip = |t: &str| {
+            CHIP_PAD
+                + PORT_ICON
+                + PORT_GAP
+                + text_width(t, FontWeight::NORMAL, true, window)
+                + CHIP_PAD
+        };
         // The resources' total (M11bb), whole and the memory alone.
         let total = self.resources.shown().map(|b| b.total);
         let tab_text =
@@ -947,18 +795,14 @@ impl Workspace {
         let m = Measured {
             resources_full: tab_text(bar_text(total, ResourcesShown::Full)),
             resources_memory: tab_text(bar_text(total, ResourcesShown::MemoryOnly)),
-            ports: if ports.is_empty() { 0.0 } else { chips_width },
-            // (A lone port's chip is narrower than `1 port`: it never collapses.)
-            ports_collapsed: if ports.is_empty() {
-                0.0
-            } else {
-                chip(&collapsed_text).min(chips_width)
-            },
+            ports: port_words.as_deref().map_or(0.0, port_chip),
+            ports_count: port_words.as_ref().map_or(0.0, |_| port_chip(&port_count)),
             update_wide: pill(&wide),
             update_narrow: pill(&narrow),
             usage_full: usage_widths.0,
             usage_short: usage_widths.1,
             usage_one: usage_widths.2,
+            ports_pinned: self.ports.open(),
         };
         let bar_width = f32::from(window.viewport_size().width);
         let room = bar_width - 2.0 * PAD - SLACK;
@@ -1008,60 +852,52 @@ impl Workspace {
                 })
         };
 
-        // The right side: the port chips, then the update pill.
-        let chip_el = |id: SharedString, words: String, tip: String| {
-            div()
-                .id(id)
-                .flex_none()
-                .flex()
-                .items_center()
-                .h(px(CHIP))
-                .px(px(CHIP_PAD))
-                .rounded(px(CHIP_RADIUS))
-                .bg(hsla(ui.row_hover))
-                .font_features(tabular())
-                .text_color(hsla(ui.text_dim))
-                .whitespace_nowrap()
-                .child(words)
-                .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.clone().into())).into() })
-        };
-        let port_list: Vec<u16> = ports.to_vec();
-        let collapses = chip(&collapsed_text) < chips_width;
-        let ports_el = match shown.ports {
-            PortsShown::None => None,
-            _ if ports.is_empty() => None,
-            PortsShown::Collapsed if collapses => Some(
-                chip_el(
-                    "status-ports".into(),
-                    collapsed_text,
-                    all_ports_tip(&port_list),
-                )
-                .into_any_element(),
-            ),
-            PortsShown::All | PortsShown::Collapsed => {
-                let mut row = div().flex_none().flex().items_center().gap(px(CHIP_GAP));
-                for (&port, words) in port_list.iter().zip(&chips) {
-                    let id: SharedString = format!("status-port-{port}").into();
-                    row = row.child(
-                        chip_el(id, words.clone(), format!("Open localhost:{port}"))
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hsla(ui.row_active)))
-                            .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
-                                cx.stop_propagation()
-                            })
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.open_port(port, window, cx)
-                            })),
-                    );
-                }
-                if let Some(more) = more_text {
-                    row = row.child(chip_el(
-                        "status-ports-more".into(),
-                        more,
-                        all_ports_tip(&port_list),
-                    ));
-                }
-                Some(row.into_any_element())
+        // The right side: the ports chip (M11bc), then the update pill.
+        let ports_el = match (shown.ports, port_words) {
+            (PortsShown::None, _) | (_, None) => None,
+            (shown_ports, Some(words)) => {
+                use crate::icons::{Icon, icon};
+                let words = match shown_ports {
+                    PortsShown::Full => words,
+                    _ => port_count,
+                };
+                let chip = div()
+                    .id("status-ports")
+                    .relative()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .gap(px(PORT_GAP))
+                    .h(px(CHIP))
+                    .px(px(CHIP_PAD))
+                    .rounded(px(CHIP_RADIUS))
+                    .bg(hsla(ui.row_hover))
+                    .font_features(tabular())
+                    .text_color(hsla(ui.text_dim))
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hsla(ui.row_active)))
+                    .child(icon(Icon::EthernetPort, px(PORT_ICON), hsla(ui.text_dim)))
+                    // Where it is: a press on it isn't "outside" the popover.
+                    .child({
+                        let at = self.ports.chip_at.clone();
+                        gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
+                            .absolute()
+                            .size_full()
+                    })
+                    .child(words)
+                    .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_ports(cx);
+                    }))
+                    .when(self.ports.open(), |d| {
+                        let window_h = f32::from(window.viewport_size().height);
+                        d.child(self.ports_popover(ui, window_h, cx))
+                    });
+                Some(chip.into_any_element())
             }
         };
         let label = if shown.update_wide { wide } else { narrow };

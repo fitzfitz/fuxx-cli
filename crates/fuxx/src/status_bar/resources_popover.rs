@@ -52,7 +52,7 @@ impl Workspace {
                 b,
                 &self.model,
                 |w| self.workspace_label(w),
-                |t| self.resources_tab_name(t),
+                |t| self.bar_tab_name(t),
                 &self.resources,
                 browsers,
             )
@@ -102,22 +102,11 @@ impl Workspace {
                 this.resources.set_open(false);
                 cx.notify();
             }));
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .child(deferred(
-                anchored()
-                    .anchor(gpui::Anchor::BottomLeft)
-                    .offset(point(px(0.), px(-6.)))
-                    .snap_to_window_with_margin(px(8.))
-                    .child(panel),
-            ))
-            .into_any_element()
+        above_bar(panel, gpui::Anchor::BottomLeft)
     }
 
     /// A tab's name as its tab shows it: a terminal's label, an agent tab's title.
-    fn resources_tab_name(&self, tab: TabId) -> SharedString {
+    pub(super) fn bar_tab_name(&self, tab: TabId) -> SharedString {
         match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Terminal(id)) => self.terminal_label(*id),
             Some(TabKind::Agent { .. }) => self.agent_title(tab),
@@ -232,7 +221,7 @@ impl Workspace {
                     .child(name(label, ui.text))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         cx.stop_propagation();
-                        this.go_to_resources_tab(id, window, cx);
+                        this.go_to_bar_tab(id, window, cx);
                     }));
                 let sleep_button = sleep.then(|| {
                     div()
@@ -281,9 +270,9 @@ impl Workspace {
         }
     }
 
-    /// A tab's row was clicked: its workspace and tab shown, the popover closed. A tab closed
-    /// since the last read goes nowhere (false).
-    pub(crate) fn go_to_resources_tab(
+    /// A tab's row (resources) or name (ports) was clicked: its workspace and tab shown, the
+    /// popover closed. A tab closed since the last read goes nowhere (false).
+    pub(crate) fn go_to_bar_tab(
         &mut self,
         tab: TabId,
         window: &mut Window,
@@ -294,6 +283,7 @@ impl Workspace {
         }
         self.select_tab(tab, window, cx);
         self.resources.set_open(false);
+        self.ports.set_open(false);
         cx.notify();
         true
     }
@@ -309,6 +299,27 @@ impl Workspace {
     }
 }
 
+/// A popover over the status bar (resources, ports): drawn under its piece's element, `anchor`
+/// (its bottom left or right) 6 pt above that element's same corner, kept 8 pt inside the window.
+pub(super) fn above_bar(panel: impl IntoElement, anchor: gpui::Anchor) -> AnyElement {
+    // A point at the element's top left or top right corner: the anchored panel's own corner
+    // goes there.
+    let corner = div().absolute().top_0();
+    let corner = match anchor {
+        gpui::Anchor::BottomRight | gpui::Anchor::TopRight => corner.right_0(),
+        _ => corner.left_0(),
+    };
+    corner
+        .child(deferred(
+            anchored()
+                .anchor(anchor)
+                .offset(point(px(0.), px(-6.)))
+                .snap_to_window_with_margin(px(8.))
+                .child(panel),
+        ))
+        .into_any_element()
+}
+
 /// A right-aligned column cell `width` wide.
 fn cell(text: impl Into<SharedString>, width: f32) -> gpui::Div {
     div()
@@ -319,8 +330,8 @@ fn cell(text: impl Into<SharedString>, width: f32) -> gpui::Div {
         .child(text.into())
 }
 
-/// A line of dim words across the popover (reading, the foot line).
-fn note(text: &'static str, ui: UiColors) -> AnyElement {
+/// A line of dim words across a popover (reading, the foot line, no ports).
+pub(super) fn note(text: &'static str, ui: UiColors) -> AnyElement {
     div()
         .px(px(8.))
         .py(px(6.))

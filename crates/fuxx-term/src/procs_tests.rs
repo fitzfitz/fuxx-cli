@@ -264,39 +264,50 @@ fn descendants_are_the_whole_tree_below_without_the_root() {
     assert_eq!(descendants(&procs, 999), Vec::<u32>::new());
 }
 
+/// The ports of `out`'s listeners, in order.
+fn ports_of(out: &str) -> Vec<u16> {
+    parse_listeners(out).iter().map(|l| l.port).collect()
+}
+
 #[test]
 fn lsof_ports_merge_ipv4_ipv6_and_any_and_come_sorted() {
     // As `lsof -Fpn` prints them: a `p` line per process, `f` and `n` lines per socket.
     let out = "p501\nf3\nn*:3000\nf4\nn[::1]:3000\nf5\nn127.0.0.1:3000\n\
                    p502\nf7\nn[::]:8080\nf8\nn127.0.0.1:5173\n";
-    assert_eq!(parse_lsof(out), [3000, 5173, 8080]);
+    assert_eq!(ports_of(out), [3000, 5173, 8080]);
 }
 
 #[test]
 fn lsof_lines_that_dont_name_a_port_are_skipped() {
     // A process with no socket listed: its `p` line alone.
-    assert_eq!(parse_lsof("p501\n"), Vec::<u16>::new());
-    let out =
-        "garbage\nn*:abc\nn*:99999\nnlocalhost\nn*:\n\nn10.0.0.1:22->10.0.0.2:5000\nn*:4000\n";
-    assert_eq!(parse_lsof(out), [4000]);
-    assert_eq!(parse_lsof(""), Vec::<u16>::new());
+    assert_eq!(ports_of("p501\n"), Vec::<u16>::new());
+    let out = "p7\ngarbage\nn*:abc\nn*:99999\nnlocalhost\nn*:\n\nn10.0.0.1:22->10.0.0.2:5000\n\
+               n*:4000\n";
+    assert_eq!(ports_of(out), [4000]);
+    assert_eq!(ports_of(""), Vec::<u16>::new());
+    // An `n` line before any `p` line has no process: skipped.
+    assert_eq!(ports_of("n*:4000\n"), Vec::<u16>::new());
 }
 
 #[test]
 fn an_lsof_that_ran_to_its_end_is_read_and_anything_else_is_none() {
     let listed = "p501\nf3\nn*:3000\n".to_string();
-    assert_eq!(
-        read_lsof(Ran::Exited(Some(0), listed.clone())),
-        Some(vec![3000])
-    );
+    let found = Some(vec![Listener {
+        pid: 501,
+        port: 3000,
+    }]);
+    assert_eq!(read_listeners(Ran::Exited(Some(0), listed.clone())), found);
     // 1: a pid had ended (or nothing listened); what it found still counts.
-    assert_eq!(read_lsof(Ran::Exited(Some(1), listed)), Some(vec![3000]));
-    assert_eq!(read_lsof(Ran::Exited(Some(1), String::new())), Some(vec![]));
-    assert_eq!(read_lsof(Ran::Exited(Some(2), String::new())), None);
-    assert_eq!(read_lsof(Ran::Exited(None, String::new())), None);
-    assert_eq!(read_lsof(Ran::TimedOut), None);
+    assert_eq!(read_listeners(Ran::Exited(Some(1), listed)), found);
+    assert_eq!(
+        read_listeners(Ran::Exited(Some(1), String::new())),
+        Some(vec![])
+    );
+    assert_eq!(read_listeners(Ran::Exited(Some(2), String::new())), None);
+    assert_eq!(read_listeners(Ran::Exited(None, String::new())), None);
+    assert_eq!(read_listeners(Ran::TimedOut), None);
     // Missing (not on this Mac) or unreadable.
-    assert_eq!(read_lsof(Ran::Failed), None);
+    assert_eq!(read_listeners(Ran::Failed), None);
 }
 
 #[test]
@@ -304,7 +315,7 @@ fn no_pids_listen_on_nothing_and_run_nothing() {
     // No lsof run for no pids...
     assert!(lsof_command(&[]).is_none());
     // ...and Some, not None (a failure).
-    assert_eq!(listening_ports(&[]), Some(vec![]));
+    assert_eq!(listeners(&[]), Some(vec![]));
 }
 
 #[test]
@@ -324,4 +335,41 @@ fn lsof_asks_for_the_pids_listening_tcp_sockets_by_absolute_path() {
             "-Fpn"
         ]
     );
+}
+
+#[test]
+fn listeners_one_per_pid_and_port() {
+    let out = "p100\nf5\nn*:3000\nf6\nn[::]:3000\np200\nf7\nn127.0.0.1:5173\nf8\n\
+               n127.0.0.1:5173->127.0.0.1:61000\n";
+    let want = [
+        Listener {
+            pid: 100,
+            port: 3000,
+        },
+        Listener {
+            pid: 200,
+            port: 5173,
+        },
+    ];
+    assert_eq!(parse_listeners(out), want);
+}
+
+#[test]
+fn listeners_two_pids_one_port() {
+    let out = "p300\nf3\nn*:8000\np250\nf3\nn*:8000\n";
+    let pids: Vec<u32> = parse_listeners(out).iter().map(|l| l.pid).collect();
+    assert_eq!(pids, [250, 300]);
+}
+
+#[test]
+fn listeners_finds_a_real_server() {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = server.local_addr().expect("addr").port();
+    let me = std::process::id();
+    let found = listeners(&[me]).expect("lsof ran");
+    assert!(
+        found.contains(&Listener { pid: me, port }),
+        "{found:?} lacks {me}:{port}"
+    );
+    assert_eq!(listeners(&[]), Some(Vec::new()), "no pids: nothing run");
 }

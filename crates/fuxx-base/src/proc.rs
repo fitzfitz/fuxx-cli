@@ -78,8 +78,55 @@ unsafe extern "C" {
     fn kill(pid: c_int, sig: c_int) -> c_int;
 }
 
-/// `SIGKILL` from `<sys/signal.h>`.
-const SIGKILL: c_int = 9;
+/// A signal fuxx sends (`<sys/signal.h>`'s numbers).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Signal {
+    /// `SIGINT`: Ctrl-C.
+    Interrupt,
+    /// `SIGTERM`: a polite end.
+    Terminate,
+    /// `SIGKILL`: no say in it.
+    Kill,
+}
+
+impl Signal {
+    fn number(self) -> c_int {
+        match self {
+            Signal::Interrupt => 2,
+            Signal::Terminate => 15,
+            Signal::Kill => 9,
+        }
+    }
+}
+
+/// Whether `id` may be signalled: never 0 (every process in the caller's group) or 1 (launchd).
+fn may_signal(id: u32) -> bool {
+    id > 1
+}
+
+/// Send `sig` to process `pid` (or, `group`, to process group `pid`); true when the kernel took it.
+fn send(pid: u32, sig: Signal, group: bool) -> bool {
+    let Ok(id) = c_int::try_from(pid) else {
+        return false;
+    };
+    if !may_signal(pid) {
+        return false;
+    }
+    let target = if group { -id } else { id };
+    // SAFETY: a plain signal to one process or group, never 0, -1 or launchd (`may_signal`).
+    unsafe { kill(target, sig.number()) == 0 }
+}
+
+/// Send `sig` to process `pid`; true when the kernel took it (false for 0 and 1, never sent).
+pub fn signal(pid: u32, sig: Signal) -> bool {
+    send(pid, sig, false)
+}
+
+/// Send `sig` to every process in group `pgid`; true when the kernel took it (false for 0 and 1,
+/// never sent).
+pub fn signal_group(pgid: u32, sig: Signal) -> bool {
+    send(pgid, sig, true)
+}
 
 /// `command.spawn()`, tried again a few times on ETXTBSY ("text file busy"): a program file still open for
 /// writing somewhere (e.g. just written by a thread that forked meanwhile) can't be run for a moment.
@@ -185,11 +232,8 @@ pub fn run(
             waited => {
                 // With its own session the child leads its group, so its children go with it. Before `wait`,
                 // while the child's pid can't have been reused.
-                if opts.own_session
-                    && let Ok(pid) = c_int::try_from(child.id())
-                {
-                    // SAFETY: a plain signal to our own child's process group.
-                    unsafe { kill(-pid, SIGKILL) };
+                if opts.own_session {
+                    signal_group(child.id(), Signal::Kill);
                 }
                 let _ = child.kill();
                 let _ = child.wait();

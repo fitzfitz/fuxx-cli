@@ -1,5 +1,11 @@
 use super::*;
 
+unsafe extern "C" {
+    /// Only to ask whether a group still exists (signal 0 sends nothing); signals that act go
+    /// through `fuxx_base::proc`.
+    fn kill(pid: c_int, sig: c_int) -> c_int;
+}
+
 /// The perf chore: what the process said while the tab was busy comes as one batch (one
 /// row sync for a burst), never more than `PUMP_BATCH`.
 #[test]

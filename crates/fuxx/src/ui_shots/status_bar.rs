@@ -1,4 +1,5 @@
-//! The status bar (M11v): its facts, hidden, its port chips, a narrow window, and the update pill.
+//! The status bar (M11v): its facts, hidden, its ports chip (M11bc), a narrow window, and the
+//! update pill.
 
 use super::*;
 
@@ -62,12 +63,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx-term/src/procs.rs",
-            "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/workspace_browser.rs",
-            "crates/fuxx/src/layout_model.rs",
-            "crates/fuxx/src/workspace_git.rs",
-            "crates/fuxx-git/src/run.rs",
+            "crates/fuxx/src/status_bar/ports_rows.rs",
+            "crates/fuxx/src/status_bar/ports_state.rs",
+            "crates/fuxx/src/status_bar/ports_watch.rs",
         ],
     },
     Scene {
@@ -114,7 +112,7 @@ const BAR_SESSIONS: [ShotSession; 2] = [
 ];
 
 /// `BAR_SESSIONS`, `active` the one shown, claude found in `folder` on `branch` and running
-/// `claude`, the sidebar `width` wide; `ports`, claude's listening ports.
+/// `claude`, the sidebar `width` wide; `ports`, listening under claude's tab (M11bc).
 pub(super) fn bar_workspace(
     active: usize,
     width: f32,
@@ -135,13 +133,34 @@ pub(super) fn bar_workspace(
         .set_branch(std::path::Path::new(folder), Some(branch.into()));
     ws.programs
         .set_for_shots(claude, ProgramState::Running("claude".into()));
-    ws.ports.set_for_shots(claude, ports.to_vec());
+    let tab = ws.model.terminal_tab(claude).expect("claude's tab");
+    ws.ports
+        .set_for_shots(shot_port_rows(tab, ports), Vec::new());
     ws
+}
+
+/// A row for each of `ports`, a `node` server under `tab` that Stop is offered for (pids 900
+/// on, as `lsof` would find them).
+pub(super) fn shot_port_rows(
+    tab: crate::layout_model::TabId,
+    ports: &[u16],
+) -> Vec<crate::status_bar::ports_rows::PortRow> {
+    use crate::status_bar::ports_rows::{PortRow, StopOffer};
+    (ports.iter().zip(900..))
+        .map(|(&port, pid)| PortRow {
+            port,
+            pid,
+            started: u64::from(pid),
+            label: "node server".into(),
+            owner: fuxx_term::resources::Owner::Tab(tab),
+            stop: StopOffer::Yes,
+        })
+        .collect()
 }
 
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
 /// branch, listening on 6 ports, beside the narrowest sidebar.
-fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
+pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
     use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];
@@ -162,8 +181,8 @@ fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Wor
 
 /// The narrow scenes' window width: short of room for the bar's whole right side once the
 /// left side is the resources' total (M11bb; it was 720 pt while the left side was a word, a
-/// branch and a folder).
-const NARROW: f32 = 400.0;
+/// branch and a folder, and 400 pt while every port had its own chip, before M11bc's one).
+const NARROW: f32 = 370.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
@@ -601,14 +620,13 @@ fn status_bar_scenes() {
     }
 }
 
-/// The status bar's port chips, in both themes, claude listening on 5 ports:
-/// - `status-bar-ports`: `:3000`, `:5173`, `:8080` and `+2`, filled `row_hover`, at the bar's
-///   right end; the pointer on `:3000`: `row_active`;
-/// - `status-bar-ports-click`: `:3000` clicked: a browser tab at `http://localhost:3000`, split
-///   right of claude's pane and focused; the bar keeps claude's ports.
+/// The status bar's ports chip (M11bc), in both themes, 5 ports listening under claude's tab:
+/// - `status-bar-ports`: one chip, its icon and `5 ports`, filled `row_hover`, at the bar's right
+///   end; the pointer on it: `row_active`;
+/// - `status-bar-ports-click`: the chip clicked: the ports popover opens (the resources one
+///   doesn't); clicked again, it closes.
 fn status_bar_ports_scenes() {
-    use crate::layout_model::TabKind;
-    use crate::status_bar::{CHIP, CHIP_GAP, PAD};
+    use crate::status_bar::{CHIP, PAD};
     use crate::ui_tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use gpui::Modifiers;
     use std::cell::RefCell;
@@ -617,34 +635,38 @@ fn status_bar_ports_scenes() {
     let dims = size(px(1000.0), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
     let mid = h - STATUS_BAR / 2.0;
-    // Inside the chips, below their words (there the card's shadow over the bar is lightest).
+    // Inside the chip, below its words (there the card's shadow over the bar is lightest).
     let line = mid + CHIP / 2.0 - 1.5;
     let inset = chip_corner_inset();
     let ports = [3000, 5173, 8080, 9000, 9229];
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
-        // Where the chips are, from a first shot with the pointer away.
+        // Where the chip is, from a first shot with the pointer away.
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
             cx.set_global(sidebar_appearance(theme, cx));
             cx.new(|cx| bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &ports, window, cx))
                 .into()
         };
         let plain = render(&theme, dims, build);
-        let chips = runs_over(&plain, dims, line, ui.row_hover, Some(-4.0));
+        // The `p` of `5 ports` reaches this line: runs a descender apart are one chip.
+        let chips = runs_over(&plain, dims, line, ui.row_hover, Some(-4.0))
+            .into_iter()
+            .fold(Vec::<(f32, f32)>::new(), |mut runs, (a, b)| {
+                match runs.last_mut() {
+                    Some(last) if a - last.1 <= 2.5 => last.1 = b,
+                    _ => runs.push((a, b)),
+                }
+                runs
+            });
         println!("ui-shots: status-bar-ports-{slug}: chips {chips:?}");
-        assert_eq!(chips.len(), 4, "{slug}: three chips and +2: {chips:?}");
-        let last = chips[3].1;
+        assert_eq!(chips.len(), 1, "{slug}: one chip for every port: {chips:?}");
+        let chip = chips[0];
         assert!(
-            (last + inset - (w - PAD)).abs() <= 1.0,
-            "{slug}: the chips end at the bar's right end: {last}"
+            (chip.1 + inset - (w - PAD)).abs() <= 1.0,
+            "{slug}: the chip ends at the bar's right end: {chip:?}"
         );
-        for pair in chips.windows(2) {
-            let gap = pair[1].0 - pair[0].1 - 2.0 * inset;
-            assert!((gap - CHIP_GAP).abs() <= 1.5, "{slug}: {gap} between chips");
-        }
-        let first = chips[0];
-        let on = point(px((first.0 + first.1) / 2.0), px(mid));
+        let on = point(px((chip.0 + chip.1) / 2.0), px(mid));
         for scene in ["status-bar-ports", "status-bar-ports-click"] {
             let n = format!("{scene}-{slug}");
             let slot: Slot = Rc::new(RefCell::new(None));
@@ -661,41 +683,17 @@ fn status_bar_ports_scenes() {
                 let n = n.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
+                    let open = |cx: &mut VisualTestAppContext| {
+                        cx.read(|cx| (ws.read(cx).ports.open(), ws.read(cx).resources.open()))
+                    };
                     cx.simulate_mouse_move(window, on, None, Modifiers::none());
                     if scene == "status-bar-ports-click" {
                         cx.simulate_click(window, on, Modifiers::none());
                         cx.run_until_parked();
-                        let (urls, focused) = cx.read(|cx| {
-                            let ws = ws.read(cx);
-                            let ws_id = ws.model.focused_workspace().expect("a workspace");
-                            let urls: Vec<Option<String>> = ws
-                                .model
-                                .tabs_of(ws_id)
-                                .into_iter()
-                                .filter_map(|t| match &ws.model.tab(t)?.kind {
-                                    TabKind::Browser { url } => Some(url.clone()),
-                                    _ => None,
-                                })
-                                .collect();
-                            let focused = ws
-                                .model
-                                .focused_tab()
-                                .and_then(|t| ws.model.tab(t))
-                                .map(|t| matches!(t.kind, TabKind::Browser { .. }));
-                            (urls, focused)
-                        });
-                        assert_eq!(
-                            urls,
-                            [Some("http://localhost:3000".to_string())],
-                            "{n}: one browser tab, at the port"
-                        );
-                        assert_eq!(focused, Some(true), "{n}: shown and focused");
-                        let facts = cx.read(|cx| ws.read(cx).status_bar_facts());
-                        assert_eq!(
-                            facts.map(|f| f.ports),
-                            Some(ports.to_vec()),
-                            "{n}: the bar keeps claude's ports"
-                        );
+                        assert_eq!(open(cx), (true, false), "{n}: the ports popover opens");
+                        cx.simulate_click(window, on, Modifiers::none());
+                        cx.run_until_parked();
+                        assert_eq!(open(cx), (false, false), "{n}: a second click closes it");
                     }
                     slot.borrow_mut().take();
                 }
@@ -703,13 +701,11 @@ fn status_bar_ports_scenes() {
             let shot = render_with(&theme, dims, build, act);
             save_shot(scene, slug, &shot);
             if scene == "status-bar-ports" {
-                let hovered = pixel_at(&shot, dims, first.0 + 2.0, line);
+                let hovered = pixel_at(&shot, dims, chip.0 + 2.0, line);
                 assert!(
                     near_by(hovered, ui.row_active, 3),
                     "{n}: the hovered chip is row_active: {hovered:?}"
                 );
-                let other = pixel_at(&shot, dims, chips[1].0 + 2.0, line);
-                assert!(near_by(other, ui.row_hover, 3), "{n}: the others aren't");
             }
         }
     }
@@ -719,7 +715,7 @@ fn status_bar_ports_scenes() {
 /// narrowest sidebar, fuxx's total on the left, 6 ports and an update pending.
 ///
 /// Panics unless the update pill is whole at the bar's right end with its short label
-/// ("Update Available", the version dropped), the ports are one `6 ports` chip, and the left
+/// ("Update Available", the version dropped), the ports are one chip (M11bc), and the left
 /// side's ink stops at least `ITEM_GAP` short of the right side (nothing overlaps).
 fn status_bar_narrow_scenes() {
     use crate::status_bar::{
@@ -801,7 +797,7 @@ fn status_bar_narrow_scenes() {
                 _ => chips.push(run),
             }
         }
-        assert_eq!(chips.len(), 1, "{n}: one `6 ports` chip: {chips:?}");
+        assert_eq!(chips.len(), 1, "{n}: one ports chip: {chips:?}");
         // Nothing overlaps: canvas from the left side's last ink to the right side's start.
         let right = chips[0].0 - chip_corner_inset();
         let ys: Vec<f32> = (0..((STATUS_BAR - 4.0) * scale) as usize)

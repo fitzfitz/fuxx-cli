@@ -204,7 +204,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   going to that tab, and each row's energy impact (macOS's own figure; added 2026-12-08, "love all these ideas!").
   Ports and the update pill stay on the right. Open: whether the popover can stop things or only shows. Scope:
   [[12 - Scope]] "Resource manager".
-- **M11bc — Port manager** — ⬜ not started, design first, after M11bb. Added 2026-12-08 by you ("love all these
+- **M11bc — Port manager** — 🟡 built and reviewed 2026-12-25 on `m11bc-port-manager`, your check on the Mac open ([[110 - Milestone 11bc - Port Manager]]), after M11bb. Added 2026-12-08 by you ("love all these
   ideas!"): every listening port across all workspaces (not only the followed terminal's), each with the process and
   tab that holds it, open and stop. Scope: [[12 - Scope]] "Port manager".
 - **M11bd — Network monitor** — ⬜ not started, design first, after M11bc. Added 2026-12-08 by you: which agent is

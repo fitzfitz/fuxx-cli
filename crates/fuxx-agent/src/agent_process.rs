@@ -2,6 +2,7 @@
 //! stdout lines as `ProcessEvent`s. GPUI-free: plain threads and a futures channel.
 
 use futures::channel::mpsc::UnboundedSender;
+use fuxx_base::proc::Signal;
 use std::ffi::c_int;
 use std::io::{BufRead, Read, Write};
 use std::path::Path;
@@ -26,28 +27,26 @@ pub const TERM_GRACE: Duration = Duration::from_secs(2);
 
 unsafe extern "C" {
     fn setsid() -> c_int;
-    fn kill(pid: c_int, sig: c_int) -> c_int;
 }
-
-const SIGTERM: c_int = 15;
-const SIGKILL: c_int = 9;
 
 /// Every signal `signal_group` sent (tests assert on it).
 #[cfg(test)]
-static SENT: std::sync::Mutex<Vec<(i32, c_int)>> = std::sync::Mutex::new(Vec::new());
+static SENT: std::sync::Mutex<Vec<(i32, Signal)>> = std::sync::Mutex::new(Vec::new());
 
 /// Signal process group `pgid`. The one place signals leave this module.
-fn signal_group(pgid: i32, sig: c_int) {
+fn signal_group(pgid: i32, sig: Signal) {
     #[cfg(test)]
     SENT.lock().unwrap().push((pgid, sig));
-    // SAFETY: a plain signal to a group we created with setsid, only called while its leader
-    // is unreaped or (for the final sweep) just reaped, so the id can't have been reused.
-    unsafe { kill(-pgid, sig) };
+    // A group we created with setsid, only signalled while its leader is unreaped or (for the
+    // final sweep) just reaped, so the id can't have been reused.
+    if let Ok(pgid) = u32::try_from(pgid) {
+        fuxx_base::proc::signal_group(pgid, sig);
+    }
 }
 
 /// SIGTERM the group, then SIGKILL it after `TERM_GRACE` unless the leader is reaped by then.
 fn terminate_group(pgid: i32, done: Arc<AtomicBool>) {
-    signal_group(pgid, SIGTERM);
+    signal_group(pgid, Signal::Terminate);
     escalate_later(pgid, done);
 }
 
@@ -64,7 +63,7 @@ fn escalate_later(pgid: i32, done: Arc<AtomicBool>) {
                 std::thread::sleep(Duration::from_millis(25));
             }
             if !done.load(Ordering::SeqCst) {
-                signal_group(pgid, SIGKILL);
+                signal_group(pgid, Signal::Kill);
             }
         });
 }
@@ -119,7 +118,7 @@ struct Ids {
 impl Ids {
     /// Signal its group with `sig` while its child runs (spawned, not reaped yet): the group
     /// id, if it was signalled. The one check `kill` and `end_all` share.
-    fn signal_running(&self, sig: c_int) -> Option<i32> {
+    fn signal_running(&self, sig: Signal) -> Option<i32> {
         if self.done.load(Ordering::SeqCst) {
             return None;
         }
@@ -219,7 +218,7 @@ impl AgentProcess {
         if self.ids.killed.swap(true, Ordering::SeqCst) {
             return; // already asked
         }
-        if let Some(pgid) = self.ids.signal_running(SIGTERM) {
+        if let Some(pgid) = self.ids.signal_running(Signal::Terminate) {
             escalate_later(pgid, self.ids.done.clone());
         } // else reaped (its group id may belong to someone else now), or not spawned yet:
         // the spawning thread sees `killed`
@@ -267,7 +266,7 @@ pub fn end_every_started(grace: Duration) {
 fn end_ids(processes: &[Ids], grace: Duration) {
     for p in processes {
         p.killed.store(true, Ordering::SeqCst);
-        p.signal_running(SIGTERM);
+        p.signal_running(Signal::Terminate);
     }
     let all_reaped = |until: Instant| loop {
         if processes.iter().all(Ids::reaped) {
@@ -282,7 +281,7 @@ fn end_ids(processes: &[Ids], grace: Duration) {
         return;
     }
     for p in processes {
-        p.signal_running(SIGKILL);
+        p.signal_running(Signal::Kill);
     }
     all_reaped(Instant::now() + KILL_WAIT);
 }
@@ -397,7 +396,7 @@ fn run(
     let _ = events.unbounded_send(ProcessEvent::Ended { code });
     if was_killed {
         // Stragglers of the group could hold the pipes open; the leader is gone, not the group.
-        signal_group(child.id() as i32, SIGKILL);
+        signal_group(child.id() as i32, Signal::Kill);
     }
     if let Some(Ok(reader)) = reader {
         let _ = reader.join();

@@ -157,3 +157,20 @@ fn spawn_held_runs_until_killed() {
     child.wait().expect("reaped");
     assert!(!alive(pid));
 }
+
+#[test]
+fn never_signals_the_whole_session_or_launchd() {
+    assert!(!may_signal(0), "0: every process in the caller's group");
+    assert!(!may_signal(1), "1: launchd");
+    assert!(may_signal(2));
+    assert!(may_signal(4242));
+}
+
+#[test]
+fn signal_reaches_its_own_child() {
+    use std::os::unix::process::ExitStatusExt;
+    let mut child = Command::new("/bin/sleep").arg("30").spawn().expect("sleep");
+    assert!(signal(child.id(), Signal::Terminate));
+    let status = child.wait().expect("reaped");
+    assert_eq!(status.signal(), Some(15));
+}

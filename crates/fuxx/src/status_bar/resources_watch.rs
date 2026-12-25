@@ -2,16 +2,19 @@
 //! seen, one `resources::sample` of the app, its background service and everything under them,
 //! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
 //! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
-//! pid isn't known is asked about once, alongside a read.
+//! pid isn't known is asked about once, alongside a read. With each sample, one `lsof` over its
+//! processes: the ports chip's and popover's rows (M11bc, `ports_rows`).
 
 use std::time::Instant;
 
 use gpui::{App, Context};
 
+use super::ports_rows::chip_text;
 use super::resources_state::TabKey;
 use crate::appearance::Appearance;
 use crate::reduce_motion::WindowVisible;
 use crate::workspace::Workspace;
+use fuxx_term::procs;
 use fuxx_term::resources::{self, Roots};
 
 impl Workspace {
@@ -40,10 +43,14 @@ impl Workspace {
         }
     }
 
-    /// The status bar's gauge was clicked: the resources popover opens or closes.
+    /// The status bar's gauge was clicked: the resources popover opens or closes (the ports one
+    /// closes: one at a time).
     pub(crate) fn toggle_resources(&mut self, cx: &mut Context<Self>) {
         let open = !self.resources.open();
         self.resources.set_open(open);
+        if open {
+            self.ports.set_open(false);
+        }
         cx.notify();
     }
 
@@ -60,10 +67,12 @@ impl Workspace {
     }
 
     /// Whether the reads run: the window can be seen, the status bar is on and they aren't
-    /// frozen (the screenshots). The bar off closes the popover (`Resources::wanted`).
+    /// frozen (the screenshots). The bar off closes both popovers (`Resources::wanted`,
+    /// `Ports::follow_bar`).
     fn resources_seen(&mut self, cx: &App) -> bool {
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
         let bar = cx.try_global::<Appearance>().is_none_or(|a| a.status_bar);
+        self.ports.follow_bar(bar);
         self.resources.wanted(seen, bar)
     }
 
@@ -79,8 +88,11 @@ impl Workspace {
             loop {
                 let wait = this
                     .update(cx, |this, cx| {
-                        this.refresh_resources(cx);
+                        // Checked first: the bar off or the window hidden reads nothing more.
                         this.resources.ticking = this.resources_seen(cx);
+                        if this.resources.ticking {
+                            this.refresh_resources(cx);
+                        }
                         let now = Instant::now();
                         this.resources.ticking.then(|| this.resources.sleep(now))
                     })
@@ -107,7 +119,7 @@ impl Workspace {
 
     /// Start whichever read is due: the sample (with the service asked about new sessions), and
     /// `top` while the popover is open. Each answer redraws.
-    fn refresh_resources(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn refresh_resources(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
         if self.resources.due(now) {
             self.resources.ask();
@@ -126,11 +138,15 @@ impl Workspace {
             let relist = client.filter(|_| !asked.is_empty());
             let (app, service) = (roots.app, roots.service);
             cx.spawn(async move |this, cx| {
-                let (sample, listed) = cx
+                let (sample, listed, found) = cx
                     .background_executor()
                     .spawn(async move {
                         let listed = relist.and_then(|c| c.list().ok());
-                        (resources::sample(app, service), listed)
+                        let sample = resources::sample(app, service);
+                        let pids: Option<Vec<u32>> =
+                            sample.as_ref().map(|s| s.usage.keys().copied().collect());
+                        let found = pids.and_then(|pids| procs::listeners(&pids));
+                        (sample, listed, found)
                     })
                     .await;
                 this.update(cx, |this, cx| {
@@ -147,6 +163,7 @@ impl Workspace {
                         super::bar_text(r.shown().map(|b| b.total), super::ResourcesShown::Full)
                     };
                     let before = said(&this.resources);
+                    let chip_before = chip_text(this.ports.rows(), this.ports.open());
                     this.resources.take(sample, &roots, Instant::now());
                     if let Some(b) = this.resources.shown() {
                         let prev = &this.resources.ws_order;
@@ -154,8 +171,11 @@ impl Workspace {
                         this.resources.ws_order = order;
                     }
                     this.note_sleepy(cx);
-                    // Drawn again only when the bar's words change or the popover shows the rows.
-                    if this.resources.open() || said(&this.resources) != before {
+                    this.note_ports(found, cx);
+                    // Drawn again only when the bar's words change or a popover shows the rows.
+                    let words = said(&this.resources) != before
+                        || chip_text(this.ports.rows(), this.ports.open()) != chip_before;
+                    if this.resources.open() || this.ports.open() || words {
                         this.redraw_resources(cx);
                     }
                 })
