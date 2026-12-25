@@ -14,7 +14,7 @@ impl DaemonHost for AppHost {
     }
 
     fn banner_sound(&self) {
-        crate::sounds::play_banner_detached();
+        fuxx_ui::platform::sounds::play_banner_detached();
     }
 
     /// From the app bundle and on the main thread only, otherwise nothing happens. The service

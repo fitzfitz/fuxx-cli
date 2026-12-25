@@ -23,7 +23,36 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
 
-use crate::appearance::Appearance;
+use fuxx_base::config::{Entry, switch_from_entries};
+
+/// The `animations` setting (on by default): the status marks' motion. macOS Reduce motion stops
+/// it too (`apply`). The app sets it with its settings (`KitPrefs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Motion {
+    pub animations: bool,
+}
+
+impl Default for Motion {
+    fn default() -> Self {
+        Self { animations: true }
+    }
+}
+
+impl Global for Motion {}
+
+impl Motion {
+    /// The setting as set (on until the app sets it).
+    pub fn get(cx: &App) -> Self {
+        cx.try_global::<Self>().copied().unwrap_or_default()
+    }
+
+    /// The `animations` lines: the last valid one wins, an empty one resets to on; a warning per
+    /// value that is neither on nor off.
+    pub fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+        let (animations, warnings) = switch_from_entries(entries, "animations", true);
+        (Self { animations }, warnings)
+    }
+}
 
 /// Whether macOS asks apps to reduce motion.
 pub fn system_reduce_motion() -> bool {
@@ -55,8 +84,8 @@ impl Global for WindowVisible {}
 type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
 
 /// Read the macOS setting now and on each change, and keep `App::reduce_motion` in step with it
-/// and with the `animations` setting (re-read when the settings are). Call once, after the
-/// `Appearance` global is set.
+/// and with the `animations` setting (`Motion`, re-read when it changes). Call once, after the
+/// app's settings are installed.
 pub fn watch(cx: &mut App) {
     let center = NSWorkspace::sharedWorkspace().notificationCenter();
     // SAFETY: a static NSString from AppKit.
@@ -69,11 +98,11 @@ pub fn watch(cx: &mut App) {
         _observer: Some(observer),
     });
     apply(cx);
-    cx.observe_global::<Appearance>(apply).detach();
+    cx.observe_global::<Motion>(apply).detach();
 }
 
 /// macOS says Reduce motion is now `on` (what `watch`'s observer does with the setting read).
-pub(crate) fn reduce_motion_changed(on: bool, cx: &mut App) {
+pub fn reduce_motion_changed(on: bool, cx: &mut App) {
     if cx.global::<SystemReduceMotion>().on != on {
         // `global_mut` tells the global's observers (the Workspace).
         cx.global_mut::<SystemReduceMotion>().on = on;
@@ -95,7 +124,7 @@ impl SystemReduceMotion {
 
 /// Motion is off when the `animations` setting is off or macOS asks for reduced motion.
 fn apply(cx: &mut App) {
-    let off = !cx.global::<Appearance>().animations || cx.global::<SystemReduceMotion>().on;
+    let off = !Motion::get(cx).animations || cx.global::<SystemReduceMotion>().on;
     cx.set_reduce_motion(off);
 }
 
@@ -127,7 +156,7 @@ pub fn watch_window(before: &[isize], cx: &mut App) {
 
 /// The main window can now be seen (`visible`) or not (what `watch_window`'s observer does with
 /// the occlusion state read).
-pub(crate) fn visibility_changed(visible: bool, cx: &mut App) {
+pub fn visibility_changed(visible: bool, cx: &mut App) {
     if cx.global::<WindowVisible>().visible != visible {
         // `global_mut` tells the global's observers (the Workspace).
         cx.global_mut::<WindowVisible>().visible = visible;

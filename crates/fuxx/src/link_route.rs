@@ -306,7 +306,8 @@ impl crate::workspace::Workspace {
         }
         self.use_browser_tab(tab, cx);
         self.link_panes.insert(ws, pane);
-        let still = cx.reduce_motion() || !cx.global::<crate::appearance::Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         if (reused || origin == LinkFrom::AutoOpen) && !still {
             self.flash_seq += 1;
             self.link_flash = Some((tab, self.flash_seq, std::time::Instant::now()));

@@ -235,7 +235,7 @@ fn chrome_ages_current() {
         let first = ws.workspace_of(0).expect("api's workspace");
         ws.select_workspace(first, window, cx);
     });
-    cx.update(|cx| cx.update_global::<Appearance, _>(|a, _| a.animations = false));
+    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
     let since = |cx: &mut VisualTestAppContext, i: usize, ago: Duration| {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {

@@ -6256,7 +6256,8 @@ impl AgentTab {
         let to_ink = ink(&now);
         // Reduce motion or Animations off: the new ink at once (the lanes review: a still shot
         // caught "Done" mid-blend, in Cultivating's peach).
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let from_ink = top
             .pill_from
             .map(|(s, st)| ink(&pill(s, st, theme)))

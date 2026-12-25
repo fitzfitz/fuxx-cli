@@ -806,7 +806,7 @@ impl AgentTab {
     /// Whether lane `id`'s pill is lit now (a resume, a relay delivered, a retarget), and the
     /// flash's key; none with reduce motion or Animations off.
     pub(crate) fn lane_flash_key(&self, id: &str, cx: &App) -> Option<u64> {
-        if cx.reduce_motion() || !cx.global::<crate::appearance::Appearance>().animations {
+        if cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations {
             return None;
         }
         let at = self.lane_flash.get(id)?;

@@ -907,7 +907,7 @@ pub(super) fn agent_box_terminal_text() {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
             set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block);
-            cx.update_global::<Appearance, _>(|a, _| a.animations = false)
+            set_kit(cx, |k| k.motion.animations = false);
         });
         let composer = cx.read(|cx| tab.read(cx).shot_composer());
         cx.update(|cx| composer.update(cx, |c, _| c.shot_be_key()));
@@ -1015,10 +1015,8 @@ pub(super) fn agent_box_terminal_text() {
         // (your words: "it doesnt glow and smooth like terminal tab").
         super::harness::with_motion(cx);
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| {
-                a.animations = true;
-                a.cursor_glide = true;
-            })
+            set_kit(cx, |k| k.motion.animations = true);
+            cx.update_global::<Appearance, _>(|a, _| a.cursor_glide = true)
         });
         let _ = frame_fresh(cx, window);
         cx.simulate_input(window, "!");

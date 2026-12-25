@@ -13,7 +13,57 @@ use objc2::rc::Retained;
 use objc2_app_kit::NSSound;
 use objc2_foundation::NSString;
 
-use crate::appearance::Appearance;
+use fuxx_base::config::{Entry, switch_from_entries};
+
+/// How many sounds there are (`SoundKey::ALL`): Enter, Ctrl + C and the banner's (M11x).
+pub const SOUNDS: usize = SoundKey::ALL.len();
+
+/// The sound settings: each key's link as typed (empty: none) and whether its sound is on, in
+/// `SoundKey::ALL` order. The app sets them with its settings (`KitPrefs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoundPrefs {
+    pub on: [bool; SOUNDS],
+    pub links: [String; SOUNDS],
+}
+
+impl Default for SoundPrefs {
+    fn default() -> Self {
+        Self {
+            on: [true; SOUNDS],
+            links: Default::default(),
+        }
+    }
+}
+
+impl Global for SoundPrefs {}
+
+static NO_SOUNDS: std::sync::LazyLock<SoundPrefs> = std::sync::LazyLock::new(SoundPrefs::default);
+
+impl SoundPrefs {
+    /// The settings as set (the defaults until the app sets them).
+    pub fn get(cx: &App) -> &Self {
+        cx.try_global::<Self>().unwrap_or(&NO_SOUNDS)
+    }
+
+    /// `sound-enter`, `sound-ctrl-c` and `sound-banner` (M11s, M11x): each key's last line (a blank one clears it);
+    /// `sound-enter-on` … : each key's sound is on unless switched off (see `switch_from_entries`).
+    pub fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+        let links = SoundKey::ALL.map(|key| {
+            entries
+                .iter()
+                .rev()
+                .find(|e| e.key == key.key())
+                .map_or_else(String::new, |e| e.value.trim().to_string())
+        });
+        let mut warnings = vec![];
+        let on = SoundKey::ALL.map(|key| {
+            let (on, w) = switch_from_entries(entries, key.switch_key(), true);
+            warnings.extend(w);
+            on
+        });
+        (Self { on, links }, warnings)
+    }
+}
 
 /// A key that can have a sound, in Settings' order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -236,7 +286,7 @@ pub fn sync(cx: &mut App) {
             slots: SoundKey::ALL.map(|_| (String::new(), State::None, 0)),
         });
     }
-    let links = cx.global::<Appearance>().sound_links.clone();
+    let links = SoundPrefs::get(cx).links.clone();
     for key in SoundKey::ALL {
         let text = links[slot(key)].clone();
         if cx.global::<Sounds>().slots[slot(key)].0 == text {
@@ -325,7 +375,7 @@ pub fn play(key: SoundKey, cx: &App) {
 
 /// fuxx just posted a banner (M11x): the banner's sound, unless it's switched off.
 pub fn banner(cx: &App) {
-    if cx.global::<Appearance>().sound_on[SoundKey::Banner as usize] {
+    if SoundPrefs::get(cx).on[SoundKey::Banner as usize] {
         play(SoundKey::Banner, cx);
     }
 }
@@ -336,7 +386,7 @@ pub fn press(bytes: &[u8], cx: &App) {
         return;
     };
     // Switched off: silent (its link is kept; ▶ still plays it).
-    if cx.global::<Appearance>().sound_on[key as usize] {
+    if SoundPrefs::get(cx).on[key as usize] {
         play(key, cx);
     }
 }

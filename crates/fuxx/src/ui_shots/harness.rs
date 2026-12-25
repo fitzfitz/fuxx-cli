@@ -899,8 +899,8 @@ pub(super) fn check_shot_scale() {
 }
 
 /// Changes the UI kit's settings in use as `f` says, installed as a settings reload would.
-pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::KitPrefs)) {
-    let mut kit = fuxx_ui::KitPrefs::current(cx);
+pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::settings::KitPrefs)) {
+    let mut kit = fuxx_ui::settings::KitPrefs::current(cx);
     f(&mut kit);
     kit.install(cx);
 }
@@ -909,7 +909,7 @@ pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::KitPrefs)) {
 pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
     // (`festive::snow::SHOTS_DATE`).
-    crate::appearance::install(cx, (appearance, fuxx_ui::KitPrefs::new(theme)));
+    crate::appearance::install(cx, (appearance, fuxx_ui::settings::KitPrefs::new(theme)));
 }
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
@@ -938,7 +938,6 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         restore: RestoreMode::default(),
         scripting: false,
         persistent: false,
-        animations: true,
         browser_address_bar: true,
         status_bar: true,
         // Still in the shots (its own scene turns it on).
@@ -960,8 +959,6 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         command_blocks: true,
         shell_cards: true,
         file_wrap: false,
-        sound_links: Default::default(),
-        sound_on: [true; crate::sounds::SoundKey::ALL.len()],
     }
 }
 

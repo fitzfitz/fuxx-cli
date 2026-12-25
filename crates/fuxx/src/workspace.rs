@@ -49,7 +49,6 @@ use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
 use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
-use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
 use crate::session_list::SessionList;
@@ -81,6 +80,7 @@ use fuxx_term::status::{self, Status};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::marks;
 use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
+use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
@@ -903,7 +903,7 @@ impl Workspace {
                 let alive = this
                     .update(cx, |_, cx| {
                         let window_seen = cx
-                            .try_global::<crate::reduce_motion::WindowVisible>()
+                            .try_global::<fuxx_ui::platform::reduce_motion::WindowVisible>()
                             .is_none_or(|w| w.visible);
                         let bar_shown = cx
                             .try_global::<crate::appearance::Appearance>()
@@ -1418,7 +1418,7 @@ impl Workspace {
         if cfg!(feature = "ui-shots") {
             return;
         }
-        crate::sounds::banner(cx);
+        fuxx_ui::platform::sounds::banner(cx);
         cx.background_spawn(async move { notifier::fire(&summary, &subtitle, &body, about) })
             .detach();
     }
@@ -3880,7 +3880,7 @@ impl Workspace {
     /// Whether the marks' ticker should run now (`marks::should_tick`). Without the
     /// macOS globals (UI screenshots), Reduce motion is off and the window counts as visible.
     fn marks_move(&self, cx: &App) -> bool {
-        let animations = cx.global::<Appearance>().animations;
+        let animations = fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let reduce = cx.try_global::<SystemReduceMotion>().is_some_and(|r| r.on);
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
         // The palette's workspace rows too, while it's open.

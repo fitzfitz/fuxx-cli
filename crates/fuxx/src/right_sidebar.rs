@@ -71,7 +71,6 @@ use gpui::{Bounds, Pixels};
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
 use crate::panes;
-use crate::reduce_motion::WindowVisible;
 use crate::restore::SavedState;
 use crate::sidebar_toggle::{self, Slide, Tip};
 use crate::tab_bar::{self, Glyph};
@@ -81,6 +80,7 @@ use fuxx_git::run::find_git;
 use fuxx_git::status::{self as git_status, DirEntry, Mark};
 use fuxx_term::process_cwd::process_cwd;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::tokens::size::{

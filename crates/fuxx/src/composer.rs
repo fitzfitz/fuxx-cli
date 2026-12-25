@@ -912,7 +912,7 @@ impl Composer {
     fn spark(&mut self, typed: &str, cx: &App) {
         let a = cx.global::<Appearance>();
         if a.cursor_fun != CursorFun::Sparks
-            || !a.animations
+            || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || typed.is_empty()
             || typed.chars().any(char::is_control)
@@ -1955,7 +1955,8 @@ impl Element for ComposerText {
             setting: CursorPrefs::get(cx).shape,
             focused: false,
             key_window: false,
-            motion: appearance.animations && !cx.reduce_motion(),
+            motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
+                && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
             glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,

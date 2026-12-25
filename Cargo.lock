@@ -2272,6 +2272,7 @@ version = "0.16.5"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
+ "futures",
  "fuxx-base",
  "fuxx-term",
  "fuxx-text",

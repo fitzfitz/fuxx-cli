@@ -8,11 +8,8 @@ pub mod components;
 pub mod icons;
 pub mod marks;
 pub mod platform;
+pub mod settings;
 pub mod theme;
-
-mod prefs;
-
-pub use prefs::KitPrefs;
 
 /// Sets up the kit's globals. The app calls it first, before any view is made.
 pub fn init(_cx: &mut App) {}

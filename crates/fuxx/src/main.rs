@@ -90,7 +90,6 @@ mod preferences;
 mod preferences_plugins;
 mod prefs;
 mod prompt_history;
-mod reduce_motion;
 mod restore;
 mod right_sidebar;
 mod right_sidebar_agents;
@@ -100,7 +99,6 @@ mod session_list;
 mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
-mod sounds;
 #[cfg(test)]
 #[path = "source_scan_tests.rs"]
 mod source_scan;
@@ -154,7 +152,7 @@ use serde_json::{Value, json};
 use api_client::ClientError;
 use cli::Cli;
 use fuxx_ui::components::name_input;
-use fuxx_ui::platform::{app_icon, native_notify};
+use fuxx_ui::platform::{app_icon, native_notify, reduce_motion, sounds};
 use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use prefs::FontStep;
@@ -1158,7 +1156,7 @@ fn main() {
             cx.set_global(agent_catalog::Catalogs::default());
             // The key sounds (M11s): loaded now, and again whenever the settings change.
             sounds::sync(cx);
-            cx.observe_global::<appearance::Appearance>(sounds::sync)
+            cx.observe_global::<sounds::SoundPrefs>(sounds::sync)
                 .detach();
             // A `cargo run` build has no app package to take its Dock icon from.
             app_icon::show_in_dock();

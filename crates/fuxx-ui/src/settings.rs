@@ -2,18 +2,23 @@
 //! over as one `KitPrefs`; `install` makes each a global the kit's views read. Must not: read the
 //! settings file (the app does), or wake anything when nothing changed.
 
+use fuxx_base::config::Entry;
 use gpui::{App, Global};
 
 use crate::components::cursor_prefs::CursorPrefs;
 use crate::components::festive::Festive;
+use crate::platform::reduce_motion::Motion;
+use crate::platform::sounds::SoundPrefs;
 use crate::theme::{ActiveTheme, Theme, set_theme};
 
-/// Everything the kit reads from the settings, as the app parsed it.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// Everything the kit reads from the settings.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct KitPrefs {
     pub theme: Theme,
     pub festive: Festive,
     pub cursor: CursorPrefs,
+    pub motion: Motion,
+    pub sounds: SoundPrefs,
 }
 
 impl KitPrefs {
@@ -25,12 +30,35 @@ impl KitPrefs {
         }
     }
 
+    /// The kit's keys read from the settings file's `entries` (each module reads its own), with
+    /// `theme` as the app resolved it (`theme::resolve`, with the plugin themes it lists); a
+    /// warning per value that can't be read.
+    pub fn from_entries(entries: &[Entry], theme: Theme) -> (Self, Vec<String>) {
+        let (festive, mut warnings) = Festive::from_entries(entries);
+        let (cursor, w) = CursorPrefs::from_entries(entries);
+        warnings.extend(w);
+        let (motion, w) = Motion::from_entries(entries);
+        warnings.extend(w);
+        let (sounds, w) = SoundPrefs::from_entries(entries);
+        warnings.extend(w);
+        let kit = Self {
+            theme,
+            festive,
+            cursor,
+            motion,
+            sounds,
+        };
+        (kit, warnings)
+    }
+
     /// The kit's settings in use (each at its default until the app sets it).
     pub fn current(cx: &App) -> Self {
         Self {
             theme: *cx.theme(),
             festive: Festive::get(cx),
             cursor: CursorPrefs::get(cx),
+            motion: Motion::get(cx),
+            sounds: SoundPrefs::get(cx).clone(),
         }
     }
 
@@ -39,7 +67,9 @@ impl KitPrefs {
         set_theme(cx, self.theme);
         let festive = set_changed(cx, self.festive);
         let cursor = set_changed(cx, self.cursor);
-        if festive || cursor {
+        let motion = set_changed(cx, self.motion);
+        let sounds = set_changed(cx, self.sounds);
+        if festive || cursor || motion || sounds {
             cx.refresh_windows();
         }
     }
@@ -55,5 +85,5 @@ fn set_changed<G: Global + PartialEq>(cx: &mut App, value: G) -> bool {
 }
 
 #[cfg(test)]
-#[path = "prefs_tests.rs"]
+#[path = "settings_tests.rs"]
 mod tests;

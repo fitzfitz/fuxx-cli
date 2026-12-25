@@ -951,7 +951,7 @@ impl TerminalView {
     fn spark(&mut self, bytes: &[u8], cx: &App) {
         let a = cx.global::<Appearance>();
         if a.cursor_fun != CursorFun::Sparks
-            || !a.animations
+            || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || self.disconnected
             || !is_typed_text(bytes)
@@ -1249,7 +1249,7 @@ impl TerminalView {
             keys::mac_shortcut(&keystroke.key, m.platform, m.alt, m.control, m.shift)
         {
             if pressed {
-                crate::sounds::press(bytes, cx);
+                fuxx_ui::platform::sounds::press(bytes, cx);
             }
             self.send_key_bytes(bytes, cx);
             return;
@@ -1274,7 +1274,7 @@ impl TerminalView {
             app_cursor,
         ) {
             if pressed {
-                crate::sounds::press(&bytes, cx);
+                fuxx_ui::platform::sounds::press(&bytes, cx);
             }
             self.spark(&bytes, cx);
             self.send_key_bytes(&bytes, cx);
@@ -2402,7 +2402,8 @@ impl Render for TerminalView {
             setting: CursorPrefs::get(cx).shape,
             focused,
             key_window,
-            motion: appearance.animations && !cx.reduce_motion(),
+            motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
+                && !cx.reduce_motion(),
             glide: appearance.cursor_glide,
             glow: CursorPrefs::get(cx).glow,
             fun: appearance.cursor_fun,

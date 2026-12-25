@@ -31,55 +31,6 @@ fn theme_lookup_order() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn each_key_s_sound_is_on_unless_switched_off() {
-    let e = |key: &str, value: &str| Entry {
-        key: key.into(),
-        value: value.into(),
-    };
-    assert_eq!(sound_on_from_entries(&[]), ([true, true, true], vec![]));
-    let (on, warnings) =
-        sound_on_from_entries(&[e("sound-enter-on", "off"), e("sound-ctrl-c-on", "loud")]);
-    assert_eq!(on, [false, true, true]);
-    assert_eq!(warnings.len(), 1, "a junk value warns");
-    // M11x: the banner's sound, switched off by its own key.
-    let (on, _) = sound_on_from_entries(&[e("sound-banner-on", "off")]);
-    assert_eq!(on, [true, true, false]);
-}
-
-#[test]
-fn each_key_s_sound_is_its_last_line_and_a_blank_one_clears_it() {
-    let e = |key: &str, value: &str| Entry {
-        key: key.into(),
-        value: value.into(),
-    };
-    assert_eq!(
-        sound_links_from_entries(&[]),
-        [String::new(), String::new(), String::new()]
-    );
-    assert_eq!(
-        sound_links_from_entries(&[
-            e("sound-enter", "~/a.wav"),
-            e("sound-ctrl-c", "https://x.io/b.mp3"),
-            e("sound-enter", "/System/Library/Sounds/Tink.aiff"),
-        ]),
-        [
-            "/System/Library/Sounds/Tink.aiff".to_string(),
-            "https://x.io/b.mp3".to_string(),
-            String::new()
-        ]
-    );
-    assert_eq!(
-        sound_links_from_entries(&[e("sound-enter", "~/a.wav"), e("sound-enter", "")]),
-        [String::new(), String::new(), String::new()]
-    );
-    // M11x: the banner's link is the third.
-    assert_eq!(
-        sound_links_from_entries(&[e("sound-banner", "~/c.wav")])[2],
-        "~/c.wav"
-    );
-}
-
 fn s(value: &str) -> Entry {
     Entry {
         key: "scripting".into(),
@@ -122,51 +73,11 @@ fn persistent_setting_defaults_off_and_warns_on_junk() {
     assert_eq!(persistent_from_entries(&[s("on")]), (false, vec![]));
 }
 
-fn a(value: &str) -> Entry {
-    Entry {
-        key: "animations".into(),
-        value: value.into(),
-    }
-}
-
-#[test]
-fn animations_setting_parses() {
-    assert_eq!(animations_from_entries(&[]), (true, vec![]));
-    assert_eq!(animations_from_entries(&[a(" OFF ")]), (false, vec![]));
-    assert_eq!(
-        animations_from_entries(&[a("off"), a("On")]),
-        (true, vec![])
-    );
-    let (on, warnings) = animations_from_entries(&[a("off"), a("sometimes")]);
-    assert!(!on); // the bad value leaves the previous one in place
-    assert_eq!(warnings.len(), 1);
-    assert!(warnings[0].contains("sometimes") && warnings[0].contains("animations"));
-    // An empty value resets to the default (on).
-    assert_eq!(animations_from_entries(&[a("off"), a("")]), (true, vec![]));
-    // Other keys are ignored.
-    assert_eq!(animations_from_entries(&[s("off")]), (true, vec![]));
-}
-
 fn entry(key: &str, value: &str) -> Entry {
     Entry {
         key: key.into(),
         value: value.into(),
     }
-}
-
-/// Festive snow (a chore after M11ba): on unless turned off.
-#[test]
-fn festive_reads() {
-    let festive = |v: &str| festive_from_entries(&[entry("festive", v)]);
-    assert_eq!(festive_from_entries(&[]), (true, vec![]));
-    assert_eq!(festive("off"), (false, vec![]));
-    assert_eq!(festive("on"), (true, vec![]));
-    let (on, warnings) = festive("maybe");
-    assert!(on);
-    assert_eq!(
-        warnings,
-        vec!["festive \"maybe\": expected on or off".to_string()]
-    );
 }
 
 /// M11v part 3.
@@ -334,29 +245,15 @@ fn check_updates_setting_defaults_on_and_warns_on_junk() {
 
 #[test]
 fn cursor_settings_default_to_a_breathing_gliding_bar_in_the_status_colour() {
-    assert_eq!(
-        cursor_style_from_entries(&[]),
-        (CursorShapeSetting::Bar, vec![])
-    );
     assert_eq!(cursor_glide_from_entries(&[]), (true, vec![]));
-    assert_eq!(cursor_glow_from_entries(&[]), (true, vec![]));
     assert_eq!(cursor_color_from_entries(&[]), (true, vec![]));
     assert_eq!(cursor_fun_from_entries(&[]), (CursorFun::Off, vec![]));
 }
 
 #[test]
 fn cursor_settings_read_each_value() {
-    let style = |v: &str| cursor_style_from_entries(&[entry("cursor-style", v)]).0;
-    assert_eq!(style("bar"), CursorShapeSetting::Bar);
-    assert_eq!(style("underline"), CursorShapeSetting::Underline);
-    assert_eq!(style(" Hollow "), CursorShapeSetting::Hollow);
-    assert_eq!(style("BLOCK"), CursorShapeSetting::Block);
     assert_eq!(
         cursor_glide_from_entries(&[entry("cursor-glide", "off")]),
-        (false, vec![])
-    );
-    assert_eq!(
-        cursor_glow_from_entries(&[entry("cursor-glow", "off")]),
         (false, vec![])
     );
     assert_eq!(
@@ -374,11 +271,6 @@ fn cursor_settings_read_each_value() {
     assert_eq!(fun("off"), CursorFun::Off);
     assert_eq!(fun("trail"), CursorFun::Trail);
     assert_eq!(fun("Sparks"), CursorFun::Sparks);
-    // An empty value resets to the default; the last valid line wins.
-    assert_eq!(
-        cursor_style_from_entries(&[entry("cursor-style", "block"), entry("cursor-style", "")]),
-        (CursorShapeSetting::Bar, vec![])
-    );
     // Other keys are ignored.
     assert_eq!(
         cursor_fun_from_entries(&[entry("cursor-style", "trail")]),
@@ -389,28 +281,10 @@ fn cursor_settings_read_each_value() {
 #[test]
 fn cursor_settings_warn_on_junk_and_keep_the_previous_value() {
     assert_eq!(
-        cursor_style_from_entries(&[entry("cursor-style", "beam")]),
-        (
-            CursorShapeSetting::Bar,
-            vec!["cursor-style \"beam\": expected bar, underline, hollow or block".to_string()]
-        )
-    );
-    assert_eq!(
-        cursor_style_from_entries(&[entry("cursor-style", "block"), entry("cursor-style", "x")]).0,
-        CursorShapeSetting::Block
-    );
-    assert_eq!(
         cursor_glide_from_entries(&[entry("cursor-glide", "fast")]),
         (
             true,
             vec!["cursor-glide \"fast\": expected on or off".to_string()]
-        )
-    );
-    assert_eq!(
-        cursor_glow_from_entries(&[entry("cursor-glow", "dim")]),
-        (
-            true,
-            vec!["cursor-glow \"dim\": expected on or off".to_string()]
         )
     );
     assert_eq!(
@@ -432,14 +306,6 @@ fn cursor_settings_warn_on_junk_and_keep_the_previous_value() {
 #[test]
 fn cursor_choices_name_their_settings_values() {
     assert_eq!(
-        CursorShapeSetting::ALL.map(CursorShapeSetting::value),
-        ["bar", "underline", "hollow", "block"]
-    );
-    assert_eq!(
-        CursorShapeSetting::ALL.map(CursorShapeSetting::label),
-        ["Bar", "Underline", "Hollow", "Block"]
-    );
-    assert_eq!(
         CursorFun::ALL.map(CursorFun::value),
         ["off", "trail", "sparks"]
     );
@@ -447,7 +313,6 @@ fn cursor_choices_name_their_settings_values() {
         CursorFun::ALL.map(CursorFun::label),
         ["Off", "Trail", "Sparks"]
     );
-    assert_eq!(CursorShapeSetting::default(), CursorShapeSetting::Bar);
     assert_eq!(CursorFun::default(), CursorFun::Off);
 }
 
@@ -510,14 +375,4 @@ fn usage_ping_is_on_by_default() {
         warnings,
         vec!["usage-ping \"sometimes\": expected on or off".to_string()]
     );
-}
-
-/// With no settings, the kit's settings are the kit's defaults (a kit default and the file's must
-/// not drift apart).
-#[test]
-fn no_settings_give_the_kits_defaults() {
-    let kit = fuxx_ui::KitPrefs::default();
-    assert_eq!(festive_from_entries(&[]).0, kit.festive.0);
-    assert_eq!(cursor_style_from_entries(&[]).0, kit.cursor.shape);
-    assert_eq!(cursor_glow_from_entries(&[]).0, kit.cursor.glow);
 }

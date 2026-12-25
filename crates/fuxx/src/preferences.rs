@@ -32,7 +32,6 @@ use crate::plugins;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::restore::RestoreMode;
-use crate::sounds::{self, SoundKey};
 use crate::terminal_view::paint_fixed_screen;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_agent::providers::Protocol;
@@ -42,6 +41,7 @@ use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
 use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{Theme, UiColors};
@@ -668,7 +668,7 @@ impl OnOff {
     fn current(self, cx: &App) -> bool {
         let a = cx.global::<Appearance>();
         match self {
-            OnOff::Animations => a.animations,
+            OnOff::Animations => fuxx_ui::platform::reduce_motion::Motion::get(cx).animations,
             OnOff::AgentSweep => a.agent_sweep,
             OnOff::Festive => Festive::get(cx).0,
             OnOff::AgentSuggestions => a.agent_suggestions,
@@ -908,7 +908,7 @@ impl PreferencesView {
 
         // The sound fields: saved on Enter, and as they lose focus; Escape puts back what was
         // saved (M11s).
-        let links = cx.global::<Appearance>().sound_links.clone();
+        let links = fuxx_ui::platform::sounds::SoundPrefs::get(cx).links.clone();
         let sound_inputs: Vec<gpui::Entity<NameInput>> = SoundKey::ALL
             .iter()
             .map(|&key| {
@@ -921,7 +921,8 @@ impl PreferencesView {
             .zip(&sound_inputs)
             .map(|(&key, input)| {
                 cx.subscribe_in(input, window, move |_, input, event, window, cx| {
-                    let saved = cx.global::<Appearance>().sound_links[key as usize].clone();
+                    let saved =
+                        fuxx_ui::platform::sounds::SoundPrefs::get(cx).links[key as usize].clone();
                     let text = match event {
                         NameInputEvent::Confirm(text) => text.clone(),
                         // Escape (the box still has focus): back to what was saved.
@@ -1172,7 +1173,7 @@ impl PreferencesView {
             .iter()
             .map(|input| input.read(cx).text().to_string())
             .collect();
-        let saved = cx.global::<Appearance>().sound_links.clone();
+        let saved = fuxx_ui::platform::sounds::SoundPrefs::get(cx).links.clone();
         for i in unsaved_fields(&texts, &saved) {
             let key = SoundKey::ALL[i];
             apply(cx, key.key(), &sounds::values(&texts[i]));
@@ -1668,7 +1669,7 @@ impl PreferencesView {
     /// A sound's control (M11s, M11x): its switch, its link's field and ▶ (plays it).
     fn sound_control(&self, key: SoundKey, ui: UiColors, cx: &Context<Self>) -> Div {
         let input = self.sound_inputs[key as usize].clone();
-        let on_now = cx.global::<Appearance>().sound_on[key as usize];
+        let on_now = fuxx_ui::platform::sounds::SoundPrefs::get(cx).on[key as usize];
         // Empty: what goes in it, faint, until it's typed in.
         let empty = input.read(cx).text().is_empty();
         // The field is the input's own box; while it's empty, what goes in it lies over it, faint.
@@ -1711,7 +1712,7 @@ impl PreferencesView {
         // On / Off (2026-11-11, your call): off silences it and keeps its link.
         let toggle = toggle((key.switch_key(), 0usize), on_now, ui).on_click(cx.listener(
             move |_, _: &ClickEvent, _, cx| {
-                let on = !cx.global::<Appearance>().sound_on[key as usize];
+                let on = !fuxx_ui::platform::sounds::SoundPrefs::get(cx).on[key as usize];
                 apply(cx, key.switch_key(), &sounds::switch_values(on));
             },
         ));

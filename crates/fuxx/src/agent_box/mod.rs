@@ -1502,7 +1502,8 @@ impl AgentTab {
                 v
             }
         };
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let fading = !still
             && self
                 .bar_changed_at
@@ -2506,7 +2507,8 @@ impl AgentTab {
         use crate::agent_sweep::{DELAY_MS, LAP_MS, STILL_MS};
         use gpui::{Animation, AnimationExt};
         let at = self.sweep_at?;
-        let still = cx.reduce_motion() || !cx.global::<Appearance>().animations;
+        let still =
+            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         let total = if still { STILL_MS } else { DELAY_MS + LAP_MS };
         if at.elapsed().as_secs_f32() * 1000. > total {
             return None;

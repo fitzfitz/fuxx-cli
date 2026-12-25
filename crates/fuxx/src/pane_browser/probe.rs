@@ -40,11 +40,11 @@ use serde_json::{Value, json};
 use super::{PaneWebView, native_frame};
 use crate::browser::{self, BarLook, Browser, PageEvent, within};
 use crate::browser_tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
-use crate::reduce_motion;
 use crate::terminal_view::Copy;
 use crate::workspace::{
     CloseSession, NewTab, NewWorkspace, NextTab, PrevPane, RenameSession, SelectSession1,
 };
+use fuxx_ui::platform::reduce_motion;
 
 /// The probe gives up and exits with code 2 after this long, whatever is still pending.
 const PROBE_DEADLINE: Duration = Duration::from_secs(15);

@@ -1,7 +1,7 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
-use fuxx_ui::KitPrefs;
+use fuxx_ui::settings::KitPrefs;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -55,7 +55,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/blocks/",
             "crates/fuxx/src/block_view.rs",
             "crates/fuxx-term/src/shell_marks.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
     Scene {
@@ -855,7 +855,7 @@ fn cursor_scenes() {
             let toggles: [(&str, Toggle); 3] = [
                 ("the glow", |rig, on| rig.kit(|k| k.cursor.glow = on)),
                 ("Animations", |rig, on| {
-                    rig.appearance(|a| a.animations = on)
+                    rig.kit(|k| k.motion.animations = on)
                 }),
                 ("Reduce motion off", |rig, on| {
                     rig.cx.update(|cx| cx.set_reduce_motion(!on))
@@ -1197,7 +1197,7 @@ fn cursor_flood_scene() {
         size(px(320.0), px(120.0)),
         false,
         (true, true, false),
-        |a, _| a.animations = false,
+        |_, k| k.motion.animations = false,
     );
     let asked = Rc::new(Cell::new(0usize));
     let _watch = {

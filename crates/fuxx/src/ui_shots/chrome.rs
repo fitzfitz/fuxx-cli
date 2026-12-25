@@ -102,7 +102,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/appearance.rs",
-            "crates/fuxx/src/reduce_motion.rs",
+            "crates/fuxx-ui/src/platform/reduce_motion.rs",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
             "crates/fuxx/src/sidebar.rs",
@@ -611,10 +611,7 @@ pub(super) fn chrome_notifications() {
     let ws = &ws;
     // Animations off: no marks' ticker, whose frames redraw the window's uncached root (the
     // popover) on their own and would hide a missing redraw (M11p Task 6, review).
-    cx.update(|cx| {
-        use gpui::BorrowAppContext;
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.animations = false)
-    });
+    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
     report(&mut cx, ws, "agent", Status::Working);
     report(&mut cx, ws, "tests", Status::Working);
     minutes_old(&mut cx, ws, "agent");
@@ -920,10 +917,10 @@ impl Drop for Fixture {
 /// Panics unless after each the window shows what a full redraw does (and, where it should
 /// look different, it changed).
 pub(super) fn chrome_globals() {
-    use crate::reduce_motion::{
+    use crate::update_release::CheckOutcome;
+    use fuxx_ui::platform::reduce_motion::{
         SystemReduceMotion, WindowVisible, reduce_motion_changed, visibility_changed,
     };
-    use crate::update_release::CheckOutcome;
 
     let n = "chrome-globals";
     let (mut cx, window, ws) = elsewhere_window();
@@ -3013,7 +3010,7 @@ pub(super) fn chrome_sidebar_scroll() {
 /// ticker running, after it, and after each step the window shows what a full redraw does.
 pub(super) fn chrome_sidebar_header_mark() {
     use crate::groups::GroupKey;
-    use crate::reduce_motion::{SystemReduceMotion, WindowVisible};
+    use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
     use gpui::{ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let n = "chrome-sidebar-header-mark";
@@ -3030,10 +3027,9 @@ pub(super) fn chrome_sidebar_header_mark() {
     });
     let ws = &ws;
     cx.update(|cx| {
-        use gpui::BorrowAppContext;
         cx.set_global(SystemReduceMotion::for_shots(false));
         cx.set_global(WindowVisible::for_shots(true));
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.animations = true)
+        super::set_kit(cx, |k| k.motion.animations = true)
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());

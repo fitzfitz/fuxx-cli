@@ -30,6 +30,12 @@ impl Festive {
     pub fn get(cx: &App) -> Self {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
+
+    /// The `festive` lines (on by default; see `switch_from_entries`).
+    pub fn from_entries(entries: &[fuxx_base::config::Entry]) -> (Self, Vec<String>) {
+        let (on, warnings) = fuxx_base::config::switch_from_entries(entries, "festive", true);
+        (Self(on), warnings)
+    }
 }
 
 /// The screenshots' date while a scene sets one (`snow::date_for_shots`); without it no scene shows snow.
