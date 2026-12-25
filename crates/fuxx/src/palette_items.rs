@@ -1,6 +1,7 @@
 //! The ⌘K palette's keys, scopes and Recent list, its sources (every action, setting and
 //! workspace) and `compose`, which turns them and the query into the list's lines (M11j). Pure.
 
+use fuxx_ui::components::list;
 use std::path::{Path, PathBuf};
 
 use std::cmp::Reverse;
@@ -83,10 +84,14 @@ impl Scope {
         Scope::ALL.iter().position(|s| *s == self).unwrap_or(0)
     }
     pub fn next(self) -> Scope {
-        Scope::ALL[(self.index() + 1) % Scope::ALL.len()]
+        self.stepped(1)
     }
     pub fn prev(self) -> Scope {
-        Scope::ALL[(self.index() + Scope::ALL.len() - 1) % Scope::ALL.len()]
+        self.stepped(-1)
+    }
+    fn stepped(self, delta: i32) -> Scope {
+        let at = list::step(Some(self.index()), Scope::ALL.len(), delta, &list::WRAP);
+        Scope::ALL[at.unwrap_or(0)]
     }
     pub fn kind(self) -> Option<Kind> {
         match self {

@@ -7,7 +7,8 @@
 //! The box is the sidebar's rename box (`NameInput`), so typing, accents and IME work the
 //! same: its Enter opens the selected row, its Escape (or losing focus) closes the picker.
 
-use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_text::fuzzy::Needle;
+use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
@@ -52,10 +53,10 @@ pub enum PickerRow {
 /// and not exactly one of theirs comes last, as a host of its own; a blank query is no filter.
 pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
     let query = query.trim();
-    let needle = query.to_lowercase();
+    let needle = Needle::new(query);
     let mut shown: Vec<PickerRow> = rows
         .iter()
-        .filter(|t| t.host.to_lowercase().contains(&needle))
+        .filter(|t| needle.in_text(&t.host))
         .cloned()
         .map(PickerRow::Host)
         .collect();
@@ -70,15 +71,8 @@ pub fn filter_rows(rows: &[SshTarget], query: &str) -> Vec<PickerRow> {
 
 /// The row `delta` steps from `current` in a list of `len`, wrapping round both ends.
 pub fn move_selection(current: usize, len: usize, delta: i32) -> usize {
-    list::step(Some(current), len, delta, &WRAP).unwrap_or(0)
+    list::step(Some(current), len, delta, &list::WRAP).unwrap_or(0)
 }
-
-/// The host picker's (and the palette's, the branch switcher's) rule: round both ends.
-const WRAP: StepRule = StepRule {
-    ends: Ends::Wrap,
-    from_none: FromNone::First,
-    selectable: None,
-};
 
 /// Whether the option shows ticked: as the user set it (`chosen`), else as the row was last
 /// opened (a recent host carries its own choice), else off.

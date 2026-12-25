@@ -1,7 +1,7 @@
 //! The agent's question card (batch 3, chore 8): what it shows and what each key does, one
 //! question at a time. Pure and GPUI-free; `agent_ask_view` draws it and `agent_tab` wires it.
 
-use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_ui::components::list::{self};
 use std::time::{Duration, Instant};
 
 use fuxx_agent::agent_conversation::Reply;
@@ -232,14 +232,10 @@ impl AskUi {
                     }
                 }
                 AskKey::Up | AskKey::Down => {
-                    let rule = StepRule {
-                        ends: Ends::Clamp,
-                        from_none: FromNone::First,
-                        selectable: None,
-                    };
                     let delta = if key == AskKey::Up { -1 } else { 1 };
-                    let to = list::step(Some(self.cursor), self.questions.len(), delta, &rule)
-                        .unwrap_or(self.cursor);
+                    let to =
+                        list::step(Some(self.cursor), self.questions.len(), delta, &list::CLAMP)
+                            .unwrap_or(self.cursor);
                     if to == self.cursor {
                         return Effect::None;
                     }

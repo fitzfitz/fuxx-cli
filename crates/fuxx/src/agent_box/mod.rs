@@ -5,6 +5,7 @@
 //! box's drawing and its menus (the folder picker: Task 6). The tab (`agent_tab.rs`) carries a
 //! choice out.
 
+use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
@@ -338,7 +339,7 @@ pub fn current_mode<'a>(
 /// first when none is known or `current` isn't one of them; None when there are no modes.
 pub fn next_mode(modes: &[ModeChoice], current: Option<&str>) -> Option<&'static str> {
     let at = modes.iter().position(|m| Some(m.id) == current);
-    let next = at.map_or(0, |at| (at + 1) % modes.len());
+    let next = list::step(at, modes.len(), 1, &list::WRAP)?;
     modes.get(next).map(|m| m.id)
 }
 

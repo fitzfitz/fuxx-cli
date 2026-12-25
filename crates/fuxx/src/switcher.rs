@@ -4,6 +4,7 @@
 //! here; since M11j the list itself is the command palette's (`palette.rs`), which ⌘P opens on
 //! its Workspaces scope.
 
+use fuxx_ui::components::list;
 use std::cmp::Ordering;
 use std::ops::Range;
 use std::time::Instant;
@@ -96,9 +97,8 @@ pub fn next_needing_you(sessions: &[(Status, Instant)], current: Option<usize>) 
     if queue.is_empty() {
         return None;
     }
-    let next = current
-        .and_then(|c| queue.iter().position(|&i| i == c))
-        .map_or(0, |at| (at + 1) % queue.len());
+    let at = current.and_then(|c| queue.iter().position(|&i| i == c));
+    let next = list::step(at, queue.len(), 1, &list::WRAP)?;
     Some(queue[next])
 }
 

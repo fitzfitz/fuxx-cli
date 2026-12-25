@@ -32,6 +32,20 @@ pub struct StepRule<'a> {
     pub selectable: Option<&'a [usize]>,
 }
 
+/// Round both ends, from no choice to the first: the commonest rule.
+pub const WRAP: StepRule<'static> = StepRule {
+    ends: Ends::Wrap,
+    from_none: FromNone::First,
+    selectable: None,
+};
+
+/// The ends stay put, from no choice to the first.
+pub const CLAMP: StepRule<'static> = StepRule {
+    ends: Ends::Clamp,
+    from_none: FromNone::First,
+    selectable: None,
+};
+
 /// The row `delta` rows on from `current` in a list of `len`, by `rule`; none on an empty list,
 /// with nothing selectable, or past the ends under `NoneAtEnds`.
 pub fn step(current: Option<usize>, len: usize, delta: i32, rule: &StepRule) -> Option<usize> {

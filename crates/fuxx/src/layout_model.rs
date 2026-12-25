@@ -3,6 +3,7 @@
 //! (new, split, add tab, close-last cascades, move, select, roll-up, pinned order, ⌘1–⌘9, the
 //! saved shape and the loader for older files). Pure and GPUI-free, so the rules are unit-tested.
 
+use fuxx_ui::components::list::{self};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -806,11 +807,7 @@ impl Model {
             return None;
         }
         let at = p.tabs.iter().position(|t| t.id == p.active)?;
-        let next = if forward {
-            (at + 1) % n
-        } else {
-            (at + n - 1) % n
-        };
+        let next = list::step(Some(at), n, if forward { 1 } else { -1 }, &list::WRAP)?;
         p.active = p.tabs[next].id;
         Some(p.active)
     }

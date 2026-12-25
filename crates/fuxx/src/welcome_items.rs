@@ -1,7 +1,7 @@
 //! The Welcome card's rules (M11k): its rows, which one is chosen, what a pick opens and what
 //! it replaces, and its words. Pure: the card (`welcome.rs`) draws and wires them.
 
-use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_ui::components::list::{self};
 use std::path::Path;
 
 use crate::agent_detect::Found;
@@ -77,12 +77,8 @@ pub fn step(rows: &[Row], at: Row, down: bool) -> Row {
     let Some(i) = rows.iter().position(|r| *r == at) else {
         return first;
     };
-    let rule = StepRule {
-        ends: Ends::Wrap,
-        from_none: FromNone::First,
-        selectable: None,
-    };
-    list::step(Some(i), rows.len(), if down { 1 } else { -1 }, &rule).map_or(first, |i| rows[i])
+    list::step(Some(i), rows.len(), if down { 1 } else { -1 }, &list::WRAP)
+        .map_or(first, |i| rows[i])
 }
 
 /// The row chosen at first (and while detection hasn't been overruled by a key): the first

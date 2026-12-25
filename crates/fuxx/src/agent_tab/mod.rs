@@ -15,7 +15,7 @@
 //!
 //! `ProcessEnd`, `resume_failed` and the small text helpers are pure and tested.
 
-use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
+use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
@@ -4858,12 +4858,8 @@ impl AgentTab {
 
     /// The `/` or `@` list's choice `delta` rows on; the ends stay put.
     fn step_pick(&mut self, delta: i32, cx: &mut Context<Self>) {
-        const CLAMP: StepRule = StepRule {
-            ends: Ends::Clamp,
-            from_none: FromNone::First,
-            selectable: None,
-        };
-        let to = |at: usize, len: usize| list::step(Some(at), len, delta, &CLAMP).unwrap_or(0);
+        let to =
+            |at: usize, len: usize| list::step(Some(at), len, delta, &list::CLAMP).unwrap_or(0);
         if self.slash.is_some() {
             let len = self.slash_picks(cx).len();
             if let Some(list) = &mut self.slash {

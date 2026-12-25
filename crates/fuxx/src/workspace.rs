@@ -11,6 +11,7 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -2960,11 +2961,13 @@ impl Workspace {
         else {
             return;
         };
-        let n = order.len();
-        let next = if forward {
-            (at + 1) % n
-        } else {
-            (at + n - 1) % n
+        let Some(next) = list::step(
+            Some(at),
+            order.len(),
+            if forward { 1 } else { -1 },
+            &list::WRAP,
+        ) else {
+            return;
         };
         self.select_workspace(order[next], window, cx);
     }
