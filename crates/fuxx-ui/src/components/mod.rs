@@ -6,6 +6,7 @@ pub mod cursor_look;
 pub mod cursor_prefs;
 pub mod festive;
 pub mod hover_delay;
+pub mod list;
 pub mod menu_row;
 pub mod name_input;
 pub mod overlay_panel;

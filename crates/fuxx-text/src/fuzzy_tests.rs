@@ -113,3 +113,40 @@ fn palette_long_gaps_cap_and_still_match() {
         40 + 16 - 5
     );
 }
+
+#[test]
+fn needle_ignores_case() {
+    let n = Needle::new("ApI");
+    assert!(n.in_text("my-api-server"));
+    assert!(n.in_text("MY-API"));
+    assert!(!n.in_text("ap-i"));
+}
+
+#[test]
+fn needle_empty_matches_all() {
+    let n = Needle::new("");
+    assert!(n.is_empty());
+    assert!(n.in_text("anything"));
+    assert!(n.in_text(""));
+    assert!(n.starts("x"));
+}
+
+/// Non-ASCII letters lowercase as `to_lowercase` did (the rows' old test).
+#[test]
+fn needle_non_ascii_lowercases_as_today() {
+    let n = Needle::new("ÄBC");
+    assert!(n.in_text("xäbcx"));
+    assert_eq!(
+        n.in_text("xäbcx"),
+        "xäbcx".to_lowercase().contains(&"ÄBC".to_lowercase())
+    );
+    assert!(!n.in_text("xabcx"));
+}
+
+#[test]
+fn needle_starts() {
+    let n = Needle::new("Ma");
+    assert!(n.starts("main"));
+    assert!(n.starts("MAIN"));
+    assert!(!n.starts("amain"));
+}
