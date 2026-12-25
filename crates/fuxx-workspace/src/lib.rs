@@ -7,4 +7,5 @@ pub mod drag;
 pub mod model;
 pub mod overlay;
 pub mod panel;
+pub mod status;
 pub mod tab;
