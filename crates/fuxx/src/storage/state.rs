@@ -57,6 +57,13 @@ impl StorageState {
         self.job
     }
 
+    /// The places measure `job` found (dropped unless it's the current one).
+    pub(crate) fn placed(&mut self, job: u64, places: Places) {
+        if job == self.job {
+            self.places = Some(places);
+        }
+    }
+
     /// A result of measure `job` (dropped unless it's the current one).
     pub(crate) fn take(&mut self, job: u64, m: Measured) {
         if job == self.job {

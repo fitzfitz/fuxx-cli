@@ -47,6 +47,15 @@ pub(crate) enum Row {
     Nothing,
 }
 
+/// The page's top line once measured, from how long ago.
+pub(crate) fn measured_words(ago: std::time::Duration) -> String {
+    match ago.as_secs() / 60 {
+        0 => "Measured just now".to_string(),
+        min @ 1..=59 => format!("Measured {min} min ago"),
+        min => format!("Measured {} h ago", min / 60),
+    }
+}
+
 /// The rows for `state`; `sessions`: (agent, count, bytes) of the sessions fuxx started;
 /// `downloading`: an update is downloading (the updates' Clean is off).
 pub(crate) fn storage_rows(

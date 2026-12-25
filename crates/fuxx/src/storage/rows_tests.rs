@@ -290,3 +290,21 @@ fn a_worktree_with_changes() {
         .any(|r| matches!(r, Row::Place { label, changes: false, .. } if label == CLAUDE_SESSIONS));
     assert!(sessions);
 }
+
+#[test]
+fn measured_words_by_age() {
+    use std::time::Duration;
+    assert_eq!(measured_words(Duration::from_secs(20)), "Measured just now");
+    assert_eq!(
+        measured_words(Duration::from_secs(60)),
+        "Measured 1 min ago"
+    );
+    assert_eq!(
+        measured_words(Duration::from_secs(59 * 60)),
+        "Measured 59 min ago"
+    );
+    assert_eq!(
+        measured_words(Duration::from_secs(3 * 3600)),
+        "Measured 3 h ago"
+    );
+}

@@ -1,13 +1,41 @@
 //! The measure (M11be): every place's space on disk, fuxx's first, then the agents', then the
 //! projects', each sent as it's done. Blocks: run it on the background executor.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use fuxx_base::disk::{Part, disk_usage, parts};
-use fuxx_git::worktrees::has_changes;
+use fuxx_git::run::run_git;
+use fuxx_git::worktrees::{has_changes, worktrees};
 
+use super::places::{agent_places, fuxx_places, projects};
 use super::rows::CLAUDE_SESSIONS;
 use super::state::{Measured, PlaceKey, Places};
+
+/// What the page reads on the UI thread before measuring: your home folder, whether this is a
+/// debug build, the agents' added accounts (agent, label, folder), the folders open workspaces
+/// have, and every Claude folder (yours and each account's).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Inputs {
+    pub home: PathBuf,
+    pub dev: bool,
+    pub accounts: Vec<(String, String, PathBuf)>,
+    pub known: Vec<PathBuf>,
+    pub claude_homes: Vec<PathBuf>,
+}
+
+/// The places to measure (runs git for the projects: off the UI thread).
+pub(crate) fn places_of(inputs: &Inputs, git: Option<&Path>) -> Places {
+    let top_of = |dir: &Path| {
+        let top = run_git(git?, dir, &["rev-parse", "--show-toplevel"])?;
+        Some(PathBuf::from(top.trim_end_matches('\n')))
+    };
+    let worktrees_of = |root: &Path| git.and_then(|git| worktrees(git, root)).unwrap_or_default();
+    Places {
+        fuxx: fuxx_places(&inputs.home, inputs.dev),
+        agents: agent_places(&inputs.home, &inputs.accounts),
+        projects: projects(&inputs.known, top_of, worktrees_of, &inputs.claude_homes),
+    }
+}
 
 /// How many of an agent folder's entries are listed before "Everything else".
 pub(crate) const AGENT_PARTS: usize = 6;

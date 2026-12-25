@@ -108,6 +108,8 @@ pub(crate) enum Section {
     Agents,
     Appearance,
     Sessions,
+    /// What fuxx and its agents keep on disk (M11be).
+    Storage,
     Browser,
     /// Key sounds (M11s).
     Sound,
@@ -119,11 +121,12 @@ pub(crate) enum Section {
 
 impl Section {
     /// In the list's order, top to bottom.
-    pub(crate) const ALL: [Section; 8] = [
+    pub(crate) const ALL: [Section; 9] = [
         Section::General,
         Section::Agents,
         Section::Appearance,
         Section::Sessions,
+        Section::Storage,
         Section::Browser,
         Section::Sound,
         Section::Remote,
@@ -138,6 +141,7 @@ impl Section {
             Section::Agents => Icon::Bot,
             Section::Appearance => Icon::Palette,
             Section::Sessions => Icon::Layers,
+            Section::Storage => Icon::HardDrive,
             Section::Browser => Icon::Globe,
             Section::Sound => Icon::Volume,
             Section::Plugins => Icon::Puzzle,
@@ -151,6 +155,7 @@ impl Section {
             Section::Agents => "Agents",
             Section::Appearance => "Appearance",
             Section::Sessions => "Sessions",
+            Section::Storage => "Storage",
             Section::Browser => "Browser",
             Section::Sound => "Sound",
             Section::Plugins => "Plugins",
@@ -167,6 +172,7 @@ impl Section {
             }
             Section::Appearance => "Colours, type and the cursor in every terminal.",
             Section::Sessions => "What fuxx keeps when you quit and opens when you come back.",
+            Section::Storage => "What fuxx and your agents keep on this Mac.",
             Section::Browser => "The browser tabs inside your panes.",
             Section::Sound => {
                 "A sound file or web link for each moment; leave it empty for silence."
@@ -202,10 +208,6 @@ impl Section {
                 Group {
                     title: "Usage ping",
                     rows: &[Switch(OnOff::UsagePing), UsagePingShow],
-                },
-                Group {
-                    title: "Temp files",
-                    rows: &[TempFiles, TempKeep],
                 },
             ],
             // The agent rows left General for here (the agent settings chore, 2026-12-05).
@@ -259,6 +261,17 @@ impl Section {
                 Group {
                     title: "Terminal",
                     rows: &[Switch(OnOff::CommandBlocks), Switch(OnOff::ShellCards)],
+                },
+            ],
+            // The temp files' group moved here from General (M11be), above the measure.
+            Section::Storage => &[
+                Group {
+                    title: "Temp files",
+                    rows: &[TempFiles, TempKeep],
+                },
+                Group {
+                    title: "On this Mac",
+                    rows: &[Storage],
                 },
             ],
             Section::Browser => &[Group {
@@ -385,6 +398,8 @@ pub(crate) enum Control {
     TempKeep,
     /// The sessions fuxx's agent tabs started, a row per agent (M11az).
     AgentSessions,
+    /// What fuxx and its agents keep on disk, measured (M11be).
+    Storage,
     /// How long fuxx's sessions stay unused (`agent-sessions-keep`, M11az).
     AgentSessionsKeep,
 }
@@ -406,6 +421,7 @@ impl Control {
             Control::TempFiles => "Temp files",
             Control::TempKeep => "Delete closed tabs' files after",
             Control::AgentSessions => "Sessions fuxx started",
+            Control::Storage => "On this Mac",
             Control::AgentSessionsKeep => "Delete fuxx's sessions after",
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
@@ -459,6 +475,7 @@ impl Control {
             Control::PluginList
             | Control::AgentAccounts
             | Control::AgentSessions
+            | Control::Storage
             | Control::RemoteChat => "",
             Control::AgentSessionsKeep => {
                 "Off keeps them until you press Clean. A deleted session can't be resumed."
@@ -537,6 +554,12 @@ impl Control {
             Control::TempFiles => (None, &["temp", "tmp", "tmpdir", "scratch", "clean"]),
             Control::TempKeep => (None, &["temp-files-keep", "temp", "tmp", "delete"]),
             Control::AgentSessions => (None, &["sessions", "history", "transcript", "clean"]),
+            Control::Storage => (
+                None,
+                &[
+                    "disk", "storage", "space", "size", "worktree", "cache", "clean",
+                ],
+            ),
             Control::AgentSessionsKeep => (None, &["agent-sessions-keep", "sessions", "delete"]),
             Control::CursorStyle => (None, &["cursor-style", "bar", "block", "underline"]),
             Control::CursorFun => (None, &["cursor-fun", "trail", "sparks"]),
@@ -806,6 +829,8 @@ pub struct PreferencesView {
     pub(crate) agent_sessions: gpui::Entity<crate::agent_sessions::SessionsGroup>,
     /// Settings → Remote (M11bh).
     remote_page: gpui::Entity<crate::flying_fuxx::RemotePage>,
+    /// Settings → Storage (M11be): measured the first time it's drawn.
+    pub(crate) storage: gpui::Entity<crate::storage::StoragePage>,
 }
 
 /// One plugin number setting's field and what saves it.
@@ -922,6 +947,17 @@ impl PreferencesView {
         let at = workspace.clone();
         let agent_sessions = cx.new(|cx| crate::agent_sessions::SessionsGroup::new(at, cx));
         sound_subs.push(cx.observe(&agent_sessions, |_, _, cx| cx.notify()));
+        let sessions = agent_sessions.clone();
+        let at = workspace.clone();
+        let storage = cx.new(|cx| crate::storage::StoragePage::new(at, sessions, cx));
+        // Its "Manage →": Settings → Agents, at that agent's sessions.
+        sound_subs.push(cx.subscribe(
+            &storage,
+            |this, _, crate::storage::ManageSessions(agent), cx| {
+                this.select(Section::Agents, cx);
+                (this.agent_sessions).update(cx, |group, cx| group.show_list(agent, cx));
+            },
+        ));
         let asked = workspace.clone();
         let agents_page = cx.new(|cx| {
             crate::accounts::AgentsPage::new(
@@ -972,6 +1008,7 @@ impl PreferencesView {
             agents_page,
             temp_files: cx.new(crate::temp_files::TempFilesRow::new),
             agent_sessions,
+            storage,
             remote_page: cx.new(crate::flying_fuxx::RemotePage::new),
         }
     }
@@ -1343,6 +1380,9 @@ impl PreferencesView {
         if control == Control::AgentSessions {
             return div().child(self.agent_sessions.clone());
         }
+        if control == Control::Storage {
+            return div().child(self.storage.clone());
+        }
         if control == Control::RemoteChat {
             return div().child(self.remote_page.clone());
         }
@@ -1400,6 +1440,7 @@ impl PreferencesView {
             Control::PluginList
             | Control::AgentAccounts
             | Control::AgentSessions
+            | Control::Storage
             | Control::RemoteChat => div().into_any_element(),
         };
         div()

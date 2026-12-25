@@ -373,7 +373,7 @@ fn install_failed_sheet(reason: String) -> Sheet {
 }
 
 /// The download folder, `~/Library/Caches/fuxx/update/` under `home`.
-fn cache_dir(home: &Path) -> PathBuf {
+pub(crate) fn cache_dir(home: &Path) -> PathBuf {
     home.join("Library/Caches/fuxx/update")
 }
 

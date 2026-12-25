@@ -13,6 +13,7 @@ fn each_section_has_its_icon() {
             Icon::Bot,
             Icon::Palette,
             Icon::Layers,
+            Icon::HardDrive,
             Icon::Globe,
             Icon::Volume,
             Icon::Link,
@@ -57,12 +58,12 @@ fn palette_settings_cover_every_control() {
     // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
     // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
     // agent box sweep, 24 since M11ab's "Commands as cards").
-    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent"; 38 since M11bh's Remote.
-    assert_eq!(all.len(), 38);
+    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent"; 38 since M11bh's Remote; 39 since M11be's Storage.
+    assert_eq!(all.len(), 39);
     let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 38, "names unique");
+    assert_eq!(names.len(), 39, "names unique");
     let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
     assert!(
         all.windows(2)
@@ -91,11 +92,17 @@ fn palette_settings_cover_every_control() {
     ];
     assert_eq!(all[5].name, "Send a daily usage ping");
     assert_eq!(all[6].name, "What the usage ping sends");
-    assert_eq!(all[7].name, "Temp files");
-    assert_eq!(all[8].name, "Delete closed tabs' files after");
+    // The temp files' two rows are Storage's now (M11be), after Sessions.
+    let temp = all
+        .iter()
+        .position(|s| s.name == "Temp files")
+        .expect("listed");
+    assert_eq!(all[temp].section, Section::Storage);
+    assert_eq!(all[temp + 1].name, "Delete closed tabs' files after");
+    assert_eq!(all[temp + 2].name, "On this Mac");
     for (i, name) in agents.iter().enumerate() {
         assert_eq!(
-            (all[9 + i].name, all[9 + i].section),
+            (all[7 + i].name, all[7 + i].section),
             (*name, Section::Agents)
         );
     }
@@ -111,8 +118,9 @@ fn palette_settings_cover_every_control() {
     assert!(festive.keywords.contains(&"snow"));
     // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
     // links in", "Ask before closing a tab" and the Agents choice come before it; two more
-    // since the temp-files chore; one more since Festive; two more since M11bg's usage ping.)
-    assert_eq!(all[31].name, "Keep history and data");
+    // since the temp-files chore; one more since Festive; two more since M11bg's usage ping; one
+    // more since M11be's Storage.)
+    assert_eq!(all[32].name, "Keep history and data");
     for section in Section::ALL {
         for control in section.controls() {
             if let Control::Switch(switch) = control {
@@ -312,6 +320,15 @@ fn pages_follow_note_75() {
                         ("What's sent", "The exact data of the next ping."),
                     ]
                 ),
+            ]
+        )
+    );
+    // The temp files' group moved to Storage (M11be), above the measure.
+    assert_eq!(
+        page(Section::Storage),
+        (
+            "What fuxx and your agents keep on this Mac.",
+            vec![
                 (
                     "Temp files",
                     vec![
@@ -325,6 +342,7 @@ fn pages_follow_note_75() {
                         ),
                     ]
                 ),
+                ("On this Mac", vec![("On this Mac", "")]),
             ]
         )
     );
@@ -529,6 +547,7 @@ fn sections_list_every_control_once() {
             "Agents",
             "Appearance",
             "Sessions",
+            "Storage",
             "Browser",
             "Sound",
             "Remote",
@@ -544,11 +563,10 @@ fn sections_list_every_control_once() {
             TipsCard,
             Switch(OnOff::CheckUpdates),
             Switch(OnOff::UsagePing),
-            UsagePingShow,
-            TempFiles,
-            TempKeep
+            UsagePingShow
         ]
     );
+    assert_eq!(Section::Storage.controls(), [TempFiles, TempKeep, Storage]);
     assert_eq!(
         Section::Appearance.controls(),
         [
@@ -643,6 +661,7 @@ fn sections_list_every_control_once() {
         AgentSessions,
         AgentSessionsKeep,
         RemoteChat,
+        Storage,
     ];
     let listed: Vec<Control> = Section::ALL.iter().flat_map(|s| s.controls()).collect();
     for control in every {
@@ -960,4 +979,26 @@ fn usage_ping_rows() {
         .find(|g| g.title == "Usage ping")
         .expect("a Usage ping group");
     assert_eq!(group.rows, [Switch(OnOff::UsagePing), UsagePingShow]);
+}
+
+/// Storage (M11be) comes after Sessions, with its title and lede.
+#[test]
+fn storage_section_after_sessions() {
+    let at = |s| Section::ALL.iter().position(|x| *x == s).expect("listed");
+    assert_eq!(at(Section::Storage), at(Section::Sessions) + 1);
+    assert_eq!(Section::Storage.title(), "Storage");
+    assert_eq!(
+        Section::Storage.lede(),
+        "What fuxx and your agents keep on this Mac."
+    );
+}
+
+/// The temp files' group left General for Storage (its own test: `temp_files::tests::settings`);
+/// the measure follows it there.
+#[test]
+fn temp_files_group_lives_in_storage() {
+    let has = |s: Section, c| s.groups().iter().any(|g| g.rows.contains(&c));
+    assert!(!has(Section::General, Control::TempFiles));
+    let last = Section::Storage.groups().last().expect("groups");
+    assert_eq!(last.rows, [Control::Storage]);
 }
