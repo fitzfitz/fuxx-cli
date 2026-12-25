@@ -84,21 +84,6 @@ pub struct TerminalFacts {
     pub age: Duration,
 }
 
-/// What the bar knows of an agent tab (the Workspace's `AgentSlot`, R1): its provider's label
-/// and badge, its status and for how long it has had it.
-pub struct AgentFacts {
-    pub label: SharedString,
-    pub badge: &'static str,
-    pub rgb: u32,
-    pub logo: Option<crate::logos::Logo>,
-    pub status: Status,
-    pub age: Duration,
-    /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
-    pub asleep: bool,
-    /// A fork's line under its title in the tooltip (batch 3, chore 2): "Forked from …".
-    pub forked: Option<String>,
-}
-
 /// One tab as the bar draws it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarTab {
@@ -121,20 +106,6 @@ pub struct BarTab {
     pub flying: bool,
 }
 
-/// The icon for a tab of `kind`.
-pub fn icon(kind: &TabKind) -> TabIcon {
-    match kind {
-        // A registry tab's comes from its kind (`bar_tabs`' `item`); this one is never drawn.
-        TabKind::Item(_) => TabIcon::Terminal,
-        TabKind::Agent { provider, .. } => {
-            let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
-            let logo = fuxx_agent::providers::by_name(provider).and_then(|p| p.info().logo);
-            TabIcon::Agent { badge, rgb, logo }
-        }
-        TabKind::Terminal(_) => TabIcon::Terminal,
-    }
-}
-
 /// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m");
 /// under it, the program's own title (`osc`) when it says something the name doesn't.
 pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> String {
@@ -148,96 +119,70 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
     }
 }
 
-/// `pane`'s tabs in bar order. `facts` tells about a terminal; one it doesn't know (never, while
-/// tabs and sessions are in step) is drawn as an idle "Terminal". `agent` tells about an agent tab: its title is yours or its first
-/// message's, else its provider's label; its icon its provider's badge. `item` tells about a
-/// registry tab (Arch 3b), as its kind answers: its title, icon, mark and tooltip; one it doesn't
-/// know (never: an unknown saved kind reads as absent) is drawn by its kind's name.
+/// `pane`'s tabs in bar order, `now`. `facts` tells about a terminal; one it doesn't know (never, while tabs and
+/// sessions are in step) is drawn as an idle "Terminal". `item` tells about a registry tab (Arch 3b), as its kind
+/// answers: its title, icon, mark and tooltip; one it doesn't know (never: an unknown saved kind reads as absent) is
+/// drawn by its kind's name.
 pub fn bar_tabs(
     pane: &Pane,
     facts: impl Fn(u64) -> Option<TerminalFacts>,
-    agent: impl Fn(TabId) -> Option<AgentFacts>,
     item: impl Fn(TabId) -> Option<TabFacts>,
+    now: Instant,
 ) -> Vec<BarTab> {
     pane.tabs
         .iter()
-        .map(|t| {
-            let idle = (Status::Idle, Duration::ZERO);
-            let item = match &t.kind {
-                TabKind::Item(data) => Some(item(t.id).unwrap_or_else(|| TabFacts {
-                    title: data.kind().to_string().into(),
-                    icon: TabIcon::Terminal,
-                    status: Status::Idle,
-                    since: None,
-                    tip: None,
-                })),
-                _ => None,
-            };
-            let (terminal, title, osc, (status, age)): (_, SharedString, _, _) = match &t.kind {
-                TabKind::Terminal(id) => match facts(*id) {
-                    Some(f) => (Some(*id), f.label, f.title, (f.status, f.age)),
-                    None => (Some(*id), "Terminal".into(), None, idle),
-                },
-                TabKind::Item(_) => {
-                    let f = item.as_ref().expect("a registry tab's facts");
-                    let age = f.since.map_or(Duration::ZERO, |s| s.elapsed());
-                    (None, f.title.clone(), None, (f.status, age))
+        .map(|t| match &t.kind {
+            TabKind::Terminal(id) => {
+                let (title, osc, status, age) = match facts(*id) {
+                    Some(f) => (f.label, f.title, f.status, f.age),
+                    None => ("Terminal".into(), None, Status::Idle, Duration::ZERO),
+                };
+                BarTab {
+                    tip: tip(&title, osc.as_deref(), status, age),
+                    ..bar_tab(t.id, pane, Some(*id), TabIcon::Terminal, title, status)
                 }
-                TabKind::Agent {
-                    provider, title, ..
-                } => {
-                    let facts = agent(t.id);
-                    let label = facts.as_ref().map_or_else(
-                        || crate::workspace_agent::provider_look(provider).0,
-                        |f| f.label.clone(),
-                    );
-                    let title = title.clone().map_or(label, SharedString::from);
-                    let status = facts.as_ref().map_or(idle, |f| (f.status, f.age));
-                    (None, title, None, status)
-                }
-            };
-            let tip = match &t.kind {
-                TabKind::Item(_) => match item.as_ref().and_then(|f| f.tip.clone()) {
-                    Some(tip) => tip,
-                    None => tip(&title, None, status, age),
-                },
-                TabKind::Agent { .. } => {
-                    let asleep = agent(t.id).is_some_and(|f| f.asleep);
-                    let worded = crate::agent_tab::idle::shown(status, asleep);
-                    let line = tip(&title, osc.as_deref(), worded, age);
-                    match agent(t.id).and_then(|f| f.forked) {
-                        Some(forked) => format!("{line}\n{forked}"),
+            }
+            TabKind::Item(data) => {
+                let f = item(t.id).unwrap_or_else(|| {
+                    TabFacts::idle(data.kind().to_string().into(), TabIcon::Terminal)
+                });
+                let age = f
+                    .since
+                    .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
+                let line = f.tip.unwrap_or_else(|| tip(&f.title, None, f.worded, age));
+                BarTab {
+                    tip: match f.note {
+                        Some(note) => format!("{line}\n{note}"),
                         None => line,
-                    }
+                    },
+                    ..bar_tab(t.id, pane, None, f.icon, f.title, f.status)
                 }
-                _ => tip(&title, osc.as_deref(), status, age),
-            };
-            // An agent tab's badge: its slot's (the provider's).
-            let icon = match (&t.kind, agent(t.id)) {
-                (TabKind::Agent { .. }, Some(f)) => TabIcon::Agent {
-                    badge: f.badge,
-                    rgb: f.rgb,
-                    logo: f.logo,
-                },
-                _ => match &item {
-                    Some(f) => f.icon,
-                    None => icon(&t.kind),
-                },
-            };
-            BarTab {
-                tab: t.id,
-                terminal,
-                icon,
-                tip,
-                title,
-                status,
-                active: t.id == pane.active,
-                preview: false,
-                unseen: false,
-                flying: false,
             }
         })
         .collect()
+}
+
+/// Tab `tab` of `pane` as the bar draws it, its tooltip empty (each kind's own).
+fn bar_tab(
+    tab: TabId,
+    pane: &Pane,
+    terminal: Option<u64>,
+    icon: TabIcon,
+    title: SharedString,
+    status: Status,
+) -> BarTab {
+    BarTab {
+        tab,
+        terminal,
+        icon,
+        tip: String::new(),
+        title,
+        status,
+        active: tab == pane.active,
+        preview: false,
+        unseen: false,
+        flying: false,
+    }
 }
 
 /// A file tab's title: its file's name (the whole path when it has none, as `/`).
@@ -626,20 +571,8 @@ impl Workspace {
                     age: now.saturating_duration_since(s.status_since),
                 })
             },
-            |tab| {
-                let slot = self.agents.get(&tab)?;
-                Some(AgentFacts {
-                    label: slot.label.clone(),
-                    badge: slot.badge,
-                    rgb: slot.badge_rgb,
-                    logo: slot.logo,
-                    status: slot.status,
-                    age: now.saturating_duration_since(slot.since),
-                    asleep: slot.asleep,
-                    forked: self.fork_origins.get(&tab).map(|(_, tip)| tip.clone()),
-                })
-            },
             |tab| self.item_facts(tab),
+            now,
         )
         .into_iter()
         .map(|mut t| {
@@ -1290,8 +1223,11 @@ impl Workspace {
     ) {
         let session = matches!(
             self.model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Terminal(_) | TabKind::Agent { .. })
-        );
+            Some(TabKind::Terminal(_))
+        ) || self
+            .model
+            .tab(tab)
+            .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind));
         let on = cx.global::<crate::appearance::Appearance>().confirm_close;
         if !crate::tab_menu::asks_to_close_tab(session, on) {
             self.close_tab(tab, window, cx);
@@ -1357,9 +1293,11 @@ impl Workspace {
                     self.close_at(i, window, cx);
                 }
             }
-            Some(TabKind::Item(_)) => self.close_item_tab(tab, window, cx),
             // An agent tab: asks first while it works or waits for you (M11aa).
-            Some(TabKind::Agent { .. }) => self.close_agent_tab(tab, true, window, cx),
+            Some(kind) if crate::agent_tab::tab_item::is_agent(&kind) => {
+                self.close_agent_tab(tab, true, window, cx)
+            }
+            Some(TabKind::Item(_)) => self.close_item_tab(tab, window, cx),
             None => {}
         }
     }

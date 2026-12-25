@@ -25,6 +25,7 @@ impl Default for Kinds {
         let mut registry = TabRegistry::default();
         crate::file_tab::tab_item::register(&mut registry);
         crate::browser_tab_item::register(&mut registry);
+        crate::agent_tab::tab_item::register(&mut registry);
         Self(Rc::new(registry))
     }
 }

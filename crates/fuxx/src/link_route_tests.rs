@@ -166,7 +166,7 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
     let agent = m
         .add_tab(
             p,
-            TabKind::Agent {
+            crate::agent_tab::tab_item::AgentData {
                 provider: "claude".into(),
                 cwd: "code/my-app".into(),
                 conversation: None,
@@ -174,7 +174,10 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
                 title: None,
                 model: None,
                 effort: None,
-            },
+                classic: None,
+                account: None,
+            }
+            .kind(),
         )
         .map(|o| o.tab);
     let _ = ws;

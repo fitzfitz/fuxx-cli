@@ -1019,9 +1019,9 @@ impl Workspace {
         match tab.map(|t| &t.kind) {
             Some(TabKind::Terminal(_)) => Focused::Terminal,
             Some(kind) if crate::browser_tab_item::is_browser(kind) => Focused::Browser,
-            Some(TabKind::Item(_)) => Focused::File,
             // M11aa: only what applies anywhere (and the agent tabs' own rows).
-            Some(TabKind::Agent { .. }) => Focused::Agent,
+            Some(kind) if crate::agent_tab::tab_item::is_agent(kind) => Focused::Agent,
+            Some(TabKind::Item(_)) => Focused::File,
             None => Focused::Nothing,
         }
     }

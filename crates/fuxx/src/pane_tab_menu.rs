@@ -90,23 +90,19 @@ pub fn enabled(action: PaneTabAction, pane: &Pane, tab: TabId) -> bool {
     match action {
         PaneTabAction::Close => pane.tabs.iter().any(|t| t.id == tab),
         PaneTabAction::CloseOthers => !closes(action, pane, tab).is_empty(),
-        PaneTabAction::Rename => pane
-            .tabs
-            .iter()
-            .any(|t| t.id == tab && matches!(t.kind, TabKind::Terminal(_) | TabKind::Agent { .. })),
+        PaneTabAction::Rename => pane.tabs.iter().any(|t| {
+            t.id == tab
+                && (matches!(t.kind, TabKind::Terminal(_))
+                    || crate::agent_tab::tab_item::is_agent(&t.kind))
+        }),
         PaneTabAction::PopOut => pane
             .tabs
             .iter()
             .any(|t| t.id == tab && crate::browser_tab_item::is_browser(&t.kind)),
         PaneTabAction::OpenClassic => pane.tabs.iter().any(|t| {
             t.id == tab
-                && matches!(
-                    t.kind,
-                    TabKind::Agent {
-                        conversation: Some(_),
-                        ..
-                    }
-                )
+                && crate::agent_tab::tab_item::agent_of(&t.kind)
+                    .is_some_and(|a| a.conversation.is_some())
         }),
     }
 }
@@ -253,7 +249,7 @@ impl Workspace {
         let is_agent = pane
             .tabs
             .iter()
-            .any(|t| t.id == menu.tab && matches!(t.kind, TabKind::Agent { .. }));
+            .any(|t| t.id == menu.tab && crate::agent_tab::tab_item::is_agent(&t.kind));
         let classic_open = self
             .classic_seen(menu.tab, cx)
             .1

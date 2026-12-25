@@ -14,7 +14,6 @@ use crate::layout_model::{Model, TabId, TabKind};
 use crate::tab_bar::{BROWSER_TITLE, TabIcon};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
-use fuxx_term::status::Status;
 
 /// A browser tab's data: the address to open (none: a blank page), saved only once it has one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,13 +101,10 @@ fn facts(workspace: &Workspace, tab: TabId, _: &dyn TabData) -> TabFacts {
 /// What the chrome shows for a browser tab whose page last told `title` (`browser_titles`; none: "New tab"): that, a
 /// globe, no mark.
 pub(crate) fn browser_facts(title: Option<&str>) -> TabFacts {
-    TabFacts {
-        title: title.unwrap_or(BROWSER_TITLE).to_string().into(),
-        icon: TabIcon::Globe,
-        status: Status::Idle,
-        since: None,
-        tip: None,
-    }
+    TabFacts::idle(
+        title.unwrap_or(BROWSER_TITLE).to_string().into(),
+        TabIcon::Globe,
+    )
 }
 
 /// A saved browser tab (the tests' shorthand and the transitional loader's).

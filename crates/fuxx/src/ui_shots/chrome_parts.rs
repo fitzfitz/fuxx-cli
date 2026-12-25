@@ -1066,7 +1066,10 @@ fn chrome_pixels_same() {
     // It works (its first message): its mark is a moving view in its tab.
     let claude = cx.read(|cx| {
         let ws = ws.read(cx);
-        let tab = ws.model.focused_workspace().map(|w| ws.model.agent_tabs(w));
+        let tab = ws
+            .model
+            .focused_workspace()
+            .map(|w| crate::agent_tab::tab_item::agent_tabs(&ws.model, w));
         let tab = *tab
             .and_then(|t| t.first().copied())
             .as_ref()

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::api_server::{Conn, Incoming};
 use crate::appearance::Appearance;
-use crate::layout_model::{TabId, TabKind};
+use crate::layout_model::TabId;
 use crate::notification_list::Entry;
 use crate::restore::{Launch, SavedSession};
 use crate::split_tree::Axis;
@@ -473,10 +473,10 @@ impl Workspace {
         // Then the agent tabs (M11aa), by workspace in sidebar order.
         let agents = self.agents_in_order().into_iter().map(|tab| {
             let slot = &self.agents[&tab];
-            let provider = match self.model.tab(tab).map(|t| &t.kind) {
-                Some(TabKind::Agent { provider, .. }) => provider.as_str(),
-                _ => "",
-            };
+            let provider = (self
+                .model
+                .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
+            .map_or("", |a| a.provider.as_str());
             let (workspace, pane) = self.agent_place(tab);
             agent_list_entry(&AgentListEntry {
                 id: slot.id,
@@ -496,7 +496,7 @@ impl Workspace {
         self.model
             .display_order()
             .into_iter()
-            .flat_map(|ws| self.model.agent_tabs(ws))
+            .flat_map(|ws| crate::agent_tab::tab_item::agent_tabs(&self.model, ws))
             .filter(|tab| self.agents.contains_key(tab))
             .collect()
     }

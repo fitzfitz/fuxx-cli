@@ -89,7 +89,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
                         .iter()
                         .filter_map(|t| match t.kind {
                             TabKind::Terminal(id) => Some(id),
-                            TabKind::Item(_) | TabKind::Agent { .. } => None,
+                            TabKind::Item(_) => None,
                         })
                         .collect()
                 })
@@ -101,7 +101,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
 fn focused(m: &Model) -> Option<u64> {
     match m.tab(m.focused_tab()?)?.kind {
         TabKind::Terminal(id) => Some(id),
-        TabKind::Item(_) | TabKind::Agent { .. } => None,
+        TabKind::Item(_) => None,
     }
 }
 const INSTANCE: u64 = 0xfeed;
@@ -630,7 +630,7 @@ fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
         .flat_map(|p| &p.tabs)
         .find_map(|t| match t.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) | TabKind::Agent { .. } => None,
+            TabKind::Item(_) => None,
         })
         .unwrap_or(0)
 }

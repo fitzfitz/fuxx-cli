@@ -15,8 +15,27 @@ pub struct TabFacts {
     pub icon: TabIcon,
     /// Its mark (Idle for a page or a file).
     pub status: Status,
+    /// What its tooltip says of it: `status`, but Idle for an agent asleep (M11ba).
+    pub worded: Status,
     /// Since when it has had `status` (none: no age to tell).
     pub since: Option<Instant>,
-    /// Its whole tooltip when its kind says it (a file: its path); none: the title and status.
+    /// Its whole tooltip when its kind says it (a file: its path); none: the title, then its words and age.
     pub tip: Option<String>,
+    /// A line under its tooltip (a fork's "Forked from …").
+    pub note: Option<String>,
+}
+
+impl TabFacts {
+    /// An idle tab titled `title` with `icon` (a page, a file).
+    pub fn idle(title: SharedString, icon: TabIcon) -> Self {
+        Self {
+            title,
+            icon,
+            status: Status::Idle,
+            worded: Status::Idle,
+            since: None,
+            tip: None,
+            note: None,
+        }
+    }
 }

@@ -113,14 +113,19 @@ fn the_sheet_says_how_many_tabs_and_who_is_busy() {
 
 #[test]
 fn an_agent_tab_renames_and_opens_classic_only_with_a_conversation() {
-    let agent = |conversation: Option<&str>| TabKind::Agent {
-        provider: "claude".into(),
-        cwd: "/w".into(),
-        conversation: conversation.map(Into::into),
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
+    let agent = |conversation: Option<&str>| {
+        crate::agent_tab::tab_item::AgentData {
+            provider: "claude".into(),
+            cwd: "/w".into(),
+            conversation: conversation.map(Into::into),
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     let p = pane(&[agent(Some("c1")), agent(None), TabKind::Terminal(1)]);
     assert!(enabled(Rename, &p, TabId(1)));

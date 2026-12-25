@@ -1192,7 +1192,6 @@ fn tab_bar_scenes() {
                             ws.sessions.items()[i].label().to_string()
                         }
                         TabKind::Item(data) => data.kind().to_string(),
-                        TabKind::Agent { .. } => "agent".to_string(),
                     }
                 })
             };
@@ -1570,7 +1569,6 @@ fn tab_drag_scenes() {
                                 ws.sessions.items()[i].label().to_string()
                             }
                             TabKind::Item(ref data) => data.kind().to_string(),
-                            TabKind::Agent { .. } => "agent".to_string(),
                         })
                         .collect()
                 })
@@ -1608,12 +1606,6 @@ fn tab_drag_scenes() {
                             let view = ws.item_view(tab).expect("its view");
                             let keys = view.focus_handle(cx).is_focused(window);
                             (data.kind().to_string(), keys)
-                        }
-                        TabKind::Agent { .. } => {
-                            let view = &ws.agents.get(&tab).expect("its view").view;
-                            let keys =
-                                gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
-                            ("agent".to_string(), keys)
                         }
                     }
                 })
@@ -2113,7 +2105,6 @@ fn browser_tab_scenes() {
                         .map(|t| match t.kind {
                             TabKind::Terminal(_) => "terminal",
                             TabKind::Item(ref data) => data.kind(),
-                            TabKind::Agent { .. } => "agent",
                         })
                         .collect::<Vec<_>>()
                 })
@@ -2124,7 +2115,6 @@ fn browser_tab_scenes() {
                     match ws.model.tab(ws.model.focused_tab()?)?.kind {
                         TabKind::Terminal(_) => Some("terminal"),
                         TabKind::Item(ref data) => Some(data.kind()),
-                        TabKind::Agent { .. } => Some("agent"),
                     }
                 })
             };
@@ -3099,8 +3089,8 @@ fn new_tab_menu_scene() {
                 let last = p.tabs.last().expect("a tab");
                 assert_eq!(p.active, last.id, "{n}: at the end, shown");
                 assert!(
-                    matches!(&last.kind, crate::layout_model::TabKind::Agent { provider, .. }
-                        if provider == "codex+native"),
+                    crate::agent_tab::tab_item::agent_of(&last.kind)
+                        .is_some_and(|a| a.provider == "codex+native"),
                     "{n}: codex's Native agent tab"
                 );
             });
@@ -3284,14 +3274,19 @@ fn new_tab_like_last_scene() {
     let dims = size(px(960.0), px(600.0));
     let theme = shot_theme("Catppuccin Mocha");
     let my_app = std::path::PathBuf::from("/Users/me/code/my-app");
-    let agent = |provider: &str| TabKind::Agent {
-        provider: provider.into(),
-        cwd: my_app.clone(),
-        conversation: None,
-        mode: Some("plan".into()),
-        title: None,
-        model: Some("opus".into()),
-        effort: Some("high".into()),
+    let agent = |provider: &str| {
+        crate::agent_tab::tab_item::AgentData {
+            provider: provider.into(),
+            cwd: my_app.clone(),
+            conversation: None,
+            mode: Some("plan".into()),
+            title: None,
+            model: Some("opus".into()),
+            effort: Some("high".into()),
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     let file = crate::file_tab::data::FileData::new(
         concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
@@ -3301,15 +3296,20 @@ fn new_tab_like_last_scene() {
     // What ⌘T made: the same agent in its folder with its model and effort, in Auto (none: a
     // terminal).
     let made = |provider: &str| {
-        Some(TabKind::Agent {
-            provider: provider.into(),
-            cwd: my_app.clone(),
-            conversation: None,
-            mode: Some("auto".into()),
-            title: None,
-            model: Some("opus".into()),
-            effort: Some("high".into()),
-        })
+        Some(
+            crate::agent_tab::tab_item::AgentData {
+                provider: provider.into(),
+                cwd: my_app.clone(),
+                conversation: None,
+                mode: Some("auto".into()),
+                title: None,
+                model: Some("opus".into()),
+                effort: Some("high".into()),
+                classic: None,
+                account: None,
+            }
+            .kind(),
+        )
     };
     let starts: Vec<(&str, TabKind, &str, Option<TabKind>)> = vec![
         ("claude", agent("claude"), "cmd-t", made("claude")),

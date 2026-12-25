@@ -1401,12 +1401,12 @@ pub(super) fn chrome_agent_tabs() {
         |cx| cx.update(|cx| view.update(cx, |t, cx| t.send("Fix the date check".into(), cx))),
     );
     let title = |cx: &VisualTestAppContext| {
-        cx.read(
-            |cx| match ws.read(cx).model.tab(tab).map(|t| t.kind.clone()) {
-                Some(TabKind::Agent { title, .. }) => title,
-                _ => None,
-            },
-        )
+        cx.read(|cx| {
+            let ws = ws.read(cx);
+            ws.model
+                .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+                .and_then(|a| a.title.clone())
+        })
     };
     assert_eq!(
         title(&cx).as_deref(),
@@ -1425,12 +1425,12 @@ pub(super) fn chrome_agent_tabs() {
                 .collect();
         cx.update(|cx| view.update(cx, |t, cx| t.shot_feed(events, cx)));
     });
-    let conversation = cx.read(
-        |cx| match ws.read(cx).model.tab(tab).map(|t| t.kind.clone()) {
-            Some(TabKind::Agent { conversation, .. }) => conversation,
-            _ => None,
-        },
-    );
+    let conversation = cx.read(|cx| {
+        let ws = ws.read(cx);
+        ws.model
+            .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+            .and_then(|a| a.conversation.clone())
+    });
     assert!(
         conversation.is_some(),
         "{n}: its conversation is saved with the tab"
@@ -1862,7 +1862,6 @@ fn claude_beside_api_and_agent() -> (
     AgentAt,
     AgentAt,
 ) {
-    use crate::layout_model::TabKind;
     // Wider than the other chrome scenes: api's row splits into three panes here, and each
     // pane's tab must fit with its status dot beside its ＋ ⋯ ▥ (M11al's 100 pt tabs and 28 pt
     // buttons; at 900 the shown Claude tab's dot is scrolled past the pane's edge).
@@ -1884,26 +1883,16 @@ fn claude_beside_api_and_agent() -> (
         cx.update(|cx| {
             ws.update(cx, |ws, _| {
                 let row = ws.workspace_of(i).expect("its workspace");
-                let tab = *ws.model.agent_tabs(row).first().expect("its Claude tab");
-                if let Some(TabKind::Agent {
-                    provider,
-                    cwd,
-                    conversation,
-                    mode,
-                    ..
-                }) = ws.model.tab(tab).map(|t| t.kind.clone())
+                let tab = *crate::agent_tab::tab_item::agent_tabs(&ws.model, row)
+                    .first()
+                    .expect("its Claude tab");
+                if let Some(agent) = ws
+                    .model
+                    .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
                 {
-                    let title = Some(title.to_string());
-                    let kind = TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation,
-                        mode,
-                        title,
-                        model: None,
-                        effort: None,
-                    };
-                    ws.model.set_kind(tab, kind);
+                    agent.title = Some(title.to_string());
+                    agent.model = None;
+                    agent.effort = None;
                 }
                 (tab, ws.agents[&tab].view.clone())
             })

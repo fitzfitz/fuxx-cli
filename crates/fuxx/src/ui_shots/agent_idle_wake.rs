@@ -13,7 +13,6 @@ use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme};
 use crate::agent_box::Change;
 use crate::agent_tab::AgentTab;
-use crate::layout_model::TabKind;
 use crate::shared_commands::Shared;
 use crate::workspace_agent::Holder;
 use fuxx_agent::providers::Event;
@@ -185,11 +184,12 @@ fn agent_idle_gone() {
             feed(cx, &view, |t, cx| t.shot_sleep(cx));
             cx.update(|cx| {
                 ws.update(cx, |ws, _| {
-                    let mut kind = ws.model.tab(tab).expect("the tab").kind.clone();
-                    if let TabKind::Agent { provider, .. } = &mut kind {
-                        *provider = "removed-agent".into();
+                    if let Some(agent) = ws
+                        .model
+                        .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
+                    {
+                        agent.provider = "removed-agent".into();
                     }
-                    ws.model.set_kind(tab, kind);
                 })
             });
             let text = "Now the lexer";

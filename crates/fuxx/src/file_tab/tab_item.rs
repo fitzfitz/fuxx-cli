@@ -13,7 +13,6 @@ use crate::layout_model::{FileMode, TabId};
 use crate::tab_bar::{TabIcon, file_title};
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
-use fuxx_term::status::Status;
 
 impl TabItem for FileTab {
     const KIND: &'static str = "file";
@@ -54,10 +53,7 @@ pub(crate) fn file_facts(file: &FileData) -> TabFacts {
     let name = file.path.file_name().unwrap_or_default().to_string_lossy();
     let logo = fuxx_ui::icons::file_icons::logo_for(&name, fuxx_ui::icons::file_icons::Entry::File);
     TabFacts {
-        title: file_title(&file.path),
-        icon: TabIcon::File(logo),
-        status: Status::Idle,
-        since: None,
         tip: Some(file.path.display().to_string()),
+        ..TabFacts::idle(file_title(&file.path), TabIcon::File(logo))
     }
 }

@@ -328,29 +328,13 @@ pub(crate) fn start_sweeping(cx: &mut App) {
     .detach();
 }
 
-/// A fresh agent tab's `kind` made to resume session `id` (Show sessions' Resume).
+/// A fresh agent tab's data made to resume session `id` (Show sessions' Resume).
 pub(crate) fn resume_kind(
-    kind: crate::layout_model::TabKind,
+    agent: crate::agent_tab::tab_item::AgentData,
     id: String,
-) -> crate::layout_model::TabKind {
-    match kind {
-        crate::layout_model::TabKind::Agent {
-            provider,
-            cwd,
-            mode,
-            title,
-            model,
-            effort,
-            ..
-        } => crate::layout_model::TabKind::Agent {
-            provider,
-            cwd,
-            conversation: Some(id),
-            mode,
-            title,
-            model,
-            effort,
-        },
-        other => other,
+) -> crate::agent_tab::tab_item::AgentData {
+    crate::agent_tab::tab_item::AgentData {
+        conversation: Some(id),
+        ..agent
     }
 }

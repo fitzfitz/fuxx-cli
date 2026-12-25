@@ -1285,7 +1285,7 @@ impl Workspace {
         // Each workspace's agent tabs, in reading order, with their statuses (a tab whose view
         // isn't made yet: Idle).
         let agents = |ws: WorkspaceId| {
-            (self.model.agent_tabs(ws).into_iter())
+            (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).into_iter())
                 .map(|tab| {
                     (
                         tab,
@@ -1367,7 +1367,7 @@ impl Workspace {
                     lost: s.is_some_and(|s| s.lost),
                     color: self.model.workspace(ws).and_then(|w| w.color),
                     pinned: self.model.workspace(ws).is_some_and(|w| w.pinned),
-                    flying: (self.model.agent_tabs(ws).iter())
+                    flying: (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).iter())
                         .any(|tab| self.flying.contains_key(tab)),
                     folder,
                     running: row_running(status, s.map(|s| s.id), self.named_terminal(ws), |id| {
@@ -1381,7 +1381,7 @@ impl Workspace {
                     working: (self.model.terminals(ws).iter())
                         .filter_map(|&id| items.iter().find(|s| s.id == id))
                         .any(|s| s.status == Status::Working)
-                        || (self.model.agent_tabs(ws).iter())
+                        || (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).iter())
                             .filter_map(|tab| self.agents.get(tab))
                             .any(|a| a.status == Status::Working),
                     who: self.row_who(ws),
@@ -1412,10 +1412,9 @@ impl Workspace {
         let active = (self.model.workspace(ws))
             .and_then(|w| self.model.pane(w.focused))
             .and_then(|p| self.model.tab(p.active));
-        let active_agent = match active.map(|t| &t.kind) {
-            Some(TabKind::Agent { provider, .. }) => Some(provider.as_str()),
-            _ => None,
-        };
+        let active_agent = active
+            .and_then(|t| crate::agent_tab::tab_item::agent_of(&t.kind))
+            .map(|a| a.provider.as_str());
         let terminal = (self.named_terminal(ws)).and_then(|id| items.iter().find(|s| s.id == id));
         let program = terminal.and_then(|s| match self.programs.state(s.id) {
             ProgramState::Running(name) => Some(name),
@@ -1533,7 +1532,7 @@ impl Workspace {
             .flat_map(|p| &p.tabs)
             .filter_map(|t| match t.kind {
                 TabKind::Terminal(id) => self.index_of(id),
-                TabKind::Item(_) | TabKind::Agent { .. } => None,
+                TabKind::Item(_) => None,
             })
             .collect()
     }

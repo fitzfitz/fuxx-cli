@@ -4,7 +4,6 @@
 use gpui::{App, Context};
 
 use super::ports_rows::port_rows;
-use crate::layout_model::TabKind;
 use crate::workspace::Workspace;
 use fuxx_term::procs::Listener;
 
@@ -12,9 +11,11 @@ impl Workspace {
     /// Each agent tab's agent process and the agent's name (the tab's): the ports' Stop rule
     /// knows an agent's own helpers by them.
     fn agent_roots(&self, cx: &App) -> Vec<(u32, String)> {
-        let name = |tab| match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Agent { provider, .. }) => Some(provider.clone()),
-            _ => None,
+        let name = |tab| {
+            let agent = self
+                .model
+                .data_of::<crate::agent_tab::tab_item::AgentData>(tab)?;
+            Some(agent.provider.clone())
         };
         (self.agents.iter())
             .filter_map(|(tab, slot)| Some((slot.view.read(cx).agent_pid()?, name(*tab)?)))

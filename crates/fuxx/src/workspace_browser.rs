@@ -342,14 +342,10 @@ impl Workspace {
         views.filter_map(|(tab, view)| Some((tab, downcast::<BrowserTab>(view)?)))
     }
 
-    /// The browser tab the focused pane shows, if it shows one.
+    /// The browser tab the focused pane shows, if it shows one (the UI screenshots).
+    #[cfg(feature = "ui-shots")]
     pub(crate) fn focused_browser_tab(&self) -> Option<&Entity<BrowserTab>> {
         self.browser_tab(self.model.focused_tab()?)
-    }
-
-    /// The browser tab pane `pane` shows, if it shows one.
-    pub(crate) fn pane_browser_tab(&self, pane: PaneId) -> Option<Entity<BrowserTab>> {
-        self.browser_tab(self.model.pane(pane)?.active).cloned()
     }
 
     /// Browser tab `tab` (just added, blank) gets its view now and goes to `url`, as `by_person`

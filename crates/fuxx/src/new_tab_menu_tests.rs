@@ -2,7 +2,7 @@ use super::*;
 use crate::layout_model::FileMode;
 
 fn agent(provider: &str) -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: provider.into(),
         cwd: PathBuf::from("/Users/me/code/my-app"),
         conversation: Some("c1".into()),
@@ -10,7 +10,10 @@ fn agent(provider: &str) -> TabKind {
         title: Some("Fix the build".into()),
         model: Some("opus".into()),
         effort: Some("high".into()),
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 #[test]

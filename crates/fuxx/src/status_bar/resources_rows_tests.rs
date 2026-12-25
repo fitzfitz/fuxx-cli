@@ -10,7 +10,7 @@ use crate::status_bar::Resources;
 const MB: u64 = 1024 * 1024;
 
 fn agent() -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: "/Users/me/code/app".into(),
         conversation: None,
@@ -18,7 +18,10 @@ fn agent() -> TabKind {
         title: None,
         model: None,
         effort: None,
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 fn row(pid: u32, mb: u64) -> Row {

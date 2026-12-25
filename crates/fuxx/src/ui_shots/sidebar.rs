@@ -1128,7 +1128,7 @@ fn who_follows_the_active_tab() {
         let ws = ws.read(cx);
         let id = ws.sessions.items()[0].id;
         let w = ws.model.focused_workspace().expect("a workspace");
-        let agent = ws.model.agent_tabs(w)[0];
+        let agent = crate::agent_tab::tab_item::agent_tabs(&ws.model, w)[0];
         (ws.model.terminal_tab(id).expect("its tab"), agent)
     });
     let claude = "\u{2733} Claude \u{b7} api";

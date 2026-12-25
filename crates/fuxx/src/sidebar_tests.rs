@@ -578,14 +578,19 @@ fn an_agent_winner_row_reads_its_status_age_and_question() {
 fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
     use crate::layout_model::{Model, TabKind};
     use std::path::PathBuf;
-    let agent = || TabKind::Agent {
-        provider: "claude".into(),
-        cwd: PathBuf::from("/w"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
+    let agent = || {
+        crate::agent_tab::tab_item::AgentData {
+            provider: "claude".into(),
+            cwd: PathBuf::from("/w"),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     let mut m = Model::new();
     let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
@@ -598,7 +603,7 @@ fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
     // s1 idle, s2 done.
     let status = |id: u64| if id == 2 { Status::Done } else { Status::Idle };
     let agents = |ws: WorkspaceId| {
-        m.agent_tabs(ws)
+        crate::agent_tab::tab_item::agent_tabs(&m, ws)
             .into_iter()
             .map(|t| {
                 (

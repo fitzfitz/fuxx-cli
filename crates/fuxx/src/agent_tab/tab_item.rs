@@ -1,0 +1,217 @@
+//! The agent tab on the tab registry (Arch 3b): its data in the layout (the provider, folder and conversation a restore
+//! reopens, with its classic view's session and its account), how it saves and loads, how its view is made, and what
+//! the chrome shows for it (from its slot, `AgentSlot`). Must not: drive the agent; the view and `workspace_agent` do.
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use fuxx_workspace::tab::{Fields, Kind, TabData, TabHandle, TabItem, TabRegistry, data_as};
+use gpui::{AnyView, App, Context, SharedString, Window};
+use serde::{Deserialize, Serialize};
+
+use super::AgentTab;
+use crate::accounts::AccountId;
+use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
+use crate::tab_bar::TabIcon;
+use crate::tab_facts::TabFacts;
+use crate::workspace::Workspace;
+use crate::workspace_agent::provider_look;
+use fuxx_term::status::Status;
+
+/// The agent tab kind's name, as its data and the saved file give it.
+pub const KIND: &str = "agent";
+
+/// An agent tab's data (M11aa): its provider, folder and (once it has one) conversation, then what it was left on.
+/// Saved in this order, each optional field only when set, so `sessions.json` reads and writes as before.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AgentData {
+    pub provider: String,
+    pub cwd: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The model and effort chosen for the conversation (M11ak); none: the agent's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort: Option<String>,
+    /// The background service's id of the terminal its classic view opened in (R13).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classic: Option<u64>,
+    /// M11aw: the account it runs on; none until the tab picks one. System is not written: a tab without one reads
+    /// as System.
+    #[serde(default, skip_serializing_if = "unwritten_account")]
+    pub account: Option<AccountId>,
+}
+
+fn unwritten_account(account: &Option<AccountId>) -> bool {
+    account.as_ref().is_none_or(AccountId::is_system)
+}
+
+fuxx_workspace::serde_tab_data!(AgentData, KIND);
+
+impl AgentData {
+    /// A new conversation with `provider` in `cwd` (no model, effort, mode or account picked yet).
+    pub fn new(provider: &str, cwd: PathBuf) -> Self {
+        Self {
+            provider: provider.to_string(),
+            cwd,
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+    }
+
+    /// The layout's kind for an agent tab with this.
+    pub fn kind(self) -> TabKind {
+        TabKind::Item(Box::new(self))
+    }
+}
+
+/// An agent tab's data from its saved fields; one from before accounts (none written) runs on System.
+pub fn load(fields: &Fields) -> Option<Box<dyn TabData>> {
+    let mut data: AgentData =
+        serde_json::from_value(serde_json::Value::Object(fields.clone())).ok()?;
+    data.account.get_or_insert_with(AccountId::system);
+    Some(Box::new(data))
+}
+
+/// The agent `kind` runs, if it's an agent tab's.
+pub fn agent_of(kind: &TabKind) -> Option<&AgentData> {
+    kind.data::<AgentData>()
+}
+
+/// Whether `kind` is an agent tab's.
+pub fn is_agent(kind: &TabKind) -> bool {
+    agent_of(kind).is_some()
+}
+
+impl TabItem for AgentTab {
+    const KIND: &'static str = KIND;
+
+    /// Festive snow under it while it snows (its page colour lets it show through), drawn on its own so its frames
+    /// never redraw the tab.
+    fn behind(&self, cx: &App) -> Option<AnyView> {
+        fuxx_ui::components::festive::showing(cx).then(|| self.snow().into())
+    }
+}
+
+pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
+    registry.register(Kind {
+        name: KIND,
+        load,
+        make_view,
+        facts,
+    });
+}
+
+fn make_view(
+    workspace: &mut Workspace,
+    tab: TabId,
+    data: &dyn TabData,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) -> Box<dyn TabHandle> {
+    let agent = data_as::<AgentData>(data)
+        .cloned()
+        .unwrap_or_else(|| AgentData::new("", PathBuf::from("/")));
+    Box::new(workspace.make_agent_tab(tab, &agent, window, cx))
+}
+
+fn facts(workspace: &Workspace, tab: TabId, data: &dyn TabData) -> TabFacts {
+    let Some(agent) = data_as::<AgentData>(data) else {
+        return TabFacts::idle(SharedString::default(), TabIcon::Terminal);
+    };
+    let look = workspace.agents.get(&tab).map(|slot| slot.look());
+    let forked = workspace
+        .fork_origins
+        .get(&tab)
+        .map(|(_, tip)| tip.as_str());
+    agent_facts(agent, look.as_ref(), forked)
+}
+
+/// What an agent tab's slot says the chrome shows (`AgentSlot::look`): its provider's label and badge, its status and
+/// since when, whether it sleeps.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AgentLook {
+    pub label: SharedString,
+    pub badge: &'static str,
+    pub rgb: u32,
+    pub logo: Option<crate::logos::Logo>,
+    pub status: Status,
+    pub since: Instant,
+    /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
+    pub asleep: bool,
+}
+
+/// What the chrome shows for agent tab `agent`: its title (yours or its first message's, else its provider's label),
+/// its provider's badge, its slot's mark (`look`; none before its view: Idle) and a fork's line (`forked`).
+pub(crate) fn agent_facts(
+    agent: &AgentData,
+    look: Option<&AgentLook>,
+    forked: Option<&str>,
+) -> TabFacts {
+    let (label, badge, rgb) = provider_look(&agent.provider);
+    let logo = || fuxx_agent::providers::by_name(&agent.provider).and_then(|p| p.info().logo);
+    let (label, icon) = match look {
+        Some(l) => (
+            l.label.clone(),
+            TabIcon::Agent {
+                badge: l.badge,
+                rgb: l.rgb,
+                logo: l.logo,
+            },
+        ),
+        None => (
+            label,
+            TabIcon::Agent {
+                badge,
+                rgb,
+                logo: logo(),
+            },
+        ),
+    };
+    let status = look.map_or(Status::Idle, |l| l.status);
+    TabFacts {
+        title: agent.title.clone().map_or(label, SharedString::from),
+        icon,
+        status,
+        worded: super::idle::shown(status, look.is_some_and(|l| l.asleep)),
+        since: look.map(|l| l.since),
+        tip: None,
+        note: forked.map(str::to_string),
+    }
+}
+
+/// Workspace `workspace`'s agent tabs: panes in reading order, tabs in tab-bar order.
+pub fn agent_tabs(model: &Model, workspace: WorkspaceId) -> Vec<TabId> {
+    let Some(w) = model.workspace(workspace) else {
+        return Vec::new();
+    };
+    w.layout
+        .leaves()
+        .into_iter()
+        .filter_map(|id| w.pane(id))
+        .flat_map(|p| &p.tabs)
+        .filter(|t| is_agent(&t.kind))
+        .map(|t| t.id)
+        .collect()
+}
+
+/// A saved agent tab (the tests' shorthand).
+#[cfg(test)]
+pub fn saved(data: AgentData) -> fuxx_workspace::tab::SavedTab {
+    use fuxx_workspace::tab::SavedTab;
+    SavedTab::from_data(&data, &mut fuxx_workspace::tab::SaveSink::default())
+}
+
+#[cfg(test)]
+#[path = "tab_item_tests.rs"]
+mod tests;

@@ -94,7 +94,6 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
     // M11al: the status mark no longer takes the icon's place (it follows the title), so
     // the icon depends on the kind only (and a busy terminal's tab keeps `>_`, see
     // `bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one`).
-    assert_eq!(icon(&TabKind::Terminal(1)), TabIcon::Terminal);
     // A browser's, as its kind tells the bar (Arch 3b).
     assert_eq!(
         crate::browser_tab_item::browser_facts(None).icon,
@@ -175,8 +174,8 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             2 => terminal("claude", Status::Waiting, 95),
             _ => None,
         },
-        |_| None,
         |_| Some(crate::browser_tab_item::browser_facts(None)),
+        std::time::Instant::now(),
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
     assert_eq!(ids, [TabId(10), TabId(11), TabId(12), TabId(13)]);
@@ -219,7 +218,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
             age: Duration::ZERO,
         })
     };
-    let tabs = bar_tabs(&pane, facts, |_| None, |_| None);
+    let tabs = bar_tabs(&pane, facts, |_| None, std::time::Instant::now());
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -572,8 +571,8 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
     let tabs = bar_tabs(
         &pane,
         |_| terminal("shell", Status::Idle, 0),
-        |_| None,
         |_| Some(crate::file_tab::tab_item::file_facts(&data)),
+        std::time::Instant::now(),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
     assert_eq!(tabs[1].icon, rust, "the icons chore: its kind's logo");
@@ -604,8 +603,8 @@ fn a_browser_tab_shows_its_page_s_title() {
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |_| None,
         |tab| Some(crate::browser_tab_item::browser_facts(page(tab))),
+        std::time::Instant::now(),
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();
     assert_eq!(titles, [BROWSER_TITLE, "Docs.rs"]);
@@ -619,7 +618,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(20),
-                kind: TabKind::Agent {
+                kind: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -627,11 +626,14 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     title: Some("fix tests".into()),
                     model: None,
                     effort: None,
-                },
+                    classic: None,
+                    account: None,
+                }
+                .kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(21),
-                kind: TabKind::Agent {
+                kind: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -639,35 +641,54 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     title: None,
                     model: None,
                     effort: None,
-                },
+                    classic: None,
+                    account: None,
+                }
+                .kind(),
             },
         ],
         active: TabId(20),
     };
-    let facts = |status| AgentFacts {
+    let now = std::time::Instant::now();
+    let look = |status| crate::agent_tab::tab_item::AgentLook {
         label: "Claude".into(),
         badge: "CC",
         rgb: 0x7a4a2a,
         logo: Some(crate::logos::Logo::Claude),
         status,
-        age: Duration::from_secs(4 * 60),
+        since: now - Duration::from_secs(4 * 60),
         asleep: false,
-        forked: None,
+    };
+    let data = |tab: TabId| {
+        let kind = &pane
+            .tabs
+            .iter()
+            .find(|t| t.id == tab)
+            .expect("its tab")
+            .kind;
+        crate::agent_tab::tab_item::agent_of(kind)
+            .expect("an agent tab")
+            .clone()
     };
     let tabs = bar_tabs(
         &pane,
         |_| None,
         |tab| {
             Some(if tab == TabId(20) {
-                facts(Status::Waiting)
+                crate::agent_tab::tab_item::agent_facts(
+                    &data(tab),
+                    Some(&look(Status::Waiting)),
+                    None,
+                )
             } else {
-                AgentFacts {
-                    forked: Some("Forked from fix tests at \u{201c}go\u{201d}".into()),
-                    ..facts(Status::Idle)
-                }
+                crate::agent_tab::tab_item::agent_facts(
+                    &data(tab),
+                    Some(&look(Status::Idle)),
+                    Some("Forked from fix tests at \u{201c}go\u{201d}"),
+                )
             })
         },
-        |_| None,
+        now,
     );
     assert_eq!(
         tabs[0].icon,

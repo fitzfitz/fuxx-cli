@@ -626,7 +626,7 @@ pub struct Workspace {
     /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
     pub(crate) tab_kinds: Rc<TabRegistry<Self>>,
     /// The agent tabs (M11aa), by tab: each one's view and the chrome's mirror of it
-    /// (`workspace_agent::AgentSlot`, R1), made by `ensure_agent_tabs`. `sync` drops those whose
+    /// (`workspace_agent::AgentSlot`, R1), made with its view (`make_agent_tab`). `sync` drops those whose
     /// tab has gone (dropping the view ends its process); closing a tab ends it first.
     pub(crate) agents: HashMap<TabId, AgentSlot>,
     /// The agent tabs on screen last frame: one newly shown runs its box's sweep
@@ -1997,7 +1997,7 @@ impl Workspace {
         let is_agent = |tab: &TabId| {
             model
                 .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }))
+                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind))
         };
         // A slot that left by any road leaves nothing open in the edit ledger.
         let ended = &mut self.agents_ended;
@@ -2037,7 +2037,7 @@ impl Workspace {
     pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
         match self.model.tab(tab)?.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) | TabKind::Agent { .. } => None,
+            TabKind::Item(_) => None,
         }
     }
 
@@ -2181,16 +2181,14 @@ impl Workspace {
         if let Some(name) = w.name.as_deref().filter(|n| !n.trim().is_empty()) {
             return name.to_string().into();
         }
-        let first_agent =
-            self.model
-                .agent_tabs(ws)
-                .first()
-                .and_then(|&tab| match &self.model.tab(tab)?.kind {
-                    TabKind::Agent { provider, .. } => {
-                        Some(crate::workspace_agent::provider_look(provider).0)
-                    }
-                    _ => None,
-                });
+        let first_agent = crate::agent_tab::tab_item::agent_tabs(&self.model, ws)
+            .first()
+            .and_then(|&tab| {
+                let agent = self
+                    .model
+                    .data_of::<crate::agent_tab::tab_item::AgentData>(tab)?;
+                Some(crate::workspace_agent::provider_look(&agent.provider).0)
+            });
         let terminal_named = self
             .named_terminal(ws)
             .and_then(|id| self.sessions.items().iter().find(|s| s.id == id))
@@ -3278,10 +3276,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(
-            self.model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Agent { .. })
-        ) {
+        if self
+            .model
+            .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+            .is_none()
+        {
             return;
         }
         let text = self.agent_title(tab).to_string();
@@ -3338,30 +3337,20 @@ impl Workspace {
                     }
                 }
                 Renaming::Agent(tab) => {
-                    if let Some(TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation,
-                        mode,
-                        title,
-                        model,
-                        effort,
-                    }) = self.model.tab(tab).map(|t| t.kind.clone())
-                        && (title.is_some() || *text != opened_with)
+                    let had = (self
+                        .model
+                        .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
+                    .map(|a| a.title.is_some());
+                    if let Some(had_title) = had
+                        && (had_title || *text != opened_with)
                     {
                         let title = (!text.trim().is_empty()).then(|| text.clone());
-                        self.model.set_kind(
-                            tab,
-                            TabKind::Agent {
-                                provider,
-                                cwd,
-                                conversation,
-                                mode,
-                                title,
-                                model,
-                                effort,
-                            },
-                        );
+                        if let Some(agent) = self
+                            .model
+                            .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
+                        {
+                            agent.title = title;
+                        }
                         self.save();
                         self.flying_renamed(tab, cx);
                     }
@@ -3540,16 +3529,8 @@ impl Workspace {
             card.focus_handle(cx).focus(window, cx);
             return;
         }
-        if let Some(tab) = self.focused_browser_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
-            return;
-        }
         if let Some(tab) = self.focused_item_view() {
             tab.focus_handle(cx).focus(window, cx);
-            return;
-        }
-        if let Some((_, tab)) = self.focused_agent_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
             return;
         }
         if let Some(session) = self.sessions.active() {
@@ -3603,48 +3584,37 @@ impl Workspace {
                 }
             });
         }
-        let snows: HashMap<PaneId, Entity<fuxx_ui::components::festive::SnowView>> = tree
-            .leaves()
-            .into_iter()
-            .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
-            .collect();
-        let items: HashMap<PaneId, (AnyView, RenderPolicy)> = tree
+        // Each registry tab shown, as its kind draws it, with what sits behind it (an agent
+        // tab's festive snow).
+        let items: HashMap<PaneId, (AnyView, RenderPolicy, Option<AnyView>)> = tree
             .leaves()
             .into_iter()
             .filter_map(|id| {
                 let item = self.pane_item_view(id)?;
                 let policy = render_policy(item.render_policy(cx), resplit.contains(&id));
-                Some((id, (item.view(), policy)))
+                Some((id, (item.view(), policy, item.behind(cx))))
             })
             .collect();
         let view = |id: PaneId| {
-            if let Some(browser) = self.pane_browser_tab(id) {
-                return Some(browser.into_any_element());
-            }
             // A registry tab (Arch 3b): drawn as its kind says (cached: only when it says it
-            // changed).
-            if let Some((view, policy)) = items.get(&id) {
-                return Some(match policy {
+            // changed), over what its kind puts behind it.
+            if let Some((view, policy, behind)) = items.get(&id) {
+                let view = match policy {
                     RenderPolicy::Cached => view
                         .clone()
                         .cached(StyleRefinement::default().size_full())
                         .into_any_element(),
                     RenderPolicy::Live => view.clone().into_any_element(),
+                };
+                return Some(match behind {
+                    Some(behind) => div()
+                        .relative()
+                        .size_full()
+                        .child(behind.clone())
+                        .child(view)
+                        .into_any_element(),
+                    None => view,
                 });
-            }
-            if let Some(agent) = self.pane_agent_tab(id) {
-                let view = agent
-                    .clone()
-                    .cached(StyleRefinement::default().size_full())
-                    .into_any_element();
-                // Festive snow: to take it out, set `festive::ON = false` (removing this call alone would leave the
-                // tab's page colour off while in season).
-                let view = fuxx_ui::components::festive::behind_snow(
-                    snows.get(&id).cloned(),
-                    view,
-                    snowing,
-                );
-                return Some(view);
             }
             find(id).map(|view| {
                 if resplit.contains(&id) {
@@ -3973,7 +3943,6 @@ impl Render for Workspace {
         }
         self.make_missing_views(window, cx);
         self.ensure_browser_pages(cx);
-        self.ensure_agent_tabs(window, cx);
         // Only the file tabs on screen watch their files.
         self.show_file_tabs(cx);
         self.tick_marks(cx);

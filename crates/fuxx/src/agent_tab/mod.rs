@@ -69,6 +69,8 @@ mod cancel;
 
 pub(crate) mod idle;
 
+pub(crate) mod tab_item;
+
 mod ask_view;
 
 mod plan_card;

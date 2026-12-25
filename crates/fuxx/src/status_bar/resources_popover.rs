@@ -112,7 +112,7 @@ impl Workspace {
     pub(super) fn bar_tab_name(&self, tab: TabId) -> SharedString {
         match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Terminal(id)) => self.terminal_label(*id),
-            Some(TabKind::Agent { .. }) => self.agent_title(tab),
+            Some(kind) if crate::agent_tab::tab_item::is_agent(kind) => self.agent_title(tab),
             _ => SharedString::default(),
         }
     }

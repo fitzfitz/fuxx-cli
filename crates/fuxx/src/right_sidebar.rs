@@ -201,8 +201,10 @@ impl Follow {
         use crate::layout_model::TabKind;
         match kind {
             TabKind::Terminal(id) => Follow::Terminal(*id),
-            TabKind::Agent { cwd, .. } => Follow::Folder(cwd.clone()),
-            TabKind::Item(_) => Follow::Keep,
+            TabKind::Item(_) => match crate::agent_tab::tab_item::agent_of(kind) {
+                Some(agent) => Follow::Folder(agent.cwd.clone()),
+                None => Follow::Keep,
+            },
         }
     }
 }

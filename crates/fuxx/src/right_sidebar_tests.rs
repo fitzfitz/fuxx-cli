@@ -26,7 +26,7 @@ fn an_agent_tab_is_followed_by_its_folder() {
     // tab by its folder, a browser or file tab keeps what was followed.
     use crate::layout_model::{FileMode, TabKind};
     assert_eq!(Follow::of(&TabKind::Terminal(7)), Follow::Terminal(7));
-    let agent = TabKind::Agent {
+    let agent = crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: PathBuf::from("/w/api"),
         conversation: None,
@@ -34,7 +34,10 @@ fn an_agent_tab_is_followed_by_its_folder() {
         title: None,
         model: None,
         effort: None,
-    };
+        classic: None,
+        account: None,
+    }
+    .kind();
     assert_eq!(Follow::of(&agent), Follow::Folder(PathBuf::from("/w/api")));
     let file =
         crate::file_tab::data::FileData::new(PathBuf::from("/w/api/a.rs"), FileMode::default())
@@ -665,14 +668,19 @@ fn agents_panel_only_while_an_agent_is_followed() {
 fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
     use crate::layout_model::TabKind;
     use crate::right_sidebar_agents::agent_sessions_of;
-    let agent = |provider: &str| TabKind::Agent {
-        provider: provider.into(),
-        cwd: PathBuf::from("/w/api"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
+    let agent = |provider: &str| {
+        crate::agent_tab::tab_item::AgentData {
+            provider: provider.into(),
+            cwd: PathBuf::from("/w/api"),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     assert_eq!(
         agent_sessions_of(&agent("claude")),

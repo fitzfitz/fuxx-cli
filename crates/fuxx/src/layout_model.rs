@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::accounts::AccountId;
+use crate::agent_tab::tab_item::{AgentData, agent_of};
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
@@ -29,17 +30,6 @@ pub enum TabKind {
     /// A kind on the tab registry (Arch 3b): its own data, owned by its kind (a file tab's file and mode, a browser
     /// tab's address).
     Item(Box<dyn TabData>),
-    /// M11aa: an agent conversation. Not a terminal: no session, no scripting id.
-    Agent {
-        provider: String,
-        cwd: PathBuf,
-        conversation: Option<String>,
-        mode: Option<String>,
-        title: Option<String>,
-        /// The model and effort chosen for the conversation (M11ak); None: the agent's own.
-        model: Option<String>,
-        effort: Option<String>,
-    },
 }
 
 impl TabKind {
@@ -48,7 +38,6 @@ impl TabKind {
         match self {
             TabKind::Terminal(_) => "terminal",
             TabKind::Item(data) => data.kind(),
-            TabKind::Agent { .. } => "agent",
         }
     }
 
@@ -195,11 +184,6 @@ pub struct Model {
     /// The panes' preview tabs (M11t): at most one per pane, a file tab a single click shows
     /// and the next single click shows another file in. Not saved.
     previews: Vec<TabId>,
-    /// The agent tabs whose classic view runs in a background-service terminal: that
-    /// session's id (R13). Saved with each tab.
-    agent_classics: Vec<(TabId, u64)>,
-    /// M11aw: the account each agent tab started on (System included). Saved with each tab.
-    agent_accounts: Vec<(TabId, AccountId)>,
 }
 
 /// The saved-file version that holds workspaces (version 1 held sessions and their layouts).
@@ -291,23 +275,8 @@ impl Model {
             .flat_map(|p| &p.tabs)
             .filter_map(|t| match t.kind {
                 TabKind::Terminal(id) => Some(id),
-                TabKind::Item(_) | TabKind::Agent { .. } => None,
+                TabKind::Item(_) => None,
             })
-            .collect()
-    }
-
-    /// A workspace's agent tabs: panes in reading order, tabs in tab-bar order.
-    pub fn agent_tabs(&self, workspace: WorkspaceId) -> Vec<TabId> {
-        let Some(w) = self.workspace(workspace) else {
-            return Vec::new();
-        };
-        w.layout
-            .leaves()
-            .into_iter()
-            .filter_map(|id| w.pane(id))
-            .flat_map(|p| &p.tabs)
-            .filter(|t| matches!(t.kind, TabKind::Agent { .. }))
-            .map(|t| t.id)
             .collect()
     }
 
@@ -447,6 +416,11 @@ impl Model {
         Some(self.workspaces[self.index_of_pane(pane)?].id)
     }
 
+    /// Tab `tab`'s data as kind type `T`'s, if it's a registry tab of that kind.
+    pub fn data_of<T: TabData>(&self, tab: TabId) -> Option<&T> {
+        self.tab(tab)?.kind.data::<T>()
+    }
+
     /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a registry tab of that kind.
     pub fn data_of_mut<T: TabData>(&mut self, tab: TabId) -> Option<&mut T> {
         data_as_mut::<T>(self.data_mut(tab)?)
@@ -489,53 +463,50 @@ impl Model {
 
     /// The background-service session agent tab `tab`'s classic view opened in, if it has one.
     pub fn agent_classic(&self, tab: TabId) -> Option<u64> {
-        self.agent_classics
-            .iter()
-            .find(|(t, _)| *t == tab)
-            .map(|&(_, session)| session)
+        agent_of(&self.tab(tab)?.kind)?.classic
     }
 
     /// Note (or forget, `None`) the background-service session agent tab `tab`'s classic view
     /// opened in. False when `tab` is unknown, not an agent tab, or already so.
     pub fn set_agent_classic(&mut self, tab: TabId, session: Option<u64>) -> bool {
-        let is_agent = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }));
-        if !is_agent || self.agent_classic(tab) == session {
+        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
             return false;
-        }
-        self.agent_classics.retain(|(t, _)| *t != tab);
-        if let Some(session) = session {
-            self.agent_classics.push((tab, session));
-        }
-        true
+        };
+        let changed = agent.classic != session;
+        agent.classic = session;
+        changed
     }
 
     /// The account agent tab `tab` runs on (M11aw); None until the tab picks one.
     pub fn agent_account(&self, tab: TabId) -> Option<AccountId> {
-        let found = self.agent_accounts.iter().find(|(t, _)| *t == tab);
-        found.map(|(_, id)| id.clone())
+        agent_of(&self.tab(tab)?.kind)?.account.clone()
     }
 
     /// Note the account agent tab `tab` runs on. False when `tab` is unknown, not an agent tab, or already so.
     pub fn set_agent_account(&mut self, tab: TabId, account: Option<AccountId>) -> bool {
-        let is_agent = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }));
-        if !is_agent || self.agent_account(tab) == account {
+        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
             return false;
-        }
-        self.agent_accounts.retain(|(t, _)| *t != tab);
-        self.agent_accounts.extend(account.map(|id| (tab, id)));
-        true
+        };
+        let changed = agent.account != account;
+        agent.account = account;
+        changed
     }
 
     /// Forget every agent tab's classic view in background-service session `session` (its
     /// terminal closed). False when none was there.
     pub fn forget_agent_classics_in(&mut self, session: u64) -> bool {
-        let before = self.agent_classics.len();
-        self.agent_classics.retain(|&(_, s)| s != session);
-        self.agent_classics.len() != before
+        let mut any = false;
+        let tabs = self.workspaces.iter_mut().flat_map(|w| &mut w.panes);
+        for t in tabs.flat_map(|p| &mut p.tabs) {
+            if let TabKind::Item(data) = &mut t.kind
+                && let Some(agent) = data_as_mut::<AgentData>(data.as_mut())
+                && agent.classic == Some(session)
+            {
+                agent.classic = None;
+                any = true;
+            }
+        }
+        any
     }
 
     /// Show something else in `tab` (a reconnected terminal, a browser's new page); returns
@@ -560,8 +531,6 @@ impl Model {
     /// one before).
     pub fn close_tab(&mut self, tab: TabId) -> Option<Closed> {
         let (taken, mut closed) = self.take_tab(tab)?;
-        self.agent_classics.retain(|(t, _)| *t != tab);
-        self.agent_accounts.retain(|(t, _)| *t != tab);
         closed.tabs.insert(0, taken);
         Some(closed)
     }
@@ -870,26 +839,6 @@ impl Model {
                             tab_kinds::terminal(session)
                         }
                         TabKind::Item(data) => SavedTab::from_data(data.as_ref(), &mut sink),
-                        TabKind::Agent {
-                            provider,
-                            cwd,
-                            conversation,
-                            mode,
-                            title,
-                            model,
-                            effort,
-                        } => tab_kinds::agent(tab_kinds::AgentSaved {
-                            provider: provider.clone(),
-                            cwd: cwd.clone(),
-                            conversation: conversation.clone(),
-                            mode: mode.clone(),
-                            title: title.clone(),
-                            model: model.clone(),
-                            effort: effort.clone(),
-                            classic: self.agent_classic(t.id),
-                            // System is not written: a tab without one reads as System.
-                            account: self.agent_account(t.id).filter(|a| !a.is_system()),
-                        }),
                     };
                     if t.id == pane.active {
                         shown = tabs.len();
@@ -1139,8 +1088,6 @@ impl Model {
             let Some(loaded) = tab_kinds::load(st) else {
                 continue;
             };
-            let mut classic = None;
-            let mut account = None;
             let kind = match loaded {
                 tab_kinds::Loaded::Terminal(session) => {
                     let Some(Some(terminal)) = terminals.get(session) else {
@@ -1154,30 +1101,10 @@ impl Model {
                 }
                 // A file gone since comes back too: its tab says so (M11g Task 6).
                 tab_kinds::Loaded::Item(data) => TabKind::Item(data),
-                // An unknown provider comes back too: Task 7's view shows the error.
-                tab_kinds::Loaded::Agent(a) => {
-                    classic = a.classic;
-                    account = Some(a.account.unwrap_or_else(AccountId::system));
-                    TabKind::Agent {
-                        provider: a.provider,
-                        cwd: a.cwd,
-                        conversation: a.conversation,
-                        mode: a.mode,
-                        title: a.title,
-                        model: a.model,
-                        effort: a.effort,
-                    }
-                }
             };
             let id = TabId(self.next());
             if i == saved.active {
                 active = Some(id);
-            }
-            if let Some(session) = classic {
-                self.agent_classics.push((id, session));
-            }
-            if let Some(account) = account {
-                self.agent_accounts.push((id, account));
             }
             tabs.push(Tab { id, kind });
         }
