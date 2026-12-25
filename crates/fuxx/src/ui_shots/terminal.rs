@@ -401,9 +401,9 @@ impl CursorRig {
             let slot = slot.clone();
             cx.open_offscreen_window(dims, move |window, cx| {
                 cx.set_reduce_motion(still);
-                let mut appearance = shot_appearance(theme, cx);
+                let mut appearance = shot_appearance(cx);
                 tweak(&mut appearance);
-                cx.set_global(appearance);
+                install_shot(theme, appearance, cx);
                 let quiet = fuxx_term::pty::ShellEnv {
                     base: None,
                     set: Vec::new(),
@@ -586,9 +586,9 @@ fn cursor_scenes() {
             let window = {
                 let slot = slot.clone();
                 cx.open_offscreen_window(dims, move |window, cx| {
-                    let mut appearance = shot_appearance(theme, cx);
+                    let mut appearance = shot_appearance(cx);
                     appearance.cursor_glow = false;
-                    cx.set_global(appearance);
+                    install_shot(theme, appearance, cx);
                     let ws = cx.new(|cx| {
                         let mut ws = Workspace::for_shots(window, cx);
                         let project = std::path::Path::new("/Users/me/code/api");
@@ -1732,7 +1732,7 @@ fn selection_colors_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| switcher_workspace(window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()

@@ -5,6 +5,7 @@
 //! the view takes `Status` from the backend and runs no tracker of its own; its owner sees the
 //! same `TerminalEvent`s either way.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -46,7 +47,7 @@ use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
 use fuxx_ui::theme::tokens::size as ui_size;
-use fuxx_ui::theme::{Theme, UiColors, hsla};
+use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
 // so these win over the byte mapping. The command-block actions (M11l): ⇧⌘↑ / ⇧⌘↓ / ⇧⌘C; Copy
@@ -378,7 +379,7 @@ pub struct TerminalView {
     _events: Task<()>,
     _ticker: Task<()>,
     /// Follows the appearance global so a theme change repaints this session.
-    _appearance: Subscription,
+    _appearance: [Subscription; 2],
 }
 
 impl EventEmitter<TerminalEvent> for TerminalView {}
@@ -403,7 +404,7 @@ impl TerminalView {
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
         // 80x24 until the first paint measures the real size and resizes.
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::spawn(
             pty::command(program.as_deref(), cwd, env),
             TermDims { cols: 80, rows: 24 },
@@ -436,7 +437,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::attach_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -449,7 +450,7 @@ impl TerminalView {
         id: u64,
     ) -> Result<Entity<Self>, String> {
         let (tx, rx) = futures::channel::mpsc::unbounded();
-        let theme = cx.global::<Appearance>().theme.term_colors();
+        let theme = cx.theme().term_colors();
         let core = TerminalCore::adopt_daemon(client, id, tx, theme).map_err(|e| e.to_string())?;
         Ok(cx.new(|cx| Self::new(core, rx, cx)))
     }
@@ -1038,18 +1039,23 @@ impl TerminalView {
             }
         });
 
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            let theme = cx.global::<Appearance>().theme;
-            this.theme = theme;
-            this.core.set_theme(theme.term_colors());
-            cx.notify();
-        });
+        // The theme kept here (and in the core) follows the kit's theme; the rest of the look
+        // (font, cursor) is read from `Appearance` when drawn.
+        let appearance = [
+            cx.observe_global::<GlobalTheme>(|this, cx| {
+                let theme = *cx.theme();
+                this.theme = theme;
+                this.core.set_theme(theme.term_colors());
+                cx.notify();
+            }),
+            cx.observe_global::<Appearance>(|_, cx| cx.notify()),
+        ];
 
         let focus_handle = cx.focus_handle();
         Self {
             cwd_seen: core.cwd_changes(),
             core,
-            theme: cx.global::<Appearance>().theme,
+            theme: *cx.theme(),
             focus_handle,
             tracker: StatusTracker::new(),
             run: CommandRun::default(),
@@ -2719,7 +2725,7 @@ struct BlockDragChip {
 
 impl Render for BlockDragChip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         div()
             .px(px(CHIP_PAD))
             .py(px(3.0))

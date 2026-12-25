@@ -124,7 +124,7 @@ fn sidebar_marks() {
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 let api = std::path::Path::new("/Users/me/code/api");
@@ -241,7 +241,7 @@ fn sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&EIGHT, Some(3), 3, &[WEB], window, cx);
                     ws.sidebar.width = width;
@@ -287,7 +287,7 @@ fn sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&EIGHT, None, 3, &[WEB], window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -544,7 +544,7 @@ fn sidebar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = sidebar_workspace(many, None, many.len() - 1, &[], window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -641,7 +641,7 @@ fn sidebar_row_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&ROWS, None, 3, &[], window, cx);
                     ws.sidebar.width = width;
@@ -896,7 +896,7 @@ fn sidebar_comfortable_scenes() {
             let keep = slot.clone();
             let named = n.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&COMFORTABLE, None, 0, &[WEB], window, cx);
                     ws.sidebar.width = width;
@@ -1200,7 +1200,7 @@ fn sidebar_selection_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&SESSIONS, None, active, &[], window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -1328,7 +1328,7 @@ fn sidebar_button_scenes() {
         let mut shots = Vec::new();
         for scene in ["shown", "hidden", "hover", "sliding"] {
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&EIGHT, None, 0, &[], window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -1485,7 +1485,7 @@ fn sidebar_quiet_scenes() {
         let keep = slot.clone();
         let named = n.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = sidebar_workspace(&QUIET, None, 0, &[WEB, INFRA], window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -1647,7 +1647,7 @@ fn sidebar_band_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = sidebar_workspace(&EIGHT, Some(3), 3, &[WEB], window, cx);
                 ws.sidebar.hint_dismissed = true;

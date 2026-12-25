@@ -15,6 +15,7 @@
 //!
 //! `ProcessEnd`, `resume_failed` and the small text helpers are pure and tested.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
@@ -2428,7 +2429,7 @@ impl AgentTab {
         &self,
         cx: &App,
     ) -> Option<(String, Vec<crate::agent_status_line::Chip>)> {
-        self.status_line_now(&cx.global::<Appearance>().theme)
+        self.status_line_now(cx.theme())
             .map(|(line, chips)| (line.joined(), chips))
     }
 
@@ -6871,7 +6872,7 @@ impl Render for AgentTab {
         self.refresh_ledger_facts(cx);
         self.plan_frame.set(self.plan_frame.get() + 1);
         let appearance = cx.global::<Appearance>();
-        let theme = appearance.theme;
+        let theme = *cx.theme();
         let mono = appearance.font.family.clone();
         let c = Colors::of(&theme);
         let narrow = self.bar_width.get() < lanes_view::NARROW;

@@ -719,7 +719,7 @@ fn palette_run_scene() {
         let keep = slot.clone();
         let opened = file.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1456,7 +1456,7 @@ fn palette_relist_scene() {
         let keep = slot.clone();
         let start = a.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1641,7 +1641,7 @@ fn palette_narrow_scene() {
         // One terminal with nothing on its screen, so only the palette draws text there.
         let narrow = |keep: Slot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

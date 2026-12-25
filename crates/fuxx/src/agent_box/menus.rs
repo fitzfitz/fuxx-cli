@@ -5,6 +5,7 @@ use super::*;
 use crate::hover_delay::{HoverDelay, Part};
 use crate::usage_view::{heading, quiet};
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Animation, AnimationExt, FontWeight};
 
 /// The folder picker's tile (the 2026-11-25 chores, mockup A) and its two-line row.
@@ -48,9 +49,9 @@ impl AgentTab {
             MenuPlace::Left(dx) => (Anchor::BottomLeft, dx),
             MenuPlace::Right(dx) => (Anchor::BottomRight, dx),
         };
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // No content: only the panel beside it (the usage button's).
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         // The lead designer's "quiet glass" (2026-11-22): it rises 4 pt as it fades in.
         let panel = content.map(|content| {
             menu_surface(&ui, dark, width)
@@ -346,7 +347,7 @@ impl AgentTab {
     /// The folder menu's panel content, and This Computer's list beside it while open: the
     /// picker (search, rows).
     pub(super) fn folder_menu(&self, cx: &mut Context<Self>) -> (AnyElement, Option<AnyElement>) {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let Some(picker) = &self.picker else {
             return (div().into_any_element(), None);
         };
@@ -753,7 +754,7 @@ impl AgentTab {
     ) -> AnyElement {
         use crate::agent_tab::popover::{self, Mark};
         use crate::plan_progress::{TaskState, counts};
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let (done, all) = counts(&self.plan);
         let mut content = vec![
             popover::header(
@@ -920,7 +921,7 @@ impl AgentTab {
     /// model, wherever it is: `model_groups`), a divider and "Older models" (closed at first)
     /// with the rest. The open model's efforts hang beside its row (`model_row`).
     pub(super) fn model_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let lookup = self.catalog_lookup(cx);
         let shown = self.shown_start(cx);
         let applies = self
@@ -1084,7 +1085,7 @@ impl AgentTab {
                 self.effort_row(i, ix, level, check, ui, cx)
             })
             .collect();
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         let panel = menu_surface(ui, dark, EFFORT_WIDTH)
             .id("agent-box-effort")
             .child(
@@ -1215,7 +1216,7 @@ impl AgentTab {
 
     /// The attach menu's rows (§8): `File…` and `Image…`.
     pub(super) fn attach_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let rows = [(FILE_ROW, false), (IMAGE_ROW, true)]
             .into_iter()
             .enumerate()
@@ -1301,7 +1302,7 @@ impl AgentTab {
     /// The mode menu's panel content (§6): each mode's name, ✓ on the one in force, and what
     /// it does in grey under it.
     pub(super) fn mode_menu(&self, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let mut items = Vec::new();
         for (i, row) in self.mode_rows_now(cx).iter().enumerate() {
             match row {
@@ -1445,7 +1446,7 @@ impl AgentTab {
     /// `N% left` with a ring and `Resets …`, what the agent said of it underneath.
     pub(super) fn usage_panel(&self, ui: &UiColors, cx: &App) -> AnyElement {
         // The status bar's agent detail draws the same (`usage_view::limits_panel`).
-        let ink = crate::usage_view::UsageInk::of(&cx.global::<Appearance>().theme);
+        let ink = crate::usage_view::UsageInk::of(cx.theme());
         let items =
             crate::usage_view::limit_items(self.usage_rows_now(cx), ui, &ink, |name, row| {
                 self.marked_row(format!("Usage \u{25b8} {name}"), row)

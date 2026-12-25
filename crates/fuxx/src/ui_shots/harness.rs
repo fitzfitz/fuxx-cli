@@ -898,6 +898,11 @@ pub(super) fn check_shot_scale() {
     set_fingerprint_scale(measured);
 }
 
+/// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
+pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
+    crate::appearance::install(cx, (appearance, theme));
+}
+
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
 pub fn mono_font(cx: &App) -> Font {
     let font = |names: &[String]| fonts::gpui_font(&fonts::from_entries(&[]), names);
@@ -907,10 +912,10 @@ pub fn mono_font(cx: &App) -> Font {
     })
 }
 
-/// The appearance a scene's app runs with: `theme`, and the default font and size.
-pub(super) fn shot_appearance(theme: Theme, cx: &App) -> Appearance {
+/// The look a scene's app runs with: the default font and size (its theme is set with it, by
+/// `install_shot`).
+pub(super) fn shot_appearance(cx: &App) -> Appearance {
     Appearance {
-        theme,
         font: mono_font(cx),
         font_size: fonts::DEFAULT_SIZE,
         theme_name: None,

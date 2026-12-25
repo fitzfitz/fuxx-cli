@@ -5,6 +5,7 @@
 //! box's drawing and its menus (the folder picker: Task 6). The tab (`agent_tab.rs`) carries a
 //! choice out.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -1081,7 +1082,7 @@ impl AgentTab {
                 d.child(self.menu_frame(Some(menu), side, PICKER_WIDTH, cx))
             });
         // The agent's status before the folder, as a shell's running command (`status_pill`).
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         // (The turn ledger's popover hangs from the status row's chips since chore 22.)
         let status = self
             .status_pill(&theme, c, cx)
@@ -1255,7 +1256,7 @@ impl AgentTab {
                     }))
             })
             .when(menu_on(|m| matches!(m, BoxMenu::Usage)), |d| {
-                let ui = cx.global::<Appearance>().theme.ui();
+                let ui = cx.theme().ui();
                 let panel = div()
                     .id("agent-usage-panel")
                     .on_hover(cx.listener(|this, on: &bool, _, cx| {
@@ -1525,7 +1526,7 @@ impl AgentTab {
             contents
         };
         let target = self.target_pill(&box_mode, c, cx);
-        let drop_fill = cx.global::<Appearance>().theme.ui().drop_card;
+        let drop_fill = cx.theme().ui().drop_card;
         let the_box = self.marked(
             "box",
             div()

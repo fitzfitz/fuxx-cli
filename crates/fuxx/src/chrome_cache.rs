@@ -22,6 +22,7 @@
 //! `cfg` and a release build pays nothing. With the feature each `Counted` part has an atomic
 //! counter the `ui-shots` scenes read (`get`) and clear (`reset`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -31,7 +32,6 @@ use gpui::{
     div,
 };
 
-use crate::appearance::Appearance;
 use crate::layout_model::PaneId;
 use crate::split_tree::{Node, Rect};
 use crate::workspace::Workspace;
@@ -169,7 +169,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         match kind {
             ChromeKind::Sidebar => {
                 let sidebar = self.render_sidebar(ui, window, cx);

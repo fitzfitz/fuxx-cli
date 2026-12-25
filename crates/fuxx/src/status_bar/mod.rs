@@ -39,6 +39,7 @@ pub(crate) use resources_popover::{
 };
 pub(crate) use resources_state::Resources;
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
@@ -455,7 +456,7 @@ impl Workspace {
         use gpui::{
             Animation, AnimationExt, Transformation, anchored, deferred, percentage, point,
         };
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
+        let theme = *cx.theme();
         let ink = UsageInk::of(&theme);
         let catalogs = cx.try_global::<Catalogs>();
         let now_unix = fuxx_base::clock::now_unix() as i64;
@@ -952,7 +953,7 @@ impl Workspace {
                 .into_any_element()
         });
         let usage_el = (shown.usage != UsageShown::Hidden && !agents.is_empty()).then(|| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
+            let theme = *cx.theme();
             let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
             let pct_ink = |used: Option<u8>| match used.map(crate::agent_top::band) {
                 Some(crate::agent_top::Band::Caution) => fuxx_ui::theme::readable(

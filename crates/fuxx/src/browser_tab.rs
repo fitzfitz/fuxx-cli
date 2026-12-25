@@ -13,6 +13,7 @@
 //!
 //! `browser_tab_title` and `BarState` are the pure part; the rest draws and acts.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -951,7 +952,7 @@ impl BrowserTab {
 
 impl Render for BrowserTab {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let bar = self.bar(ui, cx);
         let popover = self.popover(ui, cx);

@@ -10,6 +10,7 @@
 //! the card). It closes on Esc, Skip, a click on the scrim, a pick or another overlay, never
 //! on losing the keyboard (the folder panel takes it while it's up). Nothing in it animates.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -652,7 +653,7 @@ impl Welcome {
 impl Render for Welcome {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let appearance = cx.global::<Appearance>();
-        let ui = appearance.theme.ui();
+        let ui = cx.theme().ui();
         let mono = appearance.font.family.clone();
         let mut said = Said::default();
         // Never taller than the window less the top band and the bottom edge.

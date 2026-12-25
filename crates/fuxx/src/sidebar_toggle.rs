@@ -5,6 +5,7 @@
 //! on, the sidebar slides in or out over 160 ms (`shown_fraction`); the pane column takes its
 //! final width at once, so the terminals re-fit one time and not on every frame of the slide.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -12,7 +13,6 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use crate::appearance::Appearance;
 use crate::workspace::Workspace;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -135,7 +135,7 @@ impl Render for Tip {
         if let Ok(mut shown) = SHOWN_TIP.lock() {
             *shown = Some(self.0.to_string());
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // GPUI lays a tooltip out at its least width, so wrapping text would break at every
         // word: one line (its own lines) while it fits, else wrapped at `TIP_MAX`.
         let style = window.text_style();

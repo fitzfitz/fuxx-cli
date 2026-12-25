@@ -3,6 +3,7 @@
 //! path a process line takes. Each one that keeps a picture is shot in Mocha and Latte (the
 //! plan's "each in Mocha and Latte": `Themes::Both`); the checks-only ones in Mocha.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -15,8 +16,8 @@ use gpui::{
 
 use super::chrome::settle_frames;
 use super::{
-    Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, keep_shot, render_with, save_shot,
-    shoot_with, shot_appearance, shot_theme, shot_themes, shown,
+    Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, render_with,
+    save_shot, shoot_with, shot_appearance, shot_theme, shot_themes, shown,
 };
 use crate::agent_tab::{AgentTab, BAD_RESUME_NOTICE};
 use fuxx_agent::agent_conversation::{Answer, Item};
@@ -607,7 +608,7 @@ pub(super) fn build_with(
     start: Start,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
         let focus = tab.read(cx).focus_handle(cx);
@@ -1400,7 +1401,7 @@ fn agy_dead_conversation_and_stop(name: &str, decode: impl Fn(&str) -> Vec<Event
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let resume = Start {
                 resume: Some(ZERO.into()),
                 mode: AGY.info().default_mode.map(String::from),
@@ -1510,7 +1511,7 @@ pub(super) fn agent_tab_failed() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 // No provider: no process is started.
                 let tab = cx.new(|cx| {
                     AgentTab::new(
@@ -1541,7 +1542,7 @@ pub(super) fn agent_tab_bad_resume() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let resume = Start {
                 resume: Some("00000000-0000-0000-0000-000000000000".into()),
                 ..start()
@@ -1739,9 +1740,7 @@ pub(super) fn agent_chat_latest_prompt() {
             "{n}: the strip lies over the chat, which doesn't move"
         );
         // The panel's card; a step lighter under the pointer, with its tooltip.
-        let colors = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let colors = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let card = cx
             .read(|cx| tab.read(cx).shot_part("latest-strip"))
             .unwrap_or_else(|| panic!("{n}: the strip drawn"));
@@ -2122,7 +2121,7 @@ pub(super) fn agent_tab_cached_current() {
         let keep = slot.clone();
         let window = cx
             .open_offscreen_window(size(px(DIMS.0), px(DIMS.1)), move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
                 *keep.borrow_mut() = Some(tab.clone());
                 let host = cx.new(|_| Host { tab });
@@ -2258,7 +2257,7 @@ pub(super) fn agent_tab_close() {
         &theme,
         size(px(900.0), px(560.0)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -2610,7 +2609,7 @@ pub(super) fn agent_tab_review() {
         &theme,
         dims,
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let resume = Start {
                 resume: Some("c9".into()),
                 ..start()
@@ -2813,7 +2812,7 @@ pub(super) fn agent_workspace(
     ) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        cx.set_global(super::sidebar_appearance(theme, cx));
+        super::install_shot(theme, super::sidebar_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = crate::workspace::Workspace::for_shots(window, cx);
@@ -3021,7 +3020,7 @@ pub(super) fn agent_tab_held() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let resume = Start {
                     resume: Some("c1".into()),
                     ..start()
@@ -3546,7 +3545,7 @@ pub(super) fn agent_edit_reason_live_only() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let mut tabs = Vec::new();
             for keep in [&keep_live, &keep_past] {
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
@@ -3608,7 +3607,7 @@ fn run_scene(
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Conversation(id) = e {

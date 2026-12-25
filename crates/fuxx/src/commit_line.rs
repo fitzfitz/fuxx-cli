@@ -7,6 +7,7 @@
 //! The pure parts (`commit_blocked`, `message_agent`, `CommitState`'s draft and answer rules) are
 //! tested here; the git side is `git_commit`, the agent's run `agent_catalog::run_probe_stoppable`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -573,7 +574,7 @@ impl Workspace {
         let appearance = cx.global::<crate::appearance::Appearance>();
         let mono = appearance.font.family.clone();
         // The agent box's own send colours, so Commit matches its send button.
-        let box_colors = crate::agent_tab::Colors::of(&appearance.theme);
+        let box_colors = crate::agent_tab::Colors::of(cx.theme());
         let message = input.read(cx).text().to_string();
         // The card's edge lights while the field has the keyboard (the designer's spec).
         let typing = input.read(cx).focus_handle(cx).is_focused(window);

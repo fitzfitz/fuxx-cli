@@ -19,6 +19,7 @@
 //! do nothing (`Workspace::branch_switcher_busy`); and if its box lost the keyboard, it gets
 //! it back when git is done (`Refocus`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::ops::RangeInclusive;
@@ -32,7 +33,6 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::host_picker::move_selection;
 use crate::name_input::{NameInput, NameInputEvent};
@@ -1493,7 +1493,7 @@ impl BranchSwitcher {
 
 impl Render for BranchSwitcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let confirm = match &self.step {
             Step::Confirm(c) => Some(self.render_confirm(c, &ui, cx)),
             Step::List => None,

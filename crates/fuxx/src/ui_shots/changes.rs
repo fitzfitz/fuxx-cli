@@ -1485,7 +1485,7 @@ fn activity_workspace(
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         cx.set_reduce_motion(still);
         let ws = cx.new(|cx| {

@@ -11,6 +11,7 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -4009,7 +4010,7 @@ impl Render for Workspace {
             window.set_window_title(&title);
             self.last_title = Some(title);
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let colors = PaneColors::of(&ui);
         // M11p: the sidebar, status bar, tab bars and title area as cached parts, unless

@@ -134,7 +134,7 @@ fn right_sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = tab_bar_workspace(true, 0, window, cx);
                     ws.right_sidebar.hidden = scene == "right-sidebar-closed";
@@ -338,7 +338,7 @@ fn right_sidebar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.set_reduce_motion(still);
                 let ws = cx.new(|cx| tab_bar_workspace(true, 0, window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
@@ -598,7 +598,7 @@ fn files_scenes() {
         let build_for = |bare: bool, open_util: bool, slot: Slot| {
             let root = root.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1207,7 +1207,7 @@ pub(super) fn right_panel_workspace(
     ready: impl Fn(&mut Workspace) + Clone + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -1743,7 +1743,7 @@ fn files_follow_scenes() {
             let root = root.clone();
             let slot = slot.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

@@ -98,7 +98,7 @@ fn overlays() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -345,7 +345,7 @@ fn help_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -580,7 +580,7 @@ fn panel_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()

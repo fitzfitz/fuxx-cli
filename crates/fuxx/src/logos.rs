@@ -6,6 +6,7 @@
 //! GPUI rasterises an SVG image at twice the file's own width and height, so each size drawn gets
 //! its own copy of the file sized to it (`sized_svg`), made once (`image`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -112,7 +113,7 @@ pub fn sized_svg(svg: &str, size: f32) -> String {
 /// `logo` sized `size` points in the theme's drawing of it, ready to draw (`img`). `None` if it
 /// can't be read.
 pub fn image(logo: Logo, size: f32, cx: &App) -> Option<Arc<RenderImage>> {
-    let tone = logo.tone(&cx.global::<crate::appearance::Appearance>().theme);
+    let tone = logo.tone(cx.theme());
     svg_image(logo.id(), tone, size, || logo.svg(tone), &cx.svg_renderer())
 }
 

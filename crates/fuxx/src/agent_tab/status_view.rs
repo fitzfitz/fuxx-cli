@@ -5,6 +5,7 @@
 //! popover. Always in view (not a row of the chat, so a scrolled chat still shows it). The
 //! words are `agent_status_line`'s.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
     AnyElement, AppContext, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
@@ -13,7 +14,6 @@ use gpui::{
 use super::{AgentTab, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
-use crate::appearance::Appearance;
 use crate::mark_view::MarkView;
 use fuxx_term::status::Status;
 use fuxx_ui::theme::hsla;
@@ -27,7 +27,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         use fuxx_ui::theme::tokens::chat;
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let (main, chips) = self.status_line_now(&theme)?;
         let mark: AnyElement = match self.worded_status() {
             // Asleep (M11ba): the hollow dot the status bar's Idle has, never a spinner.

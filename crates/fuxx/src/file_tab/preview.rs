@@ -3,6 +3,7 @@
 //! fields, `preview_shown` and the switch).
 
 use super::*;
+use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::tokens::reader;
 use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
 use gpui::{Anchor, Div, List, relative};
@@ -711,7 +712,7 @@ impl FileTab {
             // A new version, not parsed yet: its parse starts the job.
             return;
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         if self.code_cache_theme != Some(theme) {
             self.code_cache.clear();
             self.code_cache_theme = Some(theme);
@@ -768,7 +769,7 @@ impl FileTab {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let now = cx.global::<Appearance>().theme;
+                let now = *cx.theme();
                 if now != theme || this.code_for != Some((version, theme)) {
                     return;
                 }
@@ -863,7 +864,7 @@ impl FileTab {
     /// renders): Preview shows, the plan for the file as read has it, and the theme is still
     /// light or dark as the key says.
     fn wants_mermaid(&self, key: &Key, cx: &App) -> bool {
-        let dark = cx.global::<Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         key.dark == dark
             && self.preview_shown()
             && self.mermaid_plan.as_ref().is_some_and(|(_, d, plan)| {

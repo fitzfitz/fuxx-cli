@@ -4,6 +4,7 @@
 //! subagent's view (one that needs you, with the keys on its question). The words are
 //! `agent_subagents`'.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
@@ -13,7 +14,6 @@ use super::{AgentTab, Colors, popover};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
 use crate::agent_subagents::{TabTone, header, order, row_words, tab_tone, tab_words};
-use crate::appearance::Appearance;
 use fuxx_agent::agent_conversation::{Lane, LaneStatus};
 use fuxx_agent::agent_lanes::View;
 use fuxx_ui::theme::hsla;
@@ -99,7 +99,7 @@ impl AgentTab {
     /// "Subagents" and "1 of 2 done · 1 running", a row per subagent, and "Click a subagent to
     /// open it".
     pub(crate) fn subagents_popover(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let lanes = self.conversation.lanes();
         let rows: Vec<AnyElement> = order(lanes)
             .into_iter()
@@ -135,7 +135,7 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let waiting = lane.status == LaneStatus::Waiting;
         let (words, _) = self.lane_words(lane);
         let words = row_words(&words, &lane.status);

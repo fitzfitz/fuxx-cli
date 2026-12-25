@@ -12,6 +12,7 @@
 //! left, its control at the right). The pages are one table (`Section::groups`), which the ⌘K
 //! palette's settings list reads too. It opens on the section last used in this run.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -1811,7 +1812,7 @@ impl Render for PreferencesView {
         if self.section == Section::Plugins {
             self.sync_plugin_fields(window, cx);
         }
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let close = div()
             .id("preferences-close")

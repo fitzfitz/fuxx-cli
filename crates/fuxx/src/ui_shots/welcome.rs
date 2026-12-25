@@ -147,10 +147,14 @@ pub(super) fn welcome_build(
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
         cx.set_reduce_motion(still);
-        cx.set_global(Appearance {
-            presets,
-            ..shot_appearance(theme, cx)
-        });
+        install_shot(
+            theme,
+            Appearance {
+                presets,
+                ..shot_appearance(cx)
+            },
+            cx,
+        );
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -1310,10 +1314,14 @@ fn welcome_reopen_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(Appearance {
-                presets: welcome_quiet_presets(),
-                ..shot_appearance(theme, cx)
-            });
+            install_shot(
+                theme,
+                Appearance {
+                    presets: welcome_quiet_presets(),
+                    ..shot_appearance(cx)
+                },
+                cx,
+            );
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1366,10 +1374,14 @@ fn welcome_first_run_scene() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(Appearance {
-                    presets: welcome_quiet_presets(),
-                    ..shot_appearance(theme, cx)
-                });
+                install_shot(
+                    theme,
+                    Appearance {
+                        presets: welcome_quiet_presets(),
+                        ..shot_appearance(cx)
+                    },
+                    cx,
+                );
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

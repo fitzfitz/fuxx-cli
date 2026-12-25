@@ -697,7 +697,7 @@ fn window_scenes() {
             ("window-no-sidebar", false, true),
         ] {
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     let project = std::path::Path::new("/Users/me/code/api");
@@ -1042,7 +1042,7 @@ fn card_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1166,7 +1166,7 @@ fn card_scenes() {
         // inset (Task 4 review, M7).
         let narrow = size(px(440.0), px(300.0));
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1245,7 +1245,7 @@ fn card_split_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| card_workspace(2, "", window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1370,7 +1370,7 @@ fn card_corner_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| card_workspace(1, "", window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -1565,7 +1565,7 @@ fn one_card_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1664,7 +1664,7 @@ fn one_card_right_hidden_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = true;
@@ -1718,7 +1718,7 @@ fn one_card_narrow_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1767,7 +1767,7 @@ fn one_card_slide_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.right_sidebar.hidden = false;
@@ -1867,7 +1867,7 @@ fn one_card_sidebar_hidden_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.new(|cx| {
                 let mut ws = card_workspace(1, "", window, cx);
                 ws.sidebar.hidden = true;
@@ -1939,7 +1939,7 @@ fn one_card_split_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -2241,7 +2241,7 @@ fn title_area_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.hidden = matches!(scene, "title-hidden" | "title-narrow");
@@ -2498,7 +2498,7 @@ fn title_area_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2761,7 +2761,7 @@ fn title_bar_scenes() {
             ("title-bar-open-threshold", threshold),
         ] {
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = sidebar_width;
@@ -2867,7 +2867,7 @@ fn title_bar_scenes() {
         let scene = "title-bar-open-tiny";
         let dims = size(px(200.0), px(200.0));
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2908,7 +2908,7 @@ fn title_bar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -2955,7 +2955,7 @@ fn title_bar_scenes() {
             let dims = size(px(w), px(h));
             let b = band_buttons(false);
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3137,7 +3137,7 @@ fn title_bar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| {
                     let mut ws = switcher_workspace(window, cx);
                     ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3278,7 +3278,7 @@ fn title_bar_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3420,7 +3420,7 @@ fn title_bar_scenes() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = switcher_workspace(window, cx);
             ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
@@ -3508,7 +3508,7 @@ fn title_bar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = switcher_workspace(window, cx);
                 ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;

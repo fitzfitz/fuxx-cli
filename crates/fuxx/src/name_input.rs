@@ -4,6 +4,7 @@
 //! Typed text, ⌥ accents, the emoji picker and IME composition all arrive through
 //! `EntityInputHandler` (macOS speaks UTF-16 offsets; the text is kept as UTF-8).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::ops::Range;
 
 use gpui::{
@@ -656,7 +657,7 @@ impl EntityInputHandler for NameInput {
 impl Render for NameInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.blink(window, cx);
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // Focused, the edge is the focus colour: softer than the dim text on a light theme, and
         // still a 3:1 line.
         let edge = if self.focus_handle.is_focused(window) {
@@ -889,7 +890,7 @@ impl Element for NameText {
         if !selection.is_empty() {
             let left = origin.x + line.x_for_index(selection.start);
             let right = origin.x + line.x_for_index(selection.end);
-            let shade = cx.global::<Appearance>().theme.ui().selection;
+            let shade = cx.theme().ui().selection;
             window.paint_quad(fill(
                 Bounds::from_corners(point(left, bounds.top()), point(right, bounds.bottom())),
                 hsla(shade),

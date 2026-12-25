@@ -4,6 +4,7 @@
 //! An agent's own helpers show no Stop and say why on hover. At most 60% of the window's
 //! height, then it scrolls. Closes on a second click on the chip, Esc, or a press outside.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Instant;
 
 use gpui::{
@@ -44,7 +45,7 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
+        let theme = *cx.theme();
         let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let now = Instant::now();
         let rows: Vec<AnyElement> = match self.ports.rows() {

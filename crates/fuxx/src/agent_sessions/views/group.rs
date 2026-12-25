@@ -3,6 +3,7 @@
 //! agent's list in place of the page (`list.rs`). Measuring, the question's count and the deleting run off the UI
 //! thread; the record changing redraws it.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -350,7 +351,7 @@ pub(crate) const EMPTY: &str = "No sessions yet. Agent tabs you open from now on
 
 impl Render for SessionsGroup {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         if let Some(side) = self.side.clone() {
             return self.sidebar(&side, ui, window, cx);
         }

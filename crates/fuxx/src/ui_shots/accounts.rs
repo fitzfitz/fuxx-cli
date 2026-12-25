@@ -2,6 +2,7 @@
 //! account switcher, the Welcome card's login lines (not installed / not logged in / logged in), and an agent tab's
 //! Log in on a login error — then, after the sign-in, the message sent again. Every status is set: no probe runs.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -14,8 +15,8 @@ use super::overlays::open_preferences_on;
 use super::status_bar::{FUXX, bar_workspace, usage_catalogs};
 use super::welcome::{open_welcome_on, welcome_build, welcome_found, welcome_state};
 use super::{
-    Kind, Scene, Slot, Themes, palette_build, render_with, save_shot, shot_theme, shot_themes,
-    sidebar_appearance, slotted,
+    Kind, Scene, Slot, Themes, install_shot, palette_build, render_with, save_shot, shot_theme,
+    shot_themes, sidebar_appearance, slotted,
 };
 use crate::accounts::{AccountId, How, Status, Store};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
@@ -174,7 +175,7 @@ fn usage_popover_accounts() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(sidebar_appearance(theme, cx));
+            install_shot(theme, sidebar_appearance(cx), cx);
             cx.set_global(usage_catalogs());
             cx.set_global(shot_store("usage-popover-accounts"));
             let ws = cx.new(|cx| {
@@ -196,7 +197,7 @@ fn usage_popover_accounts() {
         let n = format!("usage-popover-accounts-{slug}");
         let act = move |cx: &mut VisualTestAppContext, _: AnyWindowHandle| {
             cx.read(|cx| {
-                let ui = cx.global::<crate::appearance::Appearance>().theme.ui();
+                let ui = cx.theme().ui();
                 assert!(
                     crate::accounts::popover_row("claude", &ui, cx).is_some(),
                     "{n}: Claude has accounts to switch"

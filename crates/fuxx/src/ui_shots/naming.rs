@@ -107,7 +107,7 @@ fn api_background() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| browser_workspace(false, window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -168,7 +168,7 @@ fn default_name() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -381,7 +381,7 @@ fn names() {
         let ids = Rc::new(Cell::new(NameIds::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let (ws, ids) = names_workspace(window, cx);
                 set_ids.set(ids);
@@ -637,7 +637,7 @@ fn renames() {
         let ids = Rc::new(Cell::new(RenameIds::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -909,7 +909,7 @@ fn banner_click() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| banner_click_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -1111,7 +1111,7 @@ fn rename_box_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                cx.set_global(sidebar_appearance(theme, cx));
+                install_shot(theme, sidebar_appearance(cx), cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()

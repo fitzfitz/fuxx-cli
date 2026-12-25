@@ -1,6 +1,7 @@
 //! The "Temp files" row's control in Settings → General (the temp-files chore): the folders' size, Open folder, and
 //! Clean (closed tabs' folders only). Measuring and cleaning run off the UI thread.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{ClickEvent, Context, Window, div, prelude::*, px};
 
 use crate::appearance::Appearance;
@@ -75,7 +76,7 @@ fn open_folder(cx: &mut Context<TempFilesRow>) {
 
 impl Render for TempFilesRow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let size = self.size.map_or("…".to_string(), super::size_label);
         let clean_label = if self.cleaning {
             "Cleaning…"

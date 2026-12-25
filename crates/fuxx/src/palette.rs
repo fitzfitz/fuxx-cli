@@ -10,6 +10,7 @@
 //! closes the palette, gives the keyboard back to the focused tab, and only then runs (an
 //! action is dispatched from there, so it lands where its key would).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -918,7 +919,7 @@ impl Palette {
 
 impl Render for Palette {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let chosen_line = self.rows.get(self.selected).copied();
         let rows: Vec<AnyElement> = self
             .lines

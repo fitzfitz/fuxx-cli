@@ -9,6 +9,7 @@
 //! The editing itself is `EditBuffer`, pure and unit-tested; `Composer` is a thin layer of
 //! actions, IME and painting over it.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::ops::Range;
 use std::time::Instant;
 
@@ -1534,7 +1535,7 @@ impl Render for Composer {
         if self.plain_caret {
             self.blink(window, cx);
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         // Bare, the box around it draws the edge.
         let edge = (!self.bare).then(|| {
             if self.focus_handle.is_focused(window) {
@@ -1943,7 +1944,7 @@ impl Element for ComposerText {
         let appearance = cx.global::<Appearance>();
         let m = CellMetrics::measure(appearance, window);
         let (cell_w, line_height) = (m.cell_width, m.line_height);
-        let theme = appearance.theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         let settings = CursorSettings {
             setting: appearance.cursor_style,

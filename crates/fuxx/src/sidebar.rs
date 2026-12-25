@@ -12,6 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::f32::consts::TAU;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -1009,7 +1010,7 @@ struct DragPreview {
 
 impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let badge = badge(self.status, self.running, ui, ui.row_active, None);
         let face = avatar(&self.label, self.color, ui, AVATAR)
             .flex()

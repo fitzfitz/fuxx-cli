@@ -9,6 +9,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{AnyElement, App, Hsla, img, prelude::*, px};
 
 use crate::icons::{Icon, icon};
@@ -58,7 +59,7 @@ impl Painter {
     pub fn of(cx: &App) -> Painter {
         Painter {
             renderer: cx.svg_renderer(),
-            dark: cx.global::<crate::appearance::Appearance>().theme.is_dark(),
+            dark: cx.theme().is_dark(),
         }
     }
 

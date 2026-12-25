@@ -49,6 +49,7 @@
 //! `guides`, `mark_look` and `root_path_line`
 //! (the status bar's) are pure and tested, as is the tree.
 
+use fuxx_ui::theme::ActiveTheme;
 #[cfg(feature = "ui-shots")]
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -67,7 +68,6 @@ use gpui::{
 #[cfg(feature = "ui-shots")]
 use gpui::{Bounds, Pixels};
 
-use crate::appearance::Appearance;
 use crate::changes_panel::ChangesPanel;
 use crate::file_tree::{self, FileTree, Row, RowCache, TreeMemory, Want};
 use crate::name_input::{NameInput, NameInputEvent};
@@ -2294,7 +2294,7 @@ impl Workspace {
                 "file-rows",
                 files.rows.len() + extra,
                 cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                    let inks = RowInks::of(&cx.global::<Appearance>().theme);
+                    let inks = RowInks::of(cx.theme());
                     this.file_rows(range, &inks, cx)
                 }),
             )

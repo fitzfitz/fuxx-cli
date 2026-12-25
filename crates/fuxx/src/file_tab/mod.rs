@@ -107,6 +107,7 @@
 //! event handlers and reads, never while drawing, and nothing animates (M11p).
 
 pub(crate) use fuxx_text::lines::{LONG_LINE, TAB_WIDTH, expand_tabs, thousands};
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
@@ -4731,7 +4732,7 @@ pub struct FileTab {
     /// the notes pill and its eye as drawn this frame (none: not drawn).
     notes_hidden: bool,
     notes_at: Rc<Cell<[Option<Bounds<Pixels>>; 2]>>,
-    _appearance: Subscription,
+    _appearance: [Subscription; 2],
     /// M11ag: a note filed for any file: this file's are placed again if its changed.
     _notes_seen: Subscription,
 }
@@ -4775,8 +4776,8 @@ impl FileTab {
     ) -> Self {
         // A theme change colours the text again (bars and tints follow the theme each frame).
         // Drawn again at once for any change (the view is cached: it repaints when it says so).
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            let theme = cx.global::<Appearance>().theme;
+        let theme_seen = cx.observe_global::<fuxx_ui::theme::GlobalTheme>(|this, cx| {
+            let theme = *cx.theme();
             if this.coloured_with.is_some_and(|t| t != theme) {
                 this.colour(cx);
             } else if this.code_for.is_some_and(|(_, t)| t != theme) {
@@ -4784,6 +4785,9 @@ impl FileTab {
                 // too, so they are ready when it shows).
                 this.colour_code(cx);
             }
+            cx.notify();
+        });
+        let appearance = cx.observe_global::<Appearance>(|this, cx| {
             // The Preview's rows may change height (another font or size); the current outline
             // entry is checked again after they are measured.
             this.preview_list.remeasure();
@@ -4916,7 +4920,7 @@ impl FileTab {
             note_shapes: Rc::default(),
             notes_hidden: false,
             notes_at: Rc::default(),
-            _appearance: appearance,
+            _appearance: [theme_seen, appearance],
             _notes_seen: notes_seen,
         };
         tab.check_disk(cx);
@@ -6079,7 +6083,7 @@ impl FileTab {
     /// tab waits for them (coloured once they are in, `colour`), and the first to ask loads them
     /// in the background.
     fn shared_highlighter(&mut self, cx: &mut Context<Self>) -> Option<Arc<Highlighter>> {
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let me = cx.entity().downgrade();
         let already_loading = {
             let all = cx.default_global::<Highlighters>();
@@ -6127,7 +6131,7 @@ impl FileTab {
             // It runs again, in the theme and on the text of then, when the running one ends.
             return;
         }
-        self.coloured_with = Some(cx.global::<Appearance>().theme);
+        self.coloured_with = Some(*cx.theme());
         let path = self.path.clone();
         cx.spawn(async move |this, cx| {
             let (coloured, syntax) = cx
@@ -6175,7 +6179,7 @@ impl FileTab {
         if !self.colouring_diff.start() {
             return;
         }
-        self.coloured_with = Some(cx.global::<Appearance>().theme);
+        self.coloured_with = Some(*cx.theme());
         let path = self.path.clone();
         cx.spawn(async move |this, cx| {
             let keep = rows.clone();
@@ -8875,7 +8879,7 @@ impl FileTab {
     }
 
     pub fn release_syntaxes_for_shots(cx: &mut App) {
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         syntaxes_loaded(Highlighter::load(&theme.code_colors()), theme, cx);
     }
 
@@ -9103,7 +9107,7 @@ impl FileTab {
         } else {
             FileDiff::Unified(unified.to_string())
         };
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let h = cx.default_global::<Highlighters>().get(&theme);
         let disk = self.doc().map(|d| d.text.clone());
         let colour = h.as_deref().map(|h| (h, self.path.as_path()));
@@ -9423,7 +9427,7 @@ impl Render for FileTab {
         }
         // Batch 3, chore 6: a ⌘-clicked path's line, once the text has been drawn.
         self.apply_pending_line(cx);
-        let theme = cx.global::<Appearance>().theme;
+        let theme = *cx.theme();
         let ui = theme.ui();
         self.reveal_diff(window, cx);
         let toolbar = self.toolbar(&theme, ui, cx);

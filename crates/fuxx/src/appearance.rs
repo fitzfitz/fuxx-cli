@@ -16,8 +16,9 @@ use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
 use fuxx_ui::theme::{self, Theme};
 
+/// fuxx's look and settings, read from its settings file. The theme itself is the UI kit's
+/// global (`fuxx_ui::theme::set_theme`, read as `cx.theme()`; Arch 3a): `install` sets both.
 pub struct Appearance {
-    pub theme: Theme,
     pub font: Font,
     /// In points, used as pixels as-is (as Ghostty does).
     pub font_size: f32,
@@ -434,14 +435,14 @@ fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
     )
 }
 
-/// Read fuxx's settings file and build the appearance. Never fails: anything missing or
-/// unreadable falls back to the defaults.
-pub fn load(cx: &App) -> Appearance {
+/// Read fuxx's settings file and build the appearance and its theme. Never fails: anything
+/// missing or unreadable falls back to the defaults.
+pub fn load(cx: &App) -> (Appearance, Theme) {
     load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
-fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearance {
+fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearance, Theme) {
     let read_file = |p: &Path| std::fs::read_to_string(p).ok();
     let settings_path = home
         .as_deref()
@@ -565,8 +566,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         eprintln!("[fuxx] config: {warning}");
     }
 
-    Appearance {
-        theme,
+    let appearance = Appearance {
         font,
         font_size: settings.size,
         theme_name: theme_name.map(str::to_string),
@@ -604,7 +604,8 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Appearanc
         file_wrap,
         sound_links: sound_links_from_entries(&entries),
         sound_on,
-    }
+    };
+    (appearance, theme)
 }
 
 /// The names of the files in the user's theme folder (none if there is no folder). Hidden files
@@ -648,11 +649,18 @@ pub fn read_theme_text(
 pub fn reload(cx: &mut App) {
     #[cfg(feature = "ui-shots")]
     if let Some(dir) = cx.try_global::<ShotsHome>().map(|h| h.0.clone()) {
-        let appearance = load_from(cx, Some(dir.clone()), Some(dir));
-        cx.set_global(appearance);
+        let loaded = load_from(cx, Some(dir.clone()), Some(dir));
+        install(cx, loaded);
         return;
     }
-    let appearance = load(cx);
+    let loaded = load(cx);
+    install(cx, loaded);
+}
+
+/// Makes a loaded look the app's: the theme first (the kit's one writer), then the rest, so a
+/// view hearing of either reads both new.
+pub fn install(cx: &mut App, (appearance, theme): (Appearance, Theme)) {
+    fuxx_ui::theme::set_theme(cx, theme);
     cx.set_global(appearance);
 }
 

@@ -4,6 +4,7 @@
 //! tab when clicked. In the sent message it is a chip with the file icon. Pure parts first; the
 //! tab's side after them.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
@@ -68,7 +69,7 @@ const CHIP_ICON: f32 = 14.0;
 
 impl Render for PathsChip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<crate::appearance::Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         div()
             .flex()
             .flex_row()

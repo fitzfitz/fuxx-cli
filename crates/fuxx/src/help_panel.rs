@@ -8,6 +8,7 @@
 //! the sidebar's rename box (`NameInput`), as in the palette: its Escape (or losing focus) and
 //! a click outside close the panel.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -317,7 +318,7 @@ impl HelpPanel {
 impl Render for HelpPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let appearance = cx.global::<Appearance>();
-        let ui = appearance.theme.ui();
+        let ui = cx.theme().ui();
         let mono = appearance.font.family.clone();
         let lines: Vec<AnyElement> = self
             .lines()

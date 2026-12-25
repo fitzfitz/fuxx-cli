@@ -2,6 +2,7 @@
 //! made with `AgentTab::for_shots`, fed decoded events through `shot_feed`, and what it would
 //! write to its agent is read back with `shot_written`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -12,8 +13,8 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, frame_fresh, render_with, shoot_with, shot_appearance, shot_theme,
-    shot_themes,
+    Kind, Scene, Themes, frame_fresh, install_shot, render_with, shoot_with, shot_appearance,
+    shot_theme, shot_themes,
 };
 use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
@@ -679,7 +680,7 @@ pub(super) fn run_scene(
         &theme,
         size(px(720.), px(640.)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Settings {
@@ -788,7 +789,7 @@ pub(super) fn agent_box_code_pill() {
                 .update(cx, |c, cx| c.insert("run `npm test` now", cx))
         });
         let fill_rgb = cx.read(|cx| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
+            let theme = *cx.theme();
             fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
@@ -1527,7 +1528,7 @@ fn box_scene_on(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
                 let focus = tab.read(cx).focus_handle(cx);
@@ -1740,10 +1741,7 @@ pub(super) fn agent_box_card() {
                 "{n}: the conversation's column starts at the outer box's x: {column:?} {the_box:?}"
             );
             // The page's bottom corners: inside the curve is the page, just outside it is not.
-            let page = cx.read(|cx| {
-                crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-                    .page
-            });
+            let page = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()).page);
             let page = [page.r, page.g, page.b];
             let dims = size(px(DIMS.0), px(DIMS.1));
             let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 4);
@@ -1857,9 +1855,7 @@ pub(super) fn agent_box_bottom_row() {
                 cx,
             )
         });
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = size(px(DIMS.0), px(DIMS.1));
         let rgb = |c: alacritty_terminal::vte::ansi::Rgb| [c.r, c.g, c.b];
         let ink = |shot: &super::Shot, b: Bounds<Pixels>| {
@@ -2415,7 +2411,7 @@ pub(super) fn agent_box_image_chip() {
         let (cell, _) = cx.read(|cx| tab.read(cx).shot_composer().read(cx).shot_cell());
         let shot = frame_fresh(cx, window);
         let pill_rgb = cx.read(|cx| {
-            let theme = cx.global::<crate::appearance::Appearance>().theme;
+            let theme = *cx.theme();
             fuxx_ui::theme::mix(theme.ui().composer_inner, theme.foreground, 0.12)
         });
         for pill in &pills {
@@ -2768,7 +2764,7 @@ fn folder_scene(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                cx.set_global(shot_appearance(theme, cx));
+                install_shot(theme, shot_appearance(cx), cx);
                 cx.bind_keys(crate::key_bindings());
                 let both = vec![folder("my-app"), folder("scratch")];
                 cx.set_global(KnownFolders {
@@ -4492,7 +4488,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
         &theme,
         size(px(900.), px(560.)),
         move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);

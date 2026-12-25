@@ -18,6 +18,7 @@
 //! `counts_label`, `totals`, `file_count_label`, `split_path` and `count_inks` are pure and
 //! tested, as is `ChangesPanel::apply`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -29,7 +30,6 @@ use gpui::{
     deferred, div, prelude::*, px, relative, uniform_list,
 };
 
-use crate::appearance::Appearance;
 use crate::layout_model::{FileMode, TabKind};
 use crate::right_sidebar::{
     COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
@@ -1539,7 +1539,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ui = inks.ui;
-        let (_, _, bad) = bar_inks(&cx.global::<Appearance>().theme);
+        let (_, _, bad) = bar_inks(cx.theme());
         let work = confirm.work.clone();
         let button = |id: &'static str, label: &'static str| {
             div()
@@ -1656,7 +1656,7 @@ impl Workspace {
             (None, Some(error)) => (error.clone(), Tone::Bad),
             (None, None) => branch_sync::line(sync, fuxx_base::clock::now()),
         };
-        let (good, warn, bad) = bar_inks(&cx.global::<Appearance>().theme);
+        let (good, warn, bad) = bar_inks(cx.theme());
         let ink = match tone {
             Tone::Faint => ui.text_faint,
             Tone::Good => good,
@@ -1851,7 +1851,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let changes = &self.right_sidebar.changes;
-        let inks = ChangeInks::of(&cx.global::<Appearance>().theme);
+        let inks = ChangeInks::of(cx.theme());
         let shown = self.changes_note(cx);
         let root = changes
             .root
@@ -1879,7 +1879,7 @@ impl Workspace {
                     "change-rows",
                     count,
                     cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                        let inks = ChangeInks::of(&cx.global::<Appearance>().theme);
+                        let inks = ChangeInks::of(cx.theme());
                         let selected = this.changes_selected();
                         let changes = &this.right_sidebar.changes;
                         let enabled = changes.work().is_none();

@@ -7,6 +7,7 @@
 //! The box is the sidebar's rename box (`NameInput`), so typing, accents and IME work the
 //! same: its Enter opens the selected row, its Escape (or losing focus) closes the picker.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::Duration;
 
 use gpui::{
@@ -14,7 +15,6 @@ use gpui::{
     ScrollHandle, Subscription, Task, Window, actions, div, prelude::*, px,
 };
 
-use crate::appearance::Appearance;
 use crate::name_input::{NameInput, NameInputEvent};
 use crate::overlay_panel;
 use fuxx_term::ssh_hosts::{self, Recent};
@@ -246,7 +246,7 @@ impl HostPicker {
 
 impl Render for HostPicker {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let rows: Vec<_> = self
             .rows
             .iter()

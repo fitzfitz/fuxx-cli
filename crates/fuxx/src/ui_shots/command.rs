@@ -138,7 +138,7 @@ fn command_reaches_workspace() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -284,7 +284,7 @@ fn command_settles() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -483,7 +483,7 @@ fn command_name() {
         let ids = Rc::new(Cell::new(Ids::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -814,7 +814,7 @@ fn command_banner() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -1250,7 +1250,7 @@ fn command_bell_failed() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;

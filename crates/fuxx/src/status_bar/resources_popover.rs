@@ -5,6 +5,7 @@
 //! window's height, then it scrolls. Closes on a second click on the gauge, Esc, or a press
 //! outside.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{
     AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, anchored,
     deferred, div, point, prelude::*, px,
@@ -42,7 +43,7 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = cx.global::<crate::appearance::Appearance>().theme;
+        let theme = *cx.theme();
         let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();

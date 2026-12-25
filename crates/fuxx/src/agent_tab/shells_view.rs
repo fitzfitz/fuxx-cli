@@ -2,6 +2,7 @@
 //! the chat each background shell with its time, command, last output line and ■. The state
 //! is `agent_shells`; the last lines are read off the UI thread while the popover is open.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -203,7 +204,7 @@ impl AgentTab {
     /// "Shells" and "1 of 3 done · 2 running", a row per shell, and "Click a shell to follow
     /// its output".
     pub(crate) fn shells_popover(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let now = Instant::now();
         let shells = self.conversation.shells();
         let rows: Vec<AnyElement> = shells
@@ -241,7 +242,7 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let mono = cx.global::<Appearance>().font.family.clone();
         let running = shell.running();
         let (title_ink, dim) = if running {

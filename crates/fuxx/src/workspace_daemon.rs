@@ -4,6 +4,7 @@
 //! reconnect, which shows the same service's live sessions again), the Quit item's count, and
 //! "Quit fuxx and End All Sessions". Opening and closing sessions live in `workspace`.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -192,7 +193,7 @@ impl Workspace {
                     "[fuxx] background service: connected (pid {})",
                     client.pid()
                 );
-                service_ready(&client, &cx.global::<Appearance>().theme);
+                service_ready(&client, cx.theme());
                 // Before reopening: a click that opened fuxx is held until that is done.
                 self.listen_for_shows(client.shows(), client.instance(), window, cx);
                 self.service = Service::On(client.clone());

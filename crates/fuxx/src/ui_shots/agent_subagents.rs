@@ -3,6 +3,7 @@
 //! to its question), and the top row gone on Main, a slim `← Main › 🤖 <label>` inside a
 //! subagent.
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Entity, VisualTestAppContext, px};
 
 use super::agent::decode;
@@ -289,11 +290,9 @@ pub(super) fn agent_subagents_waiting() {
             "{n}: \"Needs you\" on its row"
         );
         let shot = frame_fresh(cx, window);
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = gpui::size(px(DIMS.0), px(DIMS.1));
-        let ui = cx.read(|cx| cx.global::<crate::appearance::Appearance>().theme.ui());
+        let ui = cx.read(|cx| cx.theme().ui());
         let ink = super::ink_in(
             &shot,
             dims,
@@ -443,9 +442,7 @@ fn corner_tabs(name: &'static str, state: Corner) {
             give(cx, tab, turn_done);
         }
         let shot = frame_fresh(cx, window);
-        let c = cx.read(|cx| {
-            crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme)
-        });
+        let c = cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()));
         let dims = gpui::size(px(DIMS.0), px(DIMS.1));
         let (counting, done) = (|ink| (Look::Counting, ink), |ink| (Look::Done, ink));
         let looks = match state {

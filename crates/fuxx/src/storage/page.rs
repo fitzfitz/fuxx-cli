@@ -4,6 +4,7 @@
 //! starts over. "Manage →" asks Settings to show that agent's sessions. What's measured is kept
 //! for the rest of the run when Settings closes (a measure cut short is measured again).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -20,7 +21,6 @@ use super::places::FuxxPlace;
 use super::rows::{Clean, Row, measured_words, storage_rows};
 use super::state::{Measured, PlaceKey, Places, StorageState};
 use crate::agent_sessions::SessionsGroup;
-use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
 use crate::workspace::Workspace;
 use fuxx_base::temp_files::model::size_label;
@@ -500,7 +500,7 @@ impl Render for StoragePage {
         if self.state.needs_measure() && !cfg!(feature = "ui-shots") {
             self.measure(cx);
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let sessions = self.sessions.read(cx).per_agent(cx);
         let rows = storage_rows(&self.state, &sessions, Self::downloading(cx));
         div()

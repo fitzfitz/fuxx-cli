@@ -699,10 +699,10 @@ fn sidebar_workspace(
 }
 
 /// The appearance for sidebar scenes: the built-in presets, for the + menu.
-fn sidebar_appearance(theme: Theme, cx: &App) -> Appearance {
+fn sidebar_appearance(cx: &App) -> Appearance {
     Appearance {
         presets: fuxx_agent::presets::builtins(),
-        ..shot_appearance(theme, cx)
+        ..shot_appearance(cx)
     }
 }
 
@@ -938,7 +938,7 @@ fn palette_build(
     keep: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(sidebar_appearance(theme, cx));
+        install_shot(theme, sidebar_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());

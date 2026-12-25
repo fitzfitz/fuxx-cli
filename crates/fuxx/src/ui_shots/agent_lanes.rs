@@ -1,6 +1,7 @@
 //! M11ar's scenes: the chat switched to a subagent (since chore 19 under its slim `← Main ›`
 //! row; the subagents tab's scenes are `agent_subagents`).
 
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Entity, VisualTestAppContext, px};
 use std::time::Duration;
 
@@ -486,7 +487,7 @@ fn rgb3(c: alacritty_terminal::vte::ansi::Rgb) -> [u8; 3] {
 
 /// The tab's colours in the scene's theme.
 fn colors(cx: &VisualTestAppContext) -> crate::agent_tab::Colors {
-    cx.read(|cx| crate::agent_tab::Colors::of(&cx.global::<crate::appearance::Appearance>().theme))
+    cx.read(|cx| crate::agent_tab::Colors::of(cx.theme()))
 }
 
 /// The subagent row chore's group: Main read a file, started Explore (working, its last tool

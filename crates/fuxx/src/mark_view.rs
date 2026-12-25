@@ -19,9 +19,9 @@
 //! each frame, so the window keeps them among the entities it shows (see `chrome_cache`).
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::theme::ActiveTheme;
 use gpui::{Context, Entity, IntoElement, Pixels, Render, Subscription, Window};
 
-use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::status_mark;
 use fuxx_term::status::Status;
@@ -90,7 +90,7 @@ impl Render for MarkView {
         {
             self.renders += 1;
         }
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let phase = self.clock.read(cx).phase;
         status_mark::mark_on(self.status, &ui, phase, None, self.size, self.fill).into_any_element()
     }

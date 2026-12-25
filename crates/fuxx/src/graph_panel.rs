@@ -4,6 +4,7 @@
 //! the scope (Auto → All → Current), ◎ go to HEAD, and Refresh. Read with the Changes panel's
 //! refresh, only while it shows and GRAPH is open, and only when a ref moved (`stamp`).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -427,7 +428,7 @@ impl Workspace {
             "graph-rows",
             count,
             cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
-                let theme = cx.global::<crate::appearance::Appearance>().theme;
+                let theme = *cx.theme();
                 let rows = this.right_sidebar.changes.graph.rows_shown();
                 range
                     .filter_map(|r| match *rows.get(r)? {

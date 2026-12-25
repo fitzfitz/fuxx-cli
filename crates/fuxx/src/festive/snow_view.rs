@@ -3,6 +3,7 @@
 //! MSAA pass every frame it runs, chore 46). A timer about every `TICK_MS` notifies only this view while
 //! `keeps_ticking` holds; otherwise the clock stops, so the flakes go on from where they were.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -13,7 +14,6 @@ use gpui::{
 };
 
 use super::snow::{Clock, DRIFT_FULL, TICK_MS, drift, flake_rgb, flakes, in_corner, keeps_ticking};
-use crate::appearance::Appearance;
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::theme::hsla;
 
@@ -124,7 +124,7 @@ impl Render for SnowView {
             return div().into_any_element();
         }
         let (t, bank) = self.time(window, cx);
-        let colors = crate::agent_tab::Colors::of(&cx.global::<Appearance>().theme);
+        let colors = crate::agent_tab::Colors::of(cx.theme());
         let (page, ink) = (colors.page, flake_rgb(colors.page_is_dark));
         let drawn = self.drawn.clone();
         canvas(

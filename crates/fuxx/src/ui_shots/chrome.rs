@@ -945,8 +945,8 @@ pub(super) fn chrome_globals() {
         |cx| {
             let latte = super::shot_theme("Catppuccin Latte");
             cx.update(|cx| {
-                let appearance = super::shot_appearance(latte, cx);
-                cx.set_global(appearance)
+                let appearance = super::shot_appearance(cx);
+                super::install_shot(latte, appearance, cx)
             });
         },
     );

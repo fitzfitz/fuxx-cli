@@ -6,6 +6,7 @@
 //! `notes-follow-scroll` reads where Follow scrolled to. `notes-pill` and `notes-hidden` (Task
 //! 12) read the pill beside Follow, where its clicks scroll to, and the eye that hides the rows.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -244,7 +245,7 @@ fn with_tab_in(
     let keep = slot.clone();
     let mode = look.mode;
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         setup(cx);
         let tab = cx.new(|cx| {
@@ -923,7 +924,7 @@ fn under_less(
     );
     let shot = shown(cx, window);
     keep_shot(&format!("{n}-under-less"), &shot);
-    let theme = cx.read(|cx| cx.global::<crate::appearance::Appearance>().theme);
+    let theme = cx.read(|cx| *cx.theme());
     let (bg, ink) = (theme.background, theme.ui().text);
     let (bg, ink) = ([bg.r, bg.g, bg.b], [ink.r, ink.g, ink.b]);
     let dims = size(px(760.0), px(360.0));

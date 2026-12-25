@@ -1,5 +1,6 @@
 //! The pane bar's + menu (chore 2026-11-23) and what ⌘T makes.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -1117,7 +1118,7 @@ fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
 
 impl Render for NewTabMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let empty = self.input.read(cx).text().is_empty();
         let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
         let context = if matches!(self.model.lit, Some(Lit::Icon(_))) {

@@ -274,7 +274,7 @@ fn one_terminal(
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        cx.set_global(shot_appearance(theme, cx));
+        install_shot(theme, shot_appearance(cx), cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -531,7 +531,7 @@ fn context_menu_file_tab() {
     let build = {
         let (slot, path, dir) = (slot.clone(), path.clone(), dir.clone());
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -996,9 +996,9 @@ fn files_drag_pill() {
             let (root, slot) = (root.clone(), slot.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 // No status bar: it would say the scene's temporary folder, another each run.
-                let mut appearance = shot_appearance(theme, cx);
+                let mut appearance = shot_appearance(cx);
                 appearance.status_bar = false;
-                cx.set_global(appearance);
+                install_shot(theme, appearance, cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1827,9 +1827,9 @@ fn files_menu() {
             let (root, slot, trash) = (root.clone(), slot.clone(), trash.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 // No status bar: it would say the scene's temporary folder, another each run.
-                let mut appearance = shot_appearance(theme, cx);
+                let mut appearance = shot_appearance(cx);
                 appearance.status_bar = false;
-                cx.set_global(appearance);
+                install_shot(theme, appearance, cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

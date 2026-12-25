@@ -15,6 +15,7 @@
 //!
 //! `rows_in`, `timeline` and `pill_inks` are pure and tested.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::rc::Rc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -504,7 +505,7 @@ impl Workspace {
                 }
                 let this = cx.entity();
                 list(state, move |i, _window, cx: &mut App| {
-                    let ui = cx.global::<crate::appearance::Appearance>().theme.ui();
+                    let ui = cx.theme().ui();
                     match items.get(i) {
                         Some(Item::Day(words)) => day_row(words, &ui),
                         Some(Item::Event(at)) => {

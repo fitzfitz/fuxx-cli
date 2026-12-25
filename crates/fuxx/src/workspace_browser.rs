@@ -12,6 +12,7 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
+use fuxx_ui::theme::ActiveTheme;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -300,7 +301,7 @@ impl AddressBox {
 
 impl Render for AddressBox {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         let empty = self.input.read(cx).text().is_empty();
         let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
         let line = match &self.error {
@@ -624,7 +625,7 @@ impl Workspace {
     /// off (`wipe_saved_data_if_due`); pages already open keep the store they were made with.
     pub(crate) fn browser_settings_changed(&mut self, cx: &mut Context<Self>) {
         let appearance = cx.global::<Appearance>();
-        let look = bar_look(&appearance.theme, appearance.browser_address_bar);
+        let look = bar_look(cx.theme(), appearance.browser_address_bar);
         for browser in self.browsers.iter() {
             browser.set_look(&look);
         }
@@ -743,7 +744,7 @@ impl Workspace {
         }
         if let Some(page) = page {
             let appearance = cx.global::<Appearance>();
-            let look = bar_look(&appearance.theme, appearance.browser_address_bar);
+            let look = bar_look(cx.theme(), appearance.browser_address_bar);
             let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
             let title = popped_title(&title);
             let browser = Browser::adopt(page, &title, &look, mtm);

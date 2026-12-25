@@ -1161,7 +1161,8 @@ fn main() {
             // Read once, before any view exists: every view takes its theme and font from it, the
             // agent submenu is built from its presets, and `persistent-sessions` decides who
             // runs the sessions.
-            cx.set_global(appearance::load(cx));
+            let loaded = appearance::load(cx);
+            appearance::install(cx, loaded);
             // The edit ledger (M11af): agents' file edits and working spans.
             edit_ledger_global::init(cx);
             // The agents' reasons under changed lines (M11ag): filed as edits finish.

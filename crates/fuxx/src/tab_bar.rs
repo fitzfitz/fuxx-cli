@@ -20,6 +20,7 @@
 //! `bar_tabs`, `icon`, `tip`, `look`, `tab_offsets`, `gap_for_slot` and `BarButton` are the pure
 //! model; the rest draws the bar and acts on its clicks and drags.
 
+use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
@@ -32,7 +33,6 @@ use gpui::{
     ScrollHandle, SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
-use crate::appearance::Appearance;
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
 use crate::drag_gap::{self, Slid};
@@ -518,7 +518,7 @@ struct TabChip {
 
 impl Render for TabChip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.global::<Appearance>().theme.ui();
+        let ui = cx.theme().ui();
         div()
             .flex()
             .flex_row()
@@ -967,7 +967,7 @@ impl Workspace {
         let (source, rows) = (self.tab_drag.clone(), self.sidebar.drag_source.clone());
         let (chip_title, chip_icon) = (tab.title.clone(), tab.icon);
         let attachable = self.agents.get(&id).is_some_and(|slot| slot.attachable);
-        let dark = cx.global::<crate::appearance::Appearance>().theme.is_dark();
+        let dark = cx.theme().is_dark();
         let tile = tile(tab.icon, &ui, cx)
             .opacity(icon_opacity(shown, dark))
             .group_hover(group.clone(), |s| s.opacity(1.0));

@@ -1200,7 +1200,7 @@ fn chrome_window_with(
     let window = {
         let slot = slot.clone();
         cx.open_offscreen_window(dims, move |window, cx| {
-            cx.set_global(shot_appearance(theme, cx));
+            install_shot(theme, shot_appearance(cx), cx);
             let ws = cx.new(|cx| make(window, cx));
             *slot.borrow_mut() = Some(ws.clone());
             cx.new(|_| Root {
