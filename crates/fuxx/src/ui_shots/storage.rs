@@ -10,8 +10,8 @@ use gpui::{AnyView, AnyWindowHandle, App, VisualTestAppContext, Window, px, size
 
 use super::overlays::open_preferences_on;
 use super::{
-    Kind, Scene, Slot, Themes, palette_build, render_with, save_shot, shot_theme, shot_themes,
-    slotted,
+    Kind, Scene, Slot, Themes, near_by, palette_build, render_with, save_shot, shot_theme,
+    shot_themes, slotted,
 };
 use crate::storage::{AgentPlaces, FuxxPlace, Measured, PlaceKey, Places, Project};
 use fuxx_base::disk::{EVERYTHING_ELSE, Part};
@@ -87,6 +87,7 @@ fn places() -> Places {
             Project {
                 root: path("code/fuxx-cli"),
                 claude: vec![path("claude/projects/-code-fuxx-cli")],
+                claude_shared: false,
                 worktrees: vec![Worktree {
                     path: path("code/fuxx-cli-wt"),
                     branch: Some("feature-x".into()),
@@ -95,6 +96,7 @@ fn places() -> Places {
             Project {
                 root: path("code/notes"),
                 claude: Vec::new(),
+                claude_shared: false,
                 worktrees: Vec::new(),
             },
         ],
@@ -151,12 +153,13 @@ fn measured() -> Vec<Measured> {
 }
 
 /// Shoots `name`: Settings → Storage with `measured` (none: still measuring), Claude and the first
-/// project opened; `bottom`: scrolled to the page's foot. Returns nothing; the `check` runs on the
-/// opened panel.
+/// project opened; `bottom`: scrolled to the page's foot; `changes`: the worktree's "changes" tag
+/// (`ring_waiting` ink) is on screen, or none is. The `check` runs on the opened panel.
 fn shoot(
     name: &'static str,
     measured: fn() -> Vec<Measured>,
     bottom: bool,
+    changes: bool,
     check: fn(
         &mut VisualTestAppContext,
         AnyWindowHandle,
@@ -208,6 +211,19 @@ fn shoot(
             slot.borrow_mut().take();
         };
         let shot = render_with(&theme, dims, build, act);
+        let tag = theme.ui().ring_waiting;
+        let inked = shot
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| near_by([p[0], p[1], p[2]], tag, 12))
+            .count();
+        assert_eq!(
+            inked >= 20,
+            changes,
+            "{name}-{slug}: the \"changes\" tag's ink ({inked} pixels)"
+        );
         save_shot(name, slug, &shot);
     }
 }
@@ -223,12 +239,12 @@ fn nothing(
 /// Measured, scrolled to the agents and projects: Claude opened to its parts and the sessions
 /// fuxx started, the fuxx-cli project to its Claude sessions and a worktree with changes.
 fn prefs_storage() {
-    shoot("prefs-storage", measured, true, nothing);
+    shoot("prefs-storage", measured, true, true, nothing);
 }
 
 /// Before any result: the Temp files group, then "Measuring…" on every size.
 fn prefs_storage_measuring() {
-    shoot("prefs-storage-measuring", Vec::new, false, nothing);
+    shoot("prefs-storage-measuring", Vec::new, false, false, nothing);
 }
 
 /// "Manage →" on Claude's sessions line: Settings → Agents, Claude's sessions listed.
@@ -237,6 +253,7 @@ fn prefs_storage_manage() {
         "prefs-storage-manage",
         measured,
         true,
+        false,
         |cx, window, ws, n| {
             use crate::preferences::Section;
             let page = cx.read(|cx| {

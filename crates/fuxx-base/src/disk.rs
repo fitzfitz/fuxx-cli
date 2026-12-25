@@ -31,6 +31,15 @@ pub fn disk_usage(path: &Path) -> u64 {
     own.saturating_add(inside)
 }
 
+/// `folder`'s size and its parts (as `parts`) from one walk.
+pub fn usage_and_parts(folder: &Path, n: usize) -> (u64, Vec<Part>) {
+    use std::os::unix::fs::MetadataExt;
+    let own = std::fs::symlink_metadata(folder).map_or(0, |m| m.blocks().saturating_mul(512));
+    let parts = parts(folder, n);
+    let inside: u64 = parts.iter().map(|p| p.bytes).sum();
+    (own.saturating_add(inside), parts)
+}
+
 /// `folder`'s entries, largest first (then by name): the `n` largest, then the rest summed as
 /// one part ("Everything else"), when there is a rest.
 pub fn parts(folder: &Path, n: usize) -> Vec<Part> {

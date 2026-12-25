@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::*;
@@ -15,6 +15,11 @@ branch refs/heads/feature-x
 worktree /r/probe
 HEAD 3333333333333333333333333333333333333333
 detached
+
+worktree /r/gone
+HEAD 4444444444444444444444444444444444444444
+branch refs/heads/gone
+prunable gitdir file points to non-existent location
 
 ";
 
@@ -84,7 +89,26 @@ fn a_real_worktree_is_listed_with_changes() {
     assert_eq!(real(&found[0].path), real(&wt));
     assert_eq!(found[0].branch.as_deref(), Some("wt"));
     assert_eq!(has_changes(&git, &wt), Some(false));
+    // From inside the linked worktree, the project is still the main one.
+    assert_eq!(
+        main_worktree(&git, &wt).map(|p| real(&p)),
+        Some(real(&root))
+    );
+    assert_eq!(
+        main_worktree(&git, &root).map(|p| real(&p)),
+        Some(real(&root))
+    );
     fs::write(wt.join("new.txt"), "x\n").unwrap();
     assert_eq!(has_changes(&git, &wt), Some(true));
     let _ = fs::remove_dir_all(&base);
+}
+
+/// A worktree whose folder is gone (`prunable`) isn't listed: nothing to measure or show.
+#[test]
+fn a_prunable_worktree_is_left_out() {
+    let found = parse_worktrees(PORCELAIN);
+    assert!(
+        found.iter().all(|w| w.path != Path::new("/r/gone")),
+        "{found:?}"
+    );
 }

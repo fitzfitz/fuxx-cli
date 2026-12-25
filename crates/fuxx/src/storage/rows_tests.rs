@@ -37,6 +37,7 @@ fn places() -> Places {
             Project {
                 root: PathBuf::from("/w/app"),
                 claude: vec![PathBuf::from("/c/-w-app")],
+                claude_shared: false,
                 worktrees: vec![Worktree {
                     path: PathBuf::from("/w/app-wt"),
                     branch: Some("feature-x".into()),
@@ -45,6 +46,7 @@ fn places() -> Places {
             Project {
                 root: PathBuf::from("/w/empty"),
                 claude: Vec::new(),
+                claude_shared: false,
                 worktrees: Vec::new(),
             },
         ],
@@ -130,9 +132,17 @@ fn place_labels(rows: &[Row]) -> Vec<String> {
 fn groups_in_order_fuxx_agents_projects() {
     let rows = storage_rows(&measured_state(), &[], false);
     assert_eq!(titles(&rows), ["fuxx", "Agents", "Projects"]);
-    // Temp files has its own group above (the existing row): not here, but in fuxx's total.
+    // Temp files is listed too (its size and Show; its Clean is the group's above), so the
+    // rows add up to fuxx's total.
     let labels = place_labels(&rows);
-    assert!(!labels.iter().any(|l| l == "Temp files"), "{labels:?}");
+    assert_eq!(labels[0], "Temp files");
+    assert!(matches!(
+        &rows[1],
+        Row::Place {
+            clean: Clean::None,
+            ..
+        }
+    ));
     assert_eq!(
         rows[0],
         Row::Group {
@@ -307,4 +317,22 @@ fn measured_words_by_age() {
         measured_words(Duration::from_secs(3 * 3600)),
         "Measured 3 h ago"
     );
+}
+
+/// A Clean that failed says so on its row.
+#[test]
+fn a_failed_clean_says_so() {
+    let mut s = measured_state();
+    s.clean_problem = Some("Operation not permitted".into());
+    let updates = storage_rows(&s, &[], false)
+        .into_iter()
+        .find_map(|r| match r {
+            Row::Place {
+                key: PlaceKey::Fuxx(FuxxPlace::Updates),
+                clean,
+                ..
+            } => Some(clean),
+            _ => None,
+        });
+    assert_eq!(updates, Some(Clean::Failed));
 }

@@ -1,7 +1,8 @@
 //! Settings → Storage's measure (M11be): fuxx's places, the agents' folders and the open projects,
 //! each with its size, Show in Finder, and Clean on the downloaded updates. Measured the first
 //! time the page is drawn, off the UI thread, each result drawn as it comes; "Measure again"
-//! starts over. "Manage →" asks Settings to show that agent's sessions.
+//! starts over. "Manage →" asks Settings to show that agent's sessions. What's measured is kept
+//! for the rest of the run when Settings closes (a measure cut short is measured again).
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -9,7 +10,7 @@ use std::time::Instant;
 use futures::StreamExt;
 use futures::channel::mpsc;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, Entity, EventEmitter, FontWeight, SharedString,
+    AnyElement, App, ClickEvent, Context, Entity, EventEmitter, FontWeight, Global, SharedString,
     Subscription, WeakEntity, Window, div, prelude::*, px,
 };
 
@@ -29,6 +30,12 @@ use fuxx_base::temp_files::model::size_label;
 /// "Manage →" on an agent's sessions line: show Settings → Agents at `0`'s sessions.
 pub(crate) struct ManageSessions(pub String);
 
+/// The page's state while Settings is closed.
+#[derive(Default)]
+struct Kept(StorageState);
+
+impl Global for Kept {}
+
 /// A message from the measure job.
 enum Found {
     Places(Places),
@@ -41,6 +48,7 @@ pub(crate) struct StoragePage {
     state: StorageState,
     cleaning: bool,
     _sessions: Subscription,
+    _kept: Subscription,
 }
 
 impl EventEmitter<ManageSessions> for StoragePage {}
@@ -52,12 +60,24 @@ impl StoragePage {
         cx: &mut Context<Self>,
     ) -> Self {
         let observed = cx.observe(&sessions, |_, _, cx| cx.notify());
+        // Settings closed: a measure under way stops (its sends fail), what's measured is kept.
+        let kept = cx.on_release(|page, cx| {
+            let mut state = std::mem::take(&mut page.state);
+            state.stopped();
+            cx.set_global(Kept(state));
+        });
+        let state = if cx.try_global::<Kept>().is_some() {
+            std::mem::take(&mut cx.global_mut::<Kept>().0)
+        } else {
+            StorageState::default()
+        };
         StoragePage {
             workspace,
             sessions,
-            state: StorageState::default(),
+            state,
             cleaning: false,
             _sessions: observed,
+            _kept: kept,
         }
     }
 
@@ -72,7 +92,9 @@ impl StoragePage {
         if done {
             self.state.done(job, Instant::now());
         }
-        self.state.open = open.iter().copied().collect();
+        for &key in open {
+            self.state.toggle(key);
+        }
     }
 
     /// What's read on the UI thread before a measure (outside any draw: the workspace is read).
@@ -90,8 +112,10 @@ impl StoragePage {
                     };
                     if agent == "claude" {
                         let env = fuxx_agent::providers::acp::account_env(agent, &folder);
-                        let dir = env.into_iter().find(|(k, _)| k == "CLAUDE_CONFIG_DIR");
-                        claude_homes.extend(dir.map(|(_, v)| PathBuf::from(v)));
+                        let dir = fuxx_agent::providers::claude::config_dir_in(&home, &env);
+                        if !claude_homes.contains(&dir) {
+                            claude_homes.push(dir);
+                        }
                     }
                     accounts.push((agent.to_string(), account.label.clone(), folder));
                 }
@@ -121,9 +145,12 @@ impl StoragePage {
             cx.background_spawn(async move {
                 let git = fuxx_git::run::find_git();
                 let places = places_of(&inputs, git.as_deref());
-                let _ = tx.unbounded_send(Found::Places(places.clone()));
+                if tx.unbounded_send(Found::Places(places.clone())).is_err() {
+                    return;
+                }
+                // Once the page is gone nobody listens: the walk stops at the next place.
                 measure(&places, git.as_deref(), |m| {
-                    let _ = tx.unbounded_send(Found::Measured(m));
+                    tx.unbounded_send(Found::Measured(m)).is_ok()
                 });
             })
             .detach();
@@ -153,7 +180,8 @@ impl StoragePage {
             .is_some_and(|u| matches!(u.state, crate::updater::UpdateState::Downloading(_)))
     }
 
-    /// Empties the downloaded updates' folder off the UI thread, then its row is measured again.
+    /// Empties the downloaded updates' folder off the UI thread, then its row is measured again
+    /// (also when it failed: part of it may be gone); a failure says so on the row.
     fn clean(&mut self, cx: &mut Context<Self>) {
         let Some(home) = fuxx_base::paths::home() else {
             return;
@@ -174,20 +202,26 @@ impl StoragePage {
                 .await;
             let _ = this.update(cx, |page, cx| {
                 page.cleaning = false;
-                if let Ok(freed) = cleaned {
-                    page.state.freed = Some(freed);
-                    let key = PlaceKey::Fuxx(FuxxPlace::Updates);
-                    let parts = page.state.sizes.get(&key).map(|m| m.parts.clone());
-                    let mut parts = parts.unwrap_or_default();
-                    parts.iter_mut().for_each(|p| p.bytes = left);
-                    let m = Measured {
-                        key,
-                        bytes: left,
-                        parts,
-                        changes: Vec::new(),
-                    };
-                    page.state.take(job, m);
+                match cleaned {
+                    Ok(freed) => page.state.freed = Some(freed),
+                    Err(problem) => {
+                        eprintln!(
+                            "[fuxx] storage: cleaning the downloaded updates failed: {problem}"
+                        );
+                        page.state.clean_problem = Some(problem);
+                    }
                 }
+                let key = PlaceKey::Fuxx(FuxxPlace::Updates);
+                let parts = page.state.sizes.get(&key).map(|m| m.parts.clone());
+                let mut parts = parts.unwrap_or_default();
+                parts.iter_mut().for_each(|p| p.bytes = left);
+                let m = Measured {
+                    key,
+                    bytes: left,
+                    parts,
+                    changes: Vec::new(),
+                };
+                page.state.take(job, m);
                 cx.notify();
             });
         })
@@ -446,6 +480,7 @@ fn clean_button(
         Clean::Freed(freed) => {
             Some(quiet(format!("Freed {}", size_label(freed)), ui).into_any_element())
         }
+        Clean::Failed => Some(quiet("Couldn't clean", ui).into_any_element()),
     }
 }
 
@@ -462,7 +497,7 @@ fn reveal(path: PathBuf) {
 impl Render for StoragePage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Measured the first time it's drawn: nothing runs until the page is shown.
-        if self.state.job == 0 && !cfg!(feature = "ui-shots") {
+        if self.state.needs_measure() && !cfg!(feature = "ui-shots") {
             self.measure(cx);
         }
         let ui = cx.global::<Appearance>().theme.ui();

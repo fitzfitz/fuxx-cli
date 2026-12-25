@@ -75,7 +75,7 @@ pub(super) fn config_dir(home: &Path, start: &Start) -> PathBuf {
 }
 
 /// Claude's folder for a tab started with `env`: its account's (`CLAUDE_CONFIG_DIR`), else `~/.claude`.
-pub(super) fn config_dir_in(home: &Path, env: &[(String, String)]) -> PathBuf {
+pub fn config_dir_in(home: &Path, env: &[(String, String)]) -> PathBuf {
     env.iter()
         .find(|(k, _)| k == "CLAUDE_CONFIG_DIR")
         .map_or_else(|| home.join(".claude"), |(_, v)| PathBuf::from(v))
@@ -87,12 +87,13 @@ pub(super) fn transcript_at(dir: &Path, cwd: &Path, id: &str) -> PathBuf {
 }
 
 /// The folder under Claude's folder `dir` that keeps the conversations begun in `cwd`:
-/// `projects/<cwd with / and . turned into ->`. Two paths can share it (`/a/b.c`, `/a/b-c`).
+/// `projects/<cwd with every character but a letter or a digit turned into ->` (seen on a real
+/// `~/.claude/projects`: `_`, spaces and `.` too). Two paths can share it (`/a/b.c`, `/a/b-c`).
 pub fn project_folder(dir: &Path, cwd: &Path) -> PathBuf {
     let mangled: String = cwd
         .to_string_lossy()
         .chars()
-        .map(|c| if c == '/' || c == '.' { '-' } else { c })
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
     dir.join("projects").join(mangled)
 }

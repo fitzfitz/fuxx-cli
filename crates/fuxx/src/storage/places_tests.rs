@@ -45,6 +45,9 @@ fn fuxx_places_name_each_folder() {
     make(&h, "Library/HTTPStorages");
     let cookies = h.join("Library/HTTPStorages/io.github.fitzfitz.fuxx.binarycookies");
     fs::write(&cookies, "c").expect("cookies");
+    let bare_cookies = h.join("Library/HTTPStorages/fuxx.binarycookies");
+    fs::write(&bare_cookies, "c").expect("cookies");
+    fs::write(h.join("Library/HTTPStorages/fuxxother.binarycookies"), "c").expect("another app's");
     let logs = make(&h, "Library/Logs/fuxx");
 
     let places = fuxx_places(&h, false);
@@ -59,7 +62,14 @@ fn fuxx_places_name_each_folder() {
         paths_of(&places, FuxxPlace::Plugins),
         [plugin_data, plugins]
     );
-    let mut browser = vec![webkit_cache, bundle_cache, cookies, webkit_bare, webkit];
+    let mut browser = vec![
+        webkit_cache,
+        bundle_cache,
+        cookies,
+        bare_cookies,
+        webkit_bare,
+        webkit,
+    ];
     browser.sort();
     assert_eq!(paths_of(&places, FuxxPlace::BrowserData), browser);
     assert_eq!(paths_of(&places, FuxxPlace::Logs), [logs]);
@@ -99,6 +109,8 @@ fn agent_places_only_existing() {
     let rows = agent_places(&h, &[]);
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].name, "Claude");
+    // Kept by its real path (the temp folder sits behind a link on macOS).
+    let claude = std::fs::canonicalize(claude).unwrap();
     assert_eq!(rows[0].places, [("~/.claude".to_string(), claude)]);
 }
 
@@ -136,6 +148,7 @@ fn an_account_joins_its_agent() {
     let accounts = [("claude".to_string(), "Work".to_string(), work.clone())];
     let rows = agent_places(&h, &accounts);
     assert_eq!(rows.len(), 1);
+    let work = std::fs::canonicalize(work).unwrap();
     assert_eq!(rows[0].places[1], ("Work".to_string(), work));
 }
 
@@ -197,4 +210,38 @@ fn claude_sessions_are_exact_paths() {
     got.sort();
     assert_eq!(got, want);
     assert_eq!(found[0].worktrees.len(), 1);
+}
+
+/// An agent folder that is a link (a dotfiles manager's) is measured where it points; its label
+/// stays as you know it.
+#[test]
+fn a_linked_agent_folder_is_measured_where_it_points() {
+    let h = home("linked");
+    let real = make(&h, "dotfiles/claude");
+    std::os::unix::fs::symlink(&real, h.join(".claude")).expect("link");
+    let rows = agent_places(&h, &[]);
+    assert_eq!(rows[0].places[0].0, "~/.claude");
+    assert_eq!(rows[0].places[0].1, fs::canonicalize(&real).expect("real"));
+}
+
+/// `/w/b.c` and `/w/b-c` share Claude's folder name: it's counted once, under the first, and
+/// marked shared.
+#[test]
+fn a_shared_claude_folder_is_counted_once() {
+    let h = home("claude-shared");
+    let claude = make(&h, ".claude");
+    let (dot, dash) = (h.join("w/b.c"), h.join("w/b-c"));
+    let folder = fuxx_agent::providers::claude::project_folder(&claude, &dot);
+    fs::create_dir_all(&folder).expect("claude folder");
+    let known = [dot.clone(), dash.clone()];
+    let found = projects(
+        &known,
+        |_| None,
+        |_| Vec::new(),
+        std::slice::from_ref(&claude),
+    );
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].claude, [folder]);
+    assert!(found[0].claude_shared);
+    assert!(found[1].claude.is_empty());
 }

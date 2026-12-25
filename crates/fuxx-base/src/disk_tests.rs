@@ -62,6 +62,10 @@ fn disk_usage_skips_unreadable() {
     let used = disk_usage(&dir);
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).expect("chmod back");
     assert!(used >= 8_192, "{used}");
+    assert!(
+        used < 8_192 + disk_usage(&shut.join("hidden")),
+        "the hidden file isn't counted: {used}"
+    );
 }
 
 #[test]
@@ -94,4 +98,17 @@ fn parts_no_rest_when_all_fit() {
     write(&dir.join("b"), 8192);
     let names: Vec<String> = parts(&dir, 6).into_iter().map(|p| p.name).collect();
     assert_eq!(names, ["b", "a"]);
+}
+
+/// One walk gives the folder's size and its parts, and the size is `disk_usage`'s.
+#[test]
+fn usage_and_parts_agree_with_disk_usage() {
+    let dir = fresh("usage-and-parts");
+    for (name, kb) in [("a", 5), ("b", 3), ("c", 1)] {
+        write(&dir.join(name), kb * 4096);
+    }
+    let (bytes, parts) = usage_and_parts(&dir, 2);
+    assert_eq!(bytes, disk_usage(&dir));
+    let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["a", "b", EVERYTHING_ELSE]);
 }

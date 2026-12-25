@@ -51,7 +51,11 @@ pub(crate) fn fuxx_places(home: &Path, dev: bool) -> Vec<(FuxxPlace, Vec<PathBuf
     let cookies = std::fs::read_dir(library.join("HTTPStorages"))
         .into_iter()
         .flat_map(|entries| entries.flatten())
-        .filter(|e| e.file_name().to_string_lossy().starts_with(BUNDLE_ID))
+        .filter(|e| {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with(BUNDLE_ID) || name.starts_with("fuxx.")
+        })
         .map(|e| e.path());
     let named = |place| -> Vec<PathBuf> {
         match place {
@@ -113,8 +117,9 @@ const AGENTS: [(&str, &[&str], &[&str]); 4] = [
 ];
 
 /// Each agent's folders under `home` that exist (labelled as `~/…`), then each account's folder
-/// (`agent`, label, folder) on its agent's row (an agent fuxx doesn't list gets its own). A folder
-/// whose real path was seen already is left out; a row with no folder too.
+/// (`agent`, label, folder) on its agent's row (an agent fuxx doesn't list gets its own). Each is
+/// kept by its real path (a folder that is a link is measured where it points); one whose real
+/// path was seen already is left out; a row with no folder too.
 pub(crate) fn agent_places(
     home: &Path,
     accounts: &[(String, String, PathBuf)],
@@ -149,31 +154,36 @@ pub(crate) fn agent_places(
     }
     let mut seen = Vec::new();
     for row in &mut rows {
-        row.places
-            .retain(|(_, path)| match std::fs::canonicalize(path) {
-                Ok(real) if !seen.contains(&real) => {
-                    seen.push(real);
-                    true
-                }
-                _ => false,
-            });
+        let places = std::mem::take(&mut row.places);
+        for (label, path) in places {
+            if let Ok(real) = std::fs::canonicalize(&path)
+                && !seen.contains(&real)
+            {
+                seen.push(real.clone());
+                row.places.push((label, real));
+            }
+        }
     }
     rows.retain(|r| !r.places.is_empty());
     rows
 }
 
-/// An open project: its folder, Claude's session folders for it, its repository's worktrees.
+/// An open project: its folder, Claude's session folders for it (`claude_shared`: one of them
+/// is also another open folder's name), its repository's worktrees.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Project {
     pub root: PathBuf,
     pub claude: Vec<PathBuf>,
+    pub claude_shared: bool,
     pub worktrees: Vec<Worktree>,
 }
 
 /// The projects of the `known` folders (each under its git top level `top_of`, else itself).
 /// One project per root, in first-seen order. Claude's sessions are the folders that exist, in
 /// each of `claude_homes`, for exactly the root, the known folders under it and its worktrees
-/// (Claude names a folder by the exact path: a prefix would mix `app` with `app-old`).
+/// (Claude names a folder by the exact path: a prefix would mix `app` with `app-old`). Two paths
+/// can share a folder's name (`b.c`, `b-c`): it's counted once, under the first project, which
+/// is marked `claude_shared`.
 pub(crate) fn projects(
     known: &[PathBuf],
     top_of: impl Fn(&Path) -> Option<PathBuf>,
@@ -188,29 +198,39 @@ pub(crate) fn projects(
             None => roots.push((root, vec![folder.clone()])),
         }
     }
-    roots
-        .into_iter()
-        .map(|(root, under)| {
-            let worktrees = worktrees_of(&root);
-            let paths = std::iter::once(&root)
-                .chain(&under)
-                .chain(worktrees.iter().map(|w| &w.path));
-            let mut claude: Vec<PathBuf> = Vec::new();
-            for path in paths {
-                for home in claude_homes {
-                    let folder = fuxx_agent::providers::claude::project_folder(home, path);
-                    if folder.is_dir() && !claude.contains(&folder) {
-                        claude.push(folder);
-                    }
+    let mut claimed: Vec<PathBuf> = Vec::new();
+    let mut found: Vec<Project> = Vec::new();
+    for (root, under) in roots {
+        let worktrees = worktrees_of(&root);
+        let paths = std::iter::once(&root)
+            .chain(&under)
+            .chain(worktrees.iter().map(|w| &w.path));
+        let mut claude: Vec<PathBuf> = Vec::new();
+        for path in paths {
+            for home in claude_homes {
+                let folder = fuxx_agent::providers::claude::project_folder(home, path);
+                if !folder.is_dir() || claude.contains(&folder) {
+                    continue;
                 }
+                if claimed.contains(&folder) {
+                    // Another project's already: that one is marked as sharing it.
+                    if let Some(owner) = found.iter_mut().find(|p| p.claude.contains(&folder)) {
+                        owner.claude_shared = true;
+                    }
+                    continue;
+                }
+                claimed.push(folder.clone());
+                claude.push(folder);
             }
-            Project {
-                root,
-                claude,
-                worktrees,
-            }
-        })
-        .collect()
+        }
+        found.push(Project {
+            root,
+            claude,
+            claude_shared: false,
+            worktrees,
+        });
+    }
+    found
 }
 
 #[cfg(test)]

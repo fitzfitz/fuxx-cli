@@ -6,16 +6,19 @@ use std::path::PathBuf;
 use super::places::FuxxPlace;
 use super::state::{PlaceKey, StorageState};
 
-/// A project's Claude sessions part's name.
+/// A project's Claude sessions part's name (shared: another open folder's path gives Claude the
+/// same folder name, so they're counted once, here).
 pub(crate) const CLAUDE_SESSIONS: &str = "Claude sessions";
+pub(crate) const CLAUDE_SESSIONS_SHARED: &str = "Claude sessions (shared with another folder)";
 
-/// A place's Clean: none, ready, off (an update is downloading), or what it freed.
+/// A place's Clean: none, ready, off (an update is downloading), what it freed, or it failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Clean {
     None,
     Ready,
     Off,
     Freed(u64),
+    Failed,
 }
 
 /// One row of the page.
@@ -80,14 +83,12 @@ pub(crate) fn storage_rows(
         bytes: total(&fuxx),
     });
     for (place, _) in &places.fuxx {
-        // The temp folders have their own group above (the existing row, with its Clean).
-        if *place == FuxxPlace::TempFiles {
-            continue;
-        }
+        // Temp files' Clean is the group's above; its row here gives its size and Show.
         let key = PlaceKey::Fuxx(*place);
         let size = bytes(key);
         let clean = match place {
             FuxxPlace::Updates if downloading => Clean::Off,
+            FuxxPlace::Updates if state.clean_problem.is_some() => Clean::Failed,
             FuxxPlace::Updates => match state.freed {
                 Some(freed) => Clean::Freed(freed),
                 None if size.unwrap_or(0) > 0 => Clean::Ready,
@@ -118,7 +119,7 @@ pub(crate) fn storage_rows(
             [(place, _)] => format!("{} \u{b7} {place}", agent.name),
             _ => agent.name.clone(),
         };
-        let open = state.open.contains(&key);
+        let open = state.is_open(key);
         let path = agent.places.first().map(|(_, p)| p.clone());
         rows.push(place_row(
             key,
@@ -156,7 +157,7 @@ pub(crate) fn storage_rows(
             || root.to_string_lossy().into_owned(),
             |n| n.to_string_lossy().into_owned(),
         );
-        let open = state.open.contains(&key);
+        let open = state.is_open(key);
         rows.push(place_row(
             key,
             name,

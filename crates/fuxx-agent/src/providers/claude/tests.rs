@@ -3360,3 +3360,15 @@ fn project_folder_mangles_slash_and_dot() {
         std::path::PathBuf::from("/h/.claude/projects/-a-b-c")
     );
 }
+
+/// Claude names a project's folder with every character that isn't a letter or a digit as `-`
+/// (seen on a real `~/.claude/projects`: an underscore, a dot and a space each became `-`, e.g.
+/// `Application Support` → `Application-Support`).
+#[test]
+fn project_folder_dashes_every_other_character() {
+    let home = std::path::Path::new("/h/.claude");
+    assert_eq!(
+        project_folder(home, std::path::Path::new("/a/b_c d.e")),
+        std::path::PathBuf::from("/h/.claude/projects/-a-b-c-d-e")
+    );
+}

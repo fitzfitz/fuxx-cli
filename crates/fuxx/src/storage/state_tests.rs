@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use super::*;
-use crate::storage::FuxxPlace;
+use crate::storage::{AgentPlaces, FuxxPlace};
 
 fn measured(bytes: u64) -> Measured {
     Measured {
@@ -38,11 +38,72 @@ fn done_stamps_the_time() {
     assert_eq!(s.measured_at, Some(now));
 }
 
+fn agent(name: &str) -> AgentPlaces {
+    AgentPlaces {
+        name: name.into(),
+        agents: Vec::new(),
+        places: Vec::new(),
+    }
+}
+
 #[test]
 fn toggle_opens_and_closes() {
     let mut s = StorageState::default();
+    s.start(Places {
+        agents: vec![agent("Claude")],
+        ..Places::default()
+    });
     s.toggle(PlaceKey::Agent(0));
-    assert!(s.open.contains(&PlaceKey::Agent(0)));
+    assert!(s.is_open(PlaceKey::Agent(0)));
     s.toggle(PlaceKey::Agent(0));
-    assert!(s.open.is_empty());
+    assert!(!s.is_open(PlaceKey::Agent(0)));
+}
+
+/// "Measure again" with an agent more: the opened row is still Claude's, wherever it moved.
+#[test]
+fn open_rows_follow_their_place() {
+    let mut s = StorageState::default();
+    s.start(Places {
+        agents: vec![agent("Claude")],
+        ..Places::default()
+    });
+    s.toggle(PlaceKey::Agent(0));
+    let job = s.start(Places::default());
+    s.placed(
+        job,
+        Places {
+            agents: vec![agent("Codex"), agent("Claude")],
+            ..Places::default()
+        },
+    );
+    assert!(!s.is_open(PlaceKey::Agent(0)));
+    assert!(s.is_open(PlaceKey::Agent(1)));
+}
+
+/// A new measure clears what the last Clean said.
+#[test]
+fn start_clears_the_last_clean() {
+    let mut s = StorageState {
+        freed: Some(37),
+        clean_problem: Some("no".into()),
+        ..StorageState::default()
+    };
+    s.start(Places::default());
+    assert_eq!((s.freed, s.clean_problem.clone()), (None, None));
+}
+
+/// Settings closed mid-measure: kept for the next open, which measures again.
+#[test]
+fn a_stopped_measure_is_measured_again() {
+    let mut s = StorageState::default();
+    assert!(s.needs_measure(), "never measured");
+    let job = s.start(Places::default());
+    assert!(!s.needs_measure(), "measuring");
+    s.stopped();
+    assert!(s.needs_measure(), "stopped before its end");
+    let job2 = s.start(Places::default());
+    s.done(job2, Instant::now());
+    s.stopped();
+    assert!(!s.needs_measure(), "a finished measure stays");
+    assert_ne!(job, job2);
 }
