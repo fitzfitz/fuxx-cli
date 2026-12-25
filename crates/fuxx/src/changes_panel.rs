@@ -31,7 +31,8 @@ use gpui::{
     prelude::*, px, relative, uniform_list,
 };
 
-use crate::layout_model::{FileMode, TabKind};
+use crate::file_tab::data::file_of;
+use crate::layout_model::FileMode;
 use crate::right_sidebar::{
     COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
     REFRESH, SECTION_SIDE, SMALL, TEXT, back_off, due, find_root, mark_ink, note,
@@ -1353,13 +1354,8 @@ impl Workspace {
     fn changes_selected(&self) -> Option<PathBuf> {
         let root = self.right_sidebar.changes.root.as_ref()?;
         let tab = self.model.tab(self.model.focused_tab()?)?;
-        match &tab.kind {
-            TabKind::File {
-                path,
-                mode: FileMode::Diff,
-            } => path.strip_prefix(root).ok().map(Path::to_path_buf),
-            _ => None,
-        }
+        let file = file_of(&tab.kind).filter(|f| f.mode == FileMode::Diff)?;
+        file.path.strip_prefix(root).ok().map(Path::to_path_buf)
     }
 
     /// The header (part 2, layout C): the stage-everything circle (empty: nothing staged; a

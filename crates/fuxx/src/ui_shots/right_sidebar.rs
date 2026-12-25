@@ -562,7 +562,7 @@ fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::File
 /// file tab, which takes the keyboard; Esc in the tree gives the keyboard back to the pane;
 /// with the filter box focused, ⌥⌘\ closes the sidebar and the terminal takes the keyboard.
 fn files_scenes() {
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     use crate::right_sidebar::{
         EDGE, FILE_ROW, FILTER_BAND, HEADER, HEADER_PAD_RIGHT, LIST_TOP, mark_color,
     };
@@ -1080,10 +1080,7 @@ fn files_scenes() {
                 .expect("read");
             assert_eq!(
                 kind,
-                TabKind::File {
-                    path: main_rs,
-                    mode: FileMode::Plain
-                },
+                crate::file_tab::data::FileData::new(main_rs, FileMode::Plain).kind(),
                 "{n}: the click opens main.rs"
             );
             assert!(tab_keys, "{n}: the file tab has the keyboard");
@@ -1111,10 +1108,8 @@ fn files_scenes() {
             assert_eq!(again, first, "{n}: the same preview tab");
             assert_eq!(
                 kind,
-                TabKind::File {
-                    path: root_for.join("src/new.rs"),
-                    mode: FileMode::Plain
-                },
+                crate::file_tab::data::FileData::new(root_for.join("src/new.rs"), FileMode::Plain)
+                    .kind(),
                 "{n}: now showing new.rs"
             );
             assert!(preview && after == count, "{n}: no new tab");

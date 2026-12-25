@@ -86,7 +86,7 @@ fn agy_and_added_agents_have_system_only() {
 }
 
 fn agent(provider: &str) -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: provider.into(),
         cwd: PathBuf::from("/p"),
         conversation: None,
@@ -94,7 +94,10 @@ fn agent(provider: &str) -> TabKind {
         title: None,
         model: None,
         effort: None,
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 #[test]
@@ -122,7 +125,7 @@ fn a_tab_keeps_its_account_after_a_switch() {
     );
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
     let m2 = Model::from_saved(&back, active, &[]);
-    let tab2 = m2.agent_tabs(m2.workspaces()[0].id)[0];
+    let tab2 = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert_eq!(
         accounts::account_for_tab(m2.agent_account(tab2), "claude", &list),
         work.id
@@ -144,7 +147,7 @@ fn a_tab_saved_before_accounts_stays_on_system() {
         active,
         &[],
     );
-    let tab = m2.agent_tabs(m2.workspaces()[0].id)[0];
+    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert!(accounts::account_for_tab(m2.agent_account(tab), "claude", &list).is_system());
 }
 

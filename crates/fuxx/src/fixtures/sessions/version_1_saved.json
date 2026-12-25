@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "active": 1,
+  "collapsed": [],
+  "collapsed_hosts": [],
+  "sessions": [
+    {
+      "name": "left",
+      "project": null,
+      "preset": null,
+      "color": "red"
+    },
+    {
+      "name": null,
+      "project": null,
+      "preset": null
+    },
+    {
+      "name": "alone",
+      "project": null,
+      "preset": null
+    }
+  ],
+  "workspaces": [
+    {
+      "name": "left",
+      "color": "red",
+      "pinned": false,
+      "layout": {
+        "split": {
+          "axis": "column",
+          "ratio": 0.4,
+          "first": {
+            "leaf": {
+              "tabs": [
+                {
+                  "kind": "terminal",
+                  "session": 0
+                }
+              ],
+              "active": 0
+            }
+          },
+          "second": {
+            "leaf": {
+              "tabs": [
+                {
+                  "kind": "terminal",
+                  "session": 1
+                }
+              ],
+              "active": 0
+            }
+          }
+        }
+      },
+      "focused": 1
+    },
+    {
+      "name": "alone",
+      "pinned": false,
+      "layout": {
+        "leaf": {
+          "tabs": [
+            {
+              "kind": "terminal",
+              "session": 2
+            }
+          ],
+          "active": 0
+        }
+      },
+      "focused": 0
+    }
+  ],
+  "active_workspace": 0,
+  "sidebar_hidden": false,
+  "hint_dismissed": false,
+  "browser_data_kept": false,
+  "right_sidebar_hidden": true,
+  "welcomed": true
+}

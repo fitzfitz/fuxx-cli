@@ -94,8 +94,11 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
     // M11al: the status mark no longer takes the icon's place (it follows the title), so
     // the icon depends on the kind only (and a busy terminal's tab keeps `>_`, see
     // `bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one`).
-    assert_eq!(icon(&TabKind::Terminal(1)), TabIcon::Terminal);
-    assert_eq!(icon(&TabKind::Browser { url: None }), TabIcon::Globe);
+    // A browser's, as its kind tells the bar (Arch 3b).
+    assert_eq!(
+        crate::browser_tab_item::browser_facts(None).icon,
+        TabIcon::Globe
+    );
 }
 
 #[test]
@@ -151,7 +154,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: TabKind::Browser { url: None },
+                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(12),
@@ -171,8 +174,8 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             2 => terminal("claude", Status::Waiting, 95),
             _ => None,
         },
-        |_| None,
-        |_| None,
+        |_, _| Some(crate::browser_tab_item::browser_facts(None)),
+        std::time::Instant::now(),
     );
     let ids: Vec<TabId> = tabs.iter().map(|t| t.tab).collect();
     assert_eq!(ids, [TabId(10), TabId(11), TabId(12), TabId(13)]);
@@ -195,6 +198,36 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     assert_eq!(tabs[1].status, Status::Idle);
     assert_eq!(tabs[2].tip, "claude — waiting 1m");
     assert_eq!(tabs[3].tip, "Terminal");
+    // A terminal's mark is its `sN`; a page has none.
+    assert_eq!(tabs[0].mark, Some(("tab", 1)));
+    assert_eq!(tabs[1].mark, None);
+    assert!(!tabs[0].attachable && !tabs[1].attachable);
+}
+
+/// A registry tab's mark and whether it attaches are its kind's answer (an agent's `aN`, while its slot says so).
+#[test]
+fn a_registry_tab_is_marked_as_its_kind_says() {
+    let pane = Pane {
+        id: crate::layout_model::PaneId(1),
+        tabs: vec![crate::layout_model::Tab {
+            id: TabId(10),
+            kind: crate::browser_tab_item::BrowserData::new(None).kind(),
+        }],
+        active: TabId(10),
+    };
+    let facts = crate::tab_facts::TabFacts {
+        mark: Some((crate::sidebar::AGENT_MARK, 4)),
+        attachable: true,
+        ..crate::browser_tab_item::browser_facts(None)
+    };
+    let tabs = bar_tabs(
+        &pane,
+        |_| None,
+        |_, _| Some(facts.clone()),
+        std::time::Instant::now(),
+    );
+    assert_eq!(tabs[0].mark, Some((crate::sidebar::AGENT_MARK, 4)));
+    assert!(tabs[0].attachable);
 }
 
 #[test]
@@ -215,7 +248,7 @@ fn a_terminal_tab_s_tooltip_carries_its_program_s_title() {
             age: Duration::ZERO,
         })
     };
-    let tabs = bar_tabs(&pane, facts, |_| None, |_| None);
+    let tabs = bar_tabs(&pane, facts, |_, _| None, std::time::Instant::now());
     assert_eq!(tabs[0].title.as_ref(), "fuxx-cli");
     assert_eq!(tabs[0].tip, "fuxx-cli\nme@mac:~/fuxx-cli");
 }
@@ -545,12 +578,12 @@ fn a_drop_puts_the_tab_exactly_where_the_gap_was() {
 
 #[test]
 fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
-    let file = TabKind::File {
-        path: "/w/api/src/main.rs".into(),
-        mode: crate::layout_model::FileMode::Plain,
-    };
+    let data = crate::file_tab::data::FileData::new(
+        "/w/api/src/main.rs".into(),
+        crate::layout_model::FileMode::Plain,
+    );
+    let file = data.clone().kind();
     let rust = TabIcon::File(fuxx_ui::icons::file_icons::FileLogo("rust"));
-    assert_eq!(icon(&file), rust, "the icons chore: its kind's logo");
     let pane = Pane {
         id: crate::layout_model::PaneId(1),
         tabs: vec![
@@ -568,11 +601,11 @@ fn a_file_tab_shows_its_file_name_and_glyph_and_its_path_in_the_tooltip() {
     let tabs = bar_tabs(
         &pane,
         |_| terminal("shell", Status::Idle, 0),
-        |_| None,
-        |_| None,
+        |_, _| Some(crate::file_tab::tab_item::file_facts(&data)),
+        std::time::Instant::now(),
     );
     assert_eq!(tabs[1].title.as_ref(), "main.rs");
-    assert_eq!(tabs[1].icon, rust);
+    assert_eq!(tabs[1].icon, rust, "the icons chore: its kind's logo");
     assert_eq!(tabs[1].tip, "/w/api/src/main.rs");
     assert_eq!(tabs[1].terminal, None);
     assert_eq!(tabs[1].status, Status::Idle);
@@ -586,22 +619,22 @@ fn a_browser_tab_shows_its_page_s_title() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(10),
-                kind: TabKind::Browser { url: None },
+                kind: crate::browser_tab_item::BrowserData::new(None).kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(11),
-                kind: TabKind::Browser {
-                    url: Some("https://docs.rs/".into()),
-                },
+                kind: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
+                    .kind(),
             },
         ],
         active: TabId(11),
     };
+    let page = |tab| (tab == TabId(11)).then_some("Docs.rs");
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |tab| (tab == TabId(11)).then(|| "Docs.rs".into()),
-        |_| None,
+        |tab, _| Some(crate::browser_tab_item::browser_facts(page(tab))),
+        std::time::Instant::now(),
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();
     assert_eq!(titles, [BROWSER_TITLE, "Docs.rs"]);
@@ -615,7 +648,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         tabs: vec![
             crate::layout_model::Tab {
                 id: TabId(20),
-                kind: TabKind::Agent {
+                kind: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -623,11 +656,14 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     title: Some("fix tests".into()),
                     model: None,
                     effort: None,
-                },
+                    classic: None,
+                    account: None,
+                }
+                .kind(),
             },
             crate::layout_model::Tab {
                 id: TabId(21),
-                kind: TabKind::Agent {
+                kind: crate::agent_tab::tab_item::AgentData {
                     provider: "claude".into(),
                     cwd: "/w".into(),
                     conversation: None,
@@ -635,35 +671,56 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     title: None,
                     model: None,
                     effort: None,
-                },
+                    classic: None,
+                    account: None,
+                }
+                .kind(),
             },
         ],
         active: TabId(20),
     };
-    let facts = |status| AgentFacts {
+    let now = std::time::Instant::now();
+    let look = |status| crate::agent_tab::tab_item::AgentLook {
+        id: 1,
         label: "Claude".into(),
         badge: "CC",
         rgb: 0x7a4a2a,
         logo: Some(crate::logos::Logo::Claude),
         status,
-        age: Duration::from_secs(4 * 60),
+        since: now - Duration::from_secs(4 * 60),
         asleep: false,
-        forked: None,
+        attachable: false,
+    };
+    let data = |tab: TabId| {
+        let kind = &pane
+            .tabs
+            .iter()
+            .find(|t| t.id == tab)
+            .expect("its tab")
+            .kind;
+        crate::agent_tab::tab_item::agent_of(kind)
+            .expect("an agent tab")
+            .clone()
     };
     let tabs = bar_tabs(
         &pane,
         |_| None,
-        |_| None,
-        |tab| {
+        |tab, _| {
             Some(if tab == TabId(20) {
-                facts(Status::Waiting)
+                crate::agent_tab::tab_item::agent_facts(
+                    &data(tab),
+                    Some(&look(Status::Waiting)),
+                    None,
+                )
             } else {
-                AgentFacts {
-                    forked: Some("Forked from fix tests at \u{201c}go\u{201d}".into()),
-                    ..facts(Status::Idle)
-                }
+                crate::agent_tab::tab_item::agent_facts(
+                    &data(tab),
+                    Some(&look(Status::Idle)),
+                    Some("Forked from fix tests at \u{201c}go\u{201d}"),
+                )
             })
         },
+        now,
     );
     assert_eq!(
         tabs[0].icon,

@@ -848,7 +848,6 @@ fn working_checks(
 /// conversation; the source goes on untouched; the tooltip's second line says where it came
 /// from; the name in the first row shows the source.
 pub(super) fn agent_fork() {
-    use crate::layout_model::TabKind;
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let n = format!("agent-fork-{slug}");
@@ -894,17 +893,20 @@ pub(super) fn agent_fork() {
                         .collect();
                     let at = tabs.iter().position(|t| *t == source).unwrap();
                     assert_eq!(tabs.get(at + 1), Some(&fork), "{n}: right after the source");
-                    match ws.model.tab(fork).map(|t| &t.kind) {
-                        Some(TabKind::Agent { title, cwd, .. }) => {
-                            assert_eq!(
-                                title.as_deref(),
-                                Some(format!("{FIRST} (fork)").as_str()),
-                                "{n}"
-                            );
-                            assert_eq!(cwd, std::path::Path::new("/Users/me/code/my-app"), "{n}");
-                        }
-                        other => panic!("{n}: {other:?}"),
-                    }
+                    let agent = ws
+                        .model
+                        .data_of::<crate::agent_tab::tab_item::AgentData>(fork)
+                        .expect("an agent tab");
+                    assert_eq!(
+                        agent.title.as_deref(),
+                        Some(format!("{FIRST} (fork)").as_str()),
+                        "{n}"
+                    );
+                    assert_eq!(
+                        agent.cwd,
+                        std::path::Path::new("/Users/me/code/my-app"),
+                        "{n}"
+                    );
                     let tip = ws.tab_tip(fork, std::time::Instant::now()).expect("a tip");
                     assert!(
                         tip.ends_with(&format!(

@@ -24,7 +24,6 @@ use super::{
     shot_themes, slotted,
 };
 use crate::agent_sessions::Scope;
-use crate::layout_model::TabKind;
 use crate::right_sidebar::Panel;
 
 pub(super) const FILE: &str = file!();
@@ -137,14 +136,12 @@ fn shoot(name: &'static str, step: Step) {
                         let tab = ws
                             .new_agent_tab(pane, "claude", window, cx)
                             .expect("a Claude tab");
-                        let mut kind = ws.model.tab(tab).expect("the tab").kind.clone();
-                        if let TabKind::Agent {
-                            cwd,
-                            conversation,
-                            provider,
-                            ..
-                        } = &mut kind
+                        if let Some(agent) = ws
+                            .model
+                            .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
                         {
+                            let (cwd, conversation, provider) =
+                                (&mut agent.cwd, &mut agent.conversation, &mut agent.provider);
                             *cwd = folder.clone();
                             // Project: the tab shows a session of the record (seen open from the tab itself, not
                             // the scene's list); All: a Native tab, whose id names its protocol.
@@ -156,7 +153,6 @@ fn shoot(name: &'static str, step: Step) {
                                 _ => {}
                             }
                         }
-                        ws.model.set_kind(tab, kind);
                         ws.select_tab(tab, window, cx);
                         ws.sidebar.hidden = true;
                         ws.right_sidebar.hidden = false;
@@ -235,7 +231,12 @@ fn shoot(name: &'static str, step: Step) {
                     });
                     assert!(resumed.0, "{n}: Resume opened a tab");
                     assert!(
-                        matches!(resumed.1, Some(TabKind::Agent { conversation: Some(ref c), .. }) if c == SETUP),
+                        resumed
+                            .1
+                            .as_ref()
+                            .and_then(crate::agent_tab::tab_item::agent_of)
+                            .and_then(|a| a.conversation.as_deref())
+                            == Some(SETUP),
                         "{n}: on that session: {:?}",
                         resumed.1
                     );

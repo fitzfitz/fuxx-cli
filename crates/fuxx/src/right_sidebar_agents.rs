@@ -24,13 +24,10 @@ const SCOPE_RADIUS: f32 = 7.0;
 /// it (a Native tab's id, `codex+native`, names its protocol too); none for a terminal, a browser or file tab, or an
 /// agent whose sessions fuxx doesn't record (agy, added agents).
 pub(crate) fn agent_sessions_of(kind: &TabKind) -> Option<(String, PathBuf)> {
-    match kind {
-        TabKind::Agent { provider, cwd, .. } if records_sessions(provider) => {
-            let name = fuxx_agent::providers::by_name(provider)?.info().name;
-            Some((name.to_string(), cwd.clone()))
-        }
-        _ => None,
-    }
+    let agent =
+        crate::agent_tab::tab_item::agent_of(kind).filter(|a| records_sessions(&a.provider))?;
+    let name = fuxx_agent::providers::by_name(&agent.provider)?.info().name;
+    Some((name.to_string(), agent.cwd.clone()))
 }
 
 /// Whether the Agents list is worth making: only once its panel shows, so an agent tab with the sidebar closed or on
@@ -46,7 +43,8 @@ impl Workspace {
         self.right_sidebar
             .followed_agent
             .and_then(|tab| self.model.tab(tab))
-            .is_some_and(|t| matches!(&t.kind, TabKind::Agent { provider, .. } if records_sessions(provider)))
+            .and_then(|t| crate::agent_tab::tab_item::agent_of(&t.kind))
+            .is_some_and(|a| records_sessions(&a.provider))
     }
 
     /// The followed agent tab's agent and folder, while that tab is still there and its sessions are recorded: the

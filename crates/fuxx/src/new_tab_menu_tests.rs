@@ -2,7 +2,7 @@ use super::*;
 use crate::layout_model::FileMode;
 
 fn agent(provider: &str) -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: provider.into(),
         cwd: PathBuf::from("/Users/me/code/my-app"),
         conversation: Some("c1".into()),
@@ -10,7 +10,10 @@ fn agent(provider: &str) -> TabKind {
         title: Some("Fix the build".into()),
         model: Some("opus".into()),
         effort: Some("high".into()),
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 #[test]
@@ -24,13 +27,17 @@ fn command_t_follows_the_last_tab() {
         NewTabPlan::Terminal
     );
     assert_eq!(
-        plan_like(Some(&TabKind::Browser { url: None }), true),
+        plan_like(
+            Some(&crate::browser_tab_item::BrowserData::new(None).kind()),
+            true
+        ),
         NewTabPlan::Browser
     );
-    let file = TabKind::File {
-        path: PathBuf::from("fuxx-cli/src/main.rs"),
-        mode: FileMode::Plain,
-    };
+    let file = crate::file_tab::data::FileData::new(
+        PathBuf::from("fuxx-cli/src/main.rs"),
+        FileMode::Plain,
+    )
+    .kind();
     assert_eq!(plan_like(Some(&file), true), NewTabPlan::Terminal);
     assert_eq!(plan_like(None, true), NewTabPlan::Terminal);
 }

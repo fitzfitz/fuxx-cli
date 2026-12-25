@@ -20,30 +20,17 @@ fn a_file_without_the_right_sidebar_opens_it_closed_and_300_wide() {
     assert_eq!(state.width, 560.0);
 }
 
+/// Your report "agent tab doesnt update the right panel": a terminal is followed itself; a registry tab as its kind
+/// answers (an agent tab by its folder, its own test), and one that doesn't answer keeps what was followed.
 #[test]
-fn an_agent_tab_is_followed_by_its_folder() {
-    // Your report: "agent tab doesnt update the right panel": a terminal is followed, an agent
-    // tab by its folder, a browser or file tab keeps what was followed.
-    use crate::layout_model::{FileMode, TabKind};
-    assert_eq!(Follow::of(&TabKind::Terminal(7)), Follow::Terminal(7));
-    let agent = TabKind::Agent {
-        provider: "claude".into(),
-        cwd: PathBuf::from("/w/api"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
-    };
-    assert_eq!(Follow::of(&agent), Follow::Folder(PathBuf::from("/w/api")));
-    let file = TabKind::File {
-        path: PathBuf::from("/w/api/a.rs"),
-        mode: FileMode::default(),
-    };
-    assert_eq!(Follow::of(&file), Follow::Keep);
-    assert_eq!(Follow::of(&TabKind::Browser { url: None }), Follow::Keep);
+fn a_tab_is_followed_as_its_kind_says() {
+    use crate::layout_model::TabKind;
+    assert_eq!(Follow::of(&TabKind::Terminal(7), None), Follow::Terminal(7));
+    let page = crate::browser_tab_item::BrowserData::new(None).kind();
+    let folder = Follow::Folder(PathBuf::from("/w/api"));
+    assert_eq!(Follow::of(&page, Some(folder.clone())), folder);
+    assert_eq!(Follow::of(&page, None), Follow::Keep);
 }
-
 #[test]
 fn the_git_tab_hides_outside_a_repo() {
     // Your words: "hide git tab if the folder is not git". Only once that's known: while
@@ -663,14 +650,19 @@ fn agents_panel_only_while_an_agent_is_followed() {
 fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
     use crate::layout_model::TabKind;
     use crate::right_sidebar_agents::agent_sessions_of;
-    let agent = |provider: &str| TabKind::Agent {
-        provider: provider.into(),
-        cwd: PathBuf::from("/w/api"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
+    let agent = |provider: &str| {
+        crate::agent_tab::tab_item::AgentData {
+            provider: provider.into(),
+            cwd: PathBuf::from("/w/api"),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     assert_eq!(
         agent_sessions_of(&agent("claude")),

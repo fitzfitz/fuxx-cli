@@ -1191,9 +1191,7 @@ fn tab_bar_scenes() {
                             let i = ws.index_of(*id).expect("a session");
                             ws.sessions.items()[i].label().to_string()
                         }
-                        TabKind::Browser { .. } => "browser".to_string(),
-                        TabKind::File { .. } => "file".to_string(),
-                        TabKind::Agent { .. } => "agent".to_string(),
+                        TabKind::Item(data) => data.kind().to_string(),
                     }
                 })
             };
@@ -1570,9 +1568,7 @@ fn tab_drag_scenes() {
                                 let i = ws.index_of(id).expect("a session");
                                 ws.sessions.items()[i].label().to_string()
                             }
-                            TabKind::Browser { .. } => "browser".to_string(),
-                            TabKind::File { .. } => "file".to_string(),
-                            TabKind::Agent { .. } => "agent".to_string(),
+                            TabKind::Item(ref data) => data.kind().to_string(),
                         })
                         .collect()
                 })
@@ -1606,23 +1602,10 @@ fn tab_drag_scenes() {
                             let keys = s.view.focus_handle(cx).is_focused(window);
                             (s.label().to_string(), keys)
                         }
-                        TabKind::Browser { .. } => {
-                            let view = ws.browser_tabs.get(&tab).expect("its view");
-                            let keys =
-                                gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
-                            ("browser".to_string(), keys)
-                        }
-                        TabKind::File { .. } => {
-                            let view = ws.file_tabs.get(&tab).expect("its view");
-                            let keys =
-                                gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
-                            ("file".to_string(), keys)
-                        }
-                        TabKind::Agent { .. } => {
-                            let view = &ws.agents.get(&tab).expect("its view").view;
-                            let keys =
-                                gpui::Focusable::focus_handle(view.read(cx), cx).is_focused(window);
-                            ("agent".to_string(), keys)
+                        TabKind::Item(ref data) => {
+                            let view = ws.item_view(tab).expect("its view");
+                            let keys = view.focus_handle(cx).is_focused(window);
+                            (data.kind().to_string(), keys)
                         }
                     }
                 })
@@ -1798,10 +1781,17 @@ fn tab_drag_scenes() {
             let page = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let tab = ws.model.pane(lp).expect("left").tabs[2].id;
-                (tab, ws.browser_tabs[&tab].entity_id())
+                (tab, ws.browser_tab(tab).expect("its view").entity_id())
             });
             let showing = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).browser_tabs[&page.0].read(cx).showing.get())
+                cx.read(|cx| {
+                    ws.read(cx)
+                        .browser_tab(page.0)
+                        .expect("its view")
+                        .read(cx)
+                        .showing
+                        .get()
+                })
             };
             let from = tab(cx, lp, 2).center();
             cx.simulate_click(window, from, none);
@@ -1826,7 +1816,7 @@ fn tab_drag_scenes() {
                 ["browser", "tests", "claude"],
                 "{n}: the browser tab moved"
             );
-            let kept = cx.read(|cx| ws.read(cx).browser_tabs.get(&page.0).map(|v| v.entity_id()));
+            let kept = cx.read(|cx| ws.read(cx).browser_tab(page.0).map(|v| v.entity_id()));
             assert_eq!(kept, Some(page.1), "{n}: the same page view");
             assert_eq!(
                 focused(cx),
@@ -2114,9 +2104,7 @@ fn browser_tab_scenes() {
                         .iter()
                         .map(|t| match t.kind {
                             TabKind::Terminal(_) => "terminal",
-                            TabKind::Browser { .. } => "browser",
-                            TabKind::File { .. } => "file",
-                            TabKind::Agent { .. } => "agent",
+                            TabKind::Item(ref data) => data.kind(),
                         })
                         .collect::<Vec<_>>()
                 })
@@ -2126,9 +2114,7 @@ fn browser_tab_scenes() {
                     let ws = ws.read(cx);
                     match ws.model.tab(ws.model.focused_tab()?)?.kind {
                         TabKind::Terminal(_) => Some("terminal"),
-                        TabKind::Browser { .. } => Some("browser"),
-                        TabKind::File { .. } => Some("file"),
-                        TabKind::Agent { .. } => Some("agent"),
+                        TabKind::Item(ref data) => Some(data.kind()),
                     }
                 })
             };
@@ -2167,7 +2153,8 @@ fn browser_tab_scenes() {
             // A workspace of browser tabs only is in ⌘P, numbered in its place.
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
-                    ws.model.new_workspace(1, TabKind::Browser { url: None });
+                    ws.model
+                        .new_workspace(1, crate::browser_tab_item::BrowserData::new(None).kind());
                     ws.sync();
                     ws.activate(window, cx);
                 })
@@ -2191,9 +2178,9 @@ fn browser_tab_scenes() {
                         .model
                         .tabs_of(api)
                         .into_iter()
-                        .find(|t| ws.browser_tabs.contains_key(t))
+                        .find(|t| ws.browser_tab(*t).is_some())
                         .expect("api's browser tab");
-                    ws.close_browser_tab(tab, false, window, cx);
+                    ws.close_browser_tab(tab, window, cx);
                 })
             })
             .expect("an agent's close");
@@ -2249,7 +2236,7 @@ fn browser_tab_scenes() {
 /// overflowing, each tab keeps at least `TAB_MIN_WIDTH`, the row scrolls, and ＋, the splits
 /// and ▥ stay inside each pane, drawn (a narrow pane's bar has no splits: batch 3, chore 1).
 fn tabs_minimal_scenes() {
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     use crate::tab_bar::{
         AFTER, BUTTON, BUTTON_GAP, BUTTON_ICON, BUTTONS_PAD, CLOSE, PART_GAP, PLUS_GAP,
         SPLIT_TO_TOGGLE, STATUS_DOT, TAB, TAB_MIN_WIDTH, TAB_PAD, TILE,
@@ -2320,7 +2307,8 @@ fn tabs_minimal_scenes() {
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);
-                    ws.model.add_tab(pane, TabKind::Browser { url: None });
+                    ws.model
+                        .add_tab(pane, crate::browser_tab_item::BrowserData::new(None).kind());
                     ws.sync();
                     ws.preview_file_tab(notes.clone(), FileMode::Plain, window, cx);
                     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
@@ -3101,8 +3089,8 @@ fn new_tab_menu_scene() {
                 let last = p.tabs.last().expect("a tab");
                 assert_eq!(p.active, last.id, "{n}: at the end, shown");
                 assert!(
-                    matches!(&last.kind, crate::layout_model::TabKind::Agent { provider, .. }
-                        if provider == "codex+native"),
+                    crate::agent_tab::tab_item::agent_of(&last.kind)
+                        .is_some_and(|a| a.provider == "codex+native"),
                     "{n}: codex's Native agent tab"
                 );
             });
@@ -3122,7 +3110,6 @@ fn new_tab_menu_scene() {
 /// Enter on an address opens it in a browser tab; the files row opens ⌘K on Files with the
 /// query.
 fn new_tab_menu_search_scene() {
-    use crate::layout_model::TabKind;
     use crate::new_tab_menu::{Item, Line};
     let name = "new-tab-menu-search";
     let dims = size(px(960.0), px(600.0));
@@ -3218,9 +3205,10 @@ fn new_tab_menu_search_scene() {
         press_keys(cx, window, "down down enter");
         assert_eq!(
             last_kind(cx),
-            Some(TabKind::Browser {
-                url: Some("https://webkit.org/".into())
-            }),
+            Some(
+                crate::browser_tab_item::BrowserData::new(Some("https://webkit.org/".into()))
+                    .kind()
+            ),
             "{n}: the history row's page"
         );
         // An address: Open it.
@@ -3234,7 +3222,11 @@ fn new_tab_menu_search_scene() {
         press_keys(cx, window, "enter");
         let opened = last_kind(cx);
         assert!(
-            matches!(&opened, Some(TabKind::Browser { url: Some(u) }) if u.contains("localhost:3000")),
+            opened
+                .as_ref()
+                .and_then(crate::browser_tab_item::browser_of)
+                .and_then(|b| b.url.as_deref())
+                .is_some_and(|u| u.contains("localhost:3000")),
             "{n}: {opened:?}"
         );
         // The files row (the last: ↑ from the first wraps to it, then a click on it, the box
@@ -3282,40 +3274,51 @@ fn new_tab_like_last_scene() {
     let dims = size(px(960.0), px(600.0));
     let theme = shot_theme("Catppuccin Mocha");
     let my_app = std::path::PathBuf::from("/Users/me/code/my-app");
-    let agent = |provider: &str| TabKind::Agent {
-        provider: provider.into(),
-        cwd: my_app.clone(),
-        conversation: None,
-        mode: Some("plan".into()),
-        title: None,
-        model: Some("opus".into()),
-        effort: Some("high".into()),
-    };
-    let file = TabKind::File {
-        path: concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
-        mode: FileMode::Plain,
-    };
-    // What ⌘T made: the same agent in its folder with its model and effort, in Auto (none: a
-    // terminal).
-    let made = |provider: &str| {
-        Some(TabKind::Agent {
+    let agent = |provider: &str| {
+        crate::agent_tab::tab_item::AgentData {
             provider: provider.into(),
             cwd: my_app.clone(),
             conversation: None,
-            mode: Some("auto".into()),
+            mode: Some("plan".into()),
             title: None,
             model: Some("opus".into()),
             effort: Some("high".into()),
-        })
+            classic: None,
+            account: None,
+        }
+        .kind()
+    };
+    let file = crate::file_tab::data::FileData::new(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs").into(),
+        FileMode::Plain,
+    )
+    .kind();
+    // What ⌘T made: the same agent in its folder with its model and effort, in Auto (none: a
+    // terminal).
+    let made = |provider: &str| {
+        Some(
+            crate::agent_tab::tab_item::AgentData {
+                provider: provider.into(),
+                cwd: my_app.clone(),
+                conversation: None,
+                mode: Some("auto".into()),
+                title: None,
+                model: Some("opus".into()),
+                effort: Some("high".into()),
+                classic: None,
+                account: None,
+            }
+            .kind(),
+        )
     };
     let starts: Vec<(&str, TabKind, &str, Option<TabKind>)> = vec![
         ("claude", agent("claude"), "cmd-t", made("claude")),
         ("agy", agent("agy"), "cmd-t", made("agy")),
         (
             "browser",
-            TabKind::Browser { url: None },
+            crate::browser_tab_item::BrowserData::new(None).kind(),
             "cmd-t",
-            Some(TabKind::Browser { url: None }),
+            Some(crate::browser_tab_item::BrowserData::new(None).kind()),
         ),
         ("file", file, "cmd-t", None),
         ("terminal", TabKind::Terminal(0), "cmd-t", None),

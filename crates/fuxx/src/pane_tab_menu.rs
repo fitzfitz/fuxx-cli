@@ -5,8 +5,8 @@
 //! terminal (as `session.rename` does), or an agent tab; Pop Out moves a browser tab's page into
 //! a window of its own (M10c's).
 //!
-//! `closes`, `enabled` and `confirm_text` are the pure model; the rest opens, draws and acts on
-//! the menu. Like the row menu, it is one of the overlays (one open at a time): it opens at the
+//! `closes`, `enabled` and `confirm_text` are the pure model; what a tab can do comes from its kind (`tab_menu`:
+//! a terminal renames; a registry tab as its kind answers). The rest opens, draws and acts on the menu. Like the row menu, it is one of the overlays (one open at a time): it opens at the
 //! pointer and holds the keyboard so Escape closes it, and a click anywhere else closes it too.
 
 use fuxx_ui::components::popup::{self, Buttons, Placement};
@@ -83,31 +83,26 @@ pub fn closes(action: PaneTabAction, pane: &Pane, tab: TabId) -> Vec<TabId> {
     }
 }
 
-/// Whether `action` can be chosen from `tab`'s menu: Close Other Tabs needs another tab in the
-/// pane; Rename Tab… needs a terminal or an agent tab to name; Pop Out, a browser tab (so a
-/// file tab has neither); Open in Classic View, an agent tab with a conversation.
-pub fn enabled(action: PaneTabAction, pane: &Pane, tab: TabId) -> bool {
+/// What a tab can do beyond closing, as its kind answers: be renamed, pop out (a browser tab), open its classic view
+/// (an agent tab with a conversation).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TabMenu {
+    pub rename: bool,
+    pub pop_out: bool,
+    /// Its Open in Classic View row (none: no such row) and whether it can be chosen.
+    pub classic: Option<bool>,
+}
+
+/// Whether `action` can be chosen from `tab`'s menu, `tab` able to do `can`: Close Other Tabs needs another tab in the
+/// pane; Rename Tab…, Pop Out and Open in Classic View, a tab of the pane that can.
+pub fn enabled(action: PaneTabAction, pane: &Pane, tab: TabId, can: TabMenu) -> bool {
+    let here = pane.tabs.iter().any(|t| t.id == tab);
     match action {
-        PaneTabAction::Close => pane.tabs.iter().any(|t| t.id == tab),
+        PaneTabAction::Close => here,
         PaneTabAction::CloseOthers => !closes(action, pane, tab).is_empty(),
-        PaneTabAction::Rename => pane
-            .tabs
-            .iter()
-            .any(|t| t.id == tab && matches!(t.kind, TabKind::Terminal(_) | TabKind::Agent { .. })),
-        PaneTabAction::PopOut => pane
-            .tabs
-            .iter()
-            .any(|t| t.id == tab && matches!(t.kind, TabKind::Browser { .. })),
-        PaneTabAction::OpenClassic => pane.tabs.iter().any(|t| {
-            t.id == tab
-                && matches!(
-                    t.kind,
-                    TabKind::Agent {
-                        conversation: Some(_),
-                        ..
-                    }
-                )
-        }),
+        PaneTabAction::Rename => here && can.rename,
+        PaneTabAction::PopOut => here && can.pop_out,
+        PaneTabAction::OpenClassic => here && can.classic == Some(true),
     }
 }
 
@@ -145,6 +140,25 @@ impl Workspace {
         }
     }
 
+    /// What tab `tab` can do beyond closing: a terminal renames; a registry tab as its kind answers.
+    pub(crate) fn tab_menu(&self, tab: TabId) -> TabMenu {
+        match self.model.tab(tab).map(|t| &t.kind) {
+            Some(TabKind::Terminal(_)) => TabMenu {
+                rename: true,
+                ..TabMenu::default()
+            },
+            Some(TabKind::Item(_)) => {
+                let facts = self.item_facts(tab);
+                TabMenu {
+                    rename: self.item_renames(tab),
+                    pop_out: facts.as_ref().is_some_and(|f| f.pops_out),
+                    classic: facts.and_then(|f| f.classic),
+                }
+            }
+            None => TabMenu::default(),
+        }
+    }
+
     /// A choice from the menu: it closes, then does `action` to its tab.
     fn choose_for_tab(
         &mut self,
@@ -177,8 +191,11 @@ impl Workspace {
             }
             PaneTabAction::Rename => match self.terminal_of(tab) {
                 Some(id) => self.start_tab_rename(id, window, cx),
-                None if self.agents.contains_key(&tab) => self.start_agent_rename(tab, window, cx),
-                None => self.focus_active(window, cx),
+                None => {
+                    if !self.rename_item_tab(tab, window, cx) {
+                        self.focus_active(window, cx);
+                    }
+                }
             },
             PaneTabAction::OpenClassic => {
                 self.focus_active(window, cx);
@@ -213,7 +230,7 @@ impl Workspace {
                 )
             })
             .count()
-            + tabs.iter().filter(|&&t| self.agent_busy(t, cx)).count();
+            + tabs.iter().filter(|&&t| self.item_busy(t, cx)).count();
         let (message, detail) = confirm_text(tabs.len(), busy);
         let answer = window.prompt(
             PromptLevel::Warning,
@@ -227,13 +244,8 @@ impl Workspace {
                 return;
             }
             this.update_in(cx, |this, window, cx| {
-                // Asked already: an agent tab closes without asking again.
                 for tab in tabs {
-                    if this.agents.contains_key(&tab) {
-                        this.close_agent_tab(tab, false, window, cx);
-                    } else {
-                        this.close_tab(tab, window, cx);
-                    }
+                    this.close_tab_asked(tab, window, cx);
                 }
             })
             .ok();
@@ -250,17 +262,14 @@ impl Workspace {
         let menu = self.pane_tab_menu.as_ref()?;
         let (_, pane) = self.model.locate(menu.tab)?;
         let pane = self.model.pane(pane)?;
-        let is_agent = pane
-            .tabs
-            .iter()
-            .any(|t| t.id == menu.tab && matches!(t.kind, TabKind::Agent { .. }));
+        let can = self.tab_menu(menu.tab);
         let classic_open = self
             .classic_seen(menu.tab, cx)
             .1
             .is_some_and(|id| self.index_of(id).is_some());
         let hover = ui.panel_hover;
         let item = |n: usize, label: &'static str, action: PaneTabAction| {
-            let on = enabled(action, pane, menu.tab);
+            let on = enabled(action, pane, menu.tab, can);
             let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
@@ -307,11 +316,12 @@ impl Workspace {
             ))
             .child(separator)
             .child(item(2, "Rename Tab\u{2026}", PaneTabAction::Rename))
-            .when(enabled(PaneTabAction::PopOut, pane, menu.tab), |panel| {
-                panel.child(item(3, "Pop Out", PaneTabAction::PopOut))
-            })
+            .when(
+                enabled(PaneTabAction::PopOut, pane, menu.tab, can),
+                |panel| panel.child(item(3, "Pop Out", PaneTabAction::PopOut)),
+            )
             // Its classic view open already: the item shows that terminal (R13: never a second).
-            .when(is_agent, |panel| {
+            .when(can.classic.is_some(), |panel| {
                 let label = if classic_open {
                     "Show Classic View"
                 } else {

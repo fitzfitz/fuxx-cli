@@ -259,7 +259,6 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     use std::time::Instant;
 
     use crate::browser_tab::BarState;
-    use crate::layout_model::TabKind;
     use crate::workspace::At;
     use fuxx_term::procs::ProgramState::{Prompt, Running};
 
@@ -276,10 +275,11 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     let npm = ws.open_shot_at(None, invitee, SHELL_TEXT, At::Tab(left), window, cx);
     let api = ws.open_shot_at(Some("api"), fuxx, AGENT_TEXT, At::Tab(left), window, cx);
     let url = Some(PAGE_URL.to_string());
-    let page = TabKind::Browser { url: url.clone() };
+    let page = crate::browser_tab_item::BrowserData::new(url.clone()).kind();
     let opened = ws.model.split(left, Axis::Row, page).expect("split");
     ws.sync();
-    let view = ws.make_browser_tab(opened.tab, url, window, cx);
+    ws.make_missing_views(window, cx);
+    let view = ws.browser_tab(opened.tab).expect("its view").clone();
     view.update(cx, |view, _| {
         view.show_state(BarState {
             url: PAGE_URL.into(),

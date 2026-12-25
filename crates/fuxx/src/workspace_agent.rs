@@ -5,7 +5,7 @@
 //! only when you next send from it, and never while the classic terminal still runs it).
 //!
 //! The chrome rules it keeps (M11p, the plan's Global Constraints):
-//! - `ensure_agent_tabs` runs in `render` only as `ensure_file_tabs` does: it makes views and
+//! - `make_agent_tab` runs in `render` only through `make_missing_views`: it makes views and
 //!   inserts slots; a new slot is Idle, which no part draws differently.
 //! - What the chrome shows of an agent tab (its title, badge, status) is the model's or the
 //!   slot's; the slot is written only in `on_agent_event` (outside drawing), which notifies.
@@ -25,13 +25,14 @@ use gpui::{
 };
 
 use crate::activity::{ActivityLog, clock_hm};
+use crate::agent_tab::tab_item::AgentData;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
 use crate::groups;
-use crate::layout_model::{PaneId, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{PaneId, TabId, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
@@ -90,6 +91,21 @@ pub(crate) struct AgentSlot {
 }
 
 impl AgentSlot {
+    /// What it says the chrome shows (`agent_tab::tab_item::agent_facts`).
+    pub(crate) fn look(&self) -> crate::agent_tab::tab_item::AgentLook {
+        crate::agent_tab::tab_item::AgentLook {
+            id: self.id,
+            label: self.label.clone(),
+            badge: self.badge,
+            rgb: self.badge_rgb,
+            logo: self.logo,
+            status: self.status,
+            since: self.since,
+            asleep: self.asleep,
+            attachable: self.attachable,
+        }
+    }
+
     /// The status its words say (sidebar row, tab tooltip, status bar): Idle while asleep; its
     /// marks, notifications and scripts keep `status`.
     pub(crate) fn shown_status(&self) -> Status {
@@ -419,7 +435,7 @@ pub(crate) fn provider_look(name: &str) -> (SharedString, &'static str, u32) {
 
 /// The agent tab Ask goes to (M11ag): `last` (the one last used in the workspace) if it is listed
 /// and attachable, else the first attachable one in reading order. `tabs` are the workspace's
-/// agent tabs in `Model::agent_tabs` order; the flag is false for a tab that failed to start (a
+/// agent tabs in `agent_tab::tab_item::agent_tabs` order; the flag is false for a tab that failed to start (a
 /// tab still waiting for its view counts as attachable, so two quick Asks fill one new tab).
 pub(crate) fn pick_agent_tab(tabs: &[(TabId, bool)], last: Option<TabId>) -> Option<TabId> {
     let ok = |tab: TabId| tabs.iter().any(|&(t, ok)| t == tab && ok);
@@ -437,46 +453,19 @@ pub(crate) fn ask_agent(
 }
 
 impl Workspace {
-    /// Every agent tab of the model has its view and slot (a restored one, one just split in).
-    /// A new view for the focused tab takes the keyboard. Render-safe (as `ensure_file_tabs`):
-    /// it only makes views and inserts slots; a new slot is Idle.
-    pub(crate) fn ensure_agent_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let missing: Vec<(TabId, TabKind)> = self
-            .model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
-            .filter(|t| !self.agents.contains_key(&t.id))
-            .filter(|t| matches!(t.kind, TabKind::Agent { .. }))
-            .map(|t| (t.id, t.kind.clone()))
-            .collect();
-        let focused = self.model.focused_tab();
-        let mut focus_it = false;
-        for (tab, kind) in missing {
-            self.make_agent_tab(tab, &kind, window, cx);
-            focus_it |= Some(tab) == focused;
-        }
-        if focus_it {
-            self.note_last_agent();
-            self.tell_ask_targets(cx);
-            self.focus_active(window, cx);
-        }
-    }
-
-    /// The view and slot for agent tab `tab` (of `kind`), its events heard by `on_agent_event`.
-    fn make_agent_tab(
+    /// The view and slot for agent tab `tab` (running `agent`), its events heard by
+    /// `on_agent_event` (the registry's `make_view` for agent tabs, at the tab's first frame). A
+    /// new one for the focused tab is the workspace's last agent, and the file tabs' Ask names it.
+    pub(crate) fn make_agent_tab(
         &mut self,
         tab: TabId,
-        kind: &TabKind,
+        agent: &AgentData,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let TabKind::Agent { provider: name, .. } = kind else {
-            return;
-        };
+    ) -> Entity<AgentTab> {
+        let name = &agent.provider;
         let provider = providers::by_name(name);
-        let mut start = self.agent_start(kind, cx).unwrap_or_else(|| Start {
+        let mut start = self.agent_start(agent, cx).unwrap_or_else(|| Start {
             env: Vec::new(),
             cwd: PathBuf::from("/"),
             resume: None,
@@ -561,7 +550,7 @@ impl Workspace {
         self.agents.insert(
             tab,
             AgentSlot {
-                view,
+                view: view.clone(),
                 id,
                 label,
                 badge,
@@ -576,12 +565,17 @@ impl Workspace {
                 asleep: false,
             },
         );
+        if self.model.focused_tab() == Some(tab) {
+            self.note_last_agent();
+            self.tell_ask_targets(cx);
+        }
+        view
     }
 
     /// How agent tab `kind` starts: in its folder, resuming its conversation, in its mode, with
     /// the extra arguments of today's preset of its provider's name (none without one).
-    pub(crate) fn agent_start(&self, kind: &TabKind, cx: &App) -> Option<Start> {
-        let TabKind::Agent {
+    pub(crate) fn agent_start(&self, agent: &AgentData, cx: &App) -> Option<Start> {
+        let AgentData {
             provider,
             cwd,
             conversation,
@@ -589,10 +583,7 @@ impl Workspace {
             model,
             effort,
             ..
-        } = kind
-        else {
-            return None;
-        };
+        } = agent;
         let extra_args = cx
             .global::<crate::appearance::Appearance>()
             .presets
@@ -670,7 +661,7 @@ impl Workspace {
     /// A new agent tab of `provider` at the end of `pane`'s bar (its + menu, ⌘K), where the
     /// terminal the pane shows is now (else where the active terminal is, else its or the
     /// active one's project, else your home: `new_agent_folder`). Its view is made on the next
-    /// frame (`ensure_agent_tabs`), and takes the keyboard there.
+    /// frame (`make_missing_views`), and takes the keyboard there.
     pub(crate) fn new_agent_tab(
         &mut self,
         pane: PaneId,
@@ -721,29 +712,19 @@ impl Workspace {
         let Some(seed) = seed.0.borrow_mut().take() else {
             return;
         };
-        let Some(TabKind::Agent {
-            provider,
-            cwd,
-            mode,
-            model,
-            effort,
-            ..
-        }) = self.model.tab(source).map(|t| t.kind.clone())
-        else {
+        let Some(source_agent) = self.model.data_of::<AgentData>(source).cloned() else {
             return;
         };
         let Some((_, pane)) = self.model.locate(source) else {
             return;
         };
         let name = self.agent_title(source).to_string();
-        let kind = TabKind::Agent {
-            provider,
-            cwd,
+        let kind = AgentData {
             conversation: None,
-            mode,
             title: Some(crate::agent_tab::fork_title(&name)),
-            model,
-            effort,
+            classic: None,
+            account: None,
+            ..source_agent
         };
         let tip = crate::agent_tab::fork_tip(&name, &seed.text);
         let Some(tab) = self.add_agent_tab(pane, kind, Some(source), cx) else {
@@ -751,7 +732,7 @@ impl Workspace {
         };
         self.fork_origins.insert(tab, (source, tip));
         self.pending_forks.insert(tab, (seed, name));
-        self.ensure_agent_tabs(window, cx);
+        self.make_missing_views(window, cx);
     }
 
     /// `kind` (a new agent tab) in `pane`: after tab `after`, else at the end of its bar; its
@@ -759,15 +740,12 @@ impl Workspace {
     fn add_agent_tab(
         &mut self,
         pane: PaneId,
-        kind: TabKind,
+        agent: AgentData,
         after: Option<TabId>,
         cx: &mut Context<Self>,
     ) -> Option<TabId> {
-        let TabKind::Agent { cwd, .. } = &kind else {
-            return None;
-        };
-        let cwd = cwd.clone();
-        let opened = self.model.add_tab(pane, kind)?;
+        let cwd = agent.cwd.clone();
+        let opened = self.model.add_tab(pane, agent.kind())?;
         let place = after.and_then(|after| {
             let tabs = &self.model.pane(pane)?.tabs;
             tabs.iter().position(|t| t.id == after)
@@ -805,12 +783,9 @@ impl Workspace {
             self.active_folder_now(),
             session.and_then(|s| s.project.clone()),
         );
-        let kind = self.new_agent_kind(provider, folder, None, None, cx);
-        let TabKind::Agent { cwd, .. } = &kind else {
-            return;
-        };
-        let cwd = cwd.clone();
-        if self.model.split(pane, Axis::Row, kind).is_none() {
+        let agent = self.new_agent_kind(provider, folder, None, None, cx);
+        let cwd = agent.cwd.clone();
+        if self.model.split(pane, Axis::Row, agent.kind()).is_none() {
             return;
         }
         self.note_recent_folder(cwd, cx);
@@ -828,7 +803,7 @@ impl Workspace {
         model: Option<String>,
         effort: Option<String>,
         cx: &App,
-    ) -> TabKind {
+    ) -> AgentData {
         let cwd = folder
             .or_else(|| self.places.home.clone())
             .or_else(fuxx_base::paths::home)
@@ -843,14 +818,11 @@ impl Workspace {
         // account has no Auto): then the mode it ran in instead, with no warning.
         let default = providers::by_name(&id).and_then(|p| p.info().default_mode);
         let mode = crate::mode_memory::start_mode_in(cx, provider, default);
-        TabKind::Agent {
-            provider: id,
-            cwd,
-            conversation: None,
+        AgentData {
             mode,
-            title: None,
             model,
             effort,
+            ..AgentData::new(&id, cwd)
         }
     }
 
@@ -889,16 +861,15 @@ impl Workspace {
         let tabs = model
             .workspaces()
             .iter()
-            .flat_map(|w| model.agent_tabs(w.id));
+            .flat_map(|w| crate::agent_tab::tab_item::agent_tabs(model, w.id));
         tabs.filter_map(|tab| {
             let live = self
                 .agents
                 .get(&tab)
                 .and_then(|s| s.view.read(cx).resume_id());
-            let saved = match model.tab(tab).map(|t| &t.kind) {
-                Some(TabKind::Agent { conversation, .. }) => conversation.as_ref(),
-                _ => None,
-            };
+            let saved = model
+                .data_of::<AgentData>(tab)
+                .and_then(|a| a.conversation.as_ref());
             crate::agent_sessions::session_of(live, saved).map(|id| (tab, id))
         })
         .collect()
@@ -906,17 +877,22 @@ impl Workspace {
 
     /// Agent tab `tab`'s title: yours or its first message's, else its provider's label.
     pub(crate) fn agent_title(&self, tab: TabId) -> SharedString {
-        match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Agent {
+        match self.model.data_of::<AgentData>(tab) {
+            Some(AgentData {
                 title: Some(title), ..
             }) => title.clone().into(),
-            Some(TabKind::Agent { provider, .. }) => provider_look(provider).0,
-            _ => SharedString::default(),
+            Some(agent) => provider_look(&agent.provider).0,
+            None => SharedString::default(),
         }
     }
 
     /// Whether agent tab `tab` is in a turn or waits for you (closing it asks first). Read from
     /// the view: a decision, not something the chrome draws.
+    /// An agent tab's question waits for you (the palette's "Answer Waiting Question").
+    pub(crate) fn question_waits(&self, cx: &App) -> bool {
+        self.agents.values().any(|s| s.view.read(cx).asking())
+    }
+
     pub(crate) fn agent_busy(&self, tab: TabId, cx: &App) -> bool {
         self.agents.get(&tab).is_some_and(|slot| {
             matches!(
@@ -1017,57 +993,26 @@ impl Workspace {
     ) {
         match event {
             AgentTabEvent::Title(title) => {
-                if let Some(TabKind::Agent {
-                    provider,
-                    cwd,
-                    conversation,
-                    mode,
-                    title: None,
-                    model,
-                    effort,
-                }) = self.model.tab(tab).map(|t| t.kind.clone())
+                if let Some(agent) = self.model.data_of_mut::<AgentData>(tab)
+                    && agent.title.is_none()
                 {
-                    let kind = TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation,
-                        mode,
-                        title: Some(title.clone()),
-                        model,
-                        effort,
-                    };
-                    self.model.set_kind(tab, kind);
+                    agent.title = Some(title.clone());
                     self.save();
                     cx.notify();
                 }
             }
             AgentTabEvent::Conversation(id) => {
-                if let Some(TabKind::Agent {
-                    provider,
-                    cwd,
-                    mode,
-                    title,
-                    model,
-                    effort,
-                    ..
-                }) = self.model.tab(tab).map(|t| t.kind.clone())
-                {
-                    // The mode its process runs in (chosen on the chip before the first
-                    // message, call 6) is saved with the conversation it runs.
-                    let running = self
-                        .agents
-                        .get(&tab)
-                        .and_then(|slot| slot.view.read(cx).mode().map(str::to_string));
-                    let kind = TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation: Some(id.clone()),
-                        mode: running.or(mode),
-                        title,
-                        model,
-                        effort,
-                    };
-                    self.model.set_kind(tab, kind);
+                // The mode its process runs in (chosen on the chip before the first
+                // message, call 6) is saved with the conversation it runs.
+                let running = self
+                    .agents
+                    .get(&tab)
+                    .and_then(|slot| slot.view.read(cx).mode().map(str::to_string));
+                if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
+                    agent.conversation = Some(id.clone());
+                    if running.is_some() {
+                        agent.mode = running;
+                    }
                     self.save();
                 }
             }
@@ -1076,57 +1021,23 @@ impl Workspace {
                 effort,
                 mode,
             } => {
-                if let Some(TabKind::Agent {
-                    provider,
-                    cwd,
-                    conversation,
-                    title,
-                    ..
-                }) = self.model.tab(tab).map(|t| t.kind.clone())
-                {
-                    let kind = TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation,
-                        mode: mode.clone(),
-                        title,
-                        model: model.clone(),
-                        effort: effort.clone(),
-                    };
-                    self.model.set_kind(tab, kind);
+                if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
+                    agent.mode = mode.clone();
+                    agent.model = model.clone();
+                    agent.effort = effort.clone();
                     self.save();
                 }
             }
             AgentTabEvent::Folder(folder) => {
-                if let Some(TabKind::Agent {
-                    provider,
-                    conversation,
-                    mode,
-                    title,
-                    model,
-                    effort,
-                    ..
-                }) = self.model.tab(tab).map(|t| t.kind.clone())
-                {
-                    let kind = TabKind::Agent {
-                        provider,
-                        cwd: folder.clone(),
-                        conversation,
-                        mode,
-                        title,
-                        model,
-                        effort,
-                    };
-                    self.model.set_kind(tab, kind);
+                if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
+                    agent.cwd = folder.clone();
                     self.note_recent_folder(folder.clone(), cx);
                     self.save();
                 }
             }
             AgentTabEvent::NewConversationIn(folder) => {
-                let provider = match self.model.tab(tab).map(|t| &t.kind) {
-                    Some(TabKind::Agent { provider, .. }) => providers::by_name(provider),
-                    _ => None,
-                };
+                let provider = (self.model.data_of::<AgentData>(tab))
+                    .and_then(|a| providers::by_name(&a.provider));
                 if let (Some(provider), Some((_, pane))) = (provider, self.model.locate(tab)) {
                     let kind = self.new_agent_kind(
                         provider.info().name,
@@ -1380,10 +1291,8 @@ impl Workspace {
     /// Agent tab `tab`'s slot id and the mark the edit ledger knows its agent by.
     fn agent_ledger_who(&self, tab: TabId) -> Option<(u64, AgentMark)> {
         let slot = self.agents.get(&tab)?;
-        let Some(TabKind::Agent { provider, .. }) = self.model.tab(tab).map(|t| &t.kind) else {
-            return None;
-        };
-        Some((slot.id, agent_mark_for(provider)))
+        let agent = self.model.data_of::<AgentData>(tab)?;
+        Some((slot.id, agent_mark_for(&agent.provider)))
     }
 
     /// Reports to the edit ledger that agent tab `tab` is (or no longer is) working. Its key is
@@ -1451,10 +1360,10 @@ impl Workspace {
         let window_active = self.window_active;
         let ws = self.model.locate(tab).map(|(ws, _)| ws);
         let pops = live && !self.restoring && ws.is_some_and(|ws| self.workspace_row_on_screen(ws));
-        let doing = match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Agent { title, .. }) => title.clone(),
-            _ => None,
-        };
+        let doing = self
+            .model
+            .data_of::<AgentData>(tab)
+            .and_then(|a| a.title.clone());
         let Some(old) = self.agents.get(&tab).map(|slot| slot.status) else {
             return;
         };
@@ -1674,14 +1583,8 @@ impl Workspace {
         let Some(view) = self.agents.get(&tab).map(|slot| slot.view.clone()) else {
             return;
         };
-        let found = match self.model.tab(tab).map(|t| t.kind.clone()) {
-            Some(TabKind::Agent {
-                provider,
-                conversation,
-                ..
-            }) => providers::by_name(&provider).map(|p| (p, conversation)),
-            _ => None,
-        };
+        let found = (self.model.data_of::<AgentData>(tab))
+            .and_then(|a| Some((providers::by_name(&a.provider)?, a.conversation.clone())));
         // Its agent gone (an added one removed in Settings): it says so and keeps your text —
         // never a silent nothing (the chore after M11ba).
         let Some((provider, conversation)) = found else {
@@ -1745,13 +1648,13 @@ impl Workspace {
     /// same pane runs the agent's own UI on the conversation (the provider's resume command,
     /// `classic_argv`).
     pub(crate) fn open_classic(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(TabKind::Agent {
-            conversation: Some(_),
-            ..
-        }) = self.model.tab(tab).map(|t| &t.kind)
-        else {
+        if self
+            .model
+            .data_of::<AgentData>(tab)
+            .is_none_or(|a| a.conversation.is_none())
+        {
             return;
-        };
+        }
         // Its classic view is opening: never a second one. A send's check runs: it may
         // resume the tab, so no classic view opens beside it (the tab says so).
         if self.classic_opening.contains(&tab) || self.still_checking(tab, cx) {
@@ -1797,11 +1700,11 @@ impl Workspace {
     /// second one opens. Free, the classic view opens once the tab's own process is reaped. From the
     /// pause until then, the tab's classic view is opening (`classic_opening`).
     fn open_classic_now(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(TabKind::Agent {
+        let Some(AgentData {
             provider,
             conversation: Some(id),
             ..
-        }) = self.model.tab(tab).map(|t| t.kind.clone())
+        }) = self.model.data_of::<AgentData>(tab).cloned()
         else {
             return;
         };
@@ -1855,12 +1758,12 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(TabKind::Agent {
+        let Some(AgentData {
             provider,
             cwd,
             conversation: Some(id),
             ..
-        }) = self.model.tab(tab).map(|t| t.kind.clone())
+        }) = self.model.data_of::<AgentData>(tab).cloned()
         else {
             self.classic_opening.remove(&tab);
             return;
@@ -2027,18 +1930,15 @@ impl Workspace {
 
     /// The provider of agent tab `tab`, when fuxx knows it.
     pub(crate) fn agent_provider(&self, tab: TabId) -> Option<&'static str> {
-        match &self.model.tab(tab)?.kind {
-            TabKind::Agent { provider, .. } => providers::by_name(provider).map(|p| p.info().name),
-            _ => None,
-        }
+        let agent = self.model.data_of::<AgentData>(tab)?;
+        providers::by_name(&agent.provider).map(|p| p.info().name)
     }
 
     /// Workspace `ws`'s agent tabs in reading order, each with whether Ask can fill it: its slot
     /// says so, and a tab with no slot yet (its view is made on the next frame) can if its
     /// provider is one fuxx has.
     fn ask_tabs(&self, ws: WorkspaceId) -> Vec<(TabId, bool)> {
-        self.model
-            .agent_tabs(ws)
+        crate::agent_tab::tab_item::agent_tabs(&self.model, ws)
             .into_iter()
             .map(|tab| {
                 let ok = match self.agents.get(&tab) {
@@ -2082,9 +1982,8 @@ impl Workspace {
     /// Tell every file tab which agent its bar's Ask names (`set_ask` draws it only on a change).
     pub(crate) fn tell_ask_targets(&mut self, cx: &mut Context<Self>) {
         let files: Vec<_> = self
-            .file_tabs
-            .iter()
-            .filter_map(|(tab, view)| Some((self.model.locate(*tab)?.0, view.clone())))
+            .file_views()
+            .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view.clone())))
             .collect();
         for (ws, view) in files {
             let to = self.ask_target(ws, cx);

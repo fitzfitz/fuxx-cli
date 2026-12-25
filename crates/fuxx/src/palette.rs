@@ -1014,13 +1014,13 @@ pub(crate) fn binding_table(persistent: bool) -> Vec<(String, String)> {
 impl Workspace {
     /// The kind of tab that has the focus (what the palette's actions apply to).
     fn focused_kind(&self) -> Focused {
-        let tab = self.model.focused_tab().and_then(|t| self.model.tab(t));
-        match tab.map(|t| &t.kind) {
+        let Some(tab) = self.model.focused_tab() else {
+            return Focused::Nothing;
+        };
+        match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Terminal(_)) => Focused::Terminal,
-            Some(TabKind::Browser { .. }) => Focused::Browser,
-            Some(TabKind::File { .. }) => Focused::File,
-            // M11aa: only what applies anywhere (and the agent tabs' own rows).
-            Some(TabKind::Agent { .. }) => Focused::Agent,
+            // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
+            Some(TabKind::Item(_)) => self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope),
             None => Focused::Nothing,
         }
     }
@@ -1033,23 +1033,9 @@ impl Workspace {
             actions,
             settings: crate::preferences::palette_settings(),
             files: self.palette_files_data(cx),
-            open_files: self.open_file_paths(),
+            open_files: self.open_files(),
             clock: self.clock.clone(),
         }
-    }
-
-    /// The files open in file tabs, in every workspace.
-    fn open_file_paths(&self) -> Vec<PathBuf> {
-        self.model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
-            .filter_map(|t| match &t.kind {
-                TabKind::File { path, .. } => Some(path.clone()),
-                TabKind::Terminal(_) | TabKind::Browser { .. } | TabKind::Agent { .. } => None,
-            })
-            .collect()
     }
 
     /// What the palette has of the followed terminal's files (`files_data`).
@@ -1146,7 +1132,7 @@ impl Workspace {
             .is_some_and(|ws| !self.workspace_is_ssh(ws));
         add_agent_rows(&mut actions, local);
         // "Answer Waiting Question" only while one waits (batch 3, chore 8).
-        let waiting = self.agents.values().any(|s| s.view.read(cx).asking());
+        let waiting = self.question_waits(cx);
         crate::palette_items::keep_answer_row(&mut actions, waiting);
         let data = self.palette_data(actions, cx);
         let recent = self.palette_recent.clone();

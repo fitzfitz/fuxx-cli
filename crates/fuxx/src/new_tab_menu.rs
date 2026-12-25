@@ -56,22 +56,20 @@ pub enum NewTabPlan {
 /// else (a file, an agent fuxx doesn't know, no tab), a terminal.
 pub fn plan_like(kind: Option<&TabKind>, local: bool) -> NewTabPlan {
     match kind {
-        Some(TabKind::Browser { .. }) => NewTabPlan::Browser,
-        Some(TabKind::Agent {
-            provider,
-            cwd,
-            model,
-            effort,
-            ..
-        }) if local => match fuxx_agent::providers::by_name(provider) {
-            Some(p) => NewTabPlan::Agent {
-                provider: p.info().name,
-                cwd: cwd.clone(),
-                model: model.clone(),
-                effort: effort.clone(),
-            },
-            None => NewTabPlan::Terminal,
-        },
+        Some(kind) if crate::browser_tab_item::is_browser(kind) => NewTabPlan::Browser,
+        Some(kind) if local && crate::agent_tab::tab_item::is_agent(kind) => {
+            let a = crate::agent_tab::tab_item::agent_of(kind).expect("an agent tab");
+            let (provider, cwd, model, effort) = (&a.provider, &a.cwd, &a.model, &a.effort);
+            match fuxx_agent::providers::by_name(provider) {
+                Some(p) => NewTabPlan::Agent {
+                    provider: p.info().name,
+                    cwd: cwd.clone(),
+                    model: model.clone(),
+                    effort: effort.clone(),
+                },
+                None => NewTabPlan::Terminal,
+            }
+        }
         _ => NewTabPlan::Terminal,
     }
 }

@@ -32,8 +32,9 @@ use crate::browser::{
 use crate::browser_history::{BrowserHistory, enter_target};
 use crate::browser_js::{self, Snapshot};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
+use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::browser_url::normalize_url;
-use crate::layout_model::{Model, PaneId, TabId, TabKind, WorkspaceId};
+use crate::layout_model::{Model, PaneId, TabId, WorkspaceId};
 use crate::pane_browser::{Overlays, Showing};
 use crate::split_tree::Axis;
 use crate::workspace::{Overlay, Workspace};
@@ -44,6 +45,7 @@ use fuxx_ui::theme::Theme;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
+use fuxx_workspace::tab::{TabItem, downcast};
 
 /// How often the popped-out windows' titles and top bars are brought up to date and closed
 /// windows noticed; more often while a page loads, so the loading line moves smoothly.
@@ -138,10 +140,7 @@ pub fn browser_place(
 ) -> BrowserPlace {
     let mut best: Option<(TabId, u64)> = None;
     for tab in model.tabs_of(ws) {
-        if !matches!(
-            model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Browser { .. })
-        ) {
+        if !model.tab(tab).is_some_and(|t| is_browser(&t.kind)) {
             continue;
         }
         let u = used(tab);
@@ -332,16 +331,39 @@ impl Workspace {
         )
     }
 
-    /// The browser tab the focused pane shows, if it shows one.
-    pub(crate) fn focused_browser_tab(&self) -> Option<&Entity<BrowserTab>> {
-        self.browser_tabs.get(&self.model.focused_tab()?)
+    /// Browser tab `tab`'s view, if it has one.
+    pub(crate) fn browser_tab(&self, tab: TabId) -> Option<&Entity<BrowserTab>> {
+        downcast::<BrowserTab>(self.tab_views.get(tab)?)
     }
 
-    /// The browser tab pane `pane` shows, if it shows one.
-    pub(crate) fn pane_browser_tab(&self, pane: PaneId) -> Option<Entity<BrowserTab>> {
-        self.browser_tabs
-            .get(&self.model.pane(pane)?.active)
-            .cloned()
+    /// Every browser tab's view.
+    pub(crate) fn browser_views(&self) -> impl Iterator<Item = (TabId, &Entity<BrowserTab>)> {
+        let views = self.tab_views.iter();
+        views.filter_map(|(tab, view)| Some((tab, downcast::<BrowserTab>(view)?)))
+    }
+
+    /// The browser tab the focused pane shows, if it shows one (the UI screenshots).
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn focused_browser_tab(&self) -> Option<&Entity<BrowserTab>> {
+        self.browser_tab(self.model.focused_tab()?)
+    }
+
+    /// Browser tab `tab` (just added, blank) gets its view now and goes to `url`, as `by_person`
+    /// asked (`BrowserTab::load`); its data holds the address at once, as it is saved.
+    pub(crate) fn load_new_browser_tab(
+        &mut self,
+        tab: TabId,
+        url: &str,
+        by_person: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.make_missing_views(window, cx);
+        let Some(view) = self.browser_tab(tab).cloned() else {
+            return;
+        };
+        view.update(cx, |view, cx| view.load(url, by_person, cx));
+        follow_page(&mut self.model, tab, url);
     }
 
     /// Which of fuxx's overlays are open: the one signal every page's hide rule reads.
@@ -358,9 +380,8 @@ impl Workspace {
             context_menu: self.context_menu.is_some(),
             new_menu: self.sidebar.new_menu,
             suggestions: self
-                .browser_tabs
-                .values()
-                .any(|v| v.read(cx).suggestions_open(cx)),
+                .browser_views()
+                .any(|(_, v)| v.read(cx).suggestions_open(cx)),
             notifications: self.notifications_popover.is_some(),
             help: self.help.is_some(),
             welcome: self.welcome.is_some(),
@@ -368,39 +389,16 @@ impl Workspace {
         }
     }
 
-    /// Every browser tab of the model has its view (a restored one, one a script made), and
-    /// each view its page once fuxx's window is known. A new view for the focused tab takes the
-    /// keyboard.
-    pub(crate) fn ensure_browser_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let missing: Vec<(TabId, Option<String>)> = self
-            .model
-            .workspaces()
-            .iter()
-            .flat_map(|w| &w.panes)
-            .flat_map(|p| &p.tabs)
-            .filter(|t| !self.browser_tabs.contains_key(&t.id))
-            .filter_map(|t| match &t.kind {
-                TabKind::Browser { url } => Some((t.id, url.clone())),
-                TabKind::Terminal(_) | TabKind::File { .. } | TabKind::Agent { .. } => None,
-            })
-            .collect();
-        let focused = self.model.focused_tab();
-        let mut focus_it = false;
-        for (tab, url) in missing {
-            self.make_browser_tab(tab, url, window, cx);
-            focus_it |= Some(tab) == focused;
-        }
-        // The focused tab's view didn't exist when it was focused (a restore, a script).
-        if focus_it {
-            self.focus_active(window, cx);
-        }
-        for view in self.browser_tabs.values() {
+    /// Each browser tab's view has its page once fuxx's window is known (made at its first
+    /// frame, `make_missing_views`).
+    pub(crate) fn ensure_browser_pages(&mut self, cx: &mut Context<Self>) {
+        for (_, view) in self.browser_views() {
             view.update(cx, |view, cx| view.ensure_page(cx));
         }
     }
 
-    /// The view for browser tab `tab`, opening `url`. Its page uses the data store the setting
-    /// picks now, for as long as it lives.
+    /// The view for browser tab `tab`, opening `url` (the registry's `make_view` for browser
+    /// tabs). Its page uses the data store the setting picks now, for as long as it lives.
     pub(crate) fn make_browser_tab(
         &mut self,
         tab: TabId,
@@ -420,9 +418,8 @@ impl Workspace {
             .detach();
         self.browser_titles.insert(tab, view.read(cx).title());
         // A browser workspace's row is named by this title, and `render` makes the view
-        // (`ensure_browser_tabs`), where a notify reaches no one: the rows are built again.
+        // (`make_missing_views`), where a notify reaches no one: the rows are built again.
         self.rows_cache.get_mut().take();
-        self.browser_tabs.insert(tab, view.clone());
         view
     }
 
@@ -448,13 +445,7 @@ impl Workspace {
                     (view.bar_state().url.clone(), view.title())
                 };
                 self.browser_titles.insert(tab, title);
-                let Some(TabKind::Browser { url: saved }) = self.model.tab(tab).map(|t| &t.kind)
-                else {
-                    return;
-                };
-                let now = Some(url).filter(|u| !u.is_empty() && u != "about:blank");
-                if now.is_some() && now != *saved {
-                    self.model.set_kind(tab, TabKind::Browser { url: now });
+                if follow_page(&mut self.model, tab, &url) {
                     self.save();
                 }
                 cx.notify();
@@ -482,9 +473,9 @@ impl Workspace {
                     .collect()
             })
             .unwrap_or_default();
-        for (tab, view) in &self.browser_tabs {
+        for (tab, view) in self.browser_views() {
             let view = view.read(cx);
-            let tab_shown = on_screen.contains(tab);
+            let tab_shown = on_screen.contains(&tab);
             view.showing.set(Showing {
                 tab_shown,
                 overlay_open,
@@ -499,7 +490,7 @@ impl Workspace {
         let focused = self
             .model
             .focused_tab()
-            .filter(|t| self.browser_tabs.contains_key(t));
+            .filter(|t| self.browser_tab(*t).is_some());
         if focused != self.focused_browser {
             self.focused_browser = focused;
             if let Some(tab) = focused {
@@ -511,18 +502,21 @@ impl Workspace {
     /// The pages of browser tabs just closed leave the window (whoever still holds their views),
     /// and saved data is deleted if the last page that kept it was one of them.
     pub(crate) fn close_browser_pages(&mut self, cx: &mut Context<Self>) {
-        if self.closed_browser_tabs.is_empty() {
+        let closed = self.tab_views.release_kept(BrowserTab::KIND);
+        if closed.is_empty() {
             return;
         }
-        for view in std::mem::take(&mut self.closed_browser_tabs) {
-            view.update(cx, |view, _| view.close_page());
+        for view in &closed {
+            if let Some(view) = downcast::<BrowserTab>(view.as_ref()) {
+                view.update(cx, |view, _| view.close_page());
+            }
         }
         self.wipe_saved_data_if_due(cx);
     }
 
     /// Tab `tab` was just used (shown, or an agent's command): an agent's open picks it first.
     pub(crate) fn use_browser_tab(&mut self, tab: TabId, cx: &App) {
-        if let Some(view) = self.browser_tabs.get(&tab) {
+        if let Some(view) = self.browser_tab(tab).cloned() {
             self.browser_clock += 1;
             view.read(cx).last_used.set(self.browser_clock);
         }
@@ -530,8 +524,7 @@ impl Workspace {
 
     /// When tab `tab` was last used (0: never).
     pub(crate) fn browser_used(&self, tab: TabId, cx: &App) -> u64 {
-        self.browser_tabs
-            .get(&tab)
+        self.browser_tab(tab)
             .map_or(0, |v| v.read(cx).last_used.get())
     }
 
@@ -555,16 +548,15 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let kind = TabKind::Browser { url: url.clone() };
-        let Some(opened) = self.model.add_tab(pane, kind) else {
+        let blank = url.is_none();
+        let Some(opened) = self.model.add_tab(pane, BrowserData::new(url).kind()) else {
             return;
         };
         self.sync();
-        let blank = url.is_none();
-        let view = self.make_browser_tab(opened.tab, url, window, cx);
+        self.make_missing_views(window, cx);
         self.save();
         self.activate(window, cx);
-        if blank {
+        if blank && let Some(view) = self.browser_tab(opened.tab).cloned() {
             view.update(cx, |view, cx| view.start_editing(window, cx));
         }
     }
@@ -585,17 +577,16 @@ impl Workspace {
         let place = browser_place(&self.model, ws, pane, |t| self.browser_used(t, cx));
         let tab = match place {
             BrowserPlace::Reuse(tab) => {
-                let view = self.browser_tabs.get(&tab)?.clone();
+                let view = self.browser_tab(tab)?.clone();
                 view.update(cx, |view, cx| view.load(url, by_person, cx));
                 tab
             }
             BrowserPlace::Split(pane) => {
                 let before = self.model.focused_tab();
                 let ws_focus = self.model.workspace(ws).map(|w| w.focused);
-                let kind = TabKind::Browser {
-                    url: Some(url.to_string()),
-                };
-                let opened = self.model.split(pane, Axis::Row, kind)?;
+                let opened = self
+                    .model
+                    .split(pane, Axis::Row, BrowserData::default().kind())?;
                 if !by_person {
                     // The agent's workspace keeps its focused pane, and the person theirs.
                     if let Some(p) = ws_focus {
@@ -606,8 +597,7 @@ impl Workspace {
                     }
                 }
                 self.sync();
-                let view = self.make_browser_tab(opened.tab, None, window, cx);
-                view.update(cx, |view, cx| view.load(url, by_person, cx));
+                self.load_new_browser_tab(opened.tab, url, by_person, window, cx);
                 self.save();
                 opened.tab
             }
@@ -643,9 +633,8 @@ impl Workspace {
     fn pages_keeping_data(&self, cx: &App) -> usize {
         let windows = self.browsers.iter().filter(|b| b.keeps_data()).count();
         let tabs = self
-            .browser_tabs
-            .values()
-            .filter(|v| v.read(cx).keeps_data())
+            .browser_views()
+            .filter(|(_, v)| v.read(cx).keeps_data())
             .count();
         windows + tabs
     }
@@ -738,7 +727,7 @@ impl Workspace {
     /// moves into a browser window of its own, in front, and the tab closes. A tab with no page
     /// yet just closes.
     pub(crate) fn pop_out(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(view) = self.browser_tabs.get(&tab).cloned() else {
+        let Some(view) = self.browser_tab(tab).cloned() else {
             return;
         };
         let had_page = view.read(cx).page().is_some();
@@ -776,8 +765,7 @@ impl Workspace {
         };
         let current = match browser_place(&self.model, ws, pane, |t| self.browser_used(t, cx)) {
             BrowserPlace::Reuse(tab) => self
-                .browser_tabs
-                .get(&tab)
+                .browser_tab(tab)
                 .map(|v| v.read(cx).bar_state().url.clone())
                 .filter(|url| url != "about:blank")
                 .unwrap_or_default(),
@@ -1048,7 +1036,7 @@ impl Workspace {
             }
             BrowserCommand::Close => {
                 // An agent's: the person's focus stays where it is.
-                self.close_browser_tab(tab, false, window, cx);
+                self.close_browser_tab(tab, window, cx);
                 return Ok(Some(json!({})));
             }
             _ => {}
@@ -1070,7 +1058,7 @@ impl Workspace {
 
     /// Browser tab `tab`'s page, if it has one.
     fn tab_page<'a>(&'a self, tab: TabId, cx: &'a App) -> Option<&'a Page> {
-        self.browser_tabs.get(&tab)?.read(cx).page()
+        self.browser_tab(tab)?.read(cx).page()
     }
 }
 

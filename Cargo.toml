@@ -26,6 +26,7 @@ fuxx-ping = { path = "crates/fuxx-ping" }
 fuxx-remote = { path = "crates/fuxx-remote" }
 fuxx-term = { path = "crates/fuxx-term" }
 fuxx-ui = { path = "crates/fuxx-ui" }
+fuxx-workspace = { path = "crates/fuxx-workspace" }
 # GPUI (Zed's GPU UI framework) is pre-1.0 with no crates.io release: a git dependency pinned
 # to one Zed commit, here once for the app and the UI kit. Bump the rev deliberately (see
 # docs/03-Tech-Stack/30 - Tech Stack.md).

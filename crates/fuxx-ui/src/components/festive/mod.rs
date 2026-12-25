@@ -10,7 +10,7 @@ pub mod snow_view;
 
 pub use snow_view::{SnowColors, SnowView};
 
-use gpui::{AnyElement, App, Entity, Global, IntoElement, ParentElement, Styled, div};
+use gpui::{App, Global};
 
 /// The Festive switch (`festive = on|off`, on by default): the app sets it with its settings
 /// (`KitPrefs`), the snow reads it.
@@ -44,20 +44,6 @@ pub struct ShotsDate(pub (u32, u32));
 
 #[cfg(feature = "ui-shots")]
 impl gpui::Global for ShotsDate {}
-
-/// The agent tab's pane with its snow under it while snow shows (`showing`); else the tab alone. The Workspace calls this for
-/// every agent tab it embeds; the snow is a sibling of the cached tab, so a snow frame never redraws the chat.
-pub fn behind_snow(snow: Option<Entity<SnowView>>, view: AnyElement, showing: bool) -> AnyElement {
-    let Some(snow) = snow.filter(|_| showing) else {
-        return view;
-    };
-    div()
-        .relative()
-        .size_full()
-        .child(snow)
-        .child(view)
-        .into_any_element()
-}
 
 /// When snow first showed this run (`snow::DriftStart`), one for the app.
 #[derive(Default)]

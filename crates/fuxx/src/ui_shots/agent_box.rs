@@ -4454,7 +4454,6 @@ pub(super) fn agent_box_branch() {
 /// A click on the chip asks the Workspace to open its branch switcher on the box's folder; the
 /// agent's process is not started again.
 pub(super) fn agent_box_branch_opens_switcher() {
-    use crate::layout_model::TabKind;
     use crate::workspace::Workspace;
 
     let n = "agent-box-branch-opens-switcher";
@@ -4491,7 +4490,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
                 ws.model
                     .add_tab(
                         pane,
-                        TabKind::Agent {
+                        crate::agent_tab::tab_item::AgentData {
                             provider: "claude".into(),
                             cwd: at.clone(),
                             conversation: None,
@@ -4499,7 +4498,10 @@ pub(super) fn agent_box_branch_opens_switcher() {
                             title: None,
                             model: None,
                             effort: None,
-                        },
+                            classic: None,
+                            account: None,
+                        }
+                        .kind(),
                     )
                     .expect("an agent tab");
                 ws.sync();

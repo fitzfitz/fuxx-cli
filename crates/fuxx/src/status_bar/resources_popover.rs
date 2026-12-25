@@ -49,7 +49,7 @@ impl Workspace {
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
-                .any(|t| matches!(t.kind, TabKind::Browser { .. }))
+                .any(|t| crate::browser_tab_item::is_browser(&t.kind))
         });
         let energy = self.resources.energy();
         let network = self.resources.network.view == View::Network;
@@ -112,7 +112,7 @@ impl Workspace {
     pub(super) fn bar_tab_name(&self, tab: TabId) -> SharedString {
         match self.model.tab(tab).map(|t| &t.kind) {
             Some(TabKind::Terminal(id)) => self.terminal_label(*id),
-            Some(TabKind::Agent { .. }) => self.agent_title(tab),
+            Some(kind) if crate::agent_tab::tab_item::is_agent(kind) => self.agent_title(tab),
             _ => SharedString::default(),
         }
     }

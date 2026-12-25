@@ -1112,7 +1112,7 @@ fn changes_bar_scenes() {
 fn changes_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
@@ -1412,10 +1412,11 @@ fn changes_scenes() {
                     let kind = ws.model.tab(tab).expect("known").kind.clone();
                     assert_eq!(
                         kind,
-                        TabKind::File {
-                            path: root.join("src/main.rs"),
-                            mode: FileMode::Diff
-                        },
+                        crate::file_tab::data::FileData::new(
+                            root.join("src/main.rs"),
+                            FileMode::Diff
+                        )
+                        .kind(),
                         "{n}: the click opens src/main.rs's diff"
                     );
                     let view = ws.focused_file_tab().expect("its view");

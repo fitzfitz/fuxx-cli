@@ -10,7 +10,7 @@ use crate::status_bar::Resources;
 const MB: u64 = 1024 * 1024;
 
 fn agent() -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: "/Users/me/code/app".into(),
         conversation: None,
@@ -18,7 +18,10 @@ fn agent() -> TabKind {
         title: None,
         model: None,
         effort: None,
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 fn row(pid: u32, mb: u64) -> Row {
@@ -58,7 +61,10 @@ pub(in crate::status_bar) fn fixture() -> Fixture {
         .new_workspace(1, TabKind::Terminal(2))
         .expect("ws two");
     model
-        .add_tab(two.pane, TabKind::Browser { url: None })
+        .add_tab(
+            two.pane,
+            crate::browser_tab_item::BrowserData::new(None).kind(),
+        )
         .expect("browser tab");
     let owners = vec![
         owner(Owner::Tab(b.tab), vec![row(20, 400), row(21, 100)]),

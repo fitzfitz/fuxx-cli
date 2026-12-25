@@ -18,7 +18,7 @@ use super::agent_sessions::{SETUP, TICKED};
 use super::settle;
 use crate::agent_sessions::SessionsGroup;
 use crate::context_menu::MenuAction;
-use crate::layout_model::{TabId, TabKind};
+use crate::layout_model::TabId;
 use crate::workspace::Workspace;
 use crate::workspace_menu::MenuFrom;
 
@@ -102,7 +102,10 @@ pub(super) fn reach(
             let (now, kind) = focused(cx);
             assert_ne!(now, tab, "{n}: the closed tab isn't back");
             assert!(
-                matches!(kind, Some(TabKind::Agent { conversation: Some(ref c), .. }) if c == TICKED[0]),
+                kind.as_ref()
+                    .and_then(crate::agent_tab::tab_item::agent_of)
+                    .and_then(|a| a.conversation.as_deref())
+                    == Some(TICKED[0]),
                 "{n}: gone, it resumes: {kind:?}"
             );
         }

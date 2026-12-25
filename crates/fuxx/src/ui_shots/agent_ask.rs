@@ -1555,7 +1555,6 @@ pub(super) fn agent_tab_agy_mode_refused() {
 /// Auto, a new agy tab starts in Accept edits.
 pub(super) fn agent_question_agy_anywhere() {
     use super::agent::agent_workspace;
-    use crate::layout_model::TabKind;
     let n = "agent-question-agy-anywhere";
     let theme = shot_theme("Catppuccin Mocha");
     let slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>> = Rc::default();
@@ -1584,12 +1583,12 @@ pub(super) fn agent_question_agy_anywhere() {
             });
             assert_eq!(tabs.len(), 2, "{n}: two agy tabs");
             let mode_of = |cx: &VisualTestAppContext, tab| {
-                cx.read(
-                    |cx| match ws.read(cx).model.tab(tab).map(|t| t.kind.clone()) {
-                        Some(TabKind::Agent { mode, .. }) => mode,
-                        _ => None,
-                    },
-                )
+                cx.read(|cx| {
+                    let ws = ws.read(cx);
+                    ws.model
+                        .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+                        .and_then(|a| a.mode.clone())
+                })
             };
             assert_eq!(mode_of(cx, tabs[0].0).as_deref(), Some("auto"), "{n}");
             let focused = cx.read(|cx| ws.read(cx).focused_agent_tab().map(|(t, _)| t));

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
+use crate::file_tab::data::{FileData, FileLayout};
 use crate::groups;
 use crate::restore::{self, SavedSession};
 
@@ -8,9 +9,7 @@ fn term(id: u64) -> TabKind {
     TabKind::Terminal(id)
 }
 fn web(url: &str) -> TabKind {
-    TabKind::Browser {
-        url: Some(url.into()),
-    }
+    crate::browser_tab_item::BrowserData::new(Some(url.into())).kind()
 }
 fn ok(m: &Model) {
     m.check().unwrap_or_else(|e| panic!("{e}"));
@@ -23,7 +22,7 @@ fn all_terminals(m: &Model) -> BTreeSet<u64> {
         .flat_map(|p| &p.tabs)
         .filter_map(|t| match t.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+            TabKind::Item(_) => None,
         })
         .collect()
 }
@@ -1095,7 +1094,7 @@ fn the_saved_shape_round_trips_through_json() {
 #[test]
 fn from_saved_drops_bad_references_without_losing_a_terminal() {
     let pane = |tabs: Vec<SavedTab>, active| SavedPane { tabs, active };
-    let t = |session| SavedTab::Terminal { session };
+    let t = |session| crate::tab_kinds::terminal(session);
     let saved = vec![
         SavedWorkspace {
             name: Some("w".into()),
@@ -1127,7 +1126,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
             pinned: false,
             placed: None,
             home: None,
-            layout: Node::Leaf(pane(vec![SavedTab::Browser { url: None }], 5)),
+            layout: Node::Leaf(pane(vec![crate::browser_tab_item::saved(None)], 5)),
             focused: 4,
         },
     ];
@@ -1138,7 +1137,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
         shape(&m),
         [
             vec![vec![term(10)]],
-            vec![vec![TabKind::Browser { url: None }]],
+            vec![vec![crate::browser_tab_item::BrowserData::new(None).kind()]],
             vec![vec![term(12)]],
         ]
     );
@@ -1181,7 +1180,7 @@ fn from_saved_shows_a_shared_terminal_once_within_a_workspace() {
     // A damaged file: sessions 0 and 1 got the same terminal, in two panes of one workspace.
     let pane = |session| {
         Box::new(Node::Leaf(SavedPane {
-            tabs: vec![SavedTab::Terminal { session }],
+            tabs: vec![crate::tab_kinds::terminal(session)],
             active: 0,
         }))
     };
@@ -1223,10 +1222,8 @@ fn to_saved_leaves_out_only_the_terminals_without_a_session() {
             home: None,
             layout: Node::Leaf(SavedPane {
                 tabs: vec![
-                    SavedTab::Browser {
-                        url: Some("https://kept.test".into())
-                    },
-                    SavedTab::Terminal { session: 0 },
+                    crate::browser_tab_item::saved(Some("https://kept.test".into())),
+                    crate::tab_kinds::terminal(0),
                 ],
                 active: 0,
             }),
@@ -1571,7 +1568,7 @@ fn grouping_keeps_each_group_together_and_ungrouped_ones_first() {
 fn m_terminal(w: &Workspace) -> u64 {
     match w.panes[0].tabs[0].kind {
         TabKind::Terminal(id) => id,
-        TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => u64::MAX,
+        TabKind::Item(_) => u64::MAX,
     }
 }
 
@@ -1633,10 +1630,7 @@ fn renumbering_saved_sessions_drops_the_ones_left_out() {
 }
 
 fn file(path: &str) -> TabKind {
-    TabKind::File {
-        path: PathBuf::from(path),
-        mode: FileMode::Plain,
-    }
+    crate::file_tab::data::FileData::new(PathBuf::from(path), FileMode::Plain).kind()
 }
 
 #[test]
@@ -1652,13 +1646,13 @@ fn a_file_tab_round_trips_through_the_saved_shape() {
     assert_eq!(
         nth_leaf(&saved[0].layout, 0).unwrap().tabs,
         [
-            SavedTab::Terminal { session: 0 },
-            SavedTab::File {
+            crate::tab_kinds::terminal(0),
+            crate::tab_kinds::file(FileData {
                 path: PathBuf::from("/w/api/src/main.rs"),
                 mode: FileMode::Plain,
                 preview: false,
-                side_by_side: false,
-            },
+                side_by_side: false
+            }),
         ]
     );
     let json = serde_json::to_string(&saved).unwrap();
@@ -1679,28 +1673,30 @@ fn a_file_tab_round_trips_through_the_saved_shape() {
     assert_eq!(m2.to_saved(session), (saved, active));
 }
 
+/// A saved file tab's data, as its kind reads it.
+fn loaded_file(tab: &SavedTab) -> FileData {
+    match crate::tab_kinds::load(tab) {
+        Some(crate::tab_kinds::Loaded::Item(data)) => {
+            fuxx_workspace::tab::data_as::<FileData>(data.as_ref())
+                .cloned()
+                .expect("a file tab's data")
+        }
+        _ => panic!("not a file tab: {tab:?}"),
+    }
+}
+
 #[test]
 fn a_saved_file_tab_without_a_mode_loads_as_plain() {
     let tab: SavedTab = serde_json::from_str(r#"{"kind":"file","path":"/x"}"#).unwrap();
     assert_eq!(
-        tab,
-        SavedTab::File {
-            path: PathBuf::from("/x"),
-            mode: FileMode::Plain,
-            preview: false,
-            side_by_side: false,
-        }
+        loaded_file(&tab),
+        FileData::new("/x".into(), FileMode::Plain)
     );
     let diff: SavedTab =
         serde_json::from_str(r#"{"kind":"file","path":"/x","mode":"diff"}"#).unwrap();
     assert_eq!(
-        diff,
-        SavedTab::File {
-            path: PathBuf::from("/x"),
-            mode: FileMode::Diff,
-            preview: false,
-            side_by_side: false,
-        }
+        loaded_file(&diff),
+        FileData::new("/x".into(), FileMode::Diff)
     );
     assert_eq!(FileMode::default(), FileMode::Plain);
 }
@@ -1711,22 +1707,17 @@ fn a_saved_file_tab_without_a_mode_loads_as_plain() {
 fn a_saved_file_tab_keeps_its_preview_and_an_old_one_has_it_off() {
     let old: SavedTab = serde_json::from_str(r#"{"kind":"file","path":"/x.md"}"#).unwrap();
     assert_eq!(
-        old,
-        SavedTab::File {
-            path: PathBuf::from("/x.md"),
-            mode: FileMode::Plain,
-            preview: false,
-            side_by_side: false,
-        }
+        loaded_file(&old),
+        FileData::new("/x.md".into(), FileMode::Plain)
     );
     let off = serde_json::to_string(&old).unwrap();
     assert!(!off.contains("preview"), "{off}");
-    let on = SavedTab::File {
+    let on = crate::tab_kinds::file(FileData {
         path: PathBuf::from("/x.md"),
         mode: FileMode::Plain,
         preview: true,
         side_by_side: false,
-    };
+    });
     let json = serde_json::to_string(&on).unwrap();
     assert!(json.contains(r#""preview":true"#), "{json}");
     assert_eq!(serde_json::from_str::<SavedTab>(&json).unwrap(), on);
@@ -1756,7 +1747,7 @@ fn a_file_tab_s_preview_round_trips_and_follows_a_move() {
         .flat_map(|p| &p.tabs)
         .filter(|t| back.md_preview(t.id))
         .filter_map(|t| match &t.kind {
-            TabKind::File { path, .. } => Some(path.clone()),
+            TabKind::Item(_) => crate::file_tab::data::file_of(&t.kind).map(|f| f.path.clone()),
             _ => None,
         })
         .collect();
@@ -1777,13 +1768,8 @@ fn side_by_side_is_saved_per_file_tab_and_off_by_default() {
     let old: SavedTab =
         serde_json::from_str(r#"{"kind":"file","path":"/x.rs","mode":"diff"}"#).unwrap();
     assert_eq!(
-        old,
-        SavedTab::File {
-            path: PathBuf::from("/x.rs"),
-            mode: FileMode::Diff,
-            preview: false,
-            side_by_side: false,
-        }
+        loaded_file(&old),
+        FileData::new("/x.rs".into(), FileMode::Diff)
     );
     let off = serde_json::to_string(&old).unwrap();
     assert!(!off.contains("side_by_side"), "{off}");
@@ -1814,7 +1800,7 @@ fn side_by_side_is_saved_per_file_tab_and_off_by_default() {
         .flat_map(|p| &p.tabs)
         .filter(|t| m2.side_by_side(t.id))
         .filter_map(|t| match &t.kind {
-            TabKind::File { path, .. } => Some(path.clone()),
+            TabKind::Item(_) => crate::file_tab::data::file_of(&t.kind).map(|f| f.path.clone()),
             _ => None,
         })
         .collect();
@@ -1888,7 +1874,7 @@ fn files_from_before_file_tabs_still_load() {
 }
 
 fn agent(conversation: Option<&str>, title: Option<&str>) -> TabKind {
-    TabKind::Agent {
+    crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: PathBuf::from("/w/app"),
         conversation: conversation.map(str::to_string),
@@ -1896,7 +1882,10 @@ fn agent(conversation: Option<&str>, title: Option<&str>) -> TabKind {
         title: title.map(str::to_string),
         model: None,
         effort: None,
+        classic: None,
+        account: None,
     }
+    .kind()
 }
 
 #[test]
@@ -1932,6 +1921,27 @@ fn an_agent_only_workspace_is_regrouped_with_its_home_folder() {
     ok(&m);
 }
 
+/// `kind` as a restore gives it back: an agent tab saved with no account runs on System (M11aw).
+fn on_system(kind: TabKind) -> TabKind {
+    match crate::agent_tab::tab_item::agent_of(&kind) {
+        Some(agent) => crate::agent_tab::tab_item::AgentData {
+            account: Some(crate::accounts::AccountId::system()),
+            ..agent.clone()
+        }
+        .kind(),
+        None => kind,
+    }
+}
+
+/// `shape` as a restore gives it back (`on_system`).
+fn on_system_all(shape: Vec<Vec<Vec<TabKind>>>) -> Vec<Vec<Vec<TabKind>>> {
+    let tabs = |p: Vec<TabKind>| p.into_iter().map(on_system).collect();
+    shape
+        .into_iter()
+        .map(|w| w.into_iter().map(tabs).collect())
+        .collect()
+}
+
 #[test]
 fn agent_tab_round_trips_through_saved() {
     let mut m = Model::new();
@@ -1951,9 +1961,12 @@ fn agent_tab_round_trips_through_saved() {
     ok(&m2);
     assert_eq!(
         shape(&m2),
-        [vec![vec![term(1)], vec![agent(Some("c1"), Some("fix"))]]]
+        [vec![
+            vec![term(1)],
+            vec![on_system(agent(Some("c1"), Some("fix")))]
+        ]]
     );
-    assert_eq!(shape(&m2), shape(&m));
+    assert_eq!(shape(&m2), on_system_all(shape(&m)));
     assert_eq!(m2.to_saved(session), (saved, active));
 }
 
@@ -1972,7 +1985,7 @@ fn agent_tab_keeps_its_classic_view_across_a_restart() {
     assert!(!old.contains("classic"), "{old}");
     let back: Vec<SavedWorkspace> = serde_json::from_str(&old).unwrap();
     let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    let tab = m2.agent_tabs(m2.workspaces()[0].id)[0];
+    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert_eq!(m2.agent_classic(tab), None);
     // Noted: saved with the tab, and back after a restart.
     assert!(m.set_agent_classic(g.tab, Some(7)));
@@ -1984,7 +1997,7 @@ fn agent_tab_keeps_its_classic_view_across_a_restart() {
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
     let m2 = Model::from_saved(&back, active, &[Some(1)]);
     ok(&m2);
-    let tab = m2.agent_tabs(m2.workspaces()[0].id)[0];
+    let tab = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert_eq!(m2.agent_classic(tab), Some(7));
     assert_eq!(m2.to_saved(session), (saved, active));
     // Forgotten, and gone with its tab.
@@ -2024,14 +2037,19 @@ fn an_agent_tab_forgets_its_classic_view_when_that_terminal_closes() {
 /// R5: an agent tab is not a terminal, so two fresh ones in one folder are both kept.
 #[test]
 fn two_fresh_agent_tabs_in_one_folder_both_restore() {
-    let fresh = || TabKind::Agent {
-        provider: "claude".into(),
-        cwd: PathBuf::from("/w"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
+    let fresh = || {
+        crate::agent_tab::tab_item::AgentData {
+            provider: "claude".into(),
+            cwd: PathBuf::from("/w"),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: None,
+            effort: None,
+            classic: None,
+            account: None,
+        }
+        .kind()
     };
     let mut m = Model::new();
     let a = m.new_workspace(0, fresh()).unwrap();
@@ -2039,7 +2057,10 @@ fn two_fresh_agent_tabs_in_one_folder_both_restore() {
     let (saved, active) = m.to_saved(|_| None);
     let back = Model::from_saved(&saved, active, &[]);
     ok(&back);
-    assert_eq!(shape(&back), [vec![vec![fresh(), fresh()]]]);
+    assert_eq!(
+        shape(&back),
+        [vec![vec![on_system(fresh()), on_system(fresh())]]]
+    );
 }
 
 #[test]
@@ -2048,7 +2069,7 @@ fn old_files_without_agent_tabs_still_load() {
     assert_eq!(state.version, 2);
     let m = Model::from_state(&state, &started(2));
     ok(&m);
-    assert!(m.agent_tabs(m.workspaces()[0].id).is_empty());
+    assert!(crate::agent_tab::tab_item::agent_tabs(&m, m.workspaces()[0].id).is_empty());
     let with_file = RECORDED_V2.replace(
         r#"{"kind": "browser", "url": "http://localhost:3000"}"#,
         r#"{"kind": "file", "path": "/w/a.rs"}"#,
@@ -2071,35 +2092,17 @@ fn unknown_provider_restores_as_error_tab() {
         placed: None,
         home: None,
         layout: Node::Leaf(SavedPane {
-            tabs: vec![SavedTab::Agent {
-                provider: "gone".into(),
-                cwd: PathBuf::from("/w"),
-                conversation: None,
-                mode: None,
-                title: None,
-                classic: None,
-                model: None,
-                effort: None,
-                account: None,
-            }],
+            tabs: vec![crate::agent_tab::tab_item::saved(
+                crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w")),
+            )],
             active: 0,
         }),
         focused: 0,
     }];
     let m = Model::from_saved(&saved, Some(0), &[]);
     ok(&m);
-    assert_eq!(
-        shape(&m),
-        [vec![vec![TabKind::Agent {
-            provider: "gone".into(),
-            cwd: PathBuf::from("/w"),
-            conversation: None,
-            mode: None,
-            title: None,
-            model: None,
-            effort: None,
-        }]]]
-    );
+    let gone = crate::agent_tab::tab_item::AgentData::new("gone", PathBuf::from("/w"));
+    assert_eq!(shape(&m), [vec![vec![on_system(gone.kind())]]]);
 }
 
 #[test]
@@ -2108,9 +2111,12 @@ fn agent_tabs_lists_only_agents() {
     let a = m.new_workspace(0, term(1)).unwrap();
     let g = m.add_tab(a.pane, agent(None, None)).unwrap();
     m.add_tab(a.pane, file("/w/a.rs")).unwrap();
-    assert_eq!(m.agent_tabs(a.workspace), [g.tab]);
+    assert_eq!(
+        crate::agent_tab::tab_item::agent_tabs(&m, a.workspace),
+        [g.tab]
+    );
     assert_eq!(m.terminals(a.workspace), [1]);
-    assert!(m.agent_tabs(WorkspaceId(999)).is_empty());
+    assert!(crate::agent_tab::tab_item::agent_tabs(&m, WorkspaceId(999)).is_empty());
 }
 
 #[test]
@@ -2120,7 +2126,7 @@ fn a_focused_agent_tab_is_saved_focus_agent() {
             {"kind": "agent", "provider": "claude", "cwd": "/w"}], "active": 1}}}],
           "active_workspace": 0}"#;
     let state = restore::decode(json).expect("an agent tab decodes");
-    assert_eq!(saved_focus(&state), Some(SavedFocus::Agent));
+    assert_eq!(saved_focus(&state), Some(SavedFocus::Tab("agent".into())));
 }
 
 #[test]
@@ -2265,10 +2271,7 @@ fn opening_a_file_twice_in_one_pane_gives_one_tab_selected() {
 }
 
 fn diff_file(path: &str) -> TabKind {
-    TabKind::File {
-        path: PathBuf::from(path),
-        mode: FileMode::Diff,
-    }
+    crate::file_tab::data::FileData::new(PathBuf::from(path), FileMode::Diff).kind()
 }
 
 #[test]
@@ -2344,7 +2347,7 @@ fn a_diff_tab_round_trips_with_its_mode() {
 
 #[test]
 fn an_agent_tab_keeps_its_model_and_effort() {
-    let chosen = TabKind::Agent {
+    let chosen = crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: PathBuf::from("/w/app"),
         conversation: Some("c1".into()),
@@ -2352,7 +2355,10 @@ fn an_agent_tab_keeps_its_model_and_effort() {
         title: None,
         model: Some("sonnet".into()),
         effort: Some("low".into()),
-    };
+        classic: None,
+        account: None,
+    }
+    .kind();
     let mut m = Model::new();
     let a = m.new_workspace(0, term(1)).unwrap();
     m.split(a.pane, Axis::Row, chosen.clone()).unwrap();
@@ -2363,7 +2369,7 @@ fn an_agent_tab_keeps_its_model_and_effort() {
     assert!(json.contains(r#""effort":"low""#), "{json}");
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
     let m2 = Model::from_saved(&back, active, &[Some(1)]);
-    assert_eq!(shape(&m2), [vec![vec![term(1)], vec![chosen]]]);
+    assert_eq!(shape(&m2), [vec![vec![term(1)], vec![on_system(chosen)]]]);
     // Without them nothing is written, and an older file (none) loads with none.
     let (plain, _) = {
         let mut m = Model::new();
@@ -2378,12 +2384,7 @@ fn an_agent_tab_keeps_its_model_and_effort() {
     );
     let old: SavedTab =
         serde_json::from_str(r#"{"kind":"agent","provider":"claude","cwd":"/w"}"#).unwrap();
-    assert!(matches!(
-        old,
-        SavedTab::Agent {
-            model: None,
-            effort: None,
-            ..
-        }
-    ));
+    let old = crate::agent_tab::tab_item::load(&old.data).expect("it reads");
+    let old = fuxx_workspace::tab::data_as::<crate::agent_tab::tab_item::AgentData>(old.as_ref());
+    assert!(old.is_some_and(|a| a.model.is_none() && a.effort.is_none()));
 }

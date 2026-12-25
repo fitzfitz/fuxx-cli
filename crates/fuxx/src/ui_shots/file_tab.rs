@@ -403,17 +403,18 @@ fn file_tab_scenes() {
                     let p = ws.model.pane(pane).expect("known");
                     let kinds: Vec<TabKind> = p.tabs.iter().map(|t| t.kind.clone()).collect();
                     assert_eq!(ws.model.focused_tab(), Some(p.tabs[1].id), "{n}: shown");
-                    assert_eq!(ws.file_tabs.len(), 1, "{n}: one view");
+                    assert_eq!(ws.file_views().count(), 1, "{n}: one view");
                     assert_eq!(ws.focused_terminal(), None, "{n}: no terminal focused");
                     (kinds, p.tabs[1].id)
                 });
                 assert!(matches!(kinds[0], TabKind::Terminal(_)), "{n}");
                 assert_eq!(
                     kinds[1..],
-                    [TabKind::File {
-                        path: file.clone(),
-                        mode: crate::layout_model::FileMode::Plain,
-                    }],
+                    [crate::file_tab::data::FileData::new(
+                        file.clone(),
+                        crate::layout_model::FileMode::Plain
+                    )
+                    .kind()],
                     "{n}: one file tab for the file opened twice"
                 );
                 let keys = cx
@@ -435,7 +436,7 @@ fn file_tab_scenes() {
                         let ws = ws.read(cx);
                         let p = ws.model.pane(pane).expect("the pane stays");
                         assert_eq!(p.tabs.len(), 1, "{n}: the terminal's tab is left");
-                        assert!(ws.file_tabs.is_empty(), "{n}: the view went");
+                        assert!(ws.file_views().next().is_none(), "{n}: the view went");
                         let s = ws.sessions.active().expect("the terminal is active again");
                         assert_eq!(ws.focused_terminal(), Some(s.id), "{n}");
                         let keys = s.view.focus_handle(cx).is_focused(window);
@@ -533,7 +534,7 @@ fn file_tab_scenes() {
             cx.simulate_click(window, close.center(), gpui::Modifiers::none());
             cx.read(|cx| {
                 let ws = ws.read(cx);
-                assert!(ws.file_tabs.is_empty(), "{n}: the tab closed");
+                assert!(ws.file_views().next().is_none(), "{n}: the tab closed");
                 let pane = ws.model.focused_pane().expect("a pane");
                 assert_eq!(ws.model.pane(pane).expect("known").tabs.len(), 1, "{n}");
             });
@@ -2224,7 +2225,7 @@ fn file_diff_fixture() -> String {
 ///   Plain).
 fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
-    use crate::layout_model::{FileMode, TabKind};
+    use crate::layout_model::FileMode;
     use crate::right_sidebar::{FILE_ROW, FILTER_BAND, HEADER, LIST_TOP};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::LineChange;
@@ -2676,10 +2677,8 @@ fn file_diff_scenes() {
                     let kind = ws.model.tab(tab).expect("known").kind.clone();
                     assert_eq!(
                         kind,
-                        TabKind::File {
-                            path: view_rs.clone(),
-                            mode: FileMode::Diff
-                        },
+                        crate::file_tab::data::FileData::new(view_rs.clone(), FileMode::Diff)
+                            .kind(),
                         "{n}"
                     );
                     assert_eq!(view.read(cx).diff_state_name(), "rows", "{n}");
@@ -2741,12 +2740,12 @@ fn file_diff_scenes() {
                 let modes = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
                         let ws = ws.read(cx);
-                        let model = match &ws.model.tab(tab).expect("the same tab").kind {
-                            TabKind::File { mode, .. } => *mode,
-                            other => panic!("not a file tab: {other:?}"),
-                        };
+                        let kind = &ws.model.tab(tab).expect("the same tab").kind;
+                        let model = crate::file_tab::data::file_of(kind)
+                            .unwrap_or_else(|| panic!("not a file tab: {kind:?}"))
+                            .mode;
                         assert_eq!(ws.model.focused_tab(), Some(tab), "the same tab");
-                        assert_eq!(ws.file_tabs.len(), 1, "one view");
+                        assert_eq!(ws.file_views().count(), 1, "one view");
                         (view.read(cx).mode(), model)
                     })
                 };
@@ -2859,12 +2858,13 @@ fn file_diff_scenes() {
                     (FileMode::Plain, FileMode::Plain),
                     "{n}: a Files click"
                 );
-                let path = cx.read(
-                    |cx| match &ws.read(cx).model.tab(tab).expect("known").kind {
-                        TabKind::File { path, .. } => path.clone(),
-                        _ => unreachable!(),
-                    },
-                );
+                let path = cx.read(|cx| {
+                    let kind = &ws.read(cx).model.tab(tab).expect("known").kind;
+                    crate::file_tab::data::file_of(kind)
+                        .expect("a file tab")
+                        .path
+                        .clone()
+                });
                 assert_eq!(path, view_rs, "{n}");
                 slot.borrow_mut().take();
             }

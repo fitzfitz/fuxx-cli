@@ -26,6 +26,7 @@ fuxx-term = { workspace = true }
 gpui = { workspace = true }
 # The UI kit (Arch 3a): theme, icons, components, platform pieces.
 fuxx-ui = { workspace = true }
+fuxx-workspace = { workspace = true }
 # font-kit: without it GPUI renders no text on macOS.
 # runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }

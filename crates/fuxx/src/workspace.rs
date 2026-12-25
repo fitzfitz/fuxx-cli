@@ -25,8 +25,8 @@ use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use fuxx_ui::components::popup;
 use gpui::{
-    AnyElement, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div, Entity,
-    EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
+    AnyElement, AnyView, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div,
+    Entity, EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, ScrollHandle, SharedString,
     Stateful, StyleRefinement, Subscription, Task, Window, WindowControlArea, actions, canvas, div,
     prelude::*, px,
@@ -36,9 +36,9 @@ use crate::adopt::{self, Probe};
 use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
 use crate::branch_switcher::BranchSwitcher;
-use crate::browser_tab::BrowserTab;
+use crate::browser_tab_item::is_browser;
 use crate::drag_gap::Slides;
-use crate::file_tab::FileTab;
+use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::groups::{self, GroupKey};
 use crate::help_panel::HelpPanel;
@@ -88,6 +88,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
+use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
 
 actions!(
     workspace,
@@ -619,14 +620,13 @@ pub struct Workspace {
     pub(crate) welcome: Option<Entity<Welcome>>,
     /// The card's agent detection never runs (the UI screenshots set the answers themselves).
     pub(crate) agents_frozen: bool,
-    /// The browser tabs' views (M11b), by tab: one for each browser tab of the model (`sync`
-    /// drops those whose tab has gone, and with them their pages).
-    pub(crate) browser_tabs: HashMap<TabId, Entity<BrowserTab>>,
-    /// The file tabs' views (M11g), by tab: one for each file tab of the model (`sync` drops
-    /// those whose tab has gone).
-    pub(crate) file_tabs: HashMap<TabId, Entity<FileTab>>,
+    /// The registry tabs' views (Arch 3b), by tab: one for each registry tab of the model, made by
+    /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
+    pub(crate) tab_views: TabViews,
+    /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
+    pub(crate) tab_kinds: &'static TabRegistry<Self>,
     /// The agent tabs (M11aa), by tab: each one's view and the chrome's mirror of it
-    /// (`workspace_agent::AgentSlot`, R1), made by `ensure_agent_tabs`. `sync` drops those whose
+    /// (`workspace_agent::AgentSlot`, R1), made with its view (`make_agent_tab`). `sync` drops those whose
     /// tab has gone (dropping the view ends its process); closing a tab ends it first.
     pub(crate) agents: HashMap<TabId, AgentSlot>,
     /// The agent tabs on screen last frame: one newly shown runs its box's sweep
@@ -685,8 +685,6 @@ pub struct Workspace {
     pub(crate) shot_events: Vec<String>,
     /// Each browser tab's title as its page last said (for the tab bar and a workspace's name).
     pub(crate) browser_titles: HashMap<TabId, String>,
-    /// Browser tabs just closed whose pages still have to leave the window.
-    pub(crate) closed_browser_tabs: Vec<Entity<BrowserTab>>,
     /// Counts the browser tabs' uses (`BrowserTab::last_used`).
     pub(crate) browser_clock: u64,
     /// When this workspace was made (an age for things with no status of their own).
@@ -963,7 +961,7 @@ impl Workspace {
         let reduce_motion = cx.observe_global::<SystemReduceMotion>(|_, cx| cx.notify());
         let window_visible = cx.observe_global::<WindowVisible>(|_, cx| cx.notify());
         let system_appearance = cx.observe_window_appearance(window, |this, _, cx| {
-            for view in this.browser_tabs.values() {
+            for (_, view) in this.browser_views() {
                 view.read(cx).follow_appearance();
             }
         });
@@ -1006,8 +1004,8 @@ impl Workspace {
             preferences_focus: None,
             welcome: None,
             agents_frozen: false,
-            browser_tabs: HashMap::new(),
-            file_tabs: HashMap::new(),
+            tab_views: TabViews::default(),
+            tab_kinds: crate::workspace_tabs::kinds(),
             agents: HashMap::new(),
             agents_shown: std::collections::HashSet::new(),
             last_agent: HashMap::new(),
@@ -1034,7 +1032,6 @@ impl Workspace {
             #[cfg(feature = "ui-shots")]
             shot_events: Vec::new(),
             browser_titles: HashMap::new(),
-            closed_browser_tabs: Vec::new(),
             browser_clock: 0,
             focused_browser: None,
             started: Instant::now(),
@@ -1983,32 +1980,16 @@ impl Workspace {
             None if self.model.focused_tab().is_some() => self.sessions.deselect(),
             None => {}
         }
-        // A browser tab gone (closed, its pane or workspace closed): its page goes with its view.
+        // A browser tab gone: its title goes (its view below, and its page with it, kept until
+        // `close_browser_pages` takes it out of the window).
         let model = &self.model;
-        let is_browser = |tab: &TabId| {
+        self.browser_titles
+            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(&t.kind)));
+        // A registry tab gone: its view goes.
+        self.tab_views.sweep(|tab| {
             model
-                .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Browser { .. }))
-        };
-        let gone: Vec<TabId> = self
-            .browser_tabs
-            .keys()
-            .copied()
-            .filter(|tab| !is_browser(tab))
-            .collect();
-        for tab in gone {
-            if let Some(view) = self.browser_tabs.remove(&tab) {
-                // Its page leaves the window at once (`close_browser_pages`).
-                self.closed_browser_tabs.push(view);
-            }
-        }
-        self.browser_titles.retain(|tab, _| is_browser(tab));
-        // A file tab gone: its view goes.
-        let model = &self.model;
-        self.file_tabs.retain(|tab, _| {
-            model
-                .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::File { .. }))
+                .tab(tab)
+                .is_some_and(|t| matches!(t.kind, TabKind::Item(_)))
         });
         // An agent tab gone: its slot and view go, and its process with them (`AgentProcess`'s
         // drop; the closes that can, `close_agent_tab`, end it first), and its classic view's
@@ -2016,7 +1997,7 @@ impl Workspace {
         let is_agent = |tab: &TabId| {
             model
                 .tab(*tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }))
+                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind))
         };
         // A slot that left by any road leaves nothing open in the edit ledger.
         let ended = &mut self.agents_ended;
@@ -2056,7 +2037,7 @@ impl Workspace {
     pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
         match self.model.tab(tab)?.kind {
             TabKind::Terminal(id) => Some(id),
-            TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+            TabKind::Item(_) => None,
         }
     }
 
@@ -2200,16 +2181,14 @@ impl Workspace {
         if let Some(name) = w.name.as_deref().filter(|n| !n.trim().is_empty()) {
             return name.to_string().into();
         }
-        let first_agent =
-            self.model
-                .agent_tabs(ws)
-                .first()
-                .and_then(|&tab| match &self.model.tab(tab)?.kind {
-                    TabKind::Agent { provider, .. } => {
-                        Some(crate::workspace_agent::provider_look(provider).0)
-                    }
-                    _ => None,
-                });
+        let first_agent = crate::agent_tab::tab_item::agent_tabs(&self.model, ws)
+            .first()
+            .and_then(|&tab| {
+                let agent = self
+                    .model
+                    .data_of::<crate::agent_tab::tab_item::AgentData>(tab)?;
+                Some(crate::workspace_agent::provider_look(&agent.provider).0)
+            });
         let terminal_named = self
             .named_terminal(ws)
             .and_then(|id| self.sessions.items().iter().find(|s| s.id == id))
@@ -2229,10 +2208,8 @@ impl Workspace {
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
                 let tab = self.model.pane(w.focused)?.active;
-                let TabKind::File { path, .. } = &self.model.tab(tab)?.kind else {
-                    return None;
-                };
-                Some(path.file_name()?.to_string_lossy().into_owned().into())
+                let file = file_of(&self.model.tab(tab)?.kind)?;
+                Some(file.path.file_name()?.to_string_lossy().into_owned().into())
             })
             .unwrap_or_else(|| sidebar::BROWSER_NAME.into())
     }
@@ -2557,7 +2534,7 @@ impl Workspace {
                 }
                 self.open_file_tab(path.clone(), layout_model::FileMode::Plain, window, cx);
                 if let Some(line) = *line
-                    && let Some(view) = self.focused_file_tab().cloned()
+                    && let Some(view) = self.focused_file_tab()
                 {
                     view.update(cx, |view, cx| view.go_to_line(line, cx));
                 }
@@ -3299,10 +3276,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(
-            self.model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Agent { .. })
-        ) {
+        if self
+            .model
+            .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+            .is_none()
+        {
             return;
         }
         let text = self.agent_title(tab).to_string();
@@ -3359,30 +3337,20 @@ impl Workspace {
                     }
                 }
                 Renaming::Agent(tab) => {
-                    if let Some(TabKind::Agent {
-                        provider,
-                        cwd,
-                        conversation,
-                        mode,
-                        title,
-                        model,
-                        effort,
-                    }) = self.model.tab(tab).map(|t| t.kind.clone())
-                        && (title.is_some() || *text != opened_with)
+                    let had = (self
+                        .model
+                        .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
+                    .map(|a| a.title.is_some());
+                    if let Some(had_title) = had
+                        && (had_title || *text != opened_with)
                     {
                         let title = (!text.trim().is_empty()).then(|| text.clone());
-                        self.model.set_kind(
-                            tab,
-                            TabKind::Agent {
-                                provider,
-                                cwd,
-                                conversation,
-                                mode,
-                                title,
-                                model,
-                                effort,
-                            },
-                        );
+                        if let Some(agent) = self
+                            .model
+                            .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
+                        {
+                            agent.title = title;
+                        }
                         self.save();
                         self.flying_renamed(tab, cx);
                     }
@@ -3561,16 +3529,8 @@ impl Workspace {
             card.focus_handle(cx).focus(window, cx);
             return;
         }
-        if let Some(tab) = self.focused_browser_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
-            return;
-        }
-        if let Some(tab) = self.focused_file_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
-            return;
-        }
-        if let Some((_, tab)) = self.focused_agent_tab() {
-            tab.read(cx).focus_handle(cx).focus(window, cx);
+        if let Some(tab) = self.focused_item_view() {
+            tab.focus_handle(cx).focus(window, cx);
             return;
         }
         if let Some(session) = self.sessions.active() {
@@ -3607,51 +3567,55 @@ impl Workspace {
         // do), not each time the workspace redraws (the marks' ticker, the sidebar). A terminal
         // whose padding just changed is drawn afresh this frame: it can't notify itself
         // mid-frame.
-        // Festive snow under each agent tab (read here: the closure below can't borrow `cx`).
+        // Festive snow behind a tab that shows it (`TabItem::behind`): when it starts or stops, redraw.
         let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
         let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
-            let tabs: Vec<_> = tree
+            // Each shown registry tab redraws (what sits behind it may have come or gone).
+            let views: Vec<_> = tree
                 .leaves()
                 .into_iter()
-                .filter_map(|id| self.pane_agent_tab(id))
+                .filter_map(|id| Some(self.pane_item_view(id)?.entity_id()))
                 .collect();
             cx.defer(move |cx| {
-                for tab in tabs {
-                    tab.update(cx, |_, cx| cx.notify());
+                for view in views {
+                    cx.notify(view);
                 }
             });
         }
-        let snows: HashMap<PaneId, Entity<fuxx_ui::components::festive::SnowView>> = tree
+        // Each registry tab shown, as its kind draws it, with what sits behind it (an agent
+        // tab's festive snow).
+        let items: HashMap<PaneId, (AnyView, RenderPolicy, Option<AnyView>)> = tree
             .leaves()
             .into_iter()
-            .filter_map(|id| Some((id, self.pane_agent_tab(id)?.read(cx).snow())))
+            .filter_map(|id| {
+                let item = self.pane_item_view(id)?;
+                let policy = render_policy(item.render_policy(cx), resplit.contains(&id));
+                Some((id, (item.view(), policy, item.behind(cx))))
+            })
             .collect();
         let view = |id: PaneId| {
-            if let Some(browser) = self.pane_browser_tab(id) {
-                return Some(browser.into_any_element());
-            }
-            if let Some(file) = self.pane_file_tab(id) {
-                return Some(
-                    file.cached(StyleRefinement::default().size_full())
+            // A registry tab (Arch 3b): drawn as its kind says (cached: only when it says it
+            // changed), over what its kind puts behind it.
+            if let Some((view, policy, behind)) = items.get(&id) {
+                let view = match policy {
+                    RenderPolicy::Cached => view
+                        .clone()
+                        .cached(StyleRefinement::default().size_full())
                         .into_any_element(),
-                );
-            }
-            if let Some(agent) = self.pane_agent_tab(id) {
-                let view = agent
-                    .clone()
-                    .cached(StyleRefinement::default().size_full())
-                    .into_any_element();
-                // Festive snow: to take it out, set `festive::ON = false` (removing this call alone would leave the
-                // tab's page colour off while in season).
-                let view = fuxx_ui::components::festive::behind_snow(
-                    snows.get(&id).cloned(),
-                    view,
-                    snowing,
-                );
-                return Some(view);
+                    RenderPolicy::Live => view.clone().into_any_element(),
+                };
+                return Some(match behind {
+                    Some(behind) => div()
+                        .relative()
+                        .size_full()
+                        .child(behind.clone())
+                        .child(view)
+                        .into_any_element(),
+                    None => view,
+                });
             }
             find(id).map(|view| {
                 if resplit.contains(&id) {
@@ -3978,9 +3942,8 @@ impl Render for Workspace {
             self.rows_drawn = true;
             self.rows_cache.get_mut().take();
         }
-        self.ensure_browser_tabs(window, cx);
-        self.ensure_file_tabs(window, cx);
-        self.ensure_agent_tabs(window, cx);
+        self.make_missing_views(window, cx);
+        self.ensure_browser_pages(cx);
         // Only the file tabs on screen watch their files.
         self.show_file_tabs(cx);
         self.tick_marks(cx);

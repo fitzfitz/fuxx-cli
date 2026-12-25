@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use crate::layout_model::{self, Model, SavedFocus, TabKind};
+use crate::layout_model::{self, Model, SavedFocus};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::split_tree::Node;
 use fuxx_agent::presets::Preset;
@@ -224,21 +224,12 @@ pub fn workspaces(saved: &SavedState, p: &Placement, ids: &[u64]) -> Model {
     let mut model = Model::from_state(saved, &terminals);
     let came_back = match layout_model::saved_focus(saved) {
         Some(SavedFocus::Terminal(i)) => terminals.get(i).copied().flatten().is_some(),
-        // A browser tab needs no terminal to come back: it keeps the focus it had.
-        Some(SavedFocus::Browser) => model
+        // A tab of another kind (a page, a file, an agent) needs no terminal to come back: it
+        // keeps the focus it had.
+        Some(SavedFocus::Tab(kind)) => model
             .focused_tab()
             .and_then(|t| model.tab(t))
-            .is_some_and(|t| matches!(t.kind, TabKind::Browser { .. })),
-        // Nor does a file tab.
-        Some(SavedFocus::File) => model
-            .focused_tab()
-            .and_then(|t| model.tab(t))
-            .is_some_and(|t| matches!(t.kind, TabKind::File { .. })),
-        // Nor does an agent tab (M11aa).
-        Some(SavedFocus::Agent) => model
-            .focused_tab()
-            .and_then(|t| model.tab(t))
-            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. })),
+            .is_some_and(|t| t.kind.name() == kind),
         None => false,
     };
     if !came_back {

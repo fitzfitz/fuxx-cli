@@ -1,4 +1,4 @@
-//! The snow, drawn: a view that fills an agent tab's pane under the chat (the Workspace stacks it, `behind_snow`).
+//! The snow, drawn: a view that fills an agent tab's pane under the chat (the Workspace stacks it under the tab: `TabItem::behind`).
 //! The page colour first, then the flakes, then the drift, all as quads (no paths: a path batch costs a whole-window
 //! MSAA pass every frame it runs, chore 46). A timer about every `TICK_MS` notifies only this view while
 //! `keeps_ticking` holds; otherwise the clock stops, so the flakes go on from where they were.

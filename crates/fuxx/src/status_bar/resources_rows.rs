@@ -179,10 +179,9 @@ fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<
             let mut tabs: Vec<(TabId, bool)> = model
                 .tabs_of(w.id)
                 .into_iter()
-                .filter_map(|t| match model.tab(t)?.kind {
+                .filter_map(|t| match &model.tab(t)?.kind {
                     TabKind::Terminal(_) => Some((t, false)),
-                    TabKind::Agent { .. } => Some((t, true)),
-                    TabKind::Browser { .. } | TabKind::File { .. } => None,
+                    kind => crate::agent_tab::tab_item::is_agent(kind).then_some((t, true)),
                 })
                 .collect();
             tabs.sort_by_key(|(t, _)| place(*t));

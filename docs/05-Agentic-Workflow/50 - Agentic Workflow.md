@@ -111,7 +111,12 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     version (`version.workspace = true`). Since Arch 3a (2026-12-25) the UI has three more: a popup is placed and
     dismissed by `fuxx_ui::components::popup` (GPUI's `anchored()` nowhere else), a list's arrow keys step through
     `fuxx_ui::components::list::step` (no index wrapping by hand, bar a written allowlist), and a plain filter asks
-    `fuxx_text::fuzzy::Needle`; `source_scan` holds all three.
+    `fuxx_text::fuzzy::Needle`; `source_scan` holds all three. Since Arch 3b (2026-12-26) a tab is one door too: a
+    tab kind registers itself in `fuxx_workspace::tab` (`TabItem`, `Kind::new` and its hooks) and answers the chrome
+    through `TabFacts`; the chrome (tab bar, pane tab menu, palette, the right sidebar's follow, the pane render) names
+    no kind's view, `KIND`, predicate, helper or state, no code compares a tab's kind with a saved name, and
+    `fuxx-workspace` may use no fuxx crate beyond the base and the kit; `source_scan` holds all three. Settings get their door in Arch
+    3c.
 
 ## How a milestone is built (your call, 2026-11-19)
 

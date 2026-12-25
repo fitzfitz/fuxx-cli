@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "sessions": [],
+  "workspaces": [
+    {
+      "layout": {
+        "leaf": {
+          "tabs": [
+            {
+              "kind": "notebook",
+              "path": "/Users/me/code/fuxx-cli/notes.ipynb"
+            }
+          ],
+          "active": 0
+        }
+      },
+      "focused": 0
+    }
+  ]
+}

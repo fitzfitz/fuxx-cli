@@ -244,7 +244,7 @@ impl Workspace {
                 mark.read(cx);
             }
         }
-        // And the agent tabs the panes show (M11aa): a view `ensure_agent_tabs` made in this
+        // And the agent tabs the panes show (M11aa): a view `make_missing_views` made in this
         // `render` is first drawn (cached) in the frame it is made, which doesn't count it, so
         // without this its own notifies (a streamed reply) would redraw nothing until a refresh.
         if let Some(tree) = self.shown_layout() {

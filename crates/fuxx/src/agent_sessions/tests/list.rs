@@ -6,7 +6,6 @@ use std::path::PathBuf;
 use crate::agent_sessions::model::Entry;
 use crate::agent_sessions::tidy::{date_label, foot_text, list_rows, project_groups};
 use crate::agent_sessions::{EMPTY, Scope, records_sessions, resume_kind};
-use crate::layout_model::TabKind;
 
 const DAY: u64 = 86_400;
 /// 2026-12-07 12:00 UTC.
@@ -112,28 +111,12 @@ fn the_foot_counts_the_ticked() {
 
 #[test]
 fn resume_opens_a_tab_on_the_session() {
-    let fresh = TabKind::Agent {
-        provider: "claude+acp".into(),
-        cwd: PathBuf::from("/w/my-app"),
-        conversation: None,
-        mode: None,
-        title: None,
-        model: None,
-        effort: None,
-    };
-    match resume_kind(fresh, "s1".into()) {
-        TabKind::Agent {
-            provider,
-            cwd,
-            conversation,
-            ..
-        } => {
-            assert_eq!(provider, "claude+acp");
-            assert_eq!(cwd, PathBuf::from("/w/my-app"));
-            assert_eq!(conversation.as_deref(), Some("s1"));
-        }
-        other => panic!("an agent tab, got {other:?}"),
-    }
+    let fresh =
+        crate::agent_tab::tab_item::AgentData::new("claude+acp", PathBuf::from("/w/my-app"));
+    let resumed = resume_kind(fresh, "s1".into());
+    assert_eq!(resumed.provider, "claude+acp");
+    assert_eq!(resumed.cwd, PathBuf::from("/w/my-app"));
+    assert_eq!(resumed.conversation.as_deref(), Some("s1"));
 }
 
 #[test]

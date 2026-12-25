@@ -10,11 +10,14 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::accounts::AccountId;
+use crate::agent_tab::tab_item::{AgentData, agent_of};
 use crate::groups;
 use crate::restore::SavedState;
 use crate::split_tree::{self, Axis, Node};
+use crate::tab_kinds;
 use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
+use fuxx_workspace::tab::{SaveSink, TabData, data_as, data_as_mut};
 
 pub use fuxx_base::ids::{PaneId, TabId, WorkspaceId};
 pub use fuxx_text::row_map::FileMode;
@@ -24,24 +27,27 @@ pub use fuxx_text::row_map::FileMode;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TabKind {
     Terminal(u64),
-    Browser {
-        url: Option<String>,
-    },
-    File {
-        path: PathBuf,
-        mode: FileMode,
-    },
-    /// M11aa: an agent conversation. Not a terminal: no session, no scripting id.
-    Agent {
-        provider: String,
-        cwd: PathBuf,
-        conversation: Option<String>,
-        mode: Option<String>,
-        title: Option<String>,
-        /// The model and effort chosen for the conversation (M11ak); None: the agent's own.
-        model: Option<String>,
-        effort: Option<String>,
-    },
+    /// A kind on the tab registry (Arch 3b): its own data, owned by its kind (a file tab's file and mode, a browser
+    /// tab's address).
+    Item(Box<dyn TabData>),
+}
+
+impl TabKind {
+    /// Its kind's name, as the saved file writes it.
+    pub fn name(&self) -> &str {
+        match self {
+            TabKind::Terminal(_) => "terminal",
+            TabKind::Item(data) => data.kind(),
+        }
+    }
+
+    /// Its data as kind type `T`'s, if it's a registry tab of that kind.
+    pub fn data<T: TabData>(&self) -> Option<&T> {
+        match self {
+            TabKind::Item(data) => data_as::<T>(data.as_ref()),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -178,15 +184,6 @@ pub struct Model {
     /// The panes' preview tabs (M11t): at most one per pane, a file tab a single click shows
     /// and the next single click shows another file in. Not saved.
     previews: Vec<TabId>,
-    /// The file tabs showing their Markdown rendered (M11ac: Preview on). Saved with each tab.
-    md_previews: Vec<TabId>,
-    /// M11ah: the file tabs showing their diff side by side. Saved with each tab.
-    side_by_sides: Vec<TabId>,
-    /// The agent tabs whose classic view runs in a background-service terminal: that
-    /// session's id (R13). Saved with each tab.
-    agent_classics: Vec<(TabId, u64)>,
-    /// M11aw: the account each agent tab started on (System included). Saved with each tab.
-    agent_accounts: Vec<(TabId, AccountId)>,
 }
 
 /// The saved-file version that holds workspaces (version 1 held sessions and their layouts).
@@ -223,55 +220,8 @@ pub struct SavedPane {
     pub active: usize,
 }
 
-/// A terminal tab names its saved session (an index into the file's `sessions`); a browser tab
-/// keeps its page; a file tab its file and how it shows it (none saved: `Plain`). Files from
-/// before file tabs have none, so the version stays 2.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-pub enum SavedTab {
-    Terminal {
-        session: usize,
-    },
-    Browser {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        url: Option<String>,
-    },
-    File {
-        path: PathBuf,
-        #[serde(default)]
-        mode: FileMode,
-        /// M11ac: a Markdown file shown rendered (its Preview on). Off when missing, and not
-        /// written when off, so older files load and the file reads as before.
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        preview: bool,
-        /// M11ah: a diff shown side by side. Off when missing, and not written when off.
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        side_by_side: bool,
-    },
-    /// M11aa: an agent tab keeps its provider, folder and (once it has one) conversation.
-    Agent {
-        provider: String,
-        cwd: PathBuf,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        conversation: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        mode: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        title: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        model: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        effort: Option<String>,
-        /// The background service's id of the terminal its classic view opened in (R13): after a
-        /// restart its check counts on that terminal while it lives. Not written without one, so
-        /// older files load and the file reads as before.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        classic: Option<u64>,
-        /// M11aw: the account it runs on; a file from before reads as System.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        account: Option<AccountId>,
-    },
-}
+/// A saved tab: its kind, then its kind's own fields (Arch 3b; the file reads as before).
+pub use fuxx_workspace::tab::SavedTab;
 
 impl Model {
     pub fn new() -> Self {
@@ -325,23 +275,8 @@ impl Model {
             .flat_map(|p| &p.tabs)
             .filter_map(|t| match t.kind {
                 TabKind::Terminal(id) => Some(id),
-                TabKind::Browser { .. } | TabKind::File { .. } | TabKind::Agent { .. } => None,
+                TabKind::Item(_) => None,
             })
-            .collect()
-    }
-
-    /// A workspace's agent tabs: panes in reading order, tabs in tab-bar order.
-    pub fn agent_tabs(&self, workspace: WorkspaceId) -> Vec<TabId> {
-        let Some(w) = self.workspace(workspace) else {
-            return Vec::new();
-        };
-        w.layout
-            .leaves()
-            .into_iter()
-            .filter_map(|id| w.pane(id))
-            .flat_map(|p| &p.tabs)
-            .filter(|t| matches!(t.kind, TabKind::Agent { .. }))
-            .map(|t| t.id)
             .collect()
     }
 
@@ -466,83 +401,57 @@ impl Model {
         })
     }
 
-    /// Open file `path` in `pane` in `mode`: the pane's tab that already shows it (in either
-    /// mode), now in `mode`, else a new tab at the end of its bar. Either way it is shown and
-    /// gets the focus. None when `pane` is unknown.
-    pub fn open_file(&mut self, pane: PaneId, path: PathBuf, mode: FileMode) -> Option<Opened> {
-        let w = self.index_of_pane(pane)?;
-        let ws = &self.workspaces[w];
-        let found = ws
-            .pane(pane)?
-            .tabs
-            .iter()
-            .find(|t| matches!(&t.kind, TabKind::File { path: p, .. } if *p == path));
-        let Some(tab) = found else {
-            return self.add_tab(pane, TabKind::File { path, mode });
-        };
-        let opened = Opened {
-            workspace: ws.id,
-            pane,
-            tab: tab.id,
-        };
-        // Opened for good (a double click on what a single click previewed): kept.
-        self.pin(opened.tab);
-        self.set_file_mode(opened.tab, mode);
-        self.select_tab(opened.tab);
-        Some(opened)
-    }
-
-    /// Preview file `path` in `pane` in `mode` (M11t: a single click): the pane's tab that
-    /// already shows it is selected (a kept one stays kept); else the pane's preview tab shows
-    /// it instead; else a new tab at the end of its bar becomes the pane's preview. None when
-    /// `pane` is unknown.
-    pub fn preview_file(&mut self, pane: PaneId, path: PathBuf, mode: FileMode) -> Option<Opened> {
-        let w = self.index_of_pane(pane)?;
-        let ws = &self.workspaces[w];
-        let tabs = &ws.pane(pane)?.tabs;
-        let showing = tabs
-            .iter()
-            .find(|t| matches!(&t.kind, TabKind::File { path: p, .. } if *p == path))
-            .map(|t| t.id);
-        let preview = tabs
-            .iter()
-            .map(|t| t.id)
-            .find(|id| self.previews.contains(id));
-        let workspace = ws.id;
-        let tab = match (showing, preview) {
-            (Some(tab), _) => {
-                self.set_file_mode(tab, mode);
-                tab
-            }
-            (None, Some(tab)) => {
-                let t = self
-                    .workspaces
-                    .iter_mut()
-                    .flat_map(|w| &mut w.panes)
-                    .flat_map(|p| &mut p.tabs)
-                    .find(|t| t.id == tab)?;
-                t.kind = TabKind::File { path, mode };
-                // Another file: shown as source (M11ac).
-                self.md_previews.retain(|&t| t != tab);
-                tab
-            }
-            (None, None) => {
-                let opened = self.add_tab(pane, TabKind::File { path, mode })?;
-                self.previews.push(opened.tab);
-                return Some(opened);
-            }
-        };
-        self.select_tab(tab);
-        Some(Opened {
-            workspace,
-            pane,
-            tab,
-        })
-    }
-
     /// Whether `tab` is its pane's preview tab (M11t: drawn in italics).
     pub fn is_preview(&self, tab: TabId) -> bool {
         self.previews.contains(&tab) && self.tab(tab).is_some()
+    }
+
+    /// Make new tab `tab` its pane's preview (M11t: a single click's tab).
+    pub fn mark_preview(&mut self, tab: TabId) {
+        self.previews.push(tab);
+    }
+
+    /// The workspace that holds `pane`.
+    pub fn locate_pane(&self, pane: PaneId) -> Option<WorkspaceId> {
+        Some(self.workspaces[self.index_of_pane(pane)?].id)
+    }
+
+    /// Tab `tab`'s data as kind type `T`'s, if it's a registry tab of that kind.
+    pub fn data_of<T: TabData>(&self, tab: TabId) -> Option<&T> {
+        self.tab(tab)?.kind.data::<T>()
+    }
+
+    /// Tab `tab`'s data as kind type `T`'s, to change in place, if it's a registry tab of that kind.
+    pub fn data_of_mut<T: TabData>(&mut self, tab: TabId) -> Option<&mut T> {
+        data_as_mut::<T>(self.data_mut(tab)?)
+    }
+
+    /// Tab `tab`'s registry data (Arch 3b), to change in place.
+    pub fn data_mut(&mut self, tab: TabId) -> Option<&mut dyn TabData> {
+        let t = self
+            .workspaces
+            .iter_mut()
+            .flat_map(|w| &mut w.panes)
+            .flat_map(|p| &mut p.tabs)
+            .find(|t| t.id == tab)?;
+        match &mut t.kind {
+            TabKind::Item(data) => Some(data.as_mut()),
+            _ => None,
+        }
+    }
+
+    /// Tab `tab` shows `data` instead (a preview tab's next file); none when `tab` is unknown or not a registry tab.
+    pub fn replace_data(&mut self, tab: TabId, data: Box<dyn TabData>) -> Option<Box<dyn TabData>> {
+        let t = self
+            .workspaces
+            .iter_mut()
+            .flat_map(|w| &mut w.panes)
+            .flat_map(|p| &mut p.tabs)
+            .find(|t| t.id == tab)?;
+        let TabKind::Item(old) = &mut t.kind else {
+            return None;
+        };
+        Some(std::mem::replace(old, data))
     }
 
     /// Keep `tab`: no longer its pane's preview. False when it wasn't one.
@@ -552,117 +461,52 @@ impl Model {
         self.previews.len() != before
     }
 
-    /// Whether file tab `tab` shows its Markdown rendered (M11ac: its Preview on).
-    pub fn md_preview(&self, tab: TabId) -> bool {
-        self.md_previews.contains(&tab)
-    }
-
-    /// M11ah: whether file tab `tab` shows its diff side by side.
-    pub fn side_by_side(&self, tab: TabId) -> bool {
-        self.side_by_sides.contains(&tab)
-    }
-
-    /// M11ah: turn file tab `tab`'s side by side on or off. False when `tab` is unknown, not a
-    /// file tab, or already so.
-    pub fn set_side_by_side(&mut self, tab: TabId, on: bool) -> bool {
-        let is_file = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::File { .. }));
-        if !is_file || self.side_by_side(tab) == on {
-            return false;
-        }
-        if on {
-            self.side_by_sides.push(tab);
-        } else {
-            self.side_by_sides.retain(|&t| t != tab);
-        }
-        true
-    }
-
     /// The background-service session agent tab `tab`'s classic view opened in, if it has one.
     pub fn agent_classic(&self, tab: TabId) -> Option<u64> {
-        self.agent_classics
-            .iter()
-            .find(|(t, _)| *t == tab)
-            .map(|&(_, session)| session)
+        agent_of(&self.tab(tab)?.kind)?.classic
     }
 
     /// Note (or forget, `None`) the background-service session agent tab `tab`'s classic view
     /// opened in. False when `tab` is unknown, not an agent tab, or already so.
     pub fn set_agent_classic(&mut self, tab: TabId, session: Option<u64>) -> bool {
-        let is_agent = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }));
-        if !is_agent || self.agent_classic(tab) == session {
+        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
             return false;
-        }
-        self.agent_classics.retain(|(t, _)| *t != tab);
-        if let Some(session) = session {
-            self.agent_classics.push((tab, session));
-        }
-        true
+        };
+        let changed = agent.classic != session;
+        agent.classic = session;
+        changed
     }
 
     /// The account agent tab `tab` runs on (M11aw); None until the tab picks one.
     pub fn agent_account(&self, tab: TabId) -> Option<AccountId> {
-        let found = self.agent_accounts.iter().find(|(t, _)| *t == tab);
-        found.map(|(_, id)| id.clone())
+        agent_of(&self.tab(tab)?.kind)?.account.clone()
     }
 
     /// Note the account agent tab `tab` runs on. False when `tab` is unknown, not an agent tab, or already so.
     pub fn set_agent_account(&mut self, tab: TabId, account: Option<AccountId>) -> bool {
-        let is_agent = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::Agent { .. }));
-        if !is_agent || self.agent_account(tab) == account {
+        let Some(agent) = self.data_of_mut::<AgentData>(tab) else {
             return false;
-        }
-        self.agent_accounts.retain(|(t, _)| *t != tab);
-        self.agent_accounts.extend(account.map(|id| (tab, id)));
-        true
+        };
+        let changed = agent.account != account;
+        agent.account = account;
+        changed
     }
 
     /// Forget every agent tab's classic view in background-service session `session` (its
     /// terminal closed). False when none was there.
     pub fn forget_agent_classics_in(&mut self, session: u64) -> bool {
-        let before = self.agent_classics.len();
-        self.agent_classics.retain(|&(_, s)| s != session);
-        self.agent_classics.len() != before
-    }
-
-    /// Turn file tab `tab`'s Markdown Preview on or off (M11ac). False when `tab` is unknown,
-    /// not a file tab, or already so.
-    pub fn set_md_preview(&mut self, tab: TabId, on: bool) -> bool {
-        let is_file = self
-            .tab(tab)
-            .is_some_and(|t| matches!(t.kind, TabKind::File { .. }));
-        if !is_file || self.md_preview(tab) == on {
-            return false;
-        }
-        if on {
-            self.md_previews.push(tab);
-        } else {
-            self.md_previews.retain(|&t| t != tab);
-        }
-        true
-    }
-
-    /// Show file tab `tab` in `mode`. False when `tab` is unknown, not a file tab, or already
-    /// in `mode`.
-    pub fn set_file_mode(&mut self, tab: TabId, mode: FileMode) -> bool {
-        let found = self
-            .workspaces
-            .iter_mut()
-            .flat_map(|w| &mut w.panes)
-            .flat_map(|p| &mut p.tabs)
-            .find(|t| t.id == tab);
-        match found.map(|t| &mut t.kind) {
-            Some(TabKind::File { mode: m, .. }) if *m != mode => {
-                *m = mode;
-                true
+        let mut any = false;
+        let tabs = self.workspaces.iter_mut().flat_map(|w| &mut w.panes);
+        for t in tabs.flat_map(|p| &mut p.tabs) {
+            if let TabKind::Item(data) = &mut t.kind
+                && let Some(agent) = data_as_mut::<AgentData>(data.as_mut())
+                && agent.classic == Some(session)
+            {
+                agent.classic = None;
+                any = true;
             }
-            _ => false,
         }
+        any
     }
 
     /// Show something else in `tab` (a reconnected terminal, a browser's new page); returns
@@ -687,10 +531,6 @@ impl Model {
     /// one before).
     pub fn close_tab(&mut self, tab: TabId) -> Option<Closed> {
         let (taken, mut closed) = self.take_tab(tab)?;
-        self.md_previews.retain(|&t| t != tab);
-        self.side_by_sides.retain(|&t| t != tab);
-        self.agent_classics.retain(|(t, _)| *t != tab);
-        self.agent_accounts.retain(|(t, _)| *t != tab);
         closed.tabs.insert(0, taken);
         Some(closed)
     }
@@ -983,6 +823,7 @@ impl Model {
     ) -> (Vec<SavedWorkspace>, Option<usize>) {
         let mut saved = Vec::new();
         let mut active = None;
+        let mut sink = SaveSink::default();
         for ws in &self.workspaces {
             let mut kept = Vec::new();
             let layout = filter_leaves(&ws.layout, &mut |&id: &PaneId| {
@@ -995,35 +836,9 @@ impl Model {
                             let Some(session) = session(*id) else {
                                 continue;
                             };
-                            SavedTab::Terminal { session }
+                            tab_kinds::terminal(session)
                         }
-                        TabKind::Browser { url } => SavedTab::Browser { url: url.clone() },
-                        TabKind::File { path, mode } => SavedTab::File {
-                            path: path.clone(),
-                            mode: *mode,
-                            preview: self.md_preview(t.id),
-                            side_by_side: self.side_by_side(t.id),
-                        },
-                        TabKind::Agent {
-                            provider,
-                            cwd,
-                            conversation,
-                            mode,
-                            title,
-                            model,
-                            effort,
-                        } => SavedTab::Agent {
-                            provider: provider.clone(),
-                            cwd: cwd.clone(),
-                            conversation: conversation.clone(),
-                            mode: mode.clone(),
-                            title: title.clone(),
-                            model: model.clone(),
-                            effort: effort.clone(),
-                            classic: self.agent_classic(t.id),
-                            // System is not written: a tab without one reads as System.
-                            account: self.agent_account(t.id).filter(|a| !a.is_system()),
-                        },
+                        TabKind::Item(data) => SavedTab::from_data(data.as_ref(), &mut sink),
                     };
                     if t.id == pane.active {
                         shown = tabs.len();
@@ -1140,7 +955,7 @@ impl Model {
                     placed: None,
                     home: None,
                     layout: tree.map(&|session| SavedPane {
-                        tabs: vec![SavedTab::Terminal { session }],
+                        tabs: vec![tab_kinds::terminal(session)],
                         active: 0,
                     }),
                     focused: at.unwrap_or(0),
@@ -1270,66 +1085,26 @@ impl Model {
         let mut tabs = Vec::new();
         let mut active = None;
         for (i, st) in saved.tabs.iter().enumerate() {
-            let kind = match st {
-                SavedTab::Terminal { session } => {
-                    let Some(Some(terminal)) = terminals.get(*session) else {
+            let Some(loaded) = tab_kinds::load(st) else {
+                continue;
+            };
+            let kind = match loaded {
+                tab_kinds::Loaded::Terminal(session) => {
+                    let Some(Some(terminal)) = terminals.get(session) else {
                         continue;
                     };
-                    if used[*session] || !shown.insert(*terminal) {
+                    if used[session] || !shown.insert(*terminal) {
                         continue;
                     }
-                    used[*session] = true;
+                    used[session] = true;
                     TabKind::Terminal(*terminal)
                 }
-                SavedTab::Browser { url } => TabKind::Browser { url: url.clone() },
                 // A file gone since comes back too: its tab says so (M11g Task 6).
-                SavedTab::File { path, mode, .. } => TabKind::File {
-                    path: path.clone(),
-                    mode: *mode,
-                },
-                // An unknown provider comes back too: Task 7's view shows the error.
-                SavedTab::Agent {
-                    provider,
-                    cwd,
-                    conversation,
-                    mode,
-                    title,
-                    model,
-                    effort,
-                    ..
-                } => TabKind::Agent {
-                    provider: provider.clone(),
-                    cwd: cwd.clone(),
-                    conversation: conversation.clone(),
-                    mode: mode.clone(),
-                    title: title.clone(),
-                    model: model.clone(),
-                    effort: effort.clone(),
-                },
+                tab_kinds::Loaded::Item(data) => TabKind::Item(data),
             };
             let id = TabId(self.next());
             if i == saved.active {
                 active = Some(id);
-            }
-            if let SavedTab::File { preview: true, .. } = st {
-                self.md_previews.push(id);
-            }
-            if let SavedTab::File {
-                side_by_side: true, ..
-            } = st
-            {
-                self.side_by_sides.push(id);
-            }
-            if let SavedTab::Agent {
-                classic: Some(session),
-                ..
-            } = st
-            {
-                self.agent_classics.push((id, *session));
-            }
-            if let SavedTab::Agent { account, .. } = st {
-                let account = account.clone().unwrap_or_else(AccountId::system);
-                self.agent_accounts.push((id, account));
             }
             tabs.push(Tab { id, kind });
         }
@@ -1445,22 +1220,19 @@ pub fn saved_focus(state: &SavedState) -> Option<SavedFocus> {
     }
     let ws = state.workspaces.get(state.active_workspace?)?;
     let pane = nth_leaf(&ws.layout, ws.focused)?;
-    Some(match pane.tabs.get(pane.active)? {
-        SavedTab::Terminal { session } => SavedFocus::Terminal(*session),
-        SavedTab::Browser { .. } => SavedFocus::Browser,
-        SavedTab::File { .. } => SavedFocus::File,
-        SavedTab::Agent { .. } => SavedFocus::Agent,
+    let tab = pane.tabs.get(pane.active)?;
+    Some(match tab_kinds::load(tab) {
+        Some(tab_kinds::Loaded::Terminal(session)) => SavedFocus::Terminal(session),
+        _ => SavedFocus::Tab(tab.kind.clone()),
     })
 }
 
-/// What a file's focused tab showed: a saved session (its index in `sessions`), a page, or a
-/// file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a file's focused tab showed: a saved session (its index in `sessions`), or a tab of
+/// another kind (by its kind's name: a page, a file, an agent).
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SavedFocus {
     Terminal(usize),
-    Browser,
-    File,
-    Agent,
+    Tab(String),
 }
 
 /// `node`'s `n`th leaf in reading order.
@@ -1495,12 +1267,12 @@ pub fn renumber(
             let mut tabs = Vec::new();
             let mut active = 0;
             for (t, tab) in sp.tabs.iter().enumerate() {
-                let tab = match tab {
-                    SavedTab::Terminal { session } => match map(*session) {
-                        Some(session) => SavedTab::Terminal { session },
+                let tab = match tab_kinds::load(tab) {
+                    Some(tab_kinds::Loaded::Terminal(session)) => match map(session) {
+                        Some(session) => tab_kinds::terminal(session),
                         None => continue,
                     },
-                    page_or_file => page_or_file.clone(),
+                    _ => tab.clone(),
                 };
                 if t <= sp.active {
                     active = tabs.len();

@@ -5,7 +5,7 @@
 use gpui::{Context, Window};
 
 use crate::accounts::{self, AccountId, Store};
-use crate::layout_model::{TabId, TabKind};
+use crate::layout_model::TabId;
 use crate::workspace::{At, Workspace};
 
 /// A tab's Log in when its account was removed (Settings → Agents) while it ran.
@@ -160,12 +160,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let agent = match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Agent { provider, .. }) => {
-                fuxx_agent::providers::by_name(provider).map(|p| p.info().name)
-            }
-            _ => None,
-        };
+        let agent = (self
+            .model
+            .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
+        .and_then(|a| fuxx_agent::providers::by_name(&a.provider))
+        .map(|p| p.info().name);
         let Some(agent) = agent else {
             return;
         };

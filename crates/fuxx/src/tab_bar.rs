@@ -29,8 +29,8 @@ use std::rc::Rc;
 
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, CursorStyle,
-    Div, DragMoveEvent, Focusable, FontWeight, MouseButton, MouseDownEvent, Pixels, Point,
-    ScrollHandle, SharedString, Window, canvas, div, prelude::*, px, relative,
+    Div, DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
+    SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
 use crate::block_view::BlockDrag;
@@ -38,9 +38,9 @@ use crate::chrome_cache::BarPlace;
 use crate::drag_gap::{self, Slid};
 use crate::layout_model::{Pane, PaneId, TabDrop, TabId, TabKind};
 use crate::restore::{Launch, SavedSession};
-use crate::sidebar::AGENT_MARK;
 use crate::sidebar_toggle::Tip;
 use crate::split_tree::Axis;
+use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Renaming, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
@@ -83,21 +83,6 @@ pub struct TerminalFacts {
     pub age: Duration,
 }
 
-/// What the bar knows of an agent tab (the Workspace's `AgentSlot`, R1): its provider's label
-/// and badge, its status and for how long it has had it.
-pub struct AgentFacts {
-    pub label: SharedString,
-    pub badge: &'static str,
-    pub rgb: u32,
-    pub logo: Option<crate::logos::Logo>,
-    pub status: Status,
-    pub age: Duration,
-    /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
-    pub asleep: bool,
-    /// A fork's line under its title in the tooltip (batch 3, chore 2): "Forked from …".
-    pub forked: Option<String>,
-}
-
 /// One tab as the bar draws it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarTab {
@@ -118,23 +103,11 @@ pub struct BarTab {
     pub unseen: bool,
     /// Reached from Telegram (M11bh): a ✈ after its title.
     pub flying: bool,
-}
-
-/// The icon for a tab of `kind`.
-pub fn icon(kind: &TabKind) -> TabIcon {
-    match kind {
-        TabKind::Browser { .. } => TabIcon::Globe,
-        TabKind::File { path, .. } => TabIcon::File(fuxx_ui::icons::file_icons::logo_for(
-            &path.file_name().unwrap_or_default().to_string_lossy(),
-            fuxx_ui::icons::file_icons::Entry::File,
-        )),
-        TabKind::Agent { provider, .. } => {
-            let (_, badge, rgb) = crate::workspace_agent::provider_look(provider);
-            let logo = fuxx_agent::providers::by_name(provider).and_then(|p| p.info().logo);
-            TabIcon::Agent { badge, rgb, logo }
-        }
-        TabKind::Terminal(_) => TabIcon::Terminal,
-    }
+    /// Its status mark's place and id in the marks' clock: a terminal's `sN` (while its session is known), else as its
+    /// kind answers (an agent's `aN`); none: no mark.
+    pub mark: Option<(&'static str, u64)>,
+    /// It may be dragged onto an agent's prompt as an attachment.
+    pub attachable: bool,
 }
 
 /// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m");
@@ -150,84 +123,85 @@ pub fn tip(title: &str, osc: Option<&str>, status: Status, age: Duration) -> Str
     }
 }
 
-/// `pane`'s tabs in bar order. `facts` tells about a terminal; one it doesn't know (never, while
-/// tabs and sessions are in step) is drawn as an idle "Terminal". `page` gives a browser tab's
-/// title (none: "New tab"). A file tab's title is its file's name, its tooltip the full path.
-/// `agent` tells about an agent tab: its title is yours or its first message's, else its
-/// provider's label; its icon its provider's badge.
+/// `pane`'s tabs in bar order, `now`. `facts` tells about a terminal; one it doesn't know (never, while tabs and
+/// sessions are in step) is drawn as an idle "Terminal". `item` tells about a registry tab (Arch 3b), as its kind
+/// answers: its title, icon, mark and tooltip; one it doesn't know (never: an unknown saved kind reads as absent) is
+/// drawn by its kind's name.
 pub fn bar_tabs(
     pane: &Pane,
     facts: impl Fn(u64) -> Option<TerminalFacts>,
-    page: impl Fn(TabId) -> Option<SharedString>,
-    agent: impl Fn(TabId) -> Option<AgentFacts>,
+    item: impl Fn(TabId, &dyn fuxx_workspace::tab::TabData) -> Option<TabFacts>,
+    now: Instant,
 ) -> Vec<BarTab> {
     pane.tabs
         .iter()
-        .map(|t| {
-            let idle = (Status::Idle, Duration::ZERO);
-            let (terminal, title, osc, (status, age)): (_, SharedString, _, _) = match &t.kind {
-                TabKind::Terminal(id) => match facts(*id) {
-                    Some(f) => (Some(*id), f.label, f.title, (f.status, f.age)),
-                    None => (Some(*id), "Terminal".into(), None, idle),
-                },
-                TabKind::Browser { .. } => {
-                    let title = page(t.id).unwrap_or_else(|| BROWSER_TITLE.into());
-                    (None, title, None, idle)
+        .map(|t| match &t.kind {
+            TabKind::Terminal(id) => {
+                let known = facts(*id);
+                let mark = known.as_ref().map(|_| ("tab", *id));
+                let (title, osc, status, age) = match known {
+                    Some(f) => (f.label, f.title, f.status, f.age),
+                    None => ("Terminal".into(), None, Status::Idle, Duration::ZERO),
+                };
+                BarTab {
+                    tip: tip(&title, osc.as_deref(), status, age),
+                    mark,
+                    ..bar_tab(t.id, pane, Some(*id), TabIcon::Terminal, title, status)
                 }
-                TabKind::File { path, .. } => (None, file_title(path), None, idle),
-                TabKind::Agent {
-                    provider, title, ..
-                } => {
-                    let facts = agent(t.id);
-                    let label = facts.as_ref().map_or_else(
-                        || crate::workspace_agent::provider_look(provider).0,
-                        |f| f.label.clone(),
-                    );
-                    let title = title.clone().map_or(label, SharedString::from);
-                    let status = facts.as_ref().map_or(idle, |f| (f.status, f.age));
-                    (None, title, None, status)
-                }
-            };
-            let tip = match &t.kind {
-                TabKind::File { path, .. } => path.display().to_string(),
-                TabKind::Agent { .. } => {
-                    let asleep = agent(t.id).is_some_and(|f| f.asleep);
-                    let worded = crate::agent_tab::idle::shown(status, asleep);
-                    let line = tip(&title, osc.as_deref(), worded, age);
-                    match agent(t.id).and_then(|f| f.forked) {
-                        Some(forked) => format!("{line}\n{forked}"),
+            }
+            TabKind::Item(data) => {
+                let f = item(t.id, data.as_ref()).unwrap_or_else(|| {
+                    TabFacts::idle(
+                        data.kind().to_string().into(),
+                        TabIcon::Terminal,
+                        crate::palette_items::Focused::Nothing,
+                    )
+                });
+                let age = f
+                    .since
+                    .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
+                let line = f.tip.unwrap_or_else(|| tip(&f.title, None, f.worded, age));
+                BarTab {
+                    tip: match f.note {
+                        Some(note) => format!("{line}\n{note}"),
                         None => line,
-                    }
+                    },
+                    mark: f.mark,
+                    attachable: f.attachable,
+                    ..bar_tab(t.id, pane, None, f.icon, f.title, f.status)
                 }
-                _ => tip(&title, osc.as_deref(), status, age),
-            };
-            // An agent tab's badge: its slot's (the provider's).
-            let icon = match (&t.kind, agent(t.id)) {
-                (TabKind::Agent { .. }, Some(f)) => TabIcon::Agent {
-                    badge: f.badge,
-                    rgb: f.rgb,
-                    logo: f.logo,
-                },
-                _ => icon(&t.kind),
-            };
-            BarTab {
-                tab: t.id,
-                terminal,
-                icon,
-                tip,
-                title,
-                status,
-                active: t.id == pane.active,
-                preview: false,
-                unseen: false,
-                flying: false,
             }
         })
         .collect()
 }
 
+/// Tab `tab` of `pane` as the bar draws it, its tooltip empty (each kind's own).
+fn bar_tab(
+    tab: TabId,
+    pane: &Pane,
+    terminal: Option<u64>,
+    icon: TabIcon,
+    title: SharedString,
+    status: Status,
+) -> BarTab {
+    BarTab {
+        tab,
+        terminal,
+        icon,
+        tip: String::new(),
+        title,
+        status,
+        active: tab == pane.active,
+        preview: false,
+        unseen: false,
+        flying: false,
+        mark: None,
+        attachable: false,
+    }
+}
+
 /// A file tab's title: its file's name (the whole path when it has none, as `/`).
-fn file_title(path: &std::path::Path) -> SharedString {
+pub(crate) fn file_title(path: &std::path::Path) -> SharedString {
     path.file_name()
         .unwrap_or(path.as_os_str())
         .to_string_lossy()
@@ -612,20 +586,8 @@ impl Workspace {
                     age: now.saturating_duration_since(s.status_since),
                 })
             },
-            |tab| self.browser_titles.get(&tab).map(|t| t.clone().into()),
-            |tab| {
-                let slot = self.agents.get(&tab)?;
-                Some(AgentFacts {
-                    label: slot.label.clone(),
-                    badge: slot.badge,
-                    rgb: slot.badge_rgb,
-                    logo: slot.logo,
-                    status: slot.status,
-                    age: now.saturating_duration_since(slot.since),
-                    asleep: slot.asleep,
-                    forked: self.fork_origins.get(&tab).map(|(_, tip)| tip.clone()),
-                })
-            },
+            |tab, data| self.tab_kinds.facts(self, tab, data),
+            now,
         )
         .into_iter()
         .map(|mut t| {
@@ -883,17 +845,10 @@ impl Workspace {
         let surface = look.fill.unwrap_or(ui.card);
         let id = tab.tab;
         let group: SharedString = format!("pane-tab-{}", id.0).into();
-        let session = tab
-            .terminal
-            .and_then(|t| self.sessions.items().iter().find(|s| s.id == t));
         // Its status dot after its title (M11al §4.4), unless Idle: a terminal's (its `sN`) or
-        // an agent tab's (R2: `AGENT_MARK`, its `aN`). Working's turning arc and Waiting's
+        // as its kind marks it (an agent tab's `aN`, R2). Working's turning arc and Waiting's
         // breathing dot are their own views, which the marks' clock turns (M11p).
-        let marked = match (session, self.agents.get(&tab.tab)) {
-            (Some(s), _) => Some(("tab", s.id, s.status)),
-            (None, Some(slot)) => Some((AGENT_MARK, slot.id, slot.status)),
-            (None, None) => None,
-        };
+        let marked = tab.mark.map(|(place, key)| (place, key, tab.status));
         // Only Working and Waiting draw a mark, and a finish you haven't seen its small dot (the
         // 2026-11-24 chores: "the idle and done no need to show"); the tooltip still says done.
         let dot = marked.and_then(|(place, key, status)| {
@@ -970,7 +925,7 @@ impl Workspace {
         let lifted = self.dragged_tab(cx) == Some(id);
         let (source, rows) = (self.tab_drag.clone(), self.sidebar.drag_source.clone());
         let (chip_title, chip_icon) = (tab.title.clone(), tab.icon);
-        let attachable = self.agents.get(&id).is_some_and(|slot| slot.attachable);
+        let attachable = tab.attachable;
         let dark = cx.theme().is_dark();
         let tile = tile(tab.icon, &ui, cx)
             .opacity(icon_opacity(shown, dark))
@@ -1251,9 +1206,9 @@ impl Workspace {
             self.sync();
             self.activate(window, cx);
         }
-        // An agent tab whose question waits: the keys land on its card (batch 3, chore 8).
-        if let Some(slot) = self.agents.get(&tab) {
-            slot.view.update(cx, |t, cx| t.land_on_ask(cx));
+        // Its view hears it (an agent tab whose question waits: the keys land on its card, batch 3, chore 8).
+        if let Some(view) = self.item_view(tab) {
+            view.shown(cx);
         }
     }
 
@@ -1274,10 +1229,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let session = matches!(
-            self.model.tab(tab).map(|t| &t.kind),
-            Some(TabKind::Terminal(_) | TabKind::Agent { .. })
-        );
+        let session = match self.model.tab(tab).map(|t| &t.kind) {
+            Some(TabKind::Terminal(_)) => true,
+            Some(TabKind::Item(_)) => self.item_asks_to_close(tab),
+            None => false,
+        };
         let on = cx.global::<crate::appearance::Appearance>().confirm_close;
         if !crate::tab_menu::asks_to_close_tab(session, on) {
             self.close_tab(tab, window, cx);
@@ -1294,7 +1250,7 @@ impl Workspace {
             })
             .map_or_else(|| "this tab".to_string(), |t| t.title.to_string());
         let busy = self
-            .agent_busy(tab, cx)
+            .item_busy(tab, cx)
             .then(|| crate::tab_menu::busy_line(1))
             .flatten();
         let (message, detail) = crate::tab_menu::close_tab_text(&title, busy);
@@ -1315,12 +1271,7 @@ impl Workspace {
                     let off = crate::prefs::confirm_close_values(false);
                     crate::preferences::apply(cx, "confirm-close", &off);
                 }
-                // Asked already: an agent tab doesn't ask again.
-                if this.agents.contains_key(&tab) {
-                    this.close_agent_tab(tab, false, window, cx);
-                } else {
-                    this.close_tab(tab, window, cx);
-                }
+                this.close_tab_asked(tab, window, cx);
             })
             .ok();
         })
@@ -1333,64 +1284,46 @@ impl Workspace {
     /// tab shows, or the pane (then the workspace) goes with its last one; with nothing left,
     /// the window.
     pub(crate) fn close_tab(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_tab_with(tab, true, window, cx);
+    }
+
+    /// Close `tab` once the person has answered a close question: a kind that asks first (an agent at work) doesn't
+    /// ask again.
+    pub(crate) fn close_tab_asked(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_tab_with(tab, false, window, cx);
+    }
+
+    /// `close_tab`; `ask`: a kind that closes its own tabs may ask first (an agent while it works or waits for you,
+    /// M11aa).
+    fn close_tab_with(
+        &mut self,
+        tab: TabId,
+        ask: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // A workspace from an older save learns its folder now, before its terminal may go.
         if let Some((ws, _)) = self.model.locate(tab) {
             self.learn_home(ws);
         }
-        match self.model.tab(tab).map(|t| t.kind.clone()) {
-            Some(TabKind::Terminal(id)) => {
+        let terminal = match &self.model.tab(tab).map(|t| &t.kind) {
+            Some(TabKind::Terminal(id)) => Some(*id),
+            Some(TabKind::Item(_)) => None,
+            None => return,
+        };
+        match terminal {
+            Some(id) => {
                 if let Some(i) = self.index_of(id) {
                     self.close_at(i, window, cx);
                 }
             }
-            Some(TabKind::Browser { .. }) => self.close_browser_tab(tab, true, window, cx),
-            Some(TabKind::File { .. }) => self.close_file_tab(tab, window, cx),
-            // An agent tab: asks first while it works or waits for you (M11aa).
-            Some(TabKind::Agent { .. }) => self.close_agent_tab(tab, true, window, cx),
-            None => {}
+            None => self.close_kind_tab(tab, ask, window, cx),
         }
-    }
-
-    /// Close browser tab `tab`: its page leaves the window at once. `by_person`: the person
-    /// closed it (its ×, ⌘W, a menu), and the focused tab takes the keyboard as after any close.
-    /// Otherwise (an agent's `browser.close`) the person's focus, menus and boxes stay as they
-    /// are, unless the keyboard was in the tab that went: then the pane's next tab takes it.
-    pub(crate) fn close_browser_tab(
-        &mut self,
-        tab: TabId,
-        by_person: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let had_keyboard = self
-            .browser_tabs
-            .get(&tab)
-            .is_some_and(|v| v.read(cx).focus_handle(cx).contains_focused(window, cx));
-        if self.model.close_tab(tab).is_none() {
-            return;
-        }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
-        self.sync();
-        self.close_browser_pages(cx);
-        self.save();
-        if self.all_gone() {
-            let conns = self.subscribers.clone();
-            self.quit_after_flush(conns, None, window, cx);
-            return;
-        }
-        if by_person {
-            self.activate(window, cx);
-            return;
-        }
-        if had_keyboard {
-            self.focus_active(window, cx);
-        }
-        self.note_focus();
-        cx.notify();
     }
 
     /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, in the group of

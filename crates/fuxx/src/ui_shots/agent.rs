@@ -2245,7 +2245,6 @@ pub(super) fn agent_tab_at_files() {
 /// The Workspace's side (Task 5's carry-over): an agent tab beside a terminal takes the
 /// keyboard when focused, and closing it ends its process, drops its view and its map entry.
 pub(super) fn agent_tab_close() {
-    use crate::layout_model::TabKind;
     use crate::workspace::Workspace;
 
     let n = "agent-tab-close";
@@ -2265,11 +2264,11 @@ pub(super) fn agent_tab_close() {
                 ws.open_shot_session("api", project, super::SHELL_TEXT, None, window, cx);
                 let pane = ws.model.focused_pane().expect("a pane");
                 // A folder that exists: the stand-in process starts in it. Its view is made by
-                // `ensure_agent_tabs` on the first frame (with no agent: the scenes').
+                // `make_missing_views` on the first frame (with no agent: the scenes').
                 ws.model
                     .add_tab(
                         pane,
-                        TabKind::Agent {
+                        crate::agent_tab::tab_item::AgentData {
                             provider: "claude".into(),
                             cwd: std::env::temp_dir(),
                             conversation: None,
@@ -2277,7 +2276,10 @@ pub(super) fn agent_tab_close() {
                             title: None,
                             model: None,
                             effort: None,
-                        },
+                            classic: None,
+                            account: None,
+                        }
+                        .kind(),
                     )
                     .expect("an agent tab");
                 ws.sync();
@@ -2829,7 +2831,6 @@ pub(super) fn agent_workspace(
 /// hook's body, `agent_beside`) a Claude tab split to its right in the same folder; the row
 /// reads "Claude" (R11). The tab's first message titles it.
 pub(super) fn agent_workspace_split() {
-    use crate::layout_model::TabKind;
     let n = "agent-workspace-split";
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
@@ -2879,20 +2880,22 @@ pub(super) fn agent_workspace_split() {
                         .panes
                         .iter()
                         .map(|p| {
-                            matches!(
-                                ws.model.tab(p.active).map(|t| &t.kind),
-                                Some(TabKind::Agent { .. })
-                            )
+                            ws.model
+                                .data_of::<crate::agent_tab::tab_item::AgentData>(p.active)
+                                .is_some()
                         })
                         .collect();
                     assert_eq!(kinds, [false, true], "{n}: the agent tab on the right");
-                    match ws.model.tab(tab).map(|t| &t.kind) {
-                        Some(TabKind::Agent { cwd, title, .. }) => {
-                            assert_eq!(cwd, std::path::Path::new("/Users/me/code/my-app"), "{n}");
-                            assert_eq!(title.as_deref(), Some("Say hello in one word"), "{n}");
-                        }
-                        other => panic!("{n}: {other:?}"),
-                    }
+                    let agent = ws
+                        .model
+                        .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+                        .expect("an agent tab");
+                    assert_eq!(
+                        agent.cwd,
+                        std::path::Path::new("/Users/me/code/my-app"),
+                        "{n}"
+                    );
+                    assert_eq!(agent.title.as_deref(), Some("Say hello in one word"), "{n}");
                     assert_eq!(ws.agents[&tab].id, 1, "{n}: the first agent tab is a1");
                     // The focused agent tab is followed (your report, 2026-11-22: "it doesn't
                     // follow the active tab status"): its status and its folder.

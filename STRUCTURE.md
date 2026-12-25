@@ -51,6 +51,14 @@ fuxx-cli/
 │                         reduce motion, sounds), settings.rs (`KitPrefs`: the kit's own settings). The plain filter
 │                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
 │                         added.
+├── crates/fuxx-workspace/ Arch 3b · the shell: tab/ (the tab registry: `TabData` the model's per-kind data and
+│                         `serde_tab_data!`, `TabItem` a kind's view with `KIND` and `CLOSE`, `TabHandle` and
+│                         `downcast`, `TabViews` the drawn views and keep-alive release, `TabRegistry<H>` with
+│                         `Kind::new` and its close / rename / busy hooks, `SavedTab` and `SaveSink`). Of fuxx's crates
+│                         it uses only `fuxx-base`. The app's side: `workspace_tabs.rs` (the kinds table, views made at
+│                         the first frame, close / rename / busy as the kind does), `tab_facts.rs` (what the chrome
+│                         shows), each kind's own module (`file_tab/tab_item.rs`, `browser_tab_item.rs`,
+│                         `agent_tab/tab_item.rs`); `tab_kinds.rs` keeps the terminal's saved form until Arch 3c.
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used

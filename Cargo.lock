@@ -2128,6 +2128,7 @@ dependencies = [
  "fuxx-text",
  "fuxx-ui",
  "fuxx-wire",
+ "fuxx-workspace",
  "gpui",
  "gpui_platform",
  "objc2 0.6.4",
@@ -2292,6 +2293,16 @@ name = "fuxx-wire"
 version = "0.16.5"
 dependencies = [
  "insta",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-workspace"
+version = "0.16.5"
+dependencies = [
+ "fuxx-base",
+ "gpui",
  "serde",
  "serde_json",
 ]

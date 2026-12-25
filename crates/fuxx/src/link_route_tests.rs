@@ -1,12 +1,11 @@
 use super::*;
+use crate::layout_model::TabKind;
 use crate::split_tree::Axis;
 
 const URL: &str = "https://example.com/docs";
 
 fn browser(url: Option<&str>) -> TabKind {
-    TabKind::Browser {
-        url: url.map(str::to_string),
-    }
+    crate::browser_tab_item::BrowserData::new(url.map(str::to_string)).kind()
 }
 
 /// A workspace of one terminal pane.
@@ -167,7 +166,7 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
     let agent = m
         .add_tab(
             p,
-            TabKind::Agent {
+            crate::agent_tab::tab_item::AgentData {
                 provider: "claude".into(),
                 cwd: "code/my-app".into(),
                 conversation: None,
@@ -175,7 +174,10 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
                 title: None,
                 model: None,
                 effort: None,
-            },
+                classic: None,
+                account: None,
+            }
+            .kind(),
         )
         .map(|o| o.tab);
     let _ = ws;

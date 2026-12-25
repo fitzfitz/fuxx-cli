@@ -8,8 +8,9 @@ use gpui::{
 };
 
 use crate::context_menu::{self, MenuAction};
+use crate::file_tab::data::{FileData, FileLayout};
 use crate::file_tree::Row;
-use crate::layout_model::{FileMode, TabKind};
+use crate::layout_model::FileMode;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Workspace};
 use crate::workspace_menu::MenuFrom;
@@ -310,17 +311,14 @@ impl Workspace {
             None => self.model.split(
                 pane,
                 crate::split_tree::Axis::Row,
-                TabKind::File {
-                    path: path.clone(),
-                    mode: FileMode::Plain,
-                },
+                FileData::new(path.clone(), FileMode::Plain).kind(),
             ),
         };
         if opened.is_none() {
             return;
         }
         self.sync();
-        self.ensure_file_tabs(window, cx);
+        self.make_missing_views(window, cx);
         self.save();
         self.activate(window, cx);
         cx.notify();

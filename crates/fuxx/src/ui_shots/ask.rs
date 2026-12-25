@@ -12,7 +12,7 @@ use super::*;
 use crate::agent_tab::Attachment;
 use crate::code_ask::{AskTo, CodeLines, CodeRef};
 use crate::file_tab::FileTab;
-use crate::layout_model::{FileMode, TabId, TabKind};
+use crate::layout_model::{FileMode, TabId};
 use fuxx_ui::theme::tokens::{TEXT_MIN, contrast};
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -238,10 +238,10 @@ fn tabs_of(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> (TabId, Vec
         let mut file = None;
         let mut agents = Vec::new();
         for tab in all.panes.iter().flat_map(|p| &p.tabs) {
-            match &tab.kind {
-                TabKind::File { .. } => file = Some(tab.id),
-                TabKind::Agent { provider, .. } => agents.push((provider.clone(), tab.id)),
-                _ => {}
+            if let Some(agent) = crate::agent_tab::tab_item::agent_of(&tab.kind) {
+                agents.push((agent.provider.clone(), tab.id));
+            } else if crate::file_tab::data::file_of(&tab.kind).is_some() {
+                file = Some(tab.id);
             }
         }
         (file.expect("a file tab"), agents)
@@ -263,10 +263,8 @@ fn ask_existing_tab() {
             ws.new_agent_tab(pane, "agy", window, cx);
             if beside {
                 // The file tab in a pane of its own, to the right.
-                let kind = TabKind::File {
-                    path: path.clone(),
-                    mode: FileMode::Plain,
-                };
+                let kind =
+                    crate::file_tab::data::FileData::new(path.clone(), FileMode::Plain).kind();
                 ws.model.split(pane, crate::split_tree::Axis::Row, kind);
                 ws.sync();
             } else {
@@ -289,7 +287,13 @@ fn ask_existing_tab() {
                 settle_frames(cx, window);
             }
             let probe = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).file_tabs[&file].read(cx).ask_to())
+                cx.read(|cx| {
+                    ws.read(cx)
+                        .file_tab(file)
+                        .expect("its view")
+                        .read(cx)
+                        .ask_to()
+                })
             };
             assert_eq!(probe(cx), AskTo::Agent("agy"), "{n}: the bar names agy");
             ask(cx, window, &ws, file, code(&doc, 3, 5));
@@ -336,7 +340,7 @@ fn ask_new_tab() {
                 ws.open_shot_session("other", &project, "", None, window, cx);
                 let pane = ws.model.focused_pane().expect("a pane");
                 ws.new_agent_tab(pane, "agy", window, cx);
-                ws.ensure_agent_tabs(window, cx);
+                ws.make_missing_views(window, cx);
             }
             let at = project.join("src");
             ws.open_shot_session("work", &at, "", None, window, cx);
@@ -357,9 +361,10 @@ fn ask_new_tab() {
                 .update_window(window, |_, window, cx| {
                     ws.update(cx, |ws, cx| {
                         ws.ask_code(file, code(&doc, 3, 5), window, cx);
-                        let all = ws
-                            .model
-                            .agent_tabs(ws.model.focused_workspace().expect("ws"));
+                        let all = crate::agent_tab::tab_item::agent_tabs(
+                            &ws.model,
+                            ws.model.focused_workspace().expect("ws"),
+                        );
                         assert_eq!(all.len(), 1, "{n}: one new tab");
                         let tab = all[0];
                         let provider = ws.agents.get(&tab).map(|_| "made");
@@ -374,9 +379,10 @@ fn ask_new_tab() {
                             return (first, 0, ws.pending_chips.len());
                         }
                         ws.ask_code(file, code(&doc, second.0, second.1), window, cx);
-                        let again = ws
-                            .model
-                            .agent_tabs(ws.model.focused_workspace().expect("ws"));
+                        let again = crate::agent_tab::tab_item::agent_tabs(
+                            &ws.model,
+                            ws.model.focused_workspace().expect("ws"),
+                        );
                         assert_eq!(again, [tab], "{n}: still one new tab");
                         (first, ws.pending_chips[&tab].len(), ws.pending_chips.len())
                     })
@@ -394,11 +400,14 @@ fn ask_new_tab() {
                 return;
             }
             assert_eq!(after_second, if case == 1 { 1 } else { 2 }, "{n}: waiting");
-            let (provider, _) =
-                cx.read(|cx| match &ws.read(cx).model.tab(tab).expect("tab").kind {
-                    TabKind::Agent { provider, .. } => (provider.clone(), ()),
-                    _ => unreachable!(),
-                });
+            let (provider, _) = cx.read(|cx| {
+                let ws = ws.read(cx);
+                let agent = ws
+                    .model
+                    .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
+                    .expect("an agent tab");
+                (agent.provider.clone(), ())
+            });
             assert_eq!(provider, want, "{n}: the new tab's agent");
             // The frame that makes its box: the chips are in it, and it has the keys.
             settle_frames(cx, window);
@@ -446,7 +455,7 @@ fn file_view(
     ws: &Entity<Workspace>,
     file: TabId,
 ) -> Entity<FileTab> {
-    cx.read(|cx| ws.read(cx).file_tabs[&file].clone())
+    cx.read(|cx| ws.read(cx).file_tab(file).expect("its view"))
 }
 
 fn geom_of(cx: &mut VisualTestAppContext, tab: &Entity<FileTab>) -> crate::file_tab::Geom {
