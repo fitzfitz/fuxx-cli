@@ -1540,7 +1540,7 @@ fn link_opens_split() {
         let (shown, flash) = cx.read(|cx| {
             let ws = ws.read(cx);
             let pane = ws.model.pane(panes[1].0).expect("the link pane");
-            (pane.active, ws.link_flash.map(|(t, ..)| t))
+            (pane.active, ws.links.flashed())
         });
         let first = cx.read(|cx| ws.read(cx).model.pane(panes[1].0).unwrap().tabs[0].id);
         assert_eq!(shown, first, "{n}: its tab shown");
@@ -1668,8 +1668,7 @@ fn link_auto_open() {
             })
         };
         let focused = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).model.focused_tab());
-        let flash =
-            |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).link_flash.map(|(t, ..)| t));
+        let flash = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).links.flashed());
         let url = "http://localhost:5173/";
         // The dev server's auto-open: a browser split on the right, flashing; focus stays.
         assert_eq!(open(cx, json!({"url": url, "caller": id})), Ok(json!({})));

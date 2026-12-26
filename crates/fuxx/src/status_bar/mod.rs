@@ -44,6 +44,7 @@ pub(crate) use resources_popover::{
     HEADER as POPOVER_HEADER, ROW as POPOVER_ROW, WIDTH as POPOVER_WIDTH,
 };
 pub(crate) use resources_state::Resources;
+pub(crate) use usage_item::UsageItem;
 /// The items' sizes and words, for the screenshots' pixel checks.
 #[cfg(feature = "ui-shots")]
 pub(crate) use {

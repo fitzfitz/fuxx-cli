@@ -6,7 +6,7 @@
 //!   (`Workspace::tick_marks`) advances it and notifies only it.
 //! - A `MarkView` draws one session's mark (`marks::mark_on`) with the clock's phase. It
 //!   observes the clock and, while its mark moves, redraws on each tick. The `Workspace` keeps
-//!   one per (place, key) in `Workspace::marks` and gives it its status, size and fill each time
+//!   one per (place, key) in `Marks::views` and gives it its status, size and fill each time
 //!   the part that shows it is drawn (`Workspace::mark_view`).
 //!
 //! The limit (GPUI, pinned rev): a notify of a view marks that view **and every view above it**

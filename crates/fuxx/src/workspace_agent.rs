@@ -505,7 +505,7 @@ impl Workspace {
                 .unwrap_or_else(Instant::now);
             self.agents.restore_classic(tab, session, opened);
         }
-        let client = self.service.client();
+        let client = self.service.link.client();
         let classic: ClassicProbe = Box::new(move || {
             let alive = saved.and(client).and_then(|c| c.list().ok()).map(|list| {
                 list.iter()
@@ -529,7 +529,7 @@ impl Workspace {
             }
         });
         // Its status mark turns with every other mark on screen.
-        let clock = self.clock.clone();
+        let clock = self.marks.clock.clone();
         view.update(cx, |view, cx| view.use_clock(&clock, cx));
         cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
             this.on_agent_event(tab, event, window, cx)
@@ -546,7 +546,7 @@ impl Workspace {
         let (label, badge, badge_rgb) = provider_look(&name);
         let id = self.agents.next_number();
         // Before its boot task starts the process: its programs' auto-opens land beside it.
-        let socket = self.socket.clone();
+        let socket = self.scripting.socket.clone();
         view.update(cx, |view, _| view.set_link_caller(socket, id));
         self.agents.add(
             tab,
@@ -974,7 +974,7 @@ impl Workspace {
         // Its waits end now (`sync` noted it closed), their replies before a quit.
         let mut conns = self.check_waits(&[], cx);
         if self.all_gone() {
-            conns.extend(self.subscribers.iter().cloned());
+            conns.extend(self.scripting.subscribers.iter().cloned());
             self.quit_after_flush(conns, None, window, cx);
             return;
         }

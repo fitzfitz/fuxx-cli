@@ -1858,7 +1858,7 @@ fn palette_motion_scene() {
                 prof::sleep(Duration::from_millis(200));
                 cx.advance_clock(Duration::from_millis(200));
                 // The marks' clock on by 200 ms whether or not its ticker runs.
-                let clock = cx.read(|cx| ws.read(cx).clock.clone());
+                let clock = cx.read(|cx| ws.read(cx).marks.clock.clone());
                 clock.update(cx, |clock, cx| {
                     clock.phase = marks::advance(marks::advance(clock.phase));
                     cx.notify();

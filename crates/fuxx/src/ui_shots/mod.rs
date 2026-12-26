@@ -869,7 +869,7 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
             can_forward: false,
         })
     });
-    ws.browser_titles.insert(opened.tab, PAGE_TITLE.into());
+    ws.browsers.titles.insert(opened.tab, PAGE_TITLE.into());
     ws.activate(window, cx);
     ws
 }

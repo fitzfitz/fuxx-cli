@@ -110,7 +110,7 @@ impl Workspace {
         match self.screens_pending(request, cx) {
             Ok(ids) if ids.is_empty() => self.dispatch(request, conn, close_later, window, cx),
             Ok(_) => {
-                self.deferred.push(Deferred {
+                self.scripting.deferred.push(Deferred {
                     request: request.clone(),
                     conn: conn.clone(),
                     since: Instant::now(),
@@ -166,18 +166,18 @@ impl Workspace {
 
     /// Look again at the deferred requests every `SCREEN_TICK` until none is left.
     fn tick_deferred(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.deferred_ticking || self.deferred.is_empty() {
+        if self.scripting.deferred_ticking || self.scripting.deferred.is_empty() {
             return;
         }
-        self.deferred_ticking = true;
+        self.scripting.deferred_ticking = true;
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor().timer(SCREEN_TICK).await;
                 let pending = this
                     .update_in(cx, |this, window, cx| {
                         this.retry_deferred(window, cx);
-                        this.deferred_ticking = !this.deferred.is_empty();
-                        this.deferred_ticking
+                        this.scripting.deferred_ticking = !this.scripting.deferred.is_empty();
+                        this.scripting.deferred_ticking
                     })
                     .unwrap_or(false);
                 if !pending {
@@ -191,7 +191,7 @@ impl Workspace {
     /// Answer the deferred requests whose screens have arrived (or whose sessions closed or
     /// were lost meanwhile); one still waiting after `SCREEN_WAIT` gets an error.
     fn retry_deferred(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for d in std::mem::take(&mut self.deferred) {
+        for d in std::mem::take(&mut self.scripting.deferred) {
             if d.conn.peer_gone() {
                 continue;
             }
@@ -201,7 +201,7 @@ impl Workspace {
                     self.dispatch(&d.request, &d.conn, &mut close_later, window, cx)
                 }
                 Ok(_) if d.since.elapsed() < SCREEN_WAIT => {
-                    self.deferred.push(d);
+                    self.scripting.deferred.push(d);
                     continue;
                 }
                 Ok(ids) => Reply::Now(Err(ApiError::unavailable(format!(
@@ -246,8 +246,8 @@ impl Workspace {
             "events.subscribe" => {
                 // Added now and acknowledged right after, on this same UI-thread turn, so no
                 // event can come before the acknowledgement.
-                self.subscribers.retain(|c| !c.peer_gone());
-                self.subscribers.push(conn.clone());
+                self.scripting.subscribers.retain(|c| !c.peer_gone());
+                self.scripting.subscribers.push(conn.clone());
                 Reply::Now(Ok(json!({ "subscribed": true })))
             }
             _ => Reply::Now(self.answer(request, close_later, window, cx)),
@@ -673,7 +673,7 @@ impl Workspace {
         if let Some(outcome) = wait.outcome(now, &sessions, &[], &mut screen) {
             return wait_reply(outcome).map(Some);
         }
-        self.waits.push(wait);
+        self.scripting.waits.push(wait);
         self.tick_waits(cx);
         Ok(None)
     }
@@ -683,7 +683,7 @@ impl Workspace {
     /// connections are returned (so a quit can let the replies out first).
     pub(crate) fn check_waits(&mut self, closed: &[Subject], cx: &App) -> Vec<Conn> {
         let gone = self.agents.take_closed();
-        if self.waits.is_empty() {
+        if self.scripting.waits.is_empty() {
             return Vec::new();
         }
         let closed: Vec<Subject> = closed
@@ -695,7 +695,8 @@ impl Workspace {
         let items = self.sessions.items();
         let screen = |id: Subject| screen_text(items, id, cx);
         let finished =
-            self.waits
+            self.scripting
+                .waits
                 .check(Instant::now(), &sessions, &closed, screen, Conn::peer_gone);
         finished
             .into_iter()
@@ -709,18 +710,18 @@ impl Workspace {
 
     /// Start the 200 ms check unless it's running; it stops once no wait is pending.
     fn tick_waits(&mut self, cx: &mut Context<Self>) {
-        if self.waits_ticking || self.waits.is_empty() {
+        if self.scripting.waits_ticking || self.scripting.waits.is_empty() {
             return;
         }
-        self.waits_ticking = true;
+        self.scripting.waits_ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(WAIT_TICK).await;
                 let pending = this
                     .update(cx, |this, cx| {
                         this.check_waits(&[], cx);
-                        this.waits_ticking = !this.waits.is_empty();
-                        this.waits_ticking
+                        this.scripting.waits_ticking = !this.scripting.waits.is_empty();
+                        this.scripting.waits_ticking
                     })
                     .unwrap_or(false);
                 if !pending {
@@ -750,7 +751,7 @@ impl Workspace {
     /// or can't take it are dropped. Nothing while restoring.
     pub(crate) fn emit(&mut self, event: &Event, index: Option<usize>) {
         // The scenes read the lines with no script listening (`shot_events`).
-        let heard = !self.subscribers.is_empty() || cfg!(feature = "ui-shots");
+        let heard = !self.scripting.subscribers.is_empty() || cfg!(feature = "ui-shots");
         if !heard || self.restoring {
             return;
         }
@@ -781,7 +782,7 @@ impl Workspace {
     /// Send an event about agent tab `tab` (M11aa) to every subscriber, as `emit` does for a
     /// terminal: named by its `aN` and its title (no number: `#N` targets terminals only). Nothing while restoring.
     fn emit_agent(&mut self, event: &Event, tab: TabId) {
-        let heard = !self.subscribers.is_empty() || cfg!(feature = "ui-shots");
+        let heard = !self.scripting.subscribers.is_empty() || cfg!(feature = "ui-shots");
         if !heard || self.restoring {
             return;
         }
@@ -802,7 +803,8 @@ impl Workspace {
 
     /// One event line to every subscriber; those that are gone or can't take it are dropped.
     fn send_event(&mut self, line: &str) {
-        self.subscribers
+        self.scripting
+            .subscribers
             .retain(|c| !c.peer_gone() && c.send_line(line));
     }
 
@@ -816,8 +818,8 @@ impl Workspace {
     /// `focus.changed` when the active session is another one than last time.
     pub(crate) fn note_focus(&mut self) {
         let focused = self.sessions.active().map(|s| s.id);
-        if focused != self.focused {
-            self.focused = focused;
+        if focused != self.scripting.focused {
+            self.scripting.focused = focused;
             if focused.is_some() {
                 self.emit(&Event::FocusChanged, self.sessions.active_index());
             }
@@ -905,7 +907,7 @@ impl Workspace {
         let project = folder
             .or_else(|| of.and_then(|i| self.sessions.items()[i].project.clone()))
             .or_else(|| self.active_project());
-        if let Some(why) = open_refusal(&self.service, self.restoring) {
+        if let Some(why) = open_refusal(&self.service.link, self.restoring) {
             return Err(ApiError::unavailable(format!("no new session: {why}")));
         }
         let previous = self.focus_to_give_back();

@@ -534,7 +534,7 @@ impl Workspace {
             .into_iter()
             .map(|mut t| {
                 t.preview = self.model.is_preview(t.tab);
-                t.unseen = self.done_unseen.contains(&t.tab);
+                t.unseen = self.marks.unseen(t.tab);
                 t.flying = self.flying.contains_key(&t.tab);
                 t
             })

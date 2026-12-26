@@ -637,7 +637,7 @@ fn command_name() {
 
             cx.update(|cx| {
                 ws.update(cx, |ws, cx| {
-                    ws.agents_now.insert(ids.agent, "claude".into());
+                    ws.programs.agents.insert(ids.agent, "claude".into());
                     cx.notify();
                 })
             });

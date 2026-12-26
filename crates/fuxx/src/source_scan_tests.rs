@@ -663,3 +663,30 @@ fn the_remote_watch_outlives_the_slot() {
     named.extend(sync.into_iter().filter(|l| l.contains("flying")));
     assert!(named.is_empty(), "the watch goes with the slot: {named:?}");
 }
+
+/// The fields the window may have (Arch 3d: 116 before it). A feature's state is a struct of its own, one field here.
+const WORKSPACE_FIELDS: usize = 70;
+
+#[test]
+fn workspace_stays_small() {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/workspace.rs"),
+    )
+    .unwrap();
+    let fields: Vec<&str> = text
+        .lines()
+        .skip_while(|l| *l != "pub struct Workspace {")
+        .skip(1)
+        .take_while(|l| *l != "}")
+        // A field's line is one step in; what it holds may run over deeper ones.
+        .filter(|l| l.starts_with("    ") && !l.starts_with("     "))
+        .map(str::trim)
+        .filter(|l| !l.starts_with("//") && !l.starts_with("#[") && l.contains(": "))
+        .collect();
+    assert!(!fields.is_empty(), "the struct moved");
+    assert!(
+        fields.len() <= WORKSPACE_FIELDS,
+        "{} fields: keep a feature's state in its own struct",
+        fields.len()
+    );
+}

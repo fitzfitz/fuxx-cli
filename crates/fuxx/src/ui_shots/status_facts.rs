@@ -247,9 +247,9 @@ impl Facts {
             slot.question = Some("Claude wants to run: ls".into());
             slot.activity = Default::default();
             if from == Status::Done {
-                ws.done_unseen.insert(about);
+                ws.marks.set_unseen(about, true);
             } else {
-                ws.done_unseen.remove(&about);
+                ws.marks.set_unseen(about, false);
             }
             ws.shot_events.clear();
             ws.shot_banners.clear();
@@ -374,7 +374,7 @@ impl Facts {
             for (mark, on) in [
                 ("fresh", since.elapsed() < Duration::from_secs(4)),
                 ("pops", pop.is_some()),
-                ("unseen", ws.done_unseen.contains(&about)),
+                ("unseen", ws.marks.unseen(about)),
                 ("span open", matches!(by, Who::Agent(_))),
                 ("bannered", who == Kin::Terminal && s.done_bannered),
                 ("end told", who == Kin::Terminal && s.end_told),

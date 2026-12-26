@@ -439,7 +439,7 @@ impl Workspace {
             HelpStep::Open => {}
         }
         self.close_overlay();
-        let persistent = self.persistent;
+        let persistent = self.service.persistent;
         let help = cx.new(|cx| HelpPanel::new(page, persistent, window, cx));
         cx.subscribe_in(&help, window, Self::on_help_event).detach();
         self.overlay.open(help);

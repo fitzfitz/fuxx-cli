@@ -159,7 +159,7 @@ impl Workspace {
         self.sync();
         self.save();
         if self.all_gone() {
-            let conns = self.subscribers.clone();
+            let conns = self.scripting.subscribers.clone();
             self.quit_after_flush(conns, None, window, cx);
             return;
         }

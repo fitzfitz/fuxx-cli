@@ -20,7 +20,7 @@ use crate::status_change::Standing;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use crate::terminal_settings::TerminalSettings;
 use crate::window_settings::WindowSettings;
-use fuxx_ui::components::list::{self};
+use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -40,34 +40,39 @@ use gpui::{
 };
 
 use crate::adopt::{self, Probe};
-use crate::api_server::{self, Conn};
+use crate::api_server;
 use crate::browser_tab_item::is_browser;
+use crate::browser_tabs_state::BrowserTabs;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::mark_view::{MarkClock, MarkView};
+use crate::link_opens::LinkOpens;
+use crate::mark_view::MarkClock;
+use crate::marks_state::Marks;
 use crate::notification_list::NotificationList;
 use crate::notifier;
 use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
+use crate::programs::Programs;
 use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
+use crate::scripting_state::Scripting;
+use crate::service_state::ServiceState;
 use crate::session_list::SessionList;
 use crate::session_words;
 use crate::sidebar::{
     self, AGENT_MARK, HEADER_MARK, RowGrab, SidebarRow, SidebarState, group_hash,
 };
 use crate::sidebar_toggle::{self, Slide};
-use crate::status_bar::{Ports, Resources};
+use crate::status_bar::{Ports, Resources, UsageItem};
 use crate::tab_bar::TabGrab;
 use crate::tab_menu::TabMenu;
 use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::title_area::NotificationsPopover;
 use crate::welcome_items::Origin;
-use crate::workspace_browser::Browsers;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
-use crate::workspace_git::{self, Places};
+use crate::workspace_git::Places;
 use crate::workspace_panels::Panels;
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
@@ -75,7 +80,6 @@ use crate::workspace_ssh::{
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
 use fuxx_term::daemon_client::{self, DaemonClient};
-use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::Status;
@@ -86,7 +90,7 @@ use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
-use fuxx_wire::events::{Event, Subject, WaitTable};
+use fuxx_wire::events::{Event, Subject};
 use fuxx_workspace::model::drag_gap::Slides;
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
@@ -149,212 +153,8 @@ actions!(
     ]
 );
 
-/// How often what runs in the terminals (`program_subjects`) is looked up again (one `ps`), at
-/// most.
-pub(crate) const PROGRAMS_REFRESH: Duration = Duration::from_secs(3);
 /// How long `save_soon` waits, gathering changes into one write (M11u).
 const SAVE_SOON: Duration = Duration::from_secs(1);
-
-/// How long after a `ps` that failed (or ran past its cap) the next one runs.
-pub(crate) const PROGRAMS_RETRY: Duration = Duration::from_secs(30);
-
-/// The wait before the next `ps` after one that went `ok` (`PROGRAMS_REFRESH`) or failed
-/// (`PROGRAMS_RETRY`), from when it began.
-pub(crate) fn programs_wait(ok: bool) -> Duration {
-    if ok { PROGRAMS_REFRESH } else { PROGRAMS_RETRY }
-}
-
-/// What runs in each terminal (M11i), for the status bar's word and an idle row's dot
-/// (never its name): read from one `ps` table (`procs::ps_table`, on the background executor)
-/// at most every `PROGRAMS_REFRESH`, and kept steady (`Stable`). A terminal never looked up is
-/// `Unknown`, not at its prompt.
-#[derive(Default)]
-pub(crate) struct Programs {
-    by_terminal: HashMap<u64, Stable>,
-    /// The last table read (the agents' and stopped jobs' checks find a shell's processes in it).
-    table: Option<Rc<Vec<Proc>>>,
-    /// Nothing is looked up (the UI screenshots set what they show).
-    pub frozen: bool,
-    /// When `ps` last ran.
-    last_run: Option<Instant>,
-    /// The last `ps` failed (or ran past its cap): the next waits `PROGRAMS_RETRY`.
-    failed: bool,
-}
-
-impl Programs {
-    /// What terminal `id` is shown running.
-    pub fn state(&self, id: u64) -> ProgramState {
-        self.by_terminal
-            .get(&id)
-            .map_or(ProgramState::Unknown, |s| s.shown().clone())
-    }
-
-    /// The last `ps` table read; none before the first or after a failed one.
-    pub fn table(&self) -> Option<Rc<Vec<Proc>>> {
-        self.table.clone()
-    }
-
-    /// Show terminal `id` running `state` (the screenshots; nothing is looked up there).
-    #[cfg(feature = "ui-shots")]
-    pub fn set_for_shots(&mut self, id: u64, state: ProgramState) {
-        let mut stable = Stable::new();
-        stable.offer(state);
-        self.by_terminal.insert(id, stable);
-    }
-
-    /// A `ps` table (none: `ps` failed), read for `shells` (each terminal and its shell's pid:
-    /// every local one, `ps -A` being system-wide; any other is kept as it was, and only a
-    /// closed one is forgotten, by `retain`); true when a terminal's shown program changed. A
-    /// failed `ps` keeps the last good answers (and the next waits `PROGRAMS_RETRY`); only the
-    /// table goes.
-    pub fn take(&mut self, table: Option<Vec<Proc>>, shells: &[(u64, u32)]) -> bool {
-        self.failed = table.is_none();
-        let Some(table) = table else {
-            self.table = None;
-            return false;
-        };
-        let mut changed = false;
-        for &(id, shell) in shells {
-            let seen = match procs::foreground(&table, shell) {
-                Foreground::Prompt => ProgramState::Prompt,
-                Foreground::Program(args) => {
-                    let name = procs::program_name(&args);
-                    if name.is_empty() {
-                        ProgramState::Unknown
-                    } else {
-                        ProgramState::Running(name)
-                    }
-                }
-                Foreground::Unknown => ProgramState::Unknown,
-            };
-            changed |= self.by_terminal.entry(id).or_default().offer(seen);
-        }
-        self.table = Some(Rc::new(table));
-        changed
-    }
-
-    /// How long until `ps` may run again (`programs_wait` after the last run began: 3 s, 30 s
-    /// after a failed one), from `now`.
-    pub fn wait(&self, now: Instant) -> Duration {
-        self.last_run.map_or(Duration::ZERO, |at| {
-            programs_wait(!self.failed).saturating_sub(now.saturating_duration_since(at))
-        })
-    }
-
-    /// Forget terminals that are gone (by their ids still open).
-    pub fn retain(&mut self, open: impl Fn(u64) -> bool) {
-        self.by_terminal.retain(|id, _| open(*id));
-    }
-}
-
-impl Workspace {
-    /// Session `i`'s terminal and its shell's pid, if its program can be looked up: a local
-    /// one. Not an SSH one (its programs run elsewhere) nor a background-service one (fuxx
-    /// doesn't have its shell's pid), nor a lost one.
-    fn program_shell(&self, i: usize, cx: &App) -> Option<(u64, u32)> {
-        let s = self.sessions.items().get(i)?;
-        if s.ssh.is_some() || s.lost {
-            return None;
-        }
-        Some((s.id, s.view.read(cx).working_folder().1?))
-    }
-
-    /// The sessions (by place in the list) whose program shows, each once
-    /// (`git_branch::subjects`): each row in view's named terminal (an idle row's dot or ring
-    /// is its; none with the sidebar hidden), then the terminal the status bar follows (its
-    /// status word).
-    fn program_subjects(&self) -> Vec<usize> {
-        let rows = self.rows_in_view(Instant::now());
-        let named = rows.iter().map(|row| match row {
-            SidebarRow::Workspace(w) => self.named_terminal(w.workspace),
-            SidebarRow::Header(_) => None,
-        });
-        workspace_git::subjects(named, self.right_sidebar.followed)
-            .into_iter()
-            .filter_map(|id| self.index_of(id))
-            .collect()
-    }
-
-    /// The local ones of `program_subjects` with their shell's pid (`program_shell`): while
-    /// there are some, the programs' lookup runs.
-    fn program_shells(&self, cx: &App) -> Vec<(u64, u32)> {
-        self.program_subjects()
-            .into_iter()
-            .filter_map(|i| self.program_shell(i, cx))
-            .collect()
-    }
-
-    /// Every local terminal with its shell's pid (`program_shell`): what each table is read
-    /// for (`ps -A` is system-wide, so it costs nothing more), so a terminal out of view keeps
-    /// its program and shows it at once when it's followed or its row comes into view.
-    fn all_program_shells(&self, cx: &App) -> Vec<(u64, u32)> {
-        (0..self.sessions.items().len())
-            .filter_map(|i| self.program_shell(i, cx))
-            .collect()
-    }
-
-    /// Whether the programs' lookup should run: the window can be seen (not hidden, minimised
-    /// or covered), it isn't frozen, and a local terminal's program shows (`program_shells`).
-    fn programs_wanted(&self, cx: &App) -> bool {
-        let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
-        seen && !self.programs.frozen && !self.program_shells(cx).is_empty()
-    }
-
-    /// Start the programs' lookup unless it's running or nothing is wanted (`programs_wanted`):
-    /// one `ps` on the background executor (capped at 2 s), at most every `PROGRAMS_REFRESH` (also
-    /// across restarts), its answer read for every local terminal (`all_program_shells`). It
-    /// stops once nothing is wanted, so a hidden or covered window is never woken; `render`
-    /// calls it, so showing the window again starts it.
-    pub(crate) fn tick_programs(&mut self, cx: &mut Context<Self>) {
-        if self.programs_ticking || !self.programs_wanted(cx) {
-            return;
-        }
-        self.programs_ticking = true;
-        cx.spawn(async move |this, cx| {
-            loop {
-                let Ok(wait) = this.update(cx, |this, _| this.programs.wait(Instant::now())) else {
-                    break;
-                };
-                if !wait.is_zero() {
-                    cx.background_executor().timer(wait).await;
-                }
-                let wanted = this
-                    .update(cx, |this, cx| {
-                        this.programs_ticking = this.programs_wanted(cx);
-                        if this.programs_ticking {
-                            this.programs.last_run = Some(Instant::now());
-                        }
-                        this.programs_ticking
-                    })
-                    .unwrap_or(false);
-                if !wanted {
-                    break;
-                }
-                let table = cx
-                    .background_executor()
-                    .spawn(async { procs::ps_table() })
-                    .await;
-                let took = this.update(cx, |this, cx| {
-                    let shells = this.all_program_shells(cx);
-                    if this.programs.take(table, &shells) {
-                        cx.notify();
-                    }
-                    // At every good reading (an agent's end is confirmed at the next one): an
-                    // agent started or ended, or a row went back to a shell; the sessions file
-                    // says so (M11u).
-                    if this.programs.table().is_some() && this.note_agents(cx) {
-                        cx.notify();
-                        this.save_soon(cx);
-                    }
-                });
-                if took.is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
-    }
-}
 
 impl Workspace {
     /// The followed terminal's folder, the freshest known (`palette_files::choose_folder`: what
@@ -405,10 +205,6 @@ impl Workspace {
         .detach();
     }
 }
-
-/// Where each agent's row of the usage list was drawn, by agent name (M11ap).
-pub(crate) type UsageRowsAt =
-    std::rc::Rc<std::cell::RefCell<Vec<(&'static str, gpui::Bounds<gpui::Pixels>)>>>;
 
 pub struct Session {
     /// Scripting id: shown to scripts as `s<id>`.
@@ -528,11 +324,6 @@ pub struct Workspace {
     pub(crate) overlay: OverlaySlot<Workspace>,
     /// The terminal whose link the open menu was opened on (drawn underlined until it closes).
     pub(crate) menu_underline: Option<u64>,
-    /// Each workspace's pane the last link opened in (batch 3, chore 6: the next goes there).
-    pub(crate) link_panes: HashMap<WorkspaceId, PaneId>,
-    /// The tab pill flashing after a link opened into its pane, its animation's number and when.
-    pub(crate) link_flash: Option<(TabId, u64, Instant)>,
-    pub(crate) flash_seq: u64,
     /// The scenes: URLs handed to the OS (the default browser, Mail) instead of opened.
     #[cfg(feature = "ui-shots")]
     pub(crate) shot_opened_outside: Vec<String>,
@@ -577,29 +368,13 @@ pub struct Workspace {
     /// Every event line `emit` made, whether or not a script listens (the scenes read them).
     #[cfg(feature = "ui-shots")]
     pub(crate) shot_events: Vec<String>,
-    /// Each browser tab's title as its page last said (for the tab bar and a workspace's name).
-    pub(crate) browser_titles: HashMap<TabId, String>,
-    /// Counts the browser tabs' uses (`BrowserTab::last_used`).
-    pub(crate) browser_clock: u64,
     /// When this workspace was made (an age for things with no status of their own).
     pub(crate) started: Instant,
-    /// The browser tab focused as of the last frame (it counts as used when it becomes so).
-    pub(crate) focused_browser: Option<TabId>,
-    /// Browser tabs popped out into windows of their own (M10c's), by a number of their own.
-    pub(crate) browsers: Browsers,
-    pub(crate) next_popped: u64,
-    /// Whether the 500 ms check of those windows is running (only while one is open).
-    pub(crate) browsers_ticking: bool,
-    /// The saved browser data may hold something (a window was opened with `browser-keep-data`
-    /// on): kept in the sessions file until it has been deleted.
-    pub(crate) browser_data_kept: bool,
     /// The Welcome card has been shown (M11k): kept in the sessions file.
     pub(crate) welcomed: bool,
     /// The folders agent tabs and workspaces were opened in, newest first (M11ak's Recent):
     /// kept in the sessions file.
     pub(crate) recent_folders: RecentFolders,
-    /// Deleting the saved browser data is under way.
-    pub(crate) browser_wiping: bool,
     /// True while the saved sessions are being reopened, so nothing is saved halfway (and no
     /// events are sent).
     pub(crate) restoring: bool,
@@ -617,17 +392,6 @@ pub struct Workspace {
     _shows: Option<Task<()>>,
     /// A banner click held while the saved sessions reopen, shown when they have.
     pending_show: PendingShow,
-    /// The socket this fuxx serves; none when it isn't serving (scripting off, or another fuxx
-    /// has it). Decides the shells' and agents' scripting variables.
-    pub(crate) socket: Option<PathBuf>,
-    /// Connections that asked for events (`events.subscribe`).
-    pub(crate) subscribers: Vec<Conn>,
-    /// Pending `session.wait`s.
-    pub(crate) waits: WaitTable<Conn>,
-    /// Whether the 200 ms wait check is running (only while waits are pending).
-    pub(crate) waits_ticking: bool,
-    /// The active session as of the last `focus.changed`.
-    pub(crate) focused: Option<u64>,
     _activation: Subscription,
     _focus_lost: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
@@ -639,39 +403,15 @@ pub struct Workspace {
     _window_visible: Subscription,
     /// Browser tabs' pages follow macOS's light or dark when it changes.
     _system_appearance: Subscription,
-    /// The status marks' shared clock (see `status_mark`), advanced by their ticker, which
-    /// notifies only it (M11p: `mark_view`).
-    pub(crate) clock: Entity<MarkClock>,
-    /// The marks drawn as their own views (`mark_view`), by (place, session id; a closed
-    /// group's header: its key's hash). Pruned in `sync`.
-    pub(crate) marks: RefCell<HashMap<(&'static str, u64), Entity<MarkView>>>,
-    /// Whether the marks' 100 ms ticker is running (only while a mark on screen moves).
-    pub(crate) marks_ticking: bool,
     /// Who hears of a changed status (`status_change::bus`).
     pub(crate) bus: std::rc::Rc<fuxx_workspace::events::EventBus<Self>>,
-    /// The last Done pop's number.
-    pub(crate) pops: u64,
-    /// Tabs that finished while you weren't looking (the 2026-11-24 chores): their bar draws
-    /// the "done, not seen" dot until they are opened.
-    pub(crate) done_unseen: std::collections::HashSet<TabId>,
     /// The agent tabs reached from Telegram (M11bh), each with the watch that sees it close.
     pub(crate) flying: HashMap<TabId, gpui::Subscription>,
-    /// Persistence asked for at startup (`persistent-sessions = on`).
-    pub(crate) persistent: bool,
-    pub(crate) service: Service,
-    /// A line at the foot of the sidebar about the background service.
-    pub(crate) notice: Option<SharedString>,
-    /// How many sessions the Quit item last said keep running.
-    pub(crate) quit_count: usize,
     /// A quit that first ends sessions (or waits for replies) is under way: other quits wait
     /// for it.
     pub(crate) quitting: bool,
     /// On quitting, lets what the views queued for the background service go out first.
     _flush_on_quit: Subscription,
-    /// Requests that read a screen not arrived yet from the background service (`deferred`).
-    pub(crate) deferred: Vec<crate::workspace_api::Deferred>,
-    /// Whether the deferred requests' check is running.
-    pub(crate) deferred_ticking: bool,
     /// The sidebar: its width, whether it's hidden (⌘\; the pane area then has the top band
     /// itself), its scroll, its hint card and menu.
     pub(crate) sidebar: SidebarState,
@@ -698,30 +438,16 @@ pub struct Workspace {
     pub(crate) panels: Panels,
     /// Where each workspace is (its folder and git branch), for its row (`git_branch`).
     pub(crate) places: Places,
-    /// Each terminal's folder as its shell last reported it (this Mac's), for the sessions file
-    /// (M11u: a reopen starts there).
-    pub(crate) folders_now: HashMap<u64, PathBuf>,
-    /// The agent (a preset's name) each terminal runs now, for the sessions file (M11u).
-    pub(crate) agents_now: HashMap<u64, String>,
-    /// The terminals whose agent was gone at the last reading, by its preset's name: a second
-    /// reading confirms its end (`agents_settled`).
-    agents_leaving: HashMap<u64, String>,
     /// A save is already due (`save_soon`).
     save_due: bool,
-    /// Whether the places' 5 s refresh is running (only while a row can be seen).
-    pub(crate) places_ticking: bool,
-    /// Whether the 1 s folder check is running (`tick_folders`; only while a row can be seen).
-    pub(crate) folders_ticking: bool,
     /// The window title as last set (`Workspace::render` sets it only when it changes).
     last_title: Option<String>,
     /// The chrome's cached parts (M11p, `chrome_cache`): made as they're first drawn.
     pub(crate) chrome: crate::chrome_cache::ChromeParts,
     /// The palette's file listings (`palette_files`).
     pub(crate) palette_files: crate::palette_files::PaletteFiles,
-    /// What runs in each terminal, for its name (`Programs`).
+    /// What runs in each terminal, and where.
     pub(crate) programs: Programs,
-    /// Whether the programs' 3 s lookup is running (only while a name it gives can be seen).
-    pub(crate) programs_ticking: bool,
     /// Every port listening under fuxx, for the status bar's chip and its popover (M11bc,
     /// `status_bar::Ports`; read with `resources`).
     pub(crate) ports: Ports,
@@ -729,15 +455,18 @@ pub struct Workspace {
     pub(crate) resources: Resources,
     /// This run's notifications, for the title area's 🔔 (`title_area`).
     pub(crate) notifications: NotificationList,
-    /// Where the status bar's usage strip was last drawn (a press there opens its popover, never
-    /// counts as "outside"; M11ap).
-    pub(crate) usage_strip_at: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
-    /// The agent whose detail shows beside the usage list (its row hovered); where each row was
-    /// drawn (the scenes hover them); and the popover's hover state (`HoverDelay`: whether the
-    /// pointer is on the strip or the popover, and whether it is open).
-    pub(crate) usage_detail: Option<&'static str>,
-    pub(crate) usage_rows_at: UsageRowsAt,
-    pub(crate) usage_hover: fuxx_ui::components::hover_delay::HoverDelay,
+    /// The status marks, and which finishes you haven't seen.
+    pub(crate) marks: Marks,
+    /// The status bar's usage strip and its popover (M11ap).
+    pub(crate) usage_item: UsageItem,
+    /// The panes links open in.
+    pub(crate) links: LinkOpens,
+    /// The browser tabs' titles and uses, and the popped-out windows.
+    pub(crate) browsers: BrowserTabs,
+    /// What scripts are connected and wait for.
+    pub(crate) scripting: Scripting,
+    /// The background service: its connection, and what is said about it.
+    pub(crate) service: ServiceState,
 }
 
 impl Workspace {
@@ -757,7 +486,7 @@ impl Workspace {
         let mut this = Self::blank(scripting, persistent, window, cx);
         this.listen_for_clicks(clicks, window, cx);
         // Browser data saved by an earlier run, if the setting is off now, goes at once.
-        this.browser_data_kept = read_saved_quietly().is_some_and(|s| s.browser_data_kept);
+        this.browsers.data_kept = read_saved_quietly().is_some_and(|s| s.browser_data_kept);
         this.welcomed = !restore::welcome_due(read_saved_quietly().as_ref());
         this.wipe_saved_data_if_due(cx);
         if let Some(saved) = read_saved_quietly() {
@@ -776,7 +505,7 @@ impl Workspace {
         } else {
             let probe = this.probe_leftover_service();
             if this.restore(&probe, window, cx) && probe == Probe::NoAnswer {
-                this.notice = Some(UNANSWERED_NOTICE.into());
+                this.service.notice = Some(UNANSWERED_NOTICE.into());
             }
         }
         Self::watch_usage(cx);
@@ -878,9 +607,6 @@ impl Workspace {
             collapsed: Vec::new(),
             overlay: OverlaySlot::default(),
             menu_underline: None,
-            link_panes: HashMap::new(),
-            link_flash: None,
-            flash_seq: 0,
             #[cfg(feature = "ui-shots")]
             shot_opened_outside: Vec::new(),
             new_menu: MenuAgents::default(),
@@ -903,17 +629,11 @@ impl Workspace {
             shot_banners: Vec::new(),
             #[cfg(feature = "ui-shots")]
             shot_events: Vec::new(),
-            browser_titles: HashMap::new(),
-            browser_clock: 0,
-            focused_browser: None,
             started: Instant::now(),
-            browsers: Browsers::new(),
-            next_popped: 1,
-            browsers_ticking: false,
-            browser_data_kept: false,
+            links: LinkOpens::default(),
+            browsers: BrowserTabs::default(),
             welcomed: true,
             recent_folders: RecentFolders::default(),
-            browser_wiping: false,
             restoring: true,
             hold_saving: false,
             next_id: 1,
@@ -922,35 +642,18 @@ impl Workspace {
             _clicks: None,
             _shows: None,
             pending_show: PendingShow::default(),
-            socket,
-            subscribers: Vec::new(),
-            waits: WaitTable::new(),
-            waits_ticking: false,
-            focused: None,
+            scripting: Scripting::new(socket),
             _activation: activation,
             _focus_lost: focus_lost,
             _appearance: appearance,
             _reduce_motion: reduce_motion,
             _window_visible: window_visible,
             _system_appearance: system_appearance,
-            clock: cx.new(|_| MarkClock { phase: 0.0 }),
-            marks: RefCell::default(),
-            marks_ticking: false,
-            pops: 0,
-            done_unseen: Default::default(),
+            marks: Marks::new(cx.new(|_| MarkClock { phase: 0.0 })),
             flying: Default::default(),
-            persistent,
-            service: if persistent {
-                Service::Starting
-            } else {
-                Service::Off
-            },
-            notice: None,
-            quit_count: 0,
+            service: ServiceState::new(persistent),
             quitting: false,
             _flush_on_quit: cx.on_app_quit(Self::flush_on_quit),
-            deferred: Vec::new(),
-            deferred_ticking: false,
             sidebar: SidebarState::new(),
             rows_cache: RefCell::new(None),
             rows_generation: 0,
@@ -958,27 +661,18 @@ impl Workspace {
             rows_drawn: false,
             band_pressed: false,
             slide: None,
-            usage_strip_at: Default::default(),
-            usage_detail: None,
-            usage_rows_at: Default::default(),
-            usage_hover: Default::default(),
+            usage_item: UsageItem::default(),
             right_sidebar: RightSidebarState::new(),
             panels: Panels::new(),
             places: Places::new(
                 fuxx_base::paths::home(),
                 crate::workspace_git::this_hostname(),
             ),
-            folders_now: HashMap::new(),
-            agents_now: HashMap::new(),
-            agents_leaving: HashMap::new(),
             save_due: false,
-            places_ticking: false,
-            folders_ticking: false,
             last_title: None,
             chrome: Default::default(),
             palette_files: Default::default(),
             programs: Programs::default(),
-            programs_ticking: false,
             ports: Ports::default(),
             resources: Resources::default(),
             notifications: NotificationList::default(),
@@ -1265,7 +959,7 @@ impl Workspace {
 
     /// The run that numbers the sessions now (`workspace_daemon::numbering_run`).
     fn numbering_run(&self) -> Option<u64> {
-        crate::workspace_daemon::numbering_run(&self.service, native_notify::this_run())
+        crate::workspace_daemon::numbering_run(&self.service.link, native_notify::this_run())
     }
 
     /// What a banner about session `terminal` names: it and the run that numbered it. None when
@@ -1301,7 +995,7 @@ impl Workspace {
 
     /// Whether the background service runs the sessions (their ids are its).
     pub(crate) fn daemon_backed(&self) -> bool {
-        !matches!(self.service, Service::Off)
+        !matches!(self.service.link, Service::Off)
     }
 
     /// Write the session list to the sessions file (not while restoring). One log line on failure.
@@ -1367,55 +1061,6 @@ impl Workspace {
         .detach();
     }
 
-    /// Note the agents the terminals run now (`programs`, by today's presets); true when one
-    /// started or ended (M11u), or a terminal's row went back to a shell. Called at every
-    /// reading. A terminal whose agent ended (`agents_settled`: seen gone twice in a row, not
-    /// a suspended job) goes back to being a shell (chore, 2026-11-17): the preset that named
-    /// its row goes, so its row is named as a fresh shell's is and restoring it starts no
-    /// agent. A name you gave it stays. Only local terminals are watched (as M11u's agent
-    /// watch): a background-service one has no shell pid here, so its row keeps its preset.
-    pub(crate) fn note_agents(&mut self, cx: &App) -> bool {
-        let presets = &cx.global::<PresetSettings>().presets;
-        let now: HashMap<u64, String> = self
-            .sessions
-            .items()
-            .iter()
-            .filter_map(|s| match self.programs.state(s.id) {
-                ProgramState::Running(program) => fuxx_agent::presets::agent_for(&program, presets)
-                    .map(|p| (s.id, p.name.clone())),
-                _ => None,
-            })
-            .collect();
-        let shells: HashMap<u64, u32> = self.all_program_shells(cx).into_iter().collect();
-        let table = self.programs.table();
-        let stopped = |id: u64, agent: &str| {
-            let (Some(&shell), Some(table)) = (shells.get(&id), table.as_deref()) else {
-                return false;
-            };
-            procs::stopped_below(table, shell).iter().any(|name| {
-                fuxx_agent::presets::agent_for(name, presets).is_some_and(|p| p.name == agent)
-            })
-        };
-        let ended = agents_settled(
-            &self.agents_now,
-            &now,
-            &mut self.agents_leaving,
-            |id| self.programs.state(id),
-            stopped,
-        );
-        let mut cleared = false;
-        for id in ended {
-            if let Some(s) =
-                (self.sessions.position(|s| s.id == id)).and_then(|i| self.sessions.get_mut(i))
-            {
-                cleared |= s.preset.take().is_some();
-            }
-        }
-        let changed = now != self.agents_now;
-        self.agents_now = now;
-        changed || cleared
-    }
-
     /// What `save` writes to the sessions file.
     pub(crate) fn saved_state(&self) -> SavedState {
         let mut collapsed = Vec::new();
@@ -1440,7 +1085,11 @@ impl Workspace {
             layouts: Vec::new(),
             workspaces,
             active_workspace,
-            daemon_instance: self.service.instance().filter(|_| self.daemon_backed()),
+            daemon_instance: self
+                .service
+                .link
+                .instance()
+                .filter(|_| self.daemon_backed()),
             sessions: self
                 .sessions
                 .items()
@@ -1457,14 +1106,14 @@ impl Workspace {
                     // folder is on the host, and it reconnects as it was).
                     cwd: self.folder_now(s),
                     agent: (s.ssh.is_none() && !classic.contains(&s.id))
-                        .then(|| self.agents_now.get(&s.id).cloned())
+                        .then(|| self.programs.agents.get(&s.id).cloned())
                         .flatten(),
                 })
                 .collect(),
             sidebar_width: Some(self.sidebar.width),
             sidebar_hidden: self.sidebar.hidden,
             hint_dismissed: self.sidebar.hint_dismissed,
-            browser_data_kept: self.browser_data_kept,
+            browser_data_kept: self.browsers.data_kept,
             welcomed: self.welcomed,
             right_sidebar_hidden: self.right_sidebar.hidden,
             right_sidebar_width: Some(self.right_sidebar.width),
@@ -1504,7 +1153,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(why) = open_refusal(&self.service, self.restoring) {
+        if let Some(why) = open_refusal(&self.service.link, self.restoring) {
             eprintln!("[fuxx] session: not started, {why}");
             if let Some(then) = then {
                 then(self, None, window, cx);
@@ -1529,7 +1178,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let opened = match &self.service {
+        let opened = match &self.service.link {
             Service::Off => self.open_local(launch, at, program, window, cx),
             Service::On(_) => {
                 self.open_in_daemon(launch, at, program, then, window, cx);
@@ -1571,7 +1220,7 @@ impl Workspace {
         let session_id = self.next_id;
         self.next_id += 1;
         let env = session_env(
-            self.socket.as_deref(),
+            self.scripting.socket.as_deref(),
             Some(session_id),
             exe_dir().as_deref(),
             ssh_login_env(&saved),
@@ -1614,7 +1263,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Service::On(client) = &self.service else {
+        let Service::On(client) = &self.service.link else {
             return;
         };
         let client = client.clone();
@@ -1670,7 +1319,7 @@ impl Workspace {
         cx: &App,
     ) -> BTreeMap<String, String> {
         let env = session_env(
-            self.socket.as_deref(),
+            self.scripting.socket.as_deref(),
             None,
             exe_dir().as_deref(),
             ssh_login_env(saved),
@@ -1804,7 +1453,7 @@ impl Workspace {
             .iter()
             .filter_map(|s| s.group().map(|g| group_hash(&g)))
             .collect();
-        self.marks.get_mut().retain(|(place, key), _| {
+        self.marks.views.get_mut().retain(|(place, key), _| {
             if *place == HEADER_MARK {
                 groups.contains(key)
             } else if *place == AGENT_MARK {
@@ -1852,7 +1501,8 @@ impl Workspace {
         // A browser tab gone: its title goes (its view below, and its page with it, kept until
         // `close_browser_pages` takes it out of the window).
         let model = &self.model;
-        self.browser_titles
+        self.browsers
+            .titles
             .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(t.data.as_ref())));
         // A tab gone: its view goes. Every terminal tab has its session's.
         self.tab_views.sweep(|tab| model.tab(tab).is_some());
@@ -1868,6 +1518,7 @@ impl Workspace {
         self.agents.keep(is_agent);
         let agents: Vec<u64> = self.agents.slots().map(|(_, slot)| slot.id).collect();
         self.marks
+            .views
             .get_mut()
             .retain(|(place, key), _| *place != AGENT_MARK || agents.contains(key));
         // Every op keeps the model's rules; a break is a bug, said where it can be found.
@@ -2048,7 +1699,7 @@ impl Workspace {
             .map(|s| SharedString::from(session_words::workspace_name(&s.label()).to_string()))
             .or_else(|| {
                 let tab = self.model.pane(w.focused)?.active;
-                Some(self.browser_titles.get(&tab)?.clone().into())
+                Some(self.browsers.titles.get(&tab)?.clone().into())
             })
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
@@ -2103,7 +1754,7 @@ impl Workspace {
     pub(crate) fn folder_now(&self, s: &Session) -> Option<PathBuf> {
         folder_to_follow(
             s.ssh.is_some(),
-            self.folders_now.get(&s.id).map(PathBuf::as_path),
+            self.programs.folders.get(&s.id).map(PathBuf::as_path),
             self.places.folder(s.id),
         )
     }
@@ -2315,7 +1966,7 @@ impl Workspace {
                 if let Some(report) =
                     reported.filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
                 {
-                    self.folders_now.insert(id, report.path);
+                    self.programs.folders.insert(id, report.path);
                     self.save_soon(cx);
                 }
                 if self.refresh_places(cx) {
@@ -2502,8 +2153,8 @@ impl Workspace {
             self.save(); // an empty list, so the next launch starts fresh
             // Last session gone: close the window (and quit), once wait replies and the closed
             // event have reached their clients.
-            replied.extend(self.subscribers.iter().cloned());
-            let ending = self.service.client().zip(ending);
+            replied.extend(self.scripting.subscribers.iter().cloned());
+            let ending = self.service.link.client().zip(ending);
             self.quit_after_flush(replied, ending, window, cx);
             return;
         }
@@ -2731,18 +2382,15 @@ impl Workspace {
     /// The focused tab is in front of you now: its finish, if any, has been seen.
     pub(crate) fn seen_focused_tab(&mut self) {
         if let Some(tab) = self.model.focused_tab() {
-            self.done_unseen.remove(&tab);
+            self.marks.set_unseen(tab, false);
         }
     }
 
     /// A tab's status went `old` → `new`; `shown`: it is the focused tab of the active window.
     pub(crate) fn note_finish(&mut self, tab: TabId, old: Status, new: Status, shown: bool) {
-        let was = self.done_unseen.contains(&tab);
-        if crate::tab_bar::done_unseen_after(old, new, shown, was) {
-            self.done_unseen.insert(tab);
-        } else {
-            self.done_unseen.remove(&tab);
-        }
+        let was = self.marks.unseen(tab);
+        let unseen = crate::tab_bar::done_unseen_after(old, new, shown, was);
+        self.marks.set_unseen(tab, unseen);
     }
 
     /// The keyboard is going to the focused tab, so the menus and the 🔔's popover close: the
@@ -3274,27 +2922,27 @@ impl Workspace {
     /// calls it, so everything that redraws the sidebar (a status, a group closed, the sidebar
     /// hidden, the `animations` setting, Reduce motion, the window shown again) re-checks it.
     fn tick_marks(&mut self, cx: &mut Context<Self>) {
-        if self.marks_ticking || !self.marks_move(cx) {
+        if self.marks.ticking || !self.marks_move(cx) {
             return;
         }
-        self.marks_ticking = true;
+        self.marks.ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(marks::TICK).await;
                 let moving = this
                     .update(cx, |this, cx| {
-                        this.marks_ticking = this.marks_move(cx);
-                        if this.marks_ticking {
+                        this.marks.ticking = this.marks_move(cx);
+                        if this.marks.ticking {
                             // Only the clock (M11p): its moving marks are drawn again, with
                             // the parts holding them (GPUI redraws a view's ancestors too);
                             // the workspace isn't notified, so no other part is redrawn and
                             // the rows aren't built again.
-                            this.clock.update(cx, |clock, cx| {
+                            this.marks.clock.update(cx, |clock, cx| {
                                 clock.phase = marks::advance(clock.phase);
                                 cx.notify();
                             });
                         }
-                        this.marks_ticking
+                        this.marks.ticking
                     })
                     .unwrap_or(false);
                 if !moving {
@@ -4039,52 +3687,6 @@ fn daemon_create(
         preset: saved.preset.as_ref().map(|p| p.name.clone()),
         program: None,
     }
-}
-
-/// The terminals whose agent has ended (chore, 2026-11-17): an agent then (`before`, M11u's
-/// `agents_now`) and none now (`now`), with what's in front known again (`state`: the shell, or
-/// another program). Their rows go back to being shells: the preset that named them goes.
-fn agents_ended(
-    before: &HashMap<u64, String>,
-    now: &HashMap<u64, String>,
-    state: impl Fn(u64) -> ProgramState,
-) -> Vec<u64> {
-    before
-        .keys()
-        .copied()
-        .filter(|id| !now.contains_key(id) && state(*id) != ProgramState::Unknown)
-        .collect()
-}
-
-/// One reading of M11u's agent watch (chore, 2026-11-17): the terminals whose agent's end is
-/// confirmed now. `leaving` holds those whose agent was gone at the last reading (by its
-/// preset's name); an end is confirmed when it is still gone at the next one, with what's in
-/// front known (`state`) and no stopped job of that agent below the shell (`stopped`: Ctrl-Z),
-/// so a looping preset or a suspended agent keeps its name.
-fn agents_settled(
-    before: &HashMap<u64, String>,
-    now: &HashMap<u64, String>,
-    leaving: &mut HashMap<u64, String>,
-    state: impl Fn(u64) -> ProgramState,
-    stopped: impl Fn(u64, &str) -> bool,
-) -> Vec<u64> {
-    let mut ended = Vec::new();
-    // Gone at the last reading: back, or its front unknown, it's kept; suspended, still
-    // waited on; still gone, it ended.
-    leaving.retain(|&id, agent| {
-        if now.contains_key(&id) || state(id) == ProgramState::Unknown {
-            return false;
-        }
-        if stopped(id, agent) {
-            return true;
-        }
-        ended.push(id);
-        false
-    });
-    for id in agents_ended(before, now, &state) {
-        leaving.insert(id, before[&id].clone());
-    }
-    ended
 }
 
 /// The folder a new terminal starts in to follow a session: where its shell says it is, else

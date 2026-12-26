@@ -1052,7 +1052,7 @@ impl Workspace {
             settings: crate::preferences::palette_settings(),
             files: self.palette_files_data(cx),
             open_files: self.open_files(),
-            clock: self.clock.clone(),
+            clock: self.marks.clock.clone(),
         }
     }
 
@@ -1137,10 +1137,10 @@ impl Workspace {
             .is_some_and(|t| self.switchable_folder(t).is_some());
         let mut actions = action_rows(
             self.focused_kind(),
-            self.persistent,
+            self.service.persistent,
             in_repo,
             &presets,
-            &binding_table(self.persistent),
+            &binding_table(self.service.persistent),
         );
         // The New ⟨Label⟩ Tab rows (one per provider), for the focused pane (M11aa).
         let local = self

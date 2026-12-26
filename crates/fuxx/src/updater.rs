@@ -168,7 +168,7 @@ fn ending_sessions(service_on: bool, local_sessions: usize) -> usize {
 /// asked for at startup). Its running sessions are counted as the Quit item counts them
 /// (`sync_quit_title`): not lost, and not a held SSH session that has ended.
 fn sessions_restart_ends(workspace: &Workspace) -> usize {
-    let service_on = matches!(workspace.service, Service::On(_));
+    let service_on = matches!(workspace.service.link, Service::On(_));
     let running = |s: &&Session| !s.lost && s.disconnected.is_none();
     let local = workspace.sessions.items().iter().filter(running).count();
     ending_sessions(service_on, local)

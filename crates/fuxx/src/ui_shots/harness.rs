@@ -1184,7 +1184,7 @@ impl Steps {
     /// Each terminal's and agent tab's age (not idle), now: what a stale step reports, to tell
     /// an age label caught turning from a part not drawn.
     fn ages(&self, cx: &VisualTestAppContext) -> Vec<(String, Duration)> {
-        let ticking = cx.read(|cx| self.ws.read(cx).marks_ticking);
+        let ticking = cx.read(|cx| self.ws.read(cx).marks.ticking);
         self.busy_sinces(cx)
             .into_iter()
             .map(|(name, since)| (format!("{name} (ticking {ticking})"), since.elapsed()))

@@ -291,7 +291,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
             can_forward: false,
         })
     });
-    ws.browser_titles.insert(opened.tab, PAGE_TITLE.into());
+    ws.browsers.titles.insert(opened.tab, PAGE_TITLE.into());
     let right = At::Tab(opened.pane);
     let prompt = ws.open_shot_at(None, fuxx, SHELL_TEXT, right, window, cx);
     let at_home = ws.open_shot_at(None, home, SHELL_TEXT, right, window, cx);

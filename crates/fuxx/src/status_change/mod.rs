@@ -229,10 +229,7 @@ impl Workspace {
 
     /// The next pop's number, for a row `on_screen`. None as the last run's tabs come back.
     fn next_pop(&mut self, on_screen: bool) -> Option<u64> {
-        (on_screen && !self.restoring).then(|| {
-            self.pops += 1;
-            self.pops
-        })
+        (on_screen && !self.restoring).then(|| self.marks.next_pop())
     }
 
     /// A report came to `turn`: a change is told as `fact`; the waits and the window hear of every report.

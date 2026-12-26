@@ -9,6 +9,8 @@
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
 
+use std::time::Instant;
+
 use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use serde_json::{Value, json};
@@ -258,7 +260,7 @@ impl crate::workspace::Workspace {
             return;
         };
         let narrow = self.pane_width(from_pane).is_some_and(|w| w < SPLIT_BELOW);
-        let last = self.link_panes.get(&ws).copied();
+        let last = self.links.pane_in(ws);
         let place = link_place(&self.model, ws, from_pane, url, mode, last, narrow, |t| {
             self.browser_used(t, cx)
         });
@@ -299,12 +301,11 @@ impl crate::workspace::Workspace {
             self.load_new_browser_tab(tab, url, false, window, cx);
         }
         self.use_browser_tab(tab, cx);
-        self.link_panes.insert(ws, pane);
+        self.links.opened(ws, pane);
         let still =
             cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         if (reused || origin == LinkFrom::AutoOpen) && !still {
-            self.flash_seq += 1;
-            self.link_flash = Some((tab, self.flash_seq, std::time::Instant::now()));
+            self.links.flash(tab, Instant::now());
         }
         self.save();
         self.activate(window, cx);
@@ -325,8 +326,7 @@ impl crate::workspace::Workspace {
     /// The tab whose pill flashes now (a link opened into a pane already there), with its
     /// animation's number; none once the flash is over.
     pub(crate) fn flashing_tab(&self) -> Option<(TabId, u64)> {
-        let (tab, seq, at) = self.link_flash?;
-        (at.elapsed() < std::time::Duration::from_millis(FLASH_MS)).then_some((tab, seq))
+        self.links.flashing(Instant::now())
     }
 }
 

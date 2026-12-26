@@ -183,7 +183,7 @@ pub struct WhoFacts<'a> {
     /// The workspace's active tab (its focused pane's) is an agent tab: its provider's name.
     pub active_agent: Option<&'a str>,
     /// Its terminal (the active tab's, else its first): the agent fuxx saw running in it
-    /// (`agents_now`), the program in front, and its shell.
+    /// (`Programs::agents`), the program in front, and its shell.
     pub terminal_agent: Option<&'a str>,
     pub program: Option<&'a str>,
     /// The command running at its shell prompt (M11q), as its short form.
@@ -1108,7 +1108,7 @@ pub(crate) fn avatar(label: &str, color: Option<TabColor>, ui: UiColors, side: f
         .font_weight(FontWeight::BOLD)
 }
 
-/// The place of a closed group's header mark among the mark views (`Workspace::marks`), keyed
+/// The place of a closed group's header mark among the mark views (`Marks::views`), keyed
 /// by `group_hash`.
 pub(crate) const HEADER_MARK: &str = "header";
 /// The place of an agent tab's mark among the mark views, keyed by its `aN` number (R2: apart
@@ -1425,7 +1425,7 @@ impl Workspace {
         who_of(&WhoFacts {
             active_agent,
             terminal_agent: terminal
-                .and_then(|s| self.agents_now.get(&s.id))
+                .and_then(|s| self.programs.agents.get(&s.id))
                 .map(String::as_str),
             program: program.as_deref(),
             command: terminal.and_then(|s| s.command.as_deref()),
@@ -1481,7 +1481,7 @@ impl Workspace {
     }
 
     /// The status marks on screen that are their own views (`mark_view`), by their key in
-    /// `Workspace::marks`: a closed group's header in the scrolled view (its live mark,
+    /// `Marks::views`: a closed group's header in the scrolled view (its live mark,
     /// `ClosedMark::Live`; none with the sidebar hidden), each terminal tab
     /// and each agent tab (R2: `AGENT_MARK`, its `aN`) in the panes' tab bars; none for Idle (a glyph or dot is drawn then). A
     /// workspace's row draws a still badge (M11r): none.
@@ -1781,7 +1781,7 @@ impl Workspace {
             // Scrolling changes which marks are on screen, so the ticker re-checks (`render`).
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
             .children(elements);
-        let notice = self.notice.clone().map(|notice| {
+        let notice = self.service.notice.clone().map(|notice| {
             div()
                 .flex_none()
                 .mx(px(8.0))
@@ -2397,16 +2397,19 @@ impl Workspace {
         fill: Rgb,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = self.marks.borrow().get(&(place, key)).cloned();
+        let view = self.marks.views.borrow().get(&(place, key)).cloned();
         let view = match view {
             Some(view) => {
                 view.update(cx, |v, _| v.set(status, size, fill));
                 view
             }
             None => {
-                let clock = self.clock.clone();
+                let clock = self.marks.clock.clone();
                 let view = cx.new(|cx| MarkView::new(&clock, status, size, fill, cx));
-                self.marks.borrow_mut().insert((place, key), view.clone());
+                self.marks
+                    .views
+                    .borrow_mut()
+                    .insert((place, key), view.clone());
                 view
             }
         };

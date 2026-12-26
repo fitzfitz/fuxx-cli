@@ -93,10 +93,10 @@ fn make_view(
 }
 
 fn facts(workspace: &Workspace, tab: TabId, _: &dyn TabData) -> TabFacts {
-    browser_facts(workspace.browser_titles.get(&tab).map(String::as_str))
+    browser_facts(workspace.browsers.titles.get(&tab).map(String::as_str))
 }
 
-/// What the chrome shows for a browser tab whose page last told `title` (`browser_titles`; none: "New tab"): that, a
+/// What the chrome shows for a browser tab whose page last told `title` (`BrowserTabs::titles`; none: "New tab"): that, a
 /// globe, no mark.
 pub(crate) fn browser_facts(title: Option<&str>) -> TabFacts {
     TabFacts {
@@ -130,7 +130,7 @@ impl Workspace {
         self.close_browser_pages(cx);
         self.save();
         if self.all_gone() {
-            let conns = self.subscribers.clone();
+            let conns = self.scripting.subscribers.clone();
             self.quit_after_flush(conns, None, window, cx);
             return;
         }

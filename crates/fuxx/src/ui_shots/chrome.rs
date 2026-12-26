@@ -748,7 +748,8 @@ pub(super) fn chrome_notifications() {
 /// Panics unless each is found and, after each, the window shows what a full redraw does, and
 /// it changed.
 pub(super) fn chrome_places_programs_ports() {
-    use crate::workspace::{At, PROGRAMS_REFRESH};
+    use crate::programs::PROGRAMS_REFRESH;
+    use crate::workspace::At;
     use fuxx_term::procs::ProgramState;
 
     let n = "chrome-places-programs-ports";
@@ -957,7 +958,7 @@ pub(super) fn chrome_globals() {
             cx.update(|cx| super::install_shot(latte, cx));
         },
     );
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking);
     assert!(ticking(&mut cx), "{n}: tests' mark moves");
     steps.step(&mut cx, window, "Reduce motion on", Seen::Maybe, |cx| {
         cx.update(|cx| reduce_motion_changed(true, cx));
@@ -2382,7 +2383,7 @@ pub(super) fn chrome_agent_age() {
     };
     assert_eq!(age(&cx).as_deref(), Some("59s"), "{n}: its row's age");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks_ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking),
         "{n}: no mark ticks"
     );
     let current = |cx: &mut VisualTestAppContext, what: &str| {
@@ -2446,7 +2447,7 @@ pub(super) fn chrome_agent_age() {
     let done = |words: &str| Some((words.to_string(), Status::Done));
     assert_eq!(header(&cx), done("Done · 59s"), "{n}: the header");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks_ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking),
         "{n}: no mark ticks"
     );
     current(&mut cx, "the header dated");
@@ -3041,7 +3042,7 @@ pub(super) fn chrome_sidebar_header_mark() {
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking);
     steps.step(
         &mut cx,
         window,

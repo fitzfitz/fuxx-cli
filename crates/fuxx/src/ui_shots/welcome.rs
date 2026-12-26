@@ -1138,7 +1138,7 @@ fn welcome_start_scene() {
                 // Opens are refused while the background service starts.
                 cx.update(|cx| {
                     ws.update(cx, |ws, _| {
-                        ws.service = crate::workspace_daemon::Service::Starting
+                        ws.service.link = crate::workspace_daemon::Service::Starting
                     })
                 });
                 press_keys(cx, window, "enter");
@@ -1150,7 +1150,7 @@ fn welcome_start_scene() {
                 assert!(!cx.read(|cx| ws.read(cx).quitting), "{n}: fuxx stays");
                 cx.update(|cx| {
                     ws.update(cx, |ws, _| {
-                        ws.service = crate::workspace_daemon::Service::Off
+                        ws.service.link = crate::workspace_daemon::Service::Off
                     })
                 });
             }),
