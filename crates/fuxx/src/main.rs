@@ -113,6 +113,7 @@ mod sidebar_toggle;
 #[path = "source_scan_tests.rs"]
 mod source_scan;
 mod status_bar;
+mod status_change;
 mod storage;
 mod stroke_stamps;
 mod switcher;

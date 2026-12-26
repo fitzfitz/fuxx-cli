@@ -244,8 +244,8 @@ fn chrome_ages_current() {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = Status::Done;
-                s.status_since = Instant::now() - ago;
+                s.standing.status = Status::Done;
+                s.standing.since = Instant::now() - ago;
                 cx.notify();
             })
         })
@@ -336,8 +336,8 @@ fn chrome_ages_current() {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {
                 let s = ws.sessions.get_mut(0).expect("api");
-                s.status = status;
-                s.status_since = Instant::now() - ago;
+                s.standing.status = status;
+                s.standing.since = Instant::now() - ago;
                 cx.notify();
             })
         })
@@ -382,8 +382,8 @@ fn chrome_ages_current() {
                 (1, Status::Done, Duration::from_millis(59_600)),
             ] {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = status;
-                s.status_since = now - ago;
+                s.standing.status = status;
+                s.standing.since = now - ago;
             }
             cx.notify();
         })
@@ -451,8 +451,8 @@ fn chrome_working_marks() {
             // 5m10s: no age label turns during the ticks (an age turning redraws every part).
             for (i, status) in [(0, Status::Working), (1, Status::Done)] {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = status;
-                s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+                s.standing.status = status;
+                s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             }
             cx.notify();
         })
@@ -588,8 +588,8 @@ fn chrome_working_marks() {
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(1).expect("agent");
-            s.status = Status::Working;
-            s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+            s.standing.status = Status::Working;
+            s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             cx.notify();
         })
     });
@@ -1548,8 +1548,8 @@ fn chrome_rows_once() {
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(0).expect("api's session");
-            s.status = Status::Working;
-            s.status_since = Instant::now() - Duration::from_millis(59_700);
+            s.standing.status = Status::Working;
+            s.standing.since = Instant::now() - Duration::from_millis(59_700);
             cx.notify();
         })
     });

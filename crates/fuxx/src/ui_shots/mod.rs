@@ -692,8 +692,8 @@ fn sidebar_workspace(
     for (i, s) in sessions.iter().enumerate() {
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("just opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None; // no pop half-way in a still
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None; // no pop half-way in a still
     }
     ws.select(active, window, cx);
     ws.collapsed = collapsed
@@ -782,8 +782,8 @@ fn tab_bar_workspace(
             .expect("opened");
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None;
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None;
     }
     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
     ws.select(api, window, cx);

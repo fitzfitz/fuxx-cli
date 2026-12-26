@@ -16,6 +16,7 @@ use crate::agent_settings::PresetSettings;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
 use crate::session_settings::SessionSettings;
+use crate::status_change::Standing;
 use crate::terminal_view::TerminalView;
 use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
@@ -421,10 +422,8 @@ impl Workspace {
         Session {
             id,
             view,
-            status,
             // Adopted: its first Activity entry's `lasted` counts from now, the adopt time.
-            status_since: Instant::now(),
-            pop: None,
+            standing: Standing::new(status),
             question: None,
             title: title.map(Into::into),
             name: saved.name,

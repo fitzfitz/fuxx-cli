@@ -43,6 +43,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
+            "crates/fuxx/src/status_change/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -186,6 +187,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
+            "crates/fuxx/src/status_change/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
@@ -385,7 +387,7 @@ fn minutes_old(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, name: &str
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(i).expect("a session");
-            s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+            s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             cx.notify();
         })
     });
@@ -1989,12 +1991,12 @@ fn hold_ages(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) {
             let held = Instant::now() + Duration::from_secs(10 * 60);
             for i in 0..ws.sessions.items().len() {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                if s.status != Status::Idle {
-                    s.status_since = held;
+                if s.standing.status != Status::Idle {
+                    s.standing.since = held;
                 }
             }
             for slot in ws.agents.values_mut() {
-                slot.since = held;
+                slot.standing.since = held;
             }
         })
     });
@@ -2008,11 +2010,11 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
     cx.read(|cx| {
         let ws = ws.read(cx);
         let terminals = (ws.sessions.items().iter())
-            .filter(|s| s.status != Status::Idle)
-            .map(|s| (s.label().to_string(), s.status_since));
+            .filter(|s| s.standing.status != Status::Idle)
+            .map(|s| (s.label().to_string(), s.standing.since));
         let agents = (ws.agents.values())
-            .filter(|a| a.status != Status::Idle)
-            .map(|a| (a.label.to_string(), a.since));
+            .filter(|a| a.standing.status != Status::Idle)
+            .map(|a| (a.label.to_string(), a.standing.since));
         for (name, since) in terminals.chain(agents) {
             let label =
                 |at: Instant| fuxx_term::status::age_label(at.saturating_duration_since(since));
@@ -2188,9 +2190,9 @@ pub(super) fn chrome_agent_status() {
     cx.read(|cx| {
         let ws = ws.read(cx);
         let slot = &ws.agents[&api_tab];
-        assert_eq!(slot.status, Status::Done, "{n}");
+        assert_eq!(slot.standing.status, Status::Done, "{n}");
         assert!(
-            slot.pop.is_some(),
+            slot.standing.pop.is_some(),
             "{n}: its Done pops (its row is on screen)"
         );
         assert_eq!(slot.activity.len(), 2, "{n}: its Activity: Working, Done");

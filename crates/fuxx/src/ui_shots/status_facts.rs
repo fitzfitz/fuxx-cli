@@ -30,6 +30,7 @@ pub(super) const SCENES: &[Scene] = &[Scene {
     serial: false,
     kind: Kind::State,
     sources: &[
+        "crates/fuxx/src/status_change/",
         "crates/fuxx/src/workspace.rs",
         "crates/fuxx/src/workspace_agent.rs",
         "crates/fuxx/src/workspace_api.rs",
@@ -238,11 +239,11 @@ impl Facts {
             let since = Instant::now() - Duration::from_secs(secs);
             let at = ws.index_of(id).expect("open");
             let s = ws.sessions.get_mut(at).expect("open");
-            (s.status, s.status_since, s.pop) = (from, since, None);
+            (s.standing.status, s.standing.since, s.standing.pop) = (from, since, None);
             (s.question, s.done_bannered, s.end_told) = (None, false, false);
             s.activity = Default::default();
             let slot = ws.agents.get_mut(&agent_tab).expect("open");
-            (slot.status, slot.since, slot.pop) = (from, since, None);
+            (slot.standing.status, slot.standing.since, slot.standing.pop) = (from, since, None);
             slot.question = Some("Claude wants to run: ls".into());
             slot.activity = Default::default();
             if from == Status::Done {
@@ -335,12 +336,18 @@ impl Facts {
             let slot = &ws.agents[&self.agent_tab];
             let s = &ws.sessions.items()[ws.index_of(self.terminal).expect("open")];
             let (activity, status, since, pop, question) = match who {
-                Kin::Terminal => (&s.activity, s.status, s.status_since, s.pop, &s.question),
+                Kin::Terminal => (
+                    &s.activity,
+                    s.standing.status,
+                    s.standing.since,
+                    s.standing.pop,
+                    &s.question,
+                ),
                 Kin::Agent => (
                     &slot.activity,
-                    slot.status,
-                    slot.since,
-                    slot.pop,
+                    slot.standing.status,
+                    slot.standing.since,
+                    slot.standing.pop,
                     &slot.question,
                 ),
             };

@@ -1280,7 +1280,7 @@ impl Workspace {
             items
                 .iter()
                 .find(|s| s.id == id)
-                .map_or(Status::Idle, |s| s.status)
+                .map_or(Status::Idle, |s| s.standing.status)
         };
         // Each workspace's agent tabs, in reading order, with their statuses (a tab whose view
         // isn't made yet: Idle).
@@ -1289,7 +1289,9 @@ impl Workspace {
                 .map(|tab| {
                     (
                         tab,
-                        self.agents.get(&tab).map_or(Status::Idle, |a| a.status),
+                        self.agents
+                            .get(&tab)
+                            .map_or(Status::Idle, |a| a.standing.status),
                     )
                 })
                 .collect::<Vec<_>>()
@@ -1344,12 +1346,12 @@ impl Workspace {
                 let (status, since, question) = match (agent, slot) {
                     (Some(_), slot) => (
                         slot.map_or(Status::Idle, |a| a.shown_status()),
-                        slot.map_or(now, |a| a.since),
+                        slot.map_or(now, |a| a.standing.since),
                         slot.and_then(|a| a.question.as_deref()),
                     ),
                     (None, _) => (
-                        s.map_or(Status::Idle, |s| s.status),
-                        s.map_or(now, |s| s.status_since),
+                        s.map_or(Status::Idle, |s| s.standing.status),
+                        s.map_or(now, |s| s.standing.since),
                         s.and_then(|s| s.question.as_deref()),
                     ),
                 };
@@ -1380,10 +1382,10 @@ impl Workspace {
                     here: heres.get(i).cloned().flatten(),
                     working: (self.model.terminals(ws).iter())
                         .filter_map(|&id| items.iter().find(|s| s.id == id))
-                        .any(|s| s.status == Status::Working)
+                        .any(|s| s.standing.status == Status::Working)
                         || (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).iter())
                             .filter_map(|tab| self.agents.get(tab))
-                            .any(|a| a.status == Status::Working),
+                            .any(|a| a.standing.status == Status::Working),
                     who: self.row_who(ws),
                     ssh_host: (self.branch_terminal(ws))
                         .and_then(|id| items.iter().find(|s| s.id == id))
@@ -1443,12 +1445,12 @@ impl Workspace {
             .sessions
             .items()
             .iter()
-            .filter(|s| s.status != Status::Idle)
-            .map(|s| s.status_since);
+            .filter(|s| s.standing.status != Status::Idle)
+            .map(|s| s.standing.since);
         // And the agent tabs' (a row may be about one, R3).
         let agents = (self.agents.values())
-            .filter(|a| a.status != Status::Idle)
-            .map(|a| a.since);
+            .filter(|a| a.standing.status != Status::Idle)
+            .map(|a| a.standing.since);
         let bucket = age_bucket(now, sinces.chain(agents));
         let generation = self.rows_generation;
         if let Some(cache) = self.rows_cache.borrow().as_ref() {
@@ -1501,7 +1503,7 @@ impl Workspace {
             .tab_sessions()
             .into_iter()
             .map(|i| &sessions[i])
-            .map(|s| (("tab", s.id), s.status));
+            .map(|s| (("tab", s.id), s.standing.status));
         let agents =
             (self.tab_agents().into_iter()).map(|(_, id, status)| ((AGENT_MARK, id), status));
         headers
@@ -1608,11 +1610,11 @@ impl Workspace {
                 .into_iter()
                 .filter_map(|row| match row {
                     SidebarRow::Workspace(s) if s.age.is_some() => match s.agent {
-                        Some(tab) => self.agents.get(&tab).map(|a| a.since),
+                        Some(tab) => self.agents.get(&tab).map(|a| a.standing.since),
                         None => s
                             .subject
                             .and_then(|i| self.sessions.items().get(i))
-                            .map(|s| s.status_since),
+                            .map(|s| s.standing.since),
                     },
                     _ => None,
                 });
@@ -1622,8 +1624,8 @@ impl Workspace {
                 .right_sidebar
                 .followed
                 .and_then(|id| self.sessions.items().iter().find(|s| s.id == id))
-                .filter(|s| s.status != Status::Idle)
-                .map(|s| s.status_since);
+                .filter(|s| s.standing.status != Status::Idle)
+                .map(|s| s.standing.since);
             // And the Activity header's, when it is a focused agent tab's (R9: the status bar's
             // terminal isn't it).
             let sinces = rows.chain(followed).chain(self.activity_agent_since());

@@ -856,8 +856,8 @@ fn palette_refresh_scene() {
             cx.update(|cx| {
                 ws.update(cx, |ws, cx| {
                     let logs = ws.sessions.get_mut(7).expect("logs");
-                    logs.status = Status::Waiting;
-                    logs.status_since = std::time::Instant::now();
+                    logs.standing.status = Status::Waiting;
+                    logs.standing.since = std::time::Instant::now();
                     cx.notify();
                 })
             });

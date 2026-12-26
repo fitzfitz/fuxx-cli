@@ -117,7 +117,7 @@ impl Workspace {
         let slot = self.agents.get(&tab)?;
         let mut view = slot.view.read(cx).remote_view(cx);
         view.title = self.agent_title(tab).to_string();
-        view.for_secs = slot.since.elapsed().as_secs();
+        view.for_secs = slot.standing.since.elapsed().as_secs();
         Some(view)
     }
 }

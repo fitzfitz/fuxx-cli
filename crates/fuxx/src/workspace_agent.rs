@@ -18,6 +18,7 @@
 
 use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::agent_tab::layout::AgentLayout;
+use crate::status_change::Standing;
 use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -34,7 +35,6 @@ use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
-use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
 use crate::session_words;
@@ -47,7 +47,7 @@ use fuxx_text::edit_ledger;
 use fuxx_text::live_lines::AgentMark;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
-use fuxx_wire::events::Event;
+use fuxx_wire::events::Subject;
 use fuxx_workspace::model::split_tree::Axis;
 use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
 
@@ -80,11 +80,8 @@ pub(crate) struct AgentSlot {
     /// Its provider is known: it takes a dropped command block (an error tab has nothing to
     /// send one to).
     pub attachable: bool,
-    /// Its status as the tab last told it (`set_agent_status`), and since when.
-    pub status: Status,
-    pub since: Instant,
-    /// The Done pop on its tab's mark: its number and when (as a session's).
-    pub pop: Option<(u64, Instant)>,
+    /// Its status as the tab last told it (`set_agent_status`).
+    pub standing: Standing,
     /// While a permission waits: "⟨Label⟩ wants to run: ⟨what⟩" (its row's line, its banner).
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
@@ -102,8 +99,8 @@ impl AgentSlot {
             badge: self.badge,
             rgb: self.badge_rgb,
             logo: self.logo,
-            status: self.status,
-            since: self.since,
+            status: self.standing.status,
+            since: self.standing.since,
             asleep: self.asleep,
             attachable: self.attachable,
         }
@@ -112,7 +109,7 @@ impl AgentSlot {
     /// The status its words say (sidebar row, tab tooltip, status bar): Idle while asleep; its
     /// marks, notifications and scripts keep `status`.
     pub(crate) fn shown_status(&self) -> Status {
-        crate::agent_tab::idle::shown(self.status, self.asleep)
+        crate::agent_tab::idle::shown(self.standing.status, self.asleep)
     }
 }
 
@@ -560,9 +557,7 @@ impl Workspace {
                 badge_rgb,
                 logo: provider.and_then(|p| p.info().logo),
                 attachable: provider.is_some(),
-                status: Status::Idle,
-                since: Instant::now(),
-                pop: None,
+                standing: Standing::new(Status::Idle),
                 question: None,
                 activity: ActivityLog::default(),
                 asleep: false,
@@ -1078,7 +1073,7 @@ impl Workspace {
                 if let Some(slot) = self.agents.get_mut(&tab) {
                     let new = question.is_some() && slot.question != *question;
                     slot.question = question.clone();
-                    if slot.status == Status::Waiting {
+                    if slot.standing.status == Status::Waiting {
                         cx.notify();
                     } else if slot.view.read(cx).questions_by_message()
                         && notifier::tells_asked(new, *live, looking)
@@ -1087,22 +1082,16 @@ impl Workspace {
                         // follows, so it notifies itself, under its own title ("agy asked a
                         // question"; the body "agy asked: …").
                         let title = notifier::asked_title(slot.view.read(cx).who());
-                        asked = question.clone().map(|q| (q, slot.label.to_string(), title));
+                        asked = question.clone().map(|q| (q, title));
                     }
                 }
-                if let Some((question, agent, title)) = asked {
-                    let ws = self.model.locate(tab).map(|(ws, _)| ws);
-                    self.notify_agent(
-                        tab,
-                        ws,
-                        &agent,
-                        Status::Waiting,
-                        Some(&question),
-                        None,
-                        None,
-                        Some(&title),
-                        cx,
-                    );
+                let words = asked.and_then(|(question, title)| {
+                    let (status, asks) = (Status::Waiting, Some(question.as_str()));
+                    notifier::words(status, asks, None, None, Some(&title), None)
+                });
+                if let Some(words) = words {
+                    let banner = notifier::worth_a_banner(Status::Waiting, None);
+                    self.tell_agent_news(tab, Status::Waiting, &words, banner, cx);
                     cx.notify();
                 }
             }
@@ -1297,7 +1286,7 @@ impl Workspace {
 
     /// Reports to the edit ledger that agent tab `tab` is (or no longer is) working. Its key is
     /// its slot id with the top bit set, so it can't meet a terminal's session id.
-    fn ledger_agent_working(&self, tab: TabId, on: bool, cx: &mut Context<Self>) {
+    pub(crate) fn ledger_agent_working(&self, tab: TabId, on: bool, cx: &mut Context<Self>) {
         let (Some((id, mark)), Some((ws, _))) =
             (self.agent_ledger_who(tab), self.model.locate(tab))
         else {
@@ -1342,186 +1331,40 @@ impl Workspace {
         .detach();
     }
 
-    /// For agent tab `tab` what `set_status` does for a terminal: its status and since when;
-    /// Done pops once, as it arrives, if its row is on screen; an Activity entry; and a
-    /// notification by the M4 rules (not while you look at it): a 🔔 list entry (about no
-    /// terminal) and, unless a short run, the sound and a banner (naming the tab, so its click
-    /// goes there: `About::Tab`; its subtitle names the provider, its body says the question or
-    /// what the tab was doing, its title). `live: false` (history replayed, the pause before
-    /// "Open in classic view") is not news: no pop, no Activity entry, no notification.
-    pub(crate) fn set_agent_status(
-        &mut self,
-        tab: TabId,
-        new: Status,
-        live: bool,
-        cx: &mut Context<Self>,
-    ) {
-        let looking = self.model.focused_tab() == Some(tab);
-        let window_active = self.window_active;
-        let ws = self.model.locate(tab).map(|(ws, _)| ws);
-        let pops = live && !self.restoring && ws.is_some_and(|ws| self.workspace_row_on_screen(ws));
-        let doing = self
-            .model
-            .data_of::<AgentData>(tab)
-            .and_then(|a| a.title.clone());
-        let Some(old) = self.agents.get(&tab).map(|slot| slot.status) else {
-            return;
-        };
-        if live {
-            self.note_finish(tab, old, new, looking && window_active);
-        }
-        if old != new && (live || new != Status::Working) {
-            let (was, is) = (old == Status::Working, new == Status::Working);
-            if was != is {
-                self.ledger_agent_working(tab, is, cx);
-            }
-        }
-        let Some(slot) = self.agents.get_mut(&tab) else {
-            return;
-        };
-        // How long it worked, when a Working stretch ends here (for a Done notification).
-        let worked = (old == Status::Working && new != old).then(|| slot.since.elapsed());
-        // The log's `lasted` is read before `since` is reset.
-        let lasted = slot.since.elapsed();
-        slot.status = new;
-        if old != new {
-            slot.since = Instant::now();
-        }
-        if new != Status::Done {
-            slot.pop = None;
-        } else if old != Status::Done && pops {
-            self.pops += 1;
-            slot.pop = Some((self.pops, Instant::now()));
-        }
-        let question = slot.question.clone().filter(|_| new == Status::Waiting);
-        if live && old != new {
-            slot.activity
-                .status(new, lasted, question.clone(), fuxx_base::clock::now());
-        }
-        let agent = slot.label.to_string();
-        // As `set_status` for a terminal: every change is a `status.changed` event (M11aa
-        // Task 10); a notification only when it is news.
-        if old != new {
-            self.emit_agent(&Event::StatusChanged { from: old, to: new }, tab);
-        }
-        if live && fuxx_term::status::should_notify(old, new, looking, window_active) {
-            self.notify_agent(
-                tab,
-                ws,
-                &agent,
-                new,
-                question.as_deref(),
-                worked,
-                doing.as_deref(),
-                None,
-                cx,
-            );
-        }
-        self.check_waits(&[], cx);
-        cx.notify();
-    }
-
-    /// Agent tab `tab`'s notification (`set_agent_status`): as a terminal's, in workspace `ws`,
-    /// by `agent` (its provider's label), and a `notification` event about the tab. `title`:
-    /// what follows "—" in place of the status's own words (a question agy didn't wait on).
-    #[allow(clippy::too_many_arguments)]
-    fn notify_agent(
-        &mut self,
-        tab: TabId,
-        ws: Option<WorkspaceId>,
-        agent: &str,
-        new: Status,
-        question: Option<&str>,
-        worked: Option<std::time::Duration>,
-        doing: Option<&str>,
-        title: Option<&str>,
-        cx: &mut Context<Self>,
-    ) {
-        let Some((message, body)) = title
-            .or(fuxx_term::status::message(new))
-            .zip(notifier::body(new, question, worked, doing))
-        else {
-            return;
-        };
-        // A short run (an agent's pause) is in the 🔔 list but makes no banner.
-        let banner = notifier::worth_a_banner(new, worked);
-        self.tell_agent(tab, ws, agent, message, body, (new, false, banner), cx);
-    }
-
     /// Agent tab `tab`'s background shell ended (chore 16): unless you are looking at the tab,
     /// told as a finished command is, "Background shell done" over `words`.
     fn shell_ended(&mut self, tab: TabId, words: &str, failed: bool, cx: &mut Context<Self>) {
-        let looking = self.model.focused_tab() == Some(tab) && self.window_active;
-        if looking {
+        if self.model.focused_tab() == Some(tab) && self.window_active {
             return;
         }
-        let ws = self.model.locate(tab).map(|(ws, _)| ws);
-        let agent = self
-            .agents
-            .get(&tab)
-            .map(|slot| slot.label.to_string())
-            .unwrap_or_default();
         let message = if failed {
             "Background shell failed"
         } else {
             "Background shell done"
         };
-        let body = words.to_string();
-        self.tell_agent(
-            tab,
-            ws,
-            &agent,
-            message,
-            body,
-            (Status::Done, failed, true),
-            cx,
-        );
+        let words = notifier::Words {
+            message: message.into(),
+            body: words.into(),
+            listed: words.into(),
+            failed,
+            always: true,
+        };
+        self.tell_agent_news(tab, Status::Done, &words, true, cx);
     }
 
-    /// Agent tab `tab`'s news in workspace `ws`, by `agent`: `message` after "—" in the
-    /// banner's title and `body` under it; the `notification` event about the tab, its 🔔
-    /// entry (`status`, `failed`) and, with `banner`, the banner (a click goes to the tab).
-    #[allow(clippy::too_many_arguments)]
-    fn tell_agent(
+    /// Agent tab `tab`'s news that is no change of its status, told as one is (`status`: the 🔔 entry's).
+    fn tell_agent_news(
         &mut self,
         tab: TabId,
-        ws: Option<WorkspaceId>,
-        agent: &str,
-        message: &str,
-        body: String,
-        (status, failed, banner): (Status, bool, bool),
+        status: Status,
+        words: &notifier::Words,
+        banner: bool,
         cx: &mut Context<Self>,
     ) {
-        let name = ws.map_or_else(
-            || agent.to_string(),
-            |ws| self.workspace_label(ws).to_string(),
-        );
-        let group = ws.and_then(|ws| self.group_label(ws));
-        let number = ws.and_then(|ws| self.workspace_number(ws)).unwrap_or(0);
-        let summary = notifier::banner_title(&name, message);
-        let subtitle = notifier::banner_subtitle(number, group.as_deref(), &name, Some(agent));
-        let posted = Event::Notification {
-            title: &summary,
-            body: &body,
-        };
-        self.emit_agent(&posted, tab);
-        self.note_notification(notification_list::Entry {
-            terminal: None,
-            title: name,
-            message: body.clone(),
-            status: Some(status),
-            failed,
-            at: Instant::now(),
-        });
-        if !banner {
-            return;
+        let who = self.agents.get(&tab).map(|slot| Subject::Agent(slot.id));
+        if let Some(noticed) = who.and_then(|who| self.noticed(who, Some(tab))) {
+            self.tell_notice(&noticed, status, words, banner, cx);
         }
-        // It names its tab, so a click goes there (the opens fixed, 2026-11-23).
-        let about = Some(fuxx_ui::platform::native_notify::About::Tab {
-            run: fuxx_ui::platform::native_notify::this_run(),
-            id: tab.0,
-        });
-        self.post_banner(summary, subtitle, body, about, cx);
     }
 
     /// The agent tabs of the shown panes, in layout then bar order: each tab, its `aN` and its
@@ -1563,7 +1406,7 @@ impl Workspace {
             .flat_map(|p| &p.tabs)
             .filter_map(|t| {
                 let slot = self.agents.get(&t.id)?;
-                Some((t.id, slot.id, slot.status))
+                Some((t.id, slot.id, slot.standing.status))
             })
             .collect()
     }
@@ -2137,7 +1980,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if let Some(slot) = self.agents.get_mut(&tab) {
-            slot.since = Instant::now() - ago;
+            slot.standing.since = Instant::now() - ago;
             cx.notify();
         }
     }

@@ -202,7 +202,7 @@ impl Workspace {
             let word = status_word(slot.shown_status(), &program);
             return Some(BarFacts {
                 status: slot.shown_status(),
-                text: word_text(word, news(word).then(|| slot.since.elapsed())),
+                text: word_text(word, news(word).then(|| slot.standing.since.elapsed())),
             });
         }
         let id = self.right_sidebar.followed?;
@@ -212,10 +212,10 @@ impl Workspace {
             Some(_) => ProgramState::Unknown,
             None => self.programs.state(id),
         };
-        let word = status_word(s.status, &program);
+        let word = status_word(s.standing.status, &program);
         Some(BarFacts {
-            status: s.status,
-            text: word_text(word, news(word).then(|| s.status_since.elapsed())),
+            status: s.standing.status,
+            text: word_text(word, news(word).then(|| s.standing.since.elapsed())),
         })
     }
 }

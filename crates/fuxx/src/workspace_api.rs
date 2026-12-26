@@ -329,24 +329,27 @@ impl Workspace {
             }
             "session.status" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    return Ok(json!({ "status": self.agents[&tab].status.as_str() }));
+                    return Ok(json!({ "status": self.agents[&tab].standing.status.as_str() }));
                 }
                 let i = self.live_target(p, "target")?;
-                Ok(json!({ "status": self.sessions.items()[i].status.as_str() }))
+                Ok(json!({ "status": self.sessions.items()[i].standing.status.as_str() }))
             }
             "session.question" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
                     let slot = &self.agents[&tab];
-                    if slot.status != Status::Waiting {
-                        return Err(not_waiting(Subject::Agent(slot.id), slot.status));
+                    if slot.standing.status != Status::Waiting {
+                        return Err(not_waiting(Subject::Agent(slot.id), slot.standing.status));
                     }
                     let text = slot.view.read(cx).question().unwrap_or_default();
                     return Ok(json!({ "text": text }));
                 }
                 let i = self.live_target(p, "target")?;
                 let session = &self.sessions.items()[i];
-                if session.status != Status::Waiting {
-                    return Err(not_waiting(Subject::Terminal(session.id), session.status));
+                if session.standing.status != Status::Waiting {
+                    return Err(not_waiting(
+                        Subject::Terminal(session.id),
+                        session.standing.status,
+                    ));
                 }
                 let text = session.view.read(cx).text(TextScope::Last(QUESTION_LINES));
                 Ok(json!({ "text": text }))
@@ -360,7 +363,7 @@ impl Workspace {
                 // can't make one wait.
                 if let Some(tab) = self.agent_target(p, "target")? {
                     let slot = &self.agents[&tab];
-                    let (subject, status) = (Subject::Agent(slot.id), slot.status);
+                    let (subject, status) = (Subject::Agent(slot.id), slot.standing.status);
                     let view = slot.view.clone();
                     let answer = answer_action(text);
                     return view
@@ -370,8 +373,11 @@ impl Workspace {
                 }
                 let i = self.input_target(p, "target")?;
                 let session = &self.sessions.items()[i];
-                if session.status != Status::Waiting && !force {
-                    return Err(not_waiting(Subject::Terminal(session.id), session.status));
+                if session.standing.status != Status::Waiting && !force {
+                    return Err(not_waiting(
+                        Subject::Terminal(session.id),
+                        session.standing.status,
+                    ));
                 }
                 let bytes = format!("{text}\r").into_bytes();
                 self.type_into(i, &bytes, cx);
@@ -455,7 +461,7 @@ impl Workspace {
                 pane,
                 name: &label,
                 title: s.title.as_deref(),
-                status: s.status,
+                status: s.standing.status,
                 project: s.project.as_deref(),
                 preset: s.preset.as_ref().map(|p| p.name.as_str()),
                 focused: active == Some(i),
@@ -482,7 +488,7 @@ impl Workspace {
                 id: slot.id,
                 provider,
                 name: &self.agent_title(tab),
-                status: slot.status,
+                status: slot.standing.status,
                 workspace,
                 pane,
             })
@@ -729,10 +735,10 @@ impl Workspace {
             .sessions
             .items()
             .iter()
-            .map(|s| (Subject::Terminal(s.id), s.status));
+            .map(|s| (Subject::Terminal(s.id), s.standing.status));
         let agents = self.agents_in_order().into_iter().map(|tab| {
             let slot = &self.agents[&tab];
-            (Subject::Agent(slot.id), slot.status)
+            (Subject::Agent(slot.id), slot.standing.status)
         });
         terminals.chain(agents).collect()
     }
@@ -760,9 +766,18 @@ impl Workspace {
         self.send_event(&line);
     }
 
+    /// Send an event about `who`, a terminal or agent tab `tab`.
+    pub(crate) fn emit_about(&mut self, event: &Event, who: Subject, tab: Option<TabId>) {
+        match (who, tab) {
+            (Subject::Terminal(id), _) => self.emit(event, self.index_of(id)),
+            (Subject::Agent(_), Some(tab)) => self.emit_agent(event, tab),
+            (Subject::Agent(_), None) => {}
+        }
+    }
+
     /// Send an event about agent tab `tab` (M11aa) to every subscriber, as `emit` does for a
     /// terminal: named by its `aN` and its title (no number: `#N` targets terminals only). Nothing while restoring.
-    pub(crate) fn emit_agent(&mut self, event: &Event, tab: TabId) {
+    fn emit_agent(&mut self, event: &Event, tab: TabId) {
         let heard = !self.subscribers.is_empty() || cfg!(feature = "ui-shots");
         if !heard || self.restoring {
             return;

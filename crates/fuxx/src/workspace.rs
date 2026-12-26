@@ -14,6 +14,7 @@
 use crate::agent_settings::PresetSettings;
 use crate::browser_settings::BrowserSettings;
 use crate::session_settings::SessionSettings;
+use crate::status_change::Standing;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use crate::terminal_settings::TerminalSettings;
 use crate::window_settings::WindowSettings;
@@ -42,7 +43,7 @@ use crate::browser_tab_item::is_browser;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::mark_view::{MarkClock, MarkView};
-use crate::notification_list::{self, NotificationList};
+use crate::notification_list::NotificationList;
 use crate::notifier;
 use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
@@ -72,12 +73,11 @@ use crate::workspace_ssh::{
 };
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
-use fuxx_term::command_name::Finished;
 use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
-use fuxx_term::status::{self, Status};
+use fuxx_term::status::Status;
 use fuxx_ui::marks;
 use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
 use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
@@ -413,12 +413,7 @@ pub struct Session {
     /// Scripting id: shown to scripts as `s<id>`.
     pub id: u64,
     pub view: Entity<TerminalView>,
-    pub status: Status,
-    /// When `status` last changed (a session adopted or restored starts now).
-    pub status_since: Instant,
-    /// Its mark's Done pop: a number no other pop has (the animation's key) and when it began.
-    /// Set when the session turns Done with its row on screen; it plays once.
-    pub(crate) pop: Option<(u64, Instant)>,
+    pub standing: Standing,
     /// While Waiting: the screen line that asked (`status::waiting_line`); none otherwise.
     pub question: Option<String>,
     pub title: Option<SharedString>,
@@ -694,6 +689,8 @@ pub struct Workspace {
     pub(crate) marks: RefCell<HashMap<(&'static str, u64), Entity<MarkView>>>,
     /// Whether the marks' 100 ms ticker is running (only while a mark on screen moves).
     pub(crate) marks_ticking: bool,
+    /// Who hears of a changed status (`status_change::bus`).
+    pub(crate) bus: std::rc::Rc<fuxx_workspace::events::EventBus<Self>>,
     /// The last Done pop's number.
     pub(crate) pops: u64,
     /// Tabs that finished while you weren't looking (the 2026-11-24 chores): their bar draws
@@ -938,6 +935,7 @@ impl Workspace {
             agents_frozen: false,
             tab_views: TabViews::default(),
             tab_kinds: crate::workspace_tabs::kinds(),
+            bus: crate::status_change::bus(),
             agents: HashMap::new(),
             agents_shown: std::collections::HashSet::new(),
             last_agent: HashMap::new(),
@@ -1814,9 +1812,7 @@ impl Workspace {
             Session {
                 id: session_id,
                 view,
-                status: Status::Idle,
-                status_since: Instant::now(),
-                pop: None,
+                standing: Standing::new(Status::Idle),
                 question: None,
                 title: None,
                 name: saved.name,
@@ -2087,11 +2083,11 @@ impl Workspace {
             Some(slot) => slot
                 .question
                 .as_deref()
-                .filter(|_| slot.status == Status::Waiting),
+                .filter(|_| slot.standing.status == Status::Waiting),
             None => self
                 .rollup_session(ws)
                 .map(|i| &self.sessions.items()[i])
-                .filter(|s| s.status == Status::Waiting)
+                .filter(|s| s.standing.status == Status::Waiting)
                 .and_then(|s| s.question.as_deref()),
         };
         sidebar::row_tip(&label, title, question)
@@ -2157,7 +2153,7 @@ impl Workspace {
             items
                 .iter()
                 .find(|s| s.id == id)
-                .map_or(Status::Idle, |s| s.status)
+                .map_or(Status::Idle, |s| s.standing.status)
         };
         let (id, _) = self.model.rollup(ws, status)?;
         self.index_of(id)
@@ -2479,201 +2475,6 @@ impl Workspace {
                 let session = self.sessions.items()[index].id;
                 self.open_terminal_menu(session, *at, selection.clone(), link.clone(), window, cx);
             }
-        }
-    }
-
-    /// Tells the edit ledger terminal session `id` (at `index`) started or stopped working, when
-    /// what it runs is an agent: a known one, or one of the presets (as `note_agents`). A plain
-    /// shell running a build never reports.
-    fn ledger_terminal_working(&mut self, index: usize, id: u64, on: bool, cx: &mut Context<Self>) {
-        if !on {
-            // An open span ends; with none open, nothing happens.
-            crate::edit_ledger_global::update(cx, |l, now| l.end_working(id, now));
-            return;
-        }
-        let ProgramState::Running(program) = self.programs.state(id) else {
-            return;
-        };
-        let is_agent = procs::is_known_agent(&program)
-            || fuxx_agent::presets::agent_for(&program, &cx.global::<PresetSettings>().presets)
-                .is_some();
-        if !is_agent {
-            return;
-        }
-        let Some(ws) = self.workspace_of(index) else {
-            return;
-        };
-        let mark = crate::edit_ledger_global::agent_mark_for(&program);
-        crate::edit_ledger_global::update(cx, |l, now| l.working(ws, mark, id, true, now));
-    }
-
-    /// Session `index`'s status is now `new`: scripts hear of a change, and with `notify` a
-    /// notification follows the M4 rules (not while you look at it).
-    pub(crate) fn set_status(
-        &mut self,
-        index: usize,
-        new: Status,
-        notify: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.set_status_told(index, new, notify, None, cx);
-    }
-
-    /// `set_status`, its notification worded by `notifier::words`: about the command that
-    /// `ended` here (its end mark settled the status; told whatever the length of the run),
-    /// else under the name of the command still running there, if one is.
-    pub(crate) fn set_status_told(
-        &mut self,
-        index: usize,
-        new: Status,
-        notify: bool,
-        ended: Option<&Finished>,
-        cx: &mut Context<Self>,
-    ) {
-        let is_active = self.sessions.active_index() == Some(index);
-        let window_active = self.window_active;
-        let pops = !self.restoring && self.row_on_screen(index);
-        let Some(session) = self.sessions.get_mut(index) else {
-            return;
-        };
-        let old = session.status;
-        // How long it worked, when a Working stretch ends here (for a Done notification).
-        let worked = (old == Status::Working && new != old).then(|| session.status_since.elapsed());
-        session.status = new;
-        let terminal = session.id;
-        if let Some(tab) = self.model.terminal_tab(terminal) {
-            self.note_finish(tab, old, new, is_active && window_active);
-        }
-        let Some(session) = self.sessions.get_mut(index) else {
-            return;
-        };
-        // The cursor takes the status colour (M11f).
-        session.view.update(cx, |view, cx| view.set_status(new, cx));
-        // The log's `lasted` is read before `status_since` is reset.
-        let lasted = session.status_since.elapsed();
-        if old != new {
-            session.status_since = Instant::now();
-            // What was told was about the status it leaves.
-            session.done_bannered = false;
-            session.end_told = false;
-        }
-        // Done pops once, as it arrives, if you can see it.
-        if new != Status::Done {
-            session.pop = None;
-        } else if old != Status::Done && pops {
-            self.pops += 1;
-            session.pop = Some((self.pops, Instant::now()));
-        }
-        session.question = match new {
-            Status::Waiting => {
-                status::waiting_line(&session.view.read(cx).tail_text(status::TAIL_LINES))
-            }
-            _ => None,
-        };
-        let id = session.id;
-        let question = session.question.clone();
-        if old != new && (old == Status::Working || new == Status::Working) {
-            self.ledger_terminal_working(index, id, new == Status::Working, cx);
-        }
-        let Some(session) = self.sessions.get_mut(index) else {
-            return;
-        };
-        if old != new {
-            session
-                .activity
-                .status(new, lasted, question.clone(), fuxx_base::clock::now());
-        }
-        if old != new {
-            let change = Event::StatusChanged { from: old, to: new };
-            self.emit(&change, Some(index));
-        }
-        if notify && fuxx_term::status::should_notify(old, new, is_active, window_active) {
-            // Part 5: what the agent was doing (its terminal's title); M11q: the command that
-            // runs there.
-            let session = &self.sessions.items()[index];
-            let (doing, running) = (session.title.clone(), session.command.clone());
-            // Not when it is what the workspace is called already (an unnamed, untitled one):
-            // `pnpm dev — Finished`, not `pnpm dev — pnpm dev`.
-            let label = self.notice_name(index);
-            let running = running.filter(|r| **r != *label);
-            if let Some(words) = notifier::words(
-                new,
-                question.as_deref(),
-                worked,
-                doing.as_deref(),
-                running.as_deref(),
-                ended,
-            ) {
-                // A short run (an agent's pause) is in the 🔔 list but makes no banner; a
-                // command's ending always does.
-                let banner = words.always || notifier::worth_a_banner(new, worked);
-                self.notify_terminal(index, new, &words, banner, cx);
-                if let Some(session) = self.sessions.get_mut(index) {
-                    session.done_bannered = banner && new == Status::Done;
-                    session.end_told = ended.is_some();
-                }
-            }
-        }
-        self.check_waits(&[], cx);
-        cx.notify();
-    }
-
-    /// The name a notification about session `index` goes under: its workspace's label, as the
-    /// sidebar and the 🔔 list say it, else the terminal's own.
-    fn notice_name(&self, index: usize) -> String {
-        match self.workspace_of(index) {
-            Some(ws) => self.workspace_label(ws).to_string(),
-            None => self
-                .sessions
-                .items()
-                .get(index)
-                .map_or_else(String::new, |s| s.label().to_string()),
-        }
-    }
-
-    /// Session `index`'s notification, in `words`, about its being in `status`: the
-    /// `notification` event for scripts, its 🔔 entry and, with `banner`, the banner.
-    pub(crate) fn notify_terminal(
-        &mut self,
-        index: usize,
-        status: Status,
-        words: &notifier::Words,
-        banner: bool,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(id) = self.sessions.items().get(index).map(|s| s.id) else {
-            return;
-        };
-        // Who it is: the program seen running there. Not at a command's ending: it has exited
-        // by then, and what `ps` last saw may be a child of it.
-        let agent = match self.programs.state(id) {
-            ProgramState::Running(name) if !name.is_empty() && !words.always => Some(name),
-            _ => None,
-        };
-        // The workspace's name, as the sidebar and the 🔔 list say it (part 5); where and who
-        // in the subtitle: its number (what ⌘1–⌘9 take you to), its group, the agent.
-        let ws = self.workspace_of(index);
-        let name = self.notice_name(index);
-        let group = ws.and_then(|ws| self.group_label(ws));
-        let number = ws.and_then(|ws| self.workspace_number(ws)).unwrap_or(0);
-        let summary = notifier::banner_title(&name, &words.message);
-        let subtitle = notifier::banner_subtitle(number, group.as_deref(), &name, agent.as_deref());
-        let posted = Event::Notification {
-            title: &summary,
-            body: &words.body,
-        };
-        self.emit(&posted, Some(index));
-        self.note_notification(notification_list::Entry {
-            terminal: Some(id),
-            title: name,
-            message: words.listed.clone(),
-            status: Some(status),
-            failed: words.failed,
-            at: Instant::now(),
-        });
-        if banner {
-            let about = self.banner_about(Some(id));
-            self.post_banner(summary, subtitle, words.body.clone(), about, cx);
         }
     }
 

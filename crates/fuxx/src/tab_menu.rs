@@ -344,7 +344,7 @@ impl Workspace {
             .items()
             .iter()
             .filter(|s| terminals.contains(&s.id))
-            .filter(|s| matches!(s.status, Status::Working | Status::Waiting))
+            .filter(|s| matches!(s.standing.status, Status::Working | Status::Waiting))
             .count();
         terminals + tabs.iter().filter(|&&tab| self.agent_busy(tab, cx)).count()
     }

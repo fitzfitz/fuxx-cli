@@ -477,8 +477,8 @@ fn split_workspace(focus: usize, window: &mut Window, cx: &mut Context<Workspace
     for (i, (s, _)) in panes.iter().enumerate() {
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("just opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None;
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None;
     }
     ws.select(focus, window, cx);
     ws.sidebar.hint_dismissed = true;
@@ -712,8 +712,8 @@ fn workspace_scenes() {
                         .expect("opened");
                     ws.set_status(i, s.status, false, cx);
                     let session = ws.sessions.get_mut(i).expect("opened");
-                    session.status_since = Instant::now() - Duration::from_secs(s.age);
-                    session.pop = None;
+                    session.standing.since = Instant::now() - Duration::from_secs(s.age);
+                    session.standing.pop = None;
                 }
                 let api = ws.sessions.position(|x| x.label() == "api").expect("api");
                 ws.select(api, window, cx);
@@ -742,7 +742,7 @@ fn workspace_scenes() {
                 let api = ws.model.focused_workspace().expect("focused");
                 let ring = ws
                     .rollup_session(api)
-                    .map(|i| ws.sessions.items()[i].status);
+                    .map(|i| ws.sessions.items()[i].standing.status);
                 // Its working terminal's, not the finished tests' (Waiting > Working > Done since
                 // your report, 2026-11-21).
                 assert_eq!(
@@ -1609,7 +1609,7 @@ fn tab_drag_scenes() {
                         s.id,
                         s.view.entity_id(),
                         view.text(TextScope::All),
-                        s.status,
+                        s.standing.status,
                         pid,
                     )
                 })
@@ -2322,7 +2322,7 @@ fn tabs_minimal_scenes() {
                         let i = ws.sessions.position(|x| x.label() == s.name).expect("open");
                         ws.set_status(i, s.status, false, cx);
                         let session = ws.sessions.get_mut(i).expect("open");
-                        session.pop = None;
+                        session.standing.pop = None;
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);

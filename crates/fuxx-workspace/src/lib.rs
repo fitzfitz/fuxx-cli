@@ -4,6 +4,7 @@
 //! feature (a tab kind, a panel) or any app type; the app is the host the registry is generic over.
 
 pub mod drag;
+pub mod events;
 pub mod model;
 pub mod overlay;
 pub mod panel;

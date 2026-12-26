@@ -144,7 +144,7 @@ fn sidebar_marks() {
                 ];
                 for (i, (name, project, status)) in sessions.into_iter().enumerate() {
                     ws.open_shot_session(name, project, SHELL_TEXT, None, window, cx);
-                    ws.sessions.get_mut(i).expect("just opened").status = status;
+                    ws.sessions.get_mut(i).expect("just opened").standing.status = status;
                 }
                 // Idle (M11i): server runs a program (a filled dot), shell is at its prompt (a
                 // ring).
@@ -1552,7 +1552,7 @@ fn sidebar_quiet_scenes() {
                 );
                 let i = ws.sessions.position(|s| s.id == ended).expect("opened");
                 ws.set_status(i, Status::Done, false, cx);
-                ws.sessions.get_mut(i).expect("opened").pop = None;
+                ws.sessions.get_mut(i).expect("opened").standing.pop = None;
                 ws
             });
             *keep.borrow_mut() = Some(ws.clone());

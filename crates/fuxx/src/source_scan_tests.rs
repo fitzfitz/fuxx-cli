@@ -624,3 +624,30 @@ fn a_key_is_read_in_one_file() {
         assert!(readers.len() <= 1, "{key} is read in {readers:?}");
     }
 }
+
+/// Arch 3d: a changed status is told to scripts by one listener, and a terminal's or an agent tab's notification by one
+/// function; a script's own `notify` (`workspace_api`) is the one other. A second place would be a second set of rules.
+#[test]
+fn a_status_is_told_in_one_place() {
+    for (event, places) in [
+        (
+            "Event::StatusChanged",
+            &["fuxx/src/status_change/listeners.rs"][..],
+        ),
+        (
+            "Event::Notification",
+            &[
+                "fuxx/src/status_change/notice.rs",
+                "fuxx/src/workspace_api.rs",
+            ],
+        ),
+    ] {
+        // The view's own report of a terminal's status is another enum.
+        let other = format!("Terminal{event}");
+        let mut built = breaking(&[], |code| code.contains(event) && !code.contains(&other));
+        built.retain(|l| l.starts_with("fuxx/src/"));
+        let mut built: Vec<&str> = built.iter().filter_map(|l| l.split(':').next()).collect();
+        built.sort_unstable();
+        assert_eq!(built, places, "{event}");
+    }
+}
