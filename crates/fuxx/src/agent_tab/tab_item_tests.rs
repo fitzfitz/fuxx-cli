@@ -295,6 +295,8 @@ fn two_fresh_agent_tabs_in_one_folder_both_restore() {
             effort: None,
             classic: None,
             account: None,
+            handle: None,
+            renamed: None,
         }
         .boxed()
     };
@@ -371,6 +373,8 @@ fn an_agent_tab_keeps_its_model_and_effort() {
         effort: Some("low".into()),
         classic: None,
         account: None,
+        handle: None,
+        renamed: None,
     }
     .boxed();
     let mut m = Model::new();
@@ -401,4 +405,32 @@ fn an_agent_tab_keeps_its_model_and_effort() {
     let old = crate::agent_tab::tab_item::load(&old.data).expect("it reads");
     let old = fuxx_workspace::tab::data_as::<crate::agent_tab::tab_item::AgentData>(old.as_ref());
     assert!(old.is_some_and(|a| a.model.is_none() && a.effort.is_none()));
+}
+
+/// A tab's handle and your name for it are saved after everything else, each only when set.
+#[test]
+fn a_handle_is_saved_only_when_set() {
+    let plain = AgentData::new("claude", "/w".into());
+    let json = |a: &AgentData| serde_json::to_string(&saved(a.clone())).unwrap();
+    assert_eq!(
+        json(&plain),
+        r#"{"kind":"agent","provider":"claude","cwd":"/w"}"#
+    );
+    let named = AgentData {
+        handle: Some("fix-retry-logic".into()),
+        renamed: Some("api".into()),
+        ..plain
+    };
+    let text = json(&named);
+    assert!(
+        text.ends_with(r#""handle":"fix-retry-logic","renamed":"api"}"#),
+        "{text}"
+    );
+    let back: SavedTab = serde_json::from_str(&text).unwrap();
+    let back = load(&back.data).expect("it reads");
+    let back = agent_of(back.as_ref()).expect("an agent's");
+    assert_eq!(
+        (&back.handle, &back.renamed),
+        (&named.handle, &named.renamed)
+    );
 }

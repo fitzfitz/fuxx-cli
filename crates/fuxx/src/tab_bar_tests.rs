@@ -664,6 +664,8 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     effort: None,
                     classic: None,
                     account: None,
+                    handle: None,
+                    renamed: None,
                 }
                 .boxed(),
             },
@@ -679,6 +681,8 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     effort: None,
                     classic: None,
                     account: None,
+                    handle: None,
+                    renamed: None,
                 }
                 .boxed(),
             },

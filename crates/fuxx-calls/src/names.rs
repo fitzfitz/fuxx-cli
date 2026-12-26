@@ -6,9 +6,10 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 /// A tab's names, as saved with it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Saved {
-    pub auto: String,
+    /// The one its first message gave it; none while it has only a number.
+    pub auto: Option<String>,
     pub yours: Option<String>,
 }
 
@@ -60,29 +61,37 @@ impl<T> Default for Names<T> {
 }
 
 impl<T: Copy + Eq + Hash> Names<T> {
-    /// `tab` opened, running `agent` (`codex`): the names saved with it, else the agent's next number.
-    pub fn add(&mut self, tab: T, agent: &str, saved: Option<Saved>) {
-        let count = self.counts.entry(agent.to_string()).or_default();
-        let number_of = |name: &str| -> Option<u64> {
-            name.strip_prefix(agent)?.strip_prefix('-')?.parse().ok()
-        };
-        let saved = saved.unwrap_or_else(|| Saved {
-            auto: format!("{agent}-{}", *count + 1),
-            yours: None,
+    /// `tab` opened, running `agent` (`codex`), with the names saved with it; without one, the agent's next number.
+    pub fn add(&mut self, tab: T, agent: &str, saved: Saved) {
+        let numbered = saved.auto.is_none();
+        let auto = saved.auto.unwrap_or_else(|| {
+            let count = self.counts.entry(agent.to_string()).or_default();
+            *count += 1;
+            format!("{agent}-{count}")
         });
-        let number = number_of(&saved.auto);
-        *count = (*count).max(number.unwrap_or(0));
-        let now = self.free(saved.yours.as_deref().unwrap_or(&saved.auto), tab);
+        let auto = match saved.yours {
+            None => self.free(&auto, tab),
+            Some(_) => auto,
+        };
+        let now = match &saved.yours {
+            None => auto.clone(),
+            Some(yours) => self.free(yours, tab),
+        };
         self.taken.insert(now.clone(), tab);
         self.tabs.insert(
             tab,
             Entry {
                 now,
-                auto: saved.auto,
+                auto,
                 yours: saved.yours,
-                numbered: number.is_some(),
+                numbered,
             },
         );
+    }
+
+    /// Whether `tab` still waits for the message that names it.
+    pub fn unnamed(&self, tab: T) -> bool {
+        self.tabs.get(&tab).is_some_and(|e| e.numbered)
     }
 
     /// `tab`'s first message. True when it named the tab (or would have, under your own name).
@@ -97,7 +106,10 @@ impl<T: Copy + Eq + Hash> Names<T> {
         entry.auto = name;
         if entry.yours.is_none() {
             let auto = entry.auto.clone();
-            self.set(tab, &auto);
+            let now = self.set(tab, &auto);
+            if let Some(entry) = self.tabs.get_mut(&tab) {
+                entry.auto = now;
+            }
         }
         true
     }
@@ -147,25 +159,26 @@ impl<T: Copy + Eq + Hash> Names<T> {
         })
     }
 
-    pub fn saved(&self, tab: T) -> Option<Saved> {
-        self.tabs.get(&tab).map(|e| Saved {
-            auto: e.auto.clone(),
+    pub fn saved(&self, tab: T) -> Saved {
+        self.tabs.get(&tab).map_or_else(Saved::default, |e| Saved {
+            auto: (!e.numbered).then(|| e.auto.clone()),
             yours: e.yours.clone(),
         })
     }
 
-    /// `tab` is called `name` (or the next free one) from now on; its old name is a hint.
-    fn set(&mut self, tab: T, name: &str) {
+    /// `tab` is called `name` (or the next free one) from now on; its old name is a hint. What it got.
+    fn set(&mut self, tab: T, name: &str) -> String {
         let now = self.free(name, tab);
         let Some(entry) = self.tabs.get_mut(&tab) else {
-            return;
+            return now;
         };
         let old = std::mem::replace(&mut entry.now, now.clone());
         if old != now {
             self.taken.remove(&old);
             self.past.push((old, tab));
         }
-        self.taken.insert(now, tab);
+        self.taken.insert(now.clone(), tab);
+        now
     }
 
     /// `name`, or with the first number no other tab than `tab` has it under.

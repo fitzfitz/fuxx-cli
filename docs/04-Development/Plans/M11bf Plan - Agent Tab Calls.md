@@ -155,7 +155,7 @@ closed tabs), `agent_tab/mod.rs` (`spawn_process`, `stop`, `force_stop`, the pen
   `AgentData::{handle: Option<String>, renamed: Option<String>}`, saved only when set.
 - `Scripting::socket()` stays "the socket scripts may use" (none when off); `Scripting::tab_socket()` is the tools'.
 
-- [ ] **Step 1: Write the failing tests** (`#[gpui::test]`, offline tabs fed events): an ask to a free tab shows the
+- [x] **Step 1: Write the failing tests** (`#[gpui::test]`, offline tabs fed events): an ask to a free tab shows the
   marked message there and replies with its final words; to a busy one waits, shown under its chat, and goes at the turn's
   end; `a_called_tab_that_fails_ends_the_ask`; `your_note_mid_call_keeps_the_answer`; Stop in the called tab replies
   "stopped" with its text so far; Stop in the caller drops a queued ask and stops a running one;
@@ -164,12 +164,12 @@ closed tabs), `agent_tab/mod.rs` (`spawn_process`, `stop`, `force_stop`, the pen
   in classic view is refused, saying so; an unknown handle lists the open ones, an old one gives the hint; a wrong or
   missing secret is `refused` and names nothing; with scripting off `tab.list` works and `session.list` doesn't, and an
   agent's environment has no `FUXX_SOCKET`; `sessions.json` without the new fields reads and writes byte for byte as before.
-- [ ] **Step 2: Run** `cargo test -p fuxx tab_calls called scripting tab_item`. Expected: FAIL.
-- [ ] **Step 3: Implement.** The called turn ends at the first of: `TurnEnded`, a status that leaves Working and Waiting
+- [x] **Step 2: Run** `cargo test -p fuxx tab_calls called scripting tab_item`. Expected: FAIL.
+- [x] **Step 3: Implement.** The called turn ends at the first of: `TurnEnded`, a status that leaves Working and Waiting
   after the turn began, `Failed`, closing. `deliver` runs on those events and on a new ask, never on a timer. The row draws
   a marked message's sender as a label over the bubble.
-- [ ] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
-- [ ] **Step 5: Commit** `feat: agent tabs ask and read each other (M11bf)`.
+- [x] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
+- [x] **Step 5: Commit** `feat: agent tabs ask and read each other (M11bf)`.
 
 ### Task 4: Handles you can see and change
 

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
 use fuxx_wire::events::WaitTable;
+use fuxx_wire::scripting::{ApiError, TAB_METHODS};
 use gpui::Global;
 
 use crate::api_server::Conn;
@@ -14,7 +15,7 @@ use crate::workspace_api::Deferred;
 /// Whether scripts can talk to fuxx.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScriptingSettings {
-    /// `scripting`: whether the scripting socket starts (default on).
+    /// `scripting`: whether the socket answers scripts (default on).
     pub on: bool,
 }
 
@@ -30,9 +31,10 @@ impl Setting for ScriptingSettings {
 }
 
 pub(crate) struct Scripting {
-    /// The socket this fuxx serves; none when it isn't serving (scripting off, or another fuxx has it). Decides the
-    /// shells' and agents' scripting variables.
+    /// The socket this fuxx serves; none when it isn't serving (another fuxx has it).
     socket: Option<PathBuf>,
+    /// Whether scripts may use it. Off, it serves only the agent tabs' own tools (M11bf).
+    on: bool,
     /// Connections that asked for events (`events.subscribe`).
     subscribers: Vec<Conn>,
     /// Pending `session.wait`s.
@@ -48,9 +50,10 @@ pub(crate) struct Scripting {
 }
 
 impl Scripting {
-    pub(crate) fn new(socket: Option<PathBuf>) -> Self {
+    pub(crate) fn new(socket: Option<PathBuf>, on: bool) -> Self {
         Self {
             socket,
+            on,
             subscribers: Vec::new(),
             waits: WaitTable::new(),
             waits_ticking: false,
@@ -60,8 +63,20 @@ impl Scripting {
         }
     }
 
+    /// The socket scripts may use: decides the shells' and agents' scripting variables.
     pub(crate) fn socket(&self) -> Option<&Path> {
+        self.tab_socket().filter(|_| self.on)
+    }
+
+    /// The socket the agent tabs' own tools use, whatever `scripting` says.
+    pub(crate) fn tab_socket(&self) -> Option<&Path> {
         self.socket.as_deref()
+    }
+
+    /// Why `method` isn't answered: scripting is off, and it isn't an agent tab's tool.
+    pub(crate) fn refuses(&self, method: &str) -> Option<ApiError> {
+        (!self.on && !TAB_METHODS.contains(&method))
+            .then(|| ApiError::refused("scripting is off (scripting = off in the settings)"))
     }
 
     pub(crate) fn subscribers(&self) -> &[Conn] {

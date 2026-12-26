@@ -42,7 +42,10 @@ use crate::agent_box::{
     slash_rows, step_for, switched_notice,
 };
 use crate::agent_settings::AgentSettings;
+mod called;
+pub(crate) use called::WaitingCall;
 mod drag_link;
+mod pending;
 mod rows;
 
 mod lanes_view;
@@ -129,6 +132,7 @@ use fuxx_agent::providers::{
     Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
     TodoState, ToolDetail, Translator,
 };
+use fuxx_calls::words::Ending;
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
@@ -274,6 +278,12 @@ pub enum AgentTabEvent {
     Asleep(bool),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
+    /// You stopped its turn, or paused it for its classic view (M11bf); `over`: the turn has ended with it.
+    Stopped { over: bool },
+    /// A call it was given can't go to its agent, and why.
+    CallEnded(fuxx_calls::words::Ending),
+    /// × on a call waiting for it.
+    CallDismissed(fuxx_calls::calls::AskId),
     /// A turn of Main's ended (live), whatever the status shows (a message sent mid-turn keeps it Working).
     TurnEnded,
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
@@ -1635,6 +1645,8 @@ pub struct AgentTab {
     pub(crate) no_process: bool,
     /// Its temp folder (the temp-files chore), kept when its agent restarts.
     temp_dir: Option<std::path::PathBuf>,
+    /// Calls between tabs (M11bf).
+    called: called::Called,
     /// This tab's own process is to answer the catalog (`Event::Catalog`): the cache says
     /// "loading" until it does, and failed if the process ends first.
     catalog_pending: bool,
@@ -2585,6 +2597,7 @@ impl AgentTab {
             unconfirmed: None,
             no_process: false,
             temp_dir: None,
+            called: called::Called::default(),
             catalog_pending: false,
             panes,
             view: fuxx_agent::agent_lanes::View::Main,
@@ -2795,12 +2808,14 @@ impl AgentTab {
         self.paused = true;
         self.unqueue(cx);
         self.conversation.paused();
+        self.told_stopped(true, cx);
         self.after_change(false, cx);
     }
 
     /// Messages held for the process go back into the box (and their attachments onto the
     /// next message), so none is sent later behind your back; you send them again yourself.
     fn unqueue(&mut self, cx: &mut Context<Self>) {
+        self.drop_calls(Ending::InClassic, cx);
         let queued = std::mem::take(&mut self.queued);
         if queued.is_empty() {
             return;
@@ -3039,10 +3054,17 @@ impl AgentTab {
         let Some(provider) = self.provider else {
             return;
         };
+        // Its own temp folder (the temp-files chore), claimed by the process once it starts; the same one again
+        // when the agent restarts.
+        if !self.no_process {
+            let (prev, agent) = (self.temp_dir.as_deref(), provider.info().name);
+            self.temp_dir = crate::temp_files::dir_for_tab(prev, agent);
+        }
         let start = Start {
             resume,
             new_id: fresh,
             branch,
+            tools: self.tools_for_start(provider),
             ..self.start.clone()
         };
         // "Prompt suggestions" (on by default), read at each start: a change applies to agents
@@ -3076,10 +3098,6 @@ impl AgentTab {
                 path,
             ));
         }
-        // Its own temp folder (the temp-files chore), claimed by the process once it starts; the same one again
-        // when the agent restarts.
-        self.temp_dir =
-            crate::temp_files::dir_for_tab(self.temp_dir.as_deref(), provider.info().name);
         if let Some(dir) = &self.temp_dir {
             env.push(("TMPDIR".into(), crate::temp_files::tmpdir_value(dir)));
         }
@@ -3292,6 +3310,7 @@ impl AgentTab {
     fn on_process(&mut self, event: ProcessEvent, cx: &mut Context<Self>) {
         match event {
             ProcessEvent::Line(line) => {
+                self.tools_read();
                 let (events, answers) = match self.translator.as_mut() {
                     Some(t) => (t.decode(&line), t.take_lines()),
                     None => (Vec::new(), Vec::new()),
@@ -3343,6 +3362,7 @@ impl AgentTab {
                 }
             }
             ProcessEvent::SpawnFailed(message) => {
+                self.tools_read();
                 self.catalog_unanswered(cx);
                 self.exited = true;
                 self.ending = false;
@@ -3364,6 +3384,7 @@ impl AgentTab {
     /// (one notice, the process again without `--resume`, what you sent sent again); else the
     /// conversation hears it ended.
     fn finish(&mut self, code: Option<i32>, tail: String, cx: &mut Context<Self>) {
+        self.tools_read();
         self.catalog_unanswered(cx);
         // Its turn is over: what waited for it is how the next start runs.
         self.start_with_waiting(false, cx);
@@ -3477,7 +3498,7 @@ impl AgentTab {
             match &event {
                 Event::Started { conversation, .. } => {
                     // Recorded for Settings → Agents (M11az), before the resume asked for is settled.
-                    let title = self.conversation.title();
+                    let title = called::title_of(&self.conversation);
                     let (env, cwd) = (&self.start.env, &self.start.cwd);
                     let resumed = self.run.resume.as_deref();
                     let previous = self.resume_id();
@@ -3690,7 +3711,7 @@ impl AgentTab {
             cx.emit(AgentTabEvent::Status { status, live });
         }
         if !self.said.title
-            && let Some(title) = self.conversation.title()
+            && let Some(title) = called::title_of(&self.conversation)
         {
             self.said.title = true;
             if let Some(id) = self.conversation.conversation() {
@@ -3825,7 +3846,7 @@ impl AgentTab {
             None => self.conversation.latest_you().and_then(|ix| {
                 let k = cache.row_of(ix)?;
                 match &items[ix] {
-                    Item::You { text, .. } => Some((k, text.as_str())),
+                    Item::You { text, .. } => Some((k, called::said_in(text))),
                     _ => None,
                 }
             }),
@@ -4028,11 +4049,22 @@ impl AgentTab {
         self.recall = None;
         self.apply_held(cx);
         self.idle.sent |= self.working() && !self.waiting.is_empty();
+        self.go(text, attachments, shared::HeldTo::Main, cx);
+    }
+
+    /// `text` goes to the agent now, or waits in the tab until it can (`holds`).
+    fn go(
+        &mut self,
+        text: String,
+        attachments: Vec<Attachment>,
+        to: shared::HeldTo,
+        cx: &mut Context<Self>,
+    ) {
         if self.holds(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
             // written to the process before it). A live change holds nothing back (R5).
-            self.queued.push((text, attachments, shared::HeldTo::Main));
+            self.queued.push((text, attachments, to));
             cx.notify();
             return;
         }
@@ -4265,6 +4297,7 @@ impl AgentTab {
             return;
         }
         self.write(&Action::Interrupt);
+        self.told_stopped(false, cx);
         // This turn's running calls end with it (M11bj: none is kept as a background shell).
         self.conversation.stop_asked();
         self.force = false;
@@ -4295,6 +4328,7 @@ impl AgentTab {
         self.stopping = None;
         self.force = false;
         self.force_timer = None;
+        self.told_stopped(true, cx);
         let resume = self.conversation_id();
         self.end_process();
         self.reasons.end_turn();
@@ -4894,7 +4928,8 @@ impl AgentTab {
             .items()
             .iter()
             .filter_map(|i| match i {
-                Item::You { text, .. } => Some(text.clone()),
+                // Another tab's call is no prompt of yours.
+                Item::You { text, .. } if called::said_in(text) == text => Some(text.clone()),
                 _ => None,
             })
             .collect();
@@ -6736,80 +6771,6 @@ impl AgentTab {
                     d.child(div().w(px(16.)))
                 })
                 .children(context_group.map(|g| self.marked("context", g)))
-                .into_any_element(),
-        )
-    }
-
-    /// Messages waiting for the process, under the conversation, and why they wait.
-    fn pending(&self, c: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if self.queued.is_empty() {
-            return None;
-        }
-        Some(
-            div()
-                .flex_none()
-                .w_full()
-                .px(px(AREA_X))
-                .pb(px(10.))
-                .flex()
-                .flex_col()
-                .items_end()
-                .gap(px(6.))
-                .text_size(px(BODY))
-                // Spec B-B: your bubble, quieter (the box's outer fill), waiting to go; × left of
-                // it takes it back before it is ever written (batch 3, wave 3).
-                .children(self.queued.iter().enumerate().map(|(i, (text, _, _))| {
-                    let (dim, ink, hover) = (c.dim, c.text, c.card_hover);
-                    div()
-                        .max_w(relative(0.78))
-                        .flex()
-                        .flex_row()
-                        .items_end()
-                        .gap(px(6.))
-                        .child(
-                            div()
-                                .id(("queued-cancel", i))
-                                .flex_none()
-                                .size(px(24.))
-                                .rounded(px(crate::agent_chat::chat::R_CHIP))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .cursor_pointer()
-                                .text_size(px(14.))
-                                .text_color(hsla(dim))
-                                .hover(move |s| s.bg(hsla(hover)).text_color(hsla(ink)))
-                                .tooltip(|_, cx| {
-                                    cx.new(|_| {
-                                        crate::sidebar_toggle::Tip(cancel::CANCEL_TIP.into())
-                                    })
-                                    .into()
-                                })
-                                .on_click(
-                                    cx.listener(move |this, _, _, cx| this.cancel_held(i, cx)),
-                                )
-                                .child("\u{d7}"),
-                        )
-                        .child(
-                            div()
-                                .min_w_0()
-                                .px(px(14.))
-                                .py(px(9.))
-                                .rounded(px(crate::agent_chat::chat::R_BUBBLE))
-                                .rounded_br(px(crate::agent_chat::chat::R_TAIL))
-                                .bg(hsla(c.queued_fill))
-                                .border_1()
-                                .border_color(hsla(c.you_edge))
-                                .text_color(hsla(c.queued_text))
-                                .child(SharedString::from(text.clone())),
-                        )
-                }))
-                .child(
-                    div()
-                        .text_size(px(text::META))
-                        .text_color(hsla(c.dim))
-                        .child(SharedString::from(self.waits_for(cx))),
-                )
                 .into_any_element(),
         )
     }

@@ -24,17 +24,9 @@ const WAIT: &str = "FUXX_TABS_WAIT";
 /// How often a long ask says it still runs.
 const TICK: Duration = Duration::from_secs(20);
 /// How much longer than fuxx the agent is told to wait: fuxx's own answer then always comes first.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "attached by the tab calls, the next task")
-)]
 const SPARE: Duration = Duration::from_secs(30);
 
 /// The server for one tab's agent: `program` is this fuxx, `wait` how long an ask may be held.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "attached by the tab calls, the next task")
-)]
 pub fn tool_server(program: &Path, socket: &Path, secret: &str, wait: Duration) -> ToolServer {
     ToolServer {
         name: tools::SERVER.into(),

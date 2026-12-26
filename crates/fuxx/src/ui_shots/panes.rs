@@ -3315,6 +3315,8 @@ fn new_tab_like_last_scene() {
             effort: Some("high".into()),
             classic: None,
             account: None,
+            handle: None,
+            renamed: None,
         }
         .boxed()
     };
@@ -3337,6 +3339,8 @@ fn new_tab_like_last_scene() {
                 effort: Some("high".into()),
                 classic: None,
                 account: None,
+                handle: None,
+                renamed: None,
             }
             .boxed(),
         )

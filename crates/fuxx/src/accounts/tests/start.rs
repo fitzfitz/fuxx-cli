@@ -99,6 +99,8 @@ fn agent(provider: &str) -> Box<dyn TabData> {
         effort: None,
         classic: None,
         account: None,
+        handle: None,
+        renamed: None,
     }
     .boxed()
 }

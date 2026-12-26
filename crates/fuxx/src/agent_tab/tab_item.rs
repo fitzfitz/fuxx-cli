@@ -45,6 +45,11 @@ pub struct AgentData {
     /// as System.
     #[serde(default, skip_serializing_if = "unwritten_account")]
     pub account: Option<AccountId>,
+    /// The handle its first message gave it (M11bf), and the one you gave it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handle: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub renamed: Option<String>,
 }
 
 fn unwritten_account(account: &Option<AccountId>) -> bool {
@@ -66,6 +71,8 @@ impl AgentData {
             effort: None,
             classic: None,
             account: None,
+            handle: None,
+            renamed: None,
         }
     }
 

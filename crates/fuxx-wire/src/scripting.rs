@@ -51,6 +51,10 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.close",
 ];
 
+/// An agent tab's own tools (M11bf): each request carries the tab's secret, and they are answered with scripting off too.
+/// Not for scripts, so `system.version` doesn't list them.
+pub const TAB_METHODS: &[&str] = &["tab.list", "tab.ask", "tab.read"];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Request {
     #[serde(default, skip_serializing_if = "Option::is_none")]

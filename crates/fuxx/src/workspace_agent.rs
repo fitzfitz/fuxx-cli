@@ -549,6 +549,7 @@ impl Workspace {
         // Before its boot task starts the process: its programs' auto-opens land beside it.
         let socket = self.scripting.socket().map(|s| s.to_path_buf());
         view.update(cx, |view, _| view.set_link_caller(socket, id));
+        self.join_calls(tab, &view, cx);
         self.agents.add(
             tab,
             AgentSlot {
@@ -725,6 +726,8 @@ impl Workspace {
             title: Some(crate::agent_tab::fork_title(&name)),
             classic: None,
             account: None,
+            handle: None,
+            renamed: None,
             ..source_agent
         };
         let tip = crate::agent_tab::fork_tip(&name, &seed.text);
@@ -1057,8 +1060,11 @@ impl Workspace {
                 cx.notify();
             }
             AgentTabEvent::Flying => self.flying_toggle(tab, window, cx),
-            // Flying fuxx's alone (`flying_after`).
-            AgentTabEvent::TurnEnded => {}
+            // Flying fuxx's (`flying_after`) and the calls' (`calls_after`).
+            AgentTabEvent::TurnEnded
+            | AgentTabEvent::Stopped { .. }
+            | AgentTabEvent::CallEnded(_)
+            | AgentTabEvent::CallDismissed(_) => {}
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }
@@ -1166,6 +1172,7 @@ impl Workspace {
             }
         }
         self.flying_after(tab, event, cx);
+        self.calls_after(tab, event, cx);
     }
 
     /// Files the agent's reason for an edit that finished OK (M11ag): each path is read off the

@@ -177,6 +177,8 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
                 effort: None,
                 classic: None,
                 account: None,
+                handle: None,
+                renamed: None,
             }
             .boxed(),
         )
