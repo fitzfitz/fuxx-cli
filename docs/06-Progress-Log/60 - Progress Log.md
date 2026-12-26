@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3c merged to master and pushed** (your "merge ke master di lokal dan push") as `9c1d4daf`,
+- **Latest (2026-12-26):** **M11bk (agent updates and new models) added to the plan and designed** on branch
+  `m11bk-agent-updates` (note 116), before Arch 3d on your word. Waiting for your approval of the design; nothing built.
+- **Before (2026-12-26):** **Arch 3c merged to master and pushed** (your "merge ke master di lokal dan push") as `9c1d4daf`,
   gate green on the merged tree, suite 4273/4273; not released. Your check on the Mac still open (note 115 "Your check").
 - **Before (2026-12-26):** **Arch 3c (shell parts) built and reviewed** on branch `arch3c-shell-parts`: the terminal tab on
   the registry and `TabKind` gone, the layout model in `fuxx-workspace`, overlays in one slot, panels and status items
@@ -227,6 +229,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — M11bk added and designed: agent updates and new models
+
+- **What:** your request for updating the agents from Settings, automatically too, and a banner for new models; "boleh,
+  sebelum Arch 3d, auto-update nyala dari awal". Scope and Roadmap changed first, then the design
+  (`docs/superpowers/specs/2026-12-26-agent-updates-design.md`). Found: Codex, OpenCode and Claude's adapter can be
+  checked at npm, agy only by running its updater; Claude's new models keep their id and change their name.
+  The builder check found seven gaps, all settled; the ones that mattered most: agy already updates itself, and a new
+  version can stop working with fuxx (now checked after each update, the old one put back). Docs only.
+- **Next task:** your word on the design; then the plan. Your checks on the real Mac (notes 109–115) are still open.
 
 ### 2026-12-26 — Arch 3c merged to master and pushed
 
