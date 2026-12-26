@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **M11bk (agent updates and new models) built and reviewed** on branch `m11bk-agent-updates`:
+- **Latest (2026-12-26):** **M11bk merged to master and pushed** (your "gass") as `d1fa47a8`, gate green on the merged
+  tree; not released. Your check on the Mac still open (note 116 "Your check").
+- **Before (2026-12-26):** **M11bk (agent updates and new models) built and reviewed** on branch `m11bk-agent-updates`:
   Settings → Agents shows each agent's version and updates it while its tabs rest, by itself unless switched off; a banner
   for a new model. One review (Opus), one fix pass; gate green, suite 4352/4352, screenshots 490/490. Not merged, not
   pushed: waiting for your check on the Mac (note 116 "Your check") and your word to merge.
@@ -233,6 +235,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — M11bk merged to master and pushed
+
+- **What:** your "gass" to merging locally and pushing without a release: `m11bk-agent-updates` merged as `d1fa47a8` (master
+  hadn't moved since the branch started); the gate on the merged tree green; the outgoing commits' privacy grep clean, all
+  as the gmail address; the branch deleted. Not released.
+- **Next task:** your checks on the real Mac (notes 109–116 "Your check"); a release only on your word; then Arch 3d
+  (design first).
 
 ### 2026-12-26 — M11bk built and reviewed: agent updates and new models
 

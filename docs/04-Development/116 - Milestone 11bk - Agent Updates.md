@@ -4,8 +4,8 @@ tags: [milestone]
 
 # 116 - Milestone 11bk - Agent Updates
 
-**Status:** 🟡 **built and reviewed** 2026-12-26 on branch `m11bk-agent-updates` (your "oke gas, tulis plan terus langsung
-bangun M11bk"), waiting for your check on the Mac and your word to merge. Before Arch 3d (your "boleh, sebelum Arch 3d, auto-update nyala dari awal").
+**Status:** 🟡 **built, reviewed, merged to master and pushed** 2026-12-26 (your "oke gas, tulis plan terus langsung bangun
+M11bk", then "gass"), not released, waiting for your check on the Mac. Before Arch 3d (your "boleh, sebelum Arch 3d, auto-update nyala dari awal").
 
 - Design: `docs/superpowers/specs/2026-12-26-agent-updates-design.md`
 - Plan: [[M11bk Plan - Agent Updates]]
