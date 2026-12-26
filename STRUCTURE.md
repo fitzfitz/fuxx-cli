@@ -49,15 +49,17 @@ fuxx-cli/
 │                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and
 │                         dismissal, list.rs the one stepper, menu_row, scrollbar, caret_blink, cursor_look,
 │                         cursor_prefs, hover_delay, undo_history, festive/), platform/ (banners, app icon, drag out,
-│                         reduce motion, sounds), settings.rs (`KitPrefs`: the kit's own settings). The plain filter
+│                         reduce motion, sounds), settings/ (Arch 3d: `Setting`, `SettingsList`, the rows' descriptions
+│                         in row.rs; each part's own settings are in that part). The plain filter
 │                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
 │                         added.
-├── crates/fuxx-workspace/ Arch 3b, 3c · the shell, generic over its host, naming no feature; of fuxx's crates it uses
+├── crates/fuxx-workspace/ Arch 3b–3d · the shell, generic over its host, naming no feature; of fuxx's crates it uses
 │                         only `fuxx-base` and `fuxx-ui`. tab/ (the tab registry: `TabData`, `TabItem`, `TabHandle`,
 │                         `TabViews`, `TabRegistry<H>` with `Kind::new` / `Kind::seated`, `SavedTab`), model/ (the
 │                         layout: workspaces → panes → tabs, split tree, drag gaps, group rows, the saved file;
 │                         GPUI-free), overlay/ (`Overlay`, the one `OverlaySlot`), panel/ (`PanelKind`, `PanelList`),
-│                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), drag.rs (paths dragged onto a tab).
+│                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), events/ (`EventBus`: a fact told once to
+│                         a fixed list of listeners), drag.rs (paths dragged onto a tab).
 │                         The app's side: `workspace_tabs.rs` (the kinds table), `workspace_seats.rs` (terminals' views
 │                         put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
 │                         (`terminal_tab_item.rs`, `file_tab/tab_item.rs`, `browser_tab_item.rs`,
@@ -106,7 +108,9 @@ src/
 ├── theme.rs              M6 · Theme (defaults → theme file → your values), built-in themes, UiColors
 ├── fonts.rs              M6 · font family/size/features; bundled icon font registered with macOS
 ├── app_icon.rs          M11c · the Dock icon for a build not running from the app package (`cargo run`)
-├── appearance.rs         M6 · loads all of the above once at startup (GPUI Global)
+├── appearance.rs         M6 · the font, its size and where themes come from (Arch 3d: only that)
+├── settings_file.rs      Arch 3d · the settings file: reading it into every feature's settings (`app_settings`), changing a line
+├── *_settings.rs         Arch 3d · a feature's own settings and their rows: agent, browser, session, terminal, update, window
 │
 ├── grid.rs               M1 · GridSnapshot: a copy of the screen + paint batching
 │                         M2 · tail_text(n), the last lines for "waiting" detection
@@ -135,6 +139,10 @@ src/
 ├── workspace.rs          M3 · root view: sidebar, active pane, session lifecycle, actions
 │                         M4 · per-session status rings, window focus, notifications
 │                         M7 · groups, rename, drag/move, presets, save/restore   M8 · split layouts
+│                         Arch 3d · its features' state in structs of their own (at most 70 fields): `agent_tabs.rs`,
+│                         `programs.rs`, `marks_state.rs`, `link_opens.rs`, `browser_tabs_state.rs`, `scripting_state.rs`,
+│                         `service_state.rs`, `status_bar/usage_state.rs`
+├── status_change/        Arch 3d · a status changed: `Standing`, the one fact, its listeners in order, the notification
 ├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names and ring in `session_words.rs`)
 ├── name_input.rs         M7 · the rename text box (emoji / IME input)
 ├── presets.rs            M7 · agent presets (claude / opencode / codex + agent-preset lines)
@@ -222,8 +230,7 @@ src/
 ├── title_area.rs         M11m · the app title, the band's 🔔 ⚙ and sidebar buttons when collapsed, the workspace name, the popover from the footer or the band
 │
 │   settings window
-├── prefs.rs              M6b · the window's choices (themes, fonts, size, ligatures), GPUI-free
-├── preferences.rs        M6b · the Preferences window   M7 · Restore sessions row   Follow-up · vertical section tabs   Arch 3c · its overlay in `preferences_overlay.rs`; the rename box in `rename_box.rs`
+├── preferences/          M6b · the Preferences window (Arch 3d: a folder; `pages.rs` the pages' order, `rows.rs` draws a described row, `own_rows.rs` the rows that draw themselves, `choices.rs`)   M7 · Restore sessions row   Follow-up · vertical section tabs   Arch 3c · its overlay in `preferences_overlay.rs`; the rename box in `rename_box.rs`
 │
 │   notifications
 ├── native_notify.rs      M11c · fuxx's own banners (UserNotifications, app bundle only), banner ids (terminal + run), the click delegate, PendingShow

@@ -63,17 +63,17 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
 - `fuxx_base::config::{switch_values(on: bool, default: bool) -> Vec<String>, choice_values<T: PartialEq + Copy>(T,
   default: T, fn(T) -> &'static str) -> Vec<String>}`: nothing for the default.
 
-- [ ] **Step 1:** baseline into the ledger: full `scripts/ui-shots.sh`, the test count, `Workspace`'s fields, a touch rebuild
+- [x] **Step 1:** baseline into the ledger: full `scripts/ui-shots.sh`, the test count, `Workspace`'s fields, a touch rebuild
   (median of 3) of `appearance.rs` and `workspace.rs`.
-- [ ] **Step 2:** the recording, against today's code: `settings_read_as_recorded` in `appearance_tests.rs` writes, for every
+- [x] **Step 2:** the recording, against today's code: `settings_read_as_recorded` in `appearance_tests.rs` writes, for every
   key, its value and warnings from no line, a valid one, an empty one, a wrong one, and wrong after valid, and compares with
   `tests/recorded/settings.txt`. Expected: PASS today; it stays as it is through Task 2.
-- [ ] **Step 3:** kit tests: `a_list_reads_each_setting_and_its_warnings`, `loading_the_same_lines_twice_sets_nothing`,
+- [x] **Step 3:** kit tests: `a_list_reads_each_setting_and_its_warnings`, `loading_the_same_lines_twice_sets_nothing`,
   `only_what_changed_is_set`, `applied_runs_after_all_are_set`, `no_key_is_read_twice`, `the_default_writes_no_line`.
   Expected: FAIL (not defined).
-- [ ] **Step 4:** build it; the kit's four implement `Setting`; the cursor keys move; `KitPrefs` goes. Run `cargo test -p
+- [x] **Step 4:** build it; the kit's four implement `Setting`; the cursor keys move; `KitPrefs` goes. Run `cargo test -p
   fuxx-ui -p fuxx-base`, step 2's. Expected: PASS.
-- [ ] **Step 5:** `scripts/gate.sh`: PASS. Commit `refactor: one settings list for the kit's settings (Arch 3d)`.
+- [x] **Step 5:** `scripts/gate.sh`: PASS. Commit `refactor: one settings list for the kit's settings (Arch 3d)`.
 
 ### Task 2: The app's groups; the settings file; `Appearance` keeps the look
 
@@ -94,13 +94,13 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
 - `Appearance { font, font_size, font_settings, theme_name, user_theme_dir, plugin_folders, plugin_themes }:
   PartialEq`.
 
-- [ ] **Step 1:** tests: `every_key_is_read_once` (the 27 app keys and the kit's, listed in the test),
+- [x] **Step 1:** tests: `every_key_is_read_once` (the 27 app keys and the kit's, listed in the test),
   `added_agents_are_told_once_set`. Expected: FAIL.
-- [ ] **Step 2:** the groups and their readers, a group at a time. `settings_read_as_recorded` reads through
+- [x] **Step 2:** the groups and their readers, a group at a time. `settings_read_as_recorded` reads through
   `app_settings()` now, the recorded file untouched. Expected: PASS.
-- [ ] **Step 3:** the observers per the spec's table; the scene `settings-reload`: an unrelated switch measures no file tab
+- [x] **Step 3:** the observers per the spec's table; the scene `settings-reload`: an unrelated switch measures no file tab
   (a counter for scenes), a font size does, the same lines set nothing. Seen failing with the old observer.
-- [ ] **Step 4:** scan rules `settings_file_names_no_key` and `a_key_is_read_in_one_file`, each seen failing on a planted
+- [x] **Step 4:** scan rules `settings_file_names_no_key` and `a_key_is_read_in_one_file`, each seen failing on a planted
   line. `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 1's commit>`: PASS, 0 look different. Commit
   `refactor: each feature reads its own settings (Arch 3d)`.
 
@@ -122,14 +122,14 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
   fn() -> Vec<&'static str>, shape: OwnShape }`; `OwnShape::{Beside(fn(&PreferencesView, UiColors,
   &Context<PreferencesView>) -> AnyElement), Whole(..same..)}`.
 
-- [ ] **Step 1:** the recording, against today's code: `the_page_lists_as_recorded` writes every section, group, row,
+- [x] **Step 1:** the recording, against today's code: `the_page_lists_as_recorded` writes every section, group, row,
   explanation, palette name, words, and for a switch both written values, to `tests/recorded/settings-page.txt`.
   Expected: PASS today.
-- [ ] **Step 2:** the move into a folder, alone. `cargo test -p fuxx preferences`: PASS. Commit.
-- [ ] **Step 3:** tests `the_default_writes_no_line_in_every_row`, `cards_need_blocks`, `every_row_has_its_own_key`.
+- [x] **Step 2:** the move into a folder, alone. `cargo test -p fuxx preferences`: PASS. Commit.
+- [x] **Step 3:** tests `the_default_writes_no_line_in_every_row`, `cards_need_blocks`, `every_row_has_its_own_key`.
   Expected: FAIL. Then the rows; `Control`, `OnOff` and `prefs.rs` go. Step 1's: PASS, unchanged.
-- [ ] **Step 4:** a new switch for real: add one, note each file touched, remove it; the count goes in note 117.
-- [ ] **Step 5:** `scripts/gate.sh`; the Preferences, palette and file-tab scenes: PASS, 0 look different. Commit
+- [x] **Step 4:** a new switch for real: add one, note each file touched, remove it; the count goes in note 117.
+- [x] **Step 5:** `scripts/gate.sh`; the Preferences, palette and file-tab scenes: PASS, 0 look different. Commit
   `refactor: each feature describes its own settings rows (Arch 3d)`.
 
 ### Task 4: One "status changed"
@@ -149,15 +149,15 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
 - `Noticed { terminal: Option<u64>, tab: Option<TabId>, who: Option<String>, fallback: String }`;
   `Workspace::tell_notice(&Noticed, Status, &notifier::Words, banner: bool, cx)`.
 
-- [ ] **Step 1:** `emit_agent` keeps its line for scenes as `emit` does. The scene `status-facts`: a terminal and an agent
+- [x] **Step 1:** `emit_agent` keeps its line for scenes as `emit` does. The scene `status-facts`: a terminal and an agent
   tab over all 16 status pairs × looking or not × told, quiet, replayed; events, 🔔 entries, banners, Activity lines and
   marks compared with `tests/recorded/status-facts.txt`. Expected: PASS on today's functions. Commit.
-- [ ] **Step 2:** tests: bus `listeners_run_at_once_in_order`, `a_fact_reaches_only_its_own_listeners`; `Standing`
+- [x] **Step 2:** tests: bus `listeners_run_at_once_in_order`, `a_fact_reaches_only_its_own_listeners`; `Standing`
   `a_turn_says_how_long_it_lasted_and_worked`, `the_same_status_is_no_change`, `done_pops_once`; listeners
   `each_listener_skips_what_isnt_news_to_it`. Expected: FAIL. Build them; PASS.
-- [ ] **Step 3:** the terminal onto the fact; `status-facts`. The agent tab; again. One notification path; again.
+- [x] **Step 3:** the terminal onto the fact; `status-facts`. The agent tab; again. One notification path; again.
   Expected each time: PASS, the recorded file untouched.
-- [ ] **Step 4:** scan rule `a_status_is_told_in_one_place` (`Event::StatusChanged` and `Event::Notification` built in one
+- [x] **Step 4:** scan rule `a_status_is_told_in_one_place` (`Event::StatusChanged` and `Event::Notification` built in one
   function each; `notify` the written exception), seen failing. `scripts/gate.sh`: PASS. Commit
   `refactor: one status-changed fact on a bus (Arch 3d)`.
 
@@ -170,10 +170,10 @@ daemon,api,flying,panels,menu}.rs`, `new_tab_menu.rs`, `welcome.rs`, `sidebar.rs
 Iterator<Item = (TabId, &AgentSlot)>`, `keep(&mut self, is_agent: impl Fn(&TabId) -> bool)`, `clear(&mut self)`, and a
 named method per table for what its users do today; `MenuAgents { found, frozen, history_loading }`.
 
-- [ ] **Step 1:** tests, on the struct alone: `chips_wait_for_a_tab_without_a_slot`, `a_closed_tab_is_told_once`,
+- [x] **Step 1:** tests, on the struct alone: `chips_wait_for_a_tab_without_a_slot`, `a_closed_tab_is_told_once`,
   `keep_lets_go_of_every_table` (one entry per table for a tab that stays and one that went), `ending_everything_tells_no_closed_ids`. In the
   scan: `the_remote_watch_outlives_the_slot` (`sync` names no `flying`). Expected: FAIL.
-- [ ] **Step 2:** move the fields and their users. PASS; `scripts/gate.sh`; the agent, menu, sidebar and remote scenes:
+- [x] **Step 2:** move the fields and their users. PASS; `scripts/gate.sh`; the agent, menu, sidebar and remote scenes:
   0 look different. Commit `refactor: agent tabs keep their own state (Arch 3d)`.
 
 ### Task 6: The other features' state
@@ -184,14 +184,14 @@ modify `programs.rs`, `status_bar/usage_item.rs`, `workspace*.rs` and the reader
 **Interfaces — Produces:** `BrowserTabs`, `LinkOpens`, `Scripting`, `ServiceState`, `Marks`, `UsageItem`, and `Programs`
 grown by the last seen folders and agents, one field each on `Workspace`.
 
-- [ ] **Step 1:** scan rule `workspace_stays_small` (at most 70 fields). Expected: FAIL (about 100).
-- [ ] **Step 2:** a struct at a time, `cargo test -p fuxx` after each, a commit after each two or three. Expected: PASS.
-- [ ] **Step 3:** `scripts/gate.sh`: PASS, the rule with it. Commit `refactor: each feature's state off Workspace (Arch 3d)`.
+- [x] **Step 1:** scan rule `workspace_stays_small` (at most 70 fields). Expected: FAIL (about 100).
+- [x] **Step 2:** a struct at a time, `cargo test -p fuxx` after each, a commit after each two or three. Expected: PASS.
+- [x] **Step 3:** `scripts/gate.sh`: PASS, the rule with it. Commit `refactor: each feature's state off Workspace (Arch 3d)`.
 
 ### Task 7: Measure, review, docs
 
-- [ ] **Step 1:** `scripts/gate.sh`, the full `scripts/ui-shots.sh`: 0 look different. The baseline's figures again.
-- [ ] **Step 2:** one whole-branch review (Opus) with the spec, this plan, Review Focus and the rulings. One fix pass, each
+- [x] **Step 1:** `scripts/gate.sh`, the full `scripts/ui-shots.sh`: 0 look different. The baseline's figures again.
+- [x] **Step 2:** one whole-branch review (Opus) with the spec, this plan, Review Focus and the rulings. One fix pass, each
   fix seen failing first. Gate and full screenshots again.
-- [ ] **Step 3:** note 50 rule 13 (settings, events, state), `STRUCTURE.md`, note 117, Roadmap, Progress Log. Clean up:
+- [x] **Step 3:** note 50 rule 13 (settings, events, state), `STRUCTURE.md`, note 117, Roadmap, Progress Log. Clean up:
   `target/arch3d`, screenshots, the plan's workspace. Commit `docs: Arch 3d built and reviewed`.

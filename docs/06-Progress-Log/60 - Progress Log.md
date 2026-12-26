@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3d (behind the shell) designed** on branch `arch3d-behind-the-shell` (note 117; your "gas
+- **Latest (2026-12-27):** **Arch 3d (behind the shell) built and reviewed** on branch `arch3d-behind-the-shell`: each
+  feature reads its own settings and describes its rows, a changed status is one fact on a small bus, and `Workspace`
+  went from 116 fields to 69. One review (Opus), one fix pass; gate green, suite 4368/4368, screenshots 492/492 with all
+  878 parts the same. Not merged, not pushed: waiting for your word to merge and your check on the Mac (note 117 "Your check").
+- **Before (2026-12-26):** **Arch 3d (behind the shell) designed** on branch `arch3d-behind-the-shell` (note 117; your "gas
   mulai desain Arch 3d, lu yang pilih aja"), builder-checked. Waiting for your word on the design; nothing built.
 - **Before (2026-12-26):** **M11bk merged to master and pushed** (your "gass") as `d1fa47a8`, gate green on the merged
   tree; not released. Your check on the Mac still open (note 116 "Your check").
@@ -237,6 +241,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — Arch 3d built and reviewed: behind the shell
+
+- **What:** your "oke gas, tulis plan terus langsung bangun Arch 3d": Tasks 1–7 on branch `arch3d-behind-the-shell` (note
+  117 "Built"). What the Settings page lists, what the settings file gives and what a status change does were recorded
+  before the moves and compared after them, so "nothing changes" is a test. A new switch is two code files now.
+- **Review:** one (Opus), six Minor, all fixed. One was a real cost: choosing a theme measured every open file again.
+- **Checked:** gate green, suite 4368/4368, screenshots 492/492 with 878 parts the same; rebuild times as on master. One
+  process test in `fuxx-agent` failed once under load and passed in the next seven runs.
+- **Next task:** your word to merge; your checks on the real Mac (notes 109–117); then M11bf.
 
 ### 2026-12-26 — Arch 3d designed: behind the shell
 

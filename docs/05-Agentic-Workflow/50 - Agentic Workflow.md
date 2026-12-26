@@ -122,7 +122,12 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     none; a status bar item is a `status::StatusItem` in `status_bar/mod.rs`'s list, giving way by its forms' numbers,
     and neither the bar's drawing nor Escape names one; the layout model (`fuxx_workspace::model`) names no GPUI;
     `source_scan` holds these too. A hook on one of these records is a question the shell asks at a moment of its own,
-    never one only a single feature could answer. Settings get their door in Arch 3d.
+    never one only a single feature could answer. Since Arch 3d (2026-12-27) what sits behind the shell has doors too: a
+    feature reads its own settings (`fuxx_ui::settings::Setting`, one line in `settings_file::app_settings`), a key is read
+    in one file, and a row on the Settings page is a `SettingRow` its feature describes, placed in
+    `preferences/pages.rs`; a status changes only through `status_change`, which tells one fact on the
+    `fuxx_workspace::events::EventBus` to the listeners in `listeners.rs`, in the order written there; and a feature's
+    state is a struct of its own, one field on `Workspace`, which has at most 70. `source_scan` holds these as well.
 
 ## How a milestone is built (your call, 2026-11-19)
 
