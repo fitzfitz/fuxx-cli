@@ -13,6 +13,7 @@ pub fn client(resume: Option<&str>) -> CodexClient {
         client_version: "0.13.17".into(),
         prompt_suggestions: true,
         instructions: None,
+        tools: None,
     })
 }
 

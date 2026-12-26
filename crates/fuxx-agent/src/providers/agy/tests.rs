@@ -324,6 +324,7 @@ fn decode_all(text: &str) -> Vec<Event> {
 
 fn start(resume: Option<&str>, mode: Option<&str>, extra: &[&str]) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/tmp/fx"),
         resume: resume.map(String::from),

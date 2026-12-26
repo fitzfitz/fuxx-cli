@@ -136,6 +136,7 @@ fn at_rows_have_sections_in_order() {
 
 fn start(model: Option<&str>, effort: Option<&str>) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp/my-app".into(),
         resume: None,

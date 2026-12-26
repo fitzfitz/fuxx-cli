@@ -58,8 +58,8 @@ impl AcpClient {
         self.phase = Phase::Opening;
         match self.opts.resume.clone() {
             Some(session) if self.caps.load_session => {
-                let params =
-                    types::load_session(&session, &self.opts.cwd, self.instructions_meta());
+                let (tools, meta) = (self.opts.tools.as_ref(), self.instructions_meta());
+                let params = types::load_session(&session, &self.opts.cwd, tools, meta);
                 self.request(Pending::Load, "session/load", params, o);
             }
             Some(_) => {
@@ -129,7 +129,8 @@ impl AcpClient {
     }
 
     pub(super) fn open_new(&mut self, o: &mut Output) {
-        let params = types::new_session(&self.opts.cwd, self.instructions_meta());
+        let (tools, meta) = (self.opts.tools.as_ref(), self.instructions_meta());
+        let params = types::new_session(&self.opts.cwd, tools, meta);
         self.request(Pending::New, "session/new", params, o);
     }
 

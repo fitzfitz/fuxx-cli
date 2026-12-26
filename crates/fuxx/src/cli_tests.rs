@@ -86,6 +86,8 @@ fn only_no_args_or_psn_opens_the_app() {
     assert!(matches!(p(&[]), Ok(Cli::Gui)));
     assert!(matches!(p(&["-psn_0_123"]), Ok(Cli::Gui)));
     assert!(matches!(p(&["mcp"]), Ok(Cli::Mcp)));
+    assert!(matches!(p(&["tab-tools"]), Ok(Cli::TabTools)));
+    assert!(!USAGE.contains("tab-tools"), "its agent starts it, not you");
 }
 
 #[test]

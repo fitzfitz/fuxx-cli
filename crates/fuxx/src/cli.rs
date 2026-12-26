@@ -17,6 +17,8 @@ pub enum Cli {
     Gui,
     /// Run as an MCP server on stdio.
     Mcp,
+    /// Run as an agent tab's tool server on stdio (hidden: its agent starts it).
+    TabTools,
     /// Print this usage text.
     Help(String),
     /// M10c spike (hidden): drive an off-screen web view end to end, print one JSON line, exit.
@@ -433,6 +435,7 @@ pub fn parse(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
     match first.as_str() {
         "help" | "--help" | "-h" => return Ok(Cli::Help(USAGE.to_string())),
         "mcp" => return Ok(Cli::Mcp),
+        crate::tab_tools::COMMAND => return Ok(Cli::TabTools),
         "daemon" => return parse_daemon(&rest[1..], leading_json > 0).map(Cli::Daemon),
         "browser" => return parse_browser(&[&args[..leading_json], &rest[1..]].concat(), caller),
         "link" => return parse_link(&[&args[..leading_json], &rest[1..]].concat(), caller),

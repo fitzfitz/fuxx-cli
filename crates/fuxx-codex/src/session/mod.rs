@@ -7,6 +7,7 @@ mod background;
 mod collab;
 mod commands;
 mod items;
+mod tool_asks;
 
 use crate::menus::{self, Model, Preset, Skill};
 use crate::rpc::{self, Incoming, Outgoing};
@@ -180,23 +181,26 @@ impl CodexClient {
         self.request(Pending::Models, "model/list", json!({}), o);
         match self.opts.resume.clone() {
             Some(SessionId(thread)) => {
-                let params = self.with_instructions(json!({"threadId": thread}));
+                let params = self.with_options(json!({"threadId": thread}));
                 self.request(Pending::Resume, "thread/resume", params, o)
             }
             None => self.open_new(o),
         }
     }
 
-    /// `params` with fuxx's extra instructions as the thread's developer instructions, if any.
-    fn with_instructions(&self, mut params: Value) -> Value {
+    /// `params` with fuxx's extra instructions as the thread's developer instructions, and its tool server, if any.
+    fn with_options(&self, mut params: Value) -> Value {
         if let Some(text) = &self.opts.instructions {
             params["developerInstructions"] = json!(text);
+        }
+        if let Some(server) = &self.opts.tools {
+            params["config"] = tool_asks::config(server);
         }
         params
     }
 
     fn open_new(&mut self, o: &mut Output) {
-        let params = self.with_instructions(json!({
+        let params = self.with_options(json!({
             "cwd": self.opts.cwd,
             "approvalPolicy": self.mode.approval,
             "sandbox": self.mode.sandbox,

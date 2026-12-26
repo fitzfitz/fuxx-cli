@@ -472,6 +472,7 @@ impl Workspace {
         let name = &agent.provider;
         let provider = providers::by_name(name);
         let mut start = self.agent_start(agent, cx).unwrap_or_else(|| Start {
+            tools: None,
             env: Vec::new(),
             cwd: PathBuf::from("/"),
             resume: None,
@@ -591,6 +592,7 @@ impl Workspace {
             .map(presets::extra_args)
             .unwrap_or_default();
         Some(Start {
+            tools: None,
             env: Vec::new(),
             cwd: cwd.clone(),
             resume: conversation.clone(),

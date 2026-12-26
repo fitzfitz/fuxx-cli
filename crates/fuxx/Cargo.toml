@@ -11,6 +11,8 @@ license.workspace = true
 fuxx-acp = { workspace = true }
 fuxx-agent = { workspace = true }
 fuxx-codex = { workspace = true }
+# The rules of agent tabs calling each other (M11bf): handles, calls, words, the three tools; GPUI-free.
+fuxx-calls = { workspace = true }
 # The foundation (Arch 1): paths, the process runner, the config reader, temp-file rules, test scratch.
 fuxx-base = { workspace = true }
 fuxx-plugins = { workspace = true }

@@ -1,7 +1,7 @@
 //! What Codex reports as a turn runs: its items (messages, reasoning, commands, file changes), the plan, usage, the
 //! turn's end; and a resumed thread's earlier turns. Owns: notifications → events. Must not: answer asks.
 
-use super::CodexClient;
+use super::{CodexClient, tool_asks};
 use crate::menus;
 use fuxx_acp::{
     AcpEvent, CompactionState, Output, PlanEntry, PlanState, SessionId, StopReason, ToolCall,
@@ -230,6 +230,7 @@ impl CodexClient {
             Some("subAgentActivity") => return self.sub_agent(item, o),
             Some("commandExecution") => command_call(&text(item, "id"), item),
             Some("fileChange") => file_change(item),
+            Some("mcpToolCall") => tool_asks::tool_call(item),
             _ => return,
         };
         call.parent = lane.cloned();
@@ -258,6 +259,14 @@ impl CodexClient {
                     output: item["aggregatedOutput"].as_str().map(String::from),
                 });
                 o.events.extend(self.terminals.ended(&id, ok));
+            }
+            Some("mcpToolCall") => {
+                self.tools.remove(&id);
+                o.events.push(AcpEvent::ToolFinished {
+                    id: ToolCallId(id),
+                    ok: item["status"] == "completed",
+                    output: tool_asks::said(item),
+                });
             }
             _ => {}
         }

@@ -47,7 +47,9 @@ static CLAUDE: AcpProvider = AcpProvider::new(
     package: Some("@agentclientprotocol/claude-agent-acp"),
     own: None,
     by_itself: false,
-});
+})
+// As the stream twin: a silent call has 30 minutes.
+.waits(25);
 
 /// Antigravity through `agy acp`; its modes as agy names them (Task 0).
 static AGY: AcpProvider = AcpProvider::new(
@@ -87,7 +89,9 @@ static AGY: AcpProvider = AcpProvider::new(
     }),
     // Its log shows it updating itself in the background (2026-12-26).
     by_itself: true,
-});
+})
+// A call of over two minutes came back (agy 1.6.4, 2026-12-27); its limit isn't documented.
+.waits(9);
 
 /// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.
 fn find(agent: &str) -> Option<&'static AcpProvider> {

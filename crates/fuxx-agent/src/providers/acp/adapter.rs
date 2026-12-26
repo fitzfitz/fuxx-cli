@@ -7,7 +7,9 @@ use super::asks::{Ask, Lane, lane_controls};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{activity, kind_name, plain_output};
-use crate::providers::{Action, Catalog, Compaction, Event, Past, Start, TodoItem, Translator};
+use crate::providers::{
+    Action, Catalog, Compaction, Event, Past, Start, TodoItem, Tools, Translator,
+};
 use fuxx_acp::{
     AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, RESUME_NOTICE,
     SessionId, StopReason, ToolCall,
@@ -60,6 +62,10 @@ impl AcpTranslator {
             client_version: env!("CARGO_PKG_VERSION").to_string(),
             prompt_suggestions: suggestions,
             instructions: Some(fuxx_base::temp_files::INSTRUCTION.to_string()),
+            tools: match &start.tools {
+                Some(Tools::Server(server)) => Some(server.clone()),
+                Some(Tools::File(_)) | None => None,
+            },
         }
     }
 

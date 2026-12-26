@@ -26,6 +26,7 @@ pub fn client(resume: Option<&str>) -> AcpClient {
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
             instructions: None,
+            tools: None,
         },
     )
 }
@@ -99,6 +100,7 @@ pub fn ready_as(profile: &'static dyn AcpProfile, main: &str) -> AcpClient {
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
             instructions: None,
+            tools: None,
         },
     );
     c.hello();

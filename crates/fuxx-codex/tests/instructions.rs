@@ -18,6 +18,7 @@ fn opening(instructions: Option<&str>, resume: Option<&str>) -> Value {
         client_version: "0.13.17".into(),
         prompt_suggestions: true,
         instructions: instructions.map(String::from),
+        tools: None,
     });
     c.hello();
     let (_, out) = feed(&mut c, &json!({"id": 1, "result": {}}).to_string());

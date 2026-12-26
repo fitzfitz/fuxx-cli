@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 fn start(resume: Option<&str>, new_id: Option<&str>, branch: Option<Branch>) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/tmp/fx"),
         resume: resume.map(String::from),

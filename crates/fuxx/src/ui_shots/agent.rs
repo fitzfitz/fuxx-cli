@@ -562,6 +562,7 @@ fn cwd() -> PathBuf {
 
 pub(super) fn start() -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: cwd(),
         resume: None,

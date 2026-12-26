@@ -644,6 +644,7 @@ fn cwd() -> PathBuf {
 
 pub(super) fn start(mode: Option<&str>, model: Option<&str>) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: cwd(),
         resume: None,

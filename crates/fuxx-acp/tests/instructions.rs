@@ -20,6 +20,7 @@ fn opening(profile: &'static dyn AcpProfile, resume: Option<&str>) -> Value {
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
             instructions: Some(LINE.into()),
+            tools: None,
         },
     );
     c.hello();

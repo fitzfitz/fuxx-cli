@@ -546,6 +546,7 @@ fn a_message_read_is_taken() {
     // `--replay-user-messages`: Claude echoes each message when it reads it (recorded
     // 2026-11-22: a note sent mid-turn came back inside that turn, one `result` for both).
     let start = Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/tmp/fx"),
         resume: None,
@@ -1847,6 +1848,7 @@ fn transcript_path_mangles_the_cwd() {
 #[test]
 fn a_missing_transcript_is_no_history() {
     let start = Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/nonexistent/fuxx-test"),
         resume: Some("no-such-id".into()),
@@ -2318,6 +2320,7 @@ fn hello_is_the_initialize_request() {
 #[test]
 fn argv_drops_flags_fuxx_owns() {
     let s = Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp".into(),
         resume: None,
@@ -2382,6 +2385,7 @@ fn your_appended_prompt_keeps_and_ours_joins() {
 #[test]
 fn argv_drops_every_owned_flag_and_value_and_adds_resume() {
     let s = Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp".into(),
         resume: Some("abc".into()),
@@ -2490,6 +2494,7 @@ fn a_new_conversation_starts_under_the_id_fuxx_chose() {
         "a new one each time"
     );
     let fresh = Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp".into(),
         resume: None,
@@ -2733,6 +2738,7 @@ fn claude_asks_for_suggestions_by_flag_and_env() {
 #[test]
 fn argv_passes_the_auto_mode() {
     let s = Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp".into(),
         resume: None,
@@ -2753,6 +2759,7 @@ fn argv_passes_the_auto_mode() {
 #[test]
 fn argv_passes_model_effort_and_mode_only_when_chosen() {
     let mut s = Start {
+        tools: None,
         env: Vec::new(),
         cwd: "/tmp".into(),
         resume: None,
@@ -3291,6 +3298,7 @@ fn history_finds_a_moved_conversation() {
     let new_entry = transcript_path(&home, &moved_real, id);
     std::fs::create_dir_all(new_entry.parent().unwrap().join("memory")).unwrap();
     let start = Start {
+        tools: None,
         env: Vec::new(),
         cwd: moved.clone(),
         resume: Some(id.into()),
@@ -3335,6 +3343,7 @@ fn history_reads_only_a_session_id_s_transcript() {
     std::fs::write(projects.join("escape.jsonl"), transcript).unwrap();
     std::fs::write(home.join(".claude/escape.jsonl"), transcript).unwrap();
     let start = |id: &str| Start {
+        tools: None,
         env: Vec::new(),
         cwd: folder.clone(),
         resume: Some(id.into()),

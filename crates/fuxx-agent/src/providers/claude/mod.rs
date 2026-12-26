@@ -241,14 +241,41 @@ impl Provider for Claude {
             None => fuxx_base::temp_files::INSTRUCTION.to_string(),
         };
         a.extend(["--append-system-prompt".to_string(), appended]);
+        // Beside a `--mcp-config` of yours: Claude reads every one it is given.
+        if let Some(Tools::File(path)) = &start.tools {
+            a.extend(["--mcp-config".to_string(), path.display().to_string()]);
+        }
         a.extend(pass_through(&start.extra_args, &owned));
         a
+    }
+
+    /// It gives a silent call 30 minutes (Claude Code 2.1.358).
+    fn tool_wait(&self) -> Option<Duration> {
+        Some(Duration::from_secs(25 * 60))
+    }
+
+    /// `--mcp-config`'s file; `timeout` (milliseconds) is the server's own limit for a call.
+    fn tools_file(&self, server: &ToolServer) -> Option<String> {
+        let env: serde_json::Map<String, Value> = server
+            .env
+            .iter()
+            .map(|(name, value)| (name.clone(), Value::from(value.as_str())))
+            .collect();
+        let entry = serde_json::json!({
+            "type": "stdio",
+            "command": server.command,
+            "args": server.args,
+            "env": env,
+            "timeout": server.call_limit.as_millis() as u64,
+        });
+        Some(serde_json::json!({"mcpServers": {&server.name: entry}}).to_string())
     }
 
     /// The stream-json process without a conversation, asked `initialize`: it answers in about
     /// half a second and leaves no transcript (Task 0).
     fn catalog_probes(&self) -> Vec<Probe> {
         let start = Start {
+            tools: None,
             env: Vec::new(),
             cwd: PathBuf::from("."),
             resume: None,

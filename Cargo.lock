@@ -2119,6 +2119,7 @@ dependencies = [
  "fuxx-acp",
  "fuxx-agent",
  "fuxx-base",
+ "fuxx-calls",
  "fuxx-codex",
  "fuxx-git",
  "fuxx-ping",

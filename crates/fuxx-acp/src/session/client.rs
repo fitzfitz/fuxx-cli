@@ -14,6 +14,7 @@ use crate::event::{
 };
 use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
+use crate::tool_server::ToolServer;
 use crate::wire::Payload;
 use crate::wire::rpc::{self, Incoming, Outgoing};
 use crate::wire::types::{
@@ -35,6 +36,8 @@ pub struct OpenOptions {
     pub prompt_suggestions: bool,
     /// Extra instructions for an agent whose profile takes them (`AcpProfile::instructions_meta`).
     pub instructions: Option<String>,
+    /// A tool server of fuxx's own for the agent to start.
+    pub tools: Option<ToolServer>,
 }
 
 /// A setting held until the session is open.

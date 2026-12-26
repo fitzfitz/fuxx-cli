@@ -16,6 +16,7 @@ fn client_for(profile: &'static dyn AcpProfile) -> AcpClient {
             client_version: "0.13.17".into(),
             prompt_suggestions: true,
             instructions: None,
+            tools: None,
         },
     )
 }

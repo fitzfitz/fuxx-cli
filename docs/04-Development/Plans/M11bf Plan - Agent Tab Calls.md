@@ -123,7 +123,7 @@ fallback wants). No new dependency.
 - `tool_wait`: Claude and Codex 25 minutes; Gemini 9; agy and opencode by the measurement (a call of 130 s with
   progress: finished → 9 minutes; cut → 20 s under the cut); an added agent 50 s.
 
-- [ ] **Step 1: Write the failing tests.** The `mcp` tests pass unmoved in substance after the split. `tab_tools`: an ask
+- [x] **Step 1: Write the failing tests.** The `mcp` tests pass unmoved in substance after the split. `tab_tools`: an ask
   with a `progressToken` sends `notifications/progress` every 20 s (a fake clock) and none without; a cancelled call's
   reply is dropped; `server/discover` answers -32601. ACP: `session/new` and `session/load` carry the server as
   `{"name","command","args","env":[{"name","value"}]}`, and `[]` without one; a `/new` carries it again. Codex:
@@ -132,12 +132,12 @@ fallback wants). No new dependency.
   `{"action":"accept"}`, Always adds `_meta.persist: "session"`, Deny `decline`, a stop `cancel`; any other elicitation is
   declined. Claude: argv has `--mcp-config <file>` beside a `--mcp-config` of yours, and the file holds the server with
   its `timeout`; without tools, today's argv.
-- [ ] **Step 2: Run** `cargo test -p fuxx-acp -p fuxx-codex -p fuxx-agent` and `cargo test -p fuxx mcp tab_tools`. Expected: FAIL.
-- [ ] **Step 3: Implement.** The generic loop takes `trait Tools { fn instructions(&self) -> &str; fn list(&self) -> Value;
+- [x] **Step 2: Run** `cargo test -p fuxx-acp -p fuxx-codex -p fuxx-agent` and `cargo test -p fuxx mcp tab_tools`. Expected: FAIL.
+- [x] **Step 3: Implement.** The generic loop takes `trait Tools { fn instructions(&self) -> &str; fn list(&self) -> Value;
   fn call(&self, name: &str, args: &Value, tick: &dyn Fn()) -> Result<Value, (i64, String)>; }`.
-- [ ] **Step 4: Run** the same tests (PASS); drive `target/debug/fuxx tab-tools` by hand with `initialize` and `tools/list`,
+- [x] **Step 4: Run** the same tests (PASS); drive `target/debug/fuxx tab-tools` by hand with `initialize` and `tools/list`,
   noting its start time and memory; then `scripts/gate.sh`.
-- [ ] **Step 5: Commit** `feat: fuxx's tab tools attached to every agent that can take them (M11bf)`.
+- [x] **Step 5: Commit** `feat: fuxx's tab tools attached to every agent that can take them (M11bf)`.
 
 ### Task 3: The calls in the app
 

@@ -126,6 +126,7 @@ mod switcher;
 mod tab_bar;
 mod tab_facts;
 mod tab_menu;
+mod tab_tools;
 mod temp_files;
 mod terminal_layout;
 mod terminal_settings;
@@ -1131,6 +1132,7 @@ fn main() {
         Ok(Cli::BrowserProbe) => browser::run_probe(),
         Ok(Cli::PaneBrowserProbe) => pane_browser::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
+        Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),
         Ok(Cli::Call {
             command,
