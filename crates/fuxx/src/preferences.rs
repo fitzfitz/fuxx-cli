@@ -600,7 +600,15 @@ impl Control {
             ),
             Control::Sound(key) => (Some(key.key()), &["sound", "audio", "key"]),
         };
-        key.into_iter().chain(more.iter().copied()).collect()
+        let agents = match self {
+            Control::AgentUpdates => fuxx_agent::providers::acp::updatable(),
+            _ => Vec::new(),
+        };
+        let agents = agents.into_iter().map(|(agent, _)| agent);
+        key.into_iter()
+            .chain(more.iter().copied())
+            .chain(agents)
+            .collect()
     }
 }
 
@@ -846,8 +854,9 @@ pub struct PreferencesView {
     /// A field for each number setting of the installed plugins (M11au), made as the Plugins
     /// page draws and dropped when its plugin or setting goes.
     plugin_fields: Vec<PluginField>,
-    /// Settings → Agents (M11aw); its sign-ins open in the workspace.
+    /// Settings → Agents' versions (M11bk).
     agent_updates: gpui::Entity<agent_updates::UpdatesGroup>,
+    /// Settings → Agents (M11aw); its sign-ins open in the workspace.
     agents_page: gpui::Entity<crate::accounts::AgentsPage>,
     /// The temp files' size and buttons (the temp-files chore), measured as Settings opens.
     temp_files: gpui::Entity<crate::temp_files::TempFilesRow>,

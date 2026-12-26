@@ -143,3 +143,17 @@ fn clearing_one_leaves_the_others_and_holds_everywhere() {
     news.heard(&work, codex, &all);
     assert!(fresh(&news, "codex", &all).is_empty());
 }
+
+#[test]
+fn a_model_you_cleared_stays_cleared_where_it_comes_later() {
+    let (mut news, codex) = (ModelNews::default(), agent("codex"));
+    let (mine, work) = (scope("codex", "system"), scope("codex", "work"));
+    let all = list(&["a", "b"]);
+    for s in [&mine, &work] {
+        news.heard(s, codex, &list(&["a"]));
+    }
+    news.heard(&mine, codex, &all);
+    news.clear("codex", &["b".into()]);
+    news.heard(&work, codex, &all);
+    assert!(fresh(&news, "codex", &all).is_empty());
+}

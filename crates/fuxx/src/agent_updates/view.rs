@@ -3,7 +3,6 @@
 use super::{AgentRow, AgentUpdates, By, Doing, Why, check, update};
 use crate::accounts::{quiet, row_box};
 use crate::preferences_plugins::action;
-use fuxx_agent::updates::Done;
 use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use gpui::prelude::FluentBuilder;
 use gpui::{
@@ -24,10 +23,6 @@ impl UpdatesGroup {
     }
 
     fn row(&self, row: &AgentRow, ui: UiColors) -> Div {
-        let failed = matches!(
-            row.doing,
-            Doing::Ended(Done::Failed(_) | Done::PutBack { .. })
-        );
         let words = div()
             .flex_1()
             .min_w(px(200.0))
@@ -35,7 +30,10 @@ impl UpdatesGroup {
             .flex_col()
             .gap(px(3.0))
             .child(div().text_size(px(14.0)).child(row.updates.label))
-            .child(quiet(row.words(), ui).when(failed, |d| d.text_color(hsla(ui.ring_waiting))));
+            .child(
+                quiet(row.words(), ui)
+                    .when(row.went_wrong(), |d| d.text_color(hsla(ui.ring_waiting))),
+            );
         let button = row.button().map(|word| {
             let id = format!("update-{}", row.agent);
             let agent = row.agent;

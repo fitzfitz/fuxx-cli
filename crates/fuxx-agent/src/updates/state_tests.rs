@@ -8,7 +8,20 @@ fn state() -> UpdatesState {
         ..UpdatesState::default()
     };
     state.bad.insert("codex".into(), Version(0, 180, 0));
-    state.failed_at.insert("opencode".into(), 1_800_000_001);
+    let failed = Failed {
+        at: 1_800_000_001,
+        to: Some(Version(1, 24, 3)),
+        why: "no space left".into(),
+    };
+    state.failed.insert("opencode".into(), failed);
+    let begun = Begun {
+        from: Some(Version(0, 174, 0)),
+        to: Some(Version(0, 181, 0)),
+        owner: Owner::Npm {
+            prefix: "/h/npm".into(),
+        },
+    };
+    state.begun.insert("codex".into(), begun);
     let scope = Scope {
         agent: "opencode".into(),
         way: "opencode+acp".into(),
@@ -28,6 +41,7 @@ fn state() -> UpdatesState {
         };
         state.news.heard(&scope, opencode, &list);
     }
+    state.news.clear("opencode", &["opencode/b".into()]);
     state
 }
 

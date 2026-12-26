@@ -6,9 +6,9 @@ use gpui::{AnyWindowHandle, Entity, Modifiers, VisualTestAppContext};
 use super::agent_box::{box_scene, feed, model_rows_of, part, start};
 use super::{Kind, Scene, Themes, frame_fresh};
 use crate::agent_box::{BoxMenu, ModelRow};
-use crate::agent_catalog::{Lookup, tell_lists};
+use crate::agent_catalog::Lookup;
 use crate::agent_tab::AgentTab;
-use crate::agent_updates::{AgentUpdates, news};
+use crate::agent_updates::AgentUpdates;
 use fuxx_agent::providers::{Catalog, ModelChoice, Provider, by_name};
 
 pub(super) const FILE: &str = file!();
@@ -68,7 +68,7 @@ fn list(labels: &[&str]) -> Lookup<Catalog> {
 fn lists(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, old: &[&str], new: &[&str]) {
     cx.update(|cx| {
         cx.set_global(AgentUpdates::fixed(Vec::new()));
-        tell_lists(news::heard, cx);
+        crate::agent_updates::listen(cx);
     });
     for labels in [old, new] {
         feed(cx, tab, |t, cx| t.shot_catalog(list(labels), cx));

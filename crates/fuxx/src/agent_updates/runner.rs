@@ -3,13 +3,13 @@
 
 use super::model::{Step, next_step};
 use super::news::{Again, read_again};
-use super::{AgentUpdates, Doing, host, save, schedule};
-use crate::agent_tab::Rest;
+use super::{AgentRow, AgentUpdates, Doing, host, save, schedule};
+use crate::agent_tab::{AgentTab, Rest};
 use crate::workspace_agent::agent_tabs_everywhere;
-use fuxx_agent::updates::{Done, Offer, carry_out};
+use fuxx_agent::updates::{Begun, Done, Offer, carry_out, settle};
 use fuxx_base::clock::now_unix;
 use fuxx_term::procs::{Proc, ps_table};
-use gpui::{App, AsyncApp};
+use gpui::{App, AsyncApp, Entity};
 use std::time::Duration;
 
 /// Who asked for an update.
@@ -19,6 +19,8 @@ pub(crate) enum By {
     You,
     /// fuxx, by itself.
     Itself,
+    /// fuxx closed in the middle of it: what it left is checked, and undone if it doesn't work.
+    Begun,
 }
 
 /// How long an update waits before it looks at the tabs again.
@@ -39,7 +41,7 @@ pub(crate) fn update(agent: &'static str, by: By, cx: &mut App) {
     }
     let updates = cx.global_mut::<AgentUpdates>();
     let known = updates.wanted.contains_key(agent);
-    if updates.frozen || updates.row(agent).is_none() || (known && by == By::Itself) {
+    if updates.frozen || updates.row(agent).is_none() || (known && by != By::You) {
         return;
     }
     updates.wanted.insert(agent, by);
@@ -59,6 +61,36 @@ pub(super) fn update_by_itself(cx: &mut App) {
     }
 }
 
+/// Every update fuxx closed in the middle of, once a check is done.
+pub(super) fn settle_begun(cx: &mut App) {
+    let agents = fuxx_agent::providers::acp::updatable();
+    for (agent, provider) in agents {
+        let updates = cx.global_mut::<AgentUpdates>();
+        let begun = updates.state.begun.get(agent).cloned();
+        let (Some(begun), Some(says)) = (begun, provider.updates()) else {
+            continue;
+        };
+        // This fuxx's own, still going.
+        if updates.wanted.contains_key(agent) {
+            continue;
+        }
+        if updates.row(agent).is_none() {
+            // Half replaced, it may not be found at all.
+            updates.add(AgentRow {
+                agent,
+                updates: says,
+                now: None,
+                owner: begun.owner,
+                offer: Offer::UpToDate,
+                offline: false,
+                doing: Doing::Nothing,
+                ended: None,
+            });
+        }
+        update(agent, By::Begun, cx);
+    }
+}
+
 /// `agent`'s update, from its turn to its end.
 async fn drive(agent: &'static str, cx: &mut AsyncApp) {
     loop {
@@ -67,7 +99,11 @@ async fn drive(agent: &'static str, cx: &mut AsyncApp) {
             Step::Wait => TURN_AGAIN,
             Step::Go => {
                 let table = cx.background_executor().spawn(async { ps_table() }).await;
-                if cx.update(|cx| all_rest(agent, table.as_deref(), cx)) {
+                let rest = |cx: &mut App| {
+                    let tabs = agent_tabs_everywhere(cx);
+                    all_rest(agent, &tabs, table.as_deref(), cx)
+                };
+                if cx.update(rest) {
                     run(agent, cx).await;
                     return;
                 }
@@ -95,15 +131,28 @@ fn begin(agent: &'static str, cx: &mut App) -> Step {
     step
 }
 
-/// Puts the agent's tabs to sleep when every one of them rests; else none, and lets go.
-fn all_rest(agent: &'static str, table: Option<&[Proc]>, cx: &mut App) -> bool {
+/// A scene's update of `agent` asks for its turn; false: it has to wait.
+#[cfg(feature = "ui-shots")]
+pub(crate) fn shot_begin(agent: &'static str, cx: &mut App) -> bool {
+    let updates = cx.global_mut::<AgentUpdates>();
+    updates.wanted.insert(agent, By::You);
+    begin(agent, cx) == Step::Go
+}
+
+/// Puts the agent's `tabs` (of every agent's) to sleep when every one of them rests; else none, and lets go.
+pub(crate) fn all_rest(
+    agent: &'static str,
+    tabs: &[Entity<AgentTab>],
+    table: Option<&[Proc]>,
+    cx: &mut App,
+) -> bool {
     let program = cx.global::<AgentUpdates>().held;
-    let tabs: Vec<_> = agent_tabs_everywhere(cx)
-        .into_iter()
+    let its: Vec<_> = tabs
+        .iter()
         .filter(|tab| tab.read(cx).program() == program)
         .map(|tab| (tab.read(cx).rests(table), tab))
         .collect();
-    let busy = tabs.iter().filter(|(rest, _)| *rest == Rest::Busy).count();
+    let busy = its.iter().filter(|(rest, _)| *rest == Rest::Busy).count();
     let doing = if busy > 0 {
         Doing::Waiting(busy)
     } else {
@@ -111,10 +160,10 @@ fn all_rest(agent: &'static str, table: Option<&[Proc]>, cx: &mut App) -> bool {
     };
     cx.global_mut::<AgentUpdates>().now_doing(agent, doing);
     if busy > 0 {
-        release(cx);
+        release(tabs, cx);
         return false;
     }
-    for (rest, tab) in tabs {
+    for (rest, tab) in its {
         if rest == Rest::Quiet {
             tab.update(cx, |tab, cx| tab.fall_asleep(cx));
         }
@@ -122,34 +171,62 @@ fn all_rest(agent: &'static str, table: Option<&[Proc]>, cx: &mut App) -> bool {
     true
 }
 
+/// What `agent`'s update runs with, the way it goes, and what is kept until it ends; None when nothing is offered any more.
+pub(super) fn job(
+    agent: &'static str,
+    updates: &mut AgentUpdates,
+) -> Option<(host::Real, bool, Begun)> {
+    let left = updates.wanted.get(agent) == Some(&By::Begun);
+    let begun = updates.state.begun.get(agent).filter(|_| left).cloned();
+    let row = updates.row(agent)?;
+    let kept = match (begun, row.offer) {
+        (Some(begun), _) => begun,
+        (None, Offer::Newer { .. } | Offer::UpdatesItself) if !left => Begun {
+            from: row.now,
+            to: row.newer(),
+            owner: row.owner.clone(),
+        },
+        _ => return None,
+    };
+    let hands = host::Real::new(agent, row.updates, kept.owner.clone())?;
+    Some((hands, left, kept))
+}
+
 /// The update itself, then what came of it.
 async fn run(agent: &'static str, cx: &mut AsyncApp) {
     let job = cx.update(|cx| {
-        let row = cx.global_mut::<AgentUpdates>().row(agent)?;
-        let to = match row.offer {
-            Offer::Newer { to, .. } => Some(to),
-            _ => None,
-        };
-        Some((host::Real::new(agent, row.updates, row.owner.clone())?, to))
+        let updates = cx.global_mut::<AgentUpdates>();
+        let job = job(agent, updates)?;
+        updates.state.begun.insert(agent.into(), job.2.clone());
+        save(cx);
+        Some(job)
     });
-    let done = match job {
-        Some((hands, to)) => {
+    let ended = match job {
+        Some((hands, left, Begun { from, to, .. })) => {
             let work = async move {
                 let hands = hands.found(crate::agent_catalog::login_path());
-                carry_out(&hands, to, hands.can_pin())
+                let done = if left {
+                    settle(&hands, from, to, hands.can_pin())
+                } else {
+                    carry_out(&hands, to, hands.can_pin())
+                };
+                (done, Some(hands.now()))
             };
             cx.background_executor().spawn(work).await
         }
-        None => Done::Same,
+        None => (Done::Same, None),
     };
     cx.update(|cx| {
+        let (done, now) = ended;
         eprintln!("[fuxx] agent updates: {agent}: {done:?}");
         let changed = matches!(done, Done::Updated(_));
         let updates = cx.global_mut::<AgentUpdates>();
-        updates.ended(agent, done, now_unix());
+        // Nothing ran: its version is what the row says.
+        let now = now.unwrap_or_else(|| updates.row(agent).and_then(|r| r.now));
+        updates.ended(agent, done, now, now_unix());
         let program = updates.held.filter(|_| changed);
         save(cx);
-        release(cx);
+        release(&agent_tabs_everywhere(cx), cx);
         if let Some(program) = program {
             read_again(Again::Program(program), cx);
         }
@@ -157,9 +234,9 @@ async fn run(agent: &'static str, cx: &mut AsyncApp) {
 }
 
 /// The tabs' messages and starts go on.
-fn release(cx: &mut App) {
+pub(crate) fn release(tabs: &[Entity<AgentTab>], cx: &mut App) {
     let program = cx.global_mut::<AgentUpdates>().held.take();
-    for tab in agent_tabs_everywhere(cx) {
+    for tab in tabs {
         if tab.read(cx).program() == program {
             tab.update(cx, |tab, cx| tab.update_released(cx));
         }

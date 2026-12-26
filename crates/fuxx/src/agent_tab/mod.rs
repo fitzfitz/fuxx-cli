@@ -54,6 +54,7 @@ pub(crate) use rows::centred;
 
 mod latest;
 
+mod resume;
 mod rewind;
 
 mod login;
@@ -275,8 +276,9 @@ pub enum AgentTabEvent {
     /// A turn of Main's ended (live), whatever the status shows (a message sent mid-turn keeps it Working).
     TurnEnded,
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
-    /// with `resume_after_classic` (it knows whether the classic terminal still runs it).
-    ResumeAsked(String),
+    /// with `resume_after_classic` (it knows whether the classic terminal still runs it). None: no message, only
+    /// what the tab holds itself (a lane's, `/compact`, a login retry, what an update kept waiting).
+    ResumeAsked(Option<String>),
     /// The agent couldn't start, or its process ended with an error (a non-zero exit, a
     /// signal): its error row's words, for the tab's Activity (spec §1.5). Before the `Status`
     /// it brings.
@@ -2863,56 +2865,6 @@ impl AgentTab {
         self.conversation_id()
     }
 
-    /// A message from the paused tab (`ResumeAsked`), now that the Workspace knows whether
-    /// another process holds the conversation (`holder`, from a fresh `ps`; `terminal`: the
-    /// classic view's name, while it is open). Sent (the process started again with
-    /// `--resume`, the box cleared unless you edited it during the check), or a notice saying
-    /// why not with `text` left in the box: never a second writer of one conversation, nor a
-    /// start without an answer.
-    pub fn resume_after_classic(
-        &mut self,
-        text: String,
-        holder: Holder,
-        terminal: Option<SharedString>,
-        cx: &mut Context<Self>,
-    ) {
-        use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
-        let sent = text.clone();
-        let again = self.take_again();
-        let after_update = std::mem::take(&mut self.update_hold.checking);
-        self.checked();
-        match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
-            AfterClassic::Warn => {
-                self.idle.login = false;
-                let notice = held_notice(self.label(), &holder, terminal.as_deref());
-                self.conversation.apply(Event::Notice(notice));
-                // Something else holds the conversation: what waited for an update isn't sent later behind your back.
-                if after_update {
-                    self.unqueue(cx);
-                }
-                self.after_change(true, cx);
-                return;
-            }
-            AfterClassic::Respawn if std::mem::take(&mut self.idle.login) => {
-                self.retry_after_login(cx)
-            }
-            AfterClassic::Respawn => {
-                self.paused = false;
-                let resume = idle::resume_on_start(
-                    self.spoken(),
-                    self.conversation_id(),
-                    self.start.resume.clone(),
-                );
-                self.spawn_process(resume, cx);
-                self.flush_queued();
-                self.send(text, cx);
-            }
-            AfterClassic::Send => self.send(text, cx),
-        }
-        // What was typed while the check ran stays (Enter pressed again: it goes).
-        self.after_wake(&sent, again, cx);
-    }
-
     /// Whether the tab is paused for "Open in classic view".
     #[cfg(feature = "ui-shots")]
     pub fn shot_paused(&self) -> bool {
@@ -2961,7 +2913,12 @@ impl AgentTab {
             // No process of its own: the probe answers the catalog.
             // (A scene tab never probes.)
             if let Some(provider) = self.provider.filter(|_| !self.no_process) {
-                crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+                crate::agent_catalog::load_catalog(
+                    provider,
+                    &self.start.env,
+                    self.start.cwd.clone(),
+                    cx,
+                );
             }
             return;
         }
@@ -3154,7 +3111,12 @@ impl AgentTab {
                 c.begin_catalog(&agent, &cwd);
             });
         } else {
-            crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+            crate::agent_catalog::load_catalog(
+                provider,
+                &self.start.env,
+                self.start.cwd.clone(),
+                cx,
+            );
         }
     }
 
@@ -4043,7 +4005,7 @@ impl AgentTab {
         if self.paused && !held {
             // The Workspace decides (R13): `resume_after_classic`.
             self.attachments = attachments;
-            cx.emit(AgentTabEvent::ResumeAsked(text));
+            cx.emit(AgentTabEvent::ResumeAsked(Some(text)));
             return;
         }
         // Asleep (M11ba): the Workspace checks nothing else holds it first.
@@ -4539,7 +4501,12 @@ impl AgentTab {
         if let Some(provider) = self.provider
             && !self.no_process
         {
-            crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+            crate::agent_catalog::load_catalog(
+                provider,
+                &self.start.env,
+                self.start.cwd.clone(),
+                cx,
+            );
         }
         if self.files.is_none() && !self.listing {
             self.listing = true;
@@ -4760,7 +4727,12 @@ impl AgentTab {
                 if let Some(provider) = self.provider
                     && !self.no_process
                 {
-                    crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+                    crate::agent_catalog::load_catalog(
+                        provider,
+                        &self.start.env,
+                        self.start.cwd.clone(),
+                        cx,
+                    );
                 }
                 cx.notify();
             }
@@ -5535,7 +5507,7 @@ impl AgentTab {
                 c.begin_catalog(&provider.catalog_key(), &cwd);
             });
         } else {
-            crate::agent_catalog::load_catalog(provider, cwd, cx);
+            crate::agent_catalog::load_catalog(provider, &self.start.env, cwd, cx);
         }
     }
 

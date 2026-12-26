@@ -396,3 +396,22 @@ fn models_read_again_replace_the_models_alone() {
     // A list on its way comes by itself.
     assert_eq!(c.catalog("codex", waits), Some(&Lookup::Loading));
 }
+
+#[test]
+fn a_probe_never_replaces_what_a_tab_said_itself() {
+    let (mut c, folder) = (Catalogs::default(), Path::new("/a"));
+    let own = Catalog {
+        fallback_models: true,
+        ..Catalog::default()
+    };
+    assert!(c.begin_catalog("codex", folder));
+    c.set_catalog("codex", folder, Lookup::Ready(own.clone()));
+    c.probed("codex", folder, Ok(Catalog::default()));
+    assert_eq!(c.catalog("codex", folder), Some(&Lookup::Ready(own)));
+    // Nothing came meanwhile: its answer stands.
+    let other = Path::new("/b");
+    assert!(c.begin_catalog("codex", other));
+    c.probed("codex", other, Err("no answer".into()));
+    let failed = Lookup::Failed("no answer".into());
+    assert_eq!(c.catalog("codex", other), Some(&failed));
+}

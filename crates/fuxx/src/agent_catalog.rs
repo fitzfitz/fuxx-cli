@@ -75,6 +75,8 @@ pub struct Catalogs {
     usage_rounds: HashMap<String, u64>,
     /// Told of every list read (`tell_lists`).
     on_list: Option<lists::OnList>,
+    /// The programs not to start now (`tell_lists`).
+    held: Option<lists::Held>,
 }
 
 impl Global for Catalogs {}
@@ -117,6 +119,13 @@ impl Catalogs {
 
     pub fn set_catalog(&mut self, agent: &str, folder: &Path, found: Lookup<Catalog>) {
         self.catalogs.insert(Self::key(agent, folder), found);
+    }
+
+    /// What a probe `found`, unless a tab's own answer came meanwhile.
+    fn probed(&mut self, agent: &str, folder: &Path, found: Result<Catalog, String>) {
+        if let Some(entry @ Lookup::Loading) = self.catalogs.get_mut(&Self::key(agent, folder)) {
+            *entry = found.map_or_else(Lookup::Failed, Lookup::Ready);
+        }
     }
 
     /// A catalog still loading becomes failed (its asker's process ended, or the tab closed,
@@ -412,7 +421,8 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
     };
     // Read from the agent's active account (M11aw).
     probe.env.extend(crate::accounts::active_env(agent, cx));
-    if !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
+    let ask = lists::may_ask(provider, cx);
+    if !ask || !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
         return;
     }
     let round = with_catalogs(cx, |c| c.usage_round(agent));

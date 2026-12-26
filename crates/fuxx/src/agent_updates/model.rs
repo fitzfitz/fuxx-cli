@@ -16,6 +16,8 @@ pub(crate) struct AgentRow {
     /// The newest version couldn't be asked for.
     pub(crate) offline: bool,
     pub(crate) doing: Doing,
+    /// How its last update ended.
+    pub(crate) ended: Option<Done>,
 }
 
 /// What happens to it.
@@ -28,8 +30,6 @@ pub(crate) enum Doing {
     /// So many of its tabs are at work: it waits for them.
     Waiting(usize),
     Updating,
-    /// How its last update ended.
-    Ended(Done),
 }
 
 impl Doing {
@@ -90,39 +90,62 @@ pub(super) fn may_retry(failed: Option<u64>, now: u64) -> bool {
 }
 
 impl AgentRow {
+    /// The version its update goes to.
+    pub(super) fn newer(&self) -> Option<Version> {
+        match self.offer {
+            Offer::Newer { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
     /// Its line, under its name.
     pub(crate) fn words(&self) -> String {
-        let Some(now) = self.now else {
-            return "Couldn't read its version".into();
-        };
-        let versions = match self.offer {
+        let versions = self.now.map(|now| match self.offer {
             Offer::Newer { to, .. } | Offer::Major(to) | Offer::ByHand(to) => {
                 format!("{now} \u{2192} {to}")
             }
             Offer::UpToDate | Offer::UpdatesItself => now.to_string(),
-        };
+        });
         let said = match &self.doing {
             Doing::Checking => "Checking\u{2026}".to_string(),
             Doing::Next => "Waiting for another update".into(),
             Doing::Waiting(1) => "Waiting for 1 tab to finish".into(),
             Doing::Waiting(n) => format!("Waiting for {n} tabs to finish"),
             Doing::Updating => "Updating\u{2026}".into(),
-            Doing::Ended(Done::Updated(to)) => return format!("Updated to {to}"),
-            Doing::Ended(Done::PutBack { bad, back }) => {
-                return format!("{bad} didn't work with fuxx; back on {back}");
-            }
-            Doing::Ended(Done::Failed(why)) => format!("Couldn't update: {why}"),
-            Doing::Ended(Done::Same) => "Up to date".into(),
-            Doing::Nothing => match self.offer {
-                Offer::Newer { .. } => return versions,
-                Offer::Major(_) => "A new major version: update it in a terminal".into(),
-                Offer::ByHand(_) => "Update it the way you installed it".into(),
-                Offer::UpdatesItself => "Updates itself".into(),
-                Offer::UpToDate if self.offline => "Couldn't check for a newer version".into(),
-                Offer::UpToDate => "Up to date".into(),
+            Doing::Nothing => match (&self.ended, &versions) {
+                (Some(Done::Updated(to)), _) => return format!("Updated to {to}"),
+                (Some(Done::PutBack { bad, back }), _) => {
+                    return format!("{bad} didn't work with fuxx; back on {back}");
+                }
+                (Some(Done::Stuck(bad)), _) => {
+                    return format!(
+                        "{bad} doesn't work with fuxx, and the version before couldn't be put back"
+                    );
+                }
+                (Some(Done::Failed(why)), _) => format!("Couldn't update: {why}"),
+                (Some(Done::Same), Some(_)) => "Up to date".into(),
+                (_, None) => return "Couldn't read its version".into(),
+                (None, Some(versions)) => match self.offer {
+                    Offer::Newer { .. } => return versions.clone(),
+                    Offer::Major(_) => "A new major version: update it in a terminal".into(),
+                    Offer::ByHand(_) => "Update it the way you installed it".into(),
+                    Offer::UpdatesItself => "Updates itself".into(),
+                    Offer::UpToDate if self.offline => "Couldn't check for a newer version".into(),
+                    Offer::UpToDate => "Up to date".into(),
+                },
             },
         };
-        format!("{versions} \u{b7} {said}")
+        match versions {
+            Some(versions) => format!("{versions} \u{b7} {said}"),
+            None => said,
+        }
+    }
+
+    /// Its last update left the version before there, or something broken.
+    pub(crate) fn went_wrong(&self) -> bool {
+        let ended = self.ended.as_ref();
+        self.doing == Doing::Nothing
+            && ended.is_some_and(|d| !matches!(d, Done::Updated(_) | Done::Same))
     }
 
     /// Its button's word, when there is something to press.

@@ -32,6 +32,14 @@ impl AgentTab {
             self.idle.login = true;
             return;
         }
+        self.start_after_login(cx);
+    }
+
+    /// `retry_after_login` once the agent may start; false when the tab doesn't wait on its login any more.
+    pub(super) fn start_after_login(&mut self, cx: &mut Context<Self>) -> bool {
+        if !awaits_login(self.conversation.items(), |e| self.login_needed(e)) {
+            return false;
+        }
         let resend = self.run.sends.pop();
         let items = self.conversation.items();
         let cut = match resend {
@@ -59,6 +67,7 @@ impl AgentTab {
             self.say(text, attachments);
         }
         self.after_change(true, cx);
+        true
     }
 }
 

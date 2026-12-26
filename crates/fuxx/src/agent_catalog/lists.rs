@@ -11,9 +11,18 @@ use std::time::Instant;
 /// the list.
 pub(crate) type OnList = fn(&'static dyn Provider, &[(String, String)], &Catalog, &mut App);
 
-/// From now on `on_list` is told of every list read.
-pub(crate) fn tell_lists(on_list: OnList, cx: &mut App) {
-    with_catalogs(cx, |c| c.on_list = Some(on_list));
+/// Whether a program is being replaced, so nothing may start it.
+pub(crate) type Held = fn(&str, &App) -> bool;
+
+/// From now on `on_list` is told of every list read, and no program `held` says is held is asked anything.
+pub(crate) fn tell_lists(on_list: OnList, held: Held, cx: &mut App) {
+    with_catalogs(cx, |c| (c.on_list, c.held) = (Some(on_list), Some(held)));
+}
+
+/// Whether `provider`'s program may be started for a short question now.
+pub(super) fn may_ask(provider: &dyn Provider, cx: &App) -> bool {
+    let held = cx.try_global::<Catalogs>().and_then(|c| c.held);
+    !held.is_some_and(|held| held(provider.program(), cx))
 }
 
 fn tell(provider: &'static dyn Provider, env: &[(String, String)], list: &Catalog, cx: &mut App) {
@@ -50,7 +59,7 @@ pub(crate) fn read_again(
 ) {
     let agent = provider.catalog_key();
     let kept = with_catalogs(cx, |c| c.folders(&agent));
-    if folders.is_none() && kept.is_empty() {
+    if (folders.is_none() && kept.is_empty()) || !may_ask(provider, cx) {
         return;
     }
     let folders = folders.unwrap_or(kept);
@@ -111,25 +120,31 @@ fn read_catalog_of(
     }
 }
 
-/// Read `provider`'s catalog for `folder` in the background (unless it is loading or read).
-pub fn load_catalog(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App) {
+/// Read `provider`'s catalog for `folder`, on the account `env` names, in the background (unless it is loading or read, or
+/// its program is being updated: asked again, it reads it then). A tab's own answer that comes first stays: it says more.
+pub fn load_catalog(
+    provider: &'static dyn Provider,
+    env: &[(String, String)],
+    folder: PathBuf,
+    cx: &mut App,
+) {
     let agent = provider.catalog_key();
-    if !with_catalogs(cx, |c| c.begin_catalog(&agent, &folder)) {
+    if !may_ask(provider, cx) || !with_catalogs(cx, |c| c.begin_catalog(&agent, &folder)) {
         return;
     }
+    let env = env.to_vec();
     cx.spawn(async move |cx| {
-        let probe_folder = folder.clone();
-        let found =
-            cx.background_executor()
-                .spawn(async move {
-                    read_catalog_of(provider, &[], &probe_folder, login_path().as_deref())
-                })
-                .await;
-        let found = match found {
-            Ok(catalog) => Lookup::Ready(catalog),
-            Err(why) => Lookup::Failed(why),
+        let (probe_env, probe_folder) = (env.clone(), folder.clone());
+        let read = async move {
+            read_catalog_of(provider, &probe_env, &probe_folder, login_path().as_deref())
         };
-        cx.update(|cx| store_catalog(provider, &[], &folder, found, cx));
+        let found = cx.background_executor().spawn(read).await;
+        cx.update(|cx| {
+            if let Ok(list) = &found {
+                tell(provider, &env, list, cx);
+            }
+            with_catalogs(cx, |c| c.probed(&agent, &folder, found));
+        });
     })
     .detach();
 }

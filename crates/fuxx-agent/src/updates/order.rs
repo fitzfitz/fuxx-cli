@@ -19,17 +19,24 @@ pub enum Done {
     Updated(Version),
     /// Nothing newer was there.
     Same,
+    /// The version before is there still, or again.
     Failed(String),
     /// `bad` didn't work with fuxx: `back` is there again.
     PutBack {
         bad: Version,
         back: Version,
     },
+    /// This version doesn't work with fuxx, and the one before couldn't be put back.
+    Stuck(Version),
 }
 
 /// Carries out an update to `to` (none: the newest). `can_pin`: the version before can be put back.
 pub fn carry_out(hands: &dyn Hands, to: Option<Version>, can_pin: bool) -> Done {
     let before = hands.version();
+    // You updated it yourself while this waited: never back to an older one.
+    if before.zip(to).is_some_and(|(now, to)| now >= to) {
+        return Done::Same;
+    }
     let said = hands.install(to);
     // The version says whether it changed, not the updater's exit code.
     let after = hands.version();
@@ -42,27 +49,52 @@ pub fn carry_out(hands: &dyn Hands, to: Option<Version>, can_pin: bool) -> Done 
             Ok(()) => Done::Same,
         };
     }
+    check(hands, before.filter(|_| can_pin), after, to, said.err())
+}
+
+/// Ends an update from `before` to `to` that fuxx closed in the middle of: what it left is checked as any update's.
+pub fn settle(
+    hands: &dyn Hands,
+    before: Option<Version>,
+    to: Option<Version>,
+    can_pin: bool,
+) -> Done {
+    let after = hands.version();
+    if after.is_some() && after == before {
+        return Done::Same;
+    }
+    let said = "fuxx closed before it ended".to_string();
+    check(hands, before.filter(|_| can_pin), after, to, Some(said))
+}
+
+/// Asks the version an update left (`after`; none: it can't say one) for its first answer, and puts `back` there when it
+/// gives none. `said`: why the updater itself failed, if it did: then a program left broken is its doing, not `to`'s.
+fn check(
+    hands: &dyn Hands,
+    back: Option<Version>,
+    after: Option<Version>,
+    to: Option<Version>,
+    said: Option<String>,
+) -> Done {
     if let Some(now) = after
         && (hands.answers() || hands.answers())
     {
         return Done::Updated(now);
     }
-    let Some(bad) = after.or(to) else {
-        return Done::Failed(
-            said.err()
-                .unwrap_or_else(|| "It doesn't start any more".into()),
-        );
-    };
-    let Some(back) = before.filter(|_| can_pin) else {
-        return Done::Failed(format!("{bad} didn't work with fuxx"));
-    };
-    let _ = hands.install(Some(back));
-    if hands.version() == Some(back) {
-        return Done::PutBack { bad, back };
+    let bad = after.or(to.filter(|_| said.is_none()));
+    let is_back = back.is_some_and(|back| {
+        let _ = hands.install(Some(back));
+        hands.version() == Some(back)
+    });
+    let line = said.unwrap_or_else(|| "It doesn't start any more".into());
+    match (bad, back) {
+        (Some(bad), Some(back)) if is_back => Done::PutBack { bad, back },
+        (Some(bad), _) => Done::Stuck(bad),
+        (None, Some(back)) if !is_back => {
+            Done::Failed(format!("{line}, and {back} couldn't be put back"))
+        }
+        (None, _) => Done::Failed(line),
     }
-    Done::Failed(format!(
-        "{bad} didn't work with fuxx, and {back} couldn't be put back"
-    ))
 }
 
 #[cfg(test)]

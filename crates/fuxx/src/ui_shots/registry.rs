@@ -475,6 +475,7 @@ pub(super) const ORDER: &[&str] = &[
     "prefs-agents-updates-first",
     "agent-updating",
     "agent-update-held",
+    "agent-update-turn",
     "agent-new-model",
     "agent-new-models",
     "agent-new-model-use",

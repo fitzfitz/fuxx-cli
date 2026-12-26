@@ -1575,7 +1575,7 @@ impl Workspace {
     fn check_holder_then_resume(
         &mut self,
         tab: TabId,
-        text: String,
+        text: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

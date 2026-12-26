@@ -46,6 +46,9 @@ struct Seen {
 pub struct ModelNews {
     seen: Vec<Seen>,
     news: BTreeMap<String, BTreeSet<String>>,
+    /// Those cleared: not news again when another account or way lists them later.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    cleared: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl ModelNews {
@@ -76,7 +79,9 @@ impl ModelNews {
                 continue;
             }
             changed = true;
-            if !first && !new_service {
+            let cleared = self.cleared.get(&scope.agent);
+            let known = cleared.is_some_and(|c| c.contains(&key));
+            if !first && !new_service && !known {
                 self.news
                     .entry(scope.agent.clone())
                     .or_default()
@@ -108,13 +113,18 @@ impl ModelNews {
         let Some(news) = self.news.get_mut(agent) else {
             return false;
         };
-        let before = news.len();
-        news.retain(|k| !keys.contains(k));
-        let changed = news.len() != before;
+        let (gone, left): (BTreeSet<_>, _) = std::mem::take(news)
+            .into_iter()
+            .partition(|k| keys.contains(k));
+        *news = left;
         if news.is_empty() {
             self.news.remove(agent);
         }
-        changed
+        if gone.is_empty() {
+            return false;
+        }
+        self.cleared.entry(agent.into()).or_default().extend(gone);
+        true
     }
 }
 

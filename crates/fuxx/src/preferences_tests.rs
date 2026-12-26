@@ -1019,3 +1019,11 @@ fn temp_files_group_lives_in_storage() {
     let last = Section::Storage.groups().last().expect("groups");
     assert_eq!(last.rows, [Control::Storage]);
 }
+
+#[test]
+fn an_agents_updates_are_found_by_its_name() {
+    let words = Control::AgentUpdates.keywords();
+    for (agent, _) in fuxx_agent::providers::acp::updatable() {
+        assert!(words.contains(&agent), "{agent}: {words:?}");
+    }
+}

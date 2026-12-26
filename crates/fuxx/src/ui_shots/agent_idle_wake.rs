@@ -83,7 +83,7 @@ fn agent_idle_wake() {
             type_in(cx, tab, more);
             feed(cx, tab, |t, cx| t.send(more.into(), cx));
             feed(cx, tab, |t, cx| {
-                t.resume_after_classic(first.into(), Holder::Free, None, cx)
+                t.resume_after_classic(Some(first.into()), Holder::Free, None, cx)
             });
             assert_eq!(
                 said(cx, tab),
@@ -101,7 +101,7 @@ fn agent_idle_wake() {
             feed(cx, tab, |t, cx| t.run_shared(Shared::Compact, cx));
             assert!(asleep(cx) && waking(cx), "{n}: the check first");
             feed(cx, tab, |t, cx| {
-                t.resume_after_classic(String::new(), Holder::Free, None, cx)
+                t.resume_after_classic(None, Holder::Free, None, cx)
             });
             assert!(!asleep(cx), "{n}: started");
             let lines = written(cx, tab);

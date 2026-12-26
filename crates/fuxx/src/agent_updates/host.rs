@@ -20,30 +20,32 @@ use std::time::Duration;
 const VERSION_CAP: Duration = Duration::from_secs(10);
 
 /// An installed agent program.
-pub(super) struct Found {
+pub(super) struct Here {
     pub(super) updates: &'static Updates,
     pub(super) now: Option<Version>,
-    /// Its newest version (none: not known); Err: it couldn't be asked for.
-    pub(super) latest: Result<Option<Version>, ()>,
     pub(super) owner: Owner,
 }
 
-/// The program of `updates` on `path` (the login PATH), its version and the newest one; None when it isn't installed.
-pub(super) fn look(updates: &'static Updates, path: Option<&str>, net: &dyn Net) -> Option<Found> {
+/// An agent's newest version (none: not known); Err: it couldn't be asked for.
+pub(super) type Latest = Result<Option<Version>, ()>;
+
+/// The program of `updates` on `path` (the login PATH) and its version; None when it isn't installed. No network.
+pub(super) fn here(updates: &'static Updates, path: Option<&str>) -> Option<Here> {
     let program = program_path(updates.program, path)?;
-    let latest = match updates.package {
-        Some(package) => match net.get(&latest_url(package)) {
-            Ok(body) => Ok(latest_in(&body)),
-            Err(_) => Err(()),
-        },
-        None => Ok(None),
-    };
-    Some(Found {
+    Some(Here {
         updates,
         now: version(&program, path),
-        latest,
         owner: owner_of(&program, updates),
     })
+}
+
+/// The newest version npm has.
+pub(super) fn latest(updates: &Updates, net: &dyn Net) -> Latest {
+    let Some(package) = updates.package else {
+        return Ok(None);
+    };
+    let body = net.get(&latest_url(package)).map_err(|_| ())?;
+    Ok(latest_in(&body))
 }
 
 /// Who owns `program`; a folder you can't write to is someone else's to update.
@@ -129,6 +131,11 @@ impl Real {
         Self { path, ..self }
     }
 
+    /// The version there now.
+    pub(super) fn now(&self) -> Option<Version> {
+        self.version()
+    }
+
     pub(super) fn can_pin(&self) -> bool {
         can_pin(&self.owner, self.updates)
     }
@@ -176,6 +183,7 @@ impl Hands for Real {
             Ran::Exited(_, (out, err)) => Err(why(
                 &String::from_utf8_lossy(&out),
                 &String::from_utf8_lossy(&err),
+                self.updates,
             )),
             Ran::TimedOut => Err("it took over 5 minutes, so fuxx stopped it".into()),
             Ran::Failed => Err("it didn't run to its end".into()),

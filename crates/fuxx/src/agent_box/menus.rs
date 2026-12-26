@@ -853,7 +853,12 @@ impl AgentTab {
         if let Some(provider) = self.provider
             && !self.no_process
         {
-            crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+            crate::agent_catalog::load_catalog(
+                provider,
+                &self.start.env,
+                self.start.cwd.clone(),
+                cx,
+            );
         }
         self.open_menu(BoxMenu::Model { efforts_of }, cx);
     }

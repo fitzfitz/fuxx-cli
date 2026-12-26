@@ -48,9 +48,10 @@ pub(super) enum GoOn {
     Send,
 }
 
-/// `ended`: asleep or paused; `start`: a start waits; `queued`: messages wait.
-pub(super) fn go_on(ended: bool, start: bool, queued: bool) -> GoOn {
-    match (ended, start, queued) {
+/// `ended`: asleep or paused; `start`: a start waits; `queued`: messages wait; `booting`: the tab still opens, and sends
+/// them itself once it has.
+pub(super) fn go_on(ended: bool, start: bool, queued: bool, booting: bool) -> GoOn {
+    match (ended, start, queued && !booting) {
         (_, false, false) => GoOn::Nothing,
         (true, _, _) => GoOn::Wake,
         (false, true, _) => GoOn::Start,
@@ -108,7 +109,7 @@ impl AgentTab {
             ..self.busy()
         };
         let pid = self.agent_pid();
-        let sleeps = pid.is_some_and(|pid| self.sleeps_on(pid, table));
+        let sleeps = pid.is_some_and(|pid| self.sleeps_on(pid, &busy, table));
         rest(idle::quiet(&busy), pid.is_some(), sleeps)
     }
 
@@ -116,11 +117,16 @@ impl AgentTab {
     pub(crate) fn update_released(&mut self, cx: &mut Context<Self>) {
         let start = self.update_hold.start.take();
         let ended = self.paused || self.asleep();
-        let next = go_on(ended, start.is_some(), !self.queued.is_empty());
+        let next = go_on(
+            ended,
+            start.is_some(),
+            !self.queued.is_empty(),
+            self.booting,
+        );
         self.update_hold.checking = next == GoOn::Wake;
         match next {
             GoOn::Nothing => cx.notify(),
-            GoOn::Wake if self.paused => cx.emit(AgentTabEvent::ResumeAsked(String::new())),
+            GoOn::Wake if self.paused => cx.emit(AgentTabEvent::ResumeAsked(None)),
             GoOn::Wake => {
                 self.wake_first(cx);
             }

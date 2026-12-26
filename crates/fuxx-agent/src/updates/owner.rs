@@ -2,10 +2,12 @@
 
 use super::Updates;
 use fuxx_base::version::Version;
+use serde::{Deserialize, Serialize};
 use std::path::{Component, Path, PathBuf};
 
 /// Who put the program there, so who can update it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Owner {
     /// npm, under this prefix (`<prefix>/lib/node_modules/<package>`), wherever it is.
     Npm { prefix: PathBuf },

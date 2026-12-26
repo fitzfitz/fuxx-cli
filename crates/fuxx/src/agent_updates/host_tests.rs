@@ -1,6 +1,6 @@
 use super::*;
-use crate::agent_updates::tests::{NEW, OLD, npm_codex, updates};
-use fuxx_agent::updates::{Done, carry_out};
+use crate::agent_updates::tests::{NEW, OLD, look, npm_codex, updates};
+use fuxx_agent::updates::{Done, carry_out, settle};
 use std::os::unix::fs::PermissionsExt;
 
 /// A `codex` that says the version in `<prefix>/version` and answers its first message (not when that version is in
@@ -102,6 +102,19 @@ fn a_version_that_doesnt_answer_is_put_back() {
     assert_eq!(real.version(), Some(OLD));
 }
 
+#[test]
+fn an_update_fuxx_closed_in_the_middle_of_is_undone_at_the_next_start() {
+    let (prefix, real) = stand_ins("update-left", "install");
+    std::fs::write(prefix.join("version"), "0.180.0").unwrap();
+    std::fs::write(prefix.join("broken"), "0.180.0").unwrap();
+    let back = Done::PutBack {
+        bad: NEW,
+        back: OLD,
+    };
+    assert_eq!(settle(&real, Some(OLD), Some(NEW), real.can_pin()), back);
+    assert_eq!(real.now(), Some(OLD));
+}
+
 /// The installed Codex, really updated: what the button does, from the look to its models. Run it by hand, knowing it
 /// changes your Mac's Codex: `cargo test -p fuxx --bins the_real_codex -- --ignored --nocapture`.
 #[test]
@@ -109,28 +122,24 @@ fn a_version_that_doesnt_answer_is_put_back() {
 fn the_real_codex_is_updated_and_lists_its_models() {
     let path = crate::agent_catalog::login_path();
     let look = || {
-        let found = look(
-            updates("codex"),
-            path.as_deref(),
-            &fuxx_plugins::fetch::Curl,
-        );
+        let found = look("codex", path.as_deref(), &fuxx_plugins::fetch::Curl);
         found.expect("Codex is installed")
     };
-    let before = look();
+    let (before, newest) = look();
     println!(
         "before: {:?} of {:?}, {:?}",
-        before.now, before.latest, before.owner
+        before.now, newest, before.owner
     );
-    let newest = before.latest.expect("npm answers").expect("a version");
+    let newest = newest.expect("npm answers").expect("a version");
     let real = Real::new("codex", before.updates, before.owner).expect("an agent fuxx updates");
     let real = real.found(path.clone());
     let started = std::time::Instant::now();
     let done = carry_out(&real, Some(newest), real.can_pin());
     println!("{done:?} in {:?}", started.elapsed());
-    let after = look();
+    let (after, _) = look();
     println!("after: {:?}, {:?}", after.now, after.owner);
     if before.now == Some(newest) {
-        assert!(matches!(done, Done::Failed(_) | Done::Same), "{done:?}");
+        assert_eq!(done, Done::Same);
     } else {
         assert_eq!(done, Done::Updated(newest));
     }

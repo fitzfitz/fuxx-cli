@@ -1,4 +1,4 @@
-use super::host::{load, look, save};
+use super::host::{Here, Latest, here, latest, load, save};
 use super::model::{Step, due, may_retry, next_step};
 use super::*;
 use fuxx_agent::providers::acp::updatable;
@@ -27,6 +27,7 @@ fn row(offer: Offer, doing: Doing) -> AgentRow {
         offer,
         offline: false,
         doing,
+        ended: None,
     }
 }
 
@@ -69,7 +70,13 @@ fn a_row_says_where_its_agent_stands() {
     ] {
         assert_eq!(said(newer(), doing), (format!("{versions}{words}"), None));
     }
-    let ended = |offer, done| said(offer, Doing::Ended(done));
+    let ended = |offer, done| {
+        let row = AgentRow {
+            ended: Some(done),
+            ..row(offer, Doing::Nothing)
+        };
+        (row.words(), row.button())
+    };
     assert_eq!(
         ended(Offer::UpToDate, Done::Updated(NEW)),
         ("Updated to 0.180.0".into(), None)
@@ -86,6 +93,12 @@ fn a_row_says_where_its_agent_stands() {
     assert_eq!(
         ended(newer(), back).0,
         "0.180.0 didn't work with fuxx; back on 0.174.0"
+    );
+    // It is there: no arrow to it, and nothing to press.
+    let stuck = "0.180.0 doesn't work with fuxx, and the version before couldn't be put back";
+    assert_eq!(
+        ended(Offer::UpToDate, Done::Stuck(NEW)),
+        (stuck.into(), None)
     );
 }
 
@@ -140,19 +153,26 @@ pub(super) fn npm_codex(name: &str) -> (PathBuf, String) {
     (prefix.canonicalize().unwrap(), path)
 }
 
+/// `codex` on `path` and the newest one `net` knows; none when it isn't installed.
+pub(super) fn look(agent: &str, path: Option<&str>, net: &dyn Net) -> Option<(Here, Latest)> {
+    let here = here(updates(agent), path)?;
+    let latest = latest(here.updates, net);
+    Some((here, latest))
+}
+
 #[test]
 fn an_installed_agent_is_looked_at_where_it_is() {
     let (prefix, path) = npm_codex("updates-look");
     let net = registry(Some("0.180.0"));
-    let found = look(updates("codex"), Some(&path), &net).expect("installed");
-    assert_eq!((found.now, found.latest), (Some(OLD), Ok(Some(NEW))));
-    assert_eq!(found.owner, Owner::Npm { prefix });
+    let (here, latest) = look("codex", Some(&path), &net).expect("installed");
+    assert_eq!((here.now, latest), (Some(OLD), Ok(Some(NEW))));
+    assert_eq!(here.owner, Owner::Npm { prefix });
     // Only the package's name leaves the Mac.
     let asked = ["https://registry.npmjs.org/@openai/codex/latest"];
     assert_eq!(*net.1.borrow(), asked);
     // Not installed: nothing is asked.
     let net = registry(Some("0.180.0"));
-    assert!(look(updates("opencode"), Some(&path), &net).is_none());
+    assert!(look("opencode", Some(&path), &net).is_none());
     assert!(net.1.borrow().is_empty());
 }
 
@@ -161,46 +181,130 @@ fn a_folder_you_cant_write_to_is_updated_by_hand() {
     let (prefix, path) = npm_codex("updates-locked");
     let modules = prefix.join("lib/node_modules");
     std::fs::set_permissions(&modules, PermissionsExt::from_mode(0o555)).unwrap();
-    let found = look(updates("codex"), Some(&path), &registry(Some("0.180.0")));
+    let found = look("codex", Some(&path), &registry(Some("0.180.0")));
     std::fs::set_permissions(&modules, PermissionsExt::from_mode(0o755)).unwrap();
-    assert_eq!(found.expect("installed").owner, Owner::Elsewhere);
+    assert_eq!(found.expect("installed").0.owner, Owner::Elsewhere);
 }
 
 #[test]
 fn offline_keeps_the_version_and_says_so() {
     let (_, path) = npm_codex("updates-offline");
     let mut known = AgentUpdates::default();
-    known.found(
-        "codex",
-        look(updates("codex"), Some(&path), &registry(None)),
-    );
+    known.found("codex", 0, look("codex", Some(&path), &registry(None)));
     let said: Vec<_> = known.rows().iter().map(AgentRow::words).collect();
     assert_eq!(said, ["0.174.0 \u{b7} Couldn't check for a newer version"]);
 }
 
+/// `agent` installed at `now`, npm having `latest`.
+fn there(agent: &str, now: Version, latest: Latest) -> Option<(Here, Latest)> {
+    let here = Here {
+        updates: updates(agent),
+        now: Some(now),
+        owner: Owner::Itself,
+    };
+    Some((here, latest))
+}
+
+fn words(known: &mut AgentUpdates) -> String {
+    known.row("codex").expect("its row").words()
+}
+
 #[test]
 fn rows_keep_the_pages_order_and_an_update_its_words() {
-    let found = |agent: &str| {
-        Some(host::Found {
-            updates: updates(agent),
-            now: Some(OLD),
-            latest: Ok(Some(NEW)),
-            owner: Owner::Itself,
-        })
-    };
     let mut known = AgentUpdates::default();
     for agent in ["agy", "opencode", "codex"] {
-        known.found(agent, found(agent));
+        known.found(agent, 0, there(agent, OLD, Ok(Some(NEW))));
     }
     let order: Vec<_> = known.rows().iter().map(|r| r.agent).collect();
     assert_eq!(order, ["codex", "opencode", "agy"]);
-    // A check that lands while it waits changes nothing.
-    known.row("codex").unwrap().doing = Doing::Waiting(2);
-    known.found("codex", found("codex"));
-    assert_eq!(known.row("codex").unwrap().doing, Doing::Waiting(2));
-    // Uninstalled since: its row goes.
-    known.found("opencode", None);
+    // Uninstalled since: its row goes, but not while it is being updated (npm took its link away).
+    known.found("opencode", 0, None);
     assert_eq!(known.rows().len(), 2);
+    for doing in [Doing::Waiting(2), Doing::Updating] {
+        known.row("codex").unwrap().doing = doing.clone();
+        known.found("codex", 0, None);
+        assert_eq!(known.row("codex").expect("its row").doing, doing);
+    }
+}
+
+#[test]
+fn a_version_is_shown_before_npm_answers() {
+    let mut known = AgentUpdates::default();
+    let (here, latest) = there("codex", OLD, Ok(Some(NEW))).unwrap();
+    known.seen("codex", &here);
+    assert_eq!(words(&mut known), "0.174.0 \u{b7} Checking\u{2026}");
+    known.found("codex", 0, Some((here, latest)));
+    assert_eq!(words(&mut known), "0.174.0 \u{2192} 0.180.0");
+}
+
+#[test]
+fn an_update_that_waits_hears_what_changed_meanwhile() {
+    let mut known = AgentUpdates {
+        rows: vec![row(newer(), Doing::Waiting(1))],
+        ..AgentUpdates::default()
+    };
+    let newest = Version(0, 181, 0);
+    known.found("codex", 0, there("codex", NEW, Ok(Some(newest))));
+    let row = known.row("codex").unwrap();
+    assert_eq!(row.doing, Doing::Waiting(1));
+    assert_eq!((row.now, row.newer()), (Some(NEW), Some(newest)));
+    // Out of reach: it still knows where it goes.
+    known.found("codex", 0, there("codex", NEW, Err(())));
+    assert_eq!(known.row("codex").unwrap().newer(), Some(newest));
+}
+
+#[test]
+fn a_look_begun_before_an_update_ended_says_nothing() {
+    let mut known = updating(By::Itself);
+    let began = known.looks_from("codex");
+    known.found("codex", began, there("codex", OLD, Ok(Some(NEW))));
+    known.ended("codex", Done::Updated(NEW), Some(NEW), 50);
+    known.found("codex", began, there("codex", OLD, Ok(Some(NEW))));
+    assert_eq!(words(&mut known), "Updated to 0.180.0");
+    assert!(known.due_by_itself(60).is_empty());
+}
+
+#[test]
+fn what_went_wrong_is_still_said_after_a_check_and_a_restart() {
+    let look = || there("codex", OLD, Ok(Some(NEW)));
+    let failed = "0.174.0 \u{2192} 0.180.0 \u{b7} Couldn't update: no space left";
+    let bad = "0.180.0 didn't work with fuxx; back on 0.174.0";
+    let back = Done::PutBack {
+        bad: NEW,
+        back: OLD,
+    };
+    for (done, said) in [(Done::Failed("no space left".into()), failed), (back, bad)] {
+        let mut known = updating(By::Itself);
+        known.ended("codex", done, Some(OLD), 50);
+        known.found("codex", 1, look());
+        assert_eq!(words(&mut known), said);
+        let mut again = AgentUpdates {
+            state: UpdatesState::from_json(&known.state.to_json()).unwrap(),
+            ..AgentUpdates::default()
+        };
+        again.found("codex", 0, look());
+        assert_eq!(words(&mut again), said);
+        assert!(again.row("codex").unwrap().went_wrong());
+        // A newer one may work.
+        let newest = there("codex", OLD, Ok(Some(Version(0, 181, 0))));
+        again.found("codex", 0, newest);
+        assert_eq!(words(&mut again), "0.174.0 \u{2192} 0.181.0");
+    }
+    // Yours is kept while fuxx runs.
+    let mut known = updating(By::You);
+    known.ended("codex", Done::Failed("no space left".into()), Some(OLD), 50);
+    known.found("codex", 1, look());
+    assert_eq!(words(&mut known), failed);
+}
+
+#[test]
+fn a_version_that_stays_and_doesnt_work_is_what_the_row_says() {
+    let mut known = updating(By::You);
+    known.ended("codex", Done::Stuck(NEW), Some(NEW), 50);
+    let row = known.row("codex").unwrap();
+    assert_eq!((row.now, row.newer()), (Some(NEW), None));
+    known.found("codex", 1, there("codex", NEW, Ok(Some(NEW))));
+    assert!(known.row("codex").unwrap().went_wrong());
 }
 
 #[test]
@@ -257,20 +361,22 @@ fn how_an_update_ended_decides_when_fuxx_tries_again() {
     let failed = || Done::Failed("no space left".into());
     let mut known = updating(By::Itself);
     assert_eq!(known.due_by_itself(50), ["codex"]);
-    known.ended("codex", failed(), 50);
+    known.ended("codex", failed(), Some(OLD), 50);
     assert!(known.wanted.is_empty());
     assert_eq!(known.due_by_itself(60), [""; 0]);
     assert_eq!(known.due_by_itself(50 + 86_400), ["codex"]);
 
     // Your own try that failed says nothing about fuxx's.
     let mut known = updating(By::You);
-    known.ended("codex", failed(), 50);
+    known.ended("codex", failed(), Some(OLD), 50);
     assert_eq!(known.due_by_itself(60), ["codex"]);
 
     // It works again: the failure is forgotten, and nothing newer is offered.
-    known.state.failed_at.insert("codex".into(), 50);
-    known.ended("codex", Done::Updated(NEW), 70);
-    assert!(known.state.failed_at.is_empty());
+    known.wanted.insert("codex", By::Itself);
+    known.ended("codex", failed(), Some(OLD), 50);
+    assert_eq!(known.state.failed.len(), 1);
+    known.ended("codex", Done::Updated(NEW), Some(NEW), 70);
+    assert!(known.state.failed.is_empty());
     let row = known.row("codex").unwrap();
     assert_eq!((row.now, &row.offer), (Some(NEW), &Offer::UpToDate));
 
@@ -280,7 +386,7 @@ fn how_an_update_ended_decides_when_fuxx_tries_again() {
         bad: NEW,
         back: OLD,
     };
-    known.ended("codex", back, 50);
+    known.ended("codex", back, Some(OLD), 50);
     assert_eq!(known.state.bad.get("codex"), Some(&NEW));
     assert_eq!(known.row("codex").unwrap().now, Some(OLD));
 }
@@ -308,17 +414,33 @@ fn what_updates_itself_or_only_by_hand_is_never_due() {
 
 #[test]
 fn a_version_that_changed_since_the_last_look_is_told_once() {
-    let found = |now| {
-        Some(host::Found {
-            updates: updates("agy"),
-            now: Some(now),
-            latest: Ok(None),
-            owner: Owner::Itself,
-        })
-    };
+    let found = |now| there("agy", now, Ok(None));
     let mut known = AgentUpdates::default();
-    assert_eq!(known.found("agy", found(OLD)), None, "the first look");
-    assert_eq!(known.found("agy", found(OLD)), None);
-    assert_eq!(known.found("agy", found(NEW)), Some("agy"));
-    assert_eq!(known.found("agy", found(NEW)), None);
+    assert_eq!(known.found("agy", 0, found(OLD)), None, "the first look");
+    assert_eq!(known.found("agy", 0, found(OLD)), None);
+    assert_eq!(known.found("agy", 0, found(NEW)), Some("agy"));
+    assert_eq!(known.found("agy", 0, found(NEW)), None);
+}
+
+#[test]
+fn an_update_goes_where_the_row_says_now_and_one_left_half_way_where_it_was_going() {
+    let kept = |known: &mut AgentUpdates| {
+        super::runner::job("codex", known).map(|(_, left, begun)| (left, begun.from, begun.to))
+    };
+    let mut known = updating(By::You);
+    assert_eq!(kept(&mut known), Some((false, Some(OLD), Some(NEW))));
+    // Nothing newer any more: you updated it while it waited.
+    known.row("codex").unwrap().offer = Offer::UpToDate;
+    assert_eq!(kept(&mut known), None);
+    // fuxx closed in the middle of it: from and to as they were, whatever the row says.
+    let begun = fuxx_agent::updates::Begun {
+        from: Some(OLD),
+        to: Some(NEW),
+        owner: Owner::Itself,
+    };
+    known.state.begun.insert("codex".into(), begun);
+    known.wanted.insert("codex", By::Begun);
+    assert_eq!(kept(&mut known), Some((true, Some(OLD), Some(NEW))));
+    known.ended("codex", Done::Updated(NEW), Some(NEW), 50);
+    assert!(known.state.begun.is_empty(), "once");
 }

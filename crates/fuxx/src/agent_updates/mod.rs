@@ -10,8 +10,9 @@ mod runner;
 mod schedule;
 mod view;
 
-use fuxx_agent::updates::{Done, Offer, UpdatesState, offer};
+use fuxx_agent::updates::{Done, Failed, Offer, UpdatesState, offer};
 use fuxx_base::clock::now_unix;
+use fuxx_base::version::Version;
 use fuxx_plugins::fetch::Curl;
 use gpui::{App, Global};
 use news::Again;
@@ -20,6 +21,8 @@ use std::path::PathBuf;
 
 pub(crate) use model::{AgentRow, Doing, Why};
 pub(crate) use runner::{By, held, update};
+#[cfg(feature = "ui-shots")]
+pub(crate) use runner::{all_rest, release, shot_begin};
 pub(crate) use schedule::start;
 pub(crate) use view::UpdatesGroup;
 
@@ -35,6 +38,8 @@ pub(crate) struct AgentUpdates {
     wanted: BTreeMap<&'static str, By>,
     /// The program being updated: nothing starts it, and what is sent to its tabs waits.
     held: Option<&'static str>,
+    /// How many updates of each ended: a look begun before the last one says nothing any more.
+    ended: BTreeMap<&'static str, usize>,
     /// The agents still being looked at.
     looking: usize,
     /// A save waits for the one being written.
@@ -87,75 +92,139 @@ impl AgentUpdates {
     fn due_by_itself(&self, now: u64) -> Vec<&'static str> {
         let may = |row: &&AgentRow| {
             let newer = matches!(row.offer, Offer::Newer { by_itself, .. } if by_itself);
-            newer && model::may_retry(self.state.failed_at.get(row.agent).copied(), now)
+            let failed = self.state.failed.get(row.agent).map(|f| f.at);
+            newer && model::may_retry(failed, now)
         };
         self.rows.iter().filter(may).map(|r| r.agent).collect()
     }
 
-    /// `agent`'s update ended as `done` says, at `now`.
-    fn ended(&mut self, agent: &'static str, done: Done, now: u64) {
+    /// `agent`'s update ended as `done` says, at `at`, its version being `now`.
+    fn ended(&mut self, agent: &'static str, done: Done, now: Option<Version>, at: u64) {
         let by = self.wanted.remove(agent);
+        *self.ended.entry(agent).or_default() += 1;
+        self.state.begun.remove(agent);
+        let offered = self.row(agent).and_then(|row| row.newer());
         match &done {
             Done::PutBack { bad, .. } => {
                 self.state.bad.insert(agent.into(), *bad);
             }
-            Done::Failed(_) if by == Some(By::Itself) => {
-                self.state.failed_at.insert(agent.into(), now);
+            Done::Failed(why) if by != Some(By::You) => {
+                let failed = Failed {
+                    at,
+                    to: offered,
+                    why: why.clone(),
+                };
+                self.state.failed.insert(agent.into(), failed);
             }
             Done::Updated(_) | Done::Same => {
-                self.state.failed_at.remove(agent);
+                self.state.failed.remove(agent);
             }
-            Done::Failed(_) => {}
+            Done::Failed(_) | Done::Stuck(_) => {}
         }
         let Some(row) = self.row(agent) else {
             return;
         };
-        if let Done::Updated(to) = done {
-            row.now = Some(to);
-            if !row.updates.by_itself {
-                row.offer = Offer::UpToDate;
-            }
+        row.now = now;
+        if now.zip(offered).is_some_and(|(now, to)| now >= to) {
+            row.offer = Offer::UpToDate;
         }
-        row.doing = Doing::Ended(done);
+        row.doing = Doing::Nothing;
+        // Nothing newer: what the row offers says it, unless it offers something else.
+        let said = done != Done::Same || matches!(row.offer, Offer::UpdatesItself);
+        row.ended = said.then_some(done);
     }
 
-    /// What was found for `agent` (none: it isn't installed) becomes its row; an update under way keeps its words. Its
-    /// program, when its version changed since the last look.
-    fn found(&mut self, agent: &'static str, found: Option<host::Found>) -> Option<&'static str> {
+    /// How many of `agent`'s updates ended: `found` is told it as its look began.
+    fn looks_from(&self, agent: &str) -> usize {
+        self.ended.get(agent).copied().unwrap_or_default()
+    }
+
+    /// `agent` is here, its newest version not asked for yet: a row of its own at once.
+    fn seen(&mut self, agent: &'static str, here: &host::Here) {
+        if self.row(agent).is_none() {
+            self.add(AgentRow {
+                agent,
+                updates: here.updates,
+                now: here.now,
+                owner: here.owner.clone(),
+                offer: Offer::UpToDate,
+                offline: false,
+                doing: Doing::Checking,
+                ended: None,
+            });
+        }
+    }
+
+    fn add(&mut self, row: AgentRow) {
+        self.rows.push(row);
+        self.rows.sort_by_key(|r| place(r.agent));
+    }
+
+    /// What a look begun after `began` updates (`looks_from`) found for `agent` (none: it isn't installed) becomes its row;
+    /// one whose update waits keeps its words and gets the rest, one being updated isn't touched. Its program, when its
+    /// version changed since the last look.
+    fn found(
+        &mut self,
+        agent: &'static str,
+        began: usize,
+        found: Option<(host::Here, host::Latest)>,
+    ) -> Option<&'static str> {
         self.looking = self.looking.saturating_sub(1);
-        let Some(found) = found else {
-            self.rows.retain(|r| r.agent != agent);
+        let known = self.row(agent).cloned();
+        let doing = known.as_ref().map_or(Doing::Nothing, |r| r.doing.clone());
+        if doing == Doing::Updating || began != self.looks_from(agent) {
+            return None;
+        }
+        let Some((here, latest)) = found else {
+            if !doing.under_way() {
+                self.rows.retain(|r| r.agent != agent);
+            }
             return None;
         };
         let bad = self.state.bad.get(agent).copied();
-        let offer = match (found.now, found.latest) {
-            (None, _) => Offer::UpToDate,
-            (Some(now), Ok(latest)) => offer(now, latest, &found.owner, found.updates, bad),
-            (Some(_), Err(_)) if found.updates.by_itself => Offer::UpdatesItself,
-            (Some(_), Err(_)) => Offer::UpToDate,
+        let offer = match (here.now, &latest, &known) {
+            // Out of reach: an update that waits still knows where it goes.
+            (_, Err(()), Some(row)) if doing.under_way() => row.offer,
+            (Some(_), Err(()), _) if here.updates.by_itself => Offer::UpdatesItself,
+            (None, ..) | (_, Err(()), _) => Offer::UpToDate,
+            (Some(now), Ok(latest), _) => offer(now, *latest, &here.owner, here.updates, bad),
         };
-        let row = AgentRow {
+        let mut row = AgentRow {
             agent,
-            updates: found.updates,
-            now: found.now,
-            owner: found.owner,
+            updates: here.updates,
+            now: here.now,
+            owner: here.owner,
             offer,
-            offline: found.latest.is_err(),
-            doing: Doing::Nothing,
+            offline: latest.is_err(),
+            doing: if doing.under_way() {
+                doing
+            } else {
+                Doing::Nothing
+            },
+            ended: None,
         };
-        match self.row(agent) {
-            Some(known) if known.doing.under_way() => None,
-            Some(known) => {
-                let changed = known.now != row.now;
-                *known = row;
-                changed.then_some(found.updates.program)
+        row.ended = self.still_wrong(&row, known.as_ref());
+        let changed = known.as_ref().is_some_and(|k| k.now != row.now);
+        self.rows.retain(|r| r.agent != agent);
+        self.add(row);
+        changed.then_some(here.updates.program)
+    }
+
+    /// What went wrong with the version `row` offers, still worth saying: kept over checks, and an automatic one's over
+    /// launches.
+    fn still_wrong(&self, row: &AgentRow, known: Option<&AgentRow>) -> Option<Done> {
+        if let (Some(to), Some(back)) = (row.newer(), row.now) {
+            if self.state.bad.get(row.agent) == Some(&to) {
+                return Some(Done::PutBack { bad: to, back });
             }
-            None => {
-                self.rows.push(row);
-                self.rows.sort_by_key(|r| place(r.agent));
-                None
+            let failed = self.state.failed.get(row.agent);
+            if let Some(failed) = failed.filter(|f| f.to == Some(to)) {
+                return Some(Done::Failed(failed.why.clone()));
             }
         }
+        let same = known.filter(|k| k.offer == row.offer && k.now == row.now);
+        let ended = same.and_then(|k| k.ended.clone());
+        ended.filter(|done| matches!(done, Done::Failed(_) | Done::Stuck(_)))
     }
 }
 
@@ -178,7 +247,12 @@ pub(crate) fn init(cx: &mut App) {
         file,
         ..AgentUpdates::default()
     });
-    crate::agent_catalog::tell_lists(news::heard, cx);
+    listen(cx);
+}
+
+/// Hears every list an agent gives, and keeps short questions off a program being replaced.
+pub(crate) fn listen(cx: &mut App) {
+    crate::agent_catalog::tell_lists(news::heard, held, cx);
 }
 
 /// Looks up each agent's version and the newest one, unless a look runs or `why` says it's too soon.
@@ -202,20 +276,28 @@ pub(crate) fn check(why: Why, cx: &mut App) {
         let Some(updates) = provider.updates() else {
             continue;
         };
+        let began = cx.global::<AgentUpdates>().looks_from(agent);
         cx.spawn(async move |cx| {
             let look = async move {
                 let path = crate::agent_catalog::login_path();
-                host::look(updates, path.as_deref(), &Curl)
+                host::here(updates, path.as_deref())
             };
-            let found = cx.background_executor().spawn(look).await;
+            let here = cx.background_executor().spawn(look).await;
+            // Its version first: the network may take its time.
+            if let Some(here) = &here {
+                cx.update(|cx| cx.global_mut::<AgentUpdates>().seen(agent, here));
+            }
+            let ask = async move { here.map(|h| (h, host::latest(updates, &Curl))) };
+            let found = cx.background_executor().spawn(ask).await;
             cx.update(|cx| {
                 let updates = cx.global_mut::<AgentUpdates>();
-                let changed = updates.found(agent, found);
+                let changed = updates.found(agent, began, found);
                 let last = updates.looking == 0;
                 if let Some(program) = changed {
                     news::read_again(Again::Program(program), cx);
                 }
                 if last {
+                    runner::settle_begun(cx);
                     runner::update_by_itself(cx);
                 }
             });

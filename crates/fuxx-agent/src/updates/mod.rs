@@ -10,10 +10,10 @@ mod state;
 mod why;
 
 pub use offer::{Offer, offer};
-pub use order::{Done, Hands, carry_out};
+pub use order::{Done, Hands, carry_out, settle};
 pub use owner::{Owner, can_pin, command, owner};
 pub use registry::{latest_in, latest_url};
-pub use state::{StateError, UpdatesState};
+pub use state::{Begun, Failed, StateError, UpdatesState};
 pub use why::why;
 
 /// What a provider says about updating its program (`Provider::updates`).
