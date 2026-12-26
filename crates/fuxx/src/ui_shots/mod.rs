@@ -114,6 +114,7 @@ mod status_bar;
 mod status_facts;
 mod storage;
 mod tab_calls;
+mod tab_names;
 mod teardown;
 mod temp_files;
 mod terminal;

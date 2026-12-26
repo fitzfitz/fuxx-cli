@@ -83,6 +83,8 @@ pub enum TabIcon {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarTab {
     pub tab: TabId,
+    /// An agent tab's handle (M11bf), before its title.
+    pub handle: Option<SharedString>,
     pub title: SharedString,
     pub icon: TabIcon,
     /// Idle for a browser or file tab.
@@ -105,6 +107,21 @@ pub struct BarTab {
     /// A double click renames it (`TabFacts::click_renames`).
     pub click_renames: bool,
 }
+
+impl BarTab {
+    /// All of its text: `fix-retry-logic · can you fix the retry logic`.
+    pub fn label(&self) -> SharedString {
+        labelled(self.handle.as_ref(), &self.title)
+    }
+}
+
+/// `title` after its tab's `handle`, when it has one.
+fn labelled(handle: Option<&SharedString>, title: &SharedString) -> SharedString {
+    handle.map_or(title.clone(), |h| format!("{h}{HANDLE_DOT}{title}").into())
+}
+
+/// Between a handle and its title.
+const HANDLE_DOT: &str = " \u{b7} ";
 
 /// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m").
 pub fn tip(title: &str, status: Status, age: Duration) -> String {
@@ -134,13 +151,16 @@ pub fn bar_tabs(
             let age = f
                 .since
                 .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
-            let line = f.tip.unwrap_or_else(|| tip(&f.title, f.worded, age));
+            let line = f
+                .tip
+                .unwrap_or_else(|| tip(&labelled(f.handle.as_ref(), &f.title), f.worded, age));
             BarTab {
                 tab: t.id,
                 tip: match f.note {
                     Some(note) => format!("{line}\n{note}"),
                     None => line,
                 },
+                handle: f.handle,
                 title: f.title,
                 icon: f.icon,
                 status: f.status,
@@ -445,6 +465,7 @@ pub(crate) struct TabGrab {
 /// (`TAB` tall, `TAB_RADIUS` corners), with its tile and title on `panel`, edged and shadowed,
 /// drawn where the tab was grabbed (the pointer stays on the spot it took).
 struct TabChip {
+    handle: Option<SharedString>,
     title: SharedString,
     icon: TabIcon,
     width: f32,
@@ -471,14 +492,22 @@ impl Render for TabChip {
             .text_size(px(text::UI))
             .text_color(hsla(ui.text))
             .child(tile(self.icon, &ui, cx))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .child(self.title.clone()),
-            )
+            .child(titled(self.handle.clone(), self.title.clone()))
     }
+}
+
+/// A tab's text in the room it has: the handle whole, the title cut.
+fn titled(handle: Option<SharedString>, title: SharedString) -> gpui::Div {
+    let rest = match handle {
+        Some(_) => format!("{HANDLE_DOT}{title}").into(),
+        None => title,
+    };
+    div()
+        .flex()
+        .flex_1()
+        .min_w(px(0.0))
+        .children(handle.map(|h| div().flex_none().max_w_full().truncate().child(h)))
+        .child(div().flex_1().min_w(px(0.0)).truncate().child(rest))
 }
 
 /// M11al's minimal tabs (E, §4): a tab's height, corners, side padding and the gap between its
@@ -570,18 +599,18 @@ impl Workspace {
                 if t.preview {
                     font.style = gpui::FontStyle::Italic;
                 }
+                let label = t.label();
                 let run = gpui::TextRun {
-                    len: t.title.len(),
+                    len: label.len(),
                     font: font.clone(),
                     color: hsla(ui.text),
                     background_color: None,
                     underline: None,
                     strikethrough: None,
                 };
-                let line =
-                    window
-                        .text_system()
-                        .shape_line(t.title.clone(), px(text::UI), &[run], None);
+                let line = window
+                    .text_system()
+                    .shape_line(label, px(text::UI), &[run], None);
                 natural_width(
                     f32::from(line.width()) + 1.0 + plane_room(t.flying),
                     tab_mark(t.status, t.unseen).is_some(),
@@ -829,13 +858,9 @@ impl Workspace {
                 .min_w(px(0.0))
                 .child(input)
                 .into_any_element(),
-            None => div()
-                .flex_1()
-                .min_w(px(0.0))
-                .truncate()
-                // A preview (M11t): in italics, until kept.
+            // A preview (M11t): in italics, until kept.
+            None => titled(tab.handle.clone(), tab.title.clone())
                 .when(tab.preview, |t| t.italic())
-                .child(tab.title.clone())
                 .into_any_element(),
         };
         let close = div()
@@ -865,7 +890,8 @@ impl Workspace {
         let workspace = cx.entity().downgrade();
         let lifted = self.dragged_tab(cx) == Some(id);
         let (source, rows) = (self.tab_drag.clone(), self.sidebar.drag_source.clone());
-        let (chip_title, chip_icon) = (tab.title.clone(), tab.icon);
+        let (chip_handle, chip_title, chip_icon) =
+            (tab.handle.clone(), tab.title.clone(), tab.icon);
         let attachable = tab.attachable;
         let dark = cx.theme().is_dark();
         let tile = tile(tab.icon, &ui, cx)
@@ -954,6 +980,7 @@ impl Workspace {
                 rows.set(None); // not a row's drag any more
                 hold_closed_hand(window, cx);
                 cx.new(|_| TabChip {
+                    handle: chip_handle.clone(),
                     title: chip_title.clone(),
                     icon: chip_icon,
                     width: width - AFTER,

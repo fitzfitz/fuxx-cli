@@ -1464,7 +1464,13 @@ pub(super) fn chrome_agent_tabs() {
     steps.step(&mut cx, window, "confirmed", Seen::Changes, |cx| {
         cx.simulate_keystrokes(window, "enter")
     });
-    assert_eq!(title(&cx).as_deref(), Some("dates"), "{n}: renamed");
+    assert_eq!(
+        title(&cx).as_deref(),
+        Some("Fix the date check"),
+        "{n}: kept"
+    );
+    let named = cx.read(|cx| ws.read(cx).agent_title(tab));
+    assert_eq!(named.as_ref(), "dates", "{n}: renamed");
     steps.step(
         &mut cx,
         window,

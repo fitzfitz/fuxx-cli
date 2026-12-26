@@ -4,7 +4,9 @@
 use super::AgentTab;
 use crate::agent_box::BoxMenu;
 use crate::agent_catalog::Lookup;
-use crate::shared_commands::{Abilities, CompactRoute, PLAN_MODE, Shared, compact_route, offered};
+use crate::shared_commands::{
+    Abilities, CompactRoute, PLAN_MODE, Shared, compact_route, offered, with_words,
+};
 use fuxx_agent::agent_lanes::View;
 use fuxx_agent::providers::{Action, CommandKind, Event};
 use gpui::{App, Context};
@@ -57,6 +59,7 @@ impl AgentTab {
             Shared::Plan => self.choose_mode(PLAN_MODE, cx),
             Shared::Mode => self.open_menu(BoxMenu::Mode, cx),
             Shared::New | Shared::Clear => self.start_fresh(which, cx),
+            Shared::Rename => cx.emit(super::AgentTabEvent::Rename(None)),
             Shared::FlyingFuxx => cx.emit(super::AgentTabEvent::Flying),
             Shared::Compact => match self.compact_now(cx) {
                 Some(CompactStep::Request) => self.request(Shared::Compact, Action::Compact, cx),
@@ -65,6 +68,22 @@ impl AgentTab {
                 None => {}
             },
         }
+    }
+
+    /// Whether `text` is `/rename` with a name, which the Workspace is asked for (it knows every tab's).
+    pub(super) fn ask_rename(&self, text: &str, cx: &mut Context<Self>) -> bool {
+        let asked = with_words(text, &self.offered_now(cx)).map(|(_, name)| name.to_string());
+        let asks = asked.is_some();
+        if asks {
+            cx.emit(super::AgentTabEvent::Rename(asked));
+        }
+        asks
+    }
+
+    /// The box emptied: what it said is done.
+    pub(crate) fn clear_box(&mut self, cx: &mut Context<Self>) {
+        self.composer
+            .update(cx, |c, cx| c.set_text(String::new(), cx));
     }
 
     /// How `/compact` goes in this tab now (`None`: this agent has no compact).

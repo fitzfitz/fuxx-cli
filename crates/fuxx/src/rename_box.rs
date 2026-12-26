@@ -8,11 +8,10 @@ use fuxx_workspace::model::{TabId, WorkspaceId};
 use fuxx_workspace::overlay::Overlay;
 use gpui::{AnyElement, Context, Entity, Focusable, Window, prelude::*};
 
-use crate::agent_tab::tab_item::AgentData;
 use crate::workspace::Workspace;
 
 /// What the rename box names: a workspace (its sidebar row), a terminal (its pane tab) or an
-/// agent tab (its title, M11aa).
+/// agent tab (its handle, M11bf).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Renaming {
     Workspace(WorkspaceId),
@@ -26,6 +25,16 @@ pub(crate) struct RenameBox {
     pub input: Entity<NameInput>,
     /// The name it was opened with: Enter on it unchanged keeps an automatic name automatic.
     opened_with: String,
+}
+
+impl RenameBox {
+    /// The agent tab it names, if it names one.
+    fn agent(&self) -> Option<TabId> {
+        match self.what {
+            Renaming::Agent(tab) => Some(tab),
+            Renaming::Workspace(_) | Renaming::Terminal(_) => None,
+        }
+    }
 }
 
 impl Overlay<Workspace> for RenameBox {
@@ -86,19 +95,17 @@ impl Workspace {
         self.open_rename_box(Renaming::Terminal(id), text, window, cx);
     }
 
-    /// Rename Tab… on an agent tab: the rename box in the place of its title, focused. Its title
-    /// is yours from then (empty: its provider's label again).
+    /// Rename Tab… on an agent tab: the rename box in the place of its title, focused, with its handle (M11bf), which
+    /// is yours from then (empty: the automatic one again).
     pub(crate) fn start_agent_rename(
         &mut self,
         tab: TabId,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.model.data_of::<AgentData>(tab).is_none() {
-            return;
+        if let Some(handle) = self.calls.handle(tab).map(str::to_string) {
+            self.open_rename_box(Renaming::Agent(tab), handle, window, cx);
         }
-        let text = self.agent_title(tab).to_string();
-        self.open_rename_box(Renaming::Agent(tab), text, window, cx);
     }
 
     fn on_name_event(
@@ -110,6 +117,16 @@ impl Workspace {
     ) {
         // A box already closed (or replaced) can still report losing focus: ignore it.
         if !(self.overlay.get::<RenameBox>()).is_some_and(|open| open.input == *input) {
+            return;
+        }
+        // A tab's handle is refused in its box, which stays open to say why.
+        if let NameInputEvent::Confirm(text) = event
+            && let Some(tab) = (self.overlay.get::<RenameBox>())
+                .filter(|open| open.opened_with != *text)
+                .and_then(RenameBox::agent)
+            && let Err(taken) = self.rename_handle(tab, text, cx)
+        {
+            input.update(cx, |input, cx| input.refuse(taken.to_string(), cx));
             return;
         }
         // Confirmed as it was opened, an automatic name stays automatic (and keeps following the
@@ -142,19 +159,8 @@ impl Workspace {
                         }
                     }
                 }
-                Renaming::Agent(tab) => {
-                    let had = (self.model.data_of::<AgentData>(tab)).map(|a| a.title.is_some());
-                    if let Some(had_title) = had
-                        && (had_title || *text != opened_with)
-                    {
-                        let title = (!text.trim().is_empty()).then(|| text.clone());
-                        if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
-                            agent.title = title;
-                        }
-                        self.save();
-                        self.flying_renamed(tab, cx);
-                    }
-                }
+                // Above.
+                Renaming::Agent(_) => {}
             }
         }
         self.focus_active(window, cx);
@@ -175,6 +181,9 @@ impl Workspace {
         let input = cx.new(|cx| {
             let mut input = NameInput::new(text, window, cx);
             input.select_all();
+            if let Renaming::Agent(_) = what {
+                input.filtered(fuxx_calls::handle::typed);
+            }
             input
         });
         cx.subscribe_in(&input, window, Self::on_name_event)

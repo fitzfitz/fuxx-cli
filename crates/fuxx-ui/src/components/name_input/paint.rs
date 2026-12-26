@@ -158,3 +158,26 @@ impl Element for NameText {
         });
     }
 }
+
+/// `why` Enter was refused, just under the box and over whatever is there.
+pub(super) fn refusal(why: SharedString, ui: &crate::theme::UiColors) -> gpui::Div {
+    use crate::components::popup::{Placement, placed};
+    use crate::theme::tokens::text;
+    let line = div()
+        .px(px(8.0))
+        .py(px(4.0))
+        .rounded(px(6.0))
+        .bg(hsla(ui.panel))
+        .border_1()
+        .border_color(hsla(ui.panel_border))
+        .text_size(px(text::UI))
+        .text_color(hsla(ui.menu_danger))
+        .whitespace_nowrap()
+        .child(why);
+    let under = Placement::here().offset(point(px(0.0), px(6.0)));
+    div()
+        .absolute()
+        .top_full()
+        .left_0()
+        .child(placed(under.snap(px(6.0)).over(), line))
+}

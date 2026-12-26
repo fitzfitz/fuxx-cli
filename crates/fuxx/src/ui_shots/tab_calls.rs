@@ -50,26 +50,26 @@ pub(super) const SCENES: &[Scene] = &[
 ];
 
 /// A request sent as a tab's tools would, its reply still to come.
-struct Asked {
+pub(super) struct Asked {
     replies: Receiver<Value>,
     _conn: UnixStream,
 }
 
 /// A window with agent tabs of these agents side by side, served over a socket of its own.
-struct Stage<'a> {
-    cx: &'a mut VisualTestAppContext,
-    window: AnyWindowHandle,
-    ws: Entity<Workspace>,
-    tabs: Vec<(TabId, Entity<AgentTab>)>,
+pub(super) struct Stage<'a> {
+    pub(super) cx: &'a mut VisualTestAppContext,
+    pub(super) window: AnyWindowHandle,
+    pub(super) ws: Entity<Workspace>,
+    pub(super) tabs: Vec<(TabId, Entity<AgentTab>)>,
     socket: std::path::PathBuf,
 }
 
 impl Stage<'_> {
-    fn view(&self, i: usize) -> Entity<AgentTab> {
+    pub(super) fn view(&self, i: usize) -> Entity<AgentTab> {
         self.tabs[i].1.clone()
     }
 
-    fn handle(&self, i: usize) -> String {
+    pub(super) fn handle(&self, i: usize) -> String {
         let tab = self.tabs[i].0;
         self.cx
             .read(|cx| {
@@ -143,7 +143,7 @@ impl Stage<'_> {
     }
 
     /// Tab `i` calls the tab `name`, whose chat or waiting list then has `message`.
-    fn ask(&mut self, i: usize, name: &str, message: &str) -> Asked {
+    pub(super) fn ask(&mut self, i: usize, name: &str, message: &str) -> Asked {
         self.ask_for(i, name, message, 600)
     }
 
@@ -161,7 +161,7 @@ impl Stage<'_> {
         asked
     }
 
-    fn reply(&mut self, asked: &Asked) -> Value {
+    pub(super) fn reply(&mut self, asked: &Asked) -> Value {
         let mut got = None;
         self.until("a reply", |_| {
             got = asked.replies.try_recv().ok();
@@ -171,7 +171,7 @@ impl Stage<'_> {
     }
 
     /// The words tab `i`'s agent reads: the text, or the error's message.
-    fn hears(&mut self, asked: &Asked) -> String {
+    pub(super) fn hears(&mut self, asked: &Asked) -> String {
         let reply = self.reply(asked);
         let text = reply["result"]["text"].as_str();
         (text.or(reply["error"]["message"].as_str()))
@@ -188,7 +188,7 @@ fn words(text: &str) -> Event {
     }
 }
 
-fn stage(
+pub(super) fn stage(
     name: &str,
     agents: &'static [&'static str],
     on: bool,

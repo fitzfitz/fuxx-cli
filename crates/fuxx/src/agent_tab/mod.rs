@@ -278,6 +278,8 @@ pub enum AgentTabEvent {
     Asleep(bool),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
+    /// `/rename` (M11bf): the name typed after it, else none: its rename box.
+    Rename(Option<String>),
     /// You stopped its turn, or paused it for its classic view (M11bf); `over`: the turn has ended with it.
     Stopped { over: bool },
     /// A call it was given can't go to its agent, and why.
@@ -4467,6 +4469,9 @@ impl AgentTab {
         } else if let Some(which) = crate::shared_commands::bare(&text, &self.offered_now(cx)) {
             // What fuxx runs itself (M11ay): its menu or action; nothing is sent.
             self.run_shared(which, cx);
+        } else if self.ask_rename(&text, cx) {
+            // The line stays until the name is the tab's.
+            return;
         } else if let Some(sent) = self.lane_submit(&text, cx) {
             // A lane's box (the lanes chore): a relay, a message about it, Back to Main, or
             // nothing; the box keeps its text unless it went.

@@ -179,14 +179,14 @@ the kit's name input (an optional filter and an error line), `shared_commands/mo
 **Interfaces:** Consumes `Names`, `handle::typed`. Produces `TabFacts::handle: Option<SharedString>`, `Shared::Rename`,
 `shared_commands::with_words(&str, &[Shared]) -> Option<(Shared, &str)>`, `Workspace::rename_handle(TabId, &str, cx) -> Result<(), Taken>`.
 
-- [ ] **Step 1: Write the failing tests:** the bar reads `fix-retry-logic · can you fix the retry logic…`; a tab from
+- [x] **Step 1: Write the failing tests:** the bar reads `fix-retry-logic · can you fix the retry logic…`; a tab from
   before M11bf gets its handle from its saved title; typing `My Tab` shows `my-tab`; Enter on a taken name keeps the box
   open with "`codex-api` is taken by another tab"; `/rename codex-api` renames and sends nothing; a bare `/rename` opens the
   box; `/renamed x` is sent as a message; a taken `/rename` says so and keeps the line.
-- [ ] **Step 2: Run** `cargo test -p fuxx tab_bar rename shared_commands` and `cargo test -p fuxx-ui`. Expected: FAIL.
-- [ ] **Step 3: Implement**; the handle keeps its width and the title is what gets cut.
-- [ ] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
-- [ ] **Step 5: Commit** `feat: agent tabs have handles, shown and renamable (M11bf)`.
+- [x] **Step 2: Run** `cargo test -p fuxx tab_bar rename shared_commands` and `cargo test -p fuxx-ui`. Expected: FAIL.
+- [x] **Step 3: Implement**; the handle keeps its width and the title is what gets cut.
+- [x] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
+- [x] **Step 5: Commit** `feat: agent tabs have handles, shown and renamable (M11bf)`.
 
 ### Task 5: `@tab:` in the box
 

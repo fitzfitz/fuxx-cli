@@ -60,7 +60,7 @@ fn agent_classic_and_account_save_from_the_tab() {
 fn agent_status_change_shows_in_facts() {
     use fuxx_term::status::Status;
     let agent = AgentData::new("claude", "/w".into());
-    let before = agent_facts(&agent, None, None);
+    let before = agent_facts(&agent, None, None, None);
     assert_eq!((before.status, before.since), (Status::Idle, None));
     let since = std::time::Instant::now();
     let look = AgentLook {
@@ -74,7 +74,7 @@ fn agent_status_change_shows_in_facts() {
         asleep: false,
         attachable: false,
     };
-    let waiting = agent_facts(&agent, Some(&look), Some("Forked from fix tests"));
+    let waiting = agent_facts(&agent, Some(&look), None, Some("Forked from fix tests"));
     assert_eq!(waiting.title.as_ref(), "Claude Code");
     assert_eq!(
         (waiting.status, waiting.worded),
@@ -87,14 +87,16 @@ fn agent_status_change_shows_in_facts() {
         asleep: true,
         ..look
     };
-    let done = agent_facts(&agent, Some(&asleep), None);
+    let done = agent_facts(&agent, Some(&asleep), None, None);
     assert_eq!((done.status, done.worded), (Status::Done, Status::Idle));
     let titled = AgentData {
         title: Some("fix tests".into()),
         ..agent
     };
     assert_eq!(
-        agent_facts(&titled, Some(&asleep), None).title.as_ref(),
+        agent_facts(&titled, Some(&asleep), None, None)
+            .title
+            .as_ref(),
         "fix tests"
     );
 }
@@ -108,7 +110,7 @@ fn agent_facts_answer_the_chrome_questions() {
     use crate::right_sidebar::Follow;
     use fuxx_term::status::Status;
     let agent = AgentData::new("claude", "/w/api".into());
-    let before = agent_facts(&agent, None, None);
+    let before = agent_facts(&agent, None, None, None);
     assert_eq!(before.scope, Focused::Agent);
     assert_eq!(before.follow, Follow::Folder("/w/api".into()));
     assert_eq!(before.classic, Some(false));
@@ -129,7 +131,7 @@ fn agent_facts_answer_the_chrome_questions() {
         conversation: Some("c1".into()),
         ..agent
     };
-    let now = agent_facts(&talked, Some(&look), None);
+    let now = agent_facts(&talked, Some(&look), None, None);
     assert_eq!(now.classic, Some(true));
     assert!(now.attachable);
     assert_eq!(now.mark, Some((crate::sidebar::AGENT_MARK, 4)));
@@ -433,4 +435,17 @@ fn a_handle_is_saved_only_when_set() {
         (&back.handle, &back.renamed),
         (&named.handle, &named.renamed)
     );
+}
+
+/// Its handle goes beside its title, whoever gave it the handle; the title stays its own.
+#[test]
+fn facts_carry_the_handle_beside_the_title() {
+    let agent = AgentData {
+        title: Some("can you fix the retry logic".into()),
+        ..AgentData::new("claude", "/w".into())
+    };
+    let named = agent_facts(&agent, None, Some("fix-retry-logic"), None);
+    assert_eq!(named.handle.as_deref(), Some("fix-retry-logic"));
+    assert_eq!(named.title.as_ref(), "can you fix the retry logic");
+    assert_eq!(agent_facts(&agent, None, None, None).handle, None);
 }

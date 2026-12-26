@@ -159,6 +159,7 @@ pub(super) fn agent_slash_shared_claude() {
         "/new",
         "/clear",
         "/compact",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene(
@@ -178,6 +179,7 @@ pub(super) fn agent_slash_shared_agy() {
         "/mode",
         "/new",
         "/clear",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene("agent-slash-shared-agy", &AGY, no_compact(), expect);
@@ -194,6 +196,7 @@ pub(super) fn agent_slash_shared_claude_native() {
         "/new",
         "/clear",
         "/compact",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene(
@@ -214,6 +217,7 @@ pub(super) fn agent_slash_shared_codex() {
         "/new",
         "/clear",
         "/compact",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene(
@@ -233,6 +237,7 @@ pub(super) fn agent_slash_shared_opencode() {
         "/mode",
         "/new",
         "/clear",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene(
@@ -251,6 +256,7 @@ pub(super) fn agent_slash_shared_gemini() {
         "/mode",
         "/new",
         "/clear",
+        "/rename",
         "/flying-fuxx",
     ];
     shared_scene(
@@ -305,7 +311,7 @@ pub(super) fn agent_slash_lane() {
             let shared = fuxx_section(&slash_rows_of(cx, tab));
             assert_eq!(
                 shared,
-                ["/model", "/effort", "/usage"],
+                ["/model", "/effort", "/usage", "/rename"],
                 "{n}: {:?}",
                 names(cx, tab, &commands)
             );

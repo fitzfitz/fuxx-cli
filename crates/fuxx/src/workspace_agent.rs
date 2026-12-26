@@ -883,9 +883,13 @@ impl Workspace {
         .collect()
     }
 
-    /// Agent tab `tab`'s title: yours or its first message's, else its provider's label.
+    /// Agent tab `tab`'s title: your name for it, else its first message's, else its provider's label.
     pub(crate) fn agent_title(&self, tab: TabId) -> SharedString {
         match self.model.data_of::<AgentData>(tab) {
+            Some(AgentData {
+                renamed: Some(yours),
+                ..
+            }) => yours.clone().into(),
             Some(AgentData {
                 title: Some(title), ..
             }) => title.clone().into(),
@@ -1060,6 +1064,8 @@ impl Workspace {
                 cx.notify();
             }
             AgentTabEvent::Flying => self.flying_toggle(tab, window, cx),
+            AgentTabEvent::Rename(None) => self.start_agent_rename(tab, window, cx),
+            AgentTabEvent::Rename(Some(name)) => self.rename_from_box(tab, name, cx),
             // Flying fuxx's (`flying_after`) and the calls' (`calls_after`).
             AgentTabEvent::TurnEnded
             | AgentTabEvent::Stopped { .. }

@@ -57,7 +57,12 @@ fn ready_list_without_them_hides_them() {
     };
     assert_eq!(
         offered(&ab),
-        vec![Shared::New, Shared::Clear, Shared::FlyingFuxx]
+        vec![
+            Shared::New,
+            Shared::Clear,
+            Shared::Rename,
+            Shared::FlyingFuxx
+        ]
     );
 }
 
@@ -74,14 +79,14 @@ fn flying_fuxx_is_offered_in_the_main_box_only() {
 }
 
 #[test]
-fn lane_offers_only_model_effort_usage() {
+fn lane_offers_only_what_acts_on_the_tab() {
     let ab = Abilities {
         in_lane: true,
         ..all_known()
     };
     assert_eq!(
         offered(&ab),
-        vec![Shared::Model, Shared::Effort, Shared::Usage]
+        vec![Shared::Model, Shared::Effort, Shared::Usage, Shared::Rename]
     );
 }
 
@@ -104,6 +109,27 @@ fn arguments_go_to_the_agent() {
         bare("/compact please keep the API notes", &Shared::ALL),
         None
     );
+}
+
+/// `/rename` alone takes words of its own; every other command with words is the agent's.
+#[test]
+fn rename_takes_the_words_after_it() {
+    let words = |typed| with_words(typed, &Shared::ALL);
+    assert_eq!(
+        words("/rename codex-api"),
+        Some((Shared::Rename, "codex-api"))
+    );
+    assert_eq!(
+        words("  /rename   My Tab \n"),
+        Some((Shared::Rename, "My Tab"))
+    );
+    assert_eq!(words("/rename"), None, "bare: the box");
+    assert_eq!(words("/rename  "), None);
+    assert_eq!(words("/renamed x"), None);
+    assert_eq!(words("rename x"), None);
+    assert_eq!(words("/model sonnet"), None);
+    assert_eq!(with_words("/rename x", &[Shared::Model]), None);
+    assert_eq!(bare("/rename", &Shared::ALL), Some(Shared::Rename));
 }
 
 #[test]
@@ -145,6 +171,7 @@ fn names_and_abouts_are_the_specs() {
             ("new", "Start a new conversation"),
             ("clear", "Clear the conversation and start fresh"),
             ("compact", "Compact the conversation"),
+            ("rename", "Rename this tab"),
             ("flying-fuxx", "Reach this tab from Telegram"),
         ]
     );

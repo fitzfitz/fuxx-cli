@@ -192,7 +192,7 @@ impl Workspace {
     }
 
     /// The calls waiting for `tab`, shown under its chat.
-    fn show_waiting(&self, tab: TabId, cx: &mut Context<Self>) {
+    pub(super) fn show_waiting(&self, tab: TabId, cx: &mut Context<Self>) {
         let Some(slot) = self.agents.slot(tab) else {
             return;
         };
@@ -206,33 +206,6 @@ impl Workspace {
         if slot.view.read(cx).waiting_calls() != waiting {
             slot.view
                 .update(cx, |view, cx| view.set_waiting_calls(waiting, cx));
-        }
-    }
-
-    /// `tab`'s handle from the first message that can name it, once, saved with the tab.
-    fn name_tab(&mut self, tab: TabId, cx: &mut Context<Self>) {
-        if !self.calls.names.unnamed(tab) {
-            return;
-        }
-        let Some(view) = self.agents.slot(tab).map(|slot| slot.view.clone()) else {
-            return;
-        };
-        let names = &mut self.calls.names;
-        if view
-            .read(cx)
-            .messages()
-            .any(|said| names.first_message(tab, said))
-        {
-            self.save_handle(tab);
-            cx.notify();
-        }
-    }
-
-    fn save_handle(&mut self, tab: TabId) {
-        let saved = self.calls.names.saved(tab);
-        if let Some(data) = self.model.data_of_mut::<AgentData>(tab) {
-            (data.handle, data.renamed) = (saved.auto, saved.yours);
-            self.save();
         }
     }
 }

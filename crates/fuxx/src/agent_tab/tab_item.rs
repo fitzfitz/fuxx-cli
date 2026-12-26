@@ -148,7 +148,7 @@ fn facts(workspace: &Workspace, tab: TabId, data: &dyn TabData) -> TabFacts {
     };
     let look = workspace.agents.slot(tab).map(|slot| slot.look());
     let forked = workspace.agents.fork_tip(tab);
-    agent_facts(agent, look.as_ref(), forked)
+    agent_facts(agent, look.as_ref(), workspace.calls.handle(tab), forked)
 }
 
 /// What an agent tab's slot says the chrome shows (`AgentSlot::look`): its provider's label and badge, its status and
@@ -170,10 +170,12 @@ pub struct AgentLook {
 }
 
 /// What the chrome shows for agent tab `agent`: its title (yours or its first message's, else its provider's label),
-/// its provider's badge, its slot's mark (`look`; none before its view: Idle) and a fork's line (`forked`).
+/// its provider's badge, its slot's mark (`look`; none before its view: Idle), its `handle` and a fork's line
+/// (`forked`).
 pub(crate) fn agent_facts(
     agent: &AgentData,
     look: Option<&AgentLook>,
+    handle: Option<&str>,
     forked: Option<&str>,
 ) -> TabFacts {
     let (label, badge, rgb) = provider_look(&agent.provider);
@@ -198,6 +200,7 @@ pub(crate) fn agent_facts(
     };
     let status = look.map_or(Status::Idle, |l| l.status);
     TabFacts {
+        handle: handle.map(|h| h.to_string().into()),
         title: agent.title.clone().map_or(label, SharedString::from),
         icon,
         status,
