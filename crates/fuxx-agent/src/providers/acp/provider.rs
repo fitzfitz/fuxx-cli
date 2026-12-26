@@ -4,9 +4,10 @@
 
 use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
+use crate::model_news::ModelKey;
 use crate::providers::{
-    Applies, ChangeKind, Fresh, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator,
-    UsageGroup,
+    Applies, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo, Start,
+    Translator, UsageGroup,
 };
 use crate::updates::Updates;
 use std::path::PathBuf;
@@ -47,6 +48,8 @@ pub(super) struct AcpProvider {
     install: fn() -> Option<&'static str>,
     /// How its program is updated (M11bk).
     updates: Option<&'static Updates>,
+    /// What makes a model the same one, when it isn't its id alone (M11bk).
+    model_key: Option<fn(&ModelChoice) -> Option<ModelKey>>,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
@@ -64,6 +67,7 @@ impl AcpProvider {
             modes,
             install,
             updates: None,
+            model_key: None,
             info: OnceLock::new(),
         }
     }
@@ -71,6 +75,12 @@ impl AcpProvider {
     /// The same agent, its program updated as `updates` says.
     pub(super) const fn updated_by(mut self, updates: &'static Updates) -> Self {
         self.updates = Some(updates);
+        self
+    }
+
+    /// The same agent, a model told from another by `key`.
+    pub(super) const fn models_by(mut self, key: fn(&ModelChoice) -> Option<ModelKey>) -> Self {
+        self.model_key = Some(key);
         self
     }
 
@@ -91,18 +101,6 @@ impl AcpProvider {
     pub(super) fn native_only(&self) -> bool {
         matches!(self.look, Look::Own { .. })
     }
-}
-
-/// Whether `line` answers a request with a result (not an error, nor something the agent says by itself).
-fn is_result(line: &str) -> bool {
-    #[derive(serde::Deserialize)]
-    struct Answer {
-        #[serde(rename = "id")]
-        _id: serde::de::IgnoredAny,
-        #[serde(rename = "result")]
-        _result: serde::de::IgnoredAny,
-    }
-    serde_json::from_str::<Answer>(line).is_ok()
 }
 
 impl Provider for AcpProvider {
@@ -157,6 +155,18 @@ impl Provider for AcpProvider {
         }
     }
 
+    /// Its twin's answer, its own, else the id.
+    fn model_key(&self, model: &ModelChoice) -> Option<ModelKey> {
+        match (&self.look, self.model_key) {
+            (Look::Twin(twin), _) => twin.model_key(model),
+            (Look::Own { .. }, Some(key)) => key(model),
+            (Look::Own { .. }, None) => Some(ModelKey {
+                key: model.id.clone(),
+                service: None,
+            }),
+        }
+    }
+
     fn updates(&self) -> Option<&'static Updates> {
         self.updates
     }
@@ -167,7 +177,7 @@ impl Provider for AcpProvider {
         Some(Probe {
             argv: self.client.command(),
             stdin: self.translator().hello(),
-            until: Some(is_result),
+            until: Some(super::client::is_result),
             env: self.client.process_env(),
         })
     }

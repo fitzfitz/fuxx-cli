@@ -101,6 +101,7 @@ static OPENCODE: AcpProvider = AcpProvider::new(
     ],
     || crate::presets::install_command("opencode"),
 )
+.models_by(crate::providers::opencode::model_key)
 .updated_by(&Updates {
     label: "OpenCode",
     program: "opencode",

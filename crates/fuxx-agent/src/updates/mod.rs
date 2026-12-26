@@ -1,17 +1,19 @@
 //! How an agent's program is updated (M11bk): what each provider says about its own (`Updates`), who owns the installed
 //! program (`owner`), what to offer (`offer`), one update from start to end (`order`), npm's registry (`registry`) and
-//! the line a failure shows (`why`). Pure: the app runs the programs. Must not: name an agent.
+//! the line a failure shows (`why`), and what is kept between launches (`state`). Pure: the app runs the programs. Must not: name an agent.
 
 mod offer;
 mod order;
 mod owner;
 mod registry;
+mod state;
 mod why;
 
 pub use offer::{Offer, offer};
 pub use order::{Done, Hands, carry_out};
 pub use owner::{Owner, can_pin, command, owner};
 pub use registry::{latest_in, latest_url};
+pub use state::{StateError, UpdatesState};
 pub use why::why;
 
 /// What a provider says about updating its program (`Provider::updates`).

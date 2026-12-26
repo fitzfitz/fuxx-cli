@@ -1,0 +1,5 @@
+---
+source: crates/fuxx-agent/src/updates/state_tests.rs
+expression: json
+---
+{"version":1,"last_check":1800000000,"bad":{"codex":"0.180.0"},"failed_at":{"opencode":1800000001},"models":{"seen":[{"agent":"opencode","way":"opencode+acp","account":"system","models":["opencode/a","opencode/b"],"services":["opencode"]}],"news":{"opencode":["opencode/b"]}}}

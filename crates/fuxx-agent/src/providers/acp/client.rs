@@ -1,5 +1,5 @@
 //! What speaks to an agent: `fuxx_acp`'s ACP client with the agent's profile, or `fuxx_codex`'s client for Codex's
-//! app-server (M11ax) — both behind `fuxx_acp::AgentClient`. Owns: `Client`. Must not: name an agent's details.
+//! app-server (M11ax) — both behind `fuxx_acp::AgentClient`. Owns: `Client`, and what counts as its answer. Must not: name an agent's details.
 
 use fuxx_acp::{AcpClient, AcpProfile, AgentClient, OpenOptions};
 
@@ -77,4 +77,16 @@ impl Client {
             Client::Codex => Box::new(fuxx_codex::CodexClient::new(opts)),
         }
     }
+}
+
+/// Whether `line` answers a request with a result (not an error, nor something the agent says by itself).
+pub(super) fn is_result(line: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Answer {
+        #[serde(rename = "id")]
+        _id: serde::de::IgnoredAny,
+        #[serde(rename = "result")]
+        _result: serde::de::IgnoredAny,
+    }
+    serde_json::from_str::<Answer>(line).is_ok()
 }

@@ -534,6 +534,14 @@ impl Provider for Claude {
         id == "default"
     }
 
+    /// Its ids are aliases (`opus` stays while its name goes from "Opus 5" to "Opus 5.5"): the name is the model.
+    fn model_key(&self, model: &ModelChoice) -> Option<crate::model_news::ModelKey> {
+        (!self.stands_for_default(&model.id)).then(|| crate::model_news::ModelKey {
+            key: model.label.clone(),
+            service: None,
+        })
+    }
+
     fn translator(&self) -> Box<dyn Translator> {
         Box::new(ClaudeTranslator::default())
     }
