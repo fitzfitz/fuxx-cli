@@ -438,7 +438,7 @@ impl Workspace {
     /// (`right_sidebar.followed`), if there is one.
     fn activity_subject(&self) -> Option<Subject<'_>> {
         if let Some(tab) = self.model.focused_tab()
-            && let Some(slot) = self.agents.get(&tab)
+            && let Some(slot) = self.agents.slot(tab)
         {
             return Some(Subject::Agent(tab, slot));
         }
@@ -453,11 +453,11 @@ impl Workspace {
     pub(crate) fn activity_header(&self) -> Option<(SharedString, String, Status)> {
         match self.activity_subject()? {
             Subject::Agent(tab, slot) => {
-                let word = status_bar::status_word(slot.status, &ProgramState::Unknown);
-                let news = slot.status != Status::Idle;
-                let age = news.then(|| slot.since.elapsed());
+                let word = status_bar::status_word(slot.standing.status, &ProgramState::Unknown);
+                let news = slot.standing.status != Status::Idle;
+                let age = news.then(|| slot.standing.since.elapsed());
                 let text = status_bar::word_text(word, age);
-                Some((self.agent_title(tab), text, slot.status))
+                Some((self.agent_title(tab), text, slot.standing.status))
             }
             Subject::Terminal(session) => {
                 let facts = self.status_bar_facts()?;
@@ -474,7 +474,9 @@ impl Workspace {
             return None;
         }
         match self.activity_subject()? {
-            Subject::Agent(_, slot) if slot.status != Status::Idle => Some(slot.since),
+            Subject::Agent(_, slot) if slot.standing.status != Status::Idle => {
+                Some(slot.standing.since)
+            }
             _ => None,
         }
     }

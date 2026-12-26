@@ -16,6 +16,7 @@ use std::time::Duration;
 use gpui::{App, Global, PromptLevel, Window};
 
 use crate::update_release::{self, CheckOutcome, Release, Unpacked, Version};
+use crate::update_settings::UpdateSettings;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_daemon::Service;
 
@@ -167,7 +168,7 @@ fn ending_sessions(service_on: bool, local_sessions: usize) -> usize {
 /// asked for at startup). Its running sessions are counted as the Quit item counts them
 /// (`sync_quit_title`): not lost, and not a held SSH session that has ended.
 fn sessions_restart_ends(workspace: &Workspace) -> usize {
-    let service_on = matches!(workspace.service, Service::On(_));
+    let service_on = matches!(workspace.service.link(), Service::On(_));
     let running = |s: &&Session| !s.lost && s.disconnected.is_none();
     let local = workspace.sessions.items().iter().filter(running).count();
     ending_sessions(service_on, local)
@@ -666,9 +667,7 @@ pub fn start_schedule(cx: &mut App) {
         executor.timer(FIRST_CHECK).await;
         loop {
             cx.update(|cx| {
-                let on = cx
-                    .try_global::<crate::appearance::Appearance>()
-                    .is_some_and(|a| a.check_updates);
+                let on = cx.try_global::<UpdateSettings>().is_some_and(|a| a.check);
                 if on {
                     check(false, cx);
                 }

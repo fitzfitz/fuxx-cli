@@ -16,6 +16,7 @@ mod tests;
 mod tidy;
 mod views;
 
+use crate::agent_settings::AgentSettings;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -33,7 +34,7 @@ pub(crate) use side::{Side, header_count};
 use store::Record;
 #[cfg(test)]
 use views::EMPTY;
-pub(crate) use views::{SessionsGroup, keep_switch};
+pub(crate) use views::SessionsGroup;
 
 /// The record, loaded at start.
 pub(crate) struct Sessions {
@@ -304,8 +305,8 @@ pub(crate) fn start_sweeping(cx: &mut App) {
             cx.background_executor().timer(sweep_wait()).await;
             let snapshot = cx.update(|cx| {
                 let keep = cx
-                    .try_global::<crate::appearance::Appearance>()
-                    .map(|a| a.agent_sessions_keep)
+                    .try_global::<AgentSettings>()
+                    .map(|a| a.sessions_keep)
                     .unwrap_or_default();
                 (keep, entries(cx), open_ids(cx))
             });

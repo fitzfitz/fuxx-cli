@@ -36,6 +36,7 @@ mod resources_watch;
 mod update_item;
 mod usage_item;
 mod usage_popover;
+mod usage_state;
 
 pub(crate) use ports_state::Ports;
 /// The popover's sizes, for the screenshots' clicks and pixel checks.
@@ -44,6 +45,7 @@ pub(crate) use resources_popover::{
     HEADER as POPOVER_HEADER, ROW as POPOVER_ROW, WIDTH as POPOVER_WIDTH,
 };
 pub(crate) use resources_state::Resources;
+pub(crate) use usage_state::UsageItem;
 /// The items' sizes and words, for the screenshots' pixel checks.
 #[cfg(feature = "ui-shots")]
 pub(crate) use {
@@ -58,6 +60,7 @@ use std::time::Duration;
 use gpui::{AnyElement, Context, FontWeight, SharedString, TextStyle, Window, div, prelude::*, px};
 
 use crate::sidebar::tabular;
+use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{Status, age_label};
@@ -176,7 +179,7 @@ pub(crate) fn text_width(
 /// The room the status bar takes at the window's bottom: `STATUS_BAR`, or none while
 /// Settings → General → Status Bar is off (M11v part 3). The footer's popovers sit above it.
 pub(crate) fn status_bar_room(cx: &gpui::App) -> f32 {
-    if cx.global::<crate::appearance::Appearance>().status_bar {
+    if cx.global::<WindowSettings>().status_bar {
         STATUS_BAR
     } else {
         0.0
@@ -191,7 +194,7 @@ impl Workspace {
         if let Some(slot) = self
             .right_sidebar
             .followed_agent
-            .and_then(|tab| self.agents.get(&tab))
+            .and_then(|tab| self.agents.slot(tab))
         {
             // Asleep (M11ba): "Idle", not the "Ready" of a tab that never spoke.
             let program = match slot.asleep {
@@ -201,7 +204,7 @@ impl Workspace {
             let word = status_word(slot.shown_status(), &program);
             return Some(BarFacts {
                 status: slot.shown_status(),
-                text: word_text(word, news(word).then(|| slot.since.elapsed())),
+                text: word_text(word, news(word).then(|| slot.standing.since.elapsed())),
             });
         }
         let id = self.right_sidebar.followed?;
@@ -211,10 +214,10 @@ impl Workspace {
             Some(_) => ProgramState::Unknown,
             None => self.programs.state(id),
         };
-        let word = status_word(s.status, &program);
+        let word = status_word(s.standing.status, &program);
         Some(BarFacts {
-            status: s.status,
-            text: word_text(word, news(word).then(|| s.status_since.elapsed())),
+            status: s.standing.status,
+            text: word_text(word, news(word).then(|| s.standing.since.elapsed())),
         })
     }
 }

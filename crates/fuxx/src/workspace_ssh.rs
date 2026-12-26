@@ -3,6 +3,7 @@
 //! connection fails (ssh exits 255) with a reconnect line, and reconnecting it in place (Enter,
 //! or with tmux a timer). Grouping by host is in `groups`, saving in `restore`.
 
+use crate::status_change::Standing;
 use crate::terminal_layout::{TerminalData, TerminalLayout};
 use fuxx_ui::components::popup;
 use fuxx_workspace::overlay::Overlay;
@@ -380,17 +381,15 @@ impl Workspace {
         };
         idle_on_reconnect(
             &mut session.activity,
-            session.status,
-            session.status_since.elapsed(),
+            session.standing.status,
+            session.standing.since.elapsed(),
             fuxx_base::clock::now(),
         );
         // Dropping the held session's view (and with it its timer).
         *session = Session {
             id: session_id,
             view,
-            status: Status::Idle,
-            status_since: Instant::now(),
-            pop: None,
+            standing: Standing::new(Status::Idle),
             question: None,
             title: None,
             name: saved.name,
@@ -469,7 +468,7 @@ impl Workspace {
                 None => return not_opened(self, then, window, cx),
             },
         };
-        if let Some(why) = open_refusal(&self.service, self.restoring) {
+        if let Some(why) = open_refusal(self.service.link(), self.restoring) {
             eprintln!("[fuxx] session: not started, {why}");
             return not_opened(self, then, window, cx);
         }
@@ -546,7 +545,8 @@ impl Workspace {
     /// `ssh_failed` for the caller to redraw.
     pub(crate) fn note_ssh_failed(&mut self, why: &str) {
         eprintln!("[fuxx] ssh: session not started: {why}");
-        self.notice = Some(format!("SSH session not started: {why}").into());
+        self.service
+            .say(Some(format!("SSH session not started: {why}")));
     }
 
     /// The active session's SSH target and index, if it is an SSH session.

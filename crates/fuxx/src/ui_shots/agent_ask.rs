@@ -842,8 +842,8 @@ pub(super) fn agent_question_anywhere() {
                 let ws = ws.read(cx);
                 let mut tabs: Vec<_> = ws
                     .agents
-                    .iter()
-                    .map(|(t, s)| (*t, s.view.clone()))
+                    .slots()
+                    .map(|(t, s)| (t, s.view.clone()))
                     .collect();
                 tabs.sort_by_key(|(_, v)| v.entity_id());
                 tabs
@@ -1577,8 +1577,8 @@ pub(super) fn agent_question_agy_anywhere() {
             let tabs: Vec<(fuxx_workspace::model::TabId, Entity<AgentTab>)> = cx.read(|cx| {
                 ws.read(cx)
                     .agents
-                    .iter()
-                    .map(|(t, s)| (*t, s.view.clone()))
+                    .slots()
+                    .map(|(t, s)| (t, s.view.clone()))
                     .collect()
             });
             assert_eq!(tabs.len(), 2, "{n}: two agy tabs");
@@ -1642,8 +1642,8 @@ pub(super) fn agent_question_agy_anywhere() {
             let new = cx.read(|cx| {
                 ws.read(cx)
                     .agents
-                    .keys()
-                    .copied()
+                    .slots()
+                    .map(|(tab, _)| tab)
                     .find(|t| !before.contains(t))
             });
             let new = new.expect("the new agy tab");

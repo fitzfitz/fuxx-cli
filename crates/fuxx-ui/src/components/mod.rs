@@ -2,8 +2,10 @@
 //! not: know which feature uses it, or read a setting the kit does not own.
 
 pub mod caret_blink;
+mod cursor_choices;
 pub mod cursor_look;
 pub mod cursor_prefs;
+pub mod cursor_rows;
 pub mod festive;
 pub mod hover_delay;
 pub mod list;

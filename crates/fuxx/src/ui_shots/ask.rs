@@ -167,7 +167,7 @@ fn drive_sized(
     let slot: Slot = Default::default();
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -204,7 +204,7 @@ fn ask(
 /// The agent tab `tab`'s chips' labels and the lines written to its agent.
 fn chips(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> Vec<String> {
     cx.read(|cx| {
-        let view = ws.read(cx).agents[&tab].view.clone();
+        let view = ws.read(cx).agents.known(tab).view.clone();
         view.read(cx)
             .shot_attachments()
             .iter()
@@ -214,7 +214,15 @@ fn chips(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> V
 }
 
 fn written(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> usize {
-    cx.read(|cx| ws.read(cx).agents[&tab].view.read(cx).shot_written().len())
+    cx.read(|cx| {
+        ws.read(cx)
+            .agents
+            .known(tab)
+            .view
+            .read(cx)
+            .shot_written()
+            .len()
+    })
 }
 
 fn has_keys(
@@ -224,7 +232,7 @@ fn has_keys(
     tab: TabId,
 ) -> bool {
     cx.update_window(window, |_, window, cx| {
-        let view = ws.read(cx).agents[&tab].view.clone();
+        let view = ws.read(cx).agents.known(tab).view.clone();
         view.read(cx).focus_handle(cx).is_focused(window)
     })
     .expect("window")
@@ -369,16 +377,16 @@ fn ask_new_tab() {
                         );
                         assert_eq!(all.len(), 1, "{n}: one new tab");
                         let tab = all[0];
-                        let provider = ws.agents.get(&tab).map(|_| "made");
+                        let provider = ws.agents.slot(tab).map(|_| "made");
                         let first = (
                             tab,
                             ws.model.locate(tab).map(|(_, p)| p),
-                            ws.pending_chips.get(&tab).map_or(0, Vec::len),
+                            waiting(ws, tab),
                             provider.is_none(),
                         );
                         if case == 2 {
                             ws.close_tab(tab, window, cx);
-                            return (first, 0, ws.pending_chips.len());
+                            return (first, 0, ws.agents.chips_waiting().count());
                         }
                         ws.ask_code(file, code(&doc, second.0, second.1), window, cx);
                         let again = crate::agent_tab::tab_item::agent_tabs(
@@ -386,7 +394,7 @@ fn ask_new_tab() {
                             ws.model.focused_workspace().expect("ws"),
                         );
                         assert_eq!(again, [tab], "{n}: still one new tab");
-                        (first, ws.pending_chips[&tab].len(), ws.pending_chips.len())
+                        (first, waiting(ws, tab), ws.agents.chips_waiting().count())
                     })
                 })
                 .expect("ask");
@@ -420,7 +428,10 @@ fn ask_new_tab() {
                 &["workspace.rs:3\u{2013}5", "workspace.rs:9\u{2013}10"]
             };
             assert_eq!(labels, expect, "{n}: the chips");
-            assert!(cx.read(|cx| ws.read(cx).pending_chips.is_empty()), "{n}");
+            assert!(
+                cx.read(|cx| ws.read(cx).agents.chips_waiting().next().is_none()),
+                "{n}"
+            );
             assert_eq!(written(cx, &ws, tab), 0, "{n}: nothing was sent");
             assert!(has_keys(cx, window, &ws, tab), "{n}: its box has the keys");
         });
@@ -1180,4 +1191,10 @@ fn ask_diff() {
         );
         println!("ui-shots: {n} ok");
     }
+}
+
+/// How many chips wait for `tab`'s box.
+fn waiting(ws: &Workspace, tab: TabId) -> usize {
+    let mut all = ws.agents.chips_waiting();
+    all.find(|(of, _)| *of == tab).map_or(0, |(_, chips)| chips)
 }

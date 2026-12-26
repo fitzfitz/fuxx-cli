@@ -105,7 +105,7 @@ impl Workspace {
                     .child(refresh_icon),
             );
         // A row per agent: the tightest limit at a glance; hovering it shows the detail.
-        self.usage_rows_at.borrow_mut().clear();
+        self.usage_item.rows_at.borrow_mut().clear();
         let rows: Vec<AnyElement> = agents
             .iter()
             .map(|agent| {
@@ -119,8 +119,8 @@ impl Workspace {
                     StripValue::Reading => ("\u{2026}".into(), None, None),
                 };
                 let (bar, pct_ink) = used.map_or((ink.bar_ok, ui.text_dim), |u| ink.band(u));
-                let shown = self.usage_detail == Some(name);
-                let at = self.usage_rows_at.clone();
+                let shown = self.usage_item.detail == Some(name);
+                let at = self.usage_item.rows_at.clone();
                 let measure = gpui::canvas(
                     move |b, _, _| at.borrow_mut().push((name, b)),
                     |_, _, _, _| {},
@@ -184,8 +184,8 @@ impl Workspace {
                     )
                     .child(icon(Icon::ChevronRight, px(12.), hsla(ui.text_dim)))
                     .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                        if *hovered && this.usage_detail != Some(name) {
-                            this.usage_detail = Some(name);
+                        if *hovered && this.usage_item.detail != Some(name) {
+                            this.usage_item.detail = Some(name);
                             cx.notify();
                         }
                     }))
@@ -200,7 +200,8 @@ impl Workspace {
             .children(rows);
         // The hovered agent's limits beside the list.
         let detail = self
-            .usage_detail
+            .usage_item
+            .detail
             .and_then(|name| agents.iter().find(|a| a.name == name))
             .map(|agent| {
                 let failed = catalogs
@@ -267,11 +268,11 @@ impl Workspace {
             }))
             .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
                 // A press on the strip is its own, not "outside".
-                if !popup::outside(event.position, &[this.usage_strip_at.get()]) {
+                if !popup::outside(event.position, &[this.usage_item.strip_at.get()]) {
                     return;
                 }
-                this.usage_hover.close();
-                this.usage_detail = None;
+                this.usage_item.hover.close();
+                this.usage_item.detail = None;
                 cx.notify();
             }));
         div()

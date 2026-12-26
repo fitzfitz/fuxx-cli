@@ -17,8 +17,8 @@ impl Workspace {
                 .data_of::<crate::agent_tab::tab_item::AgentData>(tab)?;
             Some(agent.provider.clone())
         };
-        (self.agents.iter())
-            .filter_map(|(tab, slot)| Some((slot.view.read(cx).agent_pid()?, name(*tab)?)))
+        (self.agents.slots())
+            .filter_map(|(tab, slot)| Some((slot.view.read(cx).agent_pid()?, name(tab)?)))
             .collect()
     }
 

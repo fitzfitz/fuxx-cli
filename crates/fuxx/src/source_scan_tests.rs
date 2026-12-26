@@ -13,6 +13,8 @@
 //! - A list steps in one place (`fuxx_ui::components::list::step`, Arch 3a): no `rem_euclid` or
 //!   `(i + 1) % n` wrap of an index elsewhere, but for the few that aren't a list (dates, times,
 //!   the snow's drift, the tokens' hues, the CLI, the graph's lanes, the split tree's leaves).
+//! - A setting is its feature's own (Arch 3d): the settings file's module names no key, and each key is read in one
+//!   file.
 //! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
 //!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
@@ -269,7 +271,7 @@ const KIND_STATE: &[&str] = &[
     "agents",
     "agent_busy",
     "AgentSlot",
-    "browser_titles",
+    "browsers",
     "pane_agent_tab",
     "focused_agent_tab",
     "close_agent_tab",
@@ -579,4 +581,112 @@ fn no_app_crate_in_the_workspace() {
         })
         .collect();
     assert!(stray.is_empty(), "the shell depends on: {stray:?}");
+}
+
+/// Every key a feature reads (`settings_file::app_settings`), quoted.
+fn quoted_keys() -> Vec<String> {
+    let keys = crate::settings_file::app_settings().keys();
+    keys.iter().map(|k| format!("\"{k}\"")).collect()
+}
+
+/// Arch 3d: the settings file's module reads and writes lines; what a line means is its feature's.
+#[test]
+fn settings_file_names_no_key() {
+    let keys = quoted_keys();
+    let named: Vec<String> = breaking(&[], |code| keys.iter().any(|k| code.contains(k)));
+    let named: Vec<&String> = named
+        .iter()
+        .filter(|l| l.starts_with("fuxx/src/settings_file.rs:"))
+        .collect();
+    assert!(named.is_empty(), "a key belongs to its feature: {named:?}");
+}
+
+/// Arch 3d: one reader per key (`_from_entries(entries, "key"…` or `.key == "key"`), so no two can disagree. The kit's
+/// theme reads `cursor-color` too: a colour there is the theme's, `status` and `theme` the cursor's.
+#[test]
+fn a_key_is_read_in_one_file() {
+    let files: Vec<(String, String)> = sources()
+        .into_iter()
+        .map(|(rel, path)| {
+            let text = std::fs::read_to_string(path).unwrap();
+            let code = text.lines().map(|l| l.split("//").next().unwrap_or(""));
+            let words: Vec<&str> = code.flat_map(str::split_whitespace).collect();
+            (rel, words.join(" "))
+        })
+        .collect();
+    for key in quoted_keys() {
+        let reads = [format!("entries, {key}"), format!("key == {key}")];
+        let readers: Vec<&str> = files
+            .iter()
+            .filter(|(_, code)| reads.iter().any(|r| code.contains(r)))
+            .map(|(rel, _)| rel.as_str())
+            .collect();
+        assert!(readers.len() <= 1, "{key} is read in {readers:?}");
+    }
+}
+
+/// Arch 3d: a changed status is told to scripts by one listener, and a terminal's or an agent tab's notification by one
+/// function; a script's own `notify` (`workspace_api`) is the one other. A second place would be a second set of rules.
+#[test]
+fn a_status_is_told_in_one_place() {
+    for (event, places) in [
+        (
+            "Event::StatusChanged",
+            &["fuxx/src/status_change/listeners.rs"][..],
+        ),
+        (
+            "Event::Notification",
+            &[
+                "fuxx/src/status_change/notice.rs",
+                "fuxx/src/workspace_api.rs",
+            ],
+        ),
+    ] {
+        // The view's own report of a terminal's status is another enum.
+        let other = format!("Terminal{event}");
+        let mut built = breaking(&[], |code| code.contains(event) && !code.contains(&other));
+        built.retain(|l| l.starts_with("fuxx/src/"));
+        let mut built: Vec<&str> = built.iter().filter_map(|l| l.split(':').next()).collect();
+        built.sort_unstable();
+        assert_eq!(built, places, "{event}");
+    }
+}
+
+/// Arch 3d: a remote chat's watch on an agent tab is what tells the phone that the tab closed, so it outlives the
+/// tab's slot: `sync` and `AgentTabs`, which drop the slot, leave `flying` alone.
+#[test]
+fn the_remote_watch_outlives_the_slot() {
+    let sync = code_of("workspace.rs", "sync");
+    assert!(sync.iter().any(|l| l.contains("agents.keep(")), "{sync:#?}");
+    let mut named = breaking(&[], |code| code.contains("flying"));
+    named.retain(|l| l.starts_with("fuxx/src/agent_tabs.rs:"));
+    named.extend(sync.into_iter().filter(|l| l.contains("flying")));
+    assert!(named.is_empty(), "the watch goes with the slot: {named:?}");
+}
+
+/// The fields the window may have (Arch 3d: 116 before it). A feature's state is a struct of its own, one field here.
+const WORKSPACE_FIELDS: usize = 70;
+
+#[test]
+fn workspace_stays_small() {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/workspace.rs"),
+    )
+    .unwrap();
+    let fields: Vec<&str> = text
+        .lines()
+        .skip_while(|l| *l != "pub struct Workspace {")
+        .skip(1)
+        .take_while(|l| *l != "}")
+        // A field's line is one step in; what it holds may run over deeper ones.
+        .filter(|l| l.starts_with("    ") && !l.starts_with("     "))
+        .map(str::trim)
+        .filter(|l| !l.starts_with("//") && !l.starts_with("#[") && l.contains(": "))
+        .collect();
+    assert!(!fields.is_empty(), "the struct moved");
+    assert!(
+        fields.len() <= WORKSPACE_FIELDS,
+        "{} fields: keep a feature's state in its own struct",
+        fields.len()
+    );
 }

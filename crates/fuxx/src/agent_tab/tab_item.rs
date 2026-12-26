@@ -139,11 +139,8 @@ fn facts(workspace: &Workspace, tab: TabId, data: &dyn TabData) -> TabFacts {
             crate::palette_items::Focused::Agent,
         );
     };
-    let look = workspace.agents.get(&tab).map(|slot| slot.look());
-    let forked = workspace
-        .fork_origins
-        .get(&tab)
-        .map(|(_, tip)| tip.as_str());
+    let look = workspace.agents.slot(tab).map(|slot| slot.look());
+    let forked = workspace.agents.fork_tip(tab);
     agent_facts(agent, look.as_ref(), forked)
 }
 

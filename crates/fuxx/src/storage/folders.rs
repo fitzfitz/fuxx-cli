@@ -11,8 +11,11 @@ impl Workspace {
     /// Every terminal's current folder and every agent tab's folder that is a folder on this Mac
     /// (an SSH terminal's remote path isn't), once each, sorted.
     pub(crate) fn storage_folders(&self, cx: &App) -> Vec<PathBuf> {
-        let terminals = self.folders_now.values().cloned();
-        let agents = (self.agents.values()).map(|slot| slot.view.read(cx).folder().to_path_buf());
+        let terminals = self.programs.folders().cloned();
+        let agents = self
+            .agents
+            .all()
+            .map(|slot| slot.view.read(cx).folder().to_path_buf());
         let mut all: Vec<PathBuf> = terminals.chain(agents).filter(|f| f.is_dir()).collect();
         all.sort();
         all.dedup();

@@ -138,7 +138,7 @@ pub(super) fn reach(
             };
             // Refused (the background service starting): the panel says so.
             let service = |cx: &mut VisualTestAppContext, to| {
-                cx.update(|cx| ws.update(cx, |ws, _| std::mem::replace(&mut ws.service, to)))
+                cx.update(|cx| ws.update(cx, |ws, _| ws.service.set_link(to)))
             };
             let was = service(cx, crate::workspace_daemon::Service::Starting);
             assert_eq!(twice(cx), 0, "{n}: refused, none");
@@ -147,9 +147,8 @@ pub(super) fn reach(
             service(cx, was);
             assert_eq!(twice(cx), 1, "{n}: one classic view, however many asks");
             assert_eq!(problem(cx), None, "{n}: the next ask clears the line");
-            let noted = |cx: &mut VisualTestAppContext| {
-                cx.read(|cx| ws.read(cx).session_classics.get(SETUP).copied())
-            };
+            let noted =
+                |cx: &mut VisualTestAppContext| cx.read(|cx| session_classic(ws.read(cx), SETUP));
             // Closed: forgotten at once; asked again, a new one.
             let first = noted(cx).expect("the classic view noted");
             cx.update_window(window, |_, window, cx| {
@@ -226,7 +225,7 @@ pub(super) fn reach(
             cx.update(|cx| ws.update(cx, |ws, _| ws.shot_ps = Some(Some(vec![held]))));
             menu(cx, TICKED[1], MenuAction::ClassicSession);
             settle(cx, window);
-            let noted = cx.read(|cx| ws.read(cx).session_classics.contains_key(TICKED[1]));
+            let noted = cx.read(|cx| session_classic(ws.read(cx), TICKED[1]).is_some());
             assert!(!noted, "{n}: no second one opened");
             let (_, problem) = cx.read(|cx| group.read(cx).shot_pick_and_problem());
             let held = crate::workspace_agent::Holder::Held;
@@ -234,4 +233,10 @@ pub(super) fn reach(
             assert_eq!(problem, Some(words), "{n}: outside fuxx, another terminal");
         }
     }
+}
+
+/// The terminal of session `id`'s classic view from the panel.
+fn session_classic(ws: &Workspace, id: &str) -> Option<u64> {
+    let mut all = ws.agents.session_classics();
+    all.find(|(of, _)| *of == id).map(|(_, terminal)| terminal)
 }

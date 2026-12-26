@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "fuxx's shell (layer 2): the layout model, and the doors every tab kind, overlay, panel and status item plugs into. Names no feature."
+description = "fuxx's shell (layer 2): the layout model, and the doors every tab kind, overlay, panel and status item plugs into, and the bus facts are told on. Names no feature."
 
 [dependencies]
 fuxx-base = { workspace = true }

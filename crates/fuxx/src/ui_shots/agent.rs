@@ -17,8 +17,9 @@ use gpui::{
 use super::chrome::settle_frames;
 use super::{
     Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, render_with,
-    save_shot, shoot_with, shot_appearance, shot_theme, shot_themes, shown,
+    save_shot, shoot_with, shot_theme, shot_themes, shown,
 };
+use crate::agent_settings::AgentSettings;
 use crate::agent_tab::{AgentTab, BAD_RESUME_NOTICE};
 use fuxx_agent::agent_conversation::{Answer, Item};
 use fuxx_agent::agent_process::ProcessEvent;
@@ -608,7 +609,7 @@ pub(super) fn build_with(
     start: Start,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
         let focus = tab.read(cx).focus_handle(cx);
@@ -1401,7 +1402,7 @@ fn agy_dead_conversation_and_stop(name: &str, decode: impl Fn(&str) -> Vec<Event
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some(ZERO.into()),
                 mode: AGY.info().default_mode.map(String::from),
@@ -1511,7 +1512,7 @@ pub(super) fn agent_tab_failed() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 // No provider: no process is started.
                 let tab = cx.new(|cx| {
                     AgentTab::new(
@@ -1542,7 +1543,7 @@ pub(super) fn agent_tab_bad_resume() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some("00000000-0000-0000-0000-000000000000".into()),
                 ..start()
@@ -2121,7 +2122,7 @@ pub(super) fn agent_tab_cached_current() {
         let keep = slot.clone();
         let window = cx
             .open_offscreen_window(size(px(DIMS.0), px(DIMS.1)), move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
                 *keep.borrow_mut() = Some(tab.clone());
                 let host = cx.new(|_| Host { tab });
@@ -2256,7 +2257,7 @@ pub(super) fn agent_tab_close() {
         &theme,
         size(px(900.0), px(560.0)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -2297,7 +2298,7 @@ pub(super) fn agent_tab_close() {
                 let ws = ws.read(cx);
                 let tab = ws.model.focused_tab().expect("a tab");
                 ws.agents
-                    .get(&tab)
+                    .slot(tab)
                     .expect("its slot, made on the first frame")
                     .view
                     .clone()
@@ -2314,7 +2315,8 @@ pub(super) fn agent_tab_close() {
                 let started = cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    ws.agents[&tab]
+                    ws.agents
+                        .known(tab)
                         .view
                         .read(cx)
                         .process()
@@ -2331,7 +2333,7 @@ pub(super) fn agent_tab_close() {
                 .update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    let view = ws.agents.get(&tab).expect("its view").view.clone();
+                    let view = ws.agents.slot(tab).expect("its view").view.clone();
                     let keys = view.read(cx).focus_handle(cx).is_focused(window);
                     let pid = view
                         .read(cx)
@@ -2351,7 +2353,7 @@ pub(super) fn agent_tab_close() {
             cx.run_until_parked();
             cx.read(|cx| {
                 let ws = ws.read(cx);
-                assert!(!ws.agents.contains_key(&tab), "{n}: its map entry went");
+                assert!(!ws.agents.has(tab), "{n}: its map entry went");
                 assert!(ws.model.tab(tab).is_none(), "{n}: the tab went");
             });
             assert!(view.upgrade().is_none(), "{n}: its view was dropped");
@@ -2611,7 +2613,7 @@ pub(super) fn agent_tab_review() {
         &theme,
         dims,
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some("c9".into()),
                 ..start()
@@ -2814,7 +2816,7 @@ pub(super) fn agent_workspace(
     ) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        super::install_shot(theme, super::sidebar_appearance(cx), cx);
+        super::install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = crate::workspace::Workspace::for_shots(window, cx);
@@ -2896,10 +2898,10 @@ pub(super) fn agent_workspace_split() {
                         "{n}"
                     );
                     assert_eq!(agent.title.as_deref(), Some("Say hello in one word"), "{n}");
-                    assert_eq!(ws.agents[&tab].id, 1, "{n}: the first agent tab is a1");
+                    assert_eq!(ws.agents.known(tab).id, 1, "{n}: the first agent tab is a1");
                     // The focused agent tab is followed (your report, 2026-11-22: "it doesn't
                     // follow the active tab status"): its status and its folder.
-                    let agent = ws.agents[&tab].status;
+                    let agent = ws.agents.known(tab).standing.status;
                     assert_ne!(agent, fuxx_term::status::Status::Idle, "{n}: it has news");
                     let facts = ws.status_bar_facts().expect("the facts say something");
                     assert_eq!(facts.status, agent, "{n}: they say the agent's status");
@@ -2927,7 +2929,7 @@ pub(super) fn agent_box_sweep() {
     let theme = shot_theme(theme_name);
     let slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>> = Rc::default();
     let build = agent_workspace(theme, slot.clone(), |ws, window, cx| {
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.agent_sweep = true);
+        super::adjust(cx, |a: &mut AgentSettings| a.sweep = true);
         let my_app = std::path::Path::new("/Users/me/code/my-app");
         let id = ws.open_unnamed_shot_session(Some(my_app), super::SHELL_TEXT, window, cx);
         ws.agent_beside(id, "claude", window, cx);
@@ -3023,7 +3025,7 @@ pub(super) fn agent_tab_held() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let resume = Start {
                     resume: Some("c1".into()),
                     ..start()
@@ -3117,8 +3119,8 @@ pub(super) fn agent_sidebar_waiting() {
                 settle_frames(cx, window);
                 let (tab, view) = cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (tab, slot) = ws.agents.iter().next().expect("web's Claude tab");
-                    (*tab, slot.view.clone())
+                    let (tab, slot) = ws.agents.slots().next().expect("web's Claude tab");
+                    (tab, slot.view.clone())
                 });
                 cx.update(|cx| {
                     view.update(cx, |t, cx| {
@@ -3548,7 +3550,7 @@ pub(super) fn agent_edit_reason_live_only() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let mut tabs = Vec::new();
             for keep in [&keep_live, &keep_past] {
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
@@ -3610,7 +3612,7 @@ fn run_scene(
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Conversation(id) = e {

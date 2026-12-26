@@ -5,6 +5,7 @@
 //! delete anything but a folder of ours, or one whose process still runs.
 
 mod row;
+mod settings;
 #[cfg(test)]
 mod tests;
 
@@ -13,7 +14,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 pub(crate) use model::{Keep, size_label};
-pub(crate) use row::{TempFilesRow, keep_switch};
+pub(crate) use row::TempFilesRow;
+pub(crate) use settings::{TEMP_KEEP, TempFilesSettings};
 pub(crate) use store::{Tidied, size_of};
 
 use fuxx_base::temp_files::{model, store};
@@ -89,8 +91,8 @@ pub(crate) fn start_sweeping(cx: &mut gpui::App) {
     cx.spawn(async move |cx| {
         loop {
             let keep = cx.update(|cx| {
-                cx.try_global::<crate::appearance::Appearance>()
-                    .map(|a| a.temp_files_keep)
+                cx.try_global::<crate::temp_files::TempFilesSettings>()
+                    .map(|a| a.keep)
                     .unwrap_or_default()
             });
             let tidied = cx

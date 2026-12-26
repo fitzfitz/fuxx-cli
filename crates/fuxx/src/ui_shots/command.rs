@@ -67,6 +67,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
+            "crates/fuxx/src/status_change/",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx-term/src/status.rs",
@@ -139,7 +140,7 @@ fn command_reaches_workspace() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -285,7 +286,7 @@ fn command_settles() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -306,8 +307,9 @@ fn command_settles() {
             .unwrap_or_else(|| panic!("{n}: a session named api"));
         let view = cx.read(|cx| ws.read(cx).sessions.items()[i].view.clone());
         let id = cx.read(|cx| ws.read(cx).sessions.items()[i].id);
-        let status =
-            |cx: &VisualTestAppContext| cx.read(|cx| ws.read(cx).sessions.items()[i].status);
+        let status = |cx: &VisualTestAppContext| {
+            cx.read(|cx| ws.read(cx).sessions.items()[i].standing.status)
+        };
         let entries = |cx: &VisualTestAppContext| {
             cx.read(|cx| ws.read(cx).notifications.newest_first().count())
         };
@@ -484,7 +486,7 @@ fn command_name() {
         let ids = Rc::new(Cell::new(Ids::default()));
         let set_ids = ids.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -635,7 +637,7 @@ fn command_name() {
 
             cx.update(|cx| {
                 ws.update(cx, |ws, cx| {
-                    ws.agents_now.insert(ids.agent, "claude".into());
+                    ws.programs.set_agent_for_shots(ids.agent, "claude");
                     cx.notify();
                 })
             });
@@ -815,7 +817,7 @@ fn command_banner() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
             ws.sidebar.hint_dismissed = true;
@@ -864,7 +866,7 @@ fn command_banner() {
             };
         let status = |cx: &VisualTestAppContext, name: &str| {
             let i = index(cx, name);
-            cx.read(|cx| ws.read(cx).sessions.items()[i].status)
+            cx.read(|cx| ws.read(cx).sessions.items()[i].standing.status)
         };
         let output = |cx: &mut VisualTestAppContext, name: &str, text: &str| {
             let view = view_of(cx, name);
@@ -889,7 +891,7 @@ fn command_banner() {
             cx.update(|cx| {
                 ws.update(cx, |ws, _| {
                     let s = ws.sessions.get_mut(i).expect("open");
-                    s.status_since = Instant::now() - Duration::from_secs(secs);
+                    s.standing.since = Instant::now() - Duration::from_secs(secs);
                 });
                 view.update(cx, |view, cx| view.shot_status(Status::Done, cx));
             });
@@ -1251,7 +1253,7 @@ fn command_bell_failed() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;

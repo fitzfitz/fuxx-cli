@@ -22,6 +22,18 @@ pub enum RestoreMode {
 }
 
 impl RestoreMode {
+    /// In Preferences' order.
+    pub const ALL: [RestoreMode; 3] = [Self::Off, Self::Layout, Self::Agents];
+
+    /// As Preferences shows it.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Layout => "Layout",
+            Self::Agents => "Layout + agents",
+        }
+    }
+
     /// `off` / `layout` / `agents`, trimmed, any case.
     pub fn parse(s: &str) -> Option<Self> {
         match s.trim().to_lowercase().as_str() {

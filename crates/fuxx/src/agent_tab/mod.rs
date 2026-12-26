@@ -41,6 +41,7 @@ use crate::agent_box::{
     AREA_X, AtRow, BoxMenu, Change, PLACEHOLDER, SLASH_LIMIT, SlashRow, Step, at_rows, slash_query,
     slash_rows, step_for, switched_notice,
 };
+use crate::agent_settings::AgentSettings;
 mod drag_link;
 mod rows;
 
@@ -3047,8 +3048,8 @@ impl AgentTab {
         // "Prompt suggestions" (on by default), read at each start: a change applies to agents
         // started after it.
         let suggest = cx
-            .try_global::<Appearance>()
-            .is_none_or(|a| a.agent_suggestions);
+            .try_global::<AgentSettings>()
+            .is_none_or(|a| a.suggestions);
         let argv = with_suggestions(provider.argv(&start), &provider.suggestion_flags(), suggest);
         let mut env = provider.process_env(suggest);
         env.extend(start.env.iter().cloned());
@@ -6209,7 +6210,7 @@ impl AgentTab {
     /// The tab was just shown (the Workspace tells it: first shown, back from another tab, in a
     /// new split): the box's sweep runs once, unless Settings turns it off (`agent-sweep`).
     pub(crate) fn shown(&mut self, cx: &mut Context<Self>) {
-        if !cx.global::<Appearance>().agent_sweep {
+        if !cx.global::<AgentSettings>().sweep {
             return;
         }
         self.sweep_at = Some(Instant::now());

@@ -2,6 +2,7 @@
 //! box, and Preferences (M11x).
 
 use super::*;
+use crate::plugins::PluginSettings;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -29,7 +30,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/new_tab_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/title_area.rs",
-            "crates/fuxx/src/preferences.rs",
+            "crates/fuxx/src/preferences/",
             "crates/fuxx/src/preferences_overlay.rs",
             "crates/fuxx/src/rename_box.rs",
             "crates/fuxx-workspace/src/overlay/mod.rs",
@@ -74,12 +75,19 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/preferences.rs",
+            "crates/fuxx/src/preferences/",
             "crates/fuxx/src/preferences_plugins.rs",
             "crates/fuxx/src/plugins.rs",
             "crates/fuxx-plugins/src/store.rs",
             "crates/fuxx-plugins/src/source.rs",
-            "crates/fuxx/src/prefs.rs",
+            "crates/fuxx/src/agent_settings.rs",
+            "crates/fuxx/src/browser_settings.rs",
+            "crates/fuxx/src/session_settings.rs",
+            "crates/fuxx/src/terminal_settings.rs",
+            "crates/fuxx/src/update_settings.rs",
+            "crates/fuxx/src/window_settings.rs",
+            "crates/fuxx/src/usage_ping/settings.rs",
+            "crates/fuxx/src/temp_files/settings.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
     },
@@ -176,7 +184,7 @@ fn overlays() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()
@@ -368,7 +376,7 @@ fn help_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -623,7 +631,7 @@ fn panel_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let ws = cx.new(|cx| switcher_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1106,8 +1114,7 @@ fn preferences_plugins_scene() {
                             key: key.into(),
                             value: value.into(),
                         };
-                        cx.global_mut::<crate::appearance::Appearance>()
-                            .plugin_values = if changed {
+                        cx.global_mut::<PluginSettings>().values = if changed {
                             vec![
                                 value("plugin.sparkle.list", "off"),
                                 value("plugin.sparkle.list_delay", "1.5"),

@@ -9,6 +9,7 @@
 //! keyboard so Escape closes it, and a click anywhere else (or any choice) closes it too.
 
 use crate::terminal_layout::TerminalLayout;
+use crate::window_settings::WindowSettings;
 use fuxx_ui::components::popup::{self, Buttons, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
@@ -300,9 +301,8 @@ impl Workspace {
         let terminals = self.model.terminals(ws);
         let tabs = self.model.tabs_of(ws);
         let busy_agent = tabs.iter().any(|&tab| self.agent_busy(tab, cx));
-        let sessions =
-            terminals.len() + tabs.iter().filter(|t| self.agents.contains_key(t)).count();
-        let on = cx.global::<crate::appearance::Appearance>().confirm_close;
+        let sessions = terminals.len() + tabs.iter().filter(|t| self.agents.has(**t)).count();
+        let on = cx.global::<WindowSettings>().confirm_close;
         if !asks_to_close(sessions, on) && !busy_agent {
             self.end_tabs(&tabs, window, cx);
             return;
@@ -343,7 +343,7 @@ impl Workspace {
             .items()
             .iter()
             .filter(|s| terminals.contains(&s.id))
-            .filter(|s| matches!(s.status, Status::Working | Status::Waiting))
+            .filter(|s| matches!(s.standing.status, Status::Working | Status::Waiting))
             .count();
         terminals + tabs.iter().filter(|&&tab| self.agent_busy(tab, cx)).count()
     }
@@ -379,7 +379,7 @@ impl Workspace {
     /// Asked already (or nothing to ask): an agent tab closes without asking.
     fn end_tabs(&mut self, tabs: &[TabId], window: &mut Window, cx: &mut Context<Self>) {
         for &tab in tabs {
-            if self.agents.contains_key(&tab) {
+            if self.agents.has(tab) {
                 self.close_agent_tab(tab, false, window, cx);
             } else {
                 self.close_tab(tab, window, cx);

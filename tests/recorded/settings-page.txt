@@ -1,0 +1,168 @@
+General: How fuxx looks around your terminals and keeps itself up to date.
+  Interface
+    Animations | Also off when macOS Reduce motion is on.
+      palette: Some("Animations") ["animations", "motion"]
+      on: []
+      off: ["off"]
+    Ask before closing a tab | An agent or terminal tab asks before it closes.
+      palette: Some("Ask before closing a tab") ["confirm-close", "close", "confirm", "ask"]
+      on: []
+      off: ["off"]
+    Status Bar | The line along the window's foot.
+      palette: Some("Status Bar") ["status-bar"]
+      on: []
+      off: ["off"]
+    Tips card | The welcome tips in the sidebar.
+      palette: Some("Tips card") ["tips", "welcome"]
+  Updates
+    Check for updates | Asks GitHub once a day whether a newer fuxx is out.
+      palette: Some("Check for updates") ["check-updates"]
+      on: []
+      off: ["off"]
+  Usage ping
+    Send a daily usage ping | One anonymous ping a day so fuxx knows how many people use it.
+      palette: Some("Send a daily usage ping") ["usage-ping", "telemetry", "analytics", "privacy"]
+      on: []
+      off: ["off"]
+    What's sent | The exact data of the next ping.
+      palette: Some("What the usage ping sends") ["usage ping", "telemetry", "privacy"]
+Agents: How agent tabs work, and your logins for each agent. fuxx keeps no passwords or keys.
+  Agent tabs
+    Agents | How new agent tabs talk to their agent.
+      palette: Some("Agents") ["agent-protocol", "native", "terminal agentic", "protocol"]
+      Terminal Agentic: ["terminal"]
+      Native: ["native"]
+    Prompt suggestions | Claude guesses your next message; Tab takes it.
+      palette: Some("Prompt suggestions") ["agent-suggestions"]
+      on: []
+      off: ["off"]
+    Agent box sweep | A light runs once round the agent box when you open its tab.
+      palette: Some("Agent box sweep") ["agent-sweep"]
+      on: []
+      off: ["off"]
+  Updates
+    Update agents automatically | When none of an agent's tabs is working.
+      palette: Some("Update agents automatically") ["agent-updates"]
+      on: []
+      off: ["off"]
+    Agent versions | 
+      palette: Some("Agent versions") ["update", "version", "newest", "npm", "claude", "codex", "opencode", "agy"]
+  Accounts
+    Agent accounts | 
+      palette: Some("Agent accounts") ["account", "login", "sign in", "api key"]
+  Sessions fuxx started
+    Sessions fuxx started | 
+      palette: Some("Sessions fuxx started") ["sessions", "history", "transcript", "clean"]
+    Delete fuxx's sessions after | Off keeps them until you press Clean. A deleted session can't be resumed.
+      palette: Some("Delete fuxx's sessions after") ["agent-sessions-keep", "sessions", "delete"]
+      Off: []
+      30 days: ["30d"]
+      90 days: ["90d"]
+Appearance: Colours, type and the cursor in every terminal.
+  Theme
+    Theme | 
+      palette: Some("Theme") ["theme", "colours", "dark", "light"]
+  Text
+    Font | Monospaced fonts installed on this Mac.
+      palette: Some("Font") ["font-family"]
+    Size | ⌘+ and ⌘− change it too.
+      palette: Some("Font size") ["font-size"]
+    Ligatures | Joins pairs like != and => into one sign.
+      palette: Some("Ligatures") ["font-feature"]
+  Cursor
+    Style | Programs that set their own cursor (vim, for example) still choose their shape.
+      palette: Some("Cursor style") ["cursor-style", "bar", "block", "underline"]
+      Bar: []
+      Underline: ["underline"]
+      Hollow: ["hollow"]
+      Block: ["block"]
+    Glide | Slides to where you type instead of jumping.
+      palette: Some("Cursor glide") ["cursor-glide"]
+      on: []
+      off: ["off"]
+    Breathing glow | A soft pulse while the terminal waits.
+      palette: Some("Cursor breathing glow") ["cursor-glow", "blink"]
+      on: []
+      off: ["off"]
+    Colour follows the agent | Tinted by what the agent is doing.
+      palette: Some("Cursor colour follows the agent") ["cursor-color", "color"]
+      on: []
+      off: ["theme"]
+    Fun | A little extra as you type.
+      palette: Some("Cursor fun") ["cursor-fun", "trail", "sparks"]
+      Off: []
+      Trail: ["trail"]
+      Sparks: ["sparks"]
+  Festive
+    Festive | Snow falls behind agent chats from Dec 1 to Jan 6.
+      palette: Some("Festive") ["festive", "snow", "christmas", "holiday", "season"]
+      on: []
+      off: ["off"]
+Sessions: What fuxx keeps when you quit and opens when you come back.
+  Quitting and reopening
+    Restore sessions | Reopen your workspaces, and the agents in them, next time.
+      palette: Some("Restore sessions") ["session-restore"]
+      Off: ["off"]
+      Layout: ["layout"]
+      Layout + agents: []
+    Keep running after quit | Takes effect the next time fuxx starts.
+      palette: Some("Keep running after quit") ["persistent-sessions"]
+      on: ["on"]
+      off: []
+  Terminal
+    Command blocks | Marks each command in zsh. New terminals only.
+      palette: Some("Command blocks") ["command-blocks"]
+      on: []
+      off: ["off"]
+    Commands as cards | Shows each finished command as a card. Needs Command blocks.
+      palette: Some("Commands as cards") ["shell-cards"]
+      on: []
+      off: ["off"]
+Storage: What fuxx and your agents keep on this Mac.
+  Temp files
+    Temp files | Scratch files from your terminals and agents, a folder per tab. Clean removes the folders of tabs you've closed.
+      palette: Some("Temp files") ["temp", "tmp", "tmpdir", "scratch", "clean"]
+    Delete closed tabs' files after | Off keeps them until you press Clean.
+      palette: Some("Delete closed tabs' files after") ["temp-files-keep", "temp", "tmp", "delete"]
+      Off: ["off"]
+      1 day: ["1d"]
+      7 days: []
+      30 days: ["30d"]
+  On this Mac
+    On this Mac | 
+      palette: Some("On this Mac") ["disk", "storage", "space", "size", "worktree", "cache", "clean"]
+Browser: The browser tabs inside your panes.
+  Browsing
+    Open links in | Links you click in terminals, files and the agent chat.
+      palette: Some("Open links in") ["open-links-in", "link", "url", "split"]
+      Split on the right: []
+      Tab in this pane: ["tab"]
+      Default browser: ["browser"]
+    Show address bar | The bar with the address, back and reload above each page.
+      palette: Some("Show address bar") ["browser-address-bar"]
+      on: []
+      off: ["off"]
+    Keep history and data | Turning this off deletes saved browser data. Applies to browser windows opened after the change.
+      palette: Some("Keep history and data") ["browser-keep-data"]
+      on: ["on"]
+      off: []
+Sound: A sound file or web link for each moment; leave it empty for silence.
+  Keys
+    Enter | When you press Enter in a terminal.
+      palette: Some("Sound for Enter") ["sound-enter", "sound", "audio", "key"]
+    Ctrl + C | When you press Ctrl + C in a terminal.
+      palette: Some("Sound for Ctrl + C") ["sound-ctrl-c", "sound", "audio", "key"]
+  Notifications
+    Banner sound | Plays when fuxx shows a banner; never for what only goes to the 🔔 list.
+      palette: Some("Banner sound") ["sound-banner", "sound", "audio", "notification", "banner"]
+Remote: Reach agent tabs from Telegram or Discord on your phone, through a bot of your own.
+  Your bot
+    Chat app | 
+      palette: Some("Chat app") ["telegram", "discord", "remote", "phone", "bot", "flying"]
+Plugins: Add themes and helper programs from a GitHub link. Uninstalling removes everything a plugin added.
+  Install
+    Install a plugin | Paste a repo link and press Enter.
+      palette: Some("Install a plugin") ["plugin", "github", "theme", "install"]
+  Installed
+    Installed plugins | 
+      palette: Some("Installed plugins") ["plugin", "uninstall", "update"]

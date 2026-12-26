@@ -37,7 +37,7 @@ use gpui::{
 };
 use gpui_platform::current_platform;
 
-use crate::appearance::Appearance;
+use crate::agent_settings::PresetSettings;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::workspace::Workspace;
@@ -107,9 +107,11 @@ mod registry;
 mod remote_discord;
 mod resources;
 mod right_sidebar;
+mod settings_reload;
 mod shared_commands;
 mod sidebar;
 mod status_bar;
+mod status_facts;
 mod storage;
 mod teardown;
 mod temp_files;
@@ -690,8 +692,8 @@ fn sidebar_workspace(
     for (i, s) in sessions.iter().enumerate() {
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("just opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None; // no pop half-way in a still
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None; // no pop half-way in a still
     }
     ws.select(active, window, cx);
     ws.collapsed = collapsed
@@ -701,12 +703,12 @@ fn sidebar_workspace(
     ws
 }
 
-/// The appearance for sidebar scenes: the built-in presets, for the + menu.
-fn sidebar_appearance(cx: &App) -> Appearance {
-    Appearance {
-        presets: fuxx_agent::presets::builtins(),
-        ..shot_appearance(cx)
-    }
+/// `install_shot` for sidebar scenes: with the built-in presets, for the + menu.
+fn install_sidebar_shot(theme: Theme, cx: &mut App) {
+    install_shot(theme, cx);
+    adjust(cx, |p: &mut PresetSettings| {
+        p.presets = fuxx_agent::presets::builtins()
+    });
 }
 
 type Slot = std::rc::Rc<std::cell::RefCell<Option<gpui::Entity<Workspace>>>>;
@@ -780,8 +782,8 @@ fn tab_bar_workspace(
             .expect("opened");
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None;
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None;
     }
     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
     ws.select(api, window, cx);
@@ -867,7 +869,7 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
             can_forward: false,
         })
     });
-    ws.browser_titles.insert(opened.tab, PAGE_TITLE.into());
+    ws.browsers.set_title(opened.tab, PAGE_TITLE.into());
     ws.activate(window, cx);
     ws
 }
@@ -952,7 +954,7 @@ fn palette_build(
     keep: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());

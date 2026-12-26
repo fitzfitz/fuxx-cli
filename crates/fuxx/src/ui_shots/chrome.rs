@@ -11,6 +11,7 @@
 //! `FUXX_SHOTS_KEEP_GOING=1`: a stale step is reported and the scene goes on, failing at its end
 //! (to see every step's outcome under one deliberate break of a source).
 
+use crate::agent_settings::PresetSettings;
 use crate::agent_tab::layout::AgentLayout;
 use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_workspace::model::split_tree::Axis;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -41,6 +43,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
+            "crates/fuxx/src/status_change/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -184,6 +187,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
+            "crates/fuxx/src/status_change/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
@@ -383,7 +387,7 @@ fn minutes_old(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, name: &str
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(i).expect("a session");
-            s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+            s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             cx.notify();
         })
     });
@@ -617,7 +621,7 @@ pub(super) fn chrome_notifications() {
     let ws = &ws;
     // Animations off: no marks' ticker, whose frames redraw the window's uncached root (the
     // popover) on their own and would hide a missing redraw (M11p Task 6, review).
-    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
+    cx.update(|cx| super::adjust(cx, |m: &mut Motion| m.animations = false));
     report(&mut cx, ws, "agent", Status::Working);
     report(&mut cx, ws, "tests", Status::Working);
     minutes_old(&mut cx, ws, "agent");
@@ -744,7 +748,8 @@ pub(super) fn chrome_notifications() {
 /// Panics unless each is found and, after each, the window shows what a full redraw does, and
 /// it changed.
 pub(super) fn chrome_places_programs_ports() {
-    use crate::workspace::{At, PROGRAMS_REFRESH};
+    use crate::programs::PROGRAMS_REFRESH;
+    use crate::workspace::At;
     use fuxx_term::procs::ProgramState;
 
     let n = "chrome-places-programs-ports";
@@ -950,13 +955,10 @@ pub(super) fn chrome_globals() {
         Seen::Changes,
         |cx| {
             let latte = super::shot_theme("Catppuccin Latte");
-            cx.update(|cx| {
-                let appearance = super::shot_appearance(cx);
-                super::install_shot(latte, appearance, cx)
-            });
+            cx.update(|cx| super::install_shot(latte, cx));
         },
     );
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     assert!(ticking(&mut cx), "{n}: tests' mark moves");
     steps.step(&mut cx, window, "Reduce motion on", Seen::Maybe, |cx| {
         cx.update(|cx| reduce_motion_changed(true, cx));
@@ -1373,7 +1375,7 @@ pub(super) fn chrome_agent_tabs() {
             "api",
             "{n}: api is named: its row too"
         );
-        assert_eq!(ws.agents[&tab].id, 1, "{n}: a1");
+        assert_eq!(ws.agents.known(tab).id, 1, "{n}: a1");
         let (_, pane) = ws.model.locate(tab).expect("placed");
         assert_eq!(
             ws.model.pane(pane).map(|p| p.tabs.len()),
@@ -1399,7 +1401,7 @@ pub(super) fn chrome_agent_tabs() {
     let tabs = cx.read(|cx| ws.read(cx).model.pane(tests_pane).map(|p| p.tabs.len()));
     assert_eq!(tabs, Some(2), "{n}: tests's pane has its Claude tab");
     assert_eq!(
-        cx.read(|cx| ws.read(cx).agents.len()),
+        cx.read(|cx| ws.read(cx).agents.slots().count()),
         2,
         "{n}: two agent tabs"
     );
@@ -1487,12 +1489,12 @@ pub(super) fn chrome_agent_tabs() {
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws
-            .classic_of
-            .get(&tab)
+            .agents
+            .classic_terminal(tab)
             .expect("the classic view's terminal noted")
             .0;
         assert!(
-            ws.session_classics.values().any(|&sid| sid == classic),
+            ws.agents.session_classics().any(|(_, sid)| sid == classic),
             "{n}: the panel counts the tab's classic view as open (2026-12-21 review)"
         );
         assert_eq!(
@@ -1528,7 +1530,7 @@ pub(super) fn chrome_agent_tabs() {
     // into it (today's might be `claude --continue`: a second writer of this conversation).
     cx.read(|cx| {
         let ws = ws.read(cx);
-        let classic = ws.classic_of[&tab].0;
+        let classic = ws.agents.classic_terminal(tab).expect("noted").0;
         let at = ws
             .sessions
             .items()
@@ -1541,14 +1543,14 @@ pub(super) fn chrome_agent_tabs() {
             "{n}: the classic view saved with no preset"
         );
         assert_eq!(saved.agent, None, "{n}: nor an agent");
-        let presets = &cx.global::<crate::appearance::Appearance>().presets;
+        let presets = &cx.global::<PresetSettings>().presets;
         let launch = crate::restore::launch(saved, crate::restore::RestoreMode::Agents, presets)
             .expect("restored");
         assert!(!launch.run_preset, "{n}: restored as a shell");
     });
     // R13: sending from the paused tab while its classic terminal still runs `claude` warns and
     // keeps the text (never a second writer); once it doesn't, the tab resumes and sends.
-    let classic = cx.read(|cx| ws.read(cx).classic_of[&tab].0);
+    let classic = cx.read(|cx| ws.read(cx).agents.classic_terminal(tab).expect("noted").0);
     let composer = cx.read(|cx| view.read(cx).shot_composer());
     let send_again = |cx: &mut VisualTestAppContext| {
         cx.update(|cx| {
@@ -1600,8 +1602,9 @@ pub(super) fn chrome_agent_tabs() {
     // of fuxx's) holds it.
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            if let Some(entry) = ws.classic_of.get_mut(&tab) {
-                entry.1 = Instant::now() - Duration::from_secs(10);
+            if let Some((sid, _)) = ws.agents.classic_terminal(tab) {
+                let opened = Instant::now() - Duration::from_secs(10);
+                ws.agents.note_classic(tab, sid, opened);
             }
         })
     });
@@ -1682,7 +1685,7 @@ pub(super) fn chrome_agent_tabs() {
     // writer beside the classic view's `claude --resume`).
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
         })
     });
     let tabs_before = classic_tabs(&cx);
@@ -1711,7 +1714,7 @@ pub(super) fn chrome_agent_tabs() {
         tabs_before + 1,
         "{n}: one classic view opened"
     );
-    let reopened = cx.read(|cx| ws.read(cx).classic_of.get(&tab).map(|c| c.0));
+    let reopened = cx.read(|cx| ws.read(cx).agents.classic_terminal(tab).map(|c| c.0));
     assert!(
         reopened.is_some_and(|id| id != classic),
         "{n}: the new classic view noted"
@@ -1730,7 +1733,7 @@ pub(super) fn chrome_agent_tabs() {
         let ws = ws.read(cx);
         assert_eq!(ws.index_of(reopened), None, "{n}: the lost terminal closed");
         assert_eq!(
-            ws.classic_of.get(&tab).map(|c| c.0),
+            ws.agents.classic_terminal(tab).map(|c| c.0),
             Some(reopened),
             "{n}: a lost classic terminal stays noted"
         );
@@ -1740,7 +1743,7 @@ pub(super) fn chrome_agent_tabs() {
     // answer Free and resume the tab beside a classic view opened meanwhile).
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
             ws.shot_ps = Some(Some(Vec::new()));
         })
     });
@@ -1790,7 +1793,7 @@ pub(super) fn chrome_agent_tabs() {
     // doesn't resume the tab.
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
             assert!(ws.model.set_agent_classic(tab, Some(classic)));
             let npm = "  4242     1  4242  4242 S+   claude\n";
             ws.shot_ps = Some(Some(fuxx_term::procs::parse_ps(npm)));
@@ -1845,9 +1848,9 @@ pub(super) fn chrome_agent_tabs() {
     cx.read(|cx| {
         let ws = ws.read(cx);
         assert!(ws.model.tab(tab).is_none(), "{n}: the tab went");
-        assert!(!ws.agents.contains_key(&tab), "{n}: its slot went");
+        assert!(!ws.agents.has(tab), "{n}: its slot went");
         assert!(
-            !ws.classic_of.contains_key(&tab),
+            ws.agents.classic_terminal(tab).is_none(),
             "{n}: its classic note went"
         );
     });
@@ -1865,7 +1868,7 @@ type AgentAt = (
 /// shown), api's terminal focused again; each titled as a rename would title it (so a first
 /// message's own title, which notifies, can't stand in for its status's notify). No agent runs:
 /// the tabs are fed decoded events (R12). The context, window, workspace, api's Claude, agent's.
-fn claude_beside_api_and_agent() -> (
+pub(super) fn claude_beside_api_and_agent() -> (
     ShotApp,
     AnyWindowHandle,
     Entity<Workspace>,
@@ -1904,7 +1907,7 @@ fn claude_beside_api_and_agent() -> (
                     agent.model = None;
                     agent.effort = None;
                 }
-                (tab, ws.agents[&tab].view.clone())
+                (tab, ws.agents.known(tab).view.clone())
             })
         })
     };
@@ -1990,12 +1993,12 @@ fn hold_ages(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) {
             let held = Instant::now() + Duration::from_secs(10 * 60);
             for i in 0..ws.sessions.items().len() {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                if s.status != Status::Idle {
-                    s.status_since = held;
+                if s.standing.status != Status::Idle {
+                    s.standing.since = held;
                 }
             }
-            for slot in ws.agents.values_mut() {
-                slot.since = held;
+            for slot in ws.agents.slots_mut() {
+                slot.standing.since = held;
             }
         })
     });
@@ -2009,11 +2012,13 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
     cx.read(|cx| {
         let ws = ws.read(cx);
         let terminals = (ws.sessions.items().iter())
-            .filter(|s| s.status != Status::Idle)
-            .map(|s| (s.label().to_string(), s.status_since));
-        let agents = (ws.agents.values())
-            .filter(|a| a.status != Status::Idle)
-            .map(|a| (a.label.to_string(), a.since));
+            .filter(|s| s.standing.status != Status::Idle)
+            .map(|s| (s.label().to_string(), s.standing.since));
+        let agents = ws
+            .agents
+            .all()
+            .filter(|a| a.standing.status != Status::Idle)
+            .map(|a| (a.label.to_string(), a.standing.since));
         for (name, since) in terminals.chain(agents) {
             let label =
                 |at: Instant| fuxx_term::status::age_label(at.saturating_duration_since(since));
@@ -2086,7 +2091,7 @@ pub(super) fn chrome_agent_status() {
         |cx| agent_sends(cx, &api_claude, "Fix the date check"),
     );
     let on_screen = cx.read(|cx| ws.read(cx).marks_on_screen());
-    let key = cx.read(|cx| ws.read(cx).agents[&api_tab].id);
+    let key = cx.read(|cx| ws.read(cx).agents.known(api_tab).id);
     assert!(
         on_screen.contains(&((crate::sidebar::AGENT_MARK, key), Status::Working)),
         "{n}: api's Claude's mark is on screen: {on_screen:?}"
@@ -2188,10 +2193,10 @@ pub(super) fn chrome_agent_status() {
     );
     cx.read(|cx| {
         let ws = ws.read(cx);
-        let slot = &ws.agents[&api_tab];
-        assert_eq!(slot.status, Status::Done, "{n}");
+        let slot = ws.agents.known(api_tab);
+        assert_eq!(slot.standing.status, Status::Done, "{n}");
         assert!(
-            slot.pop.is_some(),
+            slot.standing.pop.is_some(),
             "{n}: its Done pops (its row is on screen)"
         );
         assert_eq!(slot.activity.len(), 2, "{n}: its Activity: Working, Done");
@@ -2274,7 +2279,9 @@ pub(super) fn chrome_agent_status() {
     let newest_note = |cx: &VisualTestAppContext, tab| {
         cx.read(|cx| {
             let ws = ws.read(cx);
-            match ws.agents[&tab]
+            match ws
+                .agents
+                .known(tab)
                 .activity
                 .newest_first()
                 .nth(1)
@@ -2377,7 +2384,7 @@ pub(super) fn chrome_agent_age() {
     };
     assert_eq!(age(&cx).as_deref(), Some("59s"), "{n}: its row's age");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks_ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: no mark ticks"
     );
     let current = |cx: &mut VisualTestAppContext, what: &str| {
@@ -2441,7 +2448,7 @@ pub(super) fn chrome_agent_age() {
     let done = |words: &str| Some((words.to_string(), Status::Done));
     assert_eq!(header(&cx), done("Done · 59s"), "{n}: the header");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks_ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: no mark ticks"
     );
     current(&mut cx, "the header dated");
@@ -3032,11 +3039,11 @@ pub(super) fn chrome_sidebar_header_mark() {
     cx.update(|cx| {
         cx.set_global(SystemReduceMotion::for_shots(false));
         cx.set_global(WindowVisible::for_shots(true));
-        super::set_kit(cx, |k| k.motion.animations = true)
+        super::adjust(cx, |m: &mut Motion| m.animations = true)
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     steps.step(
         &mut cx,
         window,

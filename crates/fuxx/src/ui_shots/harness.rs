@@ -13,10 +13,12 @@ use gpui::{
 use gpui_platform::current_platform;
 
 use super::teardown::{close_windows, open_windows, turn_run_loop_until, window_views};
+use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::restore::RestoreMode;
+use crate::scripting_state::ScriptingSettings;
+use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
 use fuxx_base::config as settings;
 use fuxx_term::status::Status;
@@ -898,18 +900,39 @@ pub(super) fn check_shot_scale() {
     set_fingerprint_scale(measured);
 }
 
-/// Changes the UI kit's settings in use as `f` says, installed as a settings reload would.
-pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::settings::KitPrefs)) {
-    let mut kit = fuxx_ui::settings::KitPrefs::current(cx);
-    f(&mut kit);
-    kit.install(cx);
+/// Changes a feature's settings in use as `f` says, as a settings reload would.
+pub(super) fn adjust<S: fuxx_ui::settings::Setting>(cx: &mut App, f: impl FnOnce(&mut S)) {
+    let mut setting = S::get(cx).clone();
+    f(&mut setting);
+    if fuxx_ui::settings::set_changed(cx, setting) {
+        fuxx_ui::settings::changed(cx);
+    }
 }
 
-/// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
-pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
+/// Gives a scene's app its settings: `theme`, the default font and size, and every feature's defaults but those the
+/// scenes set below.
+pub(super) fn install_shot(theme: Theme, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
     // (`festive::snow::SHOTS_DATE`).
-    crate::appearance::install(cx, (appearance, fuxx_ui::settings::KitPrefs::new(theme)));
+    fuxx_ui::theme::set_theme(cx, theme);
+    let look = Appearance {
+        font: mono_font(cx),
+        font_size: fonts::DEFAULT_SIZE,
+        theme_name: None,
+        font_settings: fonts::from_entries(&[]),
+        user_theme_dir: None,
+        plugin_folders: None,
+        plugin_themes: Vec::new(),
+    };
+    fuxx_ui::settings::set_changed(cx, look);
+    crate::settings_file::app_settings().read(&[]).install(cx);
+    // The scenes list their own agents (`install_sidebar_shot`), and keep the box still (its own scene turns the
+    // light on). They close tabs as they always have (the ask is a native sheet; its rule is
+    // `tab_menu::asks_to_close_tab`, tested), and listen to no scripts.
+    adjust(cx, |p: &mut PresetSettings| p.presets.clear());
+    adjust(cx, |a: &mut AgentSettings| a.sweep = false);
+    adjust(cx, |w: &mut WindowSettings| w.confirm_close = false);
+    adjust(cx, |s: &mut ScriptingSettings| s.on = false);
 }
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
@@ -919,48 +942,6 @@ pub fn mono_font(cx: &App) -> Font {
         Some(names) => font(names),
         None => font(&cx.text_system().all_font_names()),
     })
-}
-
-/// The look a scene's app runs with: the default font and size (its theme is set with it, by
-/// `install_shot`).
-pub(super) fn shot_appearance(cx: &App) -> Appearance {
-    Appearance {
-        font: mono_font(cx),
-        font_size: fonts::DEFAULT_SIZE,
-        theme_name: None,
-        font_settings: fonts::from_entries(&[]),
-        settings_path: None,
-        user_theme_dir: None,
-        plugin_folders: None,
-        plugin_themes: Vec::new(),
-        plugin_values: Vec::new(),
-        presets: Vec::new(),
-        restore: RestoreMode::default(),
-        scripting: false,
-        persistent: false,
-        browser_address_bar: true,
-        status_bar: true,
-        // Still in the shots (its own scene turns it on).
-        agent_sweep: false,
-        agent_suggestions: true,
-        agent_protocol: Default::default(),
-        open_links_in: Default::default(),
-        temp_files_keep: Default::default(),
-        agent_sessions_keep: Default::default(),
-        browser_keep_data: false,
-        agent_updates: true,
-        check_updates: true,
-        usage_ping: true,
-        cursor_glide: true,
-        // The scenes close tabs as they always have (the ask is a native sheet; its rule is
-        // `tab_menu::asks_to_close_tab`, tested).
-        confirm_close: false,
-        cursor_follows_status: true,
-        cursor_fun: Default::default(),
-        command_blocks: true,
-        shell_cards: true,
-        file_wrap: false,
-    }
 }
 
 /// How far pixel `p` is from colour `c`: its largest difference in any channel.
@@ -1182,11 +1163,13 @@ impl Steps {
         cx.read(|cx| {
             let ws = self.ws.read(cx);
             let terminals = (ws.sessions.items().iter())
-                .filter(|s| s.status != Status::Idle)
-                .map(|s| (s.label().to_string(), s.status_since));
-            let mut agents: Vec<(String, Instant)> = (ws.agents.values())
-                .filter(|a| a.status != Status::Idle)
-                .map(|a| (format!("a{}", a.id), a.since))
+                .filter(|s| s.standing.status != Status::Idle)
+                .map(|s| (s.label().to_string(), s.standing.since));
+            let mut agents: Vec<(String, Instant)> = ws
+                .agents
+                .all()
+                .filter(|a| a.standing.status != Status::Idle)
+                .map(|a| (format!("a{}", a.id), a.standing.since))
                 .collect();
             agents.sort();
             let notifications = ws
@@ -1203,7 +1186,7 @@ impl Steps {
     /// Each terminal's and agent tab's age (not idle), now: what a stale step reports, to tell
     /// an age label caught turning from a part not drawn.
     fn ages(&self, cx: &VisualTestAppContext) -> Vec<(String, Duration)> {
-        let ticking = cx.read(|cx| self.ws.read(cx).marks_ticking);
+        let ticking = cx.read(|cx| self.ws.read(cx).marks.ticking());
         self.busy_sinces(cx)
             .into_iter()
             .map(|(name, since)| (format!("{name} (ticking {ticking})"), since.elapsed()))

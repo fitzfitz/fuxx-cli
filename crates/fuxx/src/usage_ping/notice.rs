@@ -1,6 +1,7 @@
 //! The usage ping's two sheets: the one-time notice (on the main window, never over the welcome), and "Show
 //! what's sent" (the next ping's exact body).
 
+use crate::usage_ping::UsagePingSettings;
 use crate::welcome::Welcome;
 use gpui::Entity;
 use std::path::PathBuf;
@@ -8,7 +9,6 @@ use std::path::PathBuf;
 use gpui::{App, PromptLevel};
 
 use super::{host, schedule};
-use crate::appearance::Appearance;
 use crate::preferences::Section;
 
 pub const NOTICE_TITLE: &str = "fuxx sends an anonymous daily ping";
@@ -57,7 +57,7 @@ pub fn show_notice(dir: PathBuf, cx: &mut App) {
 
 /// "Show what's sent": the next ping's exact body, read off the UI thread, in a sheet.
 pub fn show_what_is_sent(cx: &mut App) {
-    let on = cx.try_global::<Appearance>().is_some_and(|a| a.usage_ping);
+    let on = cx.try_global::<UsagePingSettings>().is_some_and(|a| a.on);
     let dir = host::state_dir();
     let read = cx.background_executor().spawn(async move {
         if !on {

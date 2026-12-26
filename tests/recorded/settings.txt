@@ -1,0 +1,365 @@
+no line
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }]
+  added = []
+  restore = Agents
+  scripting = true
+  persistent = false
+  address_bar = true
+  status_bar = true
+  sweep = true
+  suggestions = true
+  protocol = Stream
+  keep_data = false
+  agent_updates = true
+  check_updates = true
+  usage_ping = true
+  glide = true
+  confirm_close = true
+  follows_status = true
+  fun = Off
+  open_links_in = Split
+  temp_keep = Day7
+  sessions_keep = Off
+  command_blocks = true
+  shell_cards = true
+  wrap = false
+  plugin_values = []
+  festive = true
+  shape = Bar
+  glow = true
+  animations = true
+  sounds_on = [true, true, true]
+  sounds = ["", "", ""]
+  warnings []
+agent-preset = aider: aider --model x
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }, Preset { name: "aider", command: "aider --model x" }]
+agent-preset =
+agent-preset = nonsense
+  ! agent-preset "nonsense": expected "name: command"
+agent-preset = aider: aider --model x; agent-preset = nonsense
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }, Preset { name: "aider", command: "aider --model x" }]
+  ! agent-preset "nonsense": expected "name: command"
+agent-preset = aider: aider --model x; agent-preset =
+custom-agent = mine: my-agent serve
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }, Preset { name: "mine", command: "my-agent serve" }]
+  added = [("mine", ["my-agent", "serve"])]
+custom-agent =
+  ! custom-agent "": expected "name: command"
+custom-agent = nonsense
+  ! custom-agent "nonsense": expected "name: command"
+custom-agent = mine: my-agent serve; custom-agent = nonsense
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }, Preset { name: "mine", command: "my-agent serve" }]
+  added = [("mine", ["my-agent", "serve"])]
+  ! custom-agent "nonsense": expected "name: command"
+custom-agent = mine: my-agent serve; custom-agent =
+  presets = [Preset { name: "claude", command: "claude" }, Preset { name: "agy", command: "agy" }, Preset { name: "opencode", command: "opencode" }, Preset { name: "codex", command: "codex" }, Preset { name: "gemini", command: "gemini" }, Preset { name: "mine", command: "my-agent serve" }]
+  added = [("mine", ["my-agent", "serve"])]
+  ! custom-agent "": expected "name: command"
+session-restore = layout
+  restore = Layout
+session-restore =
+session-restore = sometimes
+  ! session-restore "sometimes": expected agents, layout or off
+session-restore = layout; session-restore = sometimes
+  restore = Layout
+  ! session-restore "sometimes": expected agents, layout or off
+session-restore = layout; session-restore =
+scripting = off
+  scripting = false
+scripting =
+scripting = maybe
+  ! scripting "maybe": expected on or off
+scripting = off; scripting = maybe
+  scripting = false
+  ! scripting "maybe": expected on or off
+scripting = off; scripting =
+persistent-sessions = on
+  persistent = true
+persistent-sessions =
+persistent-sessions = maybe
+  ! persistent-sessions "maybe": expected on or off
+persistent-sessions = on; persistent-sessions = maybe
+  persistent = true
+  ! persistent-sessions "maybe": expected on or off
+persistent-sessions = on; persistent-sessions =
+browser-address-bar = off
+  address_bar = false
+browser-address-bar =
+browser-address-bar = maybe
+  ! browser-address-bar "maybe": expected on or off
+browser-address-bar = off; browser-address-bar = maybe
+  address_bar = false
+  ! browser-address-bar "maybe": expected on or off
+browser-address-bar = off; browser-address-bar =
+status-bar = off
+  status_bar = false
+status-bar =
+status-bar = maybe
+  ! status-bar "maybe": expected on or off
+status-bar = off; status-bar = maybe
+  status_bar = false
+  ! status-bar "maybe": expected on or off
+status-bar = off; status-bar =
+agent-sweep = off
+  sweep = false
+agent-sweep =
+agent-sweep = maybe
+  ! agent-sweep "maybe": expected on or off
+agent-sweep = off; agent-sweep = maybe
+  sweep = false
+  ! agent-sweep "maybe": expected on or off
+agent-sweep = off; agent-sweep =
+agent-suggestions = off
+  suggestions = false
+agent-suggestions =
+agent-suggestions = maybe
+  ! agent-suggestions "maybe": expected on or off
+agent-suggestions = off; agent-suggestions = maybe
+  suggestions = false
+  ! agent-suggestions "maybe": expected on or off
+agent-suggestions = off; agent-suggestions =
+agent-protocol = native
+  protocol = Acp
+agent-protocol =
+agent-protocol = smoke
+  ! agent-protocol "smoke": expected terminal or native
+agent-protocol = native; agent-protocol = smoke
+  protocol = Acp
+  ! agent-protocol "smoke": expected terminal or native
+agent-protocol = native; agent-protocol =
+agent-protocol.claude = acp
+  protocol = Acp
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+agent-protocol.claude =
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+agent-protocol.claude = smoke
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+agent-protocol.claude = acp; agent-protocol.claude = smoke
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+agent-protocol.claude = acp; agent-protocol.claude =
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+  ! agent-protocol.claude is replaced by agent-protocol = native | terminal
+browser-keep-data = on
+  keep_data = true
+browser-keep-data =
+browser-keep-data = maybe
+  ! browser-keep-data "maybe": expected on or off
+browser-keep-data = on; browser-keep-data = maybe
+  keep_data = true
+  ! browser-keep-data "maybe": expected on or off
+browser-keep-data = on; browser-keep-data =
+agent-updates = off
+  agent_updates = false
+agent-updates =
+agent-updates = maybe
+  ! agent-updates "maybe": expected on or off
+agent-updates = off; agent-updates = maybe
+  agent_updates = false
+  ! agent-updates "maybe": expected on or off
+agent-updates = off; agent-updates =
+check-updates = off
+  check_updates = false
+check-updates =
+check-updates = maybe
+  ! check-updates "maybe": expected on or off
+check-updates = off; check-updates = maybe
+  check_updates = false
+  ! check-updates "maybe": expected on or off
+check-updates = off; check-updates =
+usage-ping = off
+  usage_ping = false
+usage-ping =
+usage-ping = maybe
+  ! usage-ping "maybe": expected on or off
+usage-ping = off; usage-ping = maybe
+  usage_ping = false
+  ! usage-ping "maybe": expected on or off
+usage-ping = off; usage-ping =
+cursor-glide = off
+  glide = false
+cursor-glide =
+cursor-glide = maybe
+  ! cursor-glide "maybe": expected on or off
+cursor-glide = off; cursor-glide = maybe
+  glide = false
+  ! cursor-glide "maybe": expected on or off
+cursor-glide = off; cursor-glide =
+confirm-close = off
+  confirm_close = false
+confirm-close =
+confirm-close = maybe
+  ! confirm-close "maybe": expected on or off
+confirm-close = off; confirm-close = maybe
+  confirm_close = false
+  ! confirm-close "maybe": expected on or off
+confirm-close = off; confirm-close =
+cursor-color = theme
+  follows_status = false
+cursor-color =
+cursor-color = red
+  ! cursor-color "red": expected status or theme
+cursor-color = theme; cursor-color = red
+  follows_status = false
+  ! cursor-color "red": expected status or theme
+cursor-color = theme; cursor-color =
+cursor-fun = trail
+  fun = Trail
+cursor-fun =
+cursor-fun = confetti
+  ! cursor-fun "confetti": expected off, trail or sparks
+cursor-fun = trail; cursor-fun = confetti
+  fun = Trail
+  ! cursor-fun "confetti": expected off, trail or sparks
+cursor-fun = trail; cursor-fun =
+open-links-in = tab
+  open_links_in = ThisPane
+open-links-in =
+open-links-in = window
+  ! open-links-in "window": expected split, tab or browser
+open-links-in = tab; open-links-in = window
+  open_links_in = ThisPane
+  ! open-links-in "window": expected split, tab or browser
+open-links-in = tab; open-links-in =
+temp-files-keep = 1d
+  temp_keep = Day1
+temp-files-keep =
+temp-files-keep = 2d
+  ! temp-files-keep "2d": expected off, 1d, 7d or 30d
+temp-files-keep = 1d; temp-files-keep = 2d
+  temp_keep = Day1
+  ! temp-files-keep "2d": expected off, 1d, 7d or 30d
+temp-files-keep = 1d; temp-files-keep =
+agent-sessions-keep = 30d
+  sessions_keep = Day30
+agent-sessions-keep =
+agent-sessions-keep = 7d
+  ! agent-sessions-keep "7d": expected off, 30d or 90d
+agent-sessions-keep = 30d; agent-sessions-keep = 7d
+  sessions_keep = Day30
+  ! agent-sessions-keep "7d": expected off, 30d or 90d
+agent-sessions-keep = 30d; agent-sessions-keep =
+command-blocks = off
+  command_blocks = false
+command-blocks =
+command-blocks = maybe
+  ! command-blocks "maybe": expected on or off
+command-blocks = off; command-blocks = maybe
+  command_blocks = false
+  ! command-blocks "maybe": expected on or off
+command-blocks = off; command-blocks =
+shell-cards = off
+  shell_cards = false
+shell-cards =
+shell-cards = maybe
+  ! shell-cards "maybe": expected on or off
+shell-cards = off; shell-cards = maybe
+  shell_cards = false
+  ! shell-cards "maybe": expected on or off
+shell-cards = off; shell-cards =
+file-wrap = on
+  wrap = true
+file-wrap =
+file-wrap = maybe
+  ! file-wrap "maybe": expected on or off
+file-wrap = on; file-wrap = maybe
+  wrap = true
+  ! file-wrap "maybe": expected on or off
+file-wrap = on; file-wrap =
+plugin.sunset.warmth = 3
+  plugin_values = [Entry { key: "plugin.sunset.warmth", value: "3" }]
+plugin.sunset.warmth =
+  plugin_values = [Entry { key: "plugin.sunset.warmth", value: "" }]
+plugin.sunset.warmth = x
+  plugin_values = [Entry { key: "plugin.sunset.warmth", value: "x" }]
+plugin.sunset.warmth = 3; plugin.sunset.warmth = x
+  plugin_values = [Entry { key: "plugin.sunset.warmth", value: "3" }, Entry { key: "plugin.sunset.warmth", value: "x" }]
+plugin.sunset.warmth = 3; plugin.sunset.warmth =
+  plugin_values = [Entry { key: "plugin.sunset.warmth", value: "3" }, Entry { key: "plugin.sunset.warmth", value: "" }]
+animations = off
+  animations = false
+animations =
+animations = maybe
+  ! animations "maybe": expected on or off
+animations = off; animations = maybe
+  animations = false
+  ! animations "maybe": expected on or off
+animations = off; animations =
+festive = off
+  festive = false
+festive =
+festive = maybe
+  ! festive "maybe": expected on or off
+festive = off; festive = maybe
+  festive = false
+  ! festive "maybe": expected on or off
+festive = off; festive =
+cursor-style = block
+  shape = Block
+cursor-style =
+cursor-style = beam
+  ! cursor-style "beam": expected bar, underline, hollow or block
+cursor-style = block; cursor-style = beam
+  shape = Block
+  ! cursor-style "beam": expected bar, underline, hollow or block
+cursor-style = block; cursor-style =
+cursor-glow = off
+  glow = false
+cursor-glow =
+cursor-glow = maybe
+  ! cursor-glow "maybe": expected on or off
+cursor-glow = off; cursor-glow = maybe
+  glow = false
+  ! cursor-glow "maybe": expected on or off
+cursor-glow = off; cursor-glow =
+sound-enter = ~/a.wav
+  sounds = ["~/a.wav", "", ""]
+sound-enter =
+sound-enter = x
+  sounds = ["x", "", ""]
+sound-enter = ~/a.wav; sound-enter = x
+  sounds = ["x", "", ""]
+sound-enter = ~/a.wav; sound-enter =
+sound-ctrl-c = ~/a.wav
+  sounds = ["", "~/a.wav", ""]
+sound-ctrl-c =
+sound-ctrl-c = x
+  sounds = ["", "x", ""]
+sound-ctrl-c = ~/a.wav; sound-ctrl-c = x
+  sounds = ["", "x", ""]
+sound-ctrl-c = ~/a.wav; sound-ctrl-c =
+sound-banner = ~/a.wav
+  sounds = ["", "", "~/a.wav"]
+sound-banner =
+sound-banner = x
+  sounds = ["", "", "x"]
+sound-banner = ~/a.wav; sound-banner = x
+  sounds = ["", "", "x"]
+sound-banner = ~/a.wav; sound-banner =
+sound-enter-on = off
+  sounds_on = [false, true, true]
+sound-enter-on =
+sound-enter-on = maybe
+  ! sound-enter-on "maybe": expected on or off
+sound-enter-on = off; sound-enter-on = maybe
+  sounds_on = [false, true, true]
+  ! sound-enter-on "maybe": expected on or off
+sound-enter-on = off; sound-enter-on =
+sound-ctrl-c-on = off
+  sounds_on = [true, false, true]
+sound-ctrl-c-on =
+sound-ctrl-c-on = maybe
+  ! sound-ctrl-c-on "maybe": expected on or off
+sound-ctrl-c-on = off; sound-ctrl-c-on = maybe
+  sounds_on = [true, false, true]
+  ! sound-ctrl-c-on "maybe": expected on or off
+sound-ctrl-c-on = off; sound-ctrl-c-on =
+sound-banner-on = off
+  sounds_on = [true, true, false]
+sound-banner-on =
+sound-banner-on = maybe
+  ! sound-banner-on "maybe": expected on or off
+sound-banner-on = off; sound-banner-on = maybe
+  sounds_on = [true, true, false]
+  ! sound-banner-on "maybe": expected on or off
+sound-banner-on = off; sound-banner-on =

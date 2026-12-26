@@ -2,6 +2,7 @@
 
 use super::sidebar::{EIGHT, row_point, with_progress};
 use super::*;
+use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::{TerminalData, terminal_in, terminal_of};
 use fuxx_workspace::tab::TabData;
 
@@ -180,7 +181,7 @@ fn cached_panes() {
     let window = {
         let slot = slot.clone();
         cx.open_offscreen_window(dims, move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 let project = std::path::Path::new("/Users/me/code/api");
@@ -274,7 +275,7 @@ fn tab_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let ws = cx.new(|cx| {
                     let mut ws = sidebar_workspace(&EIGHT, None, 3, &[WEB], window, cx);
                     ws.sidebar.width = width;
@@ -370,7 +371,7 @@ fn tab_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = sidebar_workspace(&EIGHT, None, 3, &[WEB], window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -476,8 +477,8 @@ fn split_workspace(focus: usize, window: &mut Window, cx: &mut Context<Workspace
     for (i, (s, _)) in panes.iter().enumerate() {
         ws.set_status(i, s.status, false, cx);
         let session = ws.sessions.get_mut(i).expect("just opened");
-        session.status_since = Instant::now() - Duration::from_secs(s.age);
-        session.pop = None;
+        session.standing.since = Instant::now() - Duration::from_secs(s.age);
+        session.standing.pop = None;
     }
     ws.select(focus, window, cx);
     ws.sidebar.hint_dismissed = true;
@@ -553,7 +554,7 @@ fn split_scenes() {
             let keep = slot.clone();
             let focus = if scene == "splits-waiting" { 1 } else { 0 };
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| split_workspace(focus, window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -696,7 +697,7 @@ fn workspace_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -711,8 +712,8 @@ fn workspace_scenes() {
                         .expect("opened");
                     ws.set_status(i, s.status, false, cx);
                     let session = ws.sessions.get_mut(i).expect("opened");
-                    session.status_since = Instant::now() - Duration::from_secs(s.age);
-                    session.pop = None;
+                    session.standing.since = Instant::now() - Duration::from_secs(s.age);
+                    session.standing.pop = None;
                 }
                 let api = ws.sessions.position(|x| x.label() == "api").expect("api");
                 ws.select(api, window, cx);
@@ -741,7 +742,7 @@ fn workspace_scenes() {
                 let api = ws.model.focused_workspace().expect("focused");
                 let ring = ws
                     .rollup_session(api)
-                    .map(|i| ws.sessions.items()[i].status);
+                    .map(|i| ws.sessions.items()[i].standing.status);
                 // Its working terminal's, not the finished tests' (Waiting > Working > Done since
                 // your report, 2026-11-21).
                 assert_eq!(
@@ -850,7 +851,7 @@ fn tab_bar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| tab_bar_workspace(true, 0, window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1141,7 +1142,7 @@ fn tab_bar_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| tab_bar_workspace(false, many, window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1188,7 +1189,7 @@ fn tab_bar_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| tab_bar_workspace(true, 0, window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -1377,7 +1378,7 @@ fn tab_drag_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| tab_drag_workspace(window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
@@ -1569,7 +1570,7 @@ fn tab_drag_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| tab_drag_workspace(window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -1608,7 +1609,7 @@ fn tab_drag_scenes() {
                         s.id,
                         s.view.entity_id(),
                         view.text(TextScope::All),
-                        s.status,
+                        s.standing.status,
                         pid,
                     )
                 })
@@ -1997,10 +1998,11 @@ fn browser_tab_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                let mut appearance = shot_appearance(cx);
-                appearance.browser_address_bar = scene != "browser-tab-title";
-                appearance.browser_keep_data = scene == "browser-tab-suggestions";
-                install_shot(theme, appearance, cx);
+                install_shot(theme, cx);
+                adjust(cx, |b: &mut BrowserSettings| {
+                    b.address_bar = scene != "browser-tab-title";
+                    b.keep_data = scene == "browser-tab-suggestions";
+                });
                 BrowserHistory::set_for_shots(shot_history(), cx);
                 let loading = scene == "browser-tab-title";
                 let ws = cx.new(|cx| browser_workspace(loading, window, cx));
@@ -2101,7 +2103,7 @@ fn browser_tab_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             BrowserHistory::set_for_shots(Vec::new(), cx);
             let ws = cx.new(|cx| browser_workspace(false, window, cx));
             *keep.borrow_mut() = Some(ws.clone());
@@ -2301,7 +2303,7 @@ fn tabs_minimal_scenes() {
             let keep = slot.clone();
             let notes = notes.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -2320,7 +2322,7 @@ fn tabs_minimal_scenes() {
                         let i = ws.sessions.position(|x| x.label() == s.name).expect("open");
                         ws.set_status(i, s.status, false, cx);
                         let session = ws.sessions.get_mut(i).expect("open");
-                        session.pop = None;
+                        session.standing.pop = None;
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);
@@ -2610,7 +2612,7 @@ fn tabs_minimal_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -2737,7 +2739,7 @@ fn tabs_minimal_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -2836,7 +2838,7 @@ fn new_tab_menu_build(
     more: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::new_bindings());
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
@@ -3159,8 +3161,7 @@ fn new_tab_menu_search_scene() {
             });
             let view = build(window, cx);
             // History is kept: its rows show.
-            cx.global_mut::<crate::appearance::Appearance>()
-                .browser_keep_data = true;
+            cx.global_mut::<BrowserSettings>().keep_data = true;
             view
         }
     };

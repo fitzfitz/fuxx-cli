@@ -10,6 +10,7 @@
 //! the card). It closes on Esc, Skip, a click on the scrim, a pick or another overlay, never
 //! on losing the keyboard (the folder panel takes it while it's up). Nothing in it animates.
 
+use crate::agent_settings::PresetSettings;
 use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::{Overlay, Refocus};
@@ -998,18 +999,19 @@ impl Workspace {
             home.as_deref(),
         );
         let presets: Vec<Preset> = cx
-            .global::<Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .take(MAX_PRESETS)
             .cloned()
             .collect();
-        let keys = WelcomeKeys::from_table(&binding_table(self.persistent), presets.len());
+        let keys =
+            WelcomeKeys::from_table(&binding_table(self.service.persistent()), presets.len());
         let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
         let card = cx.new(|cx| Welcome::new(origin, folder, home, presets, keys, window, cx));
         cx.subscribe_in(&card, window, Self::on_welcome_event)
             .detach();
-        if !self.agents_frozen {
+        if !self.new_menu.frozen() {
             let answer = card.downgrade();
             let check = cx.background_spawn(async move { agent_detect::check(commands) });
             cx.spawn(async move |_, cx| {

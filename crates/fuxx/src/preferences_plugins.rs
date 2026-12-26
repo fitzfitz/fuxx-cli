@@ -1,5 +1,5 @@
 //! The two controls of Settings → Plugins: the link field with its Install button, and the
-//! list of installed plugins. Kept out of `preferences.rs`, which is already long.
+//! list of installed plugins. A row that draws itself (`preferences/own_rows.rs`).
 
 use gpui::StatefulInteractiveElement;
 use gpui::prelude::FluentBuilder;
@@ -7,7 +7,7 @@ use gpui::{
     ClickEvent, Context, Div, InteractiveElement, IntoElement, ParentElement, Styled, div, px,
 };
 
-use crate::appearance::Appearance;
+use crate::plugins::PluginSettings;
 use crate::plugins::{self, Busy, Plugins};
 use crate::preferences::PreferencesView;
 use crate::preferences::toggle;
@@ -122,7 +122,7 @@ fn settings_rows(
     ui: UiColors,
     cx: &Context<PreferencesView>,
 ) -> Div {
-    let values = &cx.global::<Appearance>().plugin_values;
+    let values = &cx.global::<PluginSettings>().values;
     let rows = record.settings.iter().filter_map(|s| {
         let current = plugin_settings::current(values, &record.id, s);
         let control = match s.kind {

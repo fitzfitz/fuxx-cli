@@ -1777,7 +1777,7 @@ impl Workspace {
             }
         }
         // The agent tabs whose box shows a branch chip (their folders are local too).
-        let views: Vec<_> = self.agents.values().map(|slot| slot.view.clone()).collect();
+        let views: Vec<_> = self.agents.all().map(|slot| slot.view.clone()).collect();
         let agent_folders: Vec<PathBuf> = views
             .iter()
             .map(|view| view.read(cx).folder().to_path_buf())

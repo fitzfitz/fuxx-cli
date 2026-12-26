@@ -48,7 +48,7 @@ fn workspaces(cx: &App) -> Vec<WindowHandle<Workspace>> {
 /// The window and agent tab of `tab`.
 fn find(tab: TabId, cx: &App) -> Option<(WindowHandle<Workspace>, Entity<AgentTab>)> {
     workspaces(cx).into_iter().find_map(|handle| {
-        let view = handle.read(cx).ok()?.agents.get(&tab)?.view.clone();
+        let view = handle.read(cx).ok()?.agents.slot(tab)?.view.clone();
         Some((handle, view))
     })
 }

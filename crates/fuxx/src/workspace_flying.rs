@@ -25,7 +25,7 @@ impl Workspace {
             self.open_preferences_at(crate::preferences::Section::Remote, window, cx);
             return;
         }
-        let Some(view) = self.agents.get(&tab).map(|slot| slot.view.clone()) else {
+        let Some(view) = self.agents.slot(tab).map(|slot| slot.view.clone()) else {
             return;
         };
         let on = !self.flying.contains_key(&tab);
@@ -69,7 +69,7 @@ impl Workspace {
             } => {
                 if let Some(end) = self
                     .agents
-                    .get(&tab)
+                    .slot(tab)
                     .map(|slot| slot.view.read(cx).turn_end())
                 {
                     crate::flying_fuxx::with_remote(cx, |remote, _| {
@@ -114,10 +114,10 @@ impl Workspace {
 
     /// `tab` as the phone reads it, with its title and how long it has been in its state.
     pub(crate) fn flying_view(&self, tab: TabId, cx: &App) -> Option<TabView> {
-        let slot = self.agents.get(&tab)?;
+        let slot = self.agents.slot(tab)?;
         let mut view = slot.view.read(cx).remote_view(cx);
         view.title = self.agent_title(tab).to_string();
-        view.for_secs = slot.since.elapsed().as_secs();
+        view.for_secs = slot.standing.since.elapsed().as_secs();
         Some(view)
     }
 }

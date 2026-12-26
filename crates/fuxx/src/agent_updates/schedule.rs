@@ -2,6 +2,7 @@
 
 use super::news::{Again, read_again};
 use super::{Why, check};
+use crate::agent_settings::AgentSettings;
 use gpui::App;
 use std::time::Duration;
 
@@ -10,8 +11,7 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 
 /// Whether Settings → Agents → "Update agents automatically" is on.
 pub(super) fn switched_on(cx: &App) -> bool {
-    cx.try_global::<crate::appearance::Appearance>()
-        .is_some_and(|a| a.agent_updates)
+    cx.try_global::<AgentSettings>().is_some_and(|a| a.updates)
 }
 
 /// Starts the daily check; from the app bundle only, never `cargo run`.

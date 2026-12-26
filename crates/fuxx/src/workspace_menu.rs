@@ -383,7 +383,7 @@ impl Workspace {
                 self.attach_to_agent(tab, chip, window, cx);
             }
             (MenuAction::SelectAll, MenuFrom::AgentChat { tab, .. }) => {
-                if let Some(slot) = self.agents.get(&tab) {
+                if let Some(slot) = self.agents.slot(tab) {
                     let view = slot.view.clone();
                     view.update(cx, |view, cx| view.select_all_in_chat(cx));
                 }
@@ -410,7 +410,7 @@ impl Workspace {
                 self.with_agent_sessions(cx, |g, cx| g.ask_picked(cx));
             }
             (action, MenuFrom::AgentBox { tab }) => {
-                if let Some(slot) = self.agents.get(&tab) {
+                if let Some(slot) = self.agents.slot(tab) {
                     let view = slot.view.clone();
                     view.update(cx, |view, cx| view.box_menu_action(action, cx));
                 }

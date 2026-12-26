@@ -117,7 +117,7 @@ fn ports_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| ports_workspace(window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -190,7 +190,7 @@ fn ports_empty() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         let ws = cx.new(|cx| {
             let mut ws = ports_workspace(window, cx);
             ws.ports.set_open(true);
@@ -244,7 +244,7 @@ fn ports_count() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         cx.set_global(crate::updater::Updates {
             state: crate::updater::UpdateState::Available(shot_release()),
         });

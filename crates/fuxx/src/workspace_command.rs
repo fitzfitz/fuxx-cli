@@ -5,9 +5,12 @@
 use gpui::Context;
 
 use crate::notifier;
+use crate::status_change::News;
+use crate::terminal_layout::TerminalLayout;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Finished};
 use fuxx_term::status::Status;
+use fuxx_wire::events::Subject;
 
 impl Workspace {
     /// Session `index`'s command changed. An end mark is told (`end_command`). A held
@@ -51,21 +54,24 @@ impl Workspace {
         let Some(session) = self.sessions.items().get(index) else {
             return;
         };
+        let id = session.id;
+        let tab = self.model.terminal_tab(id);
         let tells = notifier::end_tells(
-            session.status,
+            session.standing.status,
             fin.ran,
             looking,
             session.done_bannered,
             session.end_told,
         );
         if tells.settle {
-            // Whether that change is news (the list, the banner) is `set_status_told`'s to
-            // say, by the same rules `end_tells` goes by.
-            self.set_status_told(index, Status::Done, true, Some(fin), cx);
+            // Whether that change is news (the list, the banner) is `status_change`'s to say, by the same rules `end_tells` goes by.
+            self.terminal_status(index, Status::Done, News::Told, Some(fin), cx);
         } else if tells.list
             && let Some(words) = notifier::words(Status::Done, None, None, None, None, Some(fin))
         {
-            self.notify_terminal(index, Status::Done, &words, tells.banner, cx);
+            if let Some(noticed) = self.noticed(Subject::Terminal(id), tab) {
+                self.tell_notice(&noticed, Status::Done, &words, tells.banner, cx);
+            }
             if let Some(session) = self.sessions.get_mut(index) {
                 session.end_told = true;
                 session.done_bannered |= tells.banner;

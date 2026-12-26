@@ -77,8 +77,8 @@ fn facts(workspace: &Workspace, _: TabId, data: &dyn TabData) -> TabFacts {
     let look = session.map(|s| TerminalLook {
         label: workspace.terminal_label(id),
         title: s.title.clone(),
-        status: s.status,
-        since: s.status_since,
+        status: s.standing.status,
+        since: s.standing.since,
     });
     terminal_facts(id, look)
 }
@@ -109,7 +109,7 @@ impl Workspace {
             .and_then(|id| self.index_of(id))
             .is_some_and(|i| {
                 matches!(
-                    self.sessions.items()[i].status,
+                    self.sessions.items()[i].standing.status,
                     Status::Working | Status::Waiting
                 )
             })

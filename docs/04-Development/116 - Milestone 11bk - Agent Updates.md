@@ -9,7 +9,7 @@ M11bk", then "gass"), not released, waiting for your check on the Mac. Before Ar
 
 - Design: `docs/superpowers/specs/2026-12-26-agent-updates-design.md`
 - Plan: [[M11bk Plan - Agent Updates]]
-- Before it: [[115 - Milestone Arch 3c - Shell Parts]]. Next: Arch 3d, then M11bf.
+- Before it: [[115 - Milestone Arch 3c - Shell Parts]]. Next: [[117 - Milestone Arch 3d - Behind the Shell]], then M11bf.
 
 ## What it is
 

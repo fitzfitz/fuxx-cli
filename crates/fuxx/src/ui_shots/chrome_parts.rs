@@ -4,6 +4,7 @@
 use super::window::shot_notifications;
 use super::*;
 use crate::terminal_layout::TerminalLayout;
+use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -238,13 +239,13 @@ fn chrome_ages_current() {
         let first = ws.workspace_of(0).expect("api's workspace");
         ws.select_workspace(first, window, cx);
     });
-    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
+    cx.update(|cx| super::adjust(cx, |m: &mut Motion| m.animations = false));
     let since = |cx: &mut VisualTestAppContext, i: usize, ago: Duration| {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = Status::Done;
-                s.status_since = Instant::now() - ago;
+                s.standing.status = Status::Done;
+                s.standing.since = Instant::now() - ago;
                 cx.notify();
             })
         })
@@ -335,8 +336,8 @@ fn chrome_ages_current() {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {
                 let s = ws.sessions.get_mut(0).expect("api");
-                s.status = status;
-                s.status_since = Instant::now() - ago;
+                s.standing.status = status;
+                s.standing.since = Instant::now() - ago;
                 cx.notify();
             })
         })
@@ -346,7 +347,7 @@ fn chrome_ages_current() {
     cx.advance_clock(Duration::from_millis(250));
     settle_frames(&mut cx, window);
     assert!(
-        cx.read(|cx| ws.read(cx).marks_ticking),
+        cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the marks tick while api works"
     );
     set(&mut cx, Status::Done, Duration::from_millis(59_600));
@@ -354,7 +355,7 @@ fn chrome_ages_current() {
     cx.advance_clock(Duration::from_millis(250));
     settle_frames(&mut cx, window);
     assert!(
-        !cx.read(|cx| ws.read(cx).marks_ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the ticker stopped"
     );
     // (No check here: a full redraw would run `Workspace::render`, which starts the age timer.)
@@ -381,8 +382,8 @@ fn chrome_ages_current() {
                 (1, Status::Done, Duration::from_millis(59_600)),
             ] {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = status;
-                s.status_since = now - ago;
+                s.standing.status = status;
+                s.standing.since = now - ago;
             }
             cx.notify();
         })
@@ -399,7 +400,7 @@ fn chrome_ages_current() {
     settle_frames(&mut cx, window);
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     assert!(ticking(&mut cx), "{n}: the marks tick while api works");
     let followed = cx.read(|cx| {
         let ws = ws.read(cx);
@@ -450,8 +451,8 @@ fn chrome_working_marks() {
             // 5m10s: no age label turns during the ticks (an age turning redraws every part).
             for (i, status) in [(0, Status::Working), (1, Status::Done)] {
                 let s = ws.sessions.get_mut(i).expect("a session");
-                s.status = status;
-                s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+                s.standing.status = status;
+                s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             }
             cx.notify();
         })
@@ -469,7 +470,7 @@ fn chrome_working_marks() {
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
     assert!(
-        cx.read(|cx| ws.read(cx).marks_ticking),
+        cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the marks tick while api works"
     );
     let followed = cx.read(|cx| {
@@ -481,7 +482,7 @@ fn chrome_working_marks() {
     let moving = |cx: &mut VisualTestAppContext| {
         cx.read(|cx| {
             let ws = ws.read(cx);
-            let marks = ws.marks.borrow();
+            let marks = ws.marks.views();
             let mut views: Vec<_> = (ws.marks_on_screen().into_iter())
                 .filter_map(|(key, _)| marks.get(&key).map(|v| (key, v.read(cx))))
                 .filter(|(_, v)| v.moves())
@@ -587,15 +588,15 @@ fn chrome_working_marks() {
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(1).expect("agent");
-            s.status = Status::Working;
-            s.status_since = Instant::now() - Duration::from_secs(5 * 60 + 10);
+            s.standing.status = Status::Working;
+            s.standing.since = Instant::now() - Duration::from_secs(5 * 60 + 10);
             cx.notify();
         })
     });
     settle_frames(&mut cx, window);
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
-    let ticking = cx.read(|cx| ws.read(cx).marks_ticking);
+    let ticking = cx.read(|cx| ws.read(cx).marks.ticking());
     chrome_cache::reset();
     for _ in 0..10 {
         cx.advance_clock(marks::TICK);
@@ -1080,7 +1081,7 @@ fn chrome_pixels_same() {
             .and_then(|t| t.first().copied())
             .as_ref()
             .expect("its Claude tab");
-        ws.agents[&tab].view.clone()
+        ws.agents.known(tab).view.clone()
     });
     cx.update(|cx| claude.update(cx, |t, cx| t.send("Fix the date check".into(), cx)));
     cx.run_until_parked();
@@ -1089,7 +1090,7 @@ fn chrome_pixels_same() {
     super::chrome::settle_frames(&mut cx, window);
     // A Working mark mid-beat (M11p Task 6: it is its own view, turned by the clock): its arc
     // has turned 144°, as the cached frame, the uncached one and a full redraw all draw it.
-    let clock = cx.read(|cx| ws.read(cx).clock.clone());
+    let clock = cx.read(|cx| ws.read(cx).marks.clock().clone());
     cx.update(|cx| {
         clock.update(cx, |clock, cx| {
             clock.phase = 0.1;
@@ -1100,7 +1101,7 @@ fn chrome_pixels_same() {
     draw(&mut cx, window);
     let moving = cx.read(|cx| {
         let ws = ws.read(cx);
-        let marks = ws.marks.borrow();
+        let marks = ws.marks.views();
         (ws.marks_on_screen().into_iter())
             .filter(|(key, _)| marks.get(key).is_some_and(|v| v.read(cx).moves()))
             .map(|(key, _)| key)
@@ -1129,7 +1130,8 @@ fn chrome_pixels_same() {
             cx.run_until_parked();
             draw(&mut cx, window);
         }
-        let phase = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).clock.read(cx).phase);
+        let phase =
+            |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.clock().read(cx).phase);
         let at = phase(&mut cx);
         // A breath: the parts' reused frame.
         let view = focused_view(&mut cx, &ws);
@@ -1209,7 +1211,7 @@ fn chrome_window_with(
     let window = {
         let slot = slot.clone();
         cx.open_offscreen_window(dims, move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| make(window, cx));
             *slot.borrow_mut() = Some(ws.clone());
             cx.new(|_| Root {
@@ -1547,8 +1549,8 @@ fn chrome_rows_once() {
     cx.update(|cx| {
         ws.update(cx, |ws, cx| {
             let s = ws.sessions.get_mut(0).expect("api's session");
-            s.status = Status::Working;
-            s.status_since = Instant::now() - Duration::from_millis(59_700);
+            s.standing.status = Status::Working;
+            s.standing.since = Instant::now() - Duration::from_millis(59_700);
             cx.notify();
         })
     });

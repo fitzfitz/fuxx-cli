@@ -17,8 +17,9 @@ use gpui::{
 };
 
 use crate::agent_detect::Found;
-use crate::appearance::Appearance;
+use crate::agent_settings::PresetSettings;
 use crate::browser_history::{self, BrowserHistory};
+use crate::browser_settings::BrowserSettings;
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
@@ -598,6 +599,28 @@ pub struct AgentsFound {
     pub running: bool,
 }
 
+/// What a window keeps of the + menu between its openings.
+#[derive(Default)]
+pub(crate) struct MenuAgents {
+    /// The agent presets' PATH answers it shows (asked off the UI thread on open).
+    found: Option<AgentsFound>,
+    /// It never asks (the UI screenshots set the answers themselves).
+    frozen: bool,
+    /// The browser history is being read for it (off the UI thread).
+    history_loading: bool,
+}
+
+impl MenuAgents {
+    pub fn frozen(&self) -> bool {
+        self.frozen
+    }
+
+    #[cfg(feature = "ui-shots")]
+    pub fn freeze(&mut self) {
+        self.frozen = true;
+    }
+}
+
 /// Whether the menu opening at `now` should ask again: never asked, other commands (the presets
 /// changed), or answers older than `RECHECK`; not while an ask for these commands runs.
 pub fn needs_check(cache: Option<&AgentsFound>, commands: &[String], now: Instant) -> bool {
@@ -1107,7 +1130,7 @@ fn agent_logo(a: &AgentRow, size: f32, cx: &App) -> AnyElement {
 /// The history's suggestions for `query` (address, title), only while history is kept and
 /// already read (its first read is the Workspace's, off the UI thread).
 fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
-    if !cx.global::<Appearance>().browser_keep_data || !BrowserHistory::is_loaded(cx) {
+    if !cx.global::<BrowserSettings>().keep_data || !BrowserHistory::is_loaded(cx) {
         return Vec::new();
     }
     let now = fuxx_base::clock::now()
@@ -1250,7 +1273,7 @@ impl Workspace {
         self.close_overlay();
         let local = self.pane_is_local(pane);
         let presets: Vec<Preset> = cx
-            .global::<Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .take(MAX_PRESETS)
@@ -1259,7 +1282,7 @@ impl Workspace {
         let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
         // Agents run only on this Mac: none in a workspace on another host.
         let agents: Vec<AgentRow> = if local {
-            let found = found_for(self.agents_found.as_ref(), &commands);
+            let found = found_for(self.new_menu.found.as_ref(), &commands);
             presets
                 .iter()
                 .zip(found)
@@ -1288,8 +1311,8 @@ impl Workspace {
         menu.focus_handle(cx).focus(window, cx);
         self.overlay.open(OpenNewTabMenu { pane, at, menu });
         if local
-            && !self.agents_frozen
-            && needs_check(self.agents_found.as_ref(), &commands, Instant::now())
+            && !self.new_menu.frozen
+            && needs_check(self.new_menu.found.as_ref(), &commands, Instant::now())
         {
             self.check_agents(commands, cx);
         }
@@ -1321,9 +1344,9 @@ impl Workspace {
     /// can take seconds, as Welcome's): the answers kept meanwhile still show; the new ones go
     /// to the cache and an open menu.
     fn check_agents(&mut self, commands: Vec<String>, cx: &mut Context<Self>) {
-        self.agents_found = Some(AgentsFound {
-            found: found_for(self.agents_found.as_ref(), &commands),
-            checked: self.agents_found.as_ref().and_then(|c| c.checked),
+        self.new_menu.found = Some(AgentsFound {
+            found: found_for(self.new_menu.found.as_ref(), &commands),
+            checked: self.new_menu.found.as_ref().and_then(|c| c.checked),
             commands: commands.clone(),
             running: true,
         });
@@ -1347,7 +1370,7 @@ impl Workspace {
             open.menu
                 .update(cx, |m, cx| m.set_found(&commands, &found, cx));
         }
-        self.agents_found = Some(AgentsFound {
+        self.new_menu.found = Some(AgentsFound {
             commands,
             found,
             checked: Some(Instant::now()),
@@ -1357,16 +1380,16 @@ impl Workspace {
 
     /// Kept browser history not read yet: read it off the UI thread, then the menu lists it.
     fn load_history(&mut self, cx: &mut Context<Self>) {
-        let keep = cx.global::<Appearance>().browser_keep_data;
-        if !keep || self.history_loading || BrowserHistory::is_loaded(cx) {
+        let keep = cx.global::<BrowserSettings>().keep_data;
+        if !keep || self.new_menu.history_loading || BrowserHistory::is_loaded(cx) {
             return;
         }
-        self.history_loading = true;
+        self.new_menu.history_loading = true;
         let read = cx.background_spawn(async { browser_history::read_file() });
         cx.spawn(async move |this, cx| {
             let list = read.await;
             let _ = this.update(cx, |ws, cx| {
-                ws.history_loading = false;
+                ws.new_menu.history_loading = false;
                 BrowserHistory::set_loaded(list, cx);
                 if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));
@@ -1450,7 +1473,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(preset) = cx.global::<Appearance>().presets.get(n).cloned() else {
+        let Some(preset) = cx.global::<PresetSettings>().presets.get(n).cloned() else {
             return;
         };
         if let Some(provider) = fuxx_agent::presets::provider_for(&preset).filter(|_| !in_terminal)
@@ -1509,11 +1532,11 @@ impl Workspace {
         )
     }
 
-    /// The UI screenshots' PATH answers (the real ask never runs for them: `agents_frozen`).
+    /// The UI screenshots' PATH answers (the real ask never runs for them: `MenuAgents::frozen`).
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_agents_found(&mut self, found: Vec<Found>, cx: &mut Context<Self>) {
         let commands: Vec<String> = cx
-            .global::<Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .take(MAX_PRESETS)

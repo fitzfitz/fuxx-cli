@@ -2,6 +2,7 @@
 //! a narrow window and Reduce motion.
 
 use super::*;
+use crate::agent_settings::PresetSettings;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -170,7 +171,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
-            "crates/fuxx/src/preferences.rs",
+            "crates/fuxx/src/preferences/",
         ],
     },
     Scene {
@@ -282,7 +283,7 @@ fn palette_scene() {
             open_palette_on(cx, window, &ws, Scope::All);
             // The actions a terminal has with persistent sessions off, the presets' rows in.
             let presets: Vec<String> = cx.read(|cx| {
-                cx.global::<Appearance>()
+                cx.global::<PresetSettings>()
                     .presets
                     .iter()
                     .map(|p| p.name.clone())
@@ -721,7 +722,7 @@ fn palette_run_scene() {
         let keep = slot.clone();
         let opened = file.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -855,8 +856,8 @@ fn palette_refresh_scene() {
             cx.update(|cx| {
                 ws.update(cx, |ws, cx| {
                     let logs = ws.sessions.get_mut(7).expect("logs");
-                    logs.status = Status::Waiting;
-                    logs.status_since = std::time::Instant::now();
+                    logs.standing.status = Status::Waiting;
+                    logs.standing.since = std::time::Instant::now();
                     cx.notify();
                 })
             });
@@ -1461,7 +1462,7 @@ fn palette_relist_scene() {
         let keep = slot.clone();
         let start = a.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1645,7 +1646,7 @@ fn palette_narrow_scene() {
         // One terminal with nothing on its screen, so only the palette draws text there.
         let narrow = |keep: Slot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1857,7 +1858,7 @@ fn palette_motion_scene() {
                 prof::sleep(Duration::from_millis(200));
                 cx.advance_clock(Duration::from_millis(200));
                 // The marks' clock on by 200 ms whether or not its ticker runs.
-                let clock = cx.read(|cx| ws.read(cx).clock.clone());
+                let clock = cx.read(|cx| ws.read(cx).marks.clock().clone());
                 clock.update(cx, |clock, cx| {
                     clock.phase = marks::advance(marks::advance(clock.phase));
                     cx.notify();

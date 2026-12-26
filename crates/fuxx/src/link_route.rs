@@ -9,10 +9,13 @@
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
 
+use std::time::Instant;
+
+use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use serde_json::{Value, json};
 
-use crate::appearance::OpenLinksIn;
+use crate::browser_settings::OpenLinksIn;
 use crate::browser_tab_item::{BrowserData, browser_of};
 use crate::workspace_api::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
@@ -231,12 +234,7 @@ impl crate::workspace::Workspace {
                 "link open takes an http or https address or a local .html page, not {url}"
             )));
         }
-        let agents = |n: u64| {
-            self.agents
-                .iter()
-                .find(|(_, slot)| slot.id == n)
-                .map(|(&tab, _)| tab)
-        };
+        let agents = |n: u64| self.agents.tab_of(n);
         let from = caller_tab(&self.model, agents, p)?;
         self.open_link_from(from, url, LinkFrom::AutoOpen, window, cx);
         Ok(json!({}))
@@ -256,13 +254,13 @@ impl crate::workspace::Workspace {
         if !may_open(url, origin) {
             return;
         }
-        let mode = cx.global::<crate::appearance::Appearance>().open_links_in;
+        let mode = cx.global::<BrowserSettings>().open_links_in;
         let Some((ws, from_pane)) = self.model.locate(from) else {
             self.open_url_outside(url, cx);
             return;
         };
         let narrow = self.pane_width(from_pane).is_some_and(|w| w < SPLIT_BELOW);
-        let last = self.link_panes.get(&ws).copied();
+        let last = self.links.pane_in(ws);
         let place = link_place(&self.model, ws, from_pane, url, mode, last, narrow, |t| {
             self.browser_used(t, cx)
         });
@@ -303,12 +301,11 @@ impl crate::workspace::Workspace {
             self.load_new_browser_tab(tab, url, false, window, cx);
         }
         self.use_browser_tab(tab, cx);
-        self.link_panes.insert(ws, pane);
+        self.links.opened(ws, pane);
         let still =
             cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
         if (reused || origin == LinkFrom::AutoOpen) && !still {
-            self.flash_seq += 1;
-            self.link_flash = Some((tab, self.flash_seq, std::time::Instant::now()));
+            self.links.flash(tab, Instant::now());
         }
         self.save();
         self.activate(window, cx);
@@ -329,8 +326,7 @@ impl crate::workspace::Workspace {
     /// The tab whose pill flashes now (a link opened into a pane already there), with its
     /// animation's number; none once the flash is over.
     pub(crate) fn flashing_tab(&self) -> Option<(TabId, u64)> {
-        let (tab, seq, at) = self.link_flash?;
-        (at.elapsed() < std::time::Duration::from_millis(FLASH_MS)).then_some((tab, seq))
+        self.links.flashing(Instant::now())
     }
 }
 

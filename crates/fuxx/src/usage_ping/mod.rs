@@ -13,8 +13,10 @@ mod host;
 mod notice;
 mod prefs_row;
 mod schedule;
+mod settings;
 
 pub use prefs_row::show_button;
+pub use settings::{USAGE_PING, UsagePingSettings};
 
 /// The first record soon after launch, then hourly (so a Mac left open past midnight records the new day).
 const RECORD_FIRST: Duration = Duration::from_secs(5);
@@ -68,8 +70,8 @@ pub fn start(cx: &mut App) {
 
 /// Whether the switch (Settings › General › Usage ping) is on.
 fn switch_on(cx: &mut App) -> bool {
-    cx.try_global::<crate::appearance::Appearance>()
-        .is_some_and(|a| a.usage_ping)
+    cx.try_global::<crate::usage_ping::UsagePingSettings>()
+        .is_some_and(|a| a.on)
 }
 
 /// The switch went off (Settings): the days waiting are forgotten now, off the UI thread.

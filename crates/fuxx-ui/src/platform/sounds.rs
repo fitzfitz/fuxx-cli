@@ -19,7 +19,7 @@ use fuxx_base::config::{Entry, switch_from_entries};
 pub const SOUNDS: usize = SoundKey::ALL.len();
 
 /// The sound settings: each key's link as typed (empty: none) and whether its sound is on, in
-/// `SoundKey::ALL` order. The app sets them with its settings (`KitPrefs`).
+/// `SoundKey::ALL` order. The app sets them with its settings.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundPrefs {
     pub on: [bool; SOUNDS],
@@ -44,10 +44,21 @@ impl SoundPrefs {
     pub fn get(cx: &App) -> &Self {
         cx.try_global::<Self>().unwrap_or(&NO_SOUNDS)
     }
+}
+
+impl crate::settings::Setting for SoundPrefs {
+    const KEYS: &'static [&'static str] = &[
+        "sound-enter",
+        "sound-ctrl-c",
+        "sound-banner",
+        "sound-enter-on",
+        "sound-ctrl-c-on",
+        "sound-banner-on",
+    ];
 
     /// `sound-enter`, `sound-ctrl-c` and `sound-banner` (M11s, M11x): each key's last line (a blank one clears it);
     /// `sound-enter-on` … : each key's sound is on unless switched off (see `switch_from_entries`).
-    pub fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+    fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
         let links = SoundKey::ALL.map(|key| {
             entries
                 .iter()
@@ -62,6 +73,11 @@ impl SoundPrefs {
             on
         });
         (Self { on, links }, warnings)
+    }
+
+    /// The links that changed are loaded.
+    fn applied(&self, cx: &mut App) {
+        sync(cx);
     }
 }
 

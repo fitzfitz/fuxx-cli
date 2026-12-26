@@ -13,10 +13,7 @@ use gpui::{
 use serde_json::json;
 
 use super::agent::{Slot, decode, feed, tab_of};
-use super::{
-    Kind, Scene, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, shoot_with,
-    shot_appearance,
-};
+use super::{Kind, Scene, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, shoot_with};
 use crate::agent_steps::{Glyph, Tracks};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
 use fuxx_agent::agent_conversation::Item;
@@ -189,7 +186,7 @@ pub(super) fn shoot(
             &theme,
             size(px(dims.0), px(dims.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
                 cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| match e {

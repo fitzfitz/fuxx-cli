@@ -16,7 +16,9 @@
 //!
 //! `launch_plan_for`, `agent_row_label`, `after_classic` and `row_winner` are pure and tested.
 
+use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::agent_tab::layout::AgentLayout;
+use crate::status_change::Standing;
 use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -28,12 +30,11 @@ use gpui::{
 
 use crate::activity::{ActivityLog, clock_hm};
 use crate::agent_tab::tab_item::AgentData;
-use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment, attachable};
+use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
 use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
-use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
 use crate::session_words;
@@ -46,7 +47,7 @@ use fuxx_text::edit_ledger;
 use fuxx_text::live_lines::AgentMark;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
-use fuxx_wire::events::Event;
+use fuxx_wire::events::Subject;
 use fuxx_workspace::model::split_tree::Axis;
 use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
 
@@ -79,11 +80,8 @@ pub(crate) struct AgentSlot {
     /// Its provider is known: it takes a dropped command block (an error tab has nothing to
     /// send one to).
     pub attachable: bool,
-    /// Its status as the tab last told it (`set_agent_status`), and since when.
-    pub status: Status,
-    pub since: Instant,
-    /// The Done pop on its tab's mark: its number and when (as a session's).
-    pub pop: Option<(u64, Instant)>,
+    /// Its status as the tab last told it (`set_agent_status`).
+    pub standing: Standing,
     /// While a permission waits: "⟨Label⟩ wants to run: ⟨what⟩" (its row's line, its banner).
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
@@ -101,8 +99,8 @@ impl AgentSlot {
             badge: self.badge,
             rgb: self.badge_rgb,
             logo: self.logo,
-            status: self.status,
-            since: self.since,
+            status: self.standing.status,
+            since: self.standing.since,
             asleep: self.asleep,
             attachable: self.attachable,
         }
@@ -111,7 +109,13 @@ impl AgentSlot {
     /// The status its words say (sidebar row, tab tooltip, status bar): Idle while asleep; its
     /// marks, notifications and scripts keep `status`.
     pub(crate) fn shown_status(&self) -> Status {
-        crate::agent_tab::idle::shown(self.status, self.asleep)
+        crate::agent_tab::idle::shown(self.standing.status, self.asleep)
+    }
+}
+
+impl crate::agent_tabs::Numbered for AgentSlot {
+    fn number(&self) -> u64 {
+        self.id
     }
 }
 
@@ -275,7 +279,7 @@ pub struct SeenTerminal {
 }
 
 /// The tab's classic view as the holder check counts on it (R13), and the terminal of this run
-/// that shows it (to name in a notice, to show again). `entry`: its `classic_of` note (the
+/// that shows it (to name in a notice, to show again). `entry`: its classic note (the
 /// terminal's id, and whether it opened moments ago); `saved`: the background-service session
 /// saved with the tab; `seen`: a terminal of this run by id; `agents`: fuxx's own agents.
 /// - Its terminal of this run opened moments ago → `Starting`.
@@ -334,7 +338,7 @@ pub fn restored_classic(saved: Option<u64>, alive: Option<&[u64]>, agents: Vec<u
 
 /// Whether a send's holder check, answered after a wait, is stale: since it began, the tab's
 /// classic view started opening (`opening`), or one opened (`before` → `now`, its
-/// `classic_of` entry). Stale, it counts as held (its `ps` and its classic view are old).
+/// note). Stale, it counts as held (its `ps` and its classic view are old).
 pub fn classic_changed(
     opening: bool,
     before: Option<(u64, Instant)>,
@@ -499,9 +503,9 @@ impl Workspace {
             let opened = Instant::now()
                 .checked_sub(CLASSIC_START)
                 .unwrap_or_else(Instant::now);
-            self.classic_of.entry(tab).or_insert((session, opened));
+            self.agents.restore_classic(tab, session, opened);
         }
-        let client = self.service.client();
+        let client = self.service.link().client();
         let classic: ClassicProbe = Box::new(move || {
             let alive = saved.and(client).and_then(|c| c.list().ok()).map(|list| {
                 list.iter()
@@ -525,31 +529,26 @@ impl Workspace {
             }
         });
         // Its status mark turns with every other mark on screen.
-        let clock = self.clock.clone();
+        let clock = self.marks.clock().clone();
         view.update(cx, |view, cx| view.use_clock(&clock, cx));
         cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
             this.on_agent_event(tab, event, window, cx)
         })
         .detach();
         // A fork's seed (batch 3, chore 2): before its history is read and its process starts.
-        if let Some((seed, source)) = self.pending_forks.remove(&tab) {
+        if let Some((seed, source)) = self.agents.take_fork(tab) {
             view.update(cx, |view, cx| view.seed_fork(seed, source, cx));
         }
         // Code chips Ask left while the view was not made yet (`attach` keeps one chip per place).
-        if let Some(chips) = self.pending_chips.remove(&tab) {
-            view.update(cx, |view, cx| {
-                for chip in chips {
-                    view.attach(chip, cx);
-                }
-            });
+        for chip in self.agents.take_chips(tab) {
+            view.update(cx, |view, cx| view.attach(chip, cx));
         }
         let (label, badge, badge_rgb) = provider_look(&name);
-        let id = self.next_agent_id;
-        self.next_agent_id += 1;
+        let id = self.agents.next_number();
         // Before its boot task starts the process: its programs' auto-opens land beside it.
-        let socket = self.socket.clone();
+        let socket = self.scripting.socket().map(|s| s.to_path_buf());
         view.update(cx, |view, _| view.set_link_caller(socket, id));
-        self.agents.insert(
+        self.agents.add(
             tab,
             AgentSlot {
                 view: view.clone(),
@@ -559,9 +558,7 @@ impl Workspace {
                 badge_rgb,
                 logo: provider.and_then(|p| p.info().logo),
                 attachable: provider.is_some(),
-                status: Status::Idle,
-                since: Instant::now(),
-                pop: None,
+                standing: Standing::new(Status::Idle),
                 question: None,
                 activity: ActivityLog::default(),
                 asleep: false,
@@ -587,7 +584,7 @@ impl Workspace {
             ..
         } = agent;
         let extra_args = cx
-            .global::<crate::appearance::Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .find(|p| p.name == *provider)
@@ -609,7 +606,7 @@ impl Workspace {
     /// The agent tab pane `pane` shows, if it shows one.
     pub(crate) fn pane_agent_tab(&self, pane: PaneId) -> Option<Entity<AgentTab>> {
         self.agents
-            .get(&self.model.pane(pane)?.active)
+            .slot(self.model.pane(pane)?.active)
             .map(|slot| slot.view.clone())
     }
 
@@ -624,8 +621,8 @@ impl Workspace {
     ) -> bool {
         let asks: Vec<(TabId, Instant)> = self
             .agents
-            .iter()
-            .filter_map(|(tab, slot)| Some((*tab, slot.view.read(cx).waiting_ask_since()?)))
+            .slots()
+            .filter_map(|(tab, slot)| Some((tab, slot.view.read(cx).waiting_ask_since()?)))
             .collect();
         let Some(tab) = crate::agent_ask::oldest(&asks) else {
             return false;
@@ -633,7 +630,7 @@ impl Workspace {
         self.select_tab(tab, window, cx);
         self.close_menus();
         self.focus_active(window, cx);
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             slot.view.update(cx, |t, cx| t.land_on_ask(cx));
         }
         true
@@ -650,14 +647,14 @@ impl Workspace {
         self.select_tab(tab, window, cx);
         self.close_menus();
         self.focus_active(window, cx);
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             slot.view.update(cx, |t, cx| t.land_on_waiting(cx));
         }
     }
 
     pub(crate) fn focused_agent_tab(&self) -> Option<(TabId, Entity<AgentTab>)> {
         let tab = self.model.focused_tab()?;
-        Some((tab, self.agents.get(&tab)?.view.clone()))
+        Some((tab, self.agents.slot(tab)?.view.clone()))
     }
 
     /// A new agent tab of `provider` at the end of `pane`'s bar (its + menu, ⌘K), where the
@@ -732,8 +729,7 @@ impl Workspace {
         let Some(tab) = self.add_agent_tab(pane, kind, Some(source), cx) else {
             return;
         };
-        self.fork_origins.insert(tab, (source, tip));
-        self.pending_forks.insert(tab, (seed, name));
+        self.agents.forked(tab, source, tip, seed, name);
         self.make_missing_views(window, cx);
     }
 
@@ -813,8 +809,8 @@ impl Workspace {
         // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av), or always for an agent run
         // only that way (M11ax): the tab's provider id says it.
         let chosen = cx
-            .try_global::<crate::appearance::Appearance>()
-            .map_or_else(Default::default, |a| a.agent_protocol);
+            .try_global::<AgentSettings>()
+            .map_or_else(Default::default, |a| a.protocol);
         let id = providers::protocol::new_tab_provider(provider, chosen);
         // Its default mode, unless this Mac remembers the agent refusing it (2026-11-24: agy's
         // account has no Auto): then the mode it ran in instead, with no warning.
@@ -853,7 +849,7 @@ impl Workspace {
 
     /// Every agent tab's view.
     pub(crate) fn agent_views(&self) -> impl Iterator<Item = &Entity<AgentTab>> {
-        self.agents.values().map(|slot| &slot.view)
+        self.agents.all().map(|slot| &slot.view)
     }
 
     /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
@@ -872,7 +868,7 @@ impl Workspace {
         tabs.filter_map(|tab| {
             let live = self
                 .agents
-                .get(&tab)
+                .slot(tab)
                 .and_then(|s| s.view.read(cx).resume_id());
             let saved = model
                 .data_of::<AgentData>(tab)
@@ -897,11 +893,11 @@ impl Workspace {
     /// the view: a decision, not something the chrome draws.
     /// An agent tab's question waits for you (the palette's "Answer Waiting Question").
     pub(crate) fn question_waits(&self, cx: &App) -> bool {
-        self.agents.values().any(|s| s.view.read(cx).asking())
+        self.agents.all().any(|s| s.view.read(cx).asking())
     }
 
     pub(crate) fn agent_busy(&self, tab: TabId, cx: &App) -> bool {
-        self.agents.get(&tab).is_some_and(|slot| {
+        self.agents.slot(tab).is_some_and(|slot| {
             matches!(
                 slot.view.read(cx).shown_status(),
                 Status::Working | Status::Waiting
@@ -921,8 +917,9 @@ impl Workspace {
     ) {
         if ask && self.agent_busy(tab, cx) {
             let title = self.agent_title(tab);
-            let label = self.agents[&tab].label.clone();
-            let waiting = self.agents[&tab].view.read(cx).status() == Status::Waiting;
+            let slot = self.agents.known(tab);
+            let label = slot.label.clone();
+            let waiting = slot.view.read(cx).status() == Status::Waiting;
             let detail = if waiting {
                 format!("{label} is waiting for you.")
             } else {
@@ -948,25 +945,19 @@ impl Workspace {
             return;
         }
         // Its forks' first rows name it no more as a link (batch 3, chore 2).
-        let forks: Vec<TabId> = self
-            .fork_origins
-            .iter()
-            .filter(|(_, (source, _))| *source == tab)
-            .map(|(fork, _)| *fork)
-            .collect();
-        for fork in forks {
-            if let Some(slot) = self.agents.get(&fork) {
+        for fork in self.agents.forks_of(tab) {
+            if let Some(slot) = self.agents.slot(fork) {
                 slot.view.update(cx, |view, cx| view.fork_source_closed(cx));
             }
         }
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             // Its open edits end as not ok, and it stops working.
             let id = slot.id;
             crate::edit_ledger_global::update(cx, |l, now| l.end_agent(id, now));
             if let Some(session) = slot.view.read(cx).resume_id() {
                 crate::agent_sessions::on_closed(&session, cx);
             }
-            let slot = &self.agents[&tab];
+            let slot = self.agents.known(tab);
             slot.view.update(cx, |view, _| view.end());
         }
         if self.model.close_tab(tab).is_none() {
@@ -977,7 +968,7 @@ impl Workspace {
         // Its waits end now (`sync` noted it closed), their replies before a quit.
         let mut conns = self.check_waits(&[], cx);
         if self.all_gone() {
-            conns.extend(self.subscribers.iter().cloned());
+            conns.extend(self.scripting.subscribers().iter().cloned());
             self.quit_after_flush(conns, None, window, cx);
             return;
         }
@@ -1008,7 +999,7 @@ impl Workspace {
                 // message, call 6) is saved with the conversation it runs.
                 let running = self
                     .agents
-                    .get(&tab)
+                    .slot(tab)
                     .and_then(|slot| slot.view.read(cx).mode().map(str::to_string));
                 if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
                     agent.conversation = Some(id.clone());
@@ -1058,7 +1049,7 @@ impl Workspace {
             AgentTabEvent::LogIn(offered) => self.log_in_tab(tab, offered, window, cx),
             AgentTabEvent::OpenClassic(_) => self.open_classic(tab, window, cx),
             AgentTabEvent::Asleep(asleep) => {
-                if let Some(slot) = self.agents.get_mut(&tab) {
+                if let Some(slot) = self.agents.slot_mut(tab) {
                     slot.asleep = *asleep;
                 }
                 cx.notify();
@@ -1074,10 +1065,10 @@ impl Workspace {
             AgentTabEvent::Question { question, live } => {
                 let mut asked = None;
                 let looking = self.model.focused_tab() == Some(tab) && self.window_active;
-                if let Some(slot) = self.agents.get_mut(&tab) {
+                if let Some(slot) = self.agents.slot_mut(tab) {
                     let new = question.is_some() && slot.question != *question;
                     slot.question = question.clone();
-                    if slot.status == Status::Waiting {
+                    if slot.standing.status == Status::Waiting {
                         cx.notify();
                     } else if slot.view.read(cx).questions_by_message()
                         && notifier::tells_asked(new, *live, looking)
@@ -1086,22 +1077,16 @@ impl Workspace {
                         // follows, so it notifies itself, under its own title ("agy asked a
                         // question"; the body "agy asked: …").
                         let title = notifier::asked_title(slot.view.read(cx).who());
-                        asked = question.clone().map(|q| (q, slot.label.to_string(), title));
+                        asked = question.clone().map(|q| (q, title));
                     }
                 }
-                if let Some((question, agent, title)) = asked {
-                    let ws = self.model.locate(tab).map(|(ws, _)| ws);
-                    self.notify_agent(
-                        tab,
-                        ws,
-                        &agent,
-                        Status::Waiting,
-                        Some(&question),
-                        None,
-                        None,
-                        Some(&title),
-                        cx,
-                    );
+                let words = asked.and_then(|(question, title)| {
+                    let (status, asks) = (Status::Waiting, Some(question.as_str()));
+                    notifier::words(status, asks, None, None, Some(&title), None)
+                });
+                if let Some(words) = words {
+                    let banner = notifier::worth_a_banner(Status::Waiting, None);
+                    self.tell_agent_news(tab, Status::Waiting, &words, banner, cx);
                     cx.notify();
                 }
             }
@@ -1110,7 +1095,7 @@ impl Workspace {
             }
             // Spec §1.5: an error or a non-zero exit is an Activity note too.
             AgentTabEvent::Failed(why) => {
-                if let Some(slot) = self.agents.get_mut(&tab) {
+                if let Some(slot) = self.agents.slot_mut(tab) {
                     slot.activity.happened(why, fuxx_base::clock::now());
                     cx.notify();
                 }
@@ -1153,8 +1138,8 @@ impl Workspace {
                 self.open_right_panel(crate::changes_panel::KEY, window, cx)
             }
             AgentTabEvent::ShowForkSource => {
-                if let Some(&(source, _)) = self.fork_origins.get(&tab)
-                    && self.agents.contains_key(&source)
+                if let Some(source) = self.agents.fork_source(tab)
+                    && self.agents.has(source)
                 {
                     self.select_tab(source, window, cx);
                 }
@@ -1278,10 +1263,10 @@ impl Workspace {
     /// Tells the edit ledger of agent slots that left without `close_agent_tab` (`sync` noted
     /// them): nothing of theirs stays open.
     pub(crate) fn end_gone_agents(&mut self, cx: &mut Context<Self>) {
-        if self.agents_ended.is_empty() {
+        let ids = self.agents.take_ended();
+        if ids.is_empty() {
             return;
         }
-        let ids = std::mem::take(&mut self.agents_ended);
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now))
         });
@@ -1289,14 +1274,14 @@ impl Workspace {
 
     /// Agent tab `tab`'s slot id and the mark the edit ledger knows its agent by.
     fn agent_ledger_who(&self, tab: TabId) -> Option<(u64, AgentMark)> {
-        let slot = self.agents.get(&tab)?;
+        let slot = self.agents.slot(tab)?;
         let agent = self.model.data_of::<AgentData>(tab)?;
         Some((slot.id, agent_mark_for(&agent.provider)))
     }
 
     /// Reports to the edit ledger that agent tab `tab` is (or no longer is) working. Its key is
     /// its slot id with the top bit set, so it can't meet a terminal's session id.
-    fn ledger_agent_working(&self, tab: TabId, on: bool, cx: &mut Context<Self>) {
+    pub(crate) fn ledger_agent_working(&self, tab: TabId, on: bool, cx: &mut Context<Self>) {
         let (Some((id, mark)), Some((ws, _))) =
             (self.agent_ledger_who(tab), self.model.locate(tab))
         else {
@@ -1315,7 +1300,7 @@ impl Workspace {
     /// (R13: only your send resumes it, through the holder check). Nothing when the block has
     /// left the grid by then, or the tab is gone.
     pub(crate) fn attach_block(&mut self, tab: TabId, drag: &BlockDrag, cx: &mut Context<Self>) {
-        let Some(view) = self.agents.get(&tab).map(|slot| slot.view.downgrade()) else {
+        let Some(view) = self.agents.slot(tab).map(|slot| slot.view.downgrade()) else {
             return;
         };
         let BlockDrag {
@@ -1341,186 +1326,40 @@ impl Workspace {
         .detach();
     }
 
-    /// For agent tab `tab` what `set_status` does for a terminal: its status and since when;
-    /// Done pops once, as it arrives, if its row is on screen; an Activity entry; and a
-    /// notification by the M4 rules (not while you look at it): a 🔔 list entry (about no
-    /// terminal) and, unless a short run, the sound and a banner (naming the tab, so its click
-    /// goes there: `About::Tab`; its subtitle names the provider, its body says the question or
-    /// what the tab was doing, its title). `live: false` (history replayed, the pause before
-    /// "Open in classic view") is not news: no pop, no Activity entry, no notification.
-    pub(crate) fn set_agent_status(
-        &mut self,
-        tab: TabId,
-        new: Status,
-        live: bool,
-        cx: &mut Context<Self>,
-    ) {
-        let looking = self.model.focused_tab() == Some(tab);
-        let window_active = self.window_active;
-        let ws = self.model.locate(tab).map(|(ws, _)| ws);
-        let pops = live && !self.restoring && ws.is_some_and(|ws| self.workspace_row_on_screen(ws));
-        let doing = self
-            .model
-            .data_of::<AgentData>(tab)
-            .and_then(|a| a.title.clone());
-        let Some(old) = self.agents.get(&tab).map(|slot| slot.status) else {
-            return;
-        };
-        if live {
-            self.note_finish(tab, old, new, looking && window_active);
-        }
-        if old != new && (live || new != Status::Working) {
-            let (was, is) = (old == Status::Working, new == Status::Working);
-            if was != is {
-                self.ledger_agent_working(tab, is, cx);
-            }
-        }
-        let Some(slot) = self.agents.get_mut(&tab) else {
-            return;
-        };
-        // How long it worked, when a Working stretch ends here (for a Done notification).
-        let worked = (old == Status::Working && new != old).then(|| slot.since.elapsed());
-        // The log's `lasted` is read before `since` is reset.
-        let lasted = slot.since.elapsed();
-        slot.status = new;
-        if old != new {
-            slot.since = Instant::now();
-        }
-        if new != Status::Done {
-            slot.pop = None;
-        } else if old != Status::Done && pops {
-            self.pops += 1;
-            slot.pop = Some((self.pops, Instant::now()));
-        }
-        let question = slot.question.clone().filter(|_| new == Status::Waiting);
-        if live && old != new {
-            slot.activity
-                .status(new, lasted, question.clone(), fuxx_base::clock::now());
-        }
-        let agent = slot.label.to_string();
-        // As `set_status` for a terminal: every change is a `status.changed` event (M11aa
-        // Task 10); a notification only when it is news.
-        if old != new {
-            self.emit_agent(&Event::StatusChanged { from: old, to: new }, tab);
-        }
-        if live && fuxx_term::status::should_notify(old, new, looking, window_active) {
-            self.notify_agent(
-                tab,
-                ws,
-                &agent,
-                new,
-                question.as_deref(),
-                worked,
-                doing.as_deref(),
-                None,
-                cx,
-            );
-        }
-        self.check_waits(&[], cx);
-        cx.notify();
-    }
-
-    /// Agent tab `tab`'s notification (`set_agent_status`): as a terminal's, in workspace `ws`,
-    /// by `agent` (its provider's label), and a `notification` event about the tab. `title`:
-    /// what follows "—" in place of the status's own words (a question agy didn't wait on).
-    #[allow(clippy::too_many_arguments)]
-    fn notify_agent(
-        &mut self,
-        tab: TabId,
-        ws: Option<WorkspaceId>,
-        agent: &str,
-        new: Status,
-        question: Option<&str>,
-        worked: Option<std::time::Duration>,
-        doing: Option<&str>,
-        title: Option<&str>,
-        cx: &mut Context<Self>,
-    ) {
-        let Some((message, body)) = title
-            .or(fuxx_term::status::message(new))
-            .zip(notifier::body(new, question, worked, doing))
-        else {
-            return;
-        };
-        // A short run (an agent's pause) is in the 🔔 list but makes no banner.
-        let banner = notifier::worth_a_banner(new, worked);
-        self.tell_agent(tab, ws, agent, message, body, (new, false, banner), cx);
-    }
-
     /// Agent tab `tab`'s background shell ended (chore 16): unless you are looking at the tab,
     /// told as a finished command is, "Background shell done" over `words`.
     fn shell_ended(&mut self, tab: TabId, words: &str, failed: bool, cx: &mut Context<Self>) {
-        let looking = self.model.focused_tab() == Some(tab) && self.window_active;
-        if looking {
+        if self.model.focused_tab() == Some(tab) && self.window_active {
             return;
         }
-        let ws = self.model.locate(tab).map(|(ws, _)| ws);
-        let agent = self
-            .agents
-            .get(&tab)
-            .map(|slot| slot.label.to_string())
-            .unwrap_or_default();
         let message = if failed {
             "Background shell failed"
         } else {
             "Background shell done"
         };
-        let body = words.to_string();
-        self.tell_agent(
-            tab,
-            ws,
-            &agent,
-            message,
-            body,
-            (Status::Done, failed, true),
-            cx,
-        );
+        let words = notifier::Words {
+            message: message.into(),
+            body: words.into(),
+            listed: words.into(),
+            failed,
+            always: true,
+        };
+        self.tell_agent_news(tab, Status::Done, &words, true, cx);
     }
 
-    /// Agent tab `tab`'s news in workspace `ws`, by `agent`: `message` after "—" in the
-    /// banner's title and `body` under it; the `notification` event about the tab, its 🔔
-    /// entry (`status`, `failed`) and, with `banner`, the banner (a click goes to the tab).
-    #[allow(clippy::too_many_arguments)]
-    fn tell_agent(
+    /// Agent tab `tab`'s news that is no change of its status, told as one is (`status`: the 🔔 entry's).
+    fn tell_agent_news(
         &mut self,
         tab: TabId,
-        ws: Option<WorkspaceId>,
-        agent: &str,
-        message: &str,
-        body: String,
-        (status, failed, banner): (Status, bool, bool),
+        status: Status,
+        words: &notifier::Words,
+        banner: bool,
         cx: &mut Context<Self>,
     ) {
-        let name = ws.map_or_else(
-            || agent.to_string(),
-            |ws| self.workspace_label(ws).to_string(),
-        );
-        let group = ws.and_then(|ws| self.group_label(ws));
-        let number = ws.and_then(|ws| self.workspace_number(ws)).unwrap_or(0);
-        let summary = notifier::banner_title(&name, message);
-        let subtitle = notifier::banner_subtitle(number, group.as_deref(), &name, Some(agent));
-        let posted = Event::Notification {
-            title: &summary,
-            body: &body,
-        };
-        self.emit_agent(&posted, tab);
-        self.note_notification(notification_list::Entry {
-            terminal: None,
-            title: name,
-            message: body.clone(),
-            status: Some(status),
-            failed,
-            at: Instant::now(),
-        });
-        if !banner {
-            return;
+        let who = self.agents.slot(tab).map(|slot| Subject::Agent(slot.id));
+        if let Some(noticed) = who.and_then(|who| self.noticed(who, Some(tab))) {
+            self.tell_notice(&noticed, status, words, banner, cx);
         }
-        // It names its tab, so a click goes there (the opens fixed, 2026-11-23).
-        let about = Some(fuxx_ui::platform::native_notify::About::Tab {
-            run: fuxx_ui::platform::native_notify::this_run(),
-            id: tab.0,
-        });
-        self.post_banner(summary, subtitle, body, about, cx);
     }
 
     /// The agent tabs of the shown panes, in layout then bar order: each tab, its `aN` and its
@@ -1534,7 +1373,7 @@ impl Workspace {
             .into_iter()
             .filter_map(|pane| self.model.pane(pane))
             .map(|p| p.active)
-            .filter(|tab| self.agents.contains_key(tab))
+            .filter(|tab| self.agents.has(*tab))
             .collect()
     }
 
@@ -1544,12 +1383,11 @@ impl Workspace {
     /// nothing new, so starts nothing.
     pub(crate) fn note_agents_shown(&mut self, cx: &mut Context<Self>) {
         let now = self.agents_on_screen();
-        for tab in now.difference(&self.agents_shown) {
-            if let Some(slot) = self.agents.get(tab) {
+        for tab in self.agents.newly_shown(now) {
+            if let Some(slot) = self.agents.slot(tab) {
                 slot.view.update(cx, |t, cx| t.shown(cx));
             }
         }
-        self.agents_shown = now;
     }
 
     pub(crate) fn tab_agents(&self) -> Vec<(TabId, u64, Status)> {
@@ -1561,8 +1399,8 @@ impl Workspace {
             .filter_map(|pane| self.model.pane(pane))
             .flat_map(|p| &p.tabs)
             .filter_map(|t| {
-                let slot = self.agents.get(&t.id)?;
-                Some((t.id, slot.id, slot.status))
+                let slot = self.agents.slot(t.id)?;
+                Some((t.id, slot.id, slot.standing.status))
             })
             .collect()
     }
@@ -1579,7 +1417,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(view) = self.agents.get(&tab).map(|slot| slot.view.clone()) else {
+        let Some(view) = self.agents.slot(tab).map(|slot| slot.view.clone()) else {
             return;
         };
         let found = (self.model.data_of::<AgentData>(tab))
@@ -1592,13 +1430,13 @@ impl Workspace {
             });
             return;
         };
-        if self.classic_opening.contains(&tab) {
+        if self.agents.classic_starting(tab) {
             view.update(cx, |view, cx| {
                 view.resume_after_classic(text, Holder::Held, Some(OPENING.into()), cx)
             });
             return;
         }
-        if !self.resume_checks.insert(tab) {
+        if !self.agents.start_resume_check(tab) {
             return; // its first send's check still runs
         }
         let id = conversation.or_else(|| view.read(cx).resume_id());
@@ -1608,7 +1446,7 @@ impl Workspace {
         let held =
             |id: &str| crate::agent_tab::idle::fuxx_tab_holds(&here, tab, id, this_window, cx);
         if id.as_deref().is_some_and(held) {
-            self.resume_checks.remove(&tab);
+            self.agents.resume_checked(tab);
             view.update(cx, |view, cx| {
                 view.resume_after_classic(text, Holder::FuxxTab, None, cx)
             });
@@ -1618,14 +1456,14 @@ impl Workspace {
         let (classic, terminal) = self.classic_seen(tab, cx);
         let terminal = terminal.map(|sid| self.terminal_label(sid));
         let own = view.read(cx).own_pids();
-        let before = self.classic_of.get(&tab).copied();
+        let before = self.agents.classic_terminal(tab);
         self.with_ps(window, cx, move |this, table, _, cx| {
-            this.resume_checks.remove(&tab);
+            this.agents.resume_checked(tab);
             // Its classic view started opening (or opened) meanwhile: this look is stale.
             if classic_changed(
-                this.classic_opening.contains(&tab),
+                this.agents.classic_starting(tab),
                 before,
-                this.classic_of.get(&tab).copied(),
+                this.agents.classic_terminal(tab),
             ) {
                 view.update(cx, |view, cx| {
                     view.resume_after_classic(text, Holder::Held, Some(OPENING.into()), cx)
@@ -1656,7 +1494,7 @@ impl Workspace {
         }
         // Its classic view is opening: never a second one. A send's check runs: it may
         // resume the tab, so no classic view opens beside it (the tab says so).
-        if self.classic_opening.contains(&tab) || self.still_checking(tab, cx) {
+        if self.agents.classic_starting(tab) || self.still_checking(tab, cx) {
             return;
         }
         // Its classic view is open already: that terminal is shown, never a second one.
@@ -1673,7 +1511,7 @@ impl Workspace {
             return;
         }
         let title = self.agent_title(tab);
-        let label = self.agents[&tab].label.clone();
+        let label = self.agents.known(tab).label.clone();
         let answer = window.prompt(
             PromptLevel::Warning,
             &format!("Open {title} in classic view?"),
@@ -1713,19 +1551,19 @@ impl Workspace {
         // Only an id of the provider's shape is typed into a shell: else the tab says so and
         // stays as it is.
         if classic_command(provider, &id).is_none() {
-            if let Some(slot) = self.agents.get(&tab) {
+            if let Some(slot) = self.agents.slot(tab) {
                 let notice = bad_id_notice(provider.info().label);
                 slot.view.update(cx, |view, cx| view.notice(notice, cx));
             }
             return;
         }
-        if self.still_checking(tab, cx) || !self.classic_opening.insert(tab) {
+        if self.still_checking(tab, cx) || !self.agents.start_classic(tab) {
             return; // a send's check runs, or opening already (a sheet answered twice)
         }
         // A classic view that may still run it (from before a restart, in a terminal this run
         // can't see): counted on, so no second one opens beside it.
         let (classic, _) = self.classic_seen(tab, cx);
-        let view = self.agents.get(&tab).map(|slot| slot.view.clone());
+        let view = self.agents.slot(tab).map(|slot| slot.view.clone());
         if let Some(view) = &view {
             view.update(cx, |view, cx| view.pause_for_classic(cx));
         }
@@ -1736,7 +1574,7 @@ impl Workspace {
         self.with_ps(window, cx, move |this, table, window, cx| {
             let holder = conversation_holder(table.as_deref(), provider, &id, &own, &classic);
             if holder != Holder::Free {
-                this.classic_opening.remove(&tab);
+                this.agents.classic_started(tab);
                 if let Some(view) = &view {
                     view.update(cx, |view, cx| view.held(&holder, None, cx));
                 }
@@ -1764,17 +1602,17 @@ impl Workspace {
             ..
         }) = self.model.data_of::<AgentData>(tab).cloned()
         else {
-            self.classic_opening.remove(&tab);
+            self.agents.classic_started(tab);
             return;
         };
         let (Some(p), Some((_, pane))) = (providers::by_name(&provider), self.model.locate(tab))
         else {
-            self.classic_opening.remove(&tab);
+            self.agents.classic_started(tab);
             return;
         };
         // Checked before the pause (`open_classic_now`); again here, where it is typed.
         let Some(command) = classic_command(p, &id) else {
-            self.classic_opening.remove(&tab);
+            self.agents.classic_started(tab);
             if let Some(view) = &view {
                 let notice = bad_id_notice(p.info().label);
                 view.update(cx, |view, cx| view.notice(notice, cx));
@@ -1798,11 +1636,11 @@ impl Workspace {
         };
         let conversation = id.clone();
         let then: Opened = Box::new(move |this, opened, _, _| {
-            this.classic_opening.remove(&tab);
+            this.agents.classic_started(tab);
             if let Some(id) = opened {
-                this.classic_of.insert(tab, (id, Instant::now()));
+                this.agents.note_classic(tab, id, Instant::now());
                 // The Agents panel counts it as open, the tab closed or not (2026-12-21).
-                this.session_classics.insert(conversation, id);
+                this.agents.note_session_classic(conversation, id);
                 // A background-service terminal outlives fuxx: noted with the tab, so a
                 // restart still counts on it (a local one ends with fuxx: not noted).
                 let session = this.daemon_backed().then_some(id);
@@ -1832,7 +1670,7 @@ impl Workspace {
                     ReapWait::Open => break,
                     ReapWait::Refuse => {
                         this.update(cx, |this, cx| {
-                            this.classic_opening.remove(&tab);
+                            this.agents.classic_started(tab);
                             if let Some(view) = &view {
                                 view.update(cx, |view, cx| view.classic_not_opened(cx));
                             }
@@ -1851,13 +1689,13 @@ impl Workspace {
     }
 
     /// Agent tab `tab`'s classic view as a holder check counts on it, and the terminal of this
-    /// run that shows it (`classic_state` over its `classic_of` note, the session saved with
+    /// run that shows it (`classic_state` over its classic note, the session saved with
     /// the tab, and this run's terminals).
     pub(crate) fn classic_seen(&self, tab: TabId, cx: &App) -> (Classic, Option<u64>) {
         let entry = self
-            .classic_of
-            .get(&tab)
-            .map(|&(sid, opened)| (sid, opened.elapsed() < CLASSIC_START));
+            .agents
+            .classic_terminal(tab)
+            .map(|(sid, opened)| (sid, opened.elapsed() < CLASSIC_START));
         let seen = |id: u64| {
             let s = self.sessions.items().iter().find(|s| s.id == id)?;
             let view = s.view.read(cx);
@@ -1879,10 +1717,10 @@ impl Workspace {
     /// Whether a send's holder check runs for agent tab `tab`; if so, the tab says to try again
     /// (an "Open in classic view" it ignores).
     fn still_checking(&self, tab: TabId, cx: &mut App) -> bool {
-        if !self.resume_checks.contains(&tab) {
+        if !self.agents.resume_checking(tab) {
             return false;
         }
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             slot.view
                 .update(cx, |view, cx| view.notice(CHECKING_NOTICE.into(), cx));
         }
@@ -1921,7 +1759,7 @@ impl Workspace {
     /// (a reused id after the service restarts would hold the tab for nothing). Only the
     /// service's own session clears a saved one (a local terminal may share its number).
     pub(crate) fn classic_terminal_closed(&mut self, session: u64, service: bool) {
-        self.classic_of.retain(|_, &mut (sid, _)| sid != session);
+        self.agents.forget_classics_in(session);
         if service && self.model.forget_agent_classics_in(session) {
             self.save();
         }
@@ -1940,7 +1778,7 @@ impl Workspace {
         crate::agent_tab::tab_item::agent_tabs(&self.model, ws)
             .into_iter()
             .map(|tab| {
-                let ok = match self.agents.get(&tab) {
+                let ok = match self.agents.slot(tab) {
                     Some(slot) => slot.attachable,
                     None => self.agent_provider(tab).is_some(),
                 };
@@ -1951,7 +1789,7 @@ impl Workspace {
 
     /// The agent tab Ask goes to in workspace `ws`, if there is one.
     fn ask_pick(&self, ws: WorkspaceId) -> Option<TabId> {
-        pick_agent_tab(&self.ask_tabs(ws), self.last_agent.get(&ws).copied())
+        pick_agent_tab(&self.ask_tabs(ws), self.agents.last_in(ws))
     }
 
     /// What a file tab of workspace `ws` offers: Ask the agent it would go to (the picked tab's,
@@ -1961,7 +1799,7 @@ impl Workspace {
             return AskTo::CopyOnly;
         }
         let picked = self.ask_pick(ws).and_then(|tab| self.agent_provider(tab));
-        AskTo::Agent(ask_agent(picked, self.last_agent_provider))
+        AskTo::Agent(ask_agent(picked, self.agents.last_provider()))
     }
 
     /// Remember the focused tab if it is an agent tab: the one Ask goes to next in its
@@ -1974,8 +1812,7 @@ impl Workspace {
         else {
             return;
         };
-        self.last_agent.insert(ws, tab);
-        self.last_agent_provider = Some(provider);
+        self.agents.used(ws, tab, Some(provider));
     }
 
     /// Tell every file tab which agent its bar's Ask names (`set_ask` draws it only on a change).
@@ -2020,33 +1857,25 @@ impl Workspace {
         if self.workspace_is_ssh(ws) {
             return;
         }
-        let own = self.agents.contains_key(&from).then_some(from);
+        let own = self.agents.has(from).then_some(from);
         let tab = match own.or_else(|| self.ask_pick(ws)) {
             Some(tab) => tab,
             None => {
-                let provider = ask_agent(None, self.last_agent_provider);
+                let provider = ask_agent(None, self.agents.last_provider());
                 let Some(tab) = self.new_agent_tab(pane, provider, window, cx) else {
                     return;
                 };
                 tab
             }
         };
-        match self.agents.get(&tab) {
+        match self.agents.slot(tab) {
             Some(slot) => {
                 let view = slot.view.clone();
                 view.update(cx, |view, cx| view.attach(chip, cx));
             }
-            None => {
-                let waiting = self.pending_chips.entry(tab).or_default();
-                if attachable(waiting, &chip) {
-                    waiting.push(chip);
-                }
-            }
+            None => self.agents.chip_waits(tab, chip),
         }
-        self.last_agent.insert(ws, tab);
-        if let Some(provider) = self.agent_provider(tab) {
-            self.last_agent_provider = Some(provider);
-        }
+        self.agents.used(ws, tab, self.agent_provider(tab));
         // Shown and focused as a click on its tab does (its box takes the keyboard).
         self.model.select_tab(tab);
         self.sync();
@@ -2063,7 +1892,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         self.select_tab(tab, window, cx);
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             let view = slot.view.clone();
             view.update(cx, |view, cx| view.drop_on_tab(drop, window, cx));
         }
@@ -2135,8 +1964,8 @@ impl Workspace {
         ago: std::time::Duration,
         cx: &mut Context<Self>,
     ) {
-        if let Some(slot) = self.agents.get_mut(&tab) {
-            slot.since = Instant::now() - ago;
+        if let Some(slot) = self.agents.slot_mut(tab) {
+            slot.standing.since = Instant::now() - ago;
             cx.notify();
         }
     }

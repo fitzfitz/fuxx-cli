@@ -250,7 +250,7 @@ impl Workspace {
                 let (status, since, question) = match self.rollup_session(ws) {
                     Some(i) => {
                         let s = &self.sessions.items()[i];
-                        (s.status, s.status_since, s.question.clone())
+                        (s.standing.status, s.standing.since, s.question.clone())
                     }
                     None => {
                         let tabs = self.model.tabs_of(ws);
@@ -289,14 +289,14 @@ impl Workspace {
             .sessions
             .items()
             .iter()
-            .map(|s| (s.status, s.status_since))
+            .map(|s| (s.standing.status, s.standing.since))
             .collect();
         // The agent tabs in reading order: workspaces in the sidebar's, then their layout's.
         let agents: Vec<(TabId, Status, Instant)> = (self.model.display_order().into_iter())
             .flat_map(|ws| crate::agent_tab::tab_item::agent_tabs(&self.model, ws))
             .filter_map(|tab| {
-                let slot = self.agents.get(&tab)?;
-                Some((tab, slot.status, slot.since))
+                let slot = self.agents.slot(tab)?;
+                Some((tab, slot.standing.status, slot.standing.since))
             })
             .collect();
         let current = match self.focused_agent_tab() {

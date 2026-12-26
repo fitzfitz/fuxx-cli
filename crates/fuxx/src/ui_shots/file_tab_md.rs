@@ -150,7 +150,7 @@ fn file_tab_md_scenes() {
         let theme = shot_theme(name);
         let build_for = |path: PathBuf, slot: TabSlot, events: Events| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
@@ -574,7 +574,7 @@ fn file_tab_md_mermaid_scenes() {
     let build_for = |theme: Theme, slot: TabSlot| {
         let path = readme.clone();
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                 tab.frozen = true;
@@ -721,7 +721,7 @@ fn file_tab_md_mermaid_scenes() {
         } else {
             "Catppuccin Mocha"
         });
-        cx.update(|cx| install_shot(other, shot_appearance(cx), cx));
+        cx.update(|cx| install_shot(other, cx));
         frame(&mut cx, window);
         let started = Instant::now();
         while started.elapsed() < Duration::from_secs(30) {
@@ -775,7 +775,7 @@ fn file_tab_md_mermaid_scenes() {
     let tab_slot = slot.clone();
     let window = cx
         .open_offscreen_window(dims, move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                 tab.frozen = true;

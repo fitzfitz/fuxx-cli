@@ -77,6 +77,10 @@ pub struct Places {
     pub hostname: Option<String>,
     /// When a frame next restarts the places' and programs' refreshes (`check_due`).
     next_check: Option<Instant>,
+    /// Whether the 5 s refresh is running (only while a row can be seen).
+    ticking: bool,
+    /// Whether the 1 s folder check is running (`tick_folders`; only while a row can be seen).
+    checking: bool,
 }
 
 impl Places {
@@ -316,19 +320,19 @@ impl Workspace {
     /// or covered window is never woken. `render` calls it, so showing the window again starts
     /// it (the check itself runs after the frame, outside drawing).
     pub(crate) fn tick_folders(&mut self, cx: &mut Context<Self>) {
-        if self.folders_ticking || !self.places_wanted(cx) {
+        if self.places.checking || !self.places_wanted(cx) {
             return;
         }
-        self.folders_ticking = true;
+        self.places.checking = true;
         cx.spawn(async move |this, cx| {
             loop {
                 let wanted = this
                     .update(cx, |this, cx| {
-                        this.folders_ticking = this.places_wanted(cx);
-                        if this.folders_ticking {
+                        this.places.checking = this.places_wanted(cx);
+                        if this.places.checking {
                             this.check_folders(cx);
                         }
-                        this.folders_ticking
+                        this.places.checking
                     })
                     .unwrap_or(false);
                 if !wanted {
@@ -344,20 +348,20 @@ impl Workspace {
     /// it stops once nothing is, so a hidden or covered window is never woken. `render` calls
     /// it, so showing the window or the sidebar again starts it.
     pub(crate) fn tick_places(&mut self, cx: &mut Context<Self>) {
-        if self.places_ticking || !self.places_wanted(cx) {
+        if self.places.ticking || !self.places_wanted(cx) {
             return;
         }
-        self.places_ticking = true;
+        self.places.ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(REFRESH).await;
                 let wanted = this
                     .update(cx, |this, cx| {
-                        this.places_ticking = this.places_wanted(cx);
-                        if this.places_ticking && this.refresh_places(cx) {
+                        this.places.ticking = this.places_wanted(cx);
+                        if this.places.ticking && this.refresh_places(cx) {
                             cx.notify();
                         }
-                        this.places_ticking
+                        this.places.ticking
                     })
                     .unwrap_or(false);
                 if !wanted {

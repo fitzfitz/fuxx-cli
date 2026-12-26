@@ -12,8 +12,10 @@ pub use snow_view::{SnowColors, SnowView};
 
 use gpui::{App, Global};
 
-/// The Festive switch (`festive = on|off`, on by default): the app sets it with its settings
-/// (`KitPrefs`), the snow reads it.
+use crate::settings::row::SettingRow;
+
+/// The Festive switch (`festive = on|off`, on by default): the app sets it with its settings,
+/// the snow reads it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Festive(pub bool);
 
@@ -30,9 +32,22 @@ impl Festive {
     pub fn get(cx: &App) -> Self {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
+}
+
+/// Its row on the settings page.
+pub const FESTIVE: SettingRow = SettingRow::switch(
+    "festive",
+    "Festive",
+    "Snow falls behind agent chats from Dec 1 to Jan 6.",
+    |cx| Festive::get(cx).0,
+)
+.found_by(&["snow", "christmas", "holiday", "season"]);
+
+impl crate::settings::Setting for Festive {
+    const KEYS: &'static [&'static str] = &["festive"];
 
     /// The `festive` lines (on by default; see `switch_from_entries`).
-    pub fn from_entries(entries: &[fuxx_base::config::Entry]) -> (Self, Vec<String>) {
+    fn from_entries(entries: &[fuxx_base::config::Entry]) -> (Self, Vec<String>) {
         let (on, warnings) = fuxx_base::config::switch_from_entries(entries, "festive", true);
         (Self(on), warnings)
     }

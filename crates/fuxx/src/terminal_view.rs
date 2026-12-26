@@ -28,12 +28,13 @@ use gpui::{
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::appearance::{Appearance, CursorFun};
+use crate::appearance::Appearance;
 use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
 use crate::sidebar_toggle::Tip;
+use crate::terminal_settings::TerminalSettings;
 use fuxx_term::blocks::{Block, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
@@ -46,7 +47,7 @@ use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
 use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
-use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
@@ -379,8 +380,8 @@ pub struct TerminalView {
     /// Dropping a GPUI `Task` cancels it, so these live as long as the view.
     _events: Task<()>,
     _ticker: Task<()>,
-    /// Follows the appearance global so a theme change repaints this session.
-    _appearance: [Subscription; 2],
+    /// A theme change repaints this session in its colours.
+    _theme_seen: Subscription,
 }
 
 impl EventEmitter<TerminalEvent> for TerminalView {}
@@ -792,7 +793,7 @@ impl TerminalView {
     /// keep it; anywhere else, close it `CHIP_HIDE_MS` later. `can_hover`: the pointer is over
     /// this pane with no button down.
     fn follow_gutter(&mut self, pos: gpui::Point<Pixels>, can_hover: bool, cx: &mut Context<Self>) {
-        let over = match can_hover && cx.global::<Appearance>().command_blocks {
+        let over = match can_hover && cx.global::<TerminalSettings>().command_blocks {
             true => self.gutter.borrow().hit(pos).map(|b| b.id.clone()),
             false => None,
         };
@@ -949,8 +950,7 @@ impl TerminalView {
     /// A keystroke that types text (not Enter, arrows or ctrl-keys) sends sparks off the
     /// cursor, with Fun = Sparks and motion on.
     fn spark(&mut self, bytes: &[u8], cx: &App) {
-        let a = cx.global::<Appearance>();
-        if a.cursor_fun != CursorFun::Sparks
+        if CursorPrefs::get(cx).fun != CursorFun::Sparks
             || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || self.disconnected
@@ -1041,16 +1041,13 @@ impl TerminalView {
         });
 
         // The theme kept here (and in the core) follows the kit's theme; the rest of the look
-        // (font, cursor) is read from `Appearance` when drawn.
-        let appearance = [
-            cx.observe_global::<GlobalTheme>(|this, cx| {
-                let theme = *cx.theme();
-                this.theme = theme;
-                this.core.set_theme(theme.term_colors());
-                cx.notify();
-            }),
-            cx.observe_global::<Appearance>(|_, cx| cx.notify()),
-        ];
+        // (font, cursor) is read when drawn, and a changed setting draws every window again.
+        let theme_seen = cx.observe_global::<GlobalTheme>(|this, cx| {
+            let theme = *cx.theme();
+            this.theme = theme;
+            this.core.set_theme(theme.term_colors());
+            cx.notify();
+        });
 
         let focus_handle = cx.focus_handle();
         Self {
@@ -1100,7 +1097,7 @@ impl TerminalView {
             shot_key_window: Cell::new(false),
             _events: events,
             _ticker: ticker,
-            _appearance: appearance,
+            _theme_seen: theme_seen,
         }
     }
 
@@ -1440,7 +1437,7 @@ impl TerminalView {
         self.focus_handle.focus(window, cx);
         // A press on a block's bar picks that block (no scroll), and never reaches the
         // selection or the program.
-        if cx.global::<Appearance>().command_blocks {
+        if cx.global::<TerminalSettings>().command_blocks {
             let hit = self.gutter.borrow().hit(e.position).map(|b| b.id.clone());
             if let Some(id) = hit {
                 self.set_chosen_block(Some(id), cx);
@@ -1802,7 +1799,8 @@ impl TerminalView {
     /// The command-block actions do something: `command-blocks` is on and the alternate screen
     /// isn't up (M11l §4).
     fn blocks_active(&self, cx: &App) -> bool {
-        cx.global::<Appearance>().command_blocks && !self.core.mode().contains(TermMode::ALT_SCREEN)
+        cx.global::<TerminalSettings>().command_blocks
+            && !self.core.mode().contains(TermMode::ALT_SCREEN)
     }
 
     /// The block an action applies to (M11l §4): the chosen one, else the newest finished
@@ -2362,12 +2360,12 @@ impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus_handle.is_focused(window);
         let key_window = self.key_window(window);
-        let appearance = cx.global::<Appearance>();
         let theme = self.theme;
         let ui = theme.ui();
-        let blocks_on = appearance.command_blocks;
+        let blocks = cx.global::<TerminalSettings>();
+        let blocks_on = blocks.command_blocks;
         // M11ab: what card view needs that's known here; the width is known at prepaint.
-        let shell_cards = appearance.shell_cards && blocks_on;
+        let shell_cards = blocks.shell_cards && blocks_on;
         let integrated = self.integrated();
         let alt_screen = self.core.mode().contains(TermMode::ALT_SCREEN);
         let marks_seen = self.marks_seen;
@@ -2398,21 +2396,17 @@ impl Render for TerminalView {
             })
             .detach();
         }
+        let prefs = CursorPrefs::get(cx);
         let cursor = CursorSettings {
-            setting: CursorPrefs::get(cx).shape,
+            setting: prefs.shape,
             focused,
             key_window,
             motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
                 && !cx.reduce_motion(),
-            glide: appearance.cursor_glide,
-            glow: CursorPrefs::get(cx).glow,
-            fun: appearance.cursor_fun,
-            color: cursor_look::cursor_color(
-                self.status,
-                appearance.cursor_follows_status,
-                &ui,
-                &theme,
-            ),
+            glide: prefs.glide,
+            glow: prefs.glow,
+            fun: prefs.fun,
+            color: cursor_look::cursor_color(self.status, prefs.follows_status, &ui, &theme),
         };
         let motion = self.motion.clone();
         let resize_core = self.core.clone();

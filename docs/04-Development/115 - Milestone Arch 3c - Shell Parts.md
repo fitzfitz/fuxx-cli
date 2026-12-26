@@ -12,7 +12,7 @@ langsung bangun Arch 3c".
 - Design: `docs/superpowers/specs/2026-12-26-arch3c-shell-parts-design.md` (builder-checked); parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 3)
 - Plan: [[Arch3c Plan - Shell Parts]] (7 tasks)
-- Before it: [[114 - Milestone Arch 3b - Tab Registry]]. Next: Arch 3d (behind the shell), then M11bf.
+- Before it: [[114 - Milestone Arch 3b - Tab Registry]]. Next: [[117 - Milestone Arch 3d - Behind the Shell]], then M11bf.
 
 ## What it is
 

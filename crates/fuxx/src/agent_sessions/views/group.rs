@@ -12,9 +12,8 @@ use gpui::{App, ClickEvent, Context, Div, Subscription, WeakEntity, Window, div,
 
 use super::super::side::{Folds, Side};
 use super::super::tidy::{self, Summary, ask_text, row_line, summaries};
-use super::super::{Keep, Sessions, Why, entries, forget, mark_deleting, open_ids};
+use super::super::{Sessions, Why, entries, forget, mark_deleting, open_ids};
 use crate::accounts::{quiet, row_box};
-use crate::appearance::Appearance;
 use crate::preferences_plugins::action;
 use crate::workspace::Workspace;
 use fuxx_ui::theme::UiColors;
@@ -380,17 +379,4 @@ impl Render for SessionsGroup {
                     .when(i > 0, |r| r.border_t_1().border_color(hsla(ui.divider)))
             }))
     }
-}
-
-/// Settings' "Delete fuxx's sessions after" choice (`agent-sessions-keep`).
-pub(crate) fn keep_switch(ui: UiColors, cx: &Context<crate::preferences::PreferencesView>) -> Div {
-    crate::preferences::choice_switch(
-        "agent-sessions-keep",
-        &Keep::ALL,
-        Keep::label,
-        |cx: &gpui::App| cx.global::<Appearance>().agent_sessions_keep,
-        crate::prefs::agent_sessions_keep_values,
-        ui,
-        cx,
-    )
 }

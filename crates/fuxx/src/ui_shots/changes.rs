@@ -1499,7 +1499,7 @@ fn activity_workspace(
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         cx.set_reduce_motion(still);
         let ws = cx.new(|cx| {
@@ -1600,7 +1600,7 @@ fn activity_scenes() {
                     let i = ws.sessions.position(|s| s.label() == "api").expect("api");
                     ws.set_status(i, Status::Working, false, cx);
                     // It works 11 min: aged before the next change (read as `lasted`).
-                    ws.sessions.get_mut(i).expect("api").status_since = ago(11 * 60 + 5);
+                    ws.sessions.get_mut(i).expect("api").standing.since = ago(11 * 60 + 5);
                     ws.set_status(i, Status::Working, false, cx);
                     ws.set_status(i, Status::Done, false, cx);
                     ws.set_note(i, Some("a".into()), cx);
@@ -1608,8 +1608,8 @@ fn activity_scenes() {
                     ws.set_progress(i, Some((10, None)), cx);
                     ws.set_progress(i, Some((20, None)), cx);
                     let s = ws.sessions.get_mut(i).expect("api");
-                    s.status_since = ago(4 * 60 + 5);
-                    s.pop = None;
+                    s.standing.since = ago(4 * 60 + 5);
+                    s.standing.pop = None;
                 });
                 // M11q: three endings on api's terminal, as its view's end marks make them: a
                 // failed run, a stopped one and a quick `ls` (no entry).
@@ -1898,7 +1898,7 @@ fn activity_scenes() {
                 ws.update(cx, |ws, cx| {
                     ws.set_status(0, Status::Working, false, cx);
                     ws.set_status(0, Status::Waiting, false, cx);
-                    ws.sessions.get_mut(0).expect("api").status_since = ago(2 * 60 + 5);
+                    ws.sessions.get_mut(0).expect("api").standing.since = ago(2 * 60 + 5);
                 });
                 frame(cx, window);
                 cx.read(|cx| {
@@ -2076,7 +2076,7 @@ fn activity_scenes() {
                         ws.set_status(0, Status::Done, false, cx);
                         ws.set_status(0, Status::Working, false, cx);
                         ws.set_status(0, Status::Waiting, false, cx);
-                        ws.sessions.get_mut(0).expect("api").status_since = ago(4 * 60 + 30);
+                        ws.sessions.get_mut(0).expect("api").standing.since = ago(4 * 60 + 30);
                     });
                     frame(cx, window);
                     let grab = |cx: &mut VisualTestAppContext| {

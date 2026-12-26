@@ -15,12 +15,14 @@ mod agent_ledger;
 mod agent_long_chat;
 mod agent_phases;
 mod agent_sessions;
+mod agent_settings;
 mod agent_status_line;
 mod agent_step_words;
 mod agent_steps;
 mod agent_subagents;
 mod agent_sweep;
 mod agent_tab;
+mod agent_tabs;
 mod agent_tool_modal;
 mod agent_top;
 mod agent_turns;
@@ -37,8 +39,10 @@ mod branch_switcher;
 mod browser;
 mod browser_history;
 mod browser_js;
+mod browser_settings;
 mod browser_tab;
 mod browser_tab_item;
+mod browser_tabs_state;
 mod browser_url;
 mod card_view;
 mod changed_files;
@@ -70,9 +74,11 @@ mod host_picker;
 mod lane_follow;
 #[cfg(test)]
 mod layout_test_kit;
+mod link_opens;
 mod link_route;
 mod logos;
 mod mark_view;
+mod marks_state;
 mod mcp;
 mod md_preview;
 mod mermaid_render;
@@ -92,16 +98,20 @@ mod plugins;
 mod preferences;
 mod preferences_overlay;
 mod preferences_plugins;
-mod prefs;
+mod programs;
 mod prompt_history;
 mod rename_box;
 mod restore;
 mod right_sidebar;
 mod right_sidebar_agents;
 mod right_sidebar_agents_header;
+mod scripting_state;
 mod scroll_trace;
+mod service_state;
 mod session_list;
+mod session_settings;
 mod session_words;
+mod settings_file;
 mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
@@ -109,6 +119,7 @@ mod sidebar_toggle;
 #[path = "source_scan_tests.rs"]
 mod source_scan;
 mod status_bar;
+mod status_change;
 mod storage;
 mod stroke_stamps;
 mod switcher;
@@ -117,6 +128,7 @@ mod tab_facts;
 mod tab_menu;
 mod temp_files;
 mod terminal_layout;
+mod terminal_settings;
 mod terminal_tab_item;
 mod terminal_view;
 #[cfg(test)]
@@ -126,12 +138,14 @@ mod title_area;
 #[cfg(feature = "ui-shots")]
 mod ui_shots;
 mod update_release;
+mod update_settings;
 mod updater;
 mod usage_ping;
 mod usage_strip;
 mod usage_view;
 mod welcome;
 mod welcome_items;
+mod window_settings;
 mod workspace;
 mod workspace_accounts;
 mod workspace_agent;
@@ -148,6 +162,9 @@ mod workspace_sessions;
 mod workspace_ssh;
 mod workspace_tabs;
 
+use crate::agent_settings::PresetSettings;
+use crate::scripting_state::ScriptingSettings;
+use crate::session_settings::SessionSettings;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -163,10 +180,10 @@ use serde_json::{Value, json};
 use api_client::ClientError;
 use cli::Cli;
 use fuxx_ui::components::name_input;
-use fuxx_ui::platform::{app_icon, native_notify, reduce_motion, sounds};
+use fuxx_ui::platform::{app_icon, native_notify, reduce_motion};
 use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
-use prefs::FontStep;
+use preferences::FontStep;
 
 use terminal_view::{
     Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
@@ -833,7 +850,7 @@ fn preset_item(n: usize, name: &str) -> Option<MenuItem> {
 /// a menu shows the shortcut bound when the menus are set.
 pub(crate) fn set_menus(cx: &App, keep_running: Option<usize>) {
     let preset_items: Vec<MenuItem> = cx
-        .global::<appearance::Appearance>()
+        .global::<PresetSettings>()
         .presets
         .iter()
         .enumerate()
@@ -1052,7 +1069,7 @@ impl Global for Scripting {}
 /// Start the scripting socket if the settings allow it; its path and requests are for the
 /// workspace. Any failure is one log line, and the app runs without scripting.
 fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_server::Incoming>)> {
-    if !cx.global::<appearance::Appearance>().scripting {
+    if !cx.global::<ScriptingSettings>().on {
         eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
         return None;
     }
@@ -1155,18 +1172,13 @@ fn main() {
             // Read once, before any view exists: every view takes its theme and font from it, the
             // agent submenu is built from its presets, and `persistent-sessions` decides who
             // runs the sessions.
-            let loaded = appearance::load(cx);
-            appearance::install(cx, loaded);
+            settings_file::load(cx);
             // The edit ledger (M11af): agents' file edits and working spans.
             edit_ledger_global::init(cx);
             // The agents' reasons under changed lines (M11ag): filed as edits finish.
             cx.set_global(edit_notes::NoteStore::default());
             // What each agent can say about itself (M11ak): its models, commands and usage.
             cx.set_global(agent_catalog::Catalogs::default());
-            // The key sounds (M11s): loaded now, and again whenever the settings change.
-            sounds::sync(cx);
-            cx.observe_global::<sounds::SoundPrefs>(sounds::sync)
-                .detach();
             // A `cargo run` build has no app package to take its Dock icon from.
             app_icon::show_in_dock();
             // Motion follows the `animations` setting and macOS Reduce motion from here on.
@@ -1186,7 +1198,7 @@ fn main() {
                 })
                 .detach();
             }
-            let persistent = cx.global::<appearance::Appearance>().persistent;
+            let persistent = cx.global::<SessionSettings>().persistent;
             if persistent {
                 cx.bind_keys(persistent_bindings());
             }

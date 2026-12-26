@@ -17,6 +17,7 @@ use super::branch::settle_until;
 use super::*;
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
+use crate::file_tab::FileSettings;
 use crate::file_tab::FileTab;
 use fuxx_text::row_map::FileMode;
 use fuxx_text::row_map::Row;
@@ -245,7 +246,7 @@ fn with_tab_in(
     let keep = slot.clone();
     let mode = look.mode;
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         setup(cx);
         let tab = cx.new(|cx| {
@@ -1154,11 +1155,7 @@ fn notes_diff() {
                         "{n}: narrower, more lines ({lines} vs {wide})"
                     );
                     let wrap = |cx: &mut VisualTestAppContext, on: bool| {
-                        cx.update(|cx| {
-                            cx.update_global::<crate::appearance::Appearance, _>(|a, _| {
-                                a.file_wrap = on
-                            })
-                        });
+                        cx.update(|cx| super::adjust(cx, |f: &mut FileSettings| f.wrap = on));
                         cx.update(|cx| tab.update(cx, |_, cx| cx.notify()));
                         settle(cx, window);
                         shaped(cx, tab, id).1

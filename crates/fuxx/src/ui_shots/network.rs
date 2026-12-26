@@ -122,7 +122,7 @@ fn network_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| network_workspace(true, window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()

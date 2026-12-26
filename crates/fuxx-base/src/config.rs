@@ -229,6 +229,24 @@ pub fn switch_from_entries(entries: &[Entry], key: &str, default: bool) -> (bool
     (on, warnings)
 }
 
+/// What to write for a switch turned `on`: nothing for its `default`, so the line goes.
+pub fn switch_values(on: bool, default: bool) -> Vec<String> {
+    choice_values(on, default, |on| if on { "on" } else { "off" })
+}
+
+/// What to write for `choice`: nothing for the `default`, so the line goes, else its `value`.
+pub fn choice_values<T: PartialEq>(
+    choice: T,
+    default: T,
+    value: fn(T) -> &'static str,
+) -> Vec<String> {
+    if choice == default {
+        vec![]
+    } else {
+        vec![value(choice).to_string()]
+    }
+}
+
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;

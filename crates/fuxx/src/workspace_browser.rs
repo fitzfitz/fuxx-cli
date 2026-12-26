@@ -12,6 +12,7 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
+use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
@@ -29,7 +30,6 @@ use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
-use crate::appearance::Appearance;
 use crate::browser::{
     BarLook, Browser, CLOSED, Page, PageState, didnt_answer, forget_saved_data, within,
 };
@@ -338,7 +338,12 @@ impl Overlay<Workspace> for Entity<AddressBox> {
 impl Workspace {
     /// Whether nothing is left (`nothing_left`): the window then closes and fuxx quits.
     pub(crate) fn all_gone(&self) -> bool {
-        let popped = self.browsers.iter().filter(|b| !b.is_closed()).count();
+        let popped = self
+            .browsers
+            .popped()
+            .iter()
+            .filter(|b| !b.is_closed())
+            .count();
         nothing_left(
             self.sessions.items().len(),
             self.model.workspaces().len(),
@@ -409,17 +414,17 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<BrowserTab> {
-        let keep_data = cx.global::<Appearance>().browser_keep_data;
-        if keep_data && !self.browser_data_kept {
+        let keep_data = cx.global::<BrowserSettings>().keep_data;
+        if keep_data && !self.browsers.data_kept() {
             // The saved store may now hold data; remembered on disk so that turning the
             // setting off later deletes it even after a restart.
-            self.browser_data_kept = true;
+            self.browsers.set_data_kept(true);
             self.save();
         }
         let view = cx.new(|cx| BrowserTab::new(tab, url, keep_data, cx));
         cx.subscribe_in(&view, window, Self::on_browser_tab_event)
             .detach();
-        self.browser_titles.insert(tab, view.read(cx).title());
+        self.browsers.set_title(tab, view.read(cx).title());
         // A browser workspace's row is named by this title, and `render` makes the view
         // (`make_missing_views`), where a notify reaches no one: the rows are built again.
         self.rows_cache.get_mut().take();
@@ -447,7 +452,7 @@ impl Workspace {
                     let view = view.read(cx);
                     (view.bar_state().url.clone(), view.title())
                 };
-                self.browser_titles.insert(tab, title);
+                self.browsers.set_title(tab, title);
                 if follow_page(&mut self.model, tab, &url) {
                     self.save();
                 }
@@ -494,11 +499,10 @@ impl Workspace {
             .model
             .focused_tab()
             .filter(|t| self.browser_tab(*t).is_some());
-        if focused != self.focused_browser {
-            self.focused_browser = focused;
-            if let Some(tab) = focused {
-                self.use_browser_tab(tab, cx);
-            }
+        if self.browsers.focus_moved(focused)
+            && let Some(tab) = focused
+        {
+            self.use_browser_tab(tab, cx);
         }
     }
 
@@ -520,8 +524,7 @@ impl Workspace {
     /// Tab `tab` was just used (shown, or an agent's command): an agent's open picks it first.
     pub(crate) fn use_browser_tab(&mut self, tab: TabId, cx: &App) {
         if let Some(view) = self.browser_tab(tab).cloned() {
-            self.browser_clock += 1;
-            view.read(cx).last_used.set(self.browser_clock);
+            view.read(cx).last_used.set(self.browsers.next_use());
         }
     }
 
@@ -625,8 +628,8 @@ impl Workspace {
     /// (the Workspace calls this on either global's change: the windows are drawn outside GPUI, so a
     /// window refresh doesn't reach them).
     pub(crate) fn browser_look_changed(&mut self, cx: &mut Context<Self>) {
-        let look = bar_look(cx.theme(), cx.global::<Appearance>().browser_address_bar);
-        for browser in self.browsers.iter() {
+        let look = bar_look(cx.theme(), cx.global::<BrowserSettings>().address_bar);
+        for browser in self.browsers.popped().iter() {
             browser.set_look(&look);
         }
     }
@@ -634,7 +637,12 @@ impl Workspace {
     /// How many open pages (browser tabs and popped-out windows) were made with
     /// `browser-keep-data` on.
     fn pages_keeping_data(&self, cx: &App) -> usize {
-        let windows = self.browsers.iter().filter(|b| b.keeps_data()).count();
+        let windows = self
+            .browsers
+            .popped()
+            .iter()
+            .filter(|b| b.keeps_data())
+            .count();
         let tabs = self
             .browser_views()
             .filter(|(_, v)| v.read(cx).keeps_data())
@@ -647,12 +655,12 @@ impl Workspace {
     /// in the sessions file is cleared only once WebKit says the deletion is done, so a quit
     /// meanwhile retries it at the next launch.
     pub(crate) fn wipe_saved_data_if_due(&mut self, cx: &mut Context<Self>) {
-        let keep_data = cx.global::<Appearance>().browser_keep_data;
+        let keep_data = cx.global::<BrowserSettings>().keep_data;
         let on_pages = self.pages_keeping_data(cx);
-        if self.browser_wiping || !should_wipe(keep_data, self.browser_data_kept, on_pages) {
+        if self.browsers.wiping() || !should_wipe(keep_data, self.browsers.data_kept(), on_pages) {
             return;
         }
-        self.browser_wiping = true;
+        self.browsers.set_wiping(true);
         BrowserHistory::forget(cx);
         let done = forget_saved_data(
             MainThreadMarker::new().expect("GPUI's App lives on the main thread"),
@@ -660,10 +668,10 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             let finished = done.await.is_ok();
             this.update(cx, |this, cx| {
-                this.browser_wiping = false;
+                this.browsers.set_wiping(false);
                 // A page made with it on since then writes there again: the flag stays.
                 if finished && this.pages_keeping_data(cx) == 0 {
-                    this.browser_data_kept = false;
+                    this.browsers.set_data_kept(false);
                     this.save();
                 }
             })
@@ -676,20 +684,21 @@ impl Workspace {
     /// closed; if that leaves nothing (`quits_after_closing`), fuxx's window closes and fuxx
     /// quits. The wait before the next check (see `tick_interval`).
     fn check_browsers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Duration {
-        let closed = self.browsers.forget_closed();
+        let closed = self.browsers.popped_mut().forget_closed();
         if quits_after_closing(
             closed,
             self.sessions.items().len(),
             self.model.workspaces().len(),
-            self.browsers.iter().count(),
+            self.browsers.popped().iter().count(),
         ) {
-            let conns = self.subscribers.clone();
+            let conns = self.scripting.subscribers().to_vec();
             self.quit_after_flush(conns, None, window, cx);
         }
         self.browsers
+            .popped_mut()
             .retitle(|browser| popped_title(&browser.state().title));
         let mut seen = vec![];
-        for browser in self.browsers.iter() {
+        for browser in self.browsers.popped().iter() {
             browser.refresh_bar();
             seen.push((browser.state().loading, browser.can_be_seen()));
         }
@@ -701,10 +710,9 @@ impl Workspace {
     /// Start the windows' check (every 500 ms, 100 ms while a page loads) unless it's running;
     /// it stops once no window is open.
     fn tick_browsers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.browsers_ticking || self.browsers.is_empty() {
+        if !self.browsers.start_check() {
             return;
         }
-        self.browsers_ticking = true;
         cx.spawn_in(window, async move |this, cx| {
             let mut wait = BROWSER_TICK_LOADING;
             loop {
@@ -712,8 +720,7 @@ impl Workspace {
                 let next = this
                     .update_in(cx, |this, window, cx| {
                         let next = this.check_browsers(window, cx);
-                        this.browsers_ticking = !this.browsers.is_empty();
-                        this.browsers_ticking.then_some(next)
+                        this.browsers.check_goes_on().then_some(next)
                     })
                     .ok()
                     .flatten();
@@ -741,15 +748,13 @@ impl Workspace {
             return;
         }
         if let Some(page) = page {
-            let appearance = cx.global::<Appearance>();
-            let look = bar_look(cx.theme(), appearance.browser_address_bar);
+            let settings = cx.global::<BrowserSettings>();
+            let look = bar_look(cx.theme(), settings.address_bar);
             let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
             let title = popped_title(&title);
             let browser = Browser::adopt(page, &title, &look, mtm);
             browser.bring_to_front(true);
-            let id = self.next_popped;
-            self.next_popped += 1;
-            self.browsers.insert(id, browser, title);
+            self.browsers.pop_out(browser, title);
             self.tick_browsers(window, cx);
         }
         self.close_tab(tab, window, cx);

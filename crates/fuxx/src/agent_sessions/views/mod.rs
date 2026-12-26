@@ -9,6 +9,6 @@ mod sidebar;
 
 #[cfg(test)]
 pub(crate) use group::EMPTY;
-pub(crate) use group::{SessionsGroup, keep_switch};
+pub(crate) use group::SessionsGroup;
 #[cfg(test)]
 pub(crate) use side_row::row_meta;

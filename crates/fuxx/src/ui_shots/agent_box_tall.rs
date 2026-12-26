@@ -4,6 +4,7 @@
 
 use super::agent::{decode, feed};
 use super::{Kind, Scene, Themes, frame_fresh};
+use crate::window_settings::WindowSettings;
 use fuxx_agent::providers::Event;
 
 pub(super) const FILE: &str = file!();
@@ -41,7 +42,7 @@ fn agent_box_tall() {
         let slot: Rc<RefCell<Option<gpui::Entity<crate::workspace::Workspace>>>> = Rc::default();
         let build = super::agent::agent_workspace(theme, slot.clone(), |ws, window, cx| {
             // Your window (2026-12-07): the status bar off.
-            cx.global_mut::<crate::appearance::Appearance>().status_bar = false;
+            cx.global_mut::<WindowSettings>().status_bar = false;
             let my_app = std::path::Path::new("/Users/me/code/my-app");
             ws.open_unnamed_shot_session(Some(my_app), super::SHELL_TEXT, window, cx);
             // One wide pane, as in your window: the agent tab beside the shell in its bar.

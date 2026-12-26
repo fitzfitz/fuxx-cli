@@ -35,8 +35,8 @@ pub(super) fn item() -> StatusItem<Workspace> {
     StatusItem {
         piece,
         popover: Some(Popover {
-            is_open: |w| w.usage_hover.is_open(),
-            close: |w| w.usage_hover.close(),
+            is_open: |w| w.usage_item.hover.is_open(),
+            close: |w| w.usage_item.hover.close(),
         }),
     }
 }
@@ -115,8 +115,8 @@ impl Workspace {
             }
             _ => ui.text_dim,
         };
-        let open = self.usage_hover.is_open();
-        let at = self.usage_strip_at.clone();
+        let open = self.usage_item.hover.is_open();
+        let at = self.usage_item.strip_at.clone();
         let measure = gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
             .absolute()
             .size_full();
@@ -161,7 +161,7 @@ impl Workspace {
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, _, cx| {
                     cx.stop_propagation();
-                    this.usage_hover.open_now();
+                    this.usage_item.hover.open_now();
                     cx.notify();
                 }),
             );
@@ -190,9 +190,15 @@ impl Workspace {
             (None, None) => return,
         };
         let wait = if on {
-            self.usage_hover.enter(part).map(|t| (t, USAGE_OPEN_DELAY))
+            self.usage_item
+                .hover
+                .enter(part)
+                .map(|t| (t, USAGE_OPEN_DELAY))
         } else {
-            self.usage_hover.leave(part).map(|t| (t, USAGE_CLOSE_DELAY))
+            self.usage_item
+                .hover
+                .leave(part)
+                .map(|t| (t, USAGE_CLOSE_DELAY))
         };
         let Some((ticket, wait)) = wait else {
             return;
@@ -201,9 +207,9 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             timer.await;
             this.update(cx, |this, cx| {
-                if this.usage_hover.settle(ticket) {
-                    if !this.usage_hover.is_open() {
-                        this.usage_detail = None;
+                if this.usage_item.hover.settle(ticket) {
+                    if !this.usage_item.hover.is_open() {
+                        this.usage_item.detail = None;
                     }
                     cx.notify();
                 }

@@ -13,13 +13,14 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, frame_fresh, install_shot, render_with, set_kit, shoot_with,
-    shot_appearance, shot_theme, shot_themes,
+    Kind, Scene, Themes, adjust, frame_fresh, install_shot, render_with, shoot_with, shot_theme,
+    shot_themes,
 };
 use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
 };
 use crate::agent_catalog::{Catalogs, Lookup};
+use crate::agent_settings::AgentSettings;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
 use crate::code_ask::{CodeLines, CodeRef};
 use crate::folder_picker::{KnownFolders, PickerRow};
@@ -31,6 +32,8 @@ use fuxx_agent::providers::{
     Start, UsageGroup, UsageLimit,
 };
 use fuxx_term::status::Status;
+use fuxx_ui::components::cursor_prefs::CursorPrefs;
+use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it: `registry::AREAS` pairs it with `SCENES`.
 pub(super) const FILE: &str = file!();
@@ -680,7 +683,7 @@ pub(super) fn run_scene(
         &theme,
         size(px(720.), px(640.)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Settings {
@@ -906,8 +909,10 @@ pub(super) fn agent_box_terminal_text() {
     layout_scene("agent-box-terminal-text", |n, cx, window, tab| {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
-            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block);
-            set_kit(cx, |k| k.motion.animations = false);
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Block
+            });
+            adjust(cx, |m: &mut Motion| m.animations = false);
         });
         let composer = cx.read(|cx| tab.read(cx).shot_composer());
         cx.update(|cx| composer.update(cx, |c, _| c.shot_be_key()));
@@ -945,7 +950,7 @@ pub(super) fn agent_box_terminal_text() {
         // designer, 2026-11-23: "Send your answers…" read like "$end"), as a macOS field's caret
         // does: the words start the beam's width and 1 pt to its right, focused or not (they
         // don't move); without focus the hollow cell moves with them.
-        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Bar));
+        cx.update(|cx| adjust(cx, |c: &mut CursorPrefs| c.shape = CursorShapeSetting::Bar));
         let _ = frame_fresh(cx, window);
         let (shape, beam) = caret(cx).unwrap_or_else(|| panic!("{n}: no caret"));
         assert_eq!(shape, PaintShape::Bar, "{n}: a beam");
@@ -974,7 +979,9 @@ pub(super) fn agent_box_terminal_text() {
         );
         cx.update(|cx| {
             composer.update(cx, |c, _| c.shot_be_key());
-            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block)
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Block
+            })
         });
         cx.update_window(window, |_, w, _| w.refresh()).ok();
         let _ = frame_fresh(cx, window);
@@ -1004,7 +1011,11 @@ pub(super) fn agent_box_terminal_text() {
         );
         // The cursor setting changed: the box redraws with it (your words: "it doesn't respect
         // the cursor setting").
-        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Underline));
+        cx.update(|cx| {
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Underline
+            })
+        });
         let _ = frame_fresh(cx, window);
         assert_eq!(
             caret(cx).map(|c| c.0),
@@ -1015,8 +1026,8 @@ pub(super) fn agent_box_terminal_text() {
         // (your words: "it doesnt glow and smooth like terminal tab").
         super::harness::with_motion(cx);
         cx.update(|cx| {
-            set_kit(cx, |k| k.motion.animations = true);
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_glide = true)
+            adjust(cx, |m: &mut Motion| m.animations = true);
+            adjust(cx, |c: &mut CursorPrefs| c.glide = true)
         });
         let _ = frame_fresh(cx, window);
         cx.simulate_input(window, "!");
@@ -1521,7 +1532,7 @@ fn box_scene_on(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
                 let focus = tab.read(cx).focus_handle(cx);
@@ -2757,7 +2768,7 @@ fn folder_scene(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let both = vec![folder("my-app"), folder("scratch")];
                 cx.set_global(KnownFolders {
@@ -4481,7 +4492,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
         &theme,
         size(px(900.), px(560.)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -4518,7 +4529,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
             let tab = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let id = ws.model.focused_tab().expect("a tab");
-                ws.agents.get(&id).expect("its view").view.clone()
+                ws.agents.slot(id).expect("its view").view.clone()
             });
             feed(cx, &tab, |t, cx| t.shot_history(Vec::new(), cx));
             feed(cx, &tab, |t, cx| {
@@ -5552,11 +5563,7 @@ pub(super) fn agent_box_suggestion_flags() {
                 argv(cx, tab)
             );
             assert_eq!(last_env(cx), env(), "{n}");
-            cx.update(|cx| {
-                cx.update_global::<crate::appearance::Appearance, _>(|a, _| {
-                    a.agent_suggestions = false
-                })
-            });
+            cx.update(|cx| adjust(cx, |a: &mut AgentSettings| a.suggestions = false));
             feed(cx, tab, |t, cx| t.shot_respawn(cx));
             assert!(
                 !argv(cx, tab).iter().any(|a| a == "--prompt-suggestions"),
