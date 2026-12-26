@@ -20,7 +20,7 @@ tabs, ask one, read one. The caller's mode gates its calls, the called tab keeps
 
 - [x] Design
 - [x] Plan
-- [ ] Task 1 — the rules, in a crate of their own
+- [x] Task 1 — the rules, in a crate of their own
 - [ ] Task 2 — the tool server, and each agent's wiring
 - [ ] Task 3 — the calls in the app
 - [ ] Task 4 — handles you can see and change

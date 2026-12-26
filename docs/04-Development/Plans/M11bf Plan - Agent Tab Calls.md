@@ -87,7 +87,7 @@ fallback wants). No new dependency.
   `transcript::{Line, read(impl Iterator<Item = Line> /* newest first */, Much) -> String}`, `Much::{Turns(u32), All}` (default 3 turns);
   `tools::{INSTRUCTIONS, list() -> Value, request(name, &Value) -> Result<Request, String>, reply(name, &Value) -> String}`.
 
-- [ ] **Step 1: Write the failing tests.** Handles: `"can you fix the retry logic in the api client"` → `fix-retry-logic`;
+- [x] **Step 1: Write the failing tests.** Handles: `"can you fix the retry logic in the api client"` → `fix-retry-logic`;
   `"/compact"`, `""` and `"🎉🎉"` → `None`; `any_message_gives_a_valid_handle` (proptest: matches `^[a-z0-9-]{1,24}$`, no
   edge `-`, same input same output). Names: `codex-1, codex-2`, close 2, add → `codex-3`; two same first messages → `…-2`;
   a rename then a first message keeps yours; `rename(tab, "")` gives the automatic one back; a taken one is `Taken`;
@@ -99,11 +99,11 @@ fallback wants). No new dependency.
   Transcript: stops after the turns asked for (an iterator that panics past them), cut at 40,000 on a character boundary
   with a line saying so. Tools: an `insta` snapshot of `list()`; list and read carry `readOnlyHint: true`, ask doesn't;
   all three descriptions together under 1,600 characters.
-- [ ] **Step 2: Run** `cargo test -p fuxx-calls`. Expected: FAIL (nothing there).
-- [ ] **Step 3: Implement** the interfaces above. `Circle` is a walk over the asks still waited on (at most one per tab
+- [x] **Step 2: Run** `cargo test -p fuxx-calls`. Expected: FAIL (nothing there).
+- [x] **Step 3: Implement** the interfaces above. `Circle` is a walk over the asks still waited on (at most one per tab
   pair); running and queued asks sit in one `VecDeque` per target.
-- [ ] **Step 4: Run** `cargo test -p fuxx-calls` (PASS), then `scripts/gate.sh`.
-- [ ] **Step 5: Commit** `feat: fuxx-calls, the rules of agent tabs calling each other (M11bf)`.
+- [x] **Step 4: Run** `cargo test -p fuxx-calls` (PASS), then `scripts/gate.sh`.
+- [x] **Step 5: Commit** `feat: fuxx-calls, the rules of agent tabs calling each other (M11bf)`.
 
 ### Task 2: The tool server, and each agent's wiring
 

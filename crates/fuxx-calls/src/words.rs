@@ -1,0 +1,90 @@
+//! Every sentence a call puts in front of an agent or in a chat: who a message is from, what an `@tab:` pill means,
+//! how an ask ended. Must not: decide anything.
+
+use crate::calls::Waiting;
+use crate::handle;
+
+/// The longest answer or read handed to an agent, in characters.
+pub const MAX_CHARS: usize = 40_000;
+
+const FROM: &str = "From the fuxx tab ";
+
+/// `message` as the called tab gets it: one line saying who asks, then the message. In the text itself, so the agent
+/// reads it and a chat restored later still has it (`marked`).
+pub fn mark(from: &str, agent: &str, message: &str) -> String {
+    format!("{FROM}{from} ({agent}):\n\n{message}")
+}
+
+/// Who sent a message `mark` made, and the message; none for your own.
+pub fn marked(said: &str) -> Option<(&str, &str)> {
+    let (line, message) = said.strip_prefix(FROM)?.split_once(":\n\n")?;
+    let (from, agent) = line.split_once(" (")?;
+    let is_handle = handle::clean(from).as_deref() == Some(from);
+    (is_handle && agent.ends_with(')') && !agent.contains('\n')).then_some((from, message))
+}
+
+/// What a message naming `@tab:<handle>` tells your agent about that tab.
+pub fn note(handle: &str, agent: &str, folder: &str) -> String {
+    format!(
+        "(@tab:{handle} is another agent tab open in fuxx: {agent} in {folder}. Reach it with the fuxx_tabs tools: \
+         read_tab to look at its chat, ask_tab to ask it.)"
+    )
+}
+
+/// How an ask came back to its caller.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ending {
+    /// The called tab's last words of that turn.
+    Answer(String),
+    /// You stopped it there, with what it had written.
+    Stopped(Option<String>),
+    /// You turned the waiting message down there.
+    TurnedDown,
+    Closed,
+    Failed(String),
+    /// Its conversation is open in a terminal, which has it now.
+    InClassic,
+    /// The caller's own tool can't wait longer.
+    StillWorking(Waiting),
+}
+
+impl Ending {
+    /// What the caller's agent reads; `tab` is the called tab's handle.
+    pub fn words(&self, tab: &str) -> String {
+        match self {
+            Ending::Answer(said) if said.trim().is_empty() => {
+                format!("`{tab}` finished without saying anything; read_tab shows what it did")
+            }
+            Ending::Answer(said) => cut(said),
+            Ending::Stopped(Some(said)) if !said.trim().is_empty() => format!(
+                "`{tab}` was stopped before it finished. It had written:\n\n{}",
+                cut(said)
+            ),
+            Ending::Stopped(_) => format!("`{tab}` was stopped before it answered"),
+            Ending::TurnedDown => format!("the user turned the message down in `{tab}`"),
+            Ending::Closed => format!("`{tab}` was closed before it answered"),
+            Ending::Failed(why) => format!("`{tab}` couldn't answer: {why}"),
+            Ending::InClassic => {
+                format!("`{tab}` is open in classic view, so it can't take messages now")
+            }
+            Ending::StillWorking(Waiting::Running) => format!(
+                "`{tab}` is still working on it. Its answer stays in that tab: read it later with read_tab"
+            ),
+            Ending::StillWorking(Waiting::InQueue) => format!(
+                "`{tab}` is busy and hasn't started on it yet; your message waits there. Read its answer later with \
+                 read_tab"
+            ),
+        }
+    }
+}
+
+fn cut(said: &str) -> String {
+    match said.char_indices().nth(MAX_CHARS) {
+        Some((at, _)) => format!("{}\n\n(cut at {MAX_CHARS} characters)", &said[..at]),
+        None => said.to_string(),
+    }
+}
+
+#[cfg(test)]
+#[path = "words_tests.rs"]
+mod tests;

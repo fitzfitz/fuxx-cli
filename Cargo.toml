@@ -18,6 +18,7 @@ fuxx-acp = { path = "crates/fuxx-acp" }
 fuxx-agent = { path = "crates/fuxx-agent" }
 fuxx-codex = { path = "crates/fuxx-codex" }
 fuxx-base = { path = "crates/fuxx-base" }
+fuxx-calls = { path = "crates/fuxx-calls" }
 fuxx-plugins = { path = "crates/fuxx-plugins" }
 fuxx-wire = { path = "crates/fuxx-wire" }
 fuxx-text = { path = "crates/fuxx-text" }
