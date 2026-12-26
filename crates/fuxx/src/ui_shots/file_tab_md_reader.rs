@@ -278,9 +278,9 @@ const SEVENTY: &str = "Clone the repository, run the installer, then open the pr
 /// Every row is reached by scrolling the list a screen at a time (only rows in sight are drawn).
 fn file_tab_md_reader_column_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{BlockLook, RowKind};
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::{BODY, BODY_LINE, MEASURE, OUTLINE_GAP, OUTLINE_W};
     use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{Bounds, ListOffset, Pixels, SharedString};
@@ -599,10 +599,10 @@ fn file_tab_md_reader_column_scenes() {
 fn file_tab_md_reader_code_scenes() {
     use super::branch::settle_until;
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use crate::md_preview::{Colours, Copied};
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::fence_lang;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::COPIED;
     use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, ensure_contrast};
     use gpui::{ListOffset, Modifiers};
@@ -841,10 +841,10 @@ fn file_tab_md_reader_code_scenes() {
 /// a quote: no title, the dim `line` bar at its left edge, no wash. Shot scrolled to the `Note`.
 fn file_tab_md_reader_callout_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{BlockLook, Callout};
+    use fuxx_text::row_map::FileMode;
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1024,11 +1024,11 @@ fn file_tab_md_reader_callout_scenes() {
 ///   with a `front matter` header and no Copy.
 fn file_tab_md_reader_github_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{BlockLook, heading_text};
     use fuxx_text::metrics::FRONT_ROWS;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::{BLOCK_GAP, HEADING_ABOVE, PILL_H};
     use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{ListOffset, Modifiers};
@@ -1421,11 +1421,11 @@ const ANCHOR_LINKS: &str = "Read it once from the top.\n\n[see Configure](#confi
 ///   under the top once parked.
 fn file_tab_md_reader_anchor_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent};
-    use crate::layout_model::FileMode;
     use crate::md_preview::Copied;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{heading_text, jump_offset};
     use fuxx_text::metrics::JUMP_ROOM;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::{ANCHOR_GAP, COPIED, HEADING_ABOVE};
     use gpui::{ListOffset, Modifiers};
     use std::cell::RefCell;
@@ -1837,9 +1837,9 @@ const OUTLINE_LONG: &str =
 ///   paragraph centred in the whole area.
 fn file_tab_md_reader_outline_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use fuxx_text::markdown::Md;
     use fuxx_text::markdown::reader::{current_entry, jump_offset};
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::{
         HEADING_ABOVE, OUTLINE_BAR, OUTLINE_GAP, OUTLINE_ROW, OUTLINE_W, REACH,
     };
@@ -2299,8 +2299,8 @@ fn reader_task_9_fixtures(name: &str) -> (std::path::PathBuf, std::path::PathBuf
 ///   narrowed back: the button again, the panel still closed.
 fn file_tab_md_reader_narrow_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use fuxx_text::markdown::reader::jump_offset;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::{HEADING_ABOVE, OUTLINE_BAR, OUTLINE_W};
     use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
     use gpui::{Entity, Modifiers};
@@ -2663,7 +2663,7 @@ fn file_tab_md_reader_narrow_scenes() {
 /// - `file-tab-md-reader-progress-fits` on ONE.md (it fits): `None`, and no line.
 fn file_tab_md_reader_progress_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::reader::PROGRESS;
     use gpui::{Entity, ListState};
     use std::cell::RefCell;
@@ -2841,8 +2841,8 @@ fn reload_fixture(front: bool) -> String {
 fn file_tab_md_reader_reload_scenes() {
     use super::branch::settle_until;
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use crate::md_preview::Copied;
+    use fuxx_text::row_map::FileMode;
     use gpui::{Entity, ListOffset, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -3133,7 +3133,7 @@ fn big_fixture() -> String {
 ///   the share is 1. Nothing panics.
 fn file_tab_md_reader_big_scenes() {
     use crate::file_tab::{FileTab, PREVIEW_MEASURE_ALL};
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
     use gpui::{Entity, Modifiers, ScrollDelta, ScrollWheelEvent, TouchPhase};
     use std::cell::RefCell;
     use std::rc::Rc;

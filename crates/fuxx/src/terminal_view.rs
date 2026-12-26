@@ -2486,12 +2486,12 @@ impl Render for TerminalView {
             .on_drop(cx.listener(|this, paths: &gpui::ExternalPaths, _, cx| {
                 this.drop_paths(paths.paths(), cx)
             }))
-            .on_drop(cx.listener(
-                |this, drag: &crate::agent_tab::pills::DraggedPaths, _, cx| {
+            .on_drop(
+                cx.listener(|this, drag: &fuxx_workspace::drag::PathDrag, _, cx| {
                     let paths: Vec<PathBuf> = drag.paths.iter().map(|p| p.path.clone()).collect();
                     this.drop_paths(&paths, cx)
-                },
-            ))
+                }),
+            )
             .on_modifiers_changed(cx.listener(Self::on_modifiers_changed))
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::show_menu))

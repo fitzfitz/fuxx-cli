@@ -51,24 +51,24 @@ mod composer;
 mod context_menu;
 mod corner_tabs;
 mod daemon_host;
-mod drag_gap;
 mod edit_ledger_global;
 mod edit_notes;
 mod file_tab;
 mod file_tree;
 mod files_menu;
+mod files_panel;
 mod flying_fuxx;
 mod folder_picker;
 mod fonts;
 mod graph_panel;
-mod groups;
 mod help_commands;
 mod help_menu;
 mod help_panel;
 mod help_shortcuts;
 mod host_picker;
 mod lane_follow;
-mod layout_model;
+#[cfg(test)]
+mod layout_test_kit;
 mod link_route;
 mod logos;
 mod mark_view;
@@ -84,35 +84,39 @@ mod palette_files;
 mod palette_items;
 mod pane_browser;
 mod pane_tab_menu;
+mod panel_kit;
 mod panes;
 mod plan_progress;
 mod plugins;
 mod preferences;
+mod preferences_overlay;
 mod preferences_plugins;
 mod prefs;
 mod prompt_history;
+mod rename_box;
 mod restore;
 mod right_sidebar;
 mod right_sidebar_agents;
 mod right_sidebar_agents_header;
 mod scroll_trace;
 mod session_list;
+mod session_words;
 mod shared_commands;
 mod sidebar;
 mod sidebar_toggle;
 #[cfg(test)]
 #[path = "source_scan_tests.rs"]
 mod source_scan;
-mod split_tree;
 mod status_bar;
 mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;
 mod tab_facts;
-mod tab_kinds;
 mod tab_menu;
 mod temp_files;
+mod terminal_layout;
+mod terminal_tab_item;
 mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
@@ -137,6 +141,8 @@ mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
+mod workspace_panels;
+mod workspace_seats;
 mod workspace_sessions;
 mod workspace_ssh;
 mod workspace_tabs;
@@ -472,41 +478,41 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         // The right sidebar's Files panel (its tree and its filter box, a NameInput whose Enter
         // and Escape are above): move, open and close folders, open a file, back to the pane.
         // ← → only in the tree: from the box they'd change it out of sight.
-        KeyBinding::new("up", right_sidebar::SelectPrev, Some("FileTree")),
-        KeyBinding::new("down", right_sidebar::SelectNext, Some("FileTree")),
+        KeyBinding::new("up", files_panel::SelectPrev, Some("FileTree")),
+        KeyBinding::new("down", files_panel::SelectNext, Some("FileTree")),
         KeyBinding::new(
             "right",
-            right_sidebar::ExpandSelected,
+            files_panel::ExpandSelected,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "left",
-            right_sidebar::CollapseSelected,
+            files_panel::CollapseSelected,
             Some("FileTree && !NameInput"),
         ),
-        KeyBinding::new("enter", right_sidebar::OpenSelected, Some("FileTree")),
+        KeyBinding::new("enter", files_panel::OpenSelected, Some("FileTree")),
         // Batch 3, chore 7: the Files menu's keys, in the tree (not its boxes).
         KeyBinding::new(
             "alt-cmd-c",
-            right_sidebar::CopyPath,
+            files_panel::CopyPath,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "alt-shift-cmd-c",
-            right_sidebar::CopyRelativePath,
+            files_panel::CopyRelativePath,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "cmd-backspace",
-            right_sidebar::TrashSelected,
+            files_panel::TrashSelected,
             Some("FileTree && !NameInput"),
         ),
         KeyBinding::new(
             "cmd-z",
-            right_sidebar::PutBack,
+            files_panel::PutBack,
             Some("FileTree && !NameInput"),
         ),
-        KeyBinding::new("escape", right_sidebar::BackToPane, Some("FileTree")),
+        KeyBinding::new("escape", files_panel::BackToPane, Some("FileTree")),
         // A sidebar row's tab menu: Escape closes it.
         KeyBinding::new("escape", tab_menu::Dismiss, Some("TabMenu")),
         // The shared right-click menu (batch 3, chore 4): ↑↓ move its light, ↩ chooses, Esc

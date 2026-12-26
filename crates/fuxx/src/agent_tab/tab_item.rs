@@ -11,12 +11,12 @@ use serde::{Deserialize, Serialize};
 
 use super::AgentTab;
 use crate::accounts::AccountId;
-use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
 use crate::workspace_agent::provider_look;
 use fuxx_term::status::Status;
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// The agent tab kind's name, as its data and the saved file give it.
 pub const KIND: &str = "agent";
@@ -69,9 +69,9 @@ impl AgentData {
         }
     }
 
-    /// The layout's kind for an agent tab with this.
-    pub fn kind(self) -> TabKind {
-        TabKind::Item(Box::new(self))
+    /// The layout's data for an agent tab with this.
+    pub fn boxed(self) -> Box<dyn TabData> {
+        Box::new(self)
     }
 }
 
@@ -83,14 +83,14 @@ pub fn load(fields: &Fields) -> Option<Box<dyn TabData>> {
     Some(Box::new(data))
 }
 
-/// The agent `kind` runs, if it's an agent tab's.
-pub fn agent_of(kind: &TabKind) -> Option<&AgentData> {
-    kind.data::<AgentData>()
+/// The agent tab data `data` runs, if it's an agent tab's.
+pub fn agent_of(data: &dyn TabData) -> Option<&AgentData> {
+    data_as::<AgentData>(data)
 }
 
-/// Whether `kind` is an agent tab's.
-pub fn is_agent(kind: &TabKind) -> bool {
-    agent_of(kind).is_some()
+/// Whether `data` is an agent tab's.
+pub fn is_agent(data: &dyn TabData) -> bool {
+    agent_of(data).is_some()
 }
 
 impl TabItem for AgentTab {
@@ -113,7 +113,8 @@ pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
         Kind::new(KIND, load, make_view, facts)
             .closes_with(Workspace::close_agent_tab)
             .renames_with(Workspace::start_agent_rename)
-            .asks_while(Workspace::agent_busy),
+            .asks_while(Workspace::agent_busy)
+            .takes_paths(Workspace::drop_on_agent_tab),
     );
 }
 
@@ -206,6 +207,8 @@ pub(crate) fn agent_facts(
         classic: Some(agent.conversation.is_some()),
         mark: look.map(|l| (crate::sidebar::AGENT_MARK, l.id)),
         attachable: look.is_some_and(|l| l.attachable),
+        says_busy: true,
+        click_renames: false,
     }
 }
 
@@ -219,7 +222,7 @@ pub fn agent_tabs(model: &Model, workspace: WorkspaceId) -> Vec<TabId> {
         .into_iter()
         .filter_map(|id| w.pane(id))
         .flat_map(|p| &p.tabs)
-        .filter(|t| is_agent(&t.kind))
+        .filter(|t| is_agent(t.data.as_ref()))
         .map(|t| t.id)
         .collect()
 }
@@ -229,6 +232,7 @@ pub fn agent_tabs(model: &Model, workspace: WorkspaceId) -> Vec<TabId> {
 pub fn saved(data: AgentData) -> fuxx_workspace::tab::SavedTab {
     use fuxx_workspace::tab::SavedTab;
     SavedTab::from_data(&data, &mut fuxx_workspace::tab::SaveSink::default())
+        .expect("an agent tab saves")
 }
 
 #[cfg(test)]

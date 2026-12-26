@@ -18,7 +18,7 @@ use super::*;
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, Light, LightKind, Note};
 use crate::file_tab::FileTab;
-use crate::layout_model::FileMode;
+use fuxx_text::row_map::FileMode;
 use fuxx_text::row_map::Row;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with

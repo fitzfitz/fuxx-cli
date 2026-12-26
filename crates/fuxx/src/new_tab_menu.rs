@@ -2,6 +2,8 @@
 
 use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::Overlay;
+use fuxx_workspace::tab::TabData;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -17,12 +19,11 @@ use gpui::{
 use crate::agent_detect::Found;
 use crate::appearance::Appearance;
 use crate::browser_history::{self, BrowserHistory};
-use crate::layout_model::{PaneId, TabId, TabKind};
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::TabIcon;
-use crate::workspace::{At, Overlay, Workspace};
+use crate::workspace::{At, Workspace};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_text::fuzzy::fuzzy;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -32,6 +33,7 @@ use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::{PaneId, TabId};
 
 /// What ⌘T makes, from the focused pane's active tab (`plan_like`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,11 +56,11 @@ pub enum NewTabPlan {
 /// browser tab, a browser tab; after an agent tab of a provider fuxx has, in a workspace on this
 /// Mac (`local`), the same agent in that tab's folder with its model and effort; after anything
 /// else (a file, an agent fuxx doesn't know, no tab), a terminal.
-pub fn plan_like(kind: Option<&TabKind>, local: bool) -> NewTabPlan {
-    match kind {
-        Some(kind) if crate::browser_tab_item::is_browser(kind) => NewTabPlan::Browser,
-        Some(kind) if local && crate::agent_tab::tab_item::is_agent(kind) => {
-            let a = crate::agent_tab::tab_item::agent_of(kind).expect("an agent tab");
+pub fn plan_like(shown: Option<&dyn TabData>, local: bool) -> NewTabPlan {
+    let agent = shown.and_then(crate::agent_tab::tab_item::agent_of);
+    match (shown, agent) {
+        (Some(data), _) if crate::browser_tab_item::is_browser(data) => NewTabPlan::Browser,
+        (_, Some(a)) if local => {
             let (provider, cwd, model, effort) = (&a.provider, &a.cwd, &a.model, &a.effort);
             match fuxx_agent::providers::by_name(provider) {
                 Some(p) => NewTabPlan::Agent {
@@ -1208,6 +1210,22 @@ pub(crate) struct OpenNewTabMenu {
     pub menu: Entity<NewTabMenu>,
 }
 
+impl Overlay<Workspace> for OpenNewTabMenu {
+    const CLOSES_WITH_FOCUS: bool = true;
+
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        ws.render_new_tab_menu(cx)
+    }
+
+    fn stands(&self, ws: &Workspace) -> bool {
+        ws.model.pane(self.pane).is_some()
+    }
+}
+
 /// How far the panel sits from the +'s bottom left, and from the window's edges.
 const OFFSET: (f32, f32) = (-8.0, 4.0);
 const EDGE_MARGIN: f32 = 8.0;
@@ -1222,14 +1240,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.new_tab_menu.as_ref().is_some_and(|m| m.pane == pane) {
+        if (self.overlay.get::<OpenNewTabMenu>()).is_some_and(|m| m.pane == pane) {
             self.dismiss_new_tab_menu(window, cx);
             return;
         }
         if self.model.pane(pane).is_none() {
             return;
         }
-        self.close_overlays(Overlay::NewTabMenu);
+        self.close_overlay();
         let local = self.pane_is_local(pane);
         let presets: Vec<Preset> = cx
             .global::<Appearance>()
@@ -1256,19 +1274,19 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let kind = self
+        let shown = self
             .model
             .pane(pane)
             .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.kind.clone());
-        let plan = plan_like(kind.as_ref(), local);
+            .map(|t| t.data.as_ref());
+        let plan = plan_like(shown, local);
         let tabs = self.tab_entries();
         let menu =
             cx.new(|cx| NewTabMenu::new(agents, commands.clone(), &plan, tabs, local, window, cx));
         cx.subscribe_in(&menu, window, Self::on_new_tab_menu_event)
             .detach();
         menu.focus_handle(cx).focus(window, cx);
-        self.new_tab_menu = Some(OpenNewTabMenu { pane, at, menu });
+        self.overlay.open(OpenNewTabMenu { pane, at, menu });
         if local
             && !self.agents_frozen
             && needs_check(self.agents_found.as_ref(), &commands, Instant::now())
@@ -1325,7 +1343,7 @@ impl Workspace {
         found: Vec<Found>,
         cx: &mut Context<Self>,
     ) {
-        if let Some(open) = &self.new_tab_menu {
+        if let Some(open) = self.overlay.get::<OpenNewTabMenu>() {
             open.menu
                 .update(cx, |m, cx| m.set_found(&commands, &found, cx));
         }
@@ -1350,7 +1368,7 @@ impl Workspace {
             let _ = this.update(cx, |ws, cx| {
                 ws.history_loading = false;
                 BrowserHistory::set_loaded(list, cx);
-                if let Some(open) = &ws.new_tab_menu {
+                if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));
                 }
             });
@@ -1367,7 +1385,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(open) = self.new_tab_menu.as_ref().filter(|m| m.menu == *menu) else {
+        let Some(open) = (self.overlay.get::<OpenNewTabMenu>()).filter(|m| m.menu == *menu) else {
             return;
         };
         let pane = open.pane;
@@ -1382,7 +1400,7 @@ impl Workspace {
     /// Escape, a click outside, the box losing the keyboard: the menu goes and the typing
     /// returns to the pane.
     pub(crate) fn dismiss_new_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.new_tab_menu.take().is_some() {
+        if self.overlay.take::<OpenNewTabMenu>().is_some() {
             self.focus_active(window, cx);
             cx.notify();
         }
@@ -1397,7 +1415,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.new_tab_menu = None;
+        self.overlay.take::<OpenNewTabMenu>();
         cx.notify();
         if self.model.pane(pane).is_none() {
             self.focus_active(window, cx);
@@ -1460,8 +1478,8 @@ impl Workspace {
     }
 
     /// The open + menu, hanging from its +, with its click-away backdrop.
-    pub(crate) fn render_new_tab_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let open = self.new_tab_menu.as_ref()?;
+    fn render_new_tab_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let open = self.overlay.get::<OpenNewTabMenu>()?;
         self.model.pane(open.pane)?;
         Some(
             popup::backdrop(

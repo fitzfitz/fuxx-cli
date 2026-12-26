@@ -2302,6 +2302,7 @@ name = "fuxx-workspace"
 version = "0.17.0"
 dependencies = [
  "fuxx-base",
+ "fuxx-ui",
  "gpui",
  "serde",
  "serde_json",

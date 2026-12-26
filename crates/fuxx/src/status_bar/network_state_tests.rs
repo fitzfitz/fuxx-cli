@@ -5,7 +5,7 @@ use fuxx_term::network::Flow;
 use fuxx_term::resources::Owner;
 
 use super::*;
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 
 const TAB: TabId = TabId(1);
 

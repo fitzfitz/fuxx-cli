@@ -1,4 +1,14 @@
+use super::ports_item::forms as ports;
+use super::resources_item::{RESOURCE_ICON, ResourcesShown, bar_text, forms as resources};
+use super::update_item::{
+    PILL, PILL_GAP, PILL_ICON, PILL_RADIUS, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
+    UPDATE_VERSION_ALPHA, forms as update,
+};
+use super::usage_item::forms as usage;
 use super::*;
+use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_term::resources::Cost;
+use fuxx_workspace::status::Form;
 
 #[test]
 fn the_update_pill_is_blue_rounded_and_readable() {
@@ -62,31 +72,34 @@ fn the_words_say_how_long_only_while_there_is_news() {
     assert_eq!(word_text(StatusWord::Idle, None), "Idle");
 }
 
-/// The resources' total (90 wide, 45 with the memory alone), the ports chip (160 wide, 50 as
-/// its count alone) and an update with its version.
-const LONG: Measured = Measured {
-    resources_full: 90.0,
-    resources_memory: 45.0,
-    ports: 160.0,
-    ports_count: 50.0,
-    update_wide: 170.0,
-    update_narrow: 120.0,
-    usage_full: 0.0,
-    usage_short: 0.0,
-    usage_one: 0.0,
-    ports_pinned: false,
-};
+/// The bar the fit tests stand on: the resources' total (90 wide, 45 with the memory alone), the ports chip (160 wide, 50 as
+/// its count alone; `pinned`: its popover open), an update with its version (170, 120 without); `strip`: the usage strip
+/// (200, 120 without resets, 50 for one agent). The form each shows in `room`: resources, usage (3: none), ports, update.
+fn fitted(strip: bool, pinned: bool, room: f32) -> [usize; 4] {
+    let resources = resources(90.0, 45.0);
+    let usage = usage(200.0, 120.0, 50.0);
+    let ports = ports(160.0, 50.0, pinned);
+    let update = update(170.0, 120.0);
+    let none = [Form::gone()];
+    let usage = if strip { usage.as_slice() } else { &none };
+    let at = fit(
+        &[
+            (Side::Left, &resources),
+            (Side::Right, usage),
+            (Side::Right, &ports),
+            (Side::Right, &update),
+        ],
+        ITEM_GAP,
+        room,
+    );
+    [at[0], if strip { at[1] } else { 3 }, at[2], at[3]]
+}
 
 /// M11bc: the ports popover open, its chip (what it hangs from) stays, down to its count.
 #[test]
 fn ports_chip_stays_while_its_popover_is_open() {
-    let at = |m: &Measured| fit_status_bar(m, 10.0).ports;
-    assert_eq!(at(&LONG), PortsShown::None);
-    let open = Measured {
-        ports_pinned: true,
-        ..LONG
-    };
-    assert_eq!(at(&open), PortsShown::Count);
+    assert_eq!(fitted(false, false, 10.0)[2], 2, "gone");
+    assert_eq!(fitted(false, true, 10.0)[2], 1, "its count");
 }
 
 #[test]
@@ -126,98 +139,55 @@ fn bar_text_icon_only() {
 fn no_read_yet_icon_only() {
     assert_eq!(bar_text(None, ResourcesShown::Full), None);
     // Nothing measured: the icon's room alone on the left.
-    let m = Measured {
-        update_wide: 170.0,
-        update_narrow: 120.0,
-        ..Measured::default()
-    };
-    assert_eq!(needed(&m, &ALL), RESOURCE_ICON + ITEM_GAP + 170.0);
+    for form in resources(0.0, 0.0) {
+        assert_eq!(form.width, RESOURCE_ICON);
+    }
 }
 
 /// M11ap: the usage strip gives way in the lead designer's order — its resets after the
 /// ports collapse, one agent once the CPU has gone, gone just before the ports.
 #[test]
 fn the_usage_strip_gives_way_in_its_order() {
-    let m = Measured {
-        usage_full: 200.0,
-        usage_short: 120.0,
-        usage_one: 50.0,
-        ..LONG
-    };
-    let at = |room: f32| fit_status_bar(&m, room);
-    // Everything: the strip whole, before the ports (+ 14).
-    assert_eq!(needed(&m, &ALL), 466.0 + 200.0 + 14.0);
-    assert_eq!(at(680.0).usage, UsageShown::Full);
-    // Short of room: the version, the ports collapse, then the strip's resets.
-    let s = at(680.0 - 50.0 - 110.0 - 1.0);
-    assert_eq!(
-        (s.update_wide, s.ports, s.usage),
-        (false, PortsShown::Count, UsageShown::Short)
-    );
-    assert_eq!(s.resources, ResourcesShown::Full, "the total waits");
-    // Least of all: gone before the ports.
-    let least = at(10.0);
-    assert_eq!(
-        (least.usage, least.ports),
-        (UsageShown::Hidden, PortsShown::None)
-    );
+    let at = |room: f32| fitted(true, false, room);
+    // Everything: the strip whole, before the ports (+ 14): 466 + 200 + 14.
+    assert_eq!(at(680.0), [0, 0, 0, 0]);
+    // Short of room: the version, the ports collapse, then the strip's resets; the total waits.
+    assert_eq!(at(680.0 - 50.0 - 110.0 - 1.0), [0, 1, 1, 1]);
+    // The CPU goes before the strip shows one agent, the memory after.
+    assert_eq!(at(440.0 - 1.0), [1, 1, 1, 1]);
+    assert_eq!(at(395.0 - 1.0), [1, 2, 1, 1]);
+    assert_eq!(at(325.0 - 1.0), [2, 2, 1, 1]);
+    // Gone before the ports.
+    assert_eq!(at(274.0 - 1.0), [2, 3, 1, 1]);
+    assert_eq!(at(10.0), [2, 3, 2, 1]);
 }
 
 #[test]
 fn with_room_for_everything_everything_shows() {
     // icon 12 + 6 + total 90 = 108 on the left; ports 160 + 14 + update 170 = 344 on the
     // right; 14 between: 466.
-    assert_eq!(needed(&LONG, &ALL), 466.0);
-    assert_eq!(fit_status_bar(&LONG, 466.0), ALL);
-    assert_eq!(fit_status_bar(&LONG, 5000.0), ALL);
+    assert_eq!(fitted(false, false, 466.0), [0, 3, 0, 0]);
+    assert_eq!(fitted(false, false, 5000.0), [0, 3, 0, 0]);
+    assert_ne!(fitted(false, false, 465.0), [0, 3, 0, 0]);
 }
 
 #[test]
 fn fit_drops_cpu_then_memory() {
-    let narrow = Shown {
-        update_wide: false,
-        ..ALL
-    };
-    let collapsed = Shown {
-        ports: PortsShown::Count,
-        ..narrow
-    };
-    let memory_only = Shown {
-        resources: ResourcesShown::MemoryOnly,
-        ..collapsed
-    };
-    let icon_only = Shown {
-        resources: ResourcesShown::IconOnly,
-        ..memory_only
-    };
-    let no_ports = Shown {
-        ports: PortsShown::None,
-        ..icon_only
-    };
-    // Each step's width: the one before less what it saves.
+    // Each step, and the width it needs: the one before less what it saves.
     let steps = [
-        (narrow, 416.0),      // the version: 170 → 120
-        (collapsed, 306.0),   // the ports chip to its count: 160 → 50
-        (memory_only, 261.0), // the CPU: 90 → 45
-        (icon_only, 210.0),   // the memory and its gap: 51
-        (no_ports, 146.0),    // the ports chip and its gap: 64
+        ([0, 3, 0, 1], 416.0), // the version: 170 → 120
+        ([0, 3, 1, 1], 306.0), // the ports chip to its count: 160 → 50
+        ([1, 3, 1, 1], 261.0), // the CPU: 90 → 45
+        ([2, 3, 1, 1], 210.0), // the memory and its gap: 51
+        ([2, 3, 2, 1], 146.0), // the ports chip and its gap: 64
     ];
     let mut above = 466.0;
     for (shown, width) in steps {
-        assert_eq!(needed(&LONG, &shown), width, "{shown:?}");
-        assert_eq!(
-            fit_status_bar(&LONG, above - 1.0),
-            shown,
-            "room {}",
-            above - 1.0
-        );
-        assert_eq!(fit_status_bar(&LONG, width), shown, "room {width}");
+        for room in [above - 1.0, width] {
+            assert_eq!(fitted(false, false, room), shown, "room {room}");
+        }
         above = width;
     }
     // The icon and the short update pill always show, however little room there is.
-    assert_eq!(
-        needed(&LONG, &no_ports),
-        RESOURCE_ICON + ITEM_GAP + LONG.update_narrow
-    );
-    assert_eq!(fit_status_bar(&LONG, 0.0), no_ports);
+    assert_eq!(fitted(false, false, 0.0), [2, 3, 2, 1]);
 }

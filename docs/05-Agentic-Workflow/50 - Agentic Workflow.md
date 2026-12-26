@@ -115,8 +115,14 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     tab kind registers itself in `fuxx_workspace::tab` (`TabItem`, `Kind::new` and its hooks) and answers the chrome
     through `TabFacts`; the chrome (tab bar, pane tab menu, palette, the right sidebar's follow, the pane render) names
     no kind's view, `KIND`, predicate, helper or state, no code compares a tab's kind with a saved name, and
-    `fuxx-workspace` may use no fuxx crate beyond the base and the kit; `source_scan` holds all three. Settings get their door in Arch
-    3c.
+    `fuxx-workspace` may use no fuxx crate beyond the base and the kit; `source_scan` holds all three. Since Arch 3c (2026-12-26) so
+    is the rest of what the shell shows, each a door in `fuxx_workspace`: what opens over the window is an
+    `overlay::Overlay` in the one slot (`Workspace::overlay`), and the root's render, `focus_active` and a session's
+    removal name none; a right-sidebar panel is a `panel::PanelKind` in `workspace_panels.rs`, and `right_sidebar/` names
+    none; a status bar item is a `status::StatusItem` in `status_bar/mod.rs`'s list, giving way by its forms' numbers,
+    and neither the bar's drawing nor Escape names one; the layout model (`fuxx_workspace::model`) names no GPUI;
+    `source_scan` holds these too. A hook on one of these records is a question the shell asks at a moment of its own,
+    never one only a single feature could answer. Settings get their door in Arch 3d.
 
 ## How a milestone is built (your call, 2026-11-19)
 

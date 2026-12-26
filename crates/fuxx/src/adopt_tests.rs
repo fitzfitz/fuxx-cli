@@ -1,10 +1,11 @@
 use super::*;
-use crate::groups::{self, GroupKey};
-use crate::layout_model::{SavedPane, SavedWorkspace, TabKind};
-use crate::split_tree::Axis;
+use crate::terminal_layout::{self, TerminalData, terminal_of};
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_wire::daemon::{Dims, Progress};
+use fuxx_workspace::model::groups::{self, GroupKey};
+use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{SavedPane, SavedWorkspace};
 
 fn s(name: &str, id: Option<u64>) -> SavedSession {
     SavedSession {
@@ -87,10 +88,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
                         .unwrap()
                         .tabs
                         .iter()
-                        .filter_map(|t| match t.kind {
-                            TabKind::Terminal(id) => Some(id),
-                            TabKind::Item(_) => None,
-                        })
+                        .filter_map(terminal_of)
                         .collect()
                 })
                 .collect()
@@ -99,10 +97,7 @@ fn shape(m: &Model) -> Vec<Vec<Vec<u64>>> {
 }
 /// The terminal the focused tab shows.
 fn focused(m: &Model) -> Option<u64> {
-    match m.tab(m.focused_tab()?)?.kind {
-        TabKind::Terminal(id) => Some(id),
-        TabKind::Item(_) => None,
-    }
+    terminal_of(m.tab(m.focused_tab()?)?)
 }
 const INSTANCE: u64 = 0xfeed;
 fn place_all(saved: &SavedState, live: &[LiveInfo], mode: RestoreMode) -> Placement {
@@ -328,7 +323,7 @@ fn broken_saved_layouts_are_sanitized() {
     let Node::Split { ratio, .. } = &m.workspaces()[0].layout else {
         panic!("{:?}", m.workspaces()[0].layout)
     };
-    assert!(*ratio <= crate::split_tree::MAX_RATIO);
+    assert!(*ratio <= fuxx_workspace::model::split_tree::MAX_RATIO);
     // Every session in exactly one tab.
     assert_eq!(shape(&m), [vec![vec![1], vec![2]], vec![vec![3]]]);
 }
@@ -622,23 +617,20 @@ fn a_service_that_did_not_answer_keeps_every_session_it_ran() {
 }
 
 /// The first terminal of a workspace (its group's).
-fn shape_first(w: &crate::layout_model::Workspace) -> u64 {
+fn shape_first(w: &fuxx_workspace::model::Workspace) -> u64 {
     w.layout
         .leaves()
         .into_iter()
         .filter_map(|p| w.pane(p))
         .flat_map(|p| &p.tabs)
-        .find_map(|t| match t.kind {
-            TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) => None,
-        })
+        .find_map(terminal_of)
         .unwrap_or(0)
 }
 
 /// A version-2 file: workspace "api" holds a pane of two terminal tabs (the second shown)
 /// and a browser, split with a pane of one; "notes" holds one; "notes" is focused.
 fn with_tabs() -> SavedState {
-    let terminal = |session| crate::tab_kinds::terminal(session);
+    let terminal = |session| crate::terminal_layout::saved_terminal(session);
     SavedState {
         active: Some(3),
         sessions: vec![
@@ -707,10 +699,13 @@ fn the_service_s_sessions_land_back_in_their_tabs() {
     assert_eq!((api.name.as_deref(), api.pinned), (Some("api"), true));
     // The tab that was shown is shown again, the browser keeps its page.
     let first = m.pane(api.layout.leaves()[0]).unwrap();
-    assert_eq!(m.tab(first.active).unwrap().kind, TabKind::Terminal(101));
     assert_eq!(
-        first.tabs[2].kind,
-        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind()
+        &m.tab(first.active).unwrap().data,
+        &TerminalData::boxed(101)
+    );
+    assert_eq!(
+        &first.tabs[2].data,
+        &crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed()
     );
     assert_eq!(focused(&m), Some(103), "notes is focused");
     // Restore off: b and notes aren't started again; the rest of api stays where it was.
@@ -736,8 +731,8 @@ fn a_saved_focus_on_a_browser_tab_stays_there() {
     let m = model(&saved, &p);
     let tab = m.tab(m.focused_tab().unwrap()).unwrap();
     assert_eq!(
-        tab.kind,
-        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).kind(),
+        &tab.data,
+        &crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed(),
         "not moved to the first live terminal"
     );
     assert_eq!(focused(&m), None);
@@ -752,24 +747,25 @@ fn a_saved_focus_on_a_file_tab_stays_there() {
     if let Node::Split { first, .. } = &mut saved.workspaces[0].layout
         && let Node::Leaf(pane) = first.as_mut()
     {
-        pane.tabs[2] = crate::tab_kinds::file(crate::file_tab::data::FileData {
+        pane.tabs[2] = crate::file_tab::data::FileData {
             path: "/w/api/README.md".into(),
-            mode: crate::layout_model::FileMode::Plain,
+            mode: fuxx_text::row_map::FileMode::Plain,
             preview: false,
             side_by_side: false,
-        });
+        }
+        .saved();
         pane.active = 2;
     }
     let p = place_all(&saved, &[live(3), live(1)], RestoreMode::Agents);
     let m = model(&saved, &p);
     let tab = m.tab(m.focused_tab().unwrap()).unwrap();
     assert_eq!(
-        tab.kind,
-        crate::file_tab::data::FileData::new(
+        &tab.data,
+        &crate::file_tab::data::FileData::new(
             "/w/api/README.md".into(),
-            crate::layout_model::FileMode::Plain
+            fuxx_text::row_map::FileMode::Plain
         )
-        .kind(),
+        .boxed(),
         "not moved to the first live terminal"
     );
     assert_eq!(focused(&m), None);
@@ -799,18 +795,18 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
         },
     ];
     if let Node::Leaf(pane) = &mut saved.workspaces[0].layout {
-        pane.tabs = vec![crate::tab_kinds::terminal(0)];
+        pane.tabs = vec![crate::terminal_layout::saved_terminal(0)];
     }
     saved.active_workspace = Some(0);
     let page =
-        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).kind();
+        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
     // Restore off, nothing live: no terminal at all, the page's workspace still shows.
     let p = place_all(&saved, &[], RestoreMode::Off);
     assert!(p.slots.is_empty());
     let m = model(&saved, &p);
     m.check().unwrap();
     assert_eq!(shape(&m), [vec![Vec::<u64>::new()]]);
-    assert_eq!(m.tab(m.focused_tab().unwrap()).unwrap().kind, page);
+    assert_eq!(&m.tab(m.focused_tab().unwrap()).unwrap().data, &page);
     assert!(
         crate::restore::shows_anything(&m, false),
         "no plain session instead"
@@ -832,7 +828,7 @@ fn without_the_service_held_sessions_leave_their_tabs_and_the_rest_renumber() {
     let (state, hold) = without_service(with_tabs(), &found);
     assert!(hold);
     assert_eq!(names(&state), ["b", "notes"]);
-    let m = Model::from_state(&state, &[Some(20), Some(21)]);
+    let m = terminal_layout::from_state(&state, &[Some(20), Some(21)]);
     m.check().unwrap();
     assert_eq!(shape(&m), [vec![vec![20]], vec![vec![21]]]);
     assert_eq!(state.active_workspace, Some(1));

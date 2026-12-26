@@ -20,7 +20,7 @@ use super::super::{Scope, Why, entries, now};
 use super::group::SessionsGroup;
 use super::side_row::SESSION_ROW;
 use crate::accounts::quiet;
-use crate::right_sidebar::{EDGE, NAME};
+use crate::panel_kit::{EDGE, NAME};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 
@@ -313,7 +313,7 @@ impl SessionsGroup {
             .px(px(EDGE))
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(ui.side_hover)))
-            .child(crate::right_sidebar::thin_chevron(open, ui.text_dim))
+            .child(crate::panel_kit::thin_chevron(open, ui.text_dim))
             .child(
                 div()
                     .min_w(px(0.0))
@@ -356,7 +356,7 @@ fn this_tab(ui: UiColors) -> Div {
         .px(px(7.0))
         .rounded(px(9.0))
         .bg(hsla(ui.row_selected))
-        .text_size(px(crate::right_sidebar::SMALL))
+        .text_size(px(crate::panel_kit::SMALL))
         .text_color(hsla(ui.accent))
         .child("this tab")
 }

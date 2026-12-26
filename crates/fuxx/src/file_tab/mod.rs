@@ -133,7 +133,6 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
-use crate::layout_model::{FileMode, TabId, WorkspaceId};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
 use crate::sidebar_toggle::{Tip, tip_box};
@@ -157,6 +156,7 @@ use fuxx_text::live_lines::{
 use fuxx_text::markdown::Md;
 use fuxx_text::markdown::mermaid::{self, Asked, Key};
 use fuxx_text::outline::{self as code_outline, Outline};
+use fuxx_text::row_map::FileMode;
 use fuxx_text::row_map::{
     CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
 };
@@ -171,6 +171,7 @@ use fuxx_ui::theme::tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEX
 use fuxx_ui::theme::tokens::size::CARD_RADIUS;
 use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix};
+use fuxx_workspace::model::{TabId, WorkspaceId};
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
 // M11ah: ⌥⌘[ / ⌥⌘] fold and unfold the block the current line is in; the palette folds or

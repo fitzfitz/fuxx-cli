@@ -8,7 +8,7 @@ use std::time::Duration;
 #[test]
 fn the_header_is_the_panels_36() {
     assert_eq!(HEADER, 36.0);
-    assert_eq!(HEADER, crate::right_sidebar::HEADER);
+    assert_eq!(HEADER, crate::panel_kit::HEADER);
 }
 
 #[test]

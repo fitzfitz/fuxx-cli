@@ -89,8 +89,8 @@ fn main() {
 /// bar on the source; Diff mode shows no Preview.
 fn file_tab_md_scenes() {
     use crate::file_tab::{FileTab, FileTabEvent};
-    use crate::layout_model::FileMode;
     use crate::md_preview::Colours;
+    use fuxx_text::row_map::FileMode;
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -550,8 +550,8 @@ flowchart TD
 /// runs in a child process (`FUXX_SHOTS_WEBKIT`), first and alone, its contexts kept alive.
 fn file_tab_md_mermaid_scenes() {
     use crate::file_tab::FileTab;
-    use crate::layout_model::FileMode;
     use crate::mermaid_render::Mermaids;
+    use fuxx_text::row_map::FileMode;
     use gpui::Modifiers;
     use objc2_foundation::{NSDate, NSRunLoop};
     use std::cell::RefCell;

@@ -69,6 +69,7 @@ mod cancel;
 
 pub(crate) mod idle;
 
+pub(crate) mod layout;
 pub(crate) mod tab_item;
 
 mod ask_view;
@@ -1657,9 +1658,9 @@ pub struct AgentTab {
     /// Their markers (`[Image #1]` …): the box draws them as pills that edit as one.
     pills: Vec<String>,
     /// The path pills in the box (batch 3, chore 5), by the text each sits in it as.
-    file_pills: HashMap<String, pills::PillPath>,
+    file_pills: HashMap<String, fuxx_workspace::drag::DraggedPath>,
     /// The path pills sent, by their chips' words: a chip clicked opens its file.
-    sent_pills: HashMap<String, pills::PillPath>,
+    sent_pills: HashMap<String, fuxx_workspace::drag::DraggedPath>,
     /// Paths are being dragged over the tab's page (its drop states show).
     drop_over: bool,
     /// Messages the agent was asked to take back (batch 3, wave 3), not answered yet.
@@ -4062,7 +4063,11 @@ impl AgentTab {
         }
         // A path pill goes into the text (batch 3, chore 5), never a chip.
         if let Attachment::PathPill { path, is_dir, .. } = attachment {
-            self.add_path_pills(vec![pills::PillPath { path, is_dir }], false, cx);
+            self.add_path_pills(
+                vec![fuxx_workspace::drag::DraggedPath { path, is_dir }],
+                false,
+                cx,
+            );
             return;
         }
         if !attachable(&self.attachments, &attachment) {
@@ -7181,7 +7186,7 @@ impl Render for AgentTab {
                     // they are over the page it is tinted, the box ringed.
                     .when(dropping, |d| d.bg(hsla(drop_fill)))
                     .on_drag_move(cx.listener(
-                        |this, e: &gpui::DragMoveEvent<pills::DraggedPaths>, _, cx| {
+                        |this, e: &gpui::DragMoveEvent<fuxx_workspace::drag::PathDrag>, _, cx| {
                             this.set_drop_over(e.bounds.contains(&e.event.position), cx)
                         },
                     ))
@@ -7190,13 +7195,23 @@ impl Render for AgentTab {
                             this.set_drop_over(e.bounds.contains(&e.event.position), cx)
                         },
                     ))
-                    .on_drop(cx.listener(|this, drag: &pills::DraggedPaths, window, cx| {
-                        this.drop_on_tab(pills::DropPaths::Tree(drag.paths.clone()), window, cx)
-                    }))
+                    .on_drop(cx.listener(
+                        |this, drag: &fuxx_workspace::drag::PathDrag, window, cx| {
+                            this.drop_on_tab(
+                                fuxx_workspace::drag::PathDrop::Tree(drag.paths.clone()),
+                                window,
+                                cx,
+                            )
+                        },
+                    ))
                     .on_drop(
                         cx.listener(|this, paths: &gpui::ExternalPaths, window, cx| {
                             let paths = paths.paths().to_vec();
-                            this.drop_on_tab(pills::DropPaths::External(paths), window, cx)
+                            this.drop_on_tab(
+                                fuxx_workspace::drag::PathDrop::External(paths),
+                                window,
+                                cx,
+                            )
                         }),
                     )
             })

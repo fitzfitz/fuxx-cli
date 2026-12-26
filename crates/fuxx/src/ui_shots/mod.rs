@@ -40,14 +40,14 @@ use gpui_platform::current_platform;
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::split_tree::Axis;
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
 use fuxx_ui::marks::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::contrast;
 use fuxx_ui::theme::{self, Theme, UiColors};
+use fuxx_workspace::model::split_tree::Axis;
 
 mod accounts;
 mod acp;
@@ -94,6 +94,7 @@ mod naming;
 mod native_agents;
 mod network;
 mod notes;
+mod overlay_falls;
 mod overlays;
 mod palette;
 mod panes;
@@ -669,7 +670,7 @@ fn sidebar_workspace(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Workspace {
-    use crate::groups::GroupKey;
+    use fuxx_workspace::model::groups::GroupKey;
     use std::time::{Duration, Instant};
 
     let mut ws = Workspace::for_shots(window, cx);
@@ -763,8 +764,10 @@ fn tab_bar_workspace(
         ws.open_shot_tab(s.name, project, s.text, window, cx);
     }
     let pane = ws.model.focused_pane().expect("a pane");
-    ws.model
-        .add_tab(pane, crate::browser_tab_item::BrowserData::new(None).kind());
+    ws.model.add_tab(
+        pane,
+        crate::browser_tab_item::BrowserData::new(None).boxed(),
+    );
     ws.sync();
     ws.open_shot_session("tests", project, SHELL_TEXT, Some(Axis::Row), window, cx);
     let tests = shot("tests", API, Status::Done, 720, "");
@@ -787,7 +790,7 @@ fn tab_bar_workspace(
 fn tab_bounds(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-    pane: crate::layout_model::PaneId,
+    pane: fuxx_workspace::model::PaneId,
     i: usize,
 ) -> Option<gpui::Bounds<Pixels>> {
     cx.read(|cx| {
@@ -803,7 +806,7 @@ fn tab_bounds(
 fn shown_panes(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> Vec<crate::layout_model::PaneId> {
+) -> Vec<fuxx_workspace::model::PaneId> {
     cx.read(|cx| {
         ws.read(cx)
             .shown_layout()
@@ -818,7 +821,7 @@ fn shown_panes(
 fn plus_centre(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-    pane: crate::layout_model::PaneId,
+    pane: fuxx_workspace::model::PaneId,
 ) -> Option<gpui::Point<Pixels>> {
     let count = cx.read(|cx| ws.read(cx).model.pane(pane).map(|p| p.tabs.len()))?;
     let last = tab_bounds(cx, ws, pane, count.checked_sub(1)?)?;
@@ -847,7 +850,7 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
         .split(
             pane,
             Axis::Row,
-            crate::browser_tab_item::BrowserData::new(url.clone()).kind(),
+            crate::browser_tab_item::BrowserData::new(url.clone()).boxed(),
         )
         .expect("split");
     ws.sync();
@@ -903,7 +906,12 @@ fn palette_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::palette::Palette>> {
-    cx.read(|cx| ws.read(cx).palette.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::palette::Palette>>()
+            .cloned()
+    })
 }
 
 /// Open the palette on `scope` as ⌘K / ⌘P do, then let it take the keyboard.

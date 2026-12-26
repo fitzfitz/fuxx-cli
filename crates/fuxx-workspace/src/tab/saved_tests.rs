@@ -7,7 +7,7 @@ fn saved_tab_writes_kind_first_then_the_kinds_fields() {
         path: "/w/my-app/a.rs".into(),
         wide: true,
     };
-    let saved = SavedTab::from_data(&data, &mut SaveSink::default());
+    let saved = SavedTab::from_data(&data, &mut SaveSink::default()).expect("it saves");
     assert_eq!(
         serde_json::to_string(&saved).unwrap(),
         r#"{"kind":"fake","path":"/w/my-app/a.rs","wide":true}"#

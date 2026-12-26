@@ -7,10 +7,10 @@ use fuxx_term::resources::Owner;
 use gpui::SharedString;
 
 use super::*;
-use crate::layout_model::{TabId, WorkspaceId};
 use crate::status_bar::Resources;
 use crate::status_bar::resources_rows::tests::{Fixture, fixture};
 use crate::status_bar::resources_rows::{OpenKey, PopRow, pop_rows};
+use fuxx_workspace::model::{TabId, WorkspaceId};
 
 const A: &str = "203.0.113.7";
 const B: &str = "198.51.100.3";

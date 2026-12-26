@@ -6,8 +6,8 @@ use fuxx_agent::providers::claude::CLAUDE;
 use fuxx_term::procs;
 
 use super::{CLASSIC, GO_TO, Reach, Shows, classic_refused, holding_terminal, reach_in};
-use crate::layout_model::TabId;
 use crate::workspace_agent::Holder;
+use fuxx_workspace::model::TabId;
 
 /// A window showing s1 in agent tab 1 and s2 in classic terminal s9.
 fn window() -> Shows {

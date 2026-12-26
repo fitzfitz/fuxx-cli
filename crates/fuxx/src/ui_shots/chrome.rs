@@ -11,6 +11,8 @@
 //! `FUXX_SHOTS_KEEP_GOING=1`: a stale step is reported and the scene goes on, failing at its end
 //! (to see every step's outcome under one deliberate break of a source).
 
+use crate::agent_tab::layout::AgentLayout;
+use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -20,11 +22,11 @@ use gpui::{
 };
 
 use super::*;
-use crate::split_tree::Axis;
 use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_workspace::model::split_tree::Axis;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -54,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/tab_menu.rs",
@@ -88,9 +90,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/status_bar/resources_watch.rs",
-            "crates/fuxx/src/status_bar/ports_rows.rs",
+            "crates/fuxx/src/status_bar/",
         ],
     },
     Scene {
@@ -106,7 +106,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -131,7 +131,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/drag_gap.rs",
+            "crates/fuxx-workspace/src/model/drag_gap.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
@@ -164,7 +164,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/sidebar.rs",
@@ -196,7 +196,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/title_area.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -217,8 +218,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx-agent/src/agent_conversation/",
             "crates/fuxx/src/activity_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -262,7 +265,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/title_area.rs",
         ],
     },
@@ -286,7 +291,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
         ],
     },
@@ -514,10 +520,10 @@ pub(super) fn chrome_status_elsewhere() {
 ///
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_model_edits() {
-    use crate::groups::GroupKey;
     use crate::tab_menu::TabAction;
     use crate::workspace::MoveSessionDown;
     use fuxx_ui::theme::tab_color::TabColor;
+    use fuxx_workspace::model::groups::GroupKey;
 
     let n = "chrome-model-edits";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {
@@ -642,7 +648,10 @@ pub(super) fn chrome_notifications() {
         |cx| cx.simulate_click(window, bell, Modifiers::none()),
     );
     assert!(
-        cx.read(|cx| ws.read(cx).notifications_popover.is_some()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .is::<crate::title_area::NotificationsPopover>()),
         "{n}: the popover opened"
     );
     assert_eq!(unseen(&mut cx), 0, "{n}: all seen");
@@ -1083,7 +1092,9 @@ fn drag_to(
         Modifiers::none(),
     );
     cx.simulate_mouse_move(window, to, left, Modifiers::none());
-    crate::ui_shots::prof::sleep(crate::drag_gap::SLIDE + Duration::from_millis(30));
+    crate::ui_shots::prof::sleep(
+        fuxx_workspace::model::drag_gap::SLIDE + Duration::from_millis(30),
+    );
 }
 
 /// A point over the right pane's terminal (no bar, no row).
@@ -1313,7 +1324,6 @@ pub(super) fn chrome_renaming() {
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_tabs() {
-    use crate::layout_model::TabKind;
     let n = "chrome-agent-tabs";
     // 900 pt over the old 240 pt sidebar, wider by what the default sidebar grew: its three
     // panes (api, tests, the agent tab) keep their width. At 900 the agent tab's pane is about
@@ -1473,7 +1483,7 @@ pub(super) fn chrome_agent_tabs() {
             .expect("its pane")
             .tabs
             .iter()
-            .map(|t| matches!(t.kind, TabKind::Terminal(_)))
+            .map(|t| crate::terminal_layout::terminal_of(t).is_some())
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws
@@ -1847,7 +1857,7 @@ pub(super) fn chrome_agent_tabs() {
 
 /// An agent tab of the scene's workspace: its id and its view.
 type AgentAt = (
-    crate::layout_model::TabId,
+    fuxx_workspace::model::TabId,
     Entity<crate::agent_tab::AgentTab>,
 );
 
@@ -2027,10 +2037,10 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
 ///
 /// Panics unless after each step the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_agent_status() {
-    use crate::groups::GroupKey;
     use crate::sidebar::{SidebarRow, Sub};
     use fuxx_agent::agent_conversation::Answer;
     use fuxx_agent::providers::Event;
+    use fuxx_workspace::model::groups::GroupKey;
     let n = "chrome-agent-status";
     let (mut cx, window, ws, (api_tab, api_claude), (agent_tab, agent_claude)) =
         claude_beside_api_and_agent();
@@ -2411,7 +2421,7 @@ pub(super) fn chrome_agent_age() {
         ws.select_tab(agent_tab, window, cx);
         ws.sidebar.hidden = true;
         ws.right_sidebar.hidden = false;
-        ws.right_sidebar.panel = crate::right_sidebar::Panel::Activity;
+        ws.right_sidebar.panel = crate::activity_panel::KEY;
         cx.notify();
     });
     settle_frames(&mut cx, window);
@@ -2585,7 +2595,7 @@ pub(super) fn chrome_session_facts() {
             let tab = ws
                 .pane_bar_tabs(ws.model.pane(pane).expect("its pane"), Instant::now())
                 .into_iter()
-                .find(|t| t.terminal == Some(unnamed))
+                .find(|t| t.mark == Some(("tab", unnamed)))
                 .expect("its tab");
             (
                 tab.title.to_string(),
@@ -2855,7 +2865,11 @@ pub(super) fn chrome_bars_and_edges() {
         cx.simulate_keystrokes(window, "escape")
     });
     assert!(
-        cx.read(|cx| ws.read(cx).pane_tab_menu.is_none()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .get::<crate::pane_tab_menu::PaneTabMenu>()
+            .is_none()),
         "{n}: closed"
     );
     steps.step(
@@ -2998,8 +3012,8 @@ pub(super) fn chrome_sidebar_scroll() {
 /// Panics unless the header's mark is off screen before the scroll and on screen, with the
 /// ticker running, after it, and after each step the window shows what a full redraw does.
 pub(super) fn chrome_sidebar_header_mark() {
-    use crate::groups::GroupKey;
     use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
+    use fuxx_workspace::model::groups::GroupKey;
     use gpui::{ScrollDelta, ScrollWheelEvent, TouchPhase};
 
     let n = "chrome-sidebar-header-mark";
@@ -3236,7 +3250,7 @@ pub(super) fn chrome_row_sources() {
 ///
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_file_tab_toolbar() {
-    use crate::layout_model::FileMode;
+    use fuxx_text::row_map::FileMode;
 
     let n = "chrome-file-tab-toolbar";
     let dir = fuxx_base::test_temp::dir(&format!("fuxx-ui-shots-{n}"));

@@ -2,6 +2,7 @@
 
 use super::status_bar::{FUXX, bar_workspace, narrow_bar_workspace};
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -9,11 +10,7 @@ pub(super) const FILE: &str = file!();
 
 /// The sources both scenes draw from.
 const SOURCES: &[&str] = &[
-    "crates/fuxx/src/status_bar/mod.rs",
-    "crates/fuxx/src/status_bar/ports_popover.rs",
-    "crates/fuxx/src/status_bar/ports_rows.rs",
-    "crates/fuxx/src/status_bar/ports_state.rs",
-    "crates/fuxx/src/status_bar/resources_popover.rs",
+    "crates/fuxx/src/status_bar/",
     "crates/fuxx-ui/src/components/overlay_panel.rs",
 ];
 
@@ -57,8 +54,8 @@ pub(super) const SCENES: &[Scene] = &[
 /// ago (`Stopping…`), claude's MCP server (an agent's helper: no Stop), agent's server stopped
 /// 6 s ago and still listening (`Force Stop`), and fuxx's own (no link, no Stop).
 fn rows(
-    claude: crate::layout_model::TabId,
-    agent: crate::layout_model::TabId,
+    claude: fuxx_workspace::model::TabId,
+    agent: fuxx_workspace::model::TabId,
 ) -> Vec<crate::status_bar::ports_rows::PortRow> {
     use crate::status_bar::ports_rows::{PortRow, StopOffer};
     use fuxx_term::resources::Owner;
@@ -308,7 +305,7 @@ fn ports_open() {
         let urls: Vec<Option<String>> = (ws.model.tabs_of(ws_id).into_iter())
             .filter_map(|t| {
                 Some(
-                    crate::browser_tab_item::browser_of(&ws.model.tab(t)?.kind)?
+                    crate::browser_tab_item::browser_of(ws.model.tab(t)?.data.as_ref())?
                         .url
                         .clone(),
                 )
@@ -316,7 +313,7 @@ fn ports_open() {
             .collect();
         let focused = (ws.model.focused_tab())
             .and_then(|t| ws.model.tab(t))
-            .map(|t| crate::browser_tab_item::is_browser(&t.kind));
+            .map(|t| crate::browser_tab_item::is_browser(t.data.as_ref()));
         (urls, focused, ws.ports.open())
     });
     assert_eq!(

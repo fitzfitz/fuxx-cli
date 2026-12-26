@@ -38,7 +38,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -54,7 +54,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/help_shortcuts.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -71,7 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/switcher.rs",
             "crates/fuxx/src/palette_files.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -87,7 +87,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -136,9 +136,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/palette_files.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-term/src/ssh_target.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -732,7 +734,7 @@ fn palette_run_scene() {
                     window,
                     cx,
                 );
-                ws.open_file_tab(opened, crate::layout_model::FileMode::Plain, window, cx);
+                ws.open_file_tab(opened, fuxx_text::row_map::FileMode::Plain, window, cx);
                 ws
             });
             *keep.borrow_mut() = Some(ws.clone());
@@ -795,9 +797,9 @@ fn palette_run_scene() {
             let renaming = cx
                 .update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
-                    ws.renaming
-                        .as_ref()
-                        .map(|(_, input)| input.focus_handle(cx).is_focused(window))
+                    ws.overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .map(|r| r.input.focus_handle(cx).is_focused(window))
                 })
                 .expect("read");
             assert_eq!(renaming, Some(true), "{n}: the rename box, with the keys");
@@ -812,7 +814,7 @@ fn palette_run_scene() {
                 "{n}"
             );
             press_keys(cx, window, "enter");
-            let open = cx.read(|cx| ws.read(cx).preferences.is_some());
+            let open = cx.read(|cx| ws.read(cx).preferences_panel().is_some());
             assert!(open, "{n}: Preferences… opened the panel");
             assert!(palette_of(cx, &ws).is_none(), "{n}: closed");
             slot.borrow_mut().take();
@@ -1118,9 +1120,9 @@ fn count_in(
 /// terminal) followed, Files says `SSH_NOTE`; with a first listing running, `LISTING` (and on All
 /// no Files section, no note).
 fn palette_files_scene() {
-    use crate::layout_model::FileMode;
     use crate::palette_items::{Key, LISTING, Line, SSH_NOTE, Scope};
     use crate::sidebar::MARK_SLOT;
+    use fuxx_text::row_map::FileMode;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -1204,13 +1206,13 @@ fn palette_files_scene() {
                         let kind = cx.read(|cx| {
                             let ws = ws.read(cx);
                             let tab = ws.model.focused_tab()?;
-                            ws.model.tab(tab).map(|t| t.kind.clone())
+                            ws.model.tab(tab).map(|t| t.data.clone_box())
                         });
                         assert_eq!(
                             kind,
                             Some(
                                 crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
-                                    .kind()
+                                    .boxed()
                             ),
                             "{n}: the best for \"view\""
                         );
@@ -1262,13 +1264,13 @@ fn palette_files_scene() {
                         let kind = cx.read(|cx| {
                             let ws = ws.read(cx);
                             let tab = ws.model.focused_tab()?;
-                            ws.model.tab(tab).map(|t| t.kind.clone())
+                            ws.model.tab(tab).map(|t| t.data.clone_box())
                         });
                         assert_eq!(
                             kind,
                             Some(
                                 crate::file_tab::data::FileData::new(view.clone(), FileMode::Plain)
-                                    .kind()
+                                    .boxed()
                             ),
                             "{n}: the best for \"view\", not the last answer's"
                         );
@@ -1364,7 +1366,7 @@ fn palette_files_scene() {
                             let kind = cx.read(|cx| {
                                 let ws = ws.read(cx);
                                 let tab = ws.model.focused_tab()?;
-                                ws.model.tab(tab).map(|t| t.kind.clone())
+                                ws.model.tab(tab).map(|t| t.data.clone_box())
                             });
                             assert_eq!(
                                 kind,
@@ -1373,7 +1375,7 @@ fn palette_files_scene() {
                                         view.clone(),
                                         FileMode::Plain
                                     )
-                                    .kind()
+                                    .boxed()
                                 ),
                                 "{n}: a Plain file tab, focused"
                             );
@@ -1579,8 +1581,7 @@ fn palette_settings_scene() {
                     assert_eq!(last, Section::Appearance, "{n}: LastSection");
                     let shown = cx.read(|cx| {
                         ws.read(cx)
-                            .preferences
-                            .as_ref()
+                            .preferences_panel()
                             .map(|p| p.read(cx).section())
                     });
                     assert_eq!(

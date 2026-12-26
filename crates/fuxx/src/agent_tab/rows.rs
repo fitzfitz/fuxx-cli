@@ -1261,11 +1261,11 @@ pub(super) fn right_words(words: String, ink: Rgb) -> gpui::Div {
 pub(super) fn tool_chevron(openable: bool, rest: Rgb, hover: Rgb) -> gpui::Div {
     div()
         .flex_none()
-        .size(px(crate::right_sidebar::CHEVRON))
+        .size(px(crate::panel_kit::CHEVRON))
         .when(openable, |d| {
             let (rest, hover) = (hsla(rest), hsla(hover));
             d.child(
-                icon(Icon::ChevronRight, px(crate::right_sidebar::CHEVRON), rest)
+                icon(Icon::ChevronRight, px(crate::panel_kit::CHEVRON), rest)
                     .group_hover("agent-tool-row", move |s| s.text_color(hover)),
             )
         })

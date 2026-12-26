@@ -58,7 +58,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {

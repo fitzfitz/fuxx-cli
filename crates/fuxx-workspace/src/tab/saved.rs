@@ -36,16 +36,17 @@ pub struct SavedTab {
 }
 
 impl SavedTab {
-    /// `data` as saved, writing what its kind adds outside its tab into `sink`.
-    pub fn from_data(data: &dyn TabData, sink: &mut SaveSink) -> Self {
-        Self {
+    /// `data` as saved, writing what its kind adds outside its tab into `sink`; none when its kind leaves it out.
+    pub fn from_data(data: &dyn TabData, sink: &mut SaveSink) -> Option<Self> {
+        Some(Self {
             kind: data.kind().to_string(),
-            data: data.save(sink),
-        }
+            data: data.save(sink)?,
+        })
     }
 }
 
-/// What kinds add to the saved file outside their tabs, one slot per type, filled while the tabs save.
+/// What kinds share with the saved file outside their tabs, one slot per type: what a tab adds while it saves, or what
+/// the host puts there for the tabs to read (a terminal's place in the `sessions` list).
 #[derive(Default)]
 pub struct SaveSink {
     slots: HashMap<TypeId, Box<dyn Any>>,

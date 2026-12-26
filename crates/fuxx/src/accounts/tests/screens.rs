@@ -2,7 +2,7 @@
 //! deletes, the popover's switch, and an agent tab's Log in.
 
 use crate::accounts::{self, AccountId, Accounts, How, Shown, SignInWaits, Status, Wait};
-use crate::layout_model::TabId;
+use fuxx_workspace::model::TabId;
 use std::path::Path;
 
 fn logged_in(who: &str, how: How) -> Shown {

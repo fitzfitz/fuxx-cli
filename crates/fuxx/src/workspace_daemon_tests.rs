@@ -162,9 +162,9 @@ fn starting_without_the_service_leaves_its_live_sessions_to_it() {
     use super::probe_service;
     use crate::adopt::{Probe, without_service};
     use crate::restore::{SavedSession, SavedState, VERSION};
-    use crate::split_tree::Node;
     use fuxx_term::daemon_client::DaemonClient;
     use fuxx_term::daemon_client::test_support::{daemon, sh_create, temp_sock};
+    use fuxx_workspace::model::split_tree::Node;
     use std::time::{Duration, Instant};
     let (_d, path) = daemon("ws-probe");
     let client = DaemonClient::connect(&path).unwrap();

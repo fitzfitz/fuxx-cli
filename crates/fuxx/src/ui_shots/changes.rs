@@ -18,11 +18,13 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-git/src/stage.rs",
             "crates/fuxx-term/src/ssh_target.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/file_tab/mod.rs",
         ],
     },
@@ -34,7 +36,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/sync.rs",
             "crates/fuxx-git/src/status.rs",
@@ -48,7 +52,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/changes_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx-git/src/stage.rs",
         ],
@@ -92,7 +98,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/graph.rs",
             "crates/fuxx-git/src/graph_layout.rs",
             "crates/fuxx-git/src/status.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -107,7 +115,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-git/src/graph.rs",
             "crates/fuxx-git/src/graph_layout.rs",
             "crates/fuxx-git/src/status.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -120,7 +130,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx/src/workspace_command.rs",
@@ -143,7 +155,6 @@ pub(super) const SCENES: &[Scene] = &[
 /// 40-commit history with branches and merges, 60 frames timed with the GRAPH open and with it
 /// closed, in the same window.
 fn changes_graph_cost() {
-    use crate::right_sidebar::Panel;
     use fuxx_git::graph::{Commit, Ref};
     use fuxx_git::status::ChangeList;
     use std::cell::RefCell;
@@ -206,10 +217,10 @@ fn changes_graph_cost() {
                 theme,
                 root.clone(),
                 300.0,
-                Panel::Changes,
+                crate::changes_panel::KEY,
                 slot.clone(),
                 move |ws| {
-                    let changes = &mut ws.right_sidebar.changes;
+                    let changes = &mut ws.panels.changes;
                     changes.show_for_shots(root.clone(), true, Some(ChangeList::default()));
                     changes.graph.open = open;
                     changes.graph.apply("cost".into(), commits.clone(), None);
@@ -241,7 +252,6 @@ fn changes_graph_cost() {
 fn changes_graph_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::graph_panel::{GRAPH_DEFAULT, GRAPH_MAX, GRAPH_MIN};
-    use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::graph::{Commit, Details, Ref};
     use fuxx_git::status::ChangeList;
@@ -311,10 +321,10 @@ fn changes_graph_scenes() {
                     theme,
                     root.clone(),
                     300.0,
-                    Panel::Changes,
+                    crate::changes_panel::KEY,
                     slot.clone(),
                     move |ws| {
-                        let changes = &mut ws.right_sidebar.changes;
+                        let changes = &mut ws.panels.changes;
                         changes.show_for_shots(root.clone(), true, Some(ChangeList::default()));
                         // GRAPH starts closed (M11x, your call): these scenes open it.
                         changes.graph.open = open;
@@ -347,7 +357,7 @@ fn changes_graph_scenes() {
                 cx.run_until_parked();
                 let ws = slotted(&slot);
                 let b = cx
-                    .read(|cx| ws.read(cx).right_sidebar.changes.graph.room.get())
+                    .read(|cx| ws.read(cx).panels.changes.graph.room.get())
                     .expect("the room was drawn");
                 seen.set((f32::from(b.top()), f32::from(b.size.height)));
                 slot.borrow_mut().take();
@@ -439,25 +449,31 @@ fn changes_graph_scenes() {
     // Acting (Mocha): the divider dragged past the room's top and bottom holds at its bounds.
     let theme = shot_theme("Catppuccin Mocha");
     let slot: Slot = Rc::new(RefCell::new(None));
-    let build = right_panel_workspace(theme, root.clone(), 300.0, Panel::Changes, slot.clone(), {
-        let root = root.clone();
-        move |ws| {
-            let changes = &mut ws.right_sidebar.changes;
-            changes.show_for_shots(root.clone(), true, Some(ChangeList::default()));
-            changes.graph.open = true;
-        }
-    });
+    let build = right_panel_workspace(
+        theme,
+        root.clone(),
+        300.0,
+        crate::changes_panel::KEY,
+        slot.clone(),
+        {
+            let root = root.clone();
+            move |ws| {
+                let changes = &mut ws.panels.changes;
+                changes.show_for_shots(root.clone(), true, Some(ChangeList::default()));
+                changes.graph.open = true;
+            }
+        },
+    );
     let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
         cx.update_window(window, |_, window, _| window.refresh())
             .expect("refresh");
         cx.run_until_parked();
         let ws = slotted(&slot);
         let room = cx
-            .read(|cx| ws.read(cx).right_sidebar.changes.graph.room.get())
+            .read(|cx| ws.read(cx).panels.changes.graph.room.get())
             .expect("the room was drawn");
-        let fraction = |cx: &mut VisualTestAppContext| {
-            cx.read(|cx| ws.read(cx).right_sidebar.changes.graph.fraction)
-        };
+        let fraction =
+            |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).panels.changes.graph.fraction);
         for (y, want) in [
             (f32::from(room.top()) - 50.0, GRAPH_MAX),
             (f32::from(room.bottom()) + 50.0, GRAPH_MIN),
@@ -475,7 +491,6 @@ fn changes_graph_scenes() {
 /// has its own list, docked at the bottom, since 2026-11-20; closed here, so the list has room.)
 fn changes_sticky_scenes() {
     use crate::changes_panel::GIT_ROW as ROW;
-    use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -515,10 +530,10 @@ fn changes_sticky_scenes() {
                 theme,
                 root.clone(),
                 300.0,
-                Panel::Changes,
+                crate::changes_panel::KEY,
                 slot.clone(),
                 move |ws| {
-                    let changes = &mut ws.right_sidebar.changes;
+                    let changes = &mut ws.panels.changes;
                     changes.show_for_shots(root.clone(), true, Some(list.clone()));
                 },
             )
@@ -530,7 +545,7 @@ fn changes_sticky_scenes() {
             let ws = slotted(&slot);
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, _| {
-                    ws.right_sidebar
+                    ws.panels
                         .changes
                         .scroll_offset_for_shots(point(px(0.0), px(-8.0 * ROW)))
                 });
@@ -585,7 +600,7 @@ fn changes_sticky_scenes() {
             ),
             "{n}: CHANGES' header is pinned at the top"
         );
-        let m = crate::right_sidebar::mark_color(Mark::Modified, &theme);
+        let m = crate::panel_kit::mark_color(Mark::Modified, &theme);
         assert!(
             !has(
                 sidebar_left + 50.0,
@@ -630,7 +645,7 @@ fn changes_sticky_scenes() {
 /// - `changes-staging-dialog`: the revert dialog over the tab, its red Revert button.
 /// - `changes-staging-all`: everything staged: the header's circle filled, no CHANGES divider.
 fn changes_staging_scenes() {
-    use crate::right_sidebar::{EDGE, Panel};
+    use crate::panel_kit::EDGE;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -705,10 +720,10 @@ fn changes_staging_scenes() {
                     theme,
                     root.clone(),
                     300.0,
-                    Panel::Changes,
+                    crate::changes_panel::KEY,
                     slot.clone(),
                     move |ws| {
-                        let changes = &mut ws.right_sidebar.changes;
+                        let changes = &mut ws.panels.changes;
                         changes.show_for_shots(root.clone(), true, Some(list.clone()));
                         if state == "dialog" {
                             changes.ask_revert_for_shots(3);
@@ -729,16 +744,12 @@ fn changes_staging_scenes() {
                     let on = point(px(circle_left + 6.0), px(row_top(1) + ROW / 2.0));
                     cx.simulate_click(window, on, Modifiers::none());
                     cx.run_until_parked();
-                    let (open, working) = cx.read(|cx| {
-                        ws.read(cx)
-                            .right_sidebar
-                            .changes
-                            .dialog_and_work_for_shots()
-                    });
+                    let (open, working) =
+                        cx.read(|cx| ws.read(cx).panels.changes.dialog_and_work_for_shots());
                     assert!(!open, "{n_act}: a click outside closes the dialog");
                     assert!(!working, "{n_act}: and clicks nothing under it");
                     cx.update_window(window, |_, _, cx| {
-                        ws.update(cx, |ws, _| ws.right_sidebar.changes.ask_revert_for_shots(3))
+                        ws.update(cx, |ws, _| ws.panels.changes.ask_revert_for_shots(3))
                     })
                     .expect("open it again");
                     cx.update_window(window, |_, window, _| window.refresh())
@@ -879,7 +890,6 @@ fn changes_staging_scenes() {
 ///   (Publish), `changes-bar-working` (dimmed, "Pulling 2 commits…"), `changes-bar-failed`
 ///   (git's line in red).
 fn changes_bar_scenes() {
-    use crate::right_sidebar::Panel;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::branch_list::Head;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
@@ -969,15 +979,13 @@ fn changes_bar_scenes() {
                     theme,
                     root.clone(),
                     300.0,
-                    Panel::Changes,
+                    crate::changes_panel::KEY,
                     slot.clone(),
                     move |ws| {
-                        ws.right_sidebar.changes.show_for_shots(
-                            root.clone(),
-                            true,
-                            Some(list.clone()),
-                        );
-                        ws.right_sidebar.changes.show_bar_for_shots(
+                        ws.panels
+                            .changes
+                            .show_for_shots(root.clone(), true, Some(list.clone()));
+                        ws.panels.changes.show_bar_for_shots(
                             sync.clone(),
                             busy,
                             error.clone(),
@@ -1034,7 +1042,7 @@ fn changes_bar_scenes() {
                 .find(|&y| probe(y, ui.card_border))
                 .expect("the bar's top line");
             assert!(
-                bar_bottom - bar_top >= 2.0 * 14.0 + crate::right_sidebar::HEADER_BUTTON,
+                bar_bottom - bar_top >= 2.0 * 14.0 + crate::panel_kit::HEADER_BUTTON,
                 "{n}: the bar is at least 2 x 14 pt and a button tall: {bar_top}"
             );
             // The buttons are the header's icon buttons (your words, 2026-11-22: "icon button
@@ -1055,7 +1063,7 @@ fn changes_bar_scenes() {
             let edged = starts.iter().any(|&a| {
                 starts
                     .iter()
-                    .any(|&b| (b - a - (crate::right_sidebar::HEADER_BUTTON - 1.0)).abs() <= 1.0)
+                    .any(|&b| (b - a - (crate::panel_kit::HEADER_BUTTON - 1.0)).abs() <= 1.0)
             });
             assert!(!edged, "{n}: the buttons have no edge ({starts:?})");
             assert!(
@@ -1112,10 +1120,10 @@ fn changes_bar_scenes() {
 fn changes_scenes() {
     use crate::changes_panel::{GIT_INDENT, GIT_ROW as ROW};
     use crate::changes_panel::{HEADER, NO_CHANGES, NO_REPO, SSH_NOTE, totals};
-    use crate::layout_model::FileMode;
-    use crate::right_sidebar::{PILL_INSET, PILL_PAD, Panel, mark_color};
+    use crate::panel_kit::{PILL_INSET, PILL_PAD, mark_color};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_text::row_map::FileMode;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
@@ -1182,14 +1190,12 @@ fn changes_scenes() {
                 theme,
                 root.clone(),
                 300.0,
-                Panel::Changes,
+                crate::changes_panel::KEY,
                 slot,
                 move |ws| {
-                    ws.right_sidebar.changes.show_for_shots(
-                        root_for.clone(),
-                        in_repo,
-                        list.clone(),
-                    );
+                    ws.panels
+                        .changes
+                        .show_for_shots(root_for.clone(), in_repo, list.clone());
                     if ssh {
                         let i = ws.sessions.position(|s| s.label() == "api").expect("api");
                         ws.sessions.get_mut(i).expect("opened").ssh =
@@ -1242,7 +1248,7 @@ fn changes_scenes() {
         // In the plain header row (the designer's redesign): the line (20), a 5 pt gap and the
         // bar (3) centred; its words on the 12 pt edge.
         let line_top = header_top + (HEADER - 28.0) / 2.0;
-        let inset = crate::right_sidebar::EDGE;
+        let inset = crate::panel_kit::EDGE;
         let (left, right) = (sidebar_left + inset - 20.0, sidebar_right - inset);
         assert!(
             has(
@@ -1346,10 +1352,17 @@ fn changes_scenes() {
                     let shown = cx.read(|cx| ws.read(cx).changes_note(cx));
                     assert_eq!(shown, Some(note), "{n}");
                     if case == "norepo" {
-                        use crate::right_sidebar::Panel;
                         let (tabs, panel) = cx.read(|cx| ws.read(cx).right_panels_shown());
-                        assert_eq!(tabs, vec![Panel::Files, Panel::Activity], "{n}: no git tab");
-                        assert_eq!(panel, Panel::Files, "{n}: Files in place of Changes");
+                        assert_eq!(
+                            tabs,
+                            vec![crate::files_panel::KEY, crate::activity_panel::KEY],
+                            "{n}: no git tab"
+                        );
+                        assert_eq!(
+                            panel,
+                            crate::files_panel::KEY,
+                            "{n}: Files in place of Changes"
+                        );
                     }
                     slot.borrow_mut().take();
                 }
@@ -1409,14 +1422,14 @@ fn changes_scenes() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    let kind = ws.model.tab(tab).expect("known").kind.clone();
+                    let kind = &ws.model.tab(tab).expect("known").data;
                     assert_eq!(
                         kind,
-                        crate::file_tab::data::FileData::new(
+                        &crate::file_tab::data::FileData::new(
                             root.join("src/main.rs"),
                             FileMode::Diff
                         )
-                        .kind(),
+                        .boxed(),
                         "{n}: the click opens src/main.rs's diff"
                     );
                     let view = ws.focused_file_tab().expect("its view");
@@ -1455,7 +1468,7 @@ fn changes_scenes() {
             pixel_at(
                 &shot,
                 dims,
-                sidebar_left + crate::right_sidebar::PILL_INSET + 4.0,
+                sidebar_left + crate::panel_kit::PILL_INSET + 4.0,
                 row_mid(i),
             )
         };
@@ -1494,7 +1507,7 @@ fn activity_workspace(
             ws.sidebar.hint_dismissed = true;
             ws.right_sidebar.hidden = false;
             ws.right_sidebar.width = 300.0;
-            ws.right_sidebar.panel = crate::right_sidebar::Panel::Activity;
+            ws.right_sidebar.panel = crate::activity_panel::KEY;
             for (name, text) in sessions {
                 let at = std::path::Path::new(API);
                 ws.open_shot_session(name, at, text, None, window, cx);
@@ -1529,7 +1542,7 @@ fn activity_scenes() {
     use crate::activity_panel::{DOT, EVENT_BELOW, RAIL, TITLE_LINE};
     use crate::activity_panel::{NO_ACTIVITY, NO_TERMINAL, RowMark};
     use crate::changes_panel::GIT_ROW as ROW;
-    use crate::right_sidebar::HEADER;
+    use crate::panel_kit::HEADER;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_term::command_name::{Change, Ending, Finished};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -2105,7 +2118,6 @@ fn activity_scenes() {
 /// a stop square in the accent while an agent writes, the field's hint saying so;
 /// `-note`: ✦'s "Couldn't write a message · Try again".
 fn changes_commit_scenes() {
-    use crate::right_sidebar::Panel;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2157,14 +2169,12 @@ fn changes_commit_scenes() {
                     theme,
                     root.clone(),
                     panel_w,
-                    Panel::Changes,
+                    crate::changes_panel::KEY,
                     slot.clone(),
                     move |ws| {
-                        ws.right_sidebar.changes.show_for_shots(
-                            root.clone(),
-                            true,
-                            Some(list.clone()),
-                        );
+                        ws.panels
+                            .changes
+                            .show_for_shots(root.clone(), true, Some(list.clone()));
                     },
                 )
             };
@@ -2176,7 +2186,7 @@ fn changes_commit_scenes() {
                     let _ = frame_fresh(cx, window);
                     let ws = slotted(&slot);
                     let input = cx
-                        .read(|cx| ws.read(cx).right_sidebar.changes.commit.input.clone())
+                        .read(|cx| ws.read(cx).panels.changes.commit.input.clone())
                         .unwrap_or_else(|| panic!("{n}: the field was made"));
                     match state {
                         // A long hook runs: the message stays in the field, the line says so.
@@ -2185,7 +2195,7 @@ fn changes_commit_scenes() {
                                 i.set_text("Commit from the Git tab".into(), cx);
                             });
                             ws.update(cx, |ws, cx| {
-                                ws.right_sidebar.changes.commit.busy =
+                                ws.panels.changes.commit.busy =
                                     Some((root.clone(), crate::commit_line::Busy::Committing));
                                 cx.notify();
                             })
@@ -2212,7 +2222,7 @@ fn changes_commit_scenes() {
                         // ✦ shows only where an agent can run: named here, not looked up.
                         "writing" | "note" => cx.update(|cx| {
                             ws.update(cx, |ws, cx| {
-                                let commit = &mut ws.right_sidebar.changes.commit;
+                                let commit = &mut ws.panels.changes.commit;
                                 commit.agents = Some(vec!["claude"]);
                                 if state == "writing" {
                                     commit.busy = Some((
@@ -2229,7 +2239,7 @@ fn changes_commit_scenes() {
                         }),
                         "failed" => cx.update(|cx| {
                             ws.update(cx, |ws, cx| {
-                                ws.right_sidebar.changes.commit.error = Some((
+                                ws.panels.changes.commit.error = Some((
                                     root.clone(),
                                     "nope-from-the-hook\nlint failed on src/main.rs".into(),
                                     true,
@@ -2258,15 +2268,8 @@ fn changes_commit_scenes() {
                             "{n}: no glow, no breath"
                         );
                     }
-                    *parts.borrow_mut() = cx.read(|cx| {
-                        ws.read(cx)
-                            .right_sidebar
-                            .changes
-                            .commit
-                            .drawn
-                            .borrow()
-                            .clone()
-                    });
+                    *parts.borrow_mut() =
+                        cx.read(|cx| ws.read(cx).panels.changes.commit.drawn.borrow().clone());
                     slot.borrow_mut().take();
                 }
             };

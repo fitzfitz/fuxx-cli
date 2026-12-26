@@ -622,7 +622,7 @@ fn the_context_menu_opens_from_the_keyboard_and_takes_its_arrows() {
 
 #[test]
 fn the_files_menu_keys_work_in_the_tree_but_not_in_its_boxes() {
-    use crate::right_sidebar::{CopyPath, CopyRelativePath, PutBack, TrashSelected};
+    use crate::files_panel::{CopyPath, CopyRelativePath, PutBack, TrashSelected};
     let keymap = keymap();
     let tree: &[&str] = &["Workspace", "FileTree"];
     let in_box: &[&str] = &["Workspace", "FileTree", "NameInput"];
@@ -756,7 +756,7 @@ fn option_command_backslash_toggles_the_right_sidebar_wherever_the_focus_is() {
 
 #[test]
 fn the_files_panel_keys_work_in_its_tree_and_its_filter_box() {
-    use crate::right_sidebar::{
+    use crate::files_panel::{
         BackToPane, CollapseSelected, ExpandSelected, OpenSelected, SelectNext, SelectPrev,
     };
     use fuxx_ui::components::name_input;

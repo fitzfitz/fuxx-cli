@@ -3,6 +3,7 @@
 
 use super::window::shot_notifications;
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -19,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -33,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
@@ -49,9 +50,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/split_tree.rs",
+            "crates/fuxx-workspace/src/model/split_tree.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -66,7 +67,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -80,7 +81,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/mark_view.rs",
@@ -100,7 +101,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-term/src/status.rs",
         ],
     },
@@ -115,7 +116,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
         ],
@@ -131,7 +132,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
         ],
     },
     Scene {
@@ -142,8 +143,10 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/status_bar/",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -725,7 +728,10 @@ fn chrome_notify_redraws_parts() {
     cx.simulate_click(window, bell, Modifiers::none());
     cx.run_until_parked();
     assert!(
-        cx.read(|cx| ws.read(cx).notifications_popover.is_some()),
+        cx.read(|cx| ws
+            .read(cx)
+            .overlay
+            .is::<crate::title_area::NotificationsPopover>()),
         "{n}: a click on the band's 🔔 opens its popover"
     );
     draw(&mut cx, window);

@@ -12,6 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
+use crate::terminal_layout::{TerminalLayout, terminal_of};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::f32::consts::TAU;
@@ -31,22 +32,21 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::drag_gap::{self, Slid};
-use crate::groups::{self, GroupKey, Row};
-use crate::layout_model::{Model, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
+use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::SavedState;
+use crate::session_words;
 use crate::sidebar_toggle::{Tip, open_button_at};
 use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
-use crate::tab_menu::TabMenu;
+use crate::title_area::NotificationsPopover;
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
     FOOTER_WORDS_MIN, NOTIFICATIONS_TIP, PREFERENCES_GROUP, PREFERENCES_TIP, footer_icon,
     unseen_dot,
 };
-use crate::workspace::{Renaming, Workspace};
+use crate::workspace::Workspace;
 use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
@@ -61,6 +61,9 @@ use fuxx_ui::theme::tokens::size::{
 };
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, mix};
+use fuxx_workspace::model::drag_gap::{self, Slid};
+use fuxx_workspace::model::groups::{self, GroupKey, Row};
+use fuxx_workspace::model::{Model, TabDrop, TabId, WorkspaceId};
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from
@@ -296,7 +299,7 @@ pub struct WorkspaceRow {
     /// A program other than the shell runs in its subject: idle, its mark is a filled dot, not
     /// a ring (M11i).
     pub running: bool,
-    /// The program's title when it says more than the name (M11r, `groups::extra_title`).
+    /// The program's title when it says more than the name (M11r, `session_words::extra_title`).
     pub title: Option<String>,
     /// Who is in front, and where (`where_of`): line two's words (M11al §2.4).
     pub who: Who,
@@ -356,7 +359,7 @@ pub fn rows(
                     first,
                     count: len,
                     collapsed,
-                    mark: collapsed.then(|| groups::rolled_up(statuses)),
+                    mark: collapsed.then(|| session_words::rolled_up(statuses)),
                 })
             }
             Row::Session { index, grouped } => {
@@ -381,7 +384,7 @@ pub fn rows(
                     flying: s.flying,
                     folder: s.folder.clone(),
                     running: s.running,
-                    title: groups::extra_title(s.label, s.title).map(String::from),
+                    title: session_words::extra_title(s.label, s.title).map(String::from),
                     who: s.who.clone(),
                     place: where_of(s),
                 })
@@ -582,7 +585,7 @@ pub fn row_subjects(
 /// shows it cut to one); none when there is nothing past the name.
 pub fn row_tip(label: &str, title: Option<&str>, question: Option<&str>) -> Option<String> {
     let lines: Vec<&str> = [
-        groups::extra_title(label, title),
+        session_words::extra_title(label, title),
         question.filter(|q| !q.trim().is_empty()),
     ]
     .into_iter()
@@ -909,8 +912,6 @@ pub(crate) struct SidebarState {
     pub resizing: bool,
     /// The footer's + menu is open.
     pub new_menu: bool,
-    /// A row's tab menu is open (right-click).
-    pub tab_menu: Option<TabMenu>,
     /// While a row is dragged: the slot of its run it would land in (`row_slot`). Only where
     /// the drop would move it; none: its gap is at its own place.
     pub drop_slot: Option<usize>,
@@ -938,7 +939,6 @@ impl SidebarState {
             reveal_active: false,
             resizing: false,
             new_menu: false,
-            tab_menu: None,
             drop_slot: None,
             drop_at: None,
             drag_source: Rc::new(Cell::new(None)),
@@ -1260,7 +1260,7 @@ pub(crate) fn color_dot(color: TabColor, ui: UiColors) -> Div {
 /// set's since 2026-11-20), `angle` radians clockwise from pointing right (a quarter turn: down),
 /// in its `CHEVRON` box.
 fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
-    let side = px(crate::right_sidebar::CHEVRON);
+    let side = px(crate::panel_kit::CHEVRON);
     fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
         .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
@@ -1413,7 +1413,7 @@ impl Workspace {
             .and_then(|w| self.model.pane(w.focused))
             .and_then(|p| self.model.tab(p.active));
         let active_agent = active
-            .and_then(|t| crate::agent_tab::tab_item::agent_of(&t.kind))
+            .and_then(|t| crate::agent_tab::tab_item::agent_of(t.data.as_ref()))
             .map(|a| a.provider.as_str());
         let terminal = (self.named_terminal(ws)).and_then(|id| items.iter().find(|s| s.id == id));
         let program = terminal.and_then(|s| match self.programs.state(s.id) {
@@ -1530,10 +1530,7 @@ impl Workspace {
             .into_iter()
             .filter_map(|pane| self.model.pane(pane))
             .flat_map(|p| &p.tabs)
-            .filter_map(|t| match t.kind {
-                TabKind::Terminal(id) => self.index_of(id),
-                TabKind::Item(_) => None,
-            })
+            .filter_map(|t| self.index_of(terminal_of(t)?))
             .collect()
     }
 
@@ -1638,8 +1635,9 @@ impl Workspace {
                 .map(|(_, since)| since);
             // And the 🔔 popover's entries, while it's open (each says how long ago).
             let notifications = self
-                .notifications_popover
-                .iter()
+                .overlay
+                .get::<NotificationsPopover>()
+                .into_iter()
                 .flat_map(|_| self.notifications.shown(|_| true))
                 .map(|(entry, _)| entry.at);
             sinces
@@ -1850,7 +1848,7 @@ impl Workspace {
                 let from = if header.collapsed { open } else { closed };
                 div()
                     .flex_none()
-                    .size(px(crate::right_sidebar::CHEVRON))
+                    .size(px(crate::panel_kit::CHEVRON))
                     .with_animation(
                         ("chevron", *n),
                         Animation::new(CHEVRON_TURN),
@@ -2018,10 +2016,10 @@ impl Workspace {
         };
         let surface = fill.unwrap_or(ui.sidebar_background);
         let rename_box = self
-            .renaming
-            .as_ref()
-            .filter(|(r, _)| *r == Renaming::Workspace(ws))
-            .map(|(_, input)| input.clone());
+            .overlay
+            .get::<RenameBox>()
+            .filter(|r| r.what == Renaming::Workspace(ws))
+            .map(|r| r.input.clone());
         let run = self.sidebar_run(ws);
         // While it's dragged, its place shows empty: its copy is it.
         let lifted = self.dragged_row(cx) == Some(ws);
@@ -2640,7 +2638,7 @@ impl Workspace {
     /// run's notifications, with a dot while some are unseen) beside a gear for Preferences.
     fn render_footer(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let open = self.sidebar.new_menu;
-        let popover = self.notifications_popover.is_some();
+        let popover = self.overlay.is::<NotificationsPopover>();
         let unseen = self.notifications.unseen() > 0;
         let button = |id: &'static str| {
             div()

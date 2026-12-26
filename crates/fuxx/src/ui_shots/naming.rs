@@ -2,6 +2,7 @@
 //! box, a banner's click and a background `session.new`.
 
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -19,7 +20,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -31,7 +32,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx-ui/src/platform/native_notify.rs",
             "crates/fuxx-term/src/daemon_client/",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -41,7 +42,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
@@ -53,11 +55,11 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/workspace_browser.rs",
             "crates/fuxx-agent/src/presets.rs",
@@ -75,11 +77,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx-term/src/terminal/",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
         ],
     },
     Scene {
@@ -275,7 +277,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     let npm = ws.open_shot_at(None, invitee, SHELL_TEXT, At::Tab(left), window, cx);
     let api = ws.open_shot_at(Some("api"), fuxx, AGENT_TEXT, At::Tab(left), window, cx);
     let url = Some(PAGE_URL.to_string());
-    let page = crate::browser_tab_item::BrowserData::new(url.clone()).kind();
+    let page = crate::browser_tab_item::BrowserData::new(url.clone()).boxed();
     let opened = ws.model.split(left, Axis::Row, page).expect("split");
     ws.sync();
     ws.make_missing_views(window, cx);
@@ -418,7 +420,7 @@ fn names() {
                 let tips: Vec<&str> = bars
                     .iter()
                     .flatten()
-                    .filter(|t| t.terminal.is_some())
+                    .filter(|t| t.click_renames)
                     .map(|t| t.tip.as_str())
                     .collect();
                 assert_eq!(
@@ -448,7 +450,7 @@ fn names() {
                 let mut labels: Vec<&str> = rows.iter().map(|(l, _)| l.as_str()).collect();
                 labels.sort();
                 // A row whose terminal has only the default name is "New Fuxxpace" (2026-11-10).
-                let new = crate::groups::NEW_WORKSPACE_NAME;
+                let new = crate::session_words::NEW_WORKSPACE_NAME;
                 let mut want = [AGENT_TITLE, new, SHELL_TITLE, new, "api", new];
                 want.sort();
                 assert_eq!(labels, want, "{n}: the rows");
@@ -506,7 +508,10 @@ fn names() {
                 cx.run_until_parked();
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (_, input) = ws.renaming.as_ref().expect("the rename box is open");
+                    let crate::rename_box::RenameBox { input, .. } = ws
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .expect("the rename box is open");
                     assert_eq!(
                         input.read(cx).text(),
                         AGENT_TITLE,
@@ -521,7 +526,10 @@ fn names() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let m = format!("{n} (tab: {tab}, changed while open: {changes})");
-                    assert!(ws.renaming.is_none(), "{m}: Enter closed the box");
+                    assert!(
+                        ws.overlay.get::<crate::rename_box::RenameBox>().is_none(),
+                        "{m}: Enter closed the box"
+                    );
                     let i = ws.index_of(ids.claude).expect("open");
                     assert_eq!(ws.sessions.items()[i].name, None, "{m}: still automatic");
                     let w = ws.model.workspace(shown_ws).expect("shown");
@@ -627,8 +635,9 @@ fn renames() {
         Focusable, KeyBinding, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Point,
     };
 
+    use crate::rename_box::Renaming;
     use crate::sidebar::SidebarRow;
-    use crate::workspace::{At, RenameSession, Renaming, window_title};
+    use crate::workspace::{At, RenameSession, window_title};
 
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -696,11 +705,11 @@ fn renames() {
             let open_on = |cx: &mut VisualTestAppContext, on: Renaming| {
                 cx.update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
-                    ws.renaming
-                        .as_ref()
-                        .filter(|(r, _)| *r == on)
-                        .map(|(_, input)| {
-                            let input = input.read(cx);
+                    ws.overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .filter(|r| r.what == on)
+                        .map(|r| {
+                            let input = r.input.read(cx);
                             (
                                 input.focus_handle(cx).is_focused(window),
                                 input.text().to_string(),
@@ -734,7 +743,7 @@ fn renames() {
                     let tabs = ws.pane_bar_tabs(ws.model.pane(pane).expect("its pane"), now);
                     let tab = tabs
                         .iter()
-                        .find(|t| t.terminal == Some(id))
+                        .find(|t| t.mark == Some(("tab", id)))
                         .expect("its tab");
                     let w = ws.model.focused_workspace().expect("shown");
                     let row = ws.rows_in_view(now).into_iter().find_map(|row| match row {
@@ -781,7 +790,11 @@ fn renames() {
                 cx.run_until_parked();
                 programs_lookup(cx, &ws, &[(id, running)]);
                 assert!(
-                    cx.read(|cx| ws.read(cx).renaming.is_none()),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .is_none()),
                     "{m}: Enter closed the box"
                 );
             };
@@ -905,7 +918,7 @@ fn banner_click_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> W
 ///
 /// Shot once notes is shown (`banner-click-mocha.png`). Panics unless all of that holds.
 fn banner_click() {
-    use crate::layout_model::{PaneId, TabId, WorkspaceId};
+    use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -1137,7 +1150,10 @@ fn rename_box_scenes() {
                 }
                 cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (_, input) = ws.renaming.as_ref().expect("the rename box is open");
+                    let crate::rename_box::RenameBox { input, .. } = ws
+                        .overlay
+                        .get::<crate::rename_box::RenameBox>()
+                        .expect("the rename box is open");
                     let typed = if scene == "rename" { "shell" } else { "api-2" };
                     assert_eq!(input.read(cx).text(), typed, "{scene}-{slug}");
                     // shell's row: under api's header, after claude, codex and tests.

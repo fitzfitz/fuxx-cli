@@ -10,7 +10,9 @@
 //! closes the palette, gives the keyboard back to the focused tab, and only then runs (an
 //! action is dispatched from there, so it lands where its key would).
 
+use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
+use fuxx_workspace::overlay::{Overlay, Refocus};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -27,7 +29,6 @@ use gpui::{
 use crate::appearance::Appearance;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::layout_model::{FileMode, TabKind, WorkspaceId};
 use crate::mark_view::MarkClock;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
@@ -39,15 +40,17 @@ use crate::preferences::PaletteSetting;
 use crate::sidebar::{MARK_SLOT, tabular};
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::tab_bar::{Glyph, glyph};
-use crate::workspace::{Overlay, Workspace};
+use crate::workspace::Workspace;
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
+use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_workspace::model::WorkspaceId;
 
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);
@@ -1011,18 +1014,33 @@ pub(crate) fn binding_table(persistent: bool) -> Vec<(String, String)> {
     binding_pairs(&bindings)
 }
 
+impl Overlay<Workspace> for Entity<Palette> {
+    fn render(
+        ws: &mut Workspace,
+        _: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Option<AnyElement> {
+        ws.refresh_palette(cx);
+        let open = ws.overlay.get::<Self>()?.clone();
+        Some(popup::top_centre(open).into_any_element())
+    }
+
+    /// A tab closed under the palette while you type in it (a script): it keeps the keyboard, so it
+    /// never sees itself lose the focus, and its list follows on the next draw (M11j).
+    fn keeps_keyboard(&self, why: Refocus, window: &Window, cx: &App) -> Option<FocusHandle> {
+        let focus = self.focus_handle(cx);
+        (why == Refocus::TabClosed && focus.contains_focused(window, cx)).then_some(focus)
+    }
+}
+
 impl Workspace {
     /// The kind of tab that has the focus (what the palette's actions apply to).
     fn focused_kind(&self) -> Focused {
         let Some(tab) = self.model.focused_tab() else {
             return Focused::Nothing;
         };
-        match self.model.tab(tab).map(|t| &t.kind) {
-            Some(TabKind::Terminal(_)) => Focused::Terminal,
-            // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
-            Some(TabKind::Item(_)) => self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope),
-            None => Focused::Nothing,
-        }
+        // As its kind answers (M11aa: an agent tab, only what applies anywhere and its own rows).
+        self.item_facts(tab).map_or(Focused::Nothing, |f| f.scope)
     }
 
     /// The palette's sources as it opens: the actions that apply where the focus is now (the
@@ -1061,14 +1079,14 @@ impl Workspace {
         if self.branch_switcher_busy(cx) {
             return;
         }
-        let open = self.palette.as_ref().map(|p| p.read(cx).base);
+        let open = (self.overlay.get::<Entity<Palette>>()).map(|p| p.read(cx).base);
         match palette_step(open, scope) {
             Step::Close => {
-                self.palette = None;
+                self.overlay.take::<Entity<Palette>>();
                 self.focus_active(window, cx);
             }
             Step::Rescope => {
-                if let Some(palette) = self.palette.clone() {
+                if let Some(palette) = self.overlay.get::<Entity<Palette>>().cloned() {
                     palette.update(cx, |p, cx| p.set_scope(scope, cx));
                     palette.focus_handle(cx).focus(window, cx);
                 }
@@ -1090,7 +1108,6 @@ impl Workspace {
         if self.branch_switcher_busy(cx) {
             return;
         }
-        self.palette = None;
         self.open_palette_now(scope, query, window, cx);
         cx.notify();
     }
@@ -1103,7 +1120,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.close_overlays(Overlay::Palette);
+        self.close_overlay();
         // On All or Files, the listing starts now, so it's there once something is typed.
         if matches!(scope, Scope::All | Scope::Files) {
             self.list_palette_files(cx);
@@ -1140,7 +1157,7 @@ impl Workspace {
         cx.subscribe_in(&palette, window, Self::on_palette_event)
             .detach();
         palette.focus_handle(cx).focus(window, cx);
-        self.palette = Some(palette);
+        self.overlay.open(palette);
     }
 
     /// The palette picked a row or was closed.
@@ -1152,14 +1169,14 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // A palette already closed or replaced can still report losing focus: ignore it.
-        if self.palette.as_ref() != Some(palette) {
+        if self.overlay.get() != Some(palette) {
             return;
         }
         match event {
             PaletteEvent::Pick(key) => self.run_pick(key.clone(), window, cx),
             PaletteEvent::WantFiles => self.list_palette_files(cx),
             PaletteEvent::Cancel => {
-                self.palette = None;
+                self.overlay.take::<Entity<Palette>>();
                 self.focus_active(window, cx);
                 cx.notify();
             }
@@ -1172,12 +1189,12 @@ impl Workspace {
     /// palette left open.
     pub(crate) fn run_pick(&mut self, key: Key, window: &mut Window, cx: &mut Context<Self>) {
         if let Key::More(kind) = key {
-            if let Some(palette) = &self.palette {
+            if let Some(palette) = self.overlay.get::<Entity<Palette>>() {
                 palette.update(cx, |p, cx| p.set_scope(Scope::of(kind), cx));
             }
             return;
         }
-        self.palette = None;
+        self.overlay.take::<Entity<Palette>>();
         self.focus_active(window, cx);
         self.palette_recent.push(key.clone());
         match key {
@@ -1221,7 +1238,7 @@ impl Workspace {
 
     /// Give the open palette what changes while it's open (each time the Workspace draws).
     pub(crate) fn refresh_palette(&self, cx: &mut Context<Self>) {
-        if let Some(palette) = &self.palette {
+        if let Some(palette) = self.overlay.get::<Entity<Palette>>() {
             let (workspaces, files) = (self.switcher_entries(cx), self.palette_files_data(cx));
             palette.update(cx, |p, cx| p.refresh(workspaces, files, cx));
         }
@@ -1230,8 +1247,8 @@ impl Workspace {
     /// The open palette's workspace rows (each one's status and since when); none while it's
     /// closed.
     pub(crate) fn palette_shown(&self, cx: &App) -> Vec<(Status, Instant)> {
-        self.palette
-            .as_ref()
+        self.overlay
+            .get::<Entity<Palette>>()
             .map(|p| {
                 p.read(cx)
                     .shown_workspaces()

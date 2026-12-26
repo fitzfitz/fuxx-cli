@@ -63,7 +63,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
             "crates/fuxx-term/src/procs.rs",
@@ -76,7 +76,12 @@ fn branch_switcher_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::branch_switcher::BranchSwitcher>> {
-    cx.read(|cx| ws.read(cx).branch_switcher.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::branch_switcher::BranchSwitcher>>()
+            .cloned()
+    })
 }
 
 /// Open the switcher `make` builds as the Workspace opens one, then let it take the keyboard.
@@ -282,7 +287,7 @@ fn branch_switcher_scene() {
                                 });
                                 ws.show_branch_switcher(sw.clone(), window, cx);
                                 // Closed before any task has run.
-                                ws.branch_switcher = None;
+                                ws.overlay.close();
                                 ws.focus_active(window, cx);
                                 sw.downgrade()
                             })

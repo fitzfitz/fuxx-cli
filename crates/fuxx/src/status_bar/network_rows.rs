@@ -11,7 +11,7 @@ use gpui::SharedString;
 
 use super::resources_rows::{Node, walk};
 use super::resources_state::Resources;
-use crate::layout_model::{Model, TabId, WorkspaceId};
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// What a row sent and received, and its connections open now.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

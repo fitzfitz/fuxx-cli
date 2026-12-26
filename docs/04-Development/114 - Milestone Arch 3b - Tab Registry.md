@@ -13,7 +13,7 @@ the best code architecture".
 - Design: `docs/superpowers/specs/2026-12-25-arch3b-tab-registry-design.md` (builder-checked); parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 3)
 - Plan: [[Arch3b Plan - Tab Registry]] (6 tasks)
-- Before it: [[113 - Milestone Arch 3a - UI Kit]]. Next: Arch 3c (the rest of the shell), then M11bf.
+- Before it: [[113 - Milestone Arch 3a - UI Kit]]. Next: [[115 - Milestone Arch 3c - Shell Parts]], then Arch 3d and M11bf.
 
 ## What it is
 

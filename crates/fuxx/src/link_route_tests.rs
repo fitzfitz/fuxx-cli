@@ -1,17 +1,18 @@
 use super::*;
-use crate::layout_model::TabKind;
-use crate::split_tree::Axis;
+use crate::terminal_layout::{TerminalData, TerminalLayout};
+use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::tab::TabData;
 
 const URL: &str = "https://example.com/docs";
 
-fn browser(url: Option<&str>) -> TabKind {
-    crate::browser_tab_item::BrowserData::new(url.map(str::to_string)).kind()
+fn browser(url: Option<&str>) -> Box<dyn TabData> {
+    crate::browser_tab_item::BrowserData::new(url.map(str::to_string)).boxed()
 }
 
 /// A workspace of one terminal pane.
 fn one() -> (Model, WorkspaceId, PaneId) {
     let mut m = Model::new();
-    let o = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
+    let o = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
     (m, o.workspace, o.pane)
 }
 
@@ -115,8 +116,8 @@ fn the_most_recently_used_browser_pane_wins_but_never_the_source_pane() {
 /// b's workspace, b's pane, b's tab).
 fn two() -> (Model, TabId, WorkspaceId, PaneId, TabId) {
     let mut m = Model::new();
-    let b = m.new_workspace(0, TabKind::Terminal(2)).unwrap();
-    let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
+    let b = m.new_workspace(0, TerminalData::boxed(2)).unwrap();
+    let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
     (m, a.tab, b.workspace, b.pane, b.tab)
 }
 
@@ -177,7 +178,7 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
                 classic: None,
                 account: None,
             }
-            .kind(),
+            .boxed(),
         )
         .map(|o| o.tab);
     let _ = ws;

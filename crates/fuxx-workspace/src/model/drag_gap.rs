@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use crate::layout_model::{TabId, WorkspaceId};
+use fuxx_base::ids::{TabId, WorkspaceId};
 
 /// How long an item takes to slide to its new place.
 pub const SLIDE: Duration = Duration::from_millis(150);

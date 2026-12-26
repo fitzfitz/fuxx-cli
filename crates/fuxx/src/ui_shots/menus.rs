@@ -4,7 +4,9 @@
 
 use super::*;
 use crate::context_menu::{self, Entry};
-use crate::layout_model::{FileMode, TabId};
+use crate::terminal_layout::TerminalLayout;
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::TabId;
 
 /// Show tab `tab` (as a click on it does).
 fn select(
@@ -97,7 +99,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_box/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx/src/composer.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/files_menu.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
@@ -179,7 +183,9 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/files_menu.rs",
             "crates/fuxx/src/context_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
-            "crates/fuxx/src/right_sidebar.rs",
+            "crates/fuxx/src/right_sidebar/",
+            "crates/fuxx/src/files_panel/",
+            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
@@ -193,7 +199,7 @@ fn dims() -> Size<Pixels> {
 }
 
 /// A few frames, so focus changes, menus and work off the UI thread land.
-fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
+pub(super) fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {
         cx.update_window(window, |_, window, cx| window.draw(cx).clear())
             .expect("draw");
@@ -204,7 +210,10 @@ fn frames(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
 /// The open menu's labels (separators as "-"), if one is open.
 fn menu_labels(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Option<Vec<String>> {
     cx.read(|cx| {
-        let menu = ws.read(cx).context_menu.as_ref()?;
+        let menu = ws
+            .read(cx)
+            .overlay
+            .get::<crate::workspace_menu::OpenMenu>()?;
         Some(labels(&menu.entries))
     })
 }
@@ -222,7 +231,11 @@ fn labels(entries: &[Entry]) -> Vec<String> {
 /// The middle of the open menu's item `label`, as it is drawn.
 fn item_at(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, label: &str) -> Point<Pixels> {
     cx.read(|cx| {
-        let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+        let menu = ws
+            .read(cx)
+            .overlay
+            .get::<crate::workspace_menu::OpenMenu>()
+            .expect("a menu");
         let mut y = f32::from(menu.at.y) + 1.0 + context_menu::PAD;
         for e in &menu.entries {
             match e {
@@ -347,12 +360,22 @@ fn context_menu_terminal() {
                 assert_eq!(underlined, Some(api), "{n}: its link underlined");
                 // ↓ lights the first item; Esc closes it, the terminal has the keys again.
                 assert_eq!(
-                    cx.read(|cx| ws.read(cx).context_menu.as_ref().unwrap().lit),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .unwrap()
+                        .lit),
                     None
                 );
                 press_keys(cx, window, "down");
                 assert_eq!(
-                    cx.read(|cx| ws.read(cx).context_menu.as_ref().unwrap().lit),
+                    cx.read(|cx| ws
+                        .read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .unwrap()
+                        .lit),
                     Some(0),
                     "{n}: ↓ lights Open Link"
                 );
@@ -444,7 +467,12 @@ fn context_menu_terminal() {
                     Some(link_menu),
                     "{n}: open for the shot"
                 );
-                *seen.borrow_mut() = cx.read(|cx| ws.read(cx).context_menu.as_ref().map(|m| m.at));
+                *seen.borrow_mut() = cx.read(|cx| {
+                    ws.read(cx)
+                        .overlay
+                        .get::<crate::workspace_menu::OpenMenu>()
+                        .map(|m| m.at)
+                });
                 slot.borrow_mut().take();
             }
         };
@@ -565,7 +593,11 @@ fn context_menu_file_tab() {
             "{n}: nothing selected"
         );
         let copy_on = cx.read(|cx| {
-            let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+            let menu = ws
+                .read(cx)
+                .overlay
+                .get::<crate::workspace_menu::OpenMenu>()
+                .expect("a menu");
             matches!(&menu.entries[0], Entry::Item(i) if i.enabled)
         });
         assert!(!copy_on, "{n}: Copy disabled");
@@ -676,7 +708,11 @@ fn context_menu_file_tab() {
         cx.simulate_mouse_down(window, word, MouseButton::Right, Modifiers::none());
         frames(cx, window);
         let copy_on = cx.read(|cx| {
-            let menu = ws.read(cx).context_menu.as_ref().expect("a menu");
+            let menu = ws
+                .read(cx)
+                .overlay
+                .get::<crate::workspace_menu::OpenMenu>()
+                .expect("a menu");
             matches!(&menu.entries[0], Entry::Item(i) if i.label == "Copy" && i.enabled)
         });
         assert!(copy_on, "{n}: Copy works in the Preview");
@@ -809,7 +845,7 @@ fn context_menu_chat() {
                             .iter()
                             .flat_map(|p| p.tabs.iter())
                             .any(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.as_deref())
                                     == Some(CHAT_URL)
                             })
@@ -1008,9 +1044,7 @@ fn files_drag_pill() {
                     ws.right_sidebar.hidden = false;
                     let id = ws.open_unnamed_shot_session(Some(&root), "", window, cx);
                     ws.agent_beside(id, "claude", window, cx);
-                    ws.right_sidebar
-                        .files
-                        .show_for_shots(files_menu_tree(&root));
+                    ws.panels.files.show_for_shots(files_menu_tree(&root));
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -1468,7 +1502,7 @@ fn link_opens_split() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1522,7 +1556,7 @@ fn link_opens_split() {
         let (kind, line) = cx.read(|cx| {
             let ws = ws.read(cx);
             let tab = ws.model.focused_tab().expect("a tab");
-            let kind = ws.model.tab(tab).map(|t| t.kind.clone());
+            let kind = ws.model.tab(tab).map(|t| t.data.clone_box());
             let line = ws
                 .file_tab(tab)
                 .and_then(|v| v.read(cx).current_line_for_shots());
@@ -1530,7 +1564,7 @@ fn link_opens_split() {
         });
         assert!(
             kind.as_ref()
-                .and_then(crate::file_tab::data::file_of)
+                .and_then(|d| crate::file_tab::data::file_of(d.as_ref()))
                 .is_some_and(|f| f.path == file),
             "{n}: the file opened: {kind:?}"
         );
@@ -1620,7 +1654,7 @@ fn link_auto_open() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(&t.kind)
+                                crate::browser_tab_item::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1727,7 +1761,8 @@ fn link_auto_open() {
                     .iter()
                     .flat_map(|p| &p.tabs)
                     .filter_map(|t| {
-                        crate::browser_tab_item::browser_of(&t.kind).and_then(|b| b.url.clone())
+                        crate::browser_tab_item::browser_of(t.data.as_ref())
+                            .and_then(|b| b.url.clone())
                     })
                     .collect();
                 let focus = ws.model.pane(w.focused).map(|p| p.active);
@@ -1782,7 +1817,7 @@ fn files_menu_tree(root: &Path) -> crate::file_tree::FileTree {
 /// The right-click point on Files row `rel`, as last drawn.
 fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -> Point<Pixels> {
     cx.read(|cx| {
-        let files = &ws.read(cx).right_sidebar.files;
+        let files = &ws.read(cx).panels.files;
         let i = files
             .rows
             .iter()
@@ -1791,14 +1826,14 @@ fn row_point(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, rel: &str) -
         let foot = files.row_place(i).expect("the row drawn");
         point(
             foot.x + px(20.0),
-            foot.y - px(crate::right_sidebar::FILE_ROW / 2.0),
+            foot.y - px(crate::files_panel::FILE_ROW / 2.0),
         )
     })
 }
 
 fn rows(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
     cx.read(|cx| {
-        let files = &ws.read(cx).right_sidebar.files;
+        let files = &ws.read(cx).panels.files;
         files
             .rows
             .iter()
@@ -1838,10 +1873,8 @@ fn files_menu() {
                     ws.sidebar.hint_dismissed = true;
                     ws.right_sidebar.hidden = false;
                     ws.open_shot_session("api", &root.join("src"), "", None, window, cx);
-                    ws.right_sidebar
-                        .files
-                        .show_for_shots(files_menu_tree(&root));
-                    ws.right_sidebar.files.fake_trash = Some(trash.clone());
+                    ws.panels.files.show_for_shots(files_menu_tree(&root));
+                    ws.panels.files.fake_trash = Some(trash.clone());
                     ws
                 });
                 *slot.borrow_mut() = Some(ws.clone());
@@ -1864,7 +1897,7 @@ fn files_menu() {
                 };
                 let selected = |cx: &mut VisualTestAppContext| {
                     cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files
                             .tree
                             .as_ref()
@@ -1911,8 +1944,7 @@ fn files_menu() {
                         "{n}: ⇧F10 on the selected row"
                     );
                     choose(cx, window, &ws, "Reveal in Finder");
-                    let revealed =
-                        cx.read(|cx| ws.read(cx).right_sidebar.files.shot_revealed.clone());
+                    let revealed = cx.read(|cx| ws.read(cx).panels.files.shot_revealed.clone());
                     assert_eq!(revealed, std::slice::from_ref(&main), "{n}: Reveal");
                     // A folder's menu.
                     right(cx, "src");
@@ -1930,7 +1962,7 @@ fn files_menu() {
                     right(cx, "README.md");
                     choose(cx, window, &ws, "Rename\u{2026}");
                     let boxed = cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files
                             .edit
                             .as_ref()
@@ -1954,7 +1986,7 @@ fn files_menu() {
                     cx.simulate_input(window, "main.rs");
                     press_keys(cx, window, "enter");
                     let problem = cx.read(|cx| {
-                        let files = &ws.read(cx).right_sidebar.files;
+                        let files = &ws.read(cx).panels.files;
                         files.edit.as_ref().and_then(|e| e.problem.clone())
                     });
                     assert_eq!(
@@ -1964,7 +1996,7 @@ fn files_menu() {
                     );
                     press_keys(cx, window, "escape");
                     assert!(
-                        cx.read(|cx| ws.read(cx).right_sidebar.files.edit.is_none()),
+                        cx.read(|cx| ws.read(cx).panels.files.edit.is_none()),
                         "{n}: Esc ends it"
                     );
                     assert!(root.join("src/lib.rs").is_file(), "{n}: lib.rs as it was");
@@ -2032,14 +2064,14 @@ fn files_menu() {
                             .model
                             .focused_tab()
                             .and_then(|t| ws.model.tab(t))
-                            .map(|t| t.kind.clone());
+                            .map(|t| t.data.clone_box());
                         (panes, tab)
                     });
                     assert_eq!(side.0, 2, "{n}: a pane on the right");
                     assert!(
                         side.1
                             .as_ref()
-                            .and_then(crate::file_tab::data::file_of)
+                            .and_then(|d| crate::file_tab::data::file_of(d.as_ref()))
                             .is_some_and(|f| f.path == main),
                         "{n}: main.rs in it: {:?}",
                         side.1

@@ -16,6 +16,8 @@
 //!
 //! `launch_plan_for`, `agent_row_label`, `after_classic` and `row_winner` are pure and tested.
 
+use crate::agent_tab::layout::AgentLayout;
+use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};
@@ -31,12 +33,10 @@ use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
-use crate::groups;
-use crate::layout_model::{PaneId, TabId, WorkspaceId};
 use crate::notification_list;
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
-use crate::split_tree::Axis;
+use crate::session_words;
 use crate::workspace::{At, Opened, Workspace};
 use fuxx_agent::presets::{self, Preset};
 use fuxx_agent::providers::{self, Provider, Start};
@@ -47,6 +47,8 @@ use fuxx_text::live_lines::AgentMark;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::events::Event;
+use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
 
 /// Past `TERM_GRACE`, how much longer "Open in classic view" waits for the tab's process to be
 /// reaped before it gives up (the classic view doesn't open: never two writers).
@@ -121,7 +123,7 @@ pub enum RowWinner {
     Agent(TabId),
 }
 
-/// The most urgent of a workspace's terminal rollup and its agent tabs (`groups::urgency`); a tie
+/// The most urgent of a workspace's terminal rollup and its agent tabs (`session_words::urgency`); a tie
 /// goes to the terminal, then to the first agent tab in reading order. None: neither.
 pub fn row_winner(
     terminal: Option<(usize, Status)>,
@@ -129,7 +131,7 @@ pub fn row_winner(
 ) -> Option<RowWinner> {
     let mut best = terminal.map(|(i, status)| (RowWinner::Terminal(i), status));
     for &(tab, status) in agents {
-        if best.is_none_or(|(_, b)| groups::urgency(status) > groups::urgency(b)) {
+        if best.is_none_or(|(_, b)| session_words::urgency(status) > session_words::urgency(b)) {
             best = Some((RowWinner::Agent(tab), status));
         }
     }
@@ -745,7 +747,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Option<TabId> {
         let cwd = agent.cwd.clone();
-        let opened = self.model.add_tab(pane, agent.kind())?;
+        let opened = self.model.add_tab(pane, agent.boxed())?;
         let place = after.and_then(|after| {
             let tabs = &self.model.pane(pane)?.tabs;
             tabs.iter().position(|t| t.id == after)
@@ -785,7 +787,7 @@ impl Workspace {
         );
         let agent = self.new_agent_kind(provider, folder, None, None, cx);
         let cwd = agent.cwd.clone();
-        if self.model.split(pane, Axis::Row, agent.kind()).is_none() {
+        if self.model.split(pane, Axis::Row, agent.boxed()).is_none() {
             return;
         }
         self.note_recent_folder(cwd, cx);
@@ -965,11 +967,6 @@ impl Workspace {
         if self.model.close_tab(tab).is_none() {
             return;
         }
-        if let Some(menu) = &self.pane_tab_menu
-            && menu.tab == tab
-        {
-            self.pane_tab_menu = None;
-        }
         self.sync();
         self.save();
         // Its waits end now (`sync` noted it closed), their replies before a quit.
@@ -1127,14 +1124,14 @@ impl Workspace {
             AgentTabEvent::OpenLink(url) => self.open_link(tab, url, window, cx),
             AgentTabEvent::OpenFile(path) => self.open_file_tab(
                 path.clone(),
-                crate::layout_model::FileMode::Plain,
+                fuxx_text::row_map::FileMode::Plain,
                 window,
                 cx,
             ),
             AgentTabEvent::OpenPlan(path) => {
                 self.open_file_tab(
                     path.clone(),
-                    crate::layout_model::FileMode::Plain,
+                    fuxx_text::row_map::FileMode::Plain,
                     window,
                     cx,
                 );
@@ -1143,15 +1140,12 @@ impl Workspace {
             AgentTabEvent::ShellEnded { words, failed } => {
                 self.shell_ended(tab, words, *failed, cx)
             }
-            AgentTabEvent::OpenDiff(path) => self.open_file_tab(
-                path.clone(),
-                crate::layout_model::FileMode::Diff,
-                window,
-                cx,
-            ),
+            AgentTabEvent::OpenDiff(path) => {
+                self.open_file_tab(path.clone(), fuxx_text::row_map::FileMode::Diff, window, cx)
+            }
             AgentTabEvent::RevealInFiles(path) => self.reveal_in_files(path, window, cx),
             AgentTabEvent::OpenChanges => {
-                self.open_right_panel(crate::right_sidebar::Panel::Changes, window, cx)
+                self.open_right_panel(crate::changes_panel::KEY, window, cx)
             }
             AgentTabEvent::ShowForkSource => {
                 if let Some(&(source, _)) = self.fork_origins.get(&tab)
@@ -2059,7 +2053,7 @@ impl Workspace {
     pub(crate) fn drop_on_agent_tab(
         &mut self,
         tab: TabId,
-        drop: crate::agent_tab::pills::DropPaths,
+        drop: fuxx_workspace::drag::PathDrop,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

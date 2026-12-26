@@ -1,9 +1,10 @@
 use super::*;
-use crate::layout_model::{Model, TabKind};
+use crate::terminal_layout::TerminalData;
+use fuxx_workspace::model::Model;
 use fuxx_workspace::tab::SavedTab;
 
 fn url(m: &Model, tab: TabId) -> Option<String> {
-    browser_of(&m.tab(tab).expect("known").kind)
+    browser_of(m.tab(tab).expect("known").data.as_ref())
         .expect("a browser tab")
         .url
         .clone()
@@ -14,8 +15,8 @@ fn url(m: &Model, tab: TabId) -> Option<String> {
 #[test]
 fn browser_url_change_updates_its_data() {
     let mut m = Model::new();
-    let a = m.new_workspace(0, TabKind::Terminal(1)).unwrap();
-    let b = m.add_tab(a.pane, BrowserData::new(None).kind()).unwrap();
+    let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
+    let b = m.add_tab(a.pane, BrowserData::new(None).boxed()).unwrap();
     assert!(follow_page(&mut m, b.tab, "http://localhost:3000"));
     assert_eq!(url(&m, b.tab).as_deref(), Some("http://localhost:3000"));
     assert!(

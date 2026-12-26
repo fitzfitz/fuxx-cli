@@ -1,5 +1,5 @@
 use super::{BarPlace, bar_places, narrow_panes, on_for};
-use crate::layout_model::PaneId;
+use fuxx_workspace::model::PaneId;
 
 /// Critique issues 4 and 5 (2026-11-20): one right-sidebar button per window, on the
 /// top-right pane's bar; with the sidebar hidden the top-left pane's bar makes room for the
@@ -56,7 +56,7 @@ fn each_bar_knows_its_place_in_the_window() {
 /// Batch 3, chore 1: below 320 pt a pane's bar has no room for the splits.
 #[test]
 fn a_pane_under_320_pt_is_narrow() {
-    use crate::split_tree::{Axis, Node, Rect};
+    use fuxx_workspace::model::split_tree::{Axis, Node, Rect};
     let p = PaneId;
     let mut tree = Node::Leaf(p(1));
     assert!(tree.split(p(1), p(2), Axis::Row));

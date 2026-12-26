@@ -37,6 +37,13 @@ pub trait TabItem: Render + Focusable + 'static {
 
     /// The person chose its tab (an agent lands the keys on a question that waits).
     fn on_shown(&mut self, _cx: &mut Context<Self>) {}
+
+    /// It is about to be drawn in a pane, one of several (`split`) or alone: asked of every shown tab before the panes
+    /// are (a terminal fetches its screen and takes its padding). True: that changed its size, so it draws live this
+    /// frame (it can't notify itself while drawing).
+    fn placed(&mut self, _split: bool, _cx: &mut Context<Self>) -> bool {
+        false
+    }
 }
 
 /// How a tab draws this frame: live in a pane resplit this frame (its size changed), else as its kind draws.

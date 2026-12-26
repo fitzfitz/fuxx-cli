@@ -46,7 +46,7 @@ pub enum Node<T> {
 }
 
 /// Clamp into `MIN_RATIO..=MAX_RATIO`; NaN becomes an even split.
-pub(crate) fn clamp_ratio(ratio: f32) -> f32 {
+pub fn clamp_ratio(ratio: f32) -> f32 {
     if ratio.is_nan() {
         0.5
     } else {
@@ -422,6 +422,46 @@ pub fn sanitize(trees: Vec<Node<usize>>, count: usize) -> (Vec<Node<usize>>, boo
         }
     }
     (kept, changed)
+}
+
+/// `node`'s `n`th leaf in reading order.
+pub fn nth_leaf<T>(node: &Node<T>, n: usize) -> Option<&T> {
+    fn walk<'a, T>(node: &'a Node<T>, n: &mut usize) -> Option<&'a T> {
+        match node {
+            Node::Leaf(leaf) if *n == 0 => Some(leaf),
+            Node::Leaf(_) => {
+                *n -= 1;
+                None
+            }
+            Node::Split { first, second, .. } => walk(first, n).or_else(|| walk(second, n)),
+        }
+    }
+    walk(node, &mut { n })
+}
+
+/// `node` with each leaf mapped by `keep` (in reading order); a leaf it drops gives its space
+/// to its sibling, and ratios are clamped. None when every leaf is dropped.
+pub fn filter_leaves<A, B>(
+    node: &Node<A>,
+    keep: &mut impl FnMut(&A) -> Option<B>,
+) -> Option<Node<B>> {
+    match node {
+        Node::Leaf(a) => keep(a).map(Node::Leaf),
+        Node::Split {
+            axis,
+            ratio,
+            first,
+            second,
+        } => match (filter_leaves(first, keep), filter_leaves(second, keep)) {
+            (Some(first), Some(second)) => Some(Node::Split {
+                axis: *axis,
+                ratio: clamp_ratio(*ratio),
+                first: Box::new(first),
+                second: Box::new(second),
+            }),
+            (one, other) => one.or(other),
+        },
+    }
 }
 
 #[cfg(test)]

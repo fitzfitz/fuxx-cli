@@ -2,6 +2,7 @@
 
 use super::status_bar::{FUXX, bar_workspace};
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -16,10 +17,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/status_bar/resources_popover.rs",
-            "crates/fuxx/src/status_bar/resources_rows.rs",
-            "crates/fuxx/src/status_bar/resources_state.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-term/src/resources/tree.rs",
         ],
@@ -61,9 +59,9 @@ const MB: u64 = 1024 * 1024;
 /// The popover's breakdown: fuxx itself (the app and its service), claude's terminal (claude, a
 /// `cargo test` and its MCP server) and agent's (a shell). Shared with the Network view's scenes.
 pub(super) fn shot_breakdown(
-    claude: crate::layout_model::TabId,
-    agent: crate::layout_model::TabId,
-) -> fuxx_term::resources::Breakdown<crate::layout_model::TabId> {
+    claude: fuxx_workspace::model::TabId,
+    agent: fuxx_workspace::model::TabId,
+) -> fuxx_term::resources::Breakdown<fuxx_workspace::model::TabId> {
     use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
     let row = |pid: u32, name: &str, mb: u64, cpu: f32| Row {
         pid,

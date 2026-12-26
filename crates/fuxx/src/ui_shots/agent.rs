@@ -352,7 +352,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
             "crates/fuxx-agent/src/agent_process.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/workspace_agent.rs",
         ],
     },
@@ -425,7 +425,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
@@ -483,7 +483,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-agent/src/providers/fixtures/claude-text.jsonl",
         ],
@@ -2279,7 +2279,7 @@ pub(super) fn agent_tab_close() {
                             classic: None,
                             account: None,
                         }
-                        .kind(),
+                        .boxed(),
                     )
                     .expect("an agent tab");
                 ws.sync();

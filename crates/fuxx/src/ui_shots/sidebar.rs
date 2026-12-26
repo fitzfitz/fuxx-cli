@@ -2,6 +2,7 @@
 
 use super::panes::settle_slides;
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -30,8 +31,9 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/drag_gap.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/drag_gap.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
             // `providers::all()`: the + menu's badges (sidebar-menu).
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -60,7 +62,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
         ],
     },
@@ -72,7 +75,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
         ],
@@ -86,7 +90,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/theme/tokens.rs",
-            "crates/fuxx/src/groups.rs",
+            "crates/fuxx-workspace/src/model/groups.rs",
+            "crates/fuxx/src/session_words.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
@@ -378,8 +383,8 @@ fn sidebar_scenes() {
                     "sidebar-drop" => {
                         // codex dropped out of every group, then into web's (closed) group, then
                         // back into api's: where it shows and what is recorded (2026-11-10).
-                        use crate::groups::GroupKey;
-                        use crate::layout_model::Placed;
+                        use fuxx_workspace::model::Placed;
+                        use fuxx_workspace::model::groups::GroupKey;
                         let left = MouseButton::Left;
                         let codex = cx.read(|cx| {
                             let ws = ws.read(cx);
@@ -1099,8 +1104,8 @@ fn sidebar_comfortable_scenes() {
 /// Claude tab) must change what's shown and leave the window as a full redraw would draw it
 /// (`Steps`: the cached sidebar was drawn again), and the row's line two must follow.
 fn who_follows_the_active_tab() {
-    use crate::layout_model::TabId;
     use crate::sidebar::{SidebarRow, place_lines};
+    use fuxx_workspace::model::TabId;
 
     let n = "sidebar-comfortable";
     let (mut cx, window, ws) = super::chrome_parts::chrome_window(|ws, window, cx| {
@@ -1455,7 +1460,7 @@ fn sidebar_quiet_scenes() {
     use std::rc::Rc;
     use std::time::Instant;
 
-    use crate::groups::NEW_WORKSPACE_NAME;
+    use crate::session_words::NEW_WORKSPACE_NAME;
     use crate::sidebar::SidebarRow;
 
     const QUIET: [ShotSession; 5] = [

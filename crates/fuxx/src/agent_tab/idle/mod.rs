@@ -53,8 +53,8 @@ pub(crate) struct IdleState {
 /// The conversation `id` is open in a fuxx tab other than `tab` (`open`: a window's agent tabs
 /// with their conversations): no two fuxx tabs on one session.
 pub(crate) fn other_tab_holds(
-    open: &[(crate::layout_model::TabId, String)],
-    tab: crate::layout_model::TabId,
+    open: &[(fuxx_workspace::model::TabId, String)],
+    tab: fuxx_workspace::model::TabId,
     id: &str,
 ) -> bool {
     open.iter().any(|(t, i)| *t != tab && i == id)
@@ -63,8 +63,8 @@ pub(crate) fn other_tab_holds(
 /// Conversation `id` is open in a fuxx tab other than `tab`: in this window (`here`, its agent
 /// tabs, read by the Workspace being updated) or in another one.
 pub(crate) fn fuxx_tab_holds(
-    here: &[(crate::layout_model::TabId, String)],
-    tab: crate::layout_model::TabId,
+    here: &[(fuxx_workspace::model::TabId, String)],
+    tab: fuxx_workspace::model::TabId,
     id: &str,
     this_window: gpui::WindowId,
     cx: &App,

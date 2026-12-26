@@ -1,15 +1,17 @@
+use crate::terminal_layout::TerminalData;
+use fuxx_workspace::tab::TabData;
 use std::collections::HashSet;
 
 use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use gpui::SharedString;
 
 use super::*;
-use crate::layout_model::{Model, TabId, TabKind, WorkspaceId};
 use crate::status_bar::Resources;
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 const MB: u64 = 1024 * 1024;
 
-fn agent() -> TabKind {
+fn agent() -> Box<dyn TabData> {
     crate::agent_tab::tab_item::AgentData {
         provider: "claude".into(),
         cwd: "/Users/me/code/app".into(),
@@ -21,7 +23,7 @@ fn agent() -> TabKind {
         classic: None,
         account: None,
     }
-    .kind()
+    .boxed()
 }
 
 fn row(pid: u32, mb: u64) -> Row {
@@ -54,16 +56,16 @@ pub(in crate::status_bar) struct Fixture {
 pub(in crate::status_bar) fn fixture() -> Fixture {
     let mut model = Model::new();
     let one = model
-        .new_workspace(0, TabKind::Terminal(1))
+        .new_workspace(0, TerminalData::boxed(1))
         .expect("ws one");
     let b = model.add_tab(one.pane, agent()).expect("agent tab");
     let two = model
-        .new_workspace(1, TabKind::Terminal(2))
+        .new_workspace(1, TerminalData::boxed(2))
         .expect("ws two");
     model
         .add_tab(
             two.pane,
-            crate::browser_tab_item::BrowserData::new(None).kind(),
+            crate::browser_tab_item::BrowserData::new(None).boxed(),
         )
         .expect("browser tab");
     let owners = vec![

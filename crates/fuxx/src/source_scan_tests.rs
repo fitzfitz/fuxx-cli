@@ -136,7 +136,7 @@ fn no_index_stepping_outside_the_kit() {
             "fuxx-ui/src/theme/tokens.rs",
             "fuxx/src/cli.rs",
             "fuxx/src/graph_panel.rs",
-            "fuxx/src/split_tree.rs",
+            "fuxx-workspace/src/model/split_tree.rs",
             // The browser's Tab key, in the JavaScript it runs in the page.
             "fuxx/src/browser_js.rs",
         ],
@@ -248,6 +248,8 @@ fn no_tab_kind_string_compared() {
 /// and state).
 const KIND_WORDS: &[&str] = &[
     "TerminalView",
+    "TerminalData",
+    "terminal_in",
     "BrowserTab",
     "FileTab",
     "AgentTab",
@@ -282,16 +284,14 @@ fn names_a_kind(code: &str) -> bool {
             .any(|word| KIND_WORDS.contains(&word) || KIND_STATE.contains(&word))
 }
 
-/// The written exceptions: paths dropped on an agent tab attach to its prompt (`attachable`); the drag's payload is
-/// the agent's own type until the tab bar moves into the shell with a drag type of its own (Arch 3c).
-const CHROME_MAY: &[&str] = &[
-    "crate::agent_tab::pills::DraggedPaths",
-    "crate::agent_tab::pills::DropPaths",
+/// The chrome: the tab bar, the pane tab menu, the palette and the right sidebar's frame, whole; the workspace's own
+/// render and its panes' below.
+const CHROME: &[&str] = &[
+    "tab_bar.rs",
+    "pane_tab_menu.rs",
+    "palette.rs",
+    "right_sidebar/",
 ];
-
-/// The chrome: the tab bar, the pane tab menu and the palette whole; the right sidebar's follow and the pane render
-/// below (the rest of the right sidebar is its own panels).
-const CHROME: &[&str] = &["tab_bar.rs", "pane_tab_menu.rs", "palette.rs"];
 
 /// The lines of `fn name`'s body in `file` (from its line to the first `}` back at its indent).
 fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
@@ -319,23 +319,22 @@ fn body_of(file: &str, name: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
-/// A chrome line's code names a kind, bar the written exceptions.
+/// A chrome line's code names a kind.
 fn chrome_names_a_kind(line: &str) -> bool {
-    let code = line.split("//").next().unwrap_or("");
-    let mut rest = code.to_string();
-    for allowed in CHROME_MAY {
-        rest = rest.replace(allowed, "");
-    }
-    names_a_kind(&rest)
+    names_a_kind(line.split("//").next().unwrap_or(""))
 }
 
 /// Arch 3b: the chrome asks a tab's kind what to show and do (its facts, its registered hooks); it names no kind's view,
-/// `KIND` or predicate, so a new kind needs no edit here (the terminal's own arm stays until Arch 3c).
+/// `KIND` or predicate, so a new kind needs no edit here. The terminal's too, and with no exception, since Arch 3c.
 #[test]
 fn no_kind_in_the_chrome() {
     let mut stray: Vec<String> = sources()
         .into_iter()
-        .filter(|(rel, _)| CHROME.iter().any(|f| rel == &format!("fuxx/src/{f}")))
+        .filter(|(rel, _)| {
+            CHROME
+                .iter()
+                .any(|f| rel.starts_with(&format!("fuxx/src/{f}")))
+        })
         .flat_map(|(rel, path)| {
             let text = std::fs::read_to_string(path).unwrap();
             text.lines()
@@ -345,11 +344,7 @@ fn no_kind_in_the_chrome() {
                 .collect::<Vec<_>>()
         })
         .collect();
-    for (file, body) in [
-        ("workspace.rs", "render_panes"),
-        ("right_sidebar.rs", "follow_terminal"),
-        ("right_sidebar.rs", "of"),
-    ] {
+    for (file, body) in [("workspace.rs", "render_panes"), ("workspace.rs", "render")] {
         stray.extend(
             body_of(file, body)
                 .into_iter()
@@ -358,6 +353,211 @@ fn no_kind_in_the_chrome() {
         );
     }
     assert!(stray.is_empty(), "the chrome names a kind: {stray:#?}");
+}
+
+/// Arch 3c: a session leaves the list in one place, which lets its tab's view go in the same step. Its view held past
+/// it (a second handle, dropped at the next draw) is a shell that outlives its close.
+#[test]
+fn a_session_is_removed_with_its_view() {
+    let removes = |code: &str| code.contains("sessions.remove(");
+    let stray = outside(removes, &[("workspace_seats.rs", "remove_session")]);
+    assert!(stray.is_empty(), "removed without its view: {stray:#?}");
+    in_order(
+        "workspace_seats.rs",
+        "remove_session",
+        &["tab_views.close(", "sessions.remove("],
+    );
+    let replaced = |code: &str| code.contains(".sessions = ");
+    let stray = outside(replaced, &[("workspace_daemon.rs", "end_all_and_quit")]);
+    assert!(stray.is_empty(), "the list replaced elsewhere: {stray:#?}");
+}
+
+/// Arch 3c: a restore's tab ids start again at 0, so no view of the old layout may stay for them, nor be there when the
+/// new one is first put in step.
+#[test]
+fn a_restore_starts_with_no_views() {
+    in_order(
+        "workspace.rs",
+        "set_model",
+        &["self.model = ", "tab_views.clear()", ".reconcile("],
+    );
+    in_order(
+        "workspace_daemon.rs",
+        "end_all_and_quit",
+        &["self.model = ", "tab_views.clear()"],
+    );
+    let stray = outside(
+        |code| {
+            ["self.model = ", "this.model = ", "ws.model = "]
+                .iter()
+                .any(|set| code.contains(set))
+        },
+        &[
+            ("workspace.rs", "set_model"),
+            ("workspace_daemon.rs", "end_all_and_quit"),
+        ],
+    );
+    assert!(
+        stray.is_empty(),
+        "the layout replaced elsewhere: {stray:#?}"
+    );
+}
+
+/// Arch 3c: sessions shown again get new views; their tabs show those before one takes the keyboard (else it goes to a
+/// view that is gone).
+#[test]
+fn views_shown_again_are_seated_before_the_keyboard() {
+    in_order(
+        "workspace_daemon.rs",
+        "reattach_lost",
+        &["seat_terminals()", "focus_active("],
+    );
+}
+
+/// The app's own lines where `breaks` holds, bar those in the `allowed` functions (a file in `fuxx/src`, a name).
+fn outside(breaks: impl Fn(&str) -> bool, allowed: &[(&str, &str)]) -> Vec<String> {
+    let allowed: Vec<String> = allowed
+        .iter()
+        .flat_map(|(file, name)| {
+            body_of(file, name)
+                .into_iter()
+                .map(move |(line, _)| format!("fuxx/src/{file}:{line}"))
+        })
+        .collect();
+    let mut lines = breaking(&[], breaks);
+    lines.retain(|l| l.starts_with("fuxx/src/") && !allowed.contains(l));
+    lines
+}
+
+/// `fn name` in `file` does each of `steps`, first met in this order.
+fn in_order(file: &str, name: &str, steps: &[&str]) {
+    let body = code_of(file, name);
+    let at: Vec<Option<usize>> = steps
+        .iter()
+        .map(|step| body.iter().position(|l| l.contains(step)))
+        .collect();
+    assert!(
+        at.iter().all(Option::is_some) && at.is_sorted(),
+        "{file}, {name}: {steps:?} in this order: {body:#?}"
+    );
+}
+
+/// Arch 3c: seating a view never moves the keyboard (an SSH session connected again by its timer must not take it from
+/// the box you type in).
+#[test]
+fn seating_never_focuses() {
+    let body = code_of("workspace_seats.rs", "seat_terminals");
+    assert!(
+        !body
+            .iter()
+            .any(|l| l.contains("focus") || l.contains("window")),
+        "{body:#?}"
+    );
+}
+
+/// `fn name`'s body in `file`, its comments left out.
+fn code_of(file: &str, name: &str) -> Vec<String> {
+    body_of(file, name)
+        .into_iter()
+        .map(|(_, l)| l.split("//").next().unwrap_or("").to_string())
+        .collect()
+}
+
+/// Every overlay's type: the `X` of each `impl Overlay<Workspace> for X` (or `for Entity<X>`).
+fn overlay_types() -> Vec<String> {
+    sources()
+        .iter()
+        .flat_map(|(_, path)| {
+            let text = std::fs::read_to_string(path).unwrap();
+            text.lines()
+                .filter_map(|l| l.strip_prefix("impl Overlay<Workspace> for "))
+                .map(|of| {
+                    idents(of.trim_start_matches("Entity<"))
+                        .next()
+                        .unwrap()
+                        .to_string()
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// The names in a line of code.
+fn idents(code: &str) -> impl Iterator<Item = &str> {
+    code.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|w| !w.is_empty())
+}
+
+/// Arch 3c: the root's render, the keyboard's way to the focused tab and a session's close ask the open overlay, whatever
+/// it is; what only one of them does is in its `impl Overlay`. So a new one changes none of these.
+#[test]
+fn the_root_render_names_no_overlay() {
+    let types = overlay_types();
+    assert!(types.len() >= 13, "{types:?}");
+    for name in ["render", "focus_active", "remove_at"] {
+        let mut stray = code_of("workspace.rs", name);
+        stray.retain(|l| idents(l).any(|word| types.iter().any(|t| t == word)));
+        assert!(stray.is_empty(), "{name} names an overlay: {stray:#?}");
+    }
+}
+
+/// Arch 3c: the right sidebar's frame draws whichever panel is chosen and runs each one's hooks; it names none (nor what
+/// one keeps), so a new panel changes nothing here.
+#[test]
+fn the_sidebar_frame_names_no_panel() {
+    let keys: Vec<&str> = crate::workspace_panels::panel_list()
+        .all()
+        .iter()
+        .map(|p| p.key)
+        .collect();
+    assert!(keys.len() >= 4, "{keys:?}");
+    let mut stray = breaking(&[], |code| {
+        let code = code.to_lowercase();
+        code.contains(".panels")
+            || idents(&code).any(|word| keys.iter().any(|key| word.contains(key)))
+    });
+    stray.retain(|l| l.starts_with("fuxx/src/right_sidebar/"));
+    assert!(stray.is_empty(), "the frame names a panel: {stray:#?}");
+}
+
+/// Arch 3c: the status bar fits and draws whatever its list holds, and the root's Escape closes whichever popover is open;
+/// neither names an item, so a new one changes neither.
+#[test]
+fn the_status_bar_names_no_item() {
+    let bar = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/status_bar/mod.rs");
+    let text = std::fs::read_to_string(bar).unwrap();
+    let items: Vec<&str> = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("mod ")?.strip_suffix("_item;"))
+        .collect();
+    assert!(items.len() >= 4, "{items:?}");
+    // `update` is GPUI's word, and the root's for its pages: only `update_item` is the pill.
+    let names = |line: &str| {
+        idents(line).any(|w| {
+            let of = |item: &&str| match *item {
+                "update" => w == "update_item",
+                item => w.starts_with(item),
+            };
+            items.iter().any(of)
+        })
+    };
+    for (file, body) in [
+        ("status_bar/mod.rs", "render_status_bar"),
+        ("status_bar/mod.rs", "close_status_popovers"),
+        ("workspace.rs", "render"),
+    ] {
+        let mut stray = code_of(file, body);
+        stray.retain(|l| names(l));
+        assert!(stray.is_empty(), "{body} names an item: {stray:#?}");
+    }
+}
+
+/// Arch 3c: the layout's rules are plain data and functions (tested without a window), so they never name GPUI.
+#[test]
+fn no_gpui_in_the_model() {
+    let mut stray = breaking(&[], |code| code.contains("gpui"));
+    stray.retain(|l| l.starts_with("fuxx-workspace/src/model/"));
+    assert!(stray.is_empty(), "GPUI in the layout model: {stray:#?}");
 }
 
 /// The fuxx crates the shell may use: the base and the kit. Never the app, never a feature core.

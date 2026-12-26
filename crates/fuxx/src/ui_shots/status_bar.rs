@@ -2,6 +2,7 @@
 //! update pill.
 
 use super::*;
+use crate::terminal_layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -16,7 +17,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -24,7 +25,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
@@ -35,7 +36,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/usage_strip.rs",
             "crates/fuxx/src/usage_view.rs",
             "crates/fuxx/src/agent_catalog.rs",
@@ -49,7 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/workspace_git.rs",
             "crates/fuxx-git/src/run.rs",
@@ -61,12 +62,7 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
-        sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
-            "crates/fuxx/src/status_bar/ports_rows.rs",
-            "crates/fuxx/src/status_bar/ports_state.rs",
-            "crates/fuxx/src/status_bar/ports_watch.rs",
-        ],
+        sources: &["crates/fuxx/src/status_bar/"],
     },
     Scene {
         name: "status-bar-narrow",
@@ -75,7 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx-term/src/procs.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -90,7 +86,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/status_bar/mod.rs",
+            "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/updater.rs",
             "crates/fuxx/src/update_release.rs",
         ],
@@ -142,7 +138,7 @@ pub(super) fn bar_workspace(
 /// A row for each of `ports`, a `node` server under `tab` that Stop is offered for (pids 900
 /// on, as `lsof` would find them).
 pub(super) fn shot_port_rows(
-    tab: crate::layout_model::TabId,
+    tab: fuxx_workspace::model::TabId,
     ports: &[u16],
 ) -> Vec<crate::status_bar::ports_rows::PortRow> {
     use crate::status_bar::ports_rows::{PortRow, StopOffer};

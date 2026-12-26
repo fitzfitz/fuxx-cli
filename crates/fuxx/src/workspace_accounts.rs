@@ -2,11 +2,13 @@
 //! in and an agent tab's Log in each open a terminal tab running the agent's own sign-in; when it ends, the account's
 //! status is read again, and a tab that waited on it sends its message again.
 
+use crate::agent_tab::layout::AgentLayout;
+use crate::preferences_overlay::PreferencesOverlay;
 use gpui::{Context, Window};
 
 use crate::accounts::{self, AccountId, Store};
-use crate::layout_model::TabId;
 use crate::workspace::{At, Workspace};
+use fuxx_workspace::model::TabId;
 
 /// A tab's Log in when its account was removed (Settings → Agents) while it ran.
 const REMOVED: &str = "This tab's account was removed in Settings \u{2192} Agents: open a new tab to use another one.";
@@ -138,7 +140,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // The terminal tab opens behind the panel: it goes, so you see the sign-in.
-        if self.preferences.take().is_some() {
+        if self.overlay.take::<PreferencesOverlay>().is_some() {
             cx.notify();
         }
         match ask {

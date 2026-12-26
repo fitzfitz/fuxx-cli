@@ -13,8 +13,6 @@ use gpui::{Context, Window, prelude::*};
 
 use crate::adopt::{self, LiveInfo, Placement, Probe, Slot};
 use crate::appearance::Appearance;
-use crate::groups;
-use crate::layout_model::Model;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
 use crate::terminal_view::TerminalView;
@@ -28,6 +26,8 @@ use fuxx_term::status::Status;
 use fuxx_term::terminal::PumpQueue;
 use fuxx_ui::theme::Theme;
 use fuxx_wire::daemon::{self as mux_proto, Create, Progress, SetMeta};
+use fuxx_workspace::model::Model;
+use fuxx_workspace::model::groups;
 
 /// The sidebar notice when persistence is off but `live` sessions still run in a background
 /// service.
@@ -662,6 +662,9 @@ impl Workspace {
             // A rename, note or progress while it was lost reached only the window.
             self.push_meta(index, cx);
         }
+        // Their tabs show the new views before the keyboard goes to one (the old ones are gone from the sessions, not
+        // from the tabs).
+        self.seat_terminals();
         self.focus_active(window, cx);
     }
 
@@ -691,13 +694,11 @@ impl Workspace {
         self.sessions = SessionList::new();
         self.model = Model::new();
         self.collapsed.clear();
-        self.renaming = None;
-        self.pane_tab_menu = None;
-        self.address_box = None;
+        self.overlay.close();
         // The browser tabs go with their workspaces (their pages leave the window on the next
         // frame), and the popped-out windows with them.
         self.browser_titles.clear();
-        self.tab_views.sweep(|_| false);
+        self.tab_views.clear();
         let ids: Vec<u64> = self.agents.values().map(|s| s.id).collect();
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));

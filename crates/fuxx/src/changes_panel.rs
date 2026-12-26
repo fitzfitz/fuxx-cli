@@ -32,11 +32,11 @@ use gpui::{
 };
 
 use crate::file_tab::data::file_of;
-use crate::layout_model::FileMode;
-use crate::right_sidebar::{
-    COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, Panel,
-    REFRESH, SECTION_SIDE, SMALL, TEXT, back_off, due, find_root, mark_ink, note,
+use crate::panel_kit::{
+    COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS,
+    SECTION_SIDE, SMALL, TEXT, mark_ink, note,
 };
+use crate::right_sidebar::{REFRESH, back_off, due, find_root};
 use crate::sidebar::tabular;
 use crate::sidebar_toggle::{Tip, tip_box};
 use crate::tab_bar::{Glyph, footer_glyph, glyph};
@@ -47,10 +47,35 @@ use fuxx_git::run::find_git;
 use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
+use fuxx_text::row_map::FileMode;
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE};
 use fuxx_ui::theme::{Theme, UiColors, readable};
+use fuxx_workspace::panel::PanelKind;
+
+/// How the sessions file names it (`right_sidebar_panel`).
+pub(crate) const KEY: &str = "changes";
+
+/// The panel, as the right sidebar lists it.
+pub(crate) fn panel() -> PanelKind<Workspace> {
+    PanelKind::<Workspace>::new(KEY, "Changes", Icon::GitCompare, |w, room, window, cx| {
+        w.render_changes_panel(room.ui, room.width, window, cx)
+    })
+    .shown_when(|w| tab_shows(w.panels.changes.repo_known()))
+    .goes_stale(|w| w.panels.changes.refreshed = None)
+    .looks(|w, cx| {
+        w.root_changes(cx);
+    })
+    .refreshes(Workspace::refresh_changes)
+    .prepares(|w, _, window, cx| w.prepare_commit_line(window, cx))
+}
+
+/// Your words: "hide git tab if the folder is not git". Only once that's known (`ChangesPanel::repo_known`).
+pub(crate) fn tab_shows(repo: Option<bool>) -> bool {
+    repo != Some(false)
+}
 
 pub(crate) const NO_CHANGES: &str = "No changes since the last commit.";
 pub(crate) const NO_REPO: &str = "Not a git repository.";
@@ -64,7 +89,7 @@ const ROW_GAP: f32 = 6.0;
 const COUNTS_GAP: f32 = 4.0;
 /// The header (M11v part 2: the circle, the name and `N of M staged`, the progress bar; part
 /// 4: the panels' 42 pt) and its line.
-pub(crate) const HEADER: f32 = crate::right_sidebar::HEADER + 8.0;
+pub(crate) const HEADER: f32 = crate::panel_kit::HEADER + 8.0;
 const HEADER_LINE: f32 = 20.0;
 /// Part 2: the header's progress bar.
 const PROGRESS: f32 = 3.0;
@@ -90,13 +115,13 @@ const BAR_PAD_Y: f32 = 14.0;
 // The bottom bar at the Git tab's sizes (your words, 2026-11-22: "also git bottom bar"), its
 // buttons the header's icon buttons: no edge, a fill under the pointer ("icon button shouldn't
 // be bordered and gap should be smaller").
-const BAR_BUTTON: f32 = crate::right_sidebar::HEADER_BUTTON;
+const BAR_BUTTON: f32 = crate::panel_kit::HEADER_BUTTON;
 const BAR_BUTTON_RADIUS: f32 = 6.0;
 /// The branch glyph's box and the line under the name (M11al §6.6).
 const BAR_BRANCH_ICON: f32 = 12.0;
 const BAR_LINE: f32 = GIT_SMALL;
 /// The bar's icons: the header buttons' (15 pt).
-const BAR_ICON: f32 = crate::right_sidebar::HEADER_ICON;
+const BAR_ICON: f32 = crate::panel_kit::HEADER_ICON;
 const BAR_GAP: f32 = 2.0;
 const TIP_GAP: f32 = 6.0;
 const TIP_DELAY: Duration = Duration::from_millis(400);
@@ -775,7 +800,7 @@ fn divider_row(
         .px(px(SECTION_SIDE))
         .cursor_pointer()
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-            this.right_sidebar.changes.toggle_group(staged);
+            this.panels.changes.toggle_group(staged);
             cx.notify();
         }))
         .child(
@@ -784,7 +809,7 @@ fn divider_row(
                 .h(px(16.0))
                 .flex()
                 .items_center()
-                .child(crate::right_sidebar::thin_chevron(open, ui.text_faint)),
+                .child(crate::panel_kit::thin_chevron(open, ui.text_faint)),
         )
         .child(
             div()
@@ -1004,11 +1029,11 @@ fn change_row(
                 .child(mark_letter(change.mark)),
         )
         // Its kind's logo (the icons chore, 2026-12-04), as in the Files tree.
-        .child(crate::right_sidebar::file_icon(
+        .child(crate::panel_kit::file_icon(
             &name,
             change.folder,
             false,
-            crate::right_sidebar::ICON,
+            crate::panel_kit::ICON,
             &ui,
             cx,
         ))
@@ -1112,7 +1137,7 @@ impl Workspace {
             return;
         }
         let now = Instant::now();
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let due = due(changes.refreshed, changes.wait, now);
         if changes.rooting || changes.refreshing || !due || !changes.in_repo {
             return;
@@ -1123,9 +1148,9 @@ impl Workspace {
     /// The followed folder's root (whether it's a repo; whichever panel shows, so the strip
     /// knows whether to show the git tab): a new folder is looked up (`find_root`, off the UI
     /// thread); no folder (or an SSH terminal's) forgets it. True when the root is settled.
-    pub(crate) fn root_changes(&mut self, cx: &mut Context<Self>) -> bool {
+    fn root_changes(&mut self, cx: &mut Context<Self>) -> bool {
         let folder = self.right_sidebar_folder(cx);
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let Some((folder, false)) = folder else {
             if changes.root.is_some() || changes.folder.is_some() {
                 changes.forget();
@@ -1146,7 +1171,7 @@ impl Workspace {
                     .spawn(async move { find_root(&asked) })
                     .await;
                 this.update(cx, |this, cx| {
-                    let changes = &mut this.right_sidebar.changes;
+                    let changes = &mut this.panels.changes;
                     // The terminal has moved on since: its own lookup is under way.
                     if changes.folder.as_ref() != Some(&folder) {
                         return;
@@ -1162,7 +1187,7 @@ impl Workspace {
                     changes.rooted(root, in_repo);
                     changes.refreshed = None;
                     // Not while another panel shows: it refreshes when shown again.
-                    if this.right_panel_works(Panel::Changes, cx) {
+                    if this.right_panel_works(KEY, cx) {
                         this.refresh_changes(cx);
                     }
                     cx.notify();
@@ -1177,7 +1202,7 @@ impl Workspace {
 
     /// `git status` for the rooted repo (`refresh_changes`, when due).
     fn refresh_changes_status(&mut self, now: Instant, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let Some(root) = changes.root.clone() else {
             return;
         };
@@ -1216,7 +1241,7 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                let changes = &mut this.right_sidebar.changes;
+                let changes = &mut this.panels.changes;
                 // Drawn again only when the list shown or the bar changes (not every 2 s).
                 let new = list
                     .as_ref()
@@ -1243,7 +1268,7 @@ impl Workspace {
     /// Once per root shown (M11v): fetch origin if it was last fetched more than
     /// `AUTO_FETCH_AFTER` ago, or never, without asking for a login (`FetchMode::Auto`).
     fn auto_fetch_changes(&mut self, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let (Some(root), Some(sync)) = (changes.root.clone(), changes.sync.as_ref()) else {
             return;
         };
@@ -1266,7 +1291,7 @@ impl Workspace {
         mode: FetchMode,
         cx: &mut Context<Self>,
     ) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         if changes.work().is_some() || !changes.in_repo {
             return;
         }
@@ -1290,12 +1315,8 @@ impl Workspace {
                 .await;
             this.update(cx, |this, cx| {
                 let auto = mode == FetchMode::Auto;
-                if this
-                    .right_sidebar
-                    .changes
-                    .action_done(&root, action, result, auto)
-                {
-                    this.right_sidebar.changes.refreshed = None;
+                if this.panels.changes.action_done(&root, action, result, auto) {
+                    this.panels.changes.refreshed = None;
                     this.refresh_changes(cx);
                     cx.notify();
                 }
@@ -1307,7 +1328,7 @@ impl Workspace {
 
     /// The pointer entered or left a bar button: its tooltip shows after `TIP_DELAY`.
     fn bar_hover(&mut self, which: BarButton, hovered: bool, cx: &mut Context<Self>) {
-        let hover = &mut self.right_sidebar.changes.hover;
+        let hover = &mut self.panels.changes.hover;
         if !hovered {
             if hover.is_some_and(|(b, _)| b == which) {
                 *hover = None;
@@ -1319,7 +1340,7 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(TIP_DELAY).await;
             this.update(cx, |this, cx| {
-                let hover = &mut this.right_sidebar.changes.hover;
+                let hover = &mut this.panels.changes.hover;
                 if *hover == Some((which, false)) {
                     *hover = Some((which, true));
                     cx.notify();
@@ -1339,7 +1360,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(root) = self.right_sidebar.changes.root.clone() else {
+        let Some(root) = self.panels.changes.root.clone() else {
             return;
         };
         if preview {
@@ -1352,9 +1373,9 @@ impl Workspace {
 
     /// The file (from the Changes root) whose diff tab is the focused one, if it is.
     fn changes_selected(&self) -> Option<PathBuf> {
-        let root = self.right_sidebar.changes.root.as_ref()?;
+        let root = self.panels.changes.root.as_ref()?;
         let tab = self.model.tab(self.model.focused_tab()?)?;
-        let file = file_of(&tab.kind).filter(|f| f.mode == FileMode::Diff)?;
+        let file = file_of(tab.data.as_ref()).filter(|f| f.mode == FileMode::Diff)?;
         file.path.strip_prefix(root).ok().map(Path::to_path_buf)
     }
 
@@ -1377,7 +1398,7 @@ impl Workspace {
             .unwrap_or_else(|| root.display().to_string());
         let list = list.filter(|l| !l.entries.is_empty());
         let summary = list.map(git_stage::staged_summary);
-        let enabled = self.right_sidebar.changes.work().is_none();
+        let enabled = self.panels.changes.work().is_none();
         let all = list.and_then(header_state).map(|(state, work)| {
             let work = Some(work);
             let tip: SharedString = if state == Circle::On {
@@ -1447,7 +1468,7 @@ impl Workspace {
         });
         // The repo card (M11al §6.3), the bar inside it under the line; `HEADER` is the card with
         // its margin, 8 pt more than Files' for the bar.
-        let (outer, card) = crate::right_sidebar::repo_card(HEADER);
+        let (outer, card) = crate::panel_kit::repo_card(HEADER);
         outer
             .child(
                 card.flex_col()
@@ -1463,7 +1484,7 @@ impl Workspace {
     /// Run `work` on the Changes root in the background (one git write per repo): the bar
     /// says what it's doing, then the list is read again (and the bar says why, if git refused).
     pub(crate) fn run_file_work(&mut self, work: FileWork, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         if changes.work().is_some() || !changes.in_repo {
             return;
         }
@@ -1489,8 +1510,8 @@ impl Workspace {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                if this.right_sidebar.changes.work_done(&root, result, verb) {
-                    this.right_sidebar.changes.refreshed = None;
+                if this.panels.changes.work_done(&root, result, verb) {
+                    this.panels.changes.refreshed = None;
                     this.refresh_changes(cx);
                 }
                 cx.notify();
@@ -1502,7 +1523,7 @@ impl Workspace {
 
     /// Ask before reverting `path`'s unstaged part (R1): its words and what Revert does.
     fn ask_revert(&mut self, path: &Path, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let Some(confirm) = changes.list.as_ref().and_then(|l| revert_confirm(l, path)) else {
             return;
         };
@@ -1512,7 +1533,7 @@ impl Workspace {
 
     /// Ask before reverting every unstaged file (R1).
     fn ask_revert_all(&mut self, cx: &mut Context<Self>) {
-        let changes = &mut self.right_sidebar.changes;
+        let changes = &mut self.panels.changes;
         let Some((work, tracked, untracked)) = changes.list.as_ref().and_then(revert_all_work)
         else {
             return;
@@ -1587,7 +1608,7 @@ impl Workspace {
                             .text_color(hsla(ui.text))
                             .hover(move |s| s.bg(hsla(ui.card_hover)))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.right_sidebar.changes.confirm = None;
+                                this.panels.changes.confirm = None;
                                 cx.notify();
                             })),
                     )
@@ -1621,7 +1642,7 @@ impl Workspace {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                    this.right_sidebar.changes.confirm = None;
+                    this.panels.changes.confirm = None;
                     cx.notify();
                 }),
             )
@@ -1639,7 +1660,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ui = inks.ui;
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         let working = changes.work().map(|w| match w {
             Work::Bar(action) => branch_sync::working_text(*action),
             Work::Files(work) => git_stage::working_text(work).to_string(),
@@ -1740,7 +1761,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ui = *ui;
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         let enabled = changes.work().is_none();
         let kind = match action {
             Action::Fetch => Glyph::Reload,
@@ -1803,21 +1824,10 @@ impl Workspace {
             .into_any_element()
     }
 
-    /// The right sidebar's tabs as the strip shows them, and the panel shown (no git tab, and
-    /// Files for Changes, outside a repo). For the screenshots' checks.
-    #[cfg(feature = "ui-shots")]
-    pub(crate) fn right_panels_shown(&self) -> (Vec<Panel>, Panel) {
-        let repo = self.right_sidebar.changes.repo_known();
-        (
-            Panel::shown(repo, self.agents_shown()),
-            self.right_sidebar.panel.shown_as(repo, self.agents_shown()),
-        )
-    }
-
     /// What the Changes panel shows in place of its rows, if anything: an SSH terminal's note,
     /// no folder, not a repo, no changes. None: its rows, or nothing yet (on their way).
     pub(crate) fn changes_note(&self, cx: &App) -> Option<&'static str> {
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         if self.followed_ssh() {
             return Some(SSH_NOTE);
         }
@@ -1838,14 +1848,14 @@ impl Workspace {
     /// The Changes panel under the strip: the header (in a repo) and the rows (at most
     /// `CHANGES_CAP`, then `… N more`), or a note in their place (`changes_note`).
     /// (`_width`: as the Files panel's; nothing here is cut to a measured width.)
-    pub(crate) fn render_changes_panel(
+    fn render_changes_panel(
         &self,
         ui: UiColors,
         _width: f32,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let changes = &self.right_sidebar.changes;
+        let changes = &self.panels.changes;
         let inks = ChangeInks::of(cx.theme());
         let shown = self.changes_note(cx);
         let root = changes
@@ -1876,7 +1886,7 @@ impl Workspace {
                     cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
                         let inks = ChangeInks::of(cx.theme());
                         let selected = this.changes_selected();
-                        let changes = &this.right_sidebar.changes;
+                        let changes = &this.panels.changes;
                         let enabled = changes.work().is_none();
                         let Some(list) = changes.list.clone() else {
                             return Vec::new();

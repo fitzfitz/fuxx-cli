@@ -1,7 +1,6 @@
 //! What the chrome shows for a tab (Arch 3b): its title, icon, mark and tooltip, and what the chrome may do with it
 //! (the palette's rows, the right sidebar's follow, the pane menu's rows), as its kind answers through the tab registry
-//! (`Kind::facts`), computed when asked, never kept. In the app until the tab bar moves to the shell (Arch
-//! 3c): its icon names an agent's logo. Must not: be stored; nothing reads a stale one.
+//! (`Kind::facts`), computed when asked, never kept. In the app, not the shell: its icon names an agent's logo. Must not: be stored; nothing reads a stale one.
 
 use std::time::Instant;
 
@@ -37,8 +36,12 @@ pub struct TabFacts {
     pub classic: Option<bool>,
     /// Its mark's place and id in the marks' clock (an agent's `aN`); none: no mark of its own.
     pub mark: Option<(&'static str, u64)>,
-    /// It may be dragged onto an agent's prompt as an attachment.
+    /// It takes what is dragged onto its pill (a command block, paths) into its prompt (an agent's).
     pub attachable: bool,
+    /// Its own close question says it is at work (an agent's; a terminal's only counts when several close at once).
+    pub says_busy: bool,
+    /// A double click on its pill renames it (a terminal's); else it keeps a preview.
+    pub click_renames: bool,
 }
 
 impl TabFacts {
@@ -59,6 +62,8 @@ impl TabFacts {
             classic: None,
             mark: None,
             attachable: false,
+            says_busy: false,
+            click_renames: false,
         }
     }
 }

@@ -109,7 +109,11 @@ fn prefs_agents_accounts() {
             let ws = slotted(&slot);
             open_preferences_on(cx, window, &ws, Section::Agents, true);
             let page = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 assert_eq!(panel.read(cx).section(), Section::Agents, "{n}");
                 panel.read(cx).agents_page()
             });
@@ -152,7 +156,11 @@ fn prefs_agents_accounts() {
             // The Agent tabs group (its heading and three rows, ~270 pt) sits above the accounts since
             // 2026-12-05: scroll past it, so the page shows what it showed before.
             let scroll = cx.read(|cx| {
-                let panel = ws.read(cx).preferences.clone().expect("Preferences open");
+                let panel = ws
+                    .read(cx)
+                    .preferences_panel()
+                    .cloned()
+                    .expect("Preferences open");
                 panel.read(cx).scroll_for_shots()
             });
             let max = f32::from(scroll.max_offset().y);

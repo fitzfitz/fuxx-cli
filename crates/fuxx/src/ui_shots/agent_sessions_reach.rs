@@ -18,9 +18,9 @@ use super::agent_sessions::{SETUP, TICKED};
 use super::settle;
 use crate::agent_sessions::SessionsGroup;
 use crate::context_menu::MenuAction;
-use crate::layout_model::TabId;
 use crate::workspace::Workspace;
 use crate::workspace_menu::MenuFrom;
+use fuxx_workspace::model::TabId;
 
 /// `agent-sessions-sidebar-picked`: fuxx-landing's fold open, SETUP's row under the pointer, both TICKED picked.
 pub(super) fn picked(
@@ -80,7 +80,7 @@ pub(super) fn reach(
         cx.read(|cx| {
             let ws = ws.read(cx);
             let t = ws.model.focused_tab().expect("a focused tab");
-            (t, ws.model.tab(t).map(|t| t.kind.clone()))
+            (t, ws.model.tab(t).map(|t| t.data.clone_box()))
         })
     };
     match what {
@@ -103,7 +103,7 @@ pub(super) fn reach(
             assert_ne!(now, tab, "{n}: the closed tab isn't back");
             assert!(
                 kind.as_ref()
-                    .and_then(crate::agent_tab::tab_item::agent_of)
+                    .and_then(|d| crate::agent_tab::tab_item::agent_of(d.as_ref()))
                     .and_then(|a| a.conversation.as_deref())
                     == Some(TICKED[0]),
                 "{n}: gone, it resumes: {kind:?}"
@@ -202,7 +202,11 @@ pub(super) fn reach(
             .expect("the window");
             settle(cx, window);
             let first = cx.read(|cx| {
-                let menu = ws.read(cx).context_menu.as_ref().map(|m| m.entries.clone());
+                let menu = ws
+                    .read(cx)
+                    .overlay
+                    .get::<crate::workspace_menu::OpenMenu>()
+                    .map(|m| m.entries.clone());
                 match menu.unwrap_or_default().first() {
                     Some(crate::context_menu::Entry::Item(item)) => item.label.clone(),
                     _ => String::new(),

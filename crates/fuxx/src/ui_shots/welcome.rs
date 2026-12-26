@@ -51,7 +51,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
         ],
@@ -79,7 +79,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/welcome_items.rs",
             "crates/fuxx-agent/src/presets.rs",
-            "crates/fuxx/src/layout_model.rs",
+            "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/workspace_daemon.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/workspace_agent.rs",
@@ -173,7 +173,12 @@ fn welcome_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::welcome::Welcome>> {
-    cx.read(|cx| ws.read(cx).welcome.clone())
+    cx.read(|cx| {
+        ws.read(cx)
+            .overlay
+            .get::<gpui::Entity<crate::welcome::Welcome>>()
+            .cloned()
+    })
 }
 
 /// Open the card as the first run or Help does, then let it take the keyboard.
@@ -680,7 +685,10 @@ fn welcome_keys_scene() {
             cx.simulate_click(window, plus, gpui::Modifiers::none());
             settle(cx, window);
             assert!(
-                cx.read(|cx| ws.read(cx).new_tab_menu.is_some()),
+                cx.read(|cx| ws
+                    .read(cx)
+                    .overlay
+                    .is::<crate::new_tab_menu::OpenNewTabMenu>()),
                 "{n}: the band's + opened its menu"
             );
             assert!(welcome_of(cx, &ws).is_none(), "{n}: one box at a time");
@@ -984,7 +992,7 @@ fn welcome_start_scene() {
                 let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
                 cx.update_window(window, |_, window, cx| {
                     ws.update(cx, |ws, cx| {
-                        ws.open_file_tab(file, crate::layout_model::FileMode::Plain, window, cx)
+                        ws.open_file_tab(file, fuxx_text::row_map::FileMode::Plain, window, cx)
                     })
                 })
                 .expect("open a file tab");

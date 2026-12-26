@@ -101,61 +101,13 @@ fn every_overlay_hides_the_page() {
     let none = Overlays::default();
     assert!(!none.any());
     let each = [
-        Overlays {
-            rename: true,
-            ..none
-        },
-        Overlays {
-            host_picker: true,
-            ..none
-        },
-        Overlays {
-            address_box: true,
-            ..none
-        },
-        Overlays {
-            palette: true,
-            ..none
-        },
-        Overlays {
-            branch_switcher: true,
-            ..none
-        },
-        Overlays {
-            row_menu: true,
-            ..none
-        },
-        Overlays {
-            tab_menu: true,
-            ..none
-        },
-        Overlays {
-            new_tab_menu: true,
-            ..none
-        },
-        Overlays {
-            context_menu: true,
-            ..none
-        },
+        Overlays { open: true, ..none },
         Overlays {
             new_menu: true,
             ..none
         },
         Overlays {
             suggestions: true,
-            ..none
-        },
-        Overlays {
-            notifications: true,
-            ..none
-        },
-        Overlays { help: true, ..none },
-        Overlays {
-            welcome: true,
-            ..none
-        },
-        Overlays {
-            preferences: true,
             ..none
         },
     ];

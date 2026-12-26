@@ -32,9 +32,9 @@ use gpui::{
     div,
 };
 
-use crate::layout_model::PaneId;
-use crate::split_tree::{Node, Rect};
 use crate::workspace::Workspace;
+use fuxx_workspace::model::PaneId;
+use fuxx_workspace::model::split_tree::{Node, Rect};
 
 /// Which part of the chrome a `ChromePart` draws.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -178,7 +178,7 @@ impl Workspace {
                 }
                 sidebar
             }
-            ChromeKind::StatusBar => self.render_status_bar(ui, window, cx),
+            ChromeKind::StatusBar => self.render_status_bar(window, cx),
             ChromeKind::TabBar { pane, place } => {
                 let new = !self.tab_scroll.borrow().contains_key(&pane);
                 let bar = self

@@ -9,14 +9,15 @@
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
 
+use crate::terminal_layout::TerminalLayout;
 use serde_json::{Value, json};
 
 use crate::appearance::OpenLinksIn;
 use crate::browser_tab_item::{BrowserData, browser_of};
-use crate::layout_model::{Model, PaneId, TabId, WorkspaceId};
-use crate::split_tree::Dir;
 use crate::workspace_api::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
+use fuxx_workspace::model::split_tree::Dir;
+use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
 
 /// Below this width (points) the pane you clicked in isn't split: the link opens as a tab in it.
 pub const SPLIT_BELOW: f32 = 560.0;
@@ -154,7 +155,7 @@ pub fn link_place(
             .map(|p| {
                 p.tabs
                     .iter()
-                    .filter_map(|t| Some((t.id, browser_of(&t.kind)?.url.as_deref())))
+                    .filter_map(|t| Some((t.id, browser_of(t.data.as_ref())?.url.as_deref())))
                     .collect()
             })
             .unwrap_or_default()
@@ -266,7 +267,7 @@ impl crate::workspace::Workspace {
             self.browser_used(t, cx)
         });
         let (before, ws_before) = focus_before(&self.model, ws);
-        let kind = || BrowserData::default().kind();
+        let kind = || BrowserData::default().boxed();
         let (tab, pane, reused) = match place {
             LinkPlace::Os => {
                 self.open_url_outside(url, cx);
@@ -286,7 +287,9 @@ impl crate::workspace::Workspace {
                 (opened.tab, pane, pane != from_pane)
             }
             LinkPlace::Split(pane) => {
-                let Some(opened) = self.model.split(pane, crate::split_tree::Axis::Row, kind())
+                let Some(opened) =
+                    self.model
+                        .split(pane, fuxx_workspace::model::split_tree::Axis::Row, kind())
                 else {
                     return;
                 };

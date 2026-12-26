@@ -1,6 +1,6 @@
 //! The root view: a sidebar listing every workspace (with its most urgent terminal's status
 //! mark) and the focused workspace's layout of panes, each showing its active tab (M11b; the
-//! rules are `layout_model`'s). Owns session lifecycle, switching, splits, and background
+//! rules are `fuxx_workspace::model`'s). Owns session lifecycle, switching, splits, and background
 //! notifications. A session is one terminal (`sN`); every session is shown by exactly one tab.
 //!
 //! With persistence on (M10a), the background service runs the sessions: ids come from it,
@@ -11,6 +11,7 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
@@ -23,51 +24,45 @@ use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
-use fuxx_ui::components::popup;
 use gpui::{
-    AnyElement, AnyView, App, Bounds, ClickEvent, Context, DismissEvent, DispatchPhase, Div,
-    Entity, EntityId, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, ScrollHandle, SharedString,
-    Stateful, StyleRefinement, Subscription, Task, Window, WindowControlArea, actions, canvas, div,
-    prelude::*, px,
+    AnyElement, AnyView, App, Bounds, ClickEvent, Context, DispatchPhase, Div, Entity, EntityId,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathPromptOptions,
+    Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement, Subscription, Task,
+    Window, WindowControlArea, actions, canvas, div, prelude::*, px,
 };
 
 use crate::adopt::{self, Probe};
 use crate::api_server::{self, Conn};
 use crate::appearance::Appearance;
-use crate::branch_switcher::BranchSwitcher;
 use crate::browser_tab_item::is_browser;
-use crate::drag_gap::Slides;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::groups::{self, GroupKey};
-use crate::help_panel::HelpPanel;
-use crate::host_picker::HostPicker;
-use crate::layout_model::{self, Model, PaneId, TabDrop, TabId, TabKind, WorkspaceId};
 use crate::mark_view::{MarkClock, MarkView};
 use crate::notification_list::{self, NotificationList};
 use crate::notifier;
 use crate::palette::Palette;
 use crate::palette_items::{Recent, Scope};
-use crate::pane_tab_menu::PaneTabMenu;
 use crate::panes::{self, HoverDivider, PaneColors, Panes, SelectPane, StartDrag};
+use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
 use crate::session_list::SessionList;
+use crate::session_words;
 use crate::sidebar::{
     self, AGENT_MARK, HEADER_MARK, RowGrab, SidebarRow, SidebarState, group_hash,
 };
 use crate::sidebar_toggle::{self, Slide};
-use crate::split_tree::{Axis, Dir, Node, Rect};
 use crate::status_bar::{Ports, Resources};
 use crate::tab_bar::TabGrab;
+use crate::tab_menu::TabMenu;
 use crate::terminal_view::{TerminalEvent, TerminalView};
-use crate::welcome::Welcome;
+use crate::title_area::NotificationsPopover;
 use crate::welcome_items::Origin;
 use crate::workspace_agent::AgentSlot;
-use crate::workspace_browser::{AddressBox, Browsers};
+use crate::workspace_browser::Browsers;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
 use crate::workspace_git::{self, Places};
+use crate::workspace_panels::Panels;
 use crate::workspace_ssh::{
     Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
 };
@@ -79,7 +74,6 @@ use fuxx_term::procs::{self, Foreground, Proc, ProgramState, Stable};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::{self, Status};
-use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::marks;
 use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
 use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
@@ -88,6 +82,11 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject, WaitTable};
+use fuxx_workspace::model::drag_gap::Slides;
+use fuxx_workspace::model::groups::{self, GroupKey};
+use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
+use fuxx_workspace::model::{Model, PaneId, TabDrop, TabId, WorkspaceId};
+use fuxx_workspace::overlay::{OverlaySlot, Refocus};
 use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
 
 actions!(
@@ -392,7 +391,7 @@ impl Workspace {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.palette_files.finished(&folder, answer, Instant::now());
-                if this.palette.is_some() {
+                if this.overlay.is::<Entity<Palette>>() {
                     this.list_palette_files(cx);
                 }
                 cx.notify();
@@ -459,49 +458,6 @@ pub struct Session {
     pub(crate) _subscription: Subscription,
 }
 
-/// `Overlay` and `Overlay::ALL` from one list, so no overlay can be left out of `ALL` (the
-/// `overlays` UI scene opens each to check it hides the in-pane pages).
-macro_rules! overlays {
-    ($($variant:ident),* $(,)?) => {
-        /// The boxes over the window that take the keyboard; only one is open at a time.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub(crate) enum Overlay {
-            $($variant,)*
-        }
-
-        impl Overlay {
-            /// Every overlay.
-            #[cfg(feature = "ui-shots")]
-            pub(crate) const ALL: &[Overlay] = &[$(Overlay::$variant,)*];
-        }
-    };
-}
-
-overlays!(
-    Rename,
-    HostPicker,
-    AddressBox,
-    Palette,
-    BranchSwitcher,
-    TabMenu,
-    PaneTabMenu,
-    NewTabMenu,
-    ContextMenu,
-    Notifications,
-    Help,
-    Welcome,
-    Preferences,
-);
-
-/// What the rename box names: a workspace (its sidebar row), a terminal (its pane tab) or an
-/// agent tab (its title, M11aa).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Renaming {
-    Workspace(WorkspaceId),
-    Terminal(u64),
-    Agent(TabId),
-}
-
 /// Where a new session goes: a workspace of its own, a new pane split from a pane, a new tab
 /// at the end of a pane's, or in the place of a session (by its view: an SSH reconnect).
 #[derive(Clone, Copy)]
@@ -513,10 +469,10 @@ pub(crate) enum At {
 }
 
 /// The `Placed` a workspace remembers as its home for group `key`.
-pub(crate) fn home_of(key: GroupKey) -> crate::layout_model::Placed {
+pub(crate) fn home_of(key: GroupKey) -> fuxx_workspace::model::Placed {
     match key {
-        GroupKey::Folder(path) => crate::layout_model::Placed::Folder(path),
-        GroupKey::Host(host) => crate::layout_model::Placed::Host(host),
+        GroupKey::Folder(path) => fuxx_workspace::model::Placed::Folder(path),
+        GroupKey::Host(host) => fuxx_workspace::model::Placed::Host(host),
     }
 }
 
@@ -568,14 +524,8 @@ pub struct Workspace {
     divider_hover: Option<(WorkspaceId, Vec<bool>)>,
     /// The groups closed in the sidebar.
     pub(crate) collapsed: Vec<GroupKey>,
-    /// The rename box, and what it renames.
-    pub(crate) renaming: Option<(Renaming, Entity<NameInput>)>,
-    /// A pane tab's right-click menu, while it is open.
-    pub(crate) pane_tab_menu: Option<PaneTabMenu>,
-    /// A pane bar's + menu, while it is open (chore 2026-11-23).
-    pub(crate) new_tab_menu: Option<crate::new_tab_menu::OpenNewTabMenu>,
-    /// The shared right-click menu, while it is open (batch 3, chore 4).
-    pub(crate) context_menu: Option<crate::workspace_menu::OpenMenu>,
+    /// What is open over the window: a box you type in, a menu, a popover, a panel (Arch 3c).
+    pub(crate) overlay: OverlaySlot<Workspace>,
     /// The terminal whose link the open menu was opened on (drawn underlined until it closes).
     pub(crate) menu_underline: Option<u64>,
     /// Each workspace's pane the last link opened in (batch 3, chore 6: the next goes there).
@@ -601,26 +551,11 @@ pub struct Workspace {
     pub(crate) tab_drop: Option<TabDrop>,
     /// While a tab or a row is dragged, the others' slides out of its way (M11b Task 7b).
     pub(crate) drag_slides: RefCell<Slides>,
-    /// The SSH host picker, while it is open (M10b).
-    pub(crate) host_picker: Option<Entity<HostPicker>>,
-    /// The ⌘K command palette (⌘P opens it on Workspaces), while it is open (M11j).
-    pub(crate) palette: Option<Entity<Palette>>,
     /// What the palette picked last, newest first (kept while it's closed; never saved).
     pub(crate) palette_recent: Recent,
-    /// The branch switcher, while it is open (M11o).
-    pub(crate) branch_switcher: Option<Entity<BranchSwitcher>>,
-    /// The Help panel (Keyboard Shortcuts or the Command Reference), while it is open (M11d).
-    pub(crate) help: Option<Entity<HelpPanel>>,
-    /// The Preferences panel over the window, while it is open (M11x).
-    pub(crate) preferences: Option<Entity<crate::preferences::PreferencesView>>,
-    /// Closes the panel when the keyboard leaves it (a terminal focused by a script or a
-    /// shortcut): it never stays up over a terminal that has the keys.
-    preferences_focus: Option<Subscription>,
-    /// The Welcome card, while it is open (M11k).
-    pub(crate) welcome: Option<Entity<Welcome>>,
     /// The card's agent detection never runs (the UI screenshots set the answers themselves).
     pub(crate) agents_frozen: bool,
-    /// The registry tabs' views (Arch 3b), by tab: one for each registry tab of the model, made by
+    /// The tabs' views (Arch 3b), by tab: a terminal's seated (`seat_terminals`), any other's made by
     /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
     pub(crate) tab_views: TabViews,
     /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
@@ -696,8 +631,6 @@ pub struct Workspace {
     pub(crate) next_popped: u64,
     /// Whether the 500 ms check of those windows is running (only while one is open).
     pub(crate) browsers_ticking: bool,
-    /// The browser's address box, while it is open (M10c).
-    pub(crate) address_box: Option<Entity<AddressBox>>,
     /// The saved browser data may hold something (a window was opened with `browser-keep-data`
     /// on): kept in the sessions file until it has been deleted.
     pub(crate) browser_data_kept: bool,
@@ -739,6 +672,7 @@ pub struct Workspace {
     /// The active session as of the last `focus.changed`.
     pub(crate) focused: Option<u64>,
     _activation: Subscription,
+    _focus_lost: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
     /// when `browser-keep-data` is turned off).
     _appearance: [Subscription; 2],
@@ -801,6 +735,8 @@ pub struct Workspace {
     /// The right sidebar (M11g): open or closed (⌥⌘\), its width, its slide, the terminal it
     /// follows and that terminal's folder (`right_sidebar`).
     pub(crate) right_sidebar: RightSidebarState,
+    /// What each of its panels keeps.
+    pub(crate) panels: Panels,
     /// Where each workspace is (its folder and git branch), for its row (`git_branch`).
     pub(crate) places: Places,
     /// Each terminal's folder as its shell last reported it (this Mac's), for the sessions file
@@ -832,12 +768,8 @@ pub struct Workspace {
     pub(crate) ports: Ports,
     /// fuxx's processes and what they cost, for the status bar (M11bb, `status_bar::Resources`).
     pub(crate) resources: Resources,
-    /// The name the rename box was opened with: Enter on it unchanged keeps the name automatic.
-    pub(crate) renamed_from: String,
     /// This run's notifications, for the title area's 🔔 (`title_area`).
     pub(crate) notifications: NotificationList,
-    /// The 🔔's popover, while it is open: the focus it holds (so Escape closes it).
-    pub(crate) notifications_popover: Option<FocusHandle>,
     /// Where the status bar's usage strip was last drawn (a press there opens its popover, never
     /// counts as "outside"; M11ap).
     pub(crate) usage_strip_at: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
@@ -872,6 +804,7 @@ impl Workspace {
         if let Some(saved) = read_saved_quietly() {
             this.sidebar.load(&saved);
             this.right_sidebar.load(&saved);
+            this.panels.load(&saved);
             this.recent_folders = RecentFolders::from_saved(saved.recent_folders);
         }
         // While a quit ends sessions first, the red button waits for it.
@@ -949,6 +882,12 @@ impl Workspace {
             }
             cx.notify();
         });
+        // An overlay that fell with the keyboard (`sync`): the focused tab has it, not nobody.
+        let focus_lost = cx.on_focus_lost(window, |this, window, cx| {
+            if this.overlay.take_fallen() {
+                this.focus_active(window, cx);
+            }
+        });
         let appearance = [
             cx.observe_global::<Appearance>(|this, cx| {
                 this.browser_settings_changed(cx);
@@ -979,10 +918,7 @@ impl Workspace {
             dragging: None,
             divider_hover: None,
             collapsed: Vec::new(),
-            renaming: None,
-            pane_tab_menu: None,
-            new_tab_menu: None,
-            context_menu: None,
+            overlay: OverlaySlot::default(),
             menu_underline: None,
             link_panes: HashMap::new(),
             link_flash: None,
@@ -995,14 +931,7 @@ impl Workspace {
             tab_drag: Rc::new(Cell::new(None)),
             tab_drop: None,
             drag_slides: RefCell::default(),
-            host_picker: None,
-            palette: None,
             palette_recent: Recent::default(),
-            branch_switcher: None,
-            help: None,
-            preferences: None,
-            preferences_focus: None,
-            welcome: None,
             agents_frozen: false,
             tab_views: TabViews::default(),
             tab_kinds: crate::workspace_tabs::kinds(),
@@ -1038,7 +967,6 @@ impl Workspace {
             browsers: Browsers::new(),
             next_popped: 1,
             browsers_ticking: false,
-            address_box: None,
             browser_data_kept: false,
             welcomed: true,
             sign_in_waits: Default::default(),
@@ -1058,6 +986,7 @@ impl Workspace {
             waits_ticking: false,
             focused: None,
             _activation: activation,
+            _focus_lost: focus_lost,
             _appearance: appearance,
             _reduce_motion: reduce_motion,
             _window_visible: window_visible,
@@ -1092,6 +1021,7 @@ impl Workspace {
             usage_rows_at: Default::default(),
             usage_hover: Default::default(),
             right_sidebar: RightSidebarState::new(),
+            panels: Panels::new(),
             places: Places::new(
                 fuxx_base::paths::home(),
                 crate::workspace_git::this_hostname(),
@@ -1109,9 +1039,7 @@ impl Workspace {
             programs_ticking: false,
             ports: Ports::default(),
             resources: Resources::default(),
-            renamed_from: String::new(),
             notifications: NotificationList::default(),
-            notifications_popover: None,
         }
     }
 
@@ -1232,7 +1160,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let model = Model::from_state(&state, terminals);
+        let model = terminal_layout::from_state(&state, terminals);
         if !restore::shows_anything(&model, !self.sessions.is_empty()) {
             eprintln!("[fuxx] restore: no saved session could start, opening a new one");
             self.open_first(window, cx);
@@ -1254,6 +1182,8 @@ impl Workspace {
     /// gets a workspace of its own, so none runs unseen.
     pub(crate) fn set_model(&mut self, model: Model) {
         self.model = model;
+        // Its tab ids start again at 0: a view kept under one of the old layout's would show in another tab.
+        self.tab_views.clear();
         self.model.reconcile(&self.session_ids());
         self.sync();
     }
@@ -1554,7 +1484,8 @@ impl Workspace {
                 GroupKey::Host(host) => collapsed_hosts.push(host.clone()),
             }
         }
-        let (workspaces, active_workspace) = self.model.to_saved(|id| self.index_of(id));
+        let (workspaces, active_workspace) =
+            terminal_layout::to_saved(&self.model, |id| self.index_of(id));
         // An agent tab's classic view (R13) is saved as a plain shell: restoring with agents
         // would type today's preset of the provider's name into it (`--continue`, say: a second
         // writer of the tab's conversation), so it keeps neither its preset nor its agent.
@@ -1595,9 +1526,9 @@ impl Workspace {
             welcomed: self.welcomed,
             right_sidebar_hidden: self.right_sidebar.hidden,
             right_sidebar_width: Some(self.right_sidebar.width),
-            right_sidebar_panel: Some(self.right_sidebar.panel.key().to_string()),
-            right_sidebar_agents_scope: Some(self.right_sidebar.agents_scope.key().to_string()),
-            graph_fraction: Some(self.right_sidebar.changes.graph.fraction),
+            right_sidebar_panel: Some(self.right_sidebar.panel.to_string()),
+            right_sidebar_agents_scope: Some(self.panels.agents.scope.key().to_string()),
+            graph_fraction: Some(self.panels.changes.graph.fraction),
             recent_folders: self.recent_folders.folders().to_vec(),
         }
     }
@@ -1847,13 +1778,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let kind = TabKind::Terminal(session_id);
+        let data = TerminalData::boxed(session_id);
         let placed = match at {
             At::Replace(old) => {
                 return self.replace_session(old, session_id, view, saved, window, cx);
             }
-            At::Split(axis, pane) => self.model.split(pane, axis, kind.clone()),
-            At::Tab(pane) => self.model.add_tab(pane, kind.clone()),
+            At::Split(axis, pane) => self.model.split(pane, axis, data.clone()),
+            At::Tab(pane) => self.model.add_tab(pane, data.clone()),
             At::New => None,
         };
         if placed.is_none() {
@@ -1863,7 +1794,7 @@ impl Workspace {
                 saved.project.as_deref(),
             );
             let at = groups::insert_index(&key_refs(&keys), key.as_ref());
-            let Some(opened) = self.model.new_workspace(at, kind) else {
+            let Some(opened) = self.model.new_workspace(at, data) else {
                 eprintln!("[fuxx] session: s{session_id} is already shown");
                 return false;
             };
@@ -1942,11 +1873,9 @@ impl Workspace {
                 sessions.iter().any(|s| s.id == *key)
             }
         });
-        // A + menu whose pane went goes with it.
-        if let Some(menu) = &self.new_tab_menu
-            && self.model.pane(menu.pane).is_none()
-        {
-            self.new_tab_menu = None;
+        // A menu or a rename box whose workspace, pane or tab went goes with it.
+        if !self.overlay.stands(self) {
+            self.overlay.fall();
         }
         let ids = self.session_ids();
         self.places.retain(|id| ids.contains(&id));
@@ -1984,20 +1913,18 @@ impl Workspace {
         // `close_browser_pages` takes it out of the window).
         let model = &self.model;
         self.browser_titles
-            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(&t.kind)));
-        // A registry tab gone: its view goes.
-        self.tab_views.sweep(|tab| {
-            model
-                .tab(tab)
-                .is_some_and(|t| matches!(t.kind, TabKind::Item(_)))
-        });
+            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(t.data.as_ref())));
+        // A tab gone: its view goes. Every terminal tab has its session's.
+        self.tab_views.sweep(|tab| model.tab(tab).is_some());
+        self.seat_terminals();
+        let model = &self.model;
         // An agent tab gone: its slot and view go, and its process with them (`AgentProcess`'s
         // drop; the closes that can, `close_agent_tab`, end it first), and its classic view's
         // note.
         let is_agent = |tab: &TabId| {
             model
                 .tab(*tab)
-                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(&t.kind))
+                .is_some_and(|t| crate::agent_tab::tab_item::is_agent(t.data.as_ref()))
         };
         // A slot that left by any road leaves nothing open in the edit ledger.
         let ended = &mut self.agents_ended;
@@ -2034,11 +1961,8 @@ impl Workspace {
     }
 
     /// The terminal a tab shows (none for a browser or file tab).
-    pub(crate) fn terminal_of(&self, tab: layout_model::TabId) -> Option<u64> {
-        match self.model.tab(tab)?.kind {
-            TabKind::Terminal(id) => Some(id),
-            TabKind::Item(_) => None,
-        }
+    pub(crate) fn terminal_of(&self, tab: fuxx_workspace::model::TabId) -> Option<u64> {
+        terminal_layout::terminal_of(self.model.tab(tab)?)
     }
 
     /// Session `sN`'s place in the list.
@@ -2068,7 +1992,7 @@ impl Workspace {
         self.sessions.items().iter().find(|s| s.id == id)
     }
 
-    /// A workspace's sidebar group (`layout_model::Model::shown_group_of`).
+    /// A workspace's sidebar group (`TerminalLayout::shown_group_of`).
     pub(crate) fn workspace_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
         self.model.shown_group_of(ws, |id| self.session_group(id))
     }
@@ -2083,7 +2007,7 @@ impl Workspace {
     }
 
     /// The group a workspace's folder (or host) puts it in, wherever a drag put it (`placed`):
-    /// its first terminal's, else the folder it remembers (`layout_model::own_group`).
+    /// its first terminal's, else the folder it remembers (`own_group`).
     pub(crate) fn folder_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
         let terminal = self
             .model
@@ -2091,7 +2015,7 @@ impl Workspace {
             .first()
             .and_then(|&first| self.session_group(first));
         let home = self.model.workspace(ws).and_then(|w| w.home.as_ref());
-        crate::layout_model::own_group(terminal, home)
+        fuxx_workspace::model::own_group(terminal, home)
     }
 
     /// Each workspace's group, in sidebar order (pinned ones not moved up).
@@ -2200,7 +2124,7 @@ impl Workspace {
         }
         self.named_terminal(ws)
             .and_then(|id| self.sessions.items().iter().find(|s| s.id == id))
-            .map(|s| SharedString::from(groups::workspace_name(&s.label()).to_string()))
+            .map(|s| SharedString::from(session_words::workspace_name(&s.label()).to_string()))
             .or_else(|| {
                 let tab = self.model.pane(w.focused)?.active;
                 Some(self.browser_titles.get(&tab)?.clone().into())
@@ -2208,7 +2132,7 @@ impl Workspace {
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
                 let tab = self.model.pane(w.focused)?.active;
-                let file = file_of(&self.model.tab(tab)?.kind)?;
+                let file = file_of(self.model.tab(tab)?.data.as_ref())?;
                 Some(file.path.file_name()?.to_string_lossy().into_owned().into())
             })
             .unwrap_or_else(|| sidebar::BROWSER_NAME.into())
@@ -2250,7 +2174,7 @@ impl Workspace {
             .and_then(|&first| self.index_of(first))
             .and_then(|i| self.sessions.items()[i].project.clone());
         let home = self.model.workspace(ws).and_then(|w| w.home.as_ref());
-        crate::layout_model::new_tab_folder(terminal, home)
+        fuxx_workspace::model::new_tab_folder(terminal, home)
     }
 
     /// Where session `s` is now (M11u): its shell's own report, else the process look-up;
@@ -2310,12 +2234,12 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let kind = self
+        let shown = self
             .model
             .pane(pane)
             .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.kind.clone());
-        match crate::new_tab_menu::plan_like(kind.as_ref(), self.pane_is_local(pane)) {
+            .map(|t| t.data.as_ref());
+        match crate::new_tab_menu::plan_like(shown, self.pane_is_local(pane)) {
             crate::new_tab_menu::NewTabPlan::Terminal => {
                 self.new_terminal_tab(pane, true, window, cx)
             }
@@ -2532,7 +2456,12 @@ impl Workspace {
                 if let Some(tab) = self.model.terminal_tab(id) {
                     self.model.select_tab(tab);
                 }
-                self.open_file_tab(path.clone(), layout_model::FileMode::Plain, window, cx);
+                self.open_file_tab(
+                    path.clone(),
+                    fuxx_text::row_map::FileMode::Plain,
+                    window,
+                    cx,
+                );
                 if let Some(line) = *line
                     && let Some(view) = self.focused_file_tab()
                 {
@@ -2836,16 +2765,11 @@ impl Workspace {
         let mut replied = self.check_waits(&[Subject::Terminal(session_id)], cx);
         self.dragging = None; // the layout changes under a drag
         self.divider_hover = None; // and a divider may be gone, with no leave event
-        // Its tab goes: the pane's next tab shows, or the pane's neighbour takes its space (and
-        // the focus if it had it), or the workspace goes (the next one gets the focus).
-        if let Some(tab) = self.model.terminal_tab(session_id) {
-            self.model.close_tab(tab);
-        }
         // A session gone while working (closed, lost or held) leaves no span open.
         crate::edit_ledger_global::update(cx, |l, now| l.end_working(session_id, now));
-        // Dropping the Session drops its view -> TerminalCore -> Pty, which kills the child
-        // (Local), or detaches (background service; `close_at` already ended it there).
-        self.sessions.remove(index);
+        // It, its tab and its view go. Dropping the last handle on the view drops TerminalCore -> Pty, which kills
+        // the child (Local), or detaches (background service; `close_at` already ended it there).
+        drop(self.remove_session(index));
         // Browser tabs or popped-out windows may still be there; with nothing left at all the
         // window goes.
         if self.all_gone() {
@@ -2857,40 +2781,14 @@ impl Workspace {
             self.quit_after_flush(replied, ending, window, cx);
             return;
         }
-        // A workspace whose last session closed is gone: its menu, rename box and the group
-        // it alone was in (forget that it was closed).
-        if let Some(menu) = &self.sidebar.tab_menu
-            && self.model.workspace(menu.workspace).is_none()
-        {
-            self.sidebar.tab_menu = None;
-        }
-        let renamed_gone = match self.renaming.as_ref().map(|(r, _)| *r) {
-            Some(Renaming::Workspace(ws)) => self.model.workspace(ws).is_none(),
-            Some(Renaming::Terminal(id)) => id == session_id,
-            Some(Renaming::Agent(tab)) => self.model.tab(tab).is_none(),
-            None => false,
-        };
-        if renamed_gone {
-            self.renaming = None;
-        }
-        // And a tab menu on its tab.
-        if let Some(menu) = &self.pane_tab_menu
-            && self.model.tab(menu.tab).is_none()
-        {
-            self.pane_tab_menu = None;
-        }
+        // A workspace whose last session closed is gone: its menu, rename box (`sync`) and the
+        // group it alone was in (forget that it was closed).
         self.sync();
         let keys = self.sidebar_groups();
         self.collapsed.retain(|c| keys.contains(&Some(c.clone())));
-        // An open palette with the keyboard keeps it (a script closed this terminal under it):
-        // focused again before the frame, it never sees itself lose the focus, and its list
-        // follows on the next draw (M11j). An open Welcome card keeps it through
-        // `focus_active` (M11k).
-        let keeps = self
-            .palette
-            .as_ref()
-            .map(|p| p.focus_handle(cx))
-            .filter(|f| f.contains_focused(window, cx));
+        // An open box may keep the keyboard (a script closed this terminal under it): focused
+        // again before the frame, it never sees itself lose the focus.
+        let keeps = self.overlay.keeps_keyboard(Refocus::TabClosed, window, cx);
         self.activate(window, cx);
         if let Some(keeps) = keeps {
             keeps.focus(window, cx);
@@ -3126,12 +3024,17 @@ impl Workspace {
     /// one of them, the + menu too, hides the pages while it's open. The boxes (rename, address,
     /// picker, palette) end on losing the keyboard themselves.
     pub(crate) fn close_menus(&mut self) {
-        self.sidebar.tab_menu = None;
-        self.pane_tab_menu = None;
-        self.new_tab_menu = None;
-        self.context_menu = None;
-        self.notifications_popover = None;
+        self.overlay.close_with_focus();
         self.sidebar.new_menu = false;
+    }
+
+    /// Close what is open over the window, and the + menu (it holds no keyboard, so it isn't an
+    /// overlay, but it mustn't stay over a box), before another opens and takes the keyboard. A
+    /// box's late "lost focus" then finds it already closed and leaves the focus alone (their
+    /// event handlers ignore a box that isn't the open one).
+    pub(crate) fn close_overlay(&mut self) {
+        self.sidebar.new_menu = false;
+        self.overlay.close();
     }
 
     /// `activate` without moving the focus (an SSH session reconnected by its timer, M10b).
@@ -3164,203 +3067,6 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Close every box over the window but `keep`, before `keep` takes the keyboard, and the +
-    /// menu (it holds no keyboard, so it isn't an `Overlay`, but it mustn't stay over the box).
-    /// Each box's late "lost focus" then finds it already closed and leaves the focus alone
-    /// (their event handlers ignore a box that isn't the current one).
-    pub(crate) fn close_overlays(&mut self, keep: Overlay) {
-        self.sidebar.new_menu = false;
-        if keep != Overlay::Rename {
-            self.renaming = None;
-        }
-        if keep != Overlay::HostPicker {
-            self.host_picker = None;
-        }
-        if keep != Overlay::AddressBox {
-            self.address_box = None;
-        }
-        if keep != Overlay::Palette {
-            self.palette = None;
-        }
-        if keep != Overlay::BranchSwitcher {
-            self.branch_switcher = None;
-        }
-        if keep != Overlay::TabMenu {
-            self.sidebar.tab_menu = None;
-        }
-        if keep != Overlay::PaneTabMenu {
-            self.pane_tab_menu = None;
-        }
-        if keep != Overlay::NewTabMenu {
-            self.new_tab_menu = None;
-        }
-        if keep != Overlay::ContextMenu {
-            self.context_menu = None;
-        }
-        if keep != Overlay::Notifications {
-            self.notifications_popover = None;
-        }
-        if keep != Overlay::Help {
-            self.help = None;
-        }
-        if keep != Overlay::Welcome {
-            self.welcome = None;
-        }
-        if keep != Overlay::Preferences {
-            self.preferences = None;
-            self.preferences_focus = None;
-        }
-    }
-
-    /// Open the rename box on a workspace's row (opening its group) and focus it.
-    pub(crate) fn start_rename(
-        &mut self,
-        ws: WorkspaceId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if self.model.workspace(ws).is_none() {
-            return;
-        }
-        let text = self.workspace_label(ws).to_string();
-        self.renamed_from = text.clone();
-        if let Some(key) = self.workspace_group(ws) {
-            self.collapsed.retain(|c| *c != key);
-        }
-        self.close_overlays(Overlay::Rename);
-        // The old name selected, so typing replaces it.
-        let input = cx.new(|cx| {
-            let mut input = NameInput::new(text, window, cx);
-            input.select_all();
-            input
-        });
-        cx.subscribe_in(&input, window, Self::on_name_event)
-            .detach();
-        input.focus_handle(cx).focus(window, cx);
-        self.renaming = Some((Renaming::Workspace(ws), input));
-        self.save(); // opening the group may have changed what's collapsed
-        cx.notify();
-    }
-
-    /// Rename Tab…: the rename box in the place of terminal `id`'s tab title, focused. It names
-    /// the terminal (as `session.rename`), not its workspace.
-    pub(crate) fn start_tab_rename(
-        &mut self,
-        id: u64,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if self.index_of(id).is_none() {
-            return;
-        }
-        let text = self.terminal_label(id).to_string();
-        self.renamed_from = text.clone();
-        self.close_overlays(Overlay::Rename);
-        let input = cx.new(|cx| {
-            let mut input = NameInput::new(text, window, cx);
-            input.select_all();
-            input
-        });
-        cx.subscribe_in(&input, window, Self::on_name_event)
-            .detach();
-        input.focus_handle(cx).focus(window, cx);
-        self.renaming = Some((Renaming::Terminal(id), input));
-        cx.notify();
-    }
-
-    /// Rename Tab… on an agent tab: the rename box in the place of its title, focused. Its title
-    /// is yours from then (empty: its provider's label again).
-    pub(crate) fn start_agent_rename(
-        &mut self,
-        tab: TabId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if self
-            .model
-            .data_of::<crate::agent_tab::tab_item::AgentData>(tab)
-            .is_none()
-        {
-            return;
-        }
-        let text = self.agent_title(tab).to_string();
-        self.renamed_from = text.clone();
-        self.close_overlays(Overlay::Rename);
-        let input = cx.new(|cx| {
-            let mut input = NameInput::new(text, window, cx);
-            input.select_all();
-            input
-        });
-        cx.subscribe_in(&input, window, Self::on_name_event)
-            .detach();
-        input.focus_handle(cx).focus(window, cx);
-        self.renaming = Some((Renaming::Agent(tab), input));
-        cx.notify();
-    }
-
-    fn on_name_event(
-        &mut self,
-        input: &Entity<NameInput>,
-        event: &NameInputEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        // A box already closed (or replaced) can still report losing focus: ignore it.
-        let Some((renaming, _)) = self.renaming.as_ref().filter(|(_, i)| i == input) else {
-            return;
-        };
-        let renaming = *renaming;
-        self.renaming = None;
-        // What the box was opened with: confirmed unchanged, an automatic name stays automatic
-        // (and keeps following the program's title).
-        let opened_with = std::mem::take(&mut self.renamed_from);
-        if let NameInputEvent::Confirm(text) = event {
-            match renaming {
-                Renaming::Workspace(ws) => {
-                    if let Some(named) = self.model.workspace(ws).map(|w| w.name.is_some()) {
-                        // Enter on an untouched automatic name keeps it automatic (it still
-                        // follows the focused terminal's name).
-                        if named || *text != opened_with {
-                            let name = (!text.is_empty()).then(|| text.clone());
-                            self.model.set_name(ws, name);
-                        }
-                        self.save();
-                    }
-                }
-                Renaming::Terminal(id) => {
-                    // As `session.rename`; an untouched automatic name stays automatic too.
-                    if let Some(i) = self.index_of(id) {
-                        let session = &self.sessions.items()[i];
-                        if session.name.is_some() || *text != opened_with {
-                            self.rename_at(i, text, cx);
-                        }
-                    }
-                }
-                Renaming::Agent(tab) => {
-                    let had = (self
-                        .model
-                        .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
-                    .map(|a| a.title.is_some());
-                    if let Some(had_title) = had
-                        && (had_title || *text != opened_with)
-                    {
-                        let title = (!text.trim().is_empty()).then(|| text.clone());
-                        if let Some(agent) = self
-                            .model
-                            .data_of_mut::<crate::agent_tab::tab_item::AgentData>(tab)
-                        {
-                            agent.title = title;
-                        }
-                        self.save();
-                        self.flying_renamed(tab, cx);
-                    }
-                }
-            }
-        }
-        self.focus_active(window, cx);
-        cx.notify();
-    }
-
     /// Drop row `dragged` on the sidebar's list: it goes where its gap was (a slot of its run,
     /// `sidebar_run`). With its gap at its own place, it stays.
     pub(crate) fn drop_workspace(&mut self, dragged: WorkspaceId, cx: &mut Context<Self>) {
@@ -3371,7 +3077,7 @@ impl Workspace {
         // unless it's its own (2026-11-10), then to its slot there.
         if let Some((_, group, slot)) = at {
             let own = self.folder_group(dragged);
-            let placed = layout_model::placed_for(group.as_ref(), own.as_ref());
+            let placed = fuxx_workspace::model::placed_for(group.as_ref(), own.as_ref());
             self.model.set_placed(dragged, placed);
             self.sync();
             self.move_in_run(dragged, slot);
@@ -3472,17 +3178,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(closed) = self.model.move_tab(tab, pane, index) else {
+        if self.model.move_tab(tab, pane, index).is_none() {
             return;
-        };
+        }
         self.dragging = None; // the layouts change under a divider drag
         self.divider_hover = None; // and a divider may be gone, with no leave event
-        // A workspace that closed: its rename box goes (`activate` closes the menus).
-        if let Some((Renaming::Workspace(ws), _)) = &self.renaming
-            && closed.workspaces.contains(ws)
-        {
-            self.renaming = None;
-        }
         self.sync();
         let keys = self.sidebar_groups();
         self.collapsed.retain(|c| keys.contains(&Some(c.clone())));
@@ -3521,20 +3221,15 @@ impl Workspace {
 
     /// The keyboard to the focused tab: its terminal, a file tab, an agent tab (its composer),
     /// or a browser tab (GPUI's focus only: its page takes AppKit's keyboard only on a click in
-    /// it or a navigation the person started). While the Welcome card is open it keeps the keyboard instead: terminals
-    /// opened or selected meanwhile (⌘N, ⌘T, a click in the top band, a script) show behind it
-    /// (M11k). What closes the card clears `welcome` before handing the keyboard on.
+    /// it or a navigation the person started). What is open over the window may keep the keyboard
+    /// instead (`Overlay::keeps_keyboard`); what closes it does so before handing the keyboard on.
     pub(crate) fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(card) = &self.welcome {
-            card.focus_handle(cx).focus(window, cx);
+        if let Some(keeps) = self.overlay.keeps_keyboard(Refocus::Any, window, cx) {
+            keeps.focus(window, cx);
             return;
         }
         if let Some(tab) = self.focused_item_view() {
             tab.focus_handle(cx).focus(window, cx);
-            return;
-        }
-        if let Some(session) = self.sessions.active() {
-            session.view.focus_handle(cx).focus(window, cx);
         }
     }
 
@@ -3550,30 +3245,22 @@ impl Workspace {
         let active = self.model.focused_pane()?;
         let ws = self.model.focused_workspace()?;
         let tree = self.shown_layout()?;
-        let find = |pane: PaneId| self.pane_session(pane).map(|s| s.view.clone());
-        // Shown, so an adopted session fetches its screen now (once; reopening, M10a). Panes
-        // in a split take less padding.
+        // Each shown tab hears it is, and whether its pane is one of several; one that changed its size by that is
+        // drawn afresh this frame: it can't notify itself mid-frame.
         let split = matches!(tree, Node::Split { .. });
         let mut resplit = Vec::new();
         for id in tree.leaves() {
-            if let Some(view) = find(id) {
-                view.read(cx).attach();
-                if view.read(cx).set_split(split) {
-                    resplit.push(id);
-                }
+            if self.pane_item_view(id).is_some_and(|v| v.placed(split, cx)) {
+                resplit.push(id);
             }
         }
-        // Cached: a terminal or a file tab repaints only when it says it changed (or its bounds
-        // do), not each time the workspace redraws (the marks' ticker, the sidebar). A terminal
-        // whose padding just changed is drawn afresh this frame: it can't notify itself
-        // mid-frame.
         // Festive snow behind a tab that shows it (`TabItem::behind`): when it starts or stops, redraw.
         let snowing = fuxx_ui::components::festive::showing(cx);
         let mut was = self.snow_was.get();
         let flipped = fuxx_ui::components::festive::snow::flipped(&mut was, snowing);
         self.snow_was.set(was);
         if flipped {
-            // Each shown registry tab redraws (what sits behind it may have come or gone).
+            // Each shown tab redraws (what sits behind it may have come or gone).
             let views: Vec<_> = tree
                 .leaves()
                 .into_iter()
@@ -3585,8 +3272,9 @@ impl Workspace {
                 }
             });
         }
-        // Each registry tab shown, as its kind draws it, with what sits behind it (an agent
-        // tab's festive snow).
+        // Each tab shown, as its kind draws it (cached: it repaints only when it says it changed, or its bounds do, not
+        // each time the workspace redraws: the marks' ticker, the sidebar), with what sits behind it (an agent tab's
+        // festive snow).
         let items: HashMap<PaneId, (AnyView, RenderPolicy, Option<AnyView>)> = tree
             .leaves()
             .into_iter()
@@ -3597,33 +3285,22 @@ impl Workspace {
             })
             .collect();
         let view = |id: PaneId| {
-            // A registry tab (Arch 3b): drawn as its kind says (cached: only when it says it
-            // changed), over what its kind puts behind it.
-            if let Some((view, policy, behind)) = items.get(&id) {
-                let view = match policy {
-                    RenderPolicy::Cached => view
-                        .clone()
-                        .cached(StyleRefinement::default().size_full())
-                        .into_any_element(),
-                    RenderPolicy::Live => view.clone().into_any_element(),
-                };
-                return Some(match behind {
-                    Some(behind) => div()
-                        .relative()
-                        .size_full()
-                        .child(behind.clone())
-                        .child(view)
-                        .into_any_element(),
-                    None => view,
-                });
-            }
-            find(id).map(|view| {
-                if resplit.contains(&id) {
-                    view.into_any_element()
-                } else {
-                    view.cached(StyleRefinement::default().size_full())
-                        .into_any_element()
-                }
+            let (view, policy, behind) = items.get(&id)?;
+            let view = match policy {
+                RenderPolicy::Cached => view
+                    .clone()
+                    .cached(StyleRefinement::default().size_full())
+                    .into_any_element(),
+                RenderPolicy::Live => view.clone().into_any_element(),
+            };
+            Some(match behind {
+                Some(behind) => div()
+                    .relative()
+                    .size_full()
+                    .child(behind.clone())
+                    .child(view)
+                    .into_any_element(),
+                None => view,
             })
         };
         let this = cx.entity().downgrade();
@@ -3840,9 +3517,12 @@ impl Workspace {
         // stay open. The 🔔's popover hangs off the footer's 🔔 or the band's (M11m), and every
         // toggle takes the one it hung from away, so it closes either way.
         self.sidebar.new_menu = false;
-        let popover = self.notifications_popover.take().is_some();
-        let menu = self.sidebar.tab_menu.take().is_some();
-        let renaming_row = matches!(self.renaming, Some((Renaming::Workspace(_), _)));
+        let popover = self.overlay.take::<NotificationsPopover>().is_some();
+        let menu = self.overlay.take::<TabMenu>().is_some();
+        let renaming_row = self
+            .overlay
+            .get::<RenameBox>()
+            .is_some_and(|r| matches!(r.what, Renaming::Workspace(_)));
         if self.sidebar.hidden && (renaming_row || menu) || popover {
             self.focus_active(window, cx);
         }
@@ -3961,13 +3641,13 @@ impl Render for Workspace {
         // Once this frame is drawn: follow the focused terminal (most focus changes already
         // did, `note_active`; this catches any other route).
         cx.defer_in(window, |this, _, cx| {
+            // Drawn: one that fell without the keyboard took nothing from anyone.
+            this.overlay.take_fallen();
             this.follow_terminal(cx);
             this.note_agents_shown(cx);
         });
         // The followed terminal's folder looked up where due, for the right sidebar.
         self.refresh_right_sidebar(cx);
-        // The Changes tab's commit line: its field made once, moved to the panel's repo (M11aq).
-        self.prepare_commit_line(window, cx);
         self.tick_right_sidebar(cx);
         self.tick_resources(cx);
         let title = self
@@ -4061,22 +3741,12 @@ impl Render for Workspace {
                     .into_any_element()
             }
         };
-        let notifications = self.render_notifications(ui, window, cx);
         let new_menu = self.render_new_menu(ui, cx);
-        let welcome = self
-            .welcome
-            .clone()
-            .map(|card| self.welcome_layer(card, ui, cx));
-        let tab_menu = self.render_tab_menu(ui, cx);
-        let pane_tab_menu = self.render_pane_tab_menu(ui, cx);
-        let new_tab_menu = self.render_new_tab_menu(cx);
         self.end_menu_underline(false, cx);
-        let context_menu = self.render_context_menu(ui, cx);
-        let preferences = self
-            .preferences
-            .clone()
-            .map(|panel| self.preferences_layer(panel, ui, window, cx));
-        self.refresh_palette(cx);
+        let overlay = self
+            .overlay
+            .render_fn()
+            .and_then(|render| render(self, window, cx));
         // Last, once every overlay of this frame is known: which pages show.
         self.update_pages(window, cx);
         // Above the card: the `CARD_INSET` canvas strip, which drags the window too (M11i,
@@ -4097,7 +3767,7 @@ impl Render for Workspace {
                             .h(px(fuxx_ui::theme::tokens::size::STATUS_BAR)),
                     )
                     .into_any_element(),
-                None => self.render_status_bar(ui, window, cx),
+                None => self.render_status_bar(window, cx),
             }
         });
         // Tabs or rows sliding out of a drag's way (drawn inline, the bars and rows were just
@@ -4118,18 +3788,10 @@ impl Render for Workspace {
             // fill, over it) and nothing pokes past the window.
             .overflow_hidden()
             .key_context("Workspace")
-            // Esc closes the usage popover (M11ap, the review's finding 3), caught before the
-            // terminal (which keeps the keyboard) gets it — only while the popover is open.
+            // Esc closes a status item's popover (M11ap, the review's finding 3), caught before the
+            // terminal (which keeps the keyboard) gets it — only while one is open.
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                if this.usage_hover.is_open() && event.keystroke.key == "escape" {
-                    this.usage_hover.close();
-                    cx.stop_propagation();
-                    cx.notify();
-                }
-                // And the resources popover (M11bb), or the ports one (M11bc).
-                if (this.resources.open() || this.ports.open()) && event.keystroke.key == "escape" {
-                    this.resources.set_open(false);
-                    this.ports.set_open(false);
+                if event.keystroke.key == "escape" && this.close_status_popovers() {
                     cx.stop_propagation();
                     cx.notify();
                 }
@@ -4165,9 +3827,10 @@ impl Render for Workspace {
                 this.toggle_preferences(window, cx)
             }))
             .on_action(cx.listener(|this, _: &CloseSession, window, cx| {
-                // ⌘W with Preferences up closes it, never a terminal behind it (M11x).
-                if this.preferences.is_some() {
-                    this.close_preferences(window, cx);
+                // What is open over the window may take it (Preferences), never a terminal behind.
+                if let Some(close) = this.overlay.close_fn()
+                    && close(this, window, cx)
+                {
                     return;
                 }
                 if let Some(tab) = this.model.focused_tab() {
@@ -4341,144 +4004,9 @@ impl Render for Workspace {
             // The collapsed title bar's name and buttons, over the bands (below the overlays, so
             // the Welcome scrim and the popovers stay above them).
             .child(title)
-            // The host picker, the palette, the Help panel and the address box: over
-            // everything, centred near the top of the window.
-            .when_some(self.host_picker.clone(), |root, picker| {
-                root.child(popup::top_centre(picker))
-            })
-            .when_some(self.palette.clone(), |root, palette| {
-                root.child(popup::top_centre(palette))
-            })
-            .when_some(self.branch_switcher.clone(), |root, switcher| {
-                root.child(popup::top_centre(switcher))
-            })
-            .when_some(self.help.clone(), |root, help| {
-                root.child(popup::top_centre(help))
-            })
-            .when_some(self.address_box.clone(), |root, address| {
-                root.child(popup::top_centre(address))
-            })
-            // The Welcome card over its scrim, below the top band.
-            .children(welcome)
-            // The sidebar's + menu and a row's tab menu, over everything, with their
-            // click-away backdrops.
+            // What is open over the window, then the sidebar's + menu, each over everything.
+            .children(overlay)
             .children(new_menu)
-            .children(tab_menu)
-            .children(pane_tab_menu)
-            .children(new_tab_menu)
-            .children(context_menu)
-            .children(notifications)
-            // Preferences (M11x): over everything, the whole window dimmed behind it.
-            .children(preferences)
-    }
-}
-
-/// The Preferences panel (M11x): over the window, which is dimmed behind it.
-impl Workspace {
-    /// ⌘,: open Preferences over this window, or close it if it's open.
-    pub(crate) fn toggle_preferences(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.preferences.is_some() {
-            self.close_preferences(window, cx);
-        } else {
-            self.open_preferences(window, cx);
-        }
-    }
-
-    /// Open Preferences on `section` (the ⌘K palette's settings); an open panel switches to it.
-    pub(crate) fn open_preferences_at(
-        &mut self,
-        section: crate::preferences::Section,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if self.preferences.is_none() {
-            self.open_preferences(window, cx);
-        }
-        if let Some(panel) = self.preferences.clone() {
-            panel.update(cx, |panel, cx| panel.select(section, cx));
-        }
-    }
-
-    /// Open the panel and give it the keyboard; every other box over the window closes.
-    fn open_preferences(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.close_overlays(Overlay::Preferences);
-        let workspace = cx.entity().downgrade();
-        let dismissed = self.sidebar.hint_dismissed;
-        let panel =
-            cx.new(|cx| crate::preferences::PreferencesView::new(workspace, dismissed, window, cx));
-        cx.subscribe_in(
-            &panel,
-            window,
-            |this, panel, _: &DismissEvent, window, cx| {
-                // A late event from a panel already replaced or closed changes nothing.
-                if this.preferences.as_ref() == Some(panel) {
-                    this.close_preferences(window, cx);
-                }
-            },
-        )
-        .detach();
-        let handle = panel.focus_handle(cx);
-        handle.focus(window, cx);
-        self.preferences_focus = Some(cx.on_focus_out(&handle, window, |this, _, _, cx| {
-            // The keyboard went elsewhere on purpose: leave it there.
-            this.preferences = None;
-            this.preferences_focus = None;
-            cx.notify();
-        }));
-        self.preferences = Some(panel);
-        cx.notify();
-    }
-
-    /// Close the panel; the keyboard goes back to the terminal (or tab) in front.
-    pub(crate) fn close_preferences(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.preferences_focus = None;
-        if self.preferences.take().is_some() {
-            self.focus_active(window, cx);
-            cx.notify();
-        }
-    }
-
-    /// The panel centred over a scrim that dims the whole window; a click on the scrim closes
-    /// it.
-    fn preferences_layer(
-        &self,
-        panel: Entity<crate::preferences::PreferencesView>,
-        ui: UiColors,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let viewport = window.viewport_size();
-        let (width, height) =
-            crate::preferences::panel_size(f32::from(viewport.width), f32::from(viewport.height));
-        let dim = Hsla {
-            a: crate::preferences::SCRIM_ALPHA,
-            ..hsla(ui.shadow)
-        };
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full()
-                    .bg(dim)
-                    .occlude()
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(|this, _: &MouseDownEvent, window, cx| {
-                            this.close_preferences(window, cx)
-                        }),
-                    ),
-            )
-            // The panel takes its own clicks: the scrim behind it gets only those outside it.
-            .child(div().w(px(width)).h(px(height)).occlude().child(panel))
     }
 }
 

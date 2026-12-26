@@ -30,6 +30,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/preferences.rs",
+            "crates/fuxx/src/preferences_overlay.rs",
+            "crates/fuxx/src/rename_box.rs",
+            "crates/fuxx-workspace/src/overlay/mod.rs",
+            "crates/fuxx-workspace/src/overlay/slot.rs",
         ],
     },
     Scene {
@@ -81,12 +85,86 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
+/// Opens an overlay as the app does.
+type Opener = fn(&mut Workspace, &mut Window, &mut gpui::Context<Workspace>);
+
+/// Every overlay, and how it is opened.
+const OPENERS: &[(&str, Opener)] = &[
+    ("the rename box", |ws, window, cx| {
+        ws.start_rename(ws.model.display_order()[0], window, cx)
+    }),
+    ("the host picker", |ws, window, cx| {
+        // Made up hosts: no `~/.ssh` read, no `ssh -G` run.
+        show_host_picker(ws, vec![], window, cx)
+    }),
+    ("the address box", Workspace::open_address_box),
+    ("the palette", |ws, window, cx| {
+        ws.open_palette(crate::palette_items::Scope::All, window, cx)
+    }),
+    ("the branch switcher", |ws, window, cx| {
+        let sw = cx.new(|cx| {
+            crate::branch_switcher::BranchSwitcher::seeded(
+                switcher_repo(),
+                vec![],
+                switcher_snapshot(),
+                Default::default(),
+                None,
+                window,
+                cx,
+            )
+        });
+        ws.show_branch_switcher(sw, window, cx)
+    }),
+    ("a row's menu", |ws, window, cx| {
+        ws.open_tab_menu(ws.model.display_order()[0], MENU_AT, window, cx)
+    }),
+    ("a tab's menu", |ws, window, cx| {
+        let tab = ws.model.focused_tab().expect("a focused tab");
+        ws.open_pane_tab_menu(tab, MENU_AT, window, cx)
+    }),
+    ("a pane's + menu", |ws, window, cx| {
+        let pane = ws.model.focused_pane().expect("a focused pane");
+        ws.toggle_new_tab_menu(pane, MENU_AT, window, cx)
+    }),
+    ("the right-click menu", |ws, window, cx| {
+        let tab = ws.model.focused_tab().expect("a focused tab");
+        let session = ws.terminal_of(tab).expect("a terminal tab");
+        ws.open_terminal_menu(session, MENU_AT, None, None, window, cx)
+    }),
+    ("the notifications", Workspace::open_notifications),
+    ("the Help panel", |ws, window, cx| {
+        ws.open_help(crate::help_panel::HelpPage::Shortcuts, true, window, cx)
+    }),
+    ("the Welcome card", |ws, window, cx| {
+        ws.open_welcome(crate::welcome_items::Origin::Help, window, cx)
+    }),
+    ("Preferences", Workspace::toggle_preferences),
+];
+
+/// Where `OPENERS`' menus open.
+const MENU_AT: gpui::Point<gpui::Pixels> = point(px(300.0), px(200.0));
+
+/// The host picker over `ws` with these `recent` hosts, as `open_host_picker` shows it.
+fn show_host_picker(
+    ws: &mut Workspace,
+    recent: Vec<fuxx_term::ssh_hosts::Recent>,
+    window: &mut Window,
+    cx: &mut gpui::Context<Workspace>,
+) {
+    use gpui::Focusable;
+    ws.close_overlay();
+    let picker = cx.new(|cx| crate::host_picker::HostPicker::new(recent, vec![], window, cx));
+    picker.focus_handle(cx).focus(window, cx);
+    ws.overlay.open(picker);
+    cx.notify();
+}
+
 /// One box over the window at a time: opening the rename box, the palette, the address box or
 /// the Help panel over another closes that one, and the new one keeps the keyboard (the old one's
 /// late "lost focus" must not take it back). Rename -> palette -> rename -> address box ->
 /// palette -> help -> rename -> help -> palette -> the + menu -> rename -> the + menu ->
 /// palette, each checked after frames have run the focus
-/// changes. Then every overlay (`Overlay::ALL`) is opened
+/// changes. Then every overlay (`OPENERS`) is opened
 /// in turn: each must count in the in-pane pages' hide signal (`overlays().any()`), and closing
 /// the overlays must clear it. Panics on the first that doesn't hold.
 fn overlays() {
@@ -110,22 +188,33 @@ fn overlays() {
             cx.update_window(window, |_, window, cx| {
                 let ws = ws.read(cx);
                 let mut open = vec![];
-                if let Some((_, input)) = &ws.renaming {
+                if let Some(crate::rename_box::RenameBox { input, .. }) =
+                    ws.overlay.get::<crate::rename_box::RenameBox>()
+                {
                     open.push(("rename", input.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(p) = &ws.palette {
+                if let Some(p) = ws.overlay.get::<gpui::Entity<crate::palette::Palette>>() {
                     open.push(("palette", p.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(a) = &ws.address_box {
+                if let Some(a) = ws
+                    .overlay
+                    .get::<gpui::Entity<crate::workspace_browser::AddressBox>>()
+                {
                     open.push(("address", a.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(p) = &ws.host_picker {
+                if let Some(p) = ws
+                    .overlay
+                    .get::<gpui::Entity<crate::host_picker::HostPicker>>()
+                {
                     open.push(("picker", p.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(h) = &ws.help {
+                if let Some(h) = ws
+                    .overlay
+                    .get::<gpui::Entity<crate::help_panel::HelpPanel>>()
+                {
                     open.push(("help", h.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(m) = &ws.new_tab_menu {
+                if let Some(m) = ws.overlay.get::<crate::new_tab_menu::OpenNewTabMenu>() {
                     open.push(("newtab", m.menu.focus_handle(cx).is_focused(window)));
                 }
                 open
@@ -162,93 +251,27 @@ fn overlays() {
                 })
             })
             .expect("open it");
-            // Frames, so focus changes (and the boxes' blur events) run.
-            for _ in 0..3 {
-                cx.update_window(window, |_, window, cx| window.draw(cx).clear())
-                    .expect("draw");
-                cx.run_until_parked();
-            }
+            super::menus::frames(cx, window);
             assert_eq!(open(cx), [(expect, true)], "overlays: after opening {step}");
         }
-        // Every overlay hides the pages while it's open: one forgotten in `overlays()` would sit
-        // under a page.
-        for &overlay in Overlay::ALL {
+        // Every overlay hides the pages while it's open, and is gone once closed.
+        for (name, open) in OPENERS {
             cx.update_window(window, |_, window, cx| {
-                ws.update(cx, |ws, cx| {
-                    let first = ws.model.display_order()[0];
-                    let at = point(px(300.0), px(200.0));
-                    match overlay {
-                        Overlay::Rename => ws.start_rename(first, window, cx),
-                        Overlay::HostPicker => {
-                            // Made up hosts: no `~/.ssh` read, no `ssh -G` run.
-                            ws.close_overlays(Overlay::HostPicker);
-                            let picker = cx.new(|cx| {
-                                crate::host_picker::HostPicker::new(vec![], vec![], window, cx)
-                            });
-                            picker.focus_handle(cx).focus(window, cx);
-                            ws.host_picker = Some(picker);
-                        }
-                        Overlay::AddressBox => ws.open_address_box(window, cx),
-                        Overlay::Palette => {
-                            ws.open_palette(crate::palette_items::Scope::All, window, cx)
-                        }
-                        Overlay::BranchSwitcher => {
-                            let sw = cx.new(|cx| {
-                                crate::branch_switcher::BranchSwitcher::seeded(
-                                    switcher_repo(),
-                                    vec![],
-                                    switcher_snapshot(),
-                                    Default::default(),
-                                    None,
-                                    window,
-                                    cx,
-                                )
-                            });
-                            ws.show_branch_switcher(sw, window, cx)
-                        }
-                        Overlay::TabMenu => ws.open_tab_menu(first, at, window, cx),
-                        Overlay::PaneTabMenu => {
-                            let tab = ws.model.focused_tab().expect("a focused tab");
-                            ws.open_pane_tab_menu(tab, at, window, cx)
-                        }
-                        Overlay::NewTabMenu => {
-                            let pane = ws.model.focused_pane().expect("a focused pane");
-                            ws.toggle_new_tab_menu(pane, at, window, cx)
-                        }
-                        Overlay::ContextMenu => {
-                            let tab = ws.model.focused_tab().expect("a focused tab");
-                            let session = ws.terminal_of(tab).expect("a terminal tab");
-                            ws.open_terminal_menu(session, at, None, None, window, cx)
-                        }
-                        Overlay::Notifications => ws.open_notifications(window, cx),
-                        Overlay::Help => {
-                            ws.open_help(crate::help_panel::HelpPage::Shortcuts, true, window, cx)
-                        }
-                        Overlay::Welcome => {
-                            ws.open_welcome(crate::welcome_items::Origin::Help, window, cx)
-                        }
-                        Overlay::Preferences => ws.toggle_preferences(window, cx),
-                    }
-                })
+                ws.update(cx, |ws, cx| open(ws, window, cx))
             })
             .expect("open it");
             cx.update_window(window, |_, window, cx| window.draw(cx).clear())
                 .expect("draw");
             cx.run_until_parked();
-            let other = if overlay == Overlay::Rename {
-                Overlay::Palette
-            } else {
-                Overlay::Rename
-            };
             cx.update(|cx| {
                 assert!(
                     ws.read(cx).overlays(cx).any(),
-                    "overlays: {overlay:?} hides the pages"
+                    "overlays: {name} hides the pages"
                 );
-                ws.update(cx, |ws, _| ws.close_overlays(other));
+                ws.update(cx, |ws, _| ws.close_overlay());
                 assert!(
                     !ws.read(cx).overlays(cx).any(),
-                    "overlays: closing them clears {overlay:?}"
+                    "overlays: closing them clears {name}"
                 );
             });
         }
@@ -270,11 +293,11 @@ fn overlays() {
         cx.update(|cx| {
             let ws = ws.read(cx);
             assert!(
-                !ws.sidebar.new_menu && ws.palette.is_some(),
+                !ws.sidebar.new_menu && ws.overlay.is::<gpui::Entity<crate::palette::Palette>>(),
                 "overlays: ⌘K closes the + menu"
             );
         });
-        cx.update(|cx| ws.update(cx, |ws, _| ws.close_overlays(Overlay::Rename)));
+        cx.update(|cx| ws.update(cx, |ws, _| ws.close_overlay()));
         assert!(
             cx.update(|cx| !ws.read(cx).overlays(cx).any()),
             "overlays: closing them clears the + menu"
@@ -398,11 +421,15 @@ fn help_scenes() {
                 // (page, rows shown, whether its box has the keyboard), or none while closed.
                 let help = |cx: &mut VisualTestAppContext| {
                     cx.update_window(window, |_, window, cx| {
-                        ws.read(cx).help.clone().map(|h| {
-                            let panel = h.read(cx);
-                            let focused = panel.focus_handle(cx).is_focused(window);
-                            (panel.page(), panel.shown_rows(), focused)
-                        })
+                        ws.read(cx)
+                            .overlay
+                            .get::<gpui::Entity<crate::help_panel::HelpPanel>>()
+                            .cloned()
+                            .map(|h| {
+                                let panel = h.read(cx);
+                                let focused = panel.focus_handle(cx).is_focused(window);
+                                (panel.page(), panel.shown_rows(), focused)
+                            })
                     })
                     .expect("read the help")
                 };
@@ -451,7 +478,11 @@ fn help_scenes() {
                         cx.run_until_parked();
                         open(cx, HelpPage::Shortcuts);
                         assert!(
-                            cx.read(|cx| ws.read(cx).palette.is_none()),
+                            cx.read(|cx| ws
+                                .read(cx)
+                                .overlay
+                                .get::<gpui::Entity<crate::palette::Palette>>()
+                                .is_none()),
                             "{n}: the help closed the palette"
                         );
                         assert_eq!(
@@ -489,7 +520,12 @@ fn help_scenes() {
                         open(cx, HelpPage::Shortcuts);
                         let offset = |cx: &mut VisualTestAppContext| {
                             cx.read(|cx| {
-                                let help = ws.read(cx).help.clone().expect("the help is open");
+                                let help = ws
+                                    .read(cx)
+                                    .overlay
+                                    .get::<gpui::Entity<crate::help_panel::HelpPanel>>()
+                                    .cloned()
+                                    .expect("the help is open");
                                 f32::from(help.read(cx).scroll_offset())
                             })
                         };
@@ -569,7 +605,6 @@ fn help_scenes() {
 fn panel_scenes() {
     use fuxx_term::ssh_hosts::Recent;
     use fuxx_term::ssh_target::SshTarget;
-    use gpui::Focusable;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -602,14 +637,7 @@ fn panel_scenes() {
                 ];
                 cx.update_window(window, |_, window, cx| {
                     ws.update(cx, |ws, cx| match scene {
-                        "host-picker" => {
-                            let picker = cx.new(|cx| {
-                                crate::host_picker::HostPicker::new(recent, vec![], window, cx)
-                            });
-                            picker.focus_handle(cx).focus(window, cx);
-                            ws.host_picker = Some(picker);
-                            cx.notify();
-                        }
+                        "host-picker" => show_host_picker(ws, recent, window, cx),
                         _ => ws.open_address_box(window, cx),
                     })
                 })
@@ -618,8 +646,12 @@ fn panel_scenes() {
                 cx.read(|cx| {
                     let ws = ws.read(cx);
                     let open = match scene {
-                        "host-picker" => ws.host_picker.is_some(),
-                        _ => ws.address_box.is_some(),
+                        "host-picker" => ws
+                            .overlay
+                            .is::<gpui::Entity<crate::host_picker::HostPicker>>(),
+                        _ => ws
+                            .overlay
+                            .is::<gpui::Entity<crate::workspace_browser::AddressBox>>(),
                     };
                     assert!(open, "{scene}-{slug}: the box is open");
                 });
@@ -641,7 +673,7 @@ pub(super) fn open_preferences_on(
     cx.update_window(window, |_, window, cx| {
         ws.update(cx, |ws, cx| {
             ws.toggle_preferences(window, cx);
-            let panel = ws.preferences.clone().expect("Preferences opened");
+            let panel = ws.preferences_panel().cloned().expect("Preferences opened");
             panel.update(cx, |panel, cx| {
                 panel.shown_as(section, dismissed);
                 cx.notify();
@@ -797,8 +829,7 @@ fn preferences_scenes() {
             open_preferences_on(cx, window, &ws, Section::Appearance, true);
             let scroll = cx.read(|cx| {
                 ws.read(cx)
-                    .preferences
-                    .as_ref()
+                    .preferences_panel()
                     .map(|p| p.read(cx).scroll_for_shots())
                     .expect("open")
             });
@@ -856,8 +887,9 @@ fn preferences_scenes() {
         let slot = slot.clone();
         move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
             let ws = slotted(&slot);
-            let is_open =
-                |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).preferences.is_some());
+            let is_open = |cx: &mut VisualTestAppContext| {
+                cx.read(|cx| ws.read(cx).preferences_panel().is_some())
+            };
             let sessions =
                 |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).sessions.items().len());
             let before = sessions(cx);
@@ -883,8 +915,7 @@ fn preferences_scenes() {
             assert!(is_open(cx), "preferences-keys: a click inside closed it");
             let shown = cx.read(|cx| {
                 ws.read(cx)
-                    .preferences
-                    .as_ref()
+                    .preferences_panel()
                     .map(|p| p.read(cx).section())
             });
             assert_eq!(
@@ -897,7 +928,7 @@ fn preferences_scenes() {
             open_preferences_on(cx, window, &ws, Section::General, true);
             let focused = cx
                 .update_window(window, |_, window, cx| {
-                    ws.read(cx).preferences.as_ref().map(|p| {
+                    ws.read(cx).preferences_panel().map(|p| {
                         gpui::Focusable::focus_handle(p.read(cx), cx).contains_focused(window, cx)
                     })
                 })
@@ -1082,8 +1113,7 @@ fn preferences_plugins_scene() {
                     if at_foot {
                         let scroll = cx.update(|cx| {
                             ws.read(cx)
-                                .preferences
-                                .as_ref()
+                                .preferences_panel()
                                 .map(|p| p.read(cx).scroll_for_shots())
                                 .expect("open")
                         });

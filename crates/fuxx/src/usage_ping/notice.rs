@@ -1,6 +1,8 @@
 //! The usage ping's two sheets: the one-time notice (on the main window, never over the welcome), and "Show
 //! what's sent" (the next ping's exact body).
 
+use crate::welcome::Welcome;
+use gpui::Entity;
 use std::path::PathBuf;
 
 use gpui::{App, PromptLevel};
@@ -25,7 +27,7 @@ const SWITCHED_OFF: &str = "The usage ping is off.";
 /// (fuxx quit first) shows again. Settings… opens Preferences on General.
 pub fn show_notice(dir: PathBuf, cx: &mut App) {
     crate::with_help_window(cx, move |workspace, _, window, cx| {
-        if workspace.welcome.is_some() {
+        if workspace.overlay.is::<Entity<Welcome>>() {
             return;
         }
         let answer = window.prompt(

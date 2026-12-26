@@ -5,6 +5,7 @@
 mod data;
 mod handle;
 mod item;
+mod kind;
 mod registry;
 mod saved;
 mod views;
@@ -12,9 +13,8 @@ mod views;
 pub use data::{TabData, data_as, data_as_mut};
 pub use handle::{TabHandle, downcast};
 pub use item::{Close, RenderPolicy, TabItem, render_policy};
-pub use registry::{
-    BusyFn, CloseFn, FactsFn, Kind, LoadFn, MakeViewFn, TabFn, TabHost, TabRegistry,
-};
+pub use kind::{BusyFn, CloseFn, FactsFn, Kind, LoadFn, MakeViewFn, ReadsFn, TabFn, TakesPathsFn};
+pub use registry::{TabHost, TabRegistry};
 pub use saved::{Fields, SaveSink, SavedTab, fields_of, load_as};
 pub use views::TabViews;
 
@@ -23,7 +23,7 @@ pub use views::TabViews;
 mod data_tests;
 #[cfg(test)]
 #[path = "fake_tests.rs"]
-mod fake_tests;
+pub(crate) mod fake_tests;
 #[cfg(test)]
 #[path = "registry_tests.rs"]
 mod registry_tests;

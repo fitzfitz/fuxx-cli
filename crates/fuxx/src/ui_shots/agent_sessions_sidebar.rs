@@ -24,7 +24,6 @@ use super::{
     shot_themes, slotted,
 };
 use crate::agent_sessions::Scope;
-use crate::right_sidebar::Panel;
 
 pub(super) const FILE: &str = file!();
 
@@ -33,7 +32,9 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_sessions/views/group.rs",
     "crates/fuxx/src/agent_sessions/tidy.rs",
     "crates/fuxx/src/agent_sessions/mod.rs",
-    "crates/fuxx/src/right_sidebar.rs",
+    "crates/fuxx/src/right_sidebar/",
+    "crates/fuxx/src/files_panel/",
+    "crates/fuxx/src/panel_kit.rs",
     "crates/fuxx/src/agent_sessions/views/shared.rs",
     "crates/fuxx/src/agent_sessions/side.rs",
     "crates/fuxx/src/right_sidebar_agents.rs",
@@ -156,8 +157,8 @@ fn shoot(name: &'static str, step: Step) {
                         ws.select_tab(tab, window, cx);
                         ws.sidebar.hidden = true;
                         ws.right_sidebar.hidden = false;
-                        ws.right_sidebar.panel = Panel::Agents;
-                        ws.right_sidebar.agents_scope = scope;
+                        ws.right_sidebar.panel = crate::right_sidebar_agents::KEY;
+                        ws.panels.agents.scope = scope;
                         ws.follow_terminal(cx);
                         cx.notify();
                         tab
@@ -166,10 +167,17 @@ fn shoot(name: &'static str, step: Step) {
                 .expect("the window");
             settle(cx, window);
             let (tabs, shown) = cx.read(|cx| ws.read(cx).right_panels_shown());
-            assert!(tabs.contains(&Panel::Agents), "{n}: the strip has Agents");
-            assert_eq!(shown, Panel::Agents, "{n}: the Agents panel shows");
+            assert!(
+                tabs.contains(&crate::right_sidebar_agents::KEY),
+                "{n}: the strip has Agents"
+            );
+            assert_eq!(
+                shown,
+                crate::right_sidebar_agents::KEY,
+                "{n}: the Agents panel shows"
+            );
             let group = cx
-                .read(|cx| ws.read(cx).right_sidebar.agents.clone())
+                .read(|cx| ws.read(cx).panels.agents.group.clone())
                 .expect("the panel's sessions");
             match step {
                 Step::Project => {
@@ -226,7 +234,7 @@ fn shoot(name: &'static str, step: Step) {
                     let resumed = cx.read(|cx| {
                         let ws = ws.read(cx);
                         let focused = ws.model.focused_tab().expect("a focused tab");
-                        let kind = ws.model.tab(focused).map(|t| t.kind.clone());
+                        let kind = ws.model.tab(focused).map(|t| t.data.clone_box());
                         (focused != tab, kind)
                     });
                     assert!(resumed.0, "{n}: Resume opened a tab");
@@ -234,7 +242,7 @@ fn shoot(name: &'static str, step: Step) {
                         resumed
                             .1
                             .as_ref()
-                            .and_then(crate::agent_tab::tab_item::agent_of)
+                            .and_then(|d| crate::agent_tab::tab_item::agent_of(d.as_ref()))
                             .and_then(|a| a.conversation.as_deref())
                             == Some(SETUP),
                         "{n}: on that session: {:?}",
@@ -278,7 +286,7 @@ fn shoot(name: &'static str, step: Step) {
                     .expect("the window");
                     settle(cx, window);
                     assert!(
-                        cx.read(|cx| ws.read(cx).context_menu.is_some()),
+                        cx.read(|cx| ws.read(cx).overlay.is::<crate::workspace_menu::OpenMenu>()),
                         "{n}: the menu is open"
                     );
                 }

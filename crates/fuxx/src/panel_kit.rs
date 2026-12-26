@@ -1,0 +1,194 @@
+//! What the right sidebar's panels share (Files, Changes, Activity, Agents): their sizes, a git mark's colours on their
+//! rows, a file's icon, a note in place of rows, and a header's row, buttons and chevron. Must not: know a panel.
+
+use alacritty_terminal::vte::ansi::Rgb;
+use gpui::{AnyElement, AnyView, App, div, prelude::*, px};
+
+use crate::sidebar_toggle::Tip;
+use crate::tab_bar::{self, Glyph};
+use fuxx_git::status::Mark;
+use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::MARK_MIN;
+use fuxx_ui::theme::{Theme, UiColors, readable};
+
+/// The folder's name in the Files header is a button padded `TITLE_PAD`, so its words land on
+/// the 12 pt `EDGE` (the header row starts `EDGE - TITLE_PAD` in).
+pub(crate) const TITLE_PAD: f32 = 6.0;
+/// A section heading (§6.4): its side padding, the room under its words, its count pill's
+/// padding and corners.
+pub(crate) const SECTION_SIDE: f32 = 20.0;
+pub(crate) const SECTION_BELOW: f32 = 8.0;
+pub(crate) const COUNT_PAD_X: f32 = 8.0;
+pub(crate) const COUNT_PAD_Y: f32 = 1.0;
+pub(crate) const COUNT_RADIUS: f32 = 10.0;
+/// M11v part 4 (note 73): one system for the three panels, Files, Changes and Activity. A
+/// row's height; its text and its small text (marks, counts, times); a header's height and
+/// its title; an icon; the 12 pt left edge everything lines up on: a row's hover and
+/// selection are pills (`PILL_RADIUS` corners) inset `PILL_INSET` from the card's sides, with
+/// `PILL_PAD` inside them; a header's icon buttons (`HEADER_BUTTON`, their icons `HEADER_ICON`)
+/// and its room right of them.
+/// The Files and Activity tabs at the Git tab's sizes (your words, 2026-11-22: "resize the font
+/// and icon to match what we have done on git tab"): its rows, names, small text and icons.
+pub(crate) const TEXT: f32 = crate::changes_panel::GIT_NAME;
+/// A row's name (M11al §6.5; the Git tab's since 2026-11-22).
+pub(crate) const NAME: f32 = crate::changes_panel::GIT_NAME;
+pub(crate) const SMALL: f32 = crate::changes_panel::GIT_SMALL;
+/// A panel's header row: plain since the designer's redesign (was the 54 pt repo card).
+pub(crate) const HEADER: f32 = 36.0;
+pub(crate) const TITLE: f32 = 14.0;
+pub(crate) const ICON: f32 = 12.0;
+pub(crate) const EDGE: f32 = 12.0;
+pub(crate) const PILL_INSET: f32 = 10.0;
+pub(crate) const PILL_PAD: f32 = 12.0;
+pub(crate) const PILL_RADIUS: f32 = 9.0;
+pub(crate) const HEADER_BUTTON: f32 = 26.0;
+pub(crate) const HEADER_ICON: f32 = 15.0;
+pub(crate) const HEADER_PAD_RIGHT: f32 = 8.0;
+/// A thin chevron's box (› / ⌄, part 4).
+pub(crate) const CHEVRON: f32 = 12.0;
+pub(crate) const NO_FOLDER: &str = "No terminal folder to show.";
+
+/// A mark's colour on the Files tree: the theme's ANSI blue (M), green (A) or red (D), pushed
+/// to read as status marks do (`on_rows`).
+// (The tree draws from `RowInks`; the tests and the screenshots read it one colour at a time.)
+#[cfg(any(test, feature = "ui-shots"))]
+pub(crate) fn mark_color(mark: Mark, theme: &Theme) -> Rgb {
+    mark_ink(mark, theme, &theme.ui())
+}
+
+/// `mark_color` with the theme's chrome colours (`ui`) already worked out.
+pub(crate) fn mark_ink(mark: Mark, theme: &Theme, ui: &UiColors) -> Rgb {
+    let ansi = match mark {
+        Mark::Modified => theme.palette[4],
+        Mark::Added => theme.palette[2],
+        Mark::Deleted => theme.palette[1],
+    };
+    on_rows(ansi, ui)
+}
+
+/// `colour` pushed (hue kept) to `MARK_MIN` on each fill a Files row has (M11i; M11al §6.5: the panel's
+/// `side`, and `side_hover` / `side_selected` under a hovered or selected row, M11al §6.5), so a git mark
+/// or a type tint reads on all of them.
+fn on_rows(colour: Rgb, ui: &UiColors) -> Rgb {
+    readable(
+        colour,
+        &[ui.side, ui.side_hover, ui.side_selected],
+        MARK_MIN,
+    )
+}
+
+/// The New File / New Folder box's row (batch 3, chore 7): at `depth`, its icon, the box.
+/// A tree row's icon: the logo of `name` (a folder's open when `open`), else today's outline.
+pub(crate) fn file_icon(
+    name: &str,
+    is_dir: bool,
+    open: bool,
+    size: f32,
+    ui: &UiColors,
+    cx: &App,
+) -> AnyElement {
+    use fuxx_ui::icons::Icon;
+    use fuxx_ui::icons::file_icons::{Entry, file_logo, logo_for};
+    let (entry, fallback) = match (is_dir, open) {
+        (true, true) => (Entry::Folder { open }, Icon::FolderOpen),
+        (true, false) => (Entry::Folder { open }, Icon::Folder),
+        (false, _) => (Entry::File, Icon::File),
+    };
+    file_logo(
+        logo_for(name, entry),
+        size,
+        fallback,
+        hsla(ui.text_faint),
+        cx,
+    )
+}
+
+/// A panel's note in place of its rows (an empty state): 13 pt, dim, 12 pt in from the left.
+pub(crate) fn note(ui: &UiColors, text: &'static str) -> AnyElement {
+    div()
+        .px(px(EDGE))
+        .py(px(8.0))
+        .text_size(px(TEXT))
+        .text_color(hsla(ui.text_dim))
+        .child(text)
+        .into_any_element()
+}
+
+/// A panel's plain header row (part 4), `height` tall (Activity's own `HEADER`, 42), its content
+/// from the 12 pt edge to `HEADER_PAD_RIGHT` from the right (where its icon buttons sit),
+/// centred.
+pub(crate) fn header_row(height: f32) -> gpui::Div {
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .h(px(height))
+        .w_full()
+        .pl(px(EDGE))
+        .pr(px(HEADER_PAD_RIGHT))
+}
+
+/// A header's row round its content (the designer's redesign: plain, no card fill): `height`
+/// tall, its content from the 12 pt `EDGE` to `HEADER_PAD_RIGHT` from the right, centred.
+pub(crate) fn repo_card(height: f32) -> (gpui::Div, gpui::Div) {
+    let outer = div().flex_none().flex().w_full().h(px(height));
+    let card = div()
+        .flex()
+        .flex_1()
+        .min_w(px(0.0))
+        .h_full()
+        .items_center()
+        .gap(px(8.0))
+        .pl(px(EDGE))
+        .pr(px(HEADER_PAD_RIGHT));
+    (outer, card)
+}
+
+/// A header's icon button (part 4): `HEADER_BUTTON` square, its `HEADER_ICON` glyph dim, the
+/// text colour and a `side_tab_hover` fill under the pointer (the designer's redesign); `tip` in
+/// its tooltip.
+pub(crate) fn header_button(
+    id: &'static str,
+    kind: Glyph,
+    tip: &'static str,
+    ui: UiColors,
+) -> gpui::Stateful<gpui::Div> {
+    let icon = |ink: Rgb| tab_bar::footer_glyph(kind, ink, HEADER_ICON);
+    div()
+        .id(id)
+        // One `group_hover` per element (GPUI keeps the last): one per glyph.
+        .group(id)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .relative()
+        .size(px(HEADER_BUTTON))
+        .rounded(px(6.0))
+        .cursor_pointer()
+        .hover(move |s| s.bg(hsla(ui.side_tab_hover)))
+        .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.into())).into() })
+        .child(
+            icon(ui.text_dim)
+                .absolute()
+                .group_hover(id, |s| s.invisible()),
+        )
+        .child(
+            icon(ui.text)
+                .absolute()
+                .invisible()
+                .group_hover(id, |s| s.visible()),
+        )
+}
+
+/// A thin line chevron (part 4: every ▸ / ▾ that opens or closes something, but the Files
+/// tree's): ⌄ while `open`, else ›, in `ink`, in its `CHEVRON` box.
+pub(crate) fn thin_chevron(open: bool, ink: Rgb) -> gpui::Div {
+    let kind = if open {
+        Glyph::ChevronDown
+    } else {
+        Glyph::ChevronRight
+    };
+    tab_bar::footer_glyph(kind, ink, CHEVRON)
+}
