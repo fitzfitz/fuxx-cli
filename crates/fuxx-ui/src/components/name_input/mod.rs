@@ -13,14 +13,14 @@ mod text;
 pub use text::{next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start};
 
 use paint::NameText;
-use text::{erase, printable};
+use text::{erase, printable, through};
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, ElementId, ElementInputHandler, Entity,
     EntityInputHandler, EventEmitter, FocusHandle, Focusable, GlobalElementId, InspectorElementId,
     LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ShapedLine,
-    Style, Subscription, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div,
-    fill, point, prelude::*, px, relative, size,
+    SharedString, Style, Subscription, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window,
+    actions, div, fill, point, prelude::*, px, relative, size,
 };
 
 use crate::components::cursor_prefs::CursorPrefs;
@@ -83,6 +83,10 @@ pub struct NameInput {
     /// Drawn without its own edge and fill (the box it sits in has them: a browser tab's
     /// address field).
     bare: bool,
+    /// What it makes of the text as you type (a tab's handle has only some characters).
+    filter: Option<fn(&str) -> String>,
+    /// Why Enter was refused, under the box until the next edit.
+    error: Option<SharedString>,
     /// Its caret's blink (the 2026-11-24 chores; `caret_blink::Blinker` since chore 28): one
     /// timer at a time, only while the caret will flip again.
     blink: crate::components::caret_blink::Blinker,
@@ -121,6 +125,8 @@ impl NameInput {
             last_origin: None,
             last_bounds: None,
             bare: false,
+            filter: None,
+            error: None,
             blink: crate::components::caret_blink::Blinker::new(std::time::Instant::now()),
             blink_timer: None,
             #[cfg(feature = "ui-shots")]
@@ -133,6 +139,21 @@ impl NameInput {
     /// Without its own edge and fill: the box it is put in draws them.
     pub fn bare(&mut self) {
         self.bare = true;
+    }
+
+    /// Whatever is typed or pasted from now on goes through `filter`, which reads left to right.
+    pub fn filtered(&mut self, filter: fn(&str) -> String) {
+        self.filter = Some(filter);
+    }
+
+    /// Say under the box why Enter was refused; the next edit takes it away.
+    pub fn refuse(&mut self, why: impl Into<SharedString>, cx: &mut Context<Self>) {
+        self.error = Some(why.into());
+        cx.notify();
+    }
+
+    pub fn refused(&self) -> Option<&SharedString> {
+        self.error.as_ref()
     }
 
     /// The text as typed so far (with any IME composition in progress).
@@ -181,6 +202,7 @@ impl NameInput {
     }
 
     fn restore(&mut self, (text, selected): (String, Range<usize>)) {
+        self.error = None;
         self.text = text;
         self.marked = None;
         self.reversed = false;
@@ -357,7 +379,21 @@ impl NameInput {
     fn put(&mut self, range: Range<usize>, text: &str) {
         let at = range.start;
         self.text.replace_range(range, text);
-        self.move_to(at + text.len(), false);
+        self.settle(at + text.len());
+    }
+
+    /// The text was edited, the caret at byte `at`: through the filter, and no longer refused.
+    fn settle(&mut self, at: usize) {
+        self.error = None;
+        let at = match self.filter {
+            Some(filter) => {
+                let (text, at) = through(filter, &self.text, at);
+                self.text = text;
+                at
+            }
+            None => at,
+        };
+        self.move_to(at, false);
     }
 
     fn backspace(&mut self, _: &Backspace, _: &mut Window, cx: &mut Context<Self>) {
@@ -501,7 +537,7 @@ impl EntityInputHandler for NameInput {
     fn unmark_text(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         // The composition stays as typed; the caret after it.
         let end = self.selection().end;
-        self.move_to(end, false);
+        self.settle(end);
         cx.notify();
     }
 
@@ -644,6 +680,7 @@ impl Render for NameInput {
             .on_mouse_move(cx.listener(Self::mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
             .child(NameText { input: cx.entity() })
+            .children(self.error.clone().map(|why| paint::refusal(why, &ui)))
             .map(|d| {
                 #[cfg(feature = "ui-shots")]
                 {

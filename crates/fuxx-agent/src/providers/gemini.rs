@@ -3,6 +3,8 @@
 //! Deleted by its files. Only an id's shape is joined into a path; the chat files are only read, never written.
 
 use super::{DeleteWay, SessionWays};
+use fuxx_calls::tools::{SERVER, Step, step};
+use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
@@ -61,4 +63,21 @@ fn holds(path: &Path, id: &str) -> bool {
     }
     serde_json::from_str::<serde_json::Value>(&first)
         .is_ok_and(|head| head["sessionId"].as_str() == Some(id))
+}
+
+/// The step a call of one of fuxx's own tools is. Gemini sends no input, only a title (its 0.72 source):
+/// `ask_tab(tab: codex-1, message: hi)`, or `list_tabs (fuxx_tabs MCP Server)` with no arguments. The first doesn't
+/// say whose tool it is: one of the same name on a server of yours reads as fuxx's.
+pub(crate) fn own_step(title: &str, _input: &dyn Fn() -> Value) -> Option<Step> {
+    let (tool, args) = title.split_once('(')?;
+    let own = args.strip_suffix(')')?;
+    if tool.ends_with(' ') && own.strip_suffix(" MCP Server") != Some(SERVER) {
+        return None;
+    }
+    // `tab` is a handle (no comma in it); a message before it may hold anything.
+    let tab = own
+        .strip_prefix("tab: ")
+        .or_else(|| own.rsplit_once(", tab: ").map(|(_, rest)| rest))
+        .map(|rest| rest.split_once(", ").map_or(rest, |(tab, _)| tab));
+    step(tool.trim_end(), &json!({ "tab": tab }))
 }

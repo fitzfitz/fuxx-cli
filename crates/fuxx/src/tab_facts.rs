@@ -13,6 +13,8 @@ use fuxx_term::status::Status;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabFacts {
+    /// Its handle (an agent tab's, M11bf), shown before its title.
+    pub handle: Option<SharedString>,
     pub title: SharedString,
     pub icon: TabIcon,
     /// Its mark (Idle for a page or a file).
@@ -49,6 +51,7 @@ impl TabFacts {
     /// in its menu, the right sidebar keeping what it followed.
     pub fn idle(title: SharedString, icon: TabIcon, scope: Focused) -> Self {
         Self {
+            handle: None,
             title,
             icon,
             status: Status::Idle,

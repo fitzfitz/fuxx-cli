@@ -169,6 +169,25 @@ impl EditBuffer {
         self.atoms = atoms;
     }
 
+    /// Atom `old` says `new` from now on, wherever it is; the caret stays where it was in your words.
+    pub fn reword_atom(&mut self, old: &str, new: &str) {
+        let ranges = self.atom_ranges();
+        for r in ranges.into_iter().rev().filter(|r| r.len() == old.len()) {
+            if self.text[r.clone()] != *old {
+                continue;
+            }
+            let moved = |at: usize| match at {
+                at if at >= r.end => at - r.len() + new.len(),
+                at => at.min(r.start),
+            };
+            (self.cursor, self.anchor) = (moved(self.cursor), moved(self.anchor));
+            self.text.replace_range(r.clone(), new);
+        }
+        for atom in self.atoms.iter_mut().filter(|a| *a == old) {
+            *atom = new.to_string();
+        }
+    }
+
     /// Where the atoms are in the text, in order, none overlapping: each only on word edges
     /// (batch 3, chore 5: a path pill's `src/main.rs` is not inside `code/src/main.rs` or
     /// `src/main.rs.bak`); of two starting together, the longer.
@@ -869,6 +888,12 @@ impl Composer {
     /// The pieces that edit as one and draw as pills (the tab's pasted images' `[Image #N]`).
     pub fn set_atoms(&mut self, atoms: Vec<String>, cx: &mut Context<Self>) {
         self.buf.set_atoms(atoms);
+        cx.notify();
+    }
+
+    /// A pill's words changed: `new` in place of each `old`, the caret where it was.
+    pub fn reword_atom(&mut self, old: &str, new: &str, cx: &mut Context<Self>) {
+        self.buf.reword_atom(old, new);
         cx.notify();
     }
 

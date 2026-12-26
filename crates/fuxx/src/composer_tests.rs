@@ -453,3 +453,24 @@ fn row_ranges_and_row_of() {
     assert_eq!(b.row_of(3), 1);
     assert_eq!(b.row_of(6), 2);
 }
+
+/// A pill's words changed elsewhere (a tab renamed): each one follows, the caret stays where it was in your text.
+#[test]
+fn a_pill_gets_new_words_and_the_caret_stays() {
+    let mut b = EditBuffer::new("ask @tab:a, @tab:a-2 and @tab:a now");
+    b.set_atoms(vec!["@tab:a".into(), "@tab:a-2".into()]);
+    b.set_cursor(b.text().len() - 3);
+    b.reword_atom("@tab:a", "@tab:codex-api");
+    assert_eq!(
+        b.text(),
+        "ask @tab:codex-api, @tab:a-2 and @tab:codex-api now"
+    );
+    assert_eq!(&b.text()[b.cursor()..], "now");
+    assert_eq!(b.atom_ranges().len(), 3, "still pills");
+    b.set_cursor(2);
+    b.reword_atom("@tab:codex-api", "@tab:x");
+    assert_eq!(
+        (b.text(), b.cursor()),
+        ("ask @tab:x, @tab:a-2 and @tab:x now", 2)
+    );
+}

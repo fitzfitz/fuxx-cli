@@ -6,8 +6,10 @@
 use super::asks::{Ask, Lane, lane_controls};
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
-use super::tools::{activity, kind_name, plain_output};
-use crate::providers::{Action, Catalog, Compaction, Event, Past, Start, TodoItem, Translator};
+use super::tools::{OwnStep, activity, as_step, kind_name, plain_output};
+use crate::providers::{
+    Action, Catalog, Compaction, Event, Past, Start, TodoItem, Tools, Translator,
+};
 use fuxx_acp::{
     AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, RESUME_NOTICE,
     SessionId, StopReason, ToolCall,
@@ -49,6 +51,8 @@ pub(super) struct AcpTranslator {
     /// The agent's own background-shell reader (M11bj: Claude's), and its own folder (a shell's relative log).
     pub(super) signals: Option<Box<dyn crate::providers::ShellSignals>>,
     pub(super) agent_home: Option<std::path::PathBuf>,
+    /// How the agent names fuxx's own tools.
+    pub(super) own_step: Option<OwnStep>,
 }
 
 impl AcpTranslator {
@@ -60,6 +64,10 @@ impl AcpTranslator {
             client_version: env!("CARGO_PKG_VERSION").to_string(),
             prompt_suggestions: suggestions,
             instructions: Some(fuxx_base::temp_files::INSTRUCTION.to_string()),
+            tools: match &start.tools {
+                Some(Tools::Server(server)) => Some(server.clone()),
+                Some(Tools::File(_)) | None => None,
+            },
         }
     }
 
@@ -87,6 +95,7 @@ impl AcpTranslator {
             skills: Vec::new(),
             signals: None,
             agent_home: None,
+            own_step: None,
         }
     }
 
@@ -179,8 +188,8 @@ impl AcpTranslator {
                 ok: false,
                 message: Some(text),
             }],
-            AcpEvent::ToolStarted(call) => self.tool_started(call),
-            AcpEvent::ToolUpdated(call) => self.tool_changed(call),
+            AcpEvent::ToolStarted(call) => self.tool_started(as_step(call, self.own_step)),
+            AcpEvent::ToolUpdated(call) => self.tool_changed(as_step(call, self.own_step)),
             AcpEvent::ToolFinished { id, ok, output } => self.tool_finished(id.0, ok, output),
             AcpEvent::Plan(entries) => vec![Event::Todo(todos(entries))],
             e @ (AcpEvent::ShellStarted { .. }
@@ -279,6 +288,7 @@ impl AcpTranslator {
         let id = format!("{}.{}", self.run, ask.ask);
         self.asks
             .insert(id.clone(), Ask::Permission(ask.ask.clone()));
+        let call = as_step(ask.call, self.own_step);
         let always = ask
             .options
             .iter()
@@ -286,13 +296,13 @@ impl AcpTranslator {
             .map(|o| o.name.clone());
         vec![Event::Permission {
             id,
-            tool: kind_name(&ask.call.kind),
-            what: ask.call.title.clone(),
-            detail: ask.call.raw_input.clone().unwrap_or_default(),
+            tool: kind_name(&call.kind),
+            what: call.title.clone(),
+            detail: call.raw_input.clone().unwrap_or_default(),
             always,
             about: None,
             by: None,
-            plan: drafts::plan(&ask.call),
+            plan: drafts::plan(&call),
         }]
     }
 

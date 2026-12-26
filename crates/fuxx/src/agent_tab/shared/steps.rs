@@ -60,6 +60,8 @@ pub(crate) fn file_refs(text: &str, picked: &[(String, PathBuf)]) -> Vec<PathBuf
 pub(crate) enum HeldTo {
     /// A message to the main agent.
     Main,
+    /// Another tab's call (M11bf): a message to the main agent that never goes back into the box.
+    Call,
     /// A message for a subagent (the lanes chore).
     Lane(super::super::lanes_view::Target),
     /// A command fuxx runs itself, held behind what waits (`/new`, `/clear`, `/compact`); its line reads `/name`.

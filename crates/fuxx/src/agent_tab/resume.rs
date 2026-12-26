@@ -26,6 +26,14 @@ impl AgentTab {
             AfterClassic::Warn => {
                 self.idle.login = false;
                 let notice = held_notice(self.label(), &holder, terminal.as_deref());
+                // A call that woke it can't go either: its caller hears why.
+                self.drop_calls(
+                    match (&holder, &terminal) {
+                        (Holder::Held, Some(_)) => Ending::InClassic,
+                        _ => Ending::Failed(notice.clone()),
+                    },
+                    cx,
+                );
                 self.conversation.apply(Event::Notice(notice));
                 // Something else holds the conversation: what waited for an update isn't sent later behind your back.
                 if after_update {

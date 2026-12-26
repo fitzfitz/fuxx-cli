@@ -1,5 +1,13 @@
+use super::server::{Out, Server, parse_line};
 use super::*;
-use fuxx_wire::scripting::{ApiError, Request};
+use std::cell::RefCell;
+
+/// `server::handle` over tools whose requests go to `call`.
+fn handle(msg: &Value, call: &mut dyn FnMut(Request) -> Result<Value, ApiError>) -> Option<Value> {
+    let call = RefCell::new(call);
+    let tools = SessionTools(|request| (call.borrow_mut())(request));
+    server::handle(msg, &tools, &|| ())
+}
 
 fn rpc(id: u64, method: &str, params: serde_json::Value) -> serde_json::Value {
     serde_json::json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
@@ -537,7 +545,7 @@ type Lines = std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>;
 fn blocking_server() -> (Server, std::sync::mpsc::Sender<()>, Lines) {
     let (release, blocked) = std::sync::mpsc::channel::<()>();
     let blocked = std::sync::Mutex::new(blocked);
-    let call: Call = std::sync::Arc::new(move |req: Request| {
+    let tools = SessionTools(move |req: Request| {
         if req.method == "session.wait" {
             let _ = blocked.lock().unwrap().recv();
         }
@@ -547,7 +555,7 @@ fn blocking_server() -> (Server, std::sync::mpsc::Sender<()>, Lines) {
     let sink = lines.clone();
     let out: Out =
         std::sync::Arc::new(move |v: &serde_json::Value| sink.lock().unwrap().push(v.clone()));
-    (Server::new(call, out), release, lines)
+    (Server::new(Arc::new(tools), out), release, lines)
 }
 
 fn tool_line(id: u64, name: &str) -> Vec<u8> {

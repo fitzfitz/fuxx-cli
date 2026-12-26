@@ -17,7 +17,7 @@ use gpui::{
 };
 
 use crate::agent_catalog::{Catalogs, Lookup};
-use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip};
+use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip, tab_pills::tab_query};
 use crate::appearance::Appearance;
 use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
@@ -112,7 +112,7 @@ pub const LOADING: &str = "Loading\u{2026}";
 /// The `/` list's group headings, and its notes.
 pub const SLASH_LIST_FAILED: &str = "Couldn't read the list";
 /// The `@` list's group headings, and the most agents or skills it shows of each.
-pub const AT_HEADINGS: [&str; 3] = ["Files", "Agents", "Skills"];
+pub const AT_HEADINGS: [&str; 4] = ["Files", "Agents", "Skills", "Tabs"];
 pub const AT_NAMED_LIMIT: usize = 5;
 pub const SLASH_NONE: &str = "No command matches";
 pub const MODEL_LIST_FAILED: &str = "Couldn't read the model list";
@@ -870,12 +870,22 @@ pub fn slash_query(text: &str, cursor: usize) -> Option<&str> {
 pub enum AtRow {
     Heading(&'static str),
     File(usize),
-    Named { ix: usize, positions: Vec<usize> },
+    Named {
+        ix: usize,
+        positions: Vec<usize>,
+    },
+    /// The way to the open agent tabs: `@tab:` (M11bf).
+    Tabs,
+    /// One of them: its place in `OpenTabs`, and the chars of its handle the query matched.
+    Tab {
+        ix: usize,
+        positions: Vec<usize>,
+    },
 }
 
 /// The `@` list for `query`: the ranked file `files` as they are, then the sub-agents, then the
 /// skills that match it (fuzzy, best first, at most `AT_NAMED_LIMIT` of each), each section under
-/// its heading; a section with nothing in it is left out.
+/// its heading; a section with nothing in it is left out. Last, the way to the tabs, while `query` could become `tab:`.
 pub fn at_rows(files: &[FileHit], commands: &[AgentCommand], query: &str) -> Vec<AtRow> {
     let mut rows = Vec::new();
     if !files.is_empty() {
@@ -903,6 +913,9 @@ pub fn at_rows(files: &[FileHit], commands: &[AgentCommand], query: &str) -> Vec
                 .into_iter()
                 .map(|(_, ix, positions)| AtRow::Named { ix, positions }),
         );
+    }
+    if "tab".starts_with(query) {
+        rows.extend([AtRow::Heading(AT_HEADINGS[3]), AtRow::Tabs]);
     }
     rows
 }
@@ -1981,7 +1994,12 @@ impl AgentTab {
         };
         let mut pick = 0;
         let mut rows: Vec<AnyElement> = Vec::new();
-        for row in at_rows(&at.hits, commands, &at.query) {
+        for row in self.at_rows_from(at, cx) {
+            if let AtRow::Tab { ix, positions } = &row {
+                rows.extend(self.tab_row(*ix, positions, pick, at.selected, c, cx));
+                pick += 1;
+                continue;
+            }
             let (this, label, positions, about) = match &row {
                 AtRow::Heading(heading) => {
                     rows.push(
@@ -2001,6 +2019,11 @@ impl AgentTab {
                         continue;
                     };
                     (pick, hit.rel.clone(), Vec::new(), None)
+                }
+                AtRow::Tab { .. } => continue,
+                AtRow::Tabs => {
+                    let about = "Another agent tab, to read or ask".to_string();
+                    (pick, "@tab:".to_string(), Vec::new(), Some(about))
                 }
                 AtRow::Named { ix, positions } => {
                     let Some(command) = commands.get(*ix) else {
@@ -2046,7 +2069,10 @@ impl AgentTab {
                     .into_any_element(),
             });
         }
-        let file_note = if self.listing {
+        let for_tabs = tab_query(&at.query);
+        let file_note = if let Some(query) = for_tabs {
+            self.tab_note(query, cx)
+        } else if self.listing {
             Some("Listing files\u{2026}")
         } else if at.query.is_empty() {
             Some("Type to find a file")
@@ -2056,7 +2082,7 @@ impl AgentTab {
             None
         };
         // Agents and skills come from the agent: its list is not made up while it is unknown.
-        let list_note = at_list_note(&lookup);
+        let list_note = at_list_note(&lookup).filter(|_| for_tabs.is_none());
         let note = |n: &'static str| {
             div()
                 .px(px(8.))
@@ -2268,6 +2294,7 @@ impl AgentTab {
 }
 
 pub(crate) mod menus;
+mod tab_rows;
 
 /// The scenes' hooks for the folder picker.
 #[cfg(feature = "ui-shots")]

@@ -4,6 +4,9 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
+
+use fuxx_acp::ToolServer;
 
 pub mod acp;
 pub mod agy;
@@ -257,9 +260,19 @@ pub struct Start {
     /// Start a new conversation branched off an old one (batch 3, chore 2: Rewind and Fork),
     /// under `new_id`; it wins over `resume`. None: as `resume` and `new_id` say.
     pub branch: Option<Branch>,
+    /// fuxx's own tools for the tab's agent (M11bf; none: it can't take them, or the start is no tab's).
+    pub tools: Option<Tools>,
     /// What points the agent at the tab's account (M11aw; none: System): every process, probe and
     /// transcript of the tab uses it.
     pub env: Vec<(String, String)>,
+}
+
+/// A tool server handed to an agent: over its stdin as the session opens, or in a file its command line names
+/// (`Provider::tools_file`). Either way the server's secret is in no command line and not in the agent's environment.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Tools {
+    Server(ToolServer),
+    File(PathBuf),
 }
 
 pub trait Provider: Sync {
@@ -301,6 +314,15 @@ pub trait Provider: Sync {
     /// Reads a file: call it off the UI thread.
     fn history(&self, _start: &Start) -> Vec<Past> {
         Vec::new()
+    }
+    /// How long a call of a tool fuxx gives it (`Start::tools`) may take, well inside the agent's own limit. None: it
+    /// can't take a tool server for one session.
+    fn tool_wait(&self) -> Option<Duration> {
+        None
+    }
+    /// The file that gives it `server`, when it reads one (`Tools::File`). Default: it takes `Tools::Server`.
+    fn tools_file(&self, _server: &ToolServer) -> Option<String> {
+        None
     }
     fn translator(&self) -> Box<dyn Translator>;
     /// The translator for a run that starts as `start` says (M11av: an ACP translator opens or resumes its session
@@ -723,3 +745,9 @@ mod pins_tests;
 
 #[cfg(test)]
 mod fixtures_tests;
+
+#[cfg(test)]
+mod tab_steps_tests;
+
+#[cfg(test)]
+mod tools_tests;

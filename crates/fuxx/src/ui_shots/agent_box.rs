@@ -644,6 +644,7 @@ fn cwd() -> PathBuf {
 
 pub(super) fn start(mode: Option<&str>, model: Option<&str>) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: cwd(),
         resume: None,
@@ -4512,6 +4513,8 @@ pub(super) fn agent_box_branch_opens_switcher() {
                             effort: None,
                             classic: None,
                             account: None,
+                            handle: None,
+                            renamed: None,
                         }
                         .boxed(),
                     )
@@ -4640,7 +4643,7 @@ pub(super) fn slash_catalog() -> Catalog {
 }
 
 /// The fuxx section Claude's `/` list opens with (M11ay), loading or not.
-const FUXX_ROWS: [&str; 10] = [
+const FUXX_ROWS: [&str; 11] = [
     "fuxx",
     "/model",
     "/effort",
@@ -4650,6 +4653,7 @@ const FUXX_ROWS: [&str; 10] = [
     "/new",
     "/clear",
     "/compact",
+    "/rename",
     "/flying-fuxx",
 ];
 
@@ -4790,14 +4794,14 @@ pub(super) fn agent_box_slash() {
             assert_eq!(slash_state(cx, tab), Some((String::new(), 1)), "{n}");
             press(cx, window, "up up up");
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
-            // The last: 13 since M11bh's `/flying-fuxx`.
-            press(cx, window, &["down"; 15].join(" "));
+            // The last: 14 since M11bf's `/rename`.
+            press(cx, window, &["down"; 16].join(" "));
             assert_eq!(
                 slash_state(cx, tab),
-                Some((String::new(), 13)),
+                Some((String::new(), 14)),
                 "{n}: the last"
             );
-            press(cx, window, &["up"; 13].join(" "));
+            press(cx, window, &["up"; 14].join(" "));
             assert_eq!(slash_state(cx, tab), Some((String::new(), 0)), "{n}");
             press(cx, window, "down down");
             assert_eq!(box_text(cx, tab), "/", "{n}: the keys moved no caret");
@@ -5098,6 +5102,8 @@ fn at_names(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
             AtRow::Heading(h) => h.to_string(),
             AtRow::File(i) => hits[*i].clone(),
             AtRow::Named { ix, .. } => format!("@{}", commands[*ix].name),
+            AtRow::Tabs => "@tab:".to_string(),
+            AtRow::Tab { ix, .. } => format!("tab {ix}"),
         })
         .collect()
 }

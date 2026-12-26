@@ -1,3 +1,4 @@
+use super::text::through;
 use super::{erase, next_char, prev_char, word_end, word_start};
 
 #[test]
@@ -50,4 +51,16 @@ fn option_arrows_move_by_words() {
     assert_eq!(word_end(text, 0), 2, "my");
     assert_eq!(word_end(text, 2), 6, "over - to the end of api");
     assert_eq!(word_end(text, 6), text.len());
+}
+
+/// A box with a filter shows what the filter makes of the text, the caret still after what it was after.
+#[test]
+fn a_filtered_box_keeps_the_caret_where_you_typed() {
+    let dashed: fn(&str) -> String = |s| s.trim_start().to_lowercase().replace(' ', "-");
+    assert_eq!(through(dashed, "My Tab", 6), ("my-tab".into(), 6));
+    assert_eq!(through(dashed, "My Tab", 2), ("my-tab".into(), 2));
+    assert_eq!(through(dashed, "  a b", 3), ("a-b".into(), 1));
+    let short: fn(&str) -> String = |s| s.chars().take(3).collect();
+    assert_eq!(through(short, "abXc", 3), ("abX".into(), 3));
+    assert_eq!(through(short, "abcd", 4), ("abc".into(), 3));
 }

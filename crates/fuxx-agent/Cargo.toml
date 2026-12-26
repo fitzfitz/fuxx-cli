@@ -14,6 +14,8 @@ fuxx-text = { workspace = true }
 fuxx-git = { workspace = true }
 fuxx-acp = { workspace = true }
 fuxx-codex = { workspace = true }
+# What a call of one of fuxx's own tools is called in a chat.
+fuxx-calls = { workspace = true }
 futures = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 # Keys in the order they are written (a question form keeps its schema's order).

@@ -2,6 +2,7 @@
 //! subagents' labels, the questions it asks and the answers given, todos and permission suggestions.
 
 use super::*;
+use fuxx_calls::tools::{SERVER, Step, step};
 
 /// Claude's own subagent types: a description names one of these better than its type does.
 pub(super) const BUILT_IN_AGENTS: [&str; 3] = ["general-purpose", "Explore", "Plan"];
@@ -47,9 +48,27 @@ pub(super) fn s(v: &Value) -> Option<String> {
     v.as_str().map(str::to_string)
 }
 
+/// The step a call of one of fuxx's own tools is: `mcp__fuxx_tabs__ask_tab` from Claude Code itself,
+/// `fuxx_tabs: ask_tab` as `claude-agent-acp` titles it.
+pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
+    let tool = match title.strip_prefix("mcp__") {
+        Some(rest) => rest.strip_prefix(SERVER)?.strip_prefix("__")?,
+        None => title.strip_prefix(SERVER)?.strip_prefix(": ")?,
+    };
+    step(tool, &input())
+}
+
+/// A tool as a row or a card names it.
+pub(super) fn tool_name(name: &str, input: &Value) -> String {
+    own_step(name, &|| input.clone()).map_or_else(|| name.to_string(), |s| s.name.to_string())
+}
+
 /// A tool call's one-line target: the file name, else the command's first line, else the
 /// pattern, else the tool's name.
 pub(super) fn tool_summary(name: &str, input: &Value) -> String {
+    if let Some(step) = own_step(name, &|| input.clone()) {
+        return step.line().to_string();
+    }
     if let Some(p) = input["file_path"].as_str() {
         return Path::new(p)
             .file_name()

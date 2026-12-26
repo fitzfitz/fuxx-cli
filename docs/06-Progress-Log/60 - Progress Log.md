@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **Arch 3d merged to master and pushed** (your "ya gass") as `a252c9f4`, gate green on the merged
+- **Latest (2026-12-27):** **M11bf (agent tabs calling each other) built and reviewed** on branch `m11bf-agent-tab-calls`:
+  any agent tab can list, ask and read the others, you name one with `@tab:`, and tabs have names you can change. One
+  review (Opus), one fix pass; gate green, suite 4461/4461, screenshots 507/507. Not merged, not pushed: waiting for your
+  word to merge and your check on the Mac (note 118 "Your check").
+- **Before (2026-12-27):** **Arch 3d merged to master and pushed** (your "ya gass") as `a252c9f4`, gate green on the merged
   tree, suite 4368/4368; not released. Your check on the Mac still open (note 117 "Your check").
 - **Before (2026-12-27):** **Arch 3d (behind the shell) built and reviewed** on branch `arch3d-behind-the-shell`: each
   feature reads its own settings and describes its rows, a changed status is one fact on a small bus, and `Workspace`
@@ -243,6 +247,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — M11bf built and reviewed: agent tabs calling each other
+
+- **What:** your "gass M11bf": planned and built, Tasks 1–6 on branch `m11bf-agent-tab-calls` (note 118 "Built"). The rules
+  are a crate with no window in it (`fuxx-calls`), each agent gets the three tools from `fuxx` itself, and nothing runs
+  while nothing is asked.
+- **Learned with the real agents:** a called agent called the asking tab back in most runs until its message said that the
+  final message is the answer; then 0 of 18.
+- **Review:** one (Opus), 5 Important and 11 Minor; the five and three of the Minor fixed, each with a test that failed
+  first; eight Minor listed in the note.
+- **Checked:** gate green, suite 4461/4461, screenshots 507/507; Claude, Codex, opencode and agy (Native) asked for real.
+  Gemini answers nothing on this Mac, with or without fuxx, so it is untested there.
+- **Next task:** your word to merge; your checks on the real Mac (notes 109–118); then Arch 4a, design first.
 
 ### 2026-12-27 — Arch 3d merged to master and pushed
 

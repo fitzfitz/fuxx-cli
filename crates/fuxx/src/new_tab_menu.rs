@@ -1330,7 +1330,7 @@ impl Workspace {
                 for t in self.pane_bar_tabs(p, now) {
                     entries.push(TabEntry {
                         tab: t.tab,
-                        title: t.title.to_string(),
+                        title: t.label().to_string(),
                         workspace: workspace.clone(),
                         icon: t.icon,
                     });

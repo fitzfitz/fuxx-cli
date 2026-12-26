@@ -124,8 +124,10 @@ mod storage;
 mod stroke_stamps;
 mod switcher;
 mod tab_bar;
+mod tab_calls;
 mod tab_facts;
 mod tab_menu;
+mod tab_tools;
 mod temp_files;
 mod terminal_layout;
 mod terminal_settings;
@@ -1066,12 +1068,14 @@ struct Scripting {
 
 impl Global for Scripting {}
 
-/// Start the scripting socket if the settings allow it; its path and requests are for the
-/// workspace. Any failure is one log line, and the app runs without scripting.
+/// Start the scripting socket; its path and requests are for the workspace. With scripting off it
+/// still serves the agent tabs' own tools, and nothing else (`Scripting::refuses`). Any failure is
+/// one log line, and the app runs without it.
 fn start_scripting(cx: &mut App) -> Option<(PathBuf, UnboundedReceiver<api_server::Incoming>)> {
     if !cx.global::<ScriptingSettings>().on {
-        eprintln!("[fuxx] scripting: off (scripting = off in the settings)");
-        return None;
+        eprintln!(
+            "[fuxx] scripting: off (scripting = off in the settings); only agent tabs' tools"
+        );
     }
     let Some(path) = fuxx_base::paths::home().map(|home| fuxx_wire::scripting::socket_path(&home))
     else {
@@ -1131,6 +1135,7 @@ fn main() {
         Ok(Cli::BrowserProbe) => browser::run_probe(),
         Ok(Cli::PaneBrowserProbe) => pane_browser::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
+        Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),
         Ok(Cli::Call {
             command,

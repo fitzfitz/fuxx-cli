@@ -4,6 +4,7 @@
 
 use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
+use super::tools::OwnStep;
 use crate::model_news::ModelKey;
 use crate::providers::{
     Applies, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo,
@@ -12,6 +13,10 @@ use crate::providers::{
 use crate::updates::Updates;
 use std::path::PathBuf;
 use std::sync::OnceLock;
+use std::time::Duration;
+
+/// For an agent whose limit isn't known: inside the minute most tool clients give a call.
+const UNKNOWN_WAIT: Duration = Duration::from_secs(50);
 
 /// How an agent looks and opens its classic view.
 pub(super) enum Look {
@@ -50,6 +55,10 @@ pub(super) struct AcpProvider {
     updates: Option<&'static Updates>,
     /// What makes a model the same one, when it isn't its id alone (M11bk).
     model_key: Option<fn(&ModelChoice) -> Option<ModelKey>>,
+    /// How long a call of a tool fuxx gives it may take (M11bf).
+    tool_wait: Duration,
+    /// How it names a call of fuxx's own tools (M11bf).
+    own_step: Option<OwnStep>,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
@@ -68,6 +77,8 @@ impl AcpProvider {
             install,
             updates: None,
             model_key: None,
+            tool_wait: UNKNOWN_WAIT,
+            own_step: None,
             info: OnceLock::new(),
         }
     }
@@ -81,6 +92,18 @@ impl AcpProvider {
     /// The same agent, a model told from another by `key`.
     pub(super) const fn models_by(mut self, key: fn(&ModelChoice) -> Option<ModelKey>) -> Self {
         self.model_key = Some(key);
+        self
+    }
+
+    /// The same agent, a call of fuxx's tools taking up to `minutes`.
+    pub(super) const fn waits(mut self, minutes: u64) -> Self {
+        self.tool_wait = Duration::from_secs(minutes * 60);
+        self
+    }
+
+    /// The same agent, its calls of fuxx's tools read by `own`.
+    pub(super) const fn names_ours(mut self, own: OwnStep) -> Self {
+        self.own_step = Some(own);
         self
     }
 
@@ -229,8 +252,13 @@ impl Provider for AcpProvider {
         self.client.process_env()
     }
 
+    fn tool_wait(&self) -> Option<Duration> {
+        Some(self.tool_wait)
+    }
+
     fn translator(&self) -> Box<dyn Translator> {
         let start = Start {
+            tools: None,
             env: Vec::new(),
             cwd: PathBuf::from("/"),
             resume: None,
@@ -252,6 +280,7 @@ impl Provider for AcpProvider {
             Look::Twin(twin) => twin.shell_signals(),
             Look::Own { .. } => None,
         };
+        t.own_step = self.own_step;
         t.agent_home =
             fuxx_base::paths::home().and_then(|home| self.session_home(&start.env, &home));
         Box::new(t)

@@ -70,6 +70,8 @@ fn added_agents_follow_the_settings() {
     assert_eq!(kimi.info().badge, "KI");
     assert_eq!(kimi.info().logo, None, "an added agent keeps its letters");
     assert!(!kimi.has_usage(), "an added agent has no usage icon");
+    let wait = kimi.tool_wait().map(|w| w.as_secs());
+    assert_eq!(wait, Some(50), "inside a tool client's usual minute");
     assert!(by_name("kimi").is_some(), "its preset finds it");
     assert!(!crate::providers::acp::runs_in_terminal("kimi"));
     assert!(crate::providers::acp::runs_in_terminal("codex"));

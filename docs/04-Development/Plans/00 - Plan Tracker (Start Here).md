@@ -1,6 +1,6 @@
 ---
 tags: [moc, development, plans, tracker]
-updated: 2026-11-24
+updated: 2026-12-27
 ---
 
 # 00 - Plan Tracker (Start Here)
@@ -19,11 +19,11 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Arch 2c — Cores, part 3** (architecture cleanup), built, reviewed, fixed and merged to master 2026-12-14 (`168c2bd`): the agent core is its own GPUI-free crate, `fuxx-agent`, and every open item from Arch 2a–2c was closed at its root (your word, 2026-12-14). [[104 - Milestone Arch 2c - Agent]] |
-| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b; [[60 - Progress Log]]). Arch 2c merged to master and pushed 2026-12-14 (`bec8a1a`), your checks passed ("all good, push it"); Arch 2b's three checks passed the same day. Arch 2b merged to master and pushed 2026-12-13. Arch 2a merged and pushed 2026-12-10; the screenshot references refreshed after Arch 1 (20 scenes differing, all `agent-box`). **Last release: v0.14.6** (2026-12-12, run 48956604339): one fold per message of yours (its first answer and last words shown), no "Finished" banners or repeated agy questions for old runs when fuxx opens again. v0.14.5 (run 48800343780) carried the chat chores after M11ba (a subagent's steps in its own view, tracks that fit their card, a command's own words, one time format). v0.14.4 (run 48748338954) carried Arch 1 and Arch 2a. Later, a screenshot chore (yours to schedule): `shell-cards` fixed clock, references for `agent-tab-wide` / `link-opens-split`, the moving `agent-box` scenes. |
-| **▶ Next action** | **M11bi** (Flying fuxx: Discord; designed when it's next). M11bh is done ([[107 - Milestone 11bh - Flying fuxx]], 2026-12-14: your check passed, merged, pushed; **released in v0.16.0**). M11bj is done ([[106 - Milestone 11bj - One Door]], 2026-12-14: your check passed, merged, pushed; released in v0.15.0 with M11bg and Arch 2b–2c); M11bg before it ([[105 - Milestone 11bg - Usage Ping]]). |
+| **Current milestone** | **M11bf — Agent tabs calling each other**, built and reviewed 2026-12-27 on branch `m11bf-agent-tab-calls`, not merged. [[118 - Milestone 11bf - Agent Tab Calls]] |
+| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d. Details per day: [[60 - Progress Log]]. |
+| **▶ Next action** | Your word to merge M11bf. After it: Arch 4a, design first. Yours: the "Your check" lists of notes 109–118. |
 | **Blocked on** | Nothing. |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-27 |
 
 ## Legend
 

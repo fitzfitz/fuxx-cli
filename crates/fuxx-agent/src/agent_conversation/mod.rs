@@ -693,19 +693,28 @@ impl Conversation {
 
     /// The first line of the first thing you said: at most 40 characters, then "…".
     pub fn title(&self) -> Option<String> {
-        let text = self.items.iter().find_map(|i| match i {
-            Item::You { text, .. } => Some(text),
+        title_line(self.first_said()?)
+    }
+
+    /// The first thing you said.
+    pub fn first_said(&self) -> Option<&str> {
+        self.items.iter().find_map(|i| match i {
+            Item::You { text, .. } => Some(text.as_str()),
             _ => None,
-        })?;
-        let line = text.lines().next()?.trim();
-        if line.is_empty() {
-            return None;
-        }
-        if line.chars().count() > 40 {
-            Some(line.chars().take(40).collect::<String>() + "…")
-        } else {
-            Some(line.to_string())
-        }
+        })
+    }
+}
+
+/// `said`'s first line as a title: at most 40 characters, then "…"; none when it is empty.
+pub fn title_line(said: &str) -> Option<String> {
+    let line = said.lines().next()?.trim();
+    if line.is_empty() {
+        return None;
+    }
+    if line.chars().count() > 40 {
+        Some(line.chars().take(40).collect::<String>() + "…")
+    } else {
+        Some(line.to_string())
     }
 }
 

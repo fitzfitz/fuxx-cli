@@ -8,6 +8,7 @@ use super::{Event, LaneControls, Start, Translator, by_name};
 /// An ACP tab's start in `/tmp/fx`, resuming `resume` if given.
 pub fn acp_start(resume: Option<&str>) -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/tmp/fx"),
         resume: resume.map(String::from),

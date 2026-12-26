@@ -1,8 +1,8 @@
 //! Codex's asks: approvals (commands, file changes) and questions (`item/tool/requestUserInput`), each a request fuxx
-//! answers later; anything else it asks is refused. Owns: `Ask`, turning asks into events and actions into answers.
+//! answers later, as are a tool server's tools (`tool_asks`); anything else it asks is refused. Owns: `Ask`, turning asks into events and actions into answers.
 //! Must not: run turns.
 
-use super::{CodexClient, items};
+use super::{CodexClient, items, tool_asks};
 use crate::rpc::Outgoing;
 use fuxx_acp::{
     AcpAction, AcpError, AcpEvent, FormOption, FormQuestion, Output, PermKind, PermOption,
@@ -15,6 +15,8 @@ use std::collections::HashMap;
 pub(super) enum Ask {
     /// Each offered decision: its kind, and the value sent back.
     Approval(Vec<(PermKind, Value)>),
+    /// The same for a tool server's tool: each value is the whole answer.
+    Tool(Vec<(PermKind, Value)>),
     Question,
 }
 
@@ -76,6 +78,16 @@ impl CodexClient {
                 self.asks.insert(id, Ask::Question);
                 o.events.push(AcpEvent::Question(ask));
             }
+            "mcpServer/elicitation/request" => match tool_asks::ask(&id, params, &self.tools) {
+                Some((permission, ask)) => {
+                    self.asks.insert(id, ask);
+                    o.events.push(AcpEvent::Permission(permission));
+                }
+                // A form or a link of the server's own: fuxx has no card for it.
+                None => o
+                    .lines
+                    .push(Outgoing::respond(&id, json!({"action": "decline"}))),
+            },
             _ => o.lines.push(Outgoing::error(
                 &id,
                 &AcpError::UnknownMethod(method.to_string()),
@@ -192,8 +204,10 @@ pub(super) fn answer(asks: &mut HashMap<RpcId, Ask>, action: AcpAction, o: &mut 
 
 /// The first offered decision of the first kind in `kinds` (Deny: `decline` before `cancel`, as listed).
 fn decide(asks: &HashMap<RpcId, Ask>, ask: RpcId, kinds: &[PermKind]) -> (RpcId, Option<Value>) {
-    let Some(Ask::Approval(offered)) = asks.get(&ask) else {
-        return (ask, None);
+    let (offered, whole) = match asks.get(&ask) {
+        Some(Ask::Approval(offered)) => (offered, false),
+        Some(Ask::Tool(offered)) => (offered, true),
+        Some(Ask::Question) | None => return (ask, None),
     };
     let pick = |want: &PermKind, prefer: Option<&str>| {
         offered
@@ -206,7 +220,8 @@ fn decide(asks: &HashMap<RpcId, Ask>, ask: RpcId, kinds: &[PermKind]) -> (RpcId,
         PermKind::RejectOnce => pick(k, Some("decline")).or_else(|| pick(k, None)),
         _ => pick(k, None),
     });
-    (ask, decision.map(|d| json!({"decision": d})))
+    let answer = |d| if whole { d } else { json!({"decision": d}) };
+    (ask, decision.map(answer))
 }
 
 /// A command as a button names it: its first line, at most `SHORT` characters (an ellipsis when cut).
@@ -227,6 +242,7 @@ pub(super) fn cancel_all(asks: &mut HashMap<RpcId, Ask>, o: &mut Output) {
     for (id, ask) in asks.drain() {
         let result = match ask {
             Ask::Approval(_) => json!({"decision": "cancel"}),
+            Ask::Tool(_) => json!({"action": "cancel"}),
             Ask::Question => json!({"answers": {}}),
         };
         o.lines.push(Outgoing::respond(&id, result));

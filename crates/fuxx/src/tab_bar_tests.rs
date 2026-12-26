@@ -664,6 +664,8 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     effort: None,
                     classic: None,
                     account: None,
+                    handle: None,
+                    renamed: None,
                 }
                 .boxed(),
             },
@@ -679,6 +681,8 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                     effort: None,
                     classic: None,
                     account: None,
+                    handle: None,
+                    renamed: None,
                 }
                 .boxed(),
             },
@@ -715,12 +719,14 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
                 crate::agent_tab::tab_item::agent_facts(
                     &data(tab),
                     Some(&look(Status::Waiting)),
+                    Some("fix-tests"),
                     None,
                 )
             } else {
                 crate::agent_tab::tab_item::agent_facts(
                     &data(tab),
                     Some(&look(Status::Idle)),
+                    None,
                     Some("Forked from fix tests at \u{201c}go\u{201d}"),
                 )
             })
@@ -736,11 +742,14 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         }
     );
     assert_eq!(tabs[0].title.as_ref(), "fix tests");
-    assert_eq!(tabs[0].tip, "fix tests — waiting 4m");
+    assert_eq!(tabs[0].handle.as_deref(), Some("fix-tests"));
+    assert_eq!(tabs[0].label().as_ref(), "fix-tests \u{b7} fix tests");
+    assert_eq!(tabs[0].tip, "fix-tests \u{b7} fix tests — waiting 4m");
     assert_eq!(tabs[0].status, Status::Waiting);
     assert!(!tabs[0].click_renames);
     // Untitled: its provider's label; a fork says where it came from under it.
     assert_eq!(tabs[1].title.as_ref(), "Claude");
+    assert_eq!(tabs[1].label().as_ref(), "Claude", "no handle, no dot");
     assert_eq!(
         tabs[1].tip,
         "Claude\nForked from fix tests at \u{201c}go\u{201d}"

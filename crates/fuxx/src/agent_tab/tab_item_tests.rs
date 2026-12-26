@@ -60,7 +60,7 @@ fn agent_classic_and_account_save_from_the_tab() {
 fn agent_status_change_shows_in_facts() {
     use fuxx_term::status::Status;
     let agent = AgentData::new("claude", "/w".into());
-    let before = agent_facts(&agent, None, None);
+    let before = agent_facts(&agent, None, None, None);
     assert_eq!((before.status, before.since), (Status::Idle, None));
     let since = std::time::Instant::now();
     let look = AgentLook {
@@ -74,7 +74,7 @@ fn agent_status_change_shows_in_facts() {
         asleep: false,
         attachable: false,
     };
-    let waiting = agent_facts(&agent, Some(&look), Some("Forked from fix tests"));
+    let waiting = agent_facts(&agent, Some(&look), None, Some("Forked from fix tests"));
     assert_eq!(waiting.title.as_ref(), "Claude Code");
     assert_eq!(
         (waiting.status, waiting.worded),
@@ -87,14 +87,16 @@ fn agent_status_change_shows_in_facts() {
         asleep: true,
         ..look
     };
-    let done = agent_facts(&agent, Some(&asleep), None);
+    let done = agent_facts(&agent, Some(&asleep), None, None);
     assert_eq!((done.status, done.worded), (Status::Done, Status::Idle));
     let titled = AgentData {
         title: Some("fix tests".into()),
         ..agent
     };
     assert_eq!(
-        agent_facts(&titled, Some(&asleep), None).title.as_ref(),
+        agent_facts(&titled, Some(&asleep), None, None)
+            .title
+            .as_ref(),
         "fix tests"
     );
 }
@@ -108,7 +110,7 @@ fn agent_facts_answer_the_chrome_questions() {
     use crate::right_sidebar::Follow;
     use fuxx_term::status::Status;
     let agent = AgentData::new("claude", "/w/api".into());
-    let before = agent_facts(&agent, None, None);
+    let before = agent_facts(&agent, None, None, None);
     assert_eq!(before.scope, Focused::Agent);
     assert_eq!(before.follow, Follow::Folder("/w/api".into()));
     assert_eq!(before.classic, Some(false));
@@ -129,7 +131,7 @@ fn agent_facts_answer_the_chrome_questions() {
         conversation: Some("c1".into()),
         ..agent
     };
-    let now = agent_facts(&talked, Some(&look), None);
+    let now = agent_facts(&talked, Some(&look), None, None);
     assert_eq!(now.classic, Some(true));
     assert!(now.attachable);
     assert_eq!(now.mark, Some((crate::sidebar::AGENT_MARK, 4)));
@@ -295,6 +297,8 @@ fn two_fresh_agent_tabs_in_one_folder_both_restore() {
             effort: None,
             classic: None,
             account: None,
+            handle: None,
+            renamed: None,
         }
         .boxed()
     };
@@ -371,6 +375,8 @@ fn an_agent_tab_keeps_its_model_and_effort() {
         effort: Some("low".into()),
         classic: None,
         account: None,
+        handle: None,
+        renamed: None,
     }
     .boxed();
     let mut m = Model::new();
@@ -401,4 +407,45 @@ fn an_agent_tab_keeps_its_model_and_effort() {
     let old = crate::agent_tab::tab_item::load(&old.data).expect("it reads");
     let old = fuxx_workspace::tab::data_as::<crate::agent_tab::tab_item::AgentData>(old.as_ref());
     assert!(old.is_some_and(|a| a.model.is_none() && a.effort.is_none()));
+}
+
+/// A tab's handle and your name for it are saved after everything else, each only when set.
+#[test]
+fn a_handle_is_saved_only_when_set() {
+    let plain = AgentData::new("claude", "/w".into());
+    let json = |a: &AgentData| serde_json::to_string(&saved(a.clone())).unwrap();
+    assert_eq!(
+        json(&plain),
+        r#"{"kind":"agent","provider":"claude","cwd":"/w"}"#
+    );
+    let named = AgentData {
+        handle: Some("fix-retry-logic".into()),
+        renamed: Some("api".into()),
+        ..plain
+    };
+    let text = json(&named);
+    assert!(
+        text.ends_with(r#""handle":"fix-retry-logic","renamed":"api"}"#),
+        "{text}"
+    );
+    let back: SavedTab = serde_json::from_str(&text).unwrap();
+    let back = load(&back.data).expect("it reads");
+    let back = agent_of(back.as_ref()).expect("an agent's");
+    assert_eq!(
+        (&back.handle, &back.renamed),
+        (&named.handle, &named.renamed)
+    );
+}
+
+/// Its handle goes beside its title, whoever gave it the handle; the title stays its own.
+#[test]
+fn facts_carry_the_handle_beside_the_title() {
+    let agent = AgentData {
+        title: Some("can you fix the retry logic".into()),
+        ..AgentData::new("claude", "/w".into())
+    };
+    let named = agent_facts(&agent, None, Some("fix-retry-logic"), None);
+    assert_eq!(named.handle.as_deref(), Some("fix-retry-logic"));
+    assert_eq!(named.title.as_ref(), "can you fix the retry logic");
+    assert_eq!(agent_facts(&agent, None, None, None).handle, None);
 }

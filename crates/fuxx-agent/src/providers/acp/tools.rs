@@ -6,6 +6,26 @@ use crate::agent_activity::{
 };
 use crate::providers::{EditText, ToolDetail};
 use fuxx_acp::{ToolCall, ToolContent, ToolKind};
+use fuxx_calls::tools::{Step, is_step, step_words};
+use serde_json::Value;
+
+/// How an agent names a call of one of fuxx's own tools (M11bf): the step a title is, its input parsed only when the
+/// title could be one.
+pub(super) type OwnStep = fn(&str, &dyn Fn() -> Value) -> Option<Step>;
+
+/// `call`, named as a step of fuxx's ("Ask tab" and the tab) when `own` reads it as one.
+pub(super) fn as_step(mut call: ToolCall, own: Option<OwnStep>) -> ToolCall {
+    let input = || {
+        let text = call.raw_input.as_deref();
+        text.and_then(|t| serde_json::from_str(t).ok())
+            .unwrap_or(Value::Null)
+    };
+    if let Some(step) = own.and_then(|own| own(&call.title, &input)) {
+        call.kind = ToolKind::Other(step.name.to_string());
+        call.title = step.line().to_string();
+    }
+    call
+}
 
 /// A tool kind as fuxx's rows name it.
 pub(super) fn kind_name(kind: &ToolKind) -> String {
@@ -142,7 +162,10 @@ pub(super) fn activity(call: &ToolCall, end: Option<(bool, Option<&str>)>) -> Ac
     Activity {
         kind,
         said: None,
-        derived: summary(call),
+        derived: match &call.kind {
+            ToolKind::Other(name) if is_step(name) => step_words(name, &call.title),
+            _ => summary(call),
+        },
         touches,
         failed: if ok {
             None

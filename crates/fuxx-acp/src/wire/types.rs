@@ -6,6 +6,7 @@ use super::Payload;
 use super::updates::WireToolCall;
 use crate::event::{Choice, ConfigOption, ModeInfo, PermKind, PermOption};
 use crate::ids::SessionId;
+use crate::tool_server::ToolServer;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -232,14 +233,32 @@ pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
 }
 
 /// `session/new`'s params, with `meta` as its `_meta` if any.
-pub(crate) fn new_session(cwd: &Path, meta: Option<Value>) -> Payload {
-    with_meta(json!({"cwd": cwd, "mcpServers": []}), meta)
+pub(crate) fn new_session(cwd: &Path, tools: Option<&ToolServer>, meta: Option<Value>) -> Payload {
+    with_meta(json!({"cwd": cwd, "mcpServers": tool_servers(tools)}), meta)
+}
+
+/// The session's tool servers: fuxx's own, or none (your own are the agent's to know).
+fn tool_servers(tools: Option<&ToolServer>) -> Value {
+    let entry = |t: &ToolServer| {
+        let env: Vec<Value> = t
+            .env
+            .iter()
+            .map(|(name, value)| json!({"name": name, "value": value}))
+            .collect();
+        json!({"name": t.name, "command": t.command, "args": t.args, "env": env})
+    };
+    tools.map(entry).into_iter().collect()
 }
 
 /// `session/load`'s params, with `meta` as its `_meta` if any.
-pub(crate) fn load_session(session: &SessionId, cwd: &Path, meta: Option<Value>) -> Payload {
+pub(crate) fn load_session(
+    session: &SessionId,
+    cwd: &Path,
+    tools: Option<&ToolServer>,
+    meta: Option<Value>,
+) -> Payload {
     with_meta(
-        json!({"sessionId": session, "cwd": cwd, "mcpServers": []}),
+        json!({"sessionId": session, "cwd": cwd, "mcpServers": tool_servers(tools)}),
         meta,
     )
 }

@@ -57,7 +57,7 @@ use crate::programs::Programs;
 use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
 use crate::right_sidebar::RightSidebarState;
-use crate::scripting_state::Scripting;
+use crate::scripting_state::{Scripting, ScriptingSettings};
 use crate::service_state::ServiceState;
 use crate::session_list::SessionList;
 use crate::session_words;
@@ -67,6 +67,7 @@ use crate::sidebar::{
 use crate::sidebar_toggle::{self, Slide};
 use crate::status_bar::{Ports, Resources, UsageItem};
 use crate::tab_bar::TabGrab;
+use crate::tab_calls::TabCalls;
 use crate::tab_menu::TabMenu;
 use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::title_area::NotificationsPopover;
@@ -465,6 +466,8 @@ pub struct Workspace {
     pub(crate) browsers: BrowserTabs,
     /// What scripts are connected and wait for.
     pub(crate) scripting: Scripting,
+    /// Agent tabs calling each other (M11bf).
+    pub(crate) calls: TabCalls,
     /// The background service: its connection, and what is said about it.
     pub(crate) service: ServiceState,
 }
@@ -598,6 +601,7 @@ impl Workspace {
             this.tell_known_folders(cx);
         });
         let (socket, requests) = scripting.unzip();
+        let scripts = (cx.try_global::<ScriptingSettings>()).is_none_or(|s| s.on);
         Self {
             sessions: SessionList::new(),
             model: Model::new(),
@@ -643,7 +647,8 @@ impl Workspace {
             _clicks: None,
             _shows: None,
             pending_show: PendingShow::default(),
-            scripting: Scripting::new(socket),
+            scripting: Scripting::new(socket, scripts),
+            calls: TabCalls::default(),
             _activation: activation,
             _focus_lost: focus_lost,
             _appearance: appearance,
@@ -3404,6 +3409,18 @@ impl Workspace {
         // Nothing holds a conversation unless a scene says so (no `ps` of this Mac).
         this.shot_ps = Some(Some(Vec::new()));
         this
+    }
+
+    /// Serve `requests` from `socket`, with scripting `on` or off.
+    pub(crate) fn serve_shots(
+        &mut self,
+        (socket, requests): (PathBuf, UnboundedReceiver<api_server::Incoming>),
+        on: bool,
+        window: &Window,
+        cx: &Context<Self>,
+    ) {
+        self.scripting = Scripting::new(Some(socket), on);
+        self._requests = Some(Self::serve_requests(requests, window, cx));
     }
 
     /// Open a session named `name` in `project`'s group showing `text`, behind it a `cat` that

@@ -560,25 +560,12 @@ impl AgentTab {
         let tip =
             (!r.about).then(|| format!("fuxx asked Main to pass this to {label}, word for word"));
         let to = View::Lane(r.lane.clone());
-        let chip = div()
-            .id(("relay-chip", ix))
-            .flex_none()
-            .self_start()
-            .h(px(18.))
-            .px(px(6.))
-            .flex()
-            .items_center()
-            .rounded(px(fuxx_ui::theme::tokens::chat::R_CHIP))
-            .bg(hsla(c.chip_fill))
-            .text_size(px(12.))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(hsla(c.you_dim))
+        let chip = super::pending::bubble_chip(("relay-chip", ix).into(), words, &c)
             .cursor_pointer()
             .hover(move |s| s.text_color(hsla(c.you_text)))
             .on_click(on_tab(&look.view, move |this, cx| {
                 this.show_view(to.clone(), cx)
             }))
-            .child(SharedString::from(words))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |_, cx| {
                     cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))

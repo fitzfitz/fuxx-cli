@@ -89,6 +89,7 @@ fn native_conversations_are_unchanged() {
 #[test]
 fn provider_launch_lines_are_unchanged() {
     let resumed = Start {
+        tools: None,
         cwd: PathBuf::from("/Users/me/proj"),
         resume: Some("11111111-2222-3333-4444-555555555555".into()),
         new_id: None,

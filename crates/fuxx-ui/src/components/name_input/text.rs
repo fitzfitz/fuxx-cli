@@ -82,3 +82,11 @@ pub fn word_end(s: &str, i: usize) -> usize {
 pub(super) fn printable(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
 }
+
+/// `text` as `filter` lets it stand, and where the caret at byte `caret` is in it. `filter` reads left to right: what
+/// it makes of a text's start is the start of what it makes of the whole.
+pub(super) fn through(filter: fn(&str) -> String, text: &str, caret: usize) -> (String, usize) {
+    let all = filter(text);
+    let before = filter(&text[..caret]).len().min(all.len());
+    (all, before)
+}

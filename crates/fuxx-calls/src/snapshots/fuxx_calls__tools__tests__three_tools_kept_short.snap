@@ -1,0 +1,69 @@
+---
+source: crates/fuxx-calls/src/tools_tests.rs
+expression: "serde_json::to_string_pretty(&tools).unwrap()"
+---
+[
+  {
+    "name": "list_tabs",
+    "description": "List the other agent tabs open in fuxx: name, agent, status, folder, title.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "ask_tab",
+    "description": "Send a message to another agent tab and wait for its answer. Its agent knows its own chat, not yours, and works under its own permissions. It may take minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tab": {
+          "type": "string",
+          "description": "Its name from list_tabs."
+        },
+        "message": {
+          "type": "string",
+          "description": "What to ask, with the context it needs."
+        }
+      },
+      "required": [
+        "tab",
+        "message"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "read_tab",
+    "description": "Read another agent tab's chat without asking its agent: the last 3 turns by default.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tab": {
+          "type": "string",
+          "description": "Its name from list_tabs."
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many of its last turns."
+        },
+        "all": {
+          "type": "boolean",
+          "description": "The whole chat."
+        }
+      },
+      "required": [
+        "tab"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  }
+]

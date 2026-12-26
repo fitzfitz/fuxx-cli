@@ -314,7 +314,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   tools (list, ask, read another open agent tab). The caller's mode gates its calls; the called tab keeps its own mode;
   no chains, no circles, at most 10 asks a turn; Stop works both ways. Not in it: terminal sessions, opening a tab to
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
-  tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`.
+  tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`. Built 2026-12-27 (note 118); an agy Terminal
+  Agentic tab can be asked and read but can't ask, since agy takes no tool server for one session there.
 - **The agentic browser** (Browser 1–3, after Arch 4b; your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";
   "keep it as plugin, when user enables chromium, it downloads the chromium under our plugin"; "all good! Approved"):

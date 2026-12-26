@@ -18,13 +18,15 @@ pub enum Shared {
     New,
     Clear,
     Compact,
+    /// The tab's handle: bare opens its rename box, with words it takes them (M11bf).
+    Rename,
     /// Remote on or off for this tab (Flying fuxx, M11bh).
     FlyingFuxx,
 }
 
 impl Shared {
     /// Every shared command, in the menu's order.
-    pub const ALL: [Shared; 9] = [
+    pub const ALL: [Shared; 10] = [
         Shared::Model,
         Shared::Effort,
         Shared::Usage,
@@ -33,6 +35,7 @@ impl Shared {
         Shared::New,
         Shared::Clear,
         Shared::Compact,
+        Shared::Rename,
         Shared::FlyingFuxx,
     ];
 
@@ -47,6 +50,7 @@ impl Shared {
             Shared::New => "new",
             Shared::Clear => "clear",
             Shared::Compact => "compact",
+            Shared::Rename => "rename",
             Shared::FlyingFuxx => "flying-fuxx",
         }
     }
@@ -62,6 +66,7 @@ impl Shared {
             Shared::New => "Start a new conversation",
             Shared::Clear => "Clear the conversation and start fresh",
             Shared::Compact => "Compact the conversation",
+            Shared::Rename => "Rename this tab",
             Shared::FlyingFuxx => "Reach this tab from Telegram",
         }
     }
@@ -81,7 +86,7 @@ pub struct Abilities {
     /// Two or more modes.
     pub many_modes: Option<bool>,
     pub has_usage: bool,
-    /// The tab can start a fresh conversation (`/new`, `/clear`).
+    /// The tab has an agent: it can start a fresh conversation (`/new`, `/clear`), be renamed and reached.
     pub fresh: bool,
     pub compacts: bool,
     /// A sub-agent lane's box: only what acts on the tab, never on the conversation.
@@ -101,6 +106,7 @@ pub fn offered(ab: &Abilities) -> Vec<Shared> {
             Shared::Mode => !ab.in_lane && unless_known_no(ab.many_modes),
             Shared::New | Shared::Clear => !ab.in_lane && ab.fresh,
             Shared::Compact => !ab.in_lane && ab.compacts,
+            Shared::Rename => ab.fresh,
             Shared::FlyingFuxx => !ab.in_lane && ab.fresh,
         })
         .collect()
@@ -110,6 +116,14 @@ pub fn offered(ab: &Abilities) -> Vec<Shared> {
 pub fn bare(typed: &str, offered: &[Shared]) -> Option<Shared> {
     let name = typed.trim().strip_prefix('/')?;
     offered.iter().copied().find(|s| s.name() == name)
+}
+
+/// The shared command the typed line starts with, among `offered`, and the words after it: only `/rename` takes any
+/// (every other command with words is the agent's).
+pub fn with_words<'a>(typed: &'a str, offered: &[Shared]) -> Option<(Shared, &'a str)> {
+    let (name, words) = (typed.trim().strip_prefix('/')?).split_once(char::is_whitespace)?;
+    let takes = |s: &Shared| *s == Shared::Rename && s.name() == name;
+    Some((offered.iter().copied().find(takes)?, words.trim_start()))
 }
 
 /// Whether the agent's own `cmd` is hidden by one of `offered`: a command (never a skill or a sub-agent) whose name

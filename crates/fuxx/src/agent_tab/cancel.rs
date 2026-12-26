@@ -68,7 +68,11 @@ impl AgentTab {
     /// written.
     pub(crate) fn cancel_held(&mut self, i: usize, cx: &mut Context<Self>) {
         if i < self.queued.len() {
-            self.queued.remove(i);
+            let (_, _, to) = self.queued.remove(i);
+            cx.emit(match to {
+                super::shared::HeldTo::Call => AgentTabEvent::CallEnded(Ending::TurnedDown),
+                _ => AgentTabEvent::Freed,
+            });
             cx.notify();
         }
     }

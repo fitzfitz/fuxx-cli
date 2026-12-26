@@ -562,6 +562,7 @@ fn cwd() -> PathBuf {
 
 pub(super) fn start() -> Start {
     Start {
+        tools: None,
         env: Vec::new(),
         cwd: cwd(),
         resume: None,
@@ -2279,6 +2280,8 @@ pub(super) fn agent_tab_close() {
                             effort: None,
                             classic: None,
                             account: None,
+                            handle: None,
+                            renamed: None,
                         }
                         .boxed(),
                     )

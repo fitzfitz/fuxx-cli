@@ -270,6 +270,10 @@ impl AgentTab {
                 // A message for a subagent (the lanes chore): in Main a chip names it; in its
                 // lane a caption says where it is, quieter while Main hasn't read it.
                 let in_lane = self.view != fuxx_agent::agent_lanes::View::Main;
+                // Another tab's call (M11bf): a chip names it, over its message.
+                let from = fuxx_calls::words::marked(text)
+                    .map(|(from, _)| super::pending::from_chip(from, c));
+                let text = super::called::said_in(text);
                 let relay_chip = to
                     .as_ref()
                     .filter(|_| !in_lane)
@@ -315,6 +319,7 @@ impl AgentTab {
                                         .flex_col()
                                         .gap(px(6.))
                                         .children(relay_chip)
+                                        .children(from)
                                         .child(self.you_text(ix, text, look))
                                         .when(!attachments.is_empty(), |d| {
                                             d.child(div().flex().flex_wrap().gap(px(6.)).children(

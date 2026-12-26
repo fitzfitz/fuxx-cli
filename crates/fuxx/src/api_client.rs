@@ -1,7 +1,7 @@
 //! The scripting socket, client side: send one request line to the running fuxx and read the
 //! reply (or, for `events` and `wait`, every line until the caller has what it needs).
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -81,13 +81,39 @@ pub fn call_within(path: &Path, request: &Request, limit: Duration) -> Result<Va
     read_reply(BufReader::new(stream))
 }
 
+/// `call`, for a reply that may take long: `tick` is called each time `every` passes without one.
+pub fn call_ticking(
+    path: &Path,
+    request: &Request,
+    every: Duration,
+    tick: &dyn Fn(),
+) -> Result<Value, ClientError> {
+    let mut reader = open(path, request)?;
+    reader
+        .get_ref()
+        .set_read_timeout(Some(every))
+        .map_err(lost)?;
+    // Bytes, not a `String`: what a read got before its time ran out stays in here.
+    let mut line = Vec::new();
+    loop {
+        match reader.read_until(b'\n', &mut line) {
+            Ok(_) if line.is_empty() => return Err(closed()),
+            Ok(_) => return parse_reply(&String::from_utf8_lossy(&line)),
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => tick(),
+            Err(e) => return Err(lost(e)),
+        }
+    }
+}
+
+fn closed() -> ClientError {
+    ClientError::Unreachable("fuxx closed the connection without replying".into())
+}
+
 /// The one reply line `reader` gets.
 fn read_reply(mut reader: BufReader<UnixStream>) -> Result<Value, ClientError> {
     let mut line = String::new();
     if reader.read_line(&mut line).map_err(lost)? == 0 {
-        return Err(ClientError::Unreachable(
-            "fuxx closed the connection without replying".into(),
-        ));
+        return Err(closed());
     }
     parse_reply(&line)
 }

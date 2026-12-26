@@ -134,6 +134,7 @@ fn a_provider_cant_branch_unless_it_says() {
     assert_eq!(Plain.fresh_message_id(), None);
     assert!(Plain.process_env(true).is_empty());
     let start = Start {
+        tools: None,
         env: Vec::new(),
         cwd: PathBuf::from("/tmp"),
         resume: Some("x".into()),

@@ -14,6 +14,8 @@ fn agent(provider: &str) -> Box<dyn TabData> {
         effort: Some("high".into()),
         classic: None,
         account: None,
+        handle: None,
+        renamed: None,
     }
     .boxed()
 }

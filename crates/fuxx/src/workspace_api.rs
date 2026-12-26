@@ -107,6 +107,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Reply {
+        if let Some(refused) = self.scripting.refuses(&request.method) {
+            return Reply::Now(Err(refused));
+        }
         match self.screens_pending(request, cx) {
             Ok(ids) if ids.is_empty() => self.dispatch(request, conn, close_later, window, cx),
             Ok(_) => {
@@ -236,6 +239,13 @@ impl Workspace {
             },
             method if method.starts_with("browser.") => {
                 match self.browser_request(request, conn, window, cx) {
+                    Ok(Some(result)) => Reply::Now(Ok(result)),
+                    Ok(None) => Reply::Later,
+                    Err(e) => Reply::Now(Err(e)),
+                }
+            }
+            method if api::TAB_METHODS.contains(&method) => {
+                match self.tab_request(request, conn, cx) {
                     Ok(Some(result)) => Reply::Now(Ok(result)),
                     Ok(None) => Reply::Later,
                     Err(e) => Reply::Now(Err(e)),

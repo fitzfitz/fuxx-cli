@@ -1,39 +1,25 @@
 //! `fuxx mcp`: a Model Context Protocol server on stdio that forwards to the running fuxx, so an
 //! agent in one session can list, start, read, wait on and answer agents in other sessions.
 //!
-//! Newline-delimited JSON-RPC 2.0: one message per line in, one reply line out. Only MCP
-//! messages go to stdout; logs go to stderr. Each tool is one protocol request, and its text is
-//! what the matching `fuxx` command prints, so the CLI and MCP read the same.
+//! Each tool is one protocol request, and its text is what the matching `fuxx` command prints, so the CLI and MCP
+//! read the same. The messages themselves are `server`'s, shared with the agent tabs' tools (`tab_tools`).
 
-use std::collections::HashSet;
-use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
 
 use crate::api_client::{self, ClientError};
 use crate::cli;
 use fuxx_wire::scripting::{ApiError, Request};
+use server::{Tools, tool_result, unknown_tool};
 
-/// The MCP versions this server speaks, newest first.
-const PROTOCOL_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18"];
+pub(crate) mod server;
 
 /// How long `wait` blocks when the agent gives no timeout, so a tool call can't hang forever.
 const DEFAULT_WAIT_SECS: u64 = 600;
 /// The longest `wait` an agent can ask for.
 const MAX_WAIT_SECS: u64 = 6 * 60 * 60;
-
-/// How long, at the end of input, calls still running get to finish and answer.
-const EXIT_GRACE: Duration = Duration::from_secs(2);
-
-/// JSON-RPC error codes.
-const PARSE_ERROR: i64 = -32700;
-const INVALID_REQUEST: i64 = -32600;
-const METHOD_NOT_FOUND: i64 = -32601;
-const INVALID_PARAMS: i64 = -32602;
 
 const INSTRUCTIONS: &str = "fuxx is the terminal app this server drives. Each fuxx session is a \
 shell, often running an AI coding agent, and fuxx knows whether each one is idle, working, \
@@ -555,98 +541,40 @@ fn request_for(tool: &Tool, args: Option<&Value>) -> Result<Request, String> {
     })
 }
 
-fn tool_result(text: String, is_error: bool) -> Value {
-    json!({ "content": [{ "type": "text", "text": text }], "isError": is_error })
-}
+/// The tools, each run by sending its request through `F`.
+struct SessionTools<F>(F);
 
-/// `tools/call`: run the tool. A failure the agent can act on (bad arguments, a refusal, fuxx
-/// not running) is a tool result with `isError`; only an unknown tool is a protocol error.
-fn call_tool(
-    params: &Value,
-    call: &mut dyn FnMut(Request) -> Result<Value, ApiError>,
-) -> Result<Value, (i64, String)> {
-    let Some(name) = params["name"].as_str() else {
-        return Err((INVALID_PARAMS, "tools/call needs a tool name".into()));
-    };
-    let Some(tool) = TOOLS.iter().find(|t| t.name == name) else {
-        return Err((INVALID_PARAMS, format!("unknown tool: {name}")));
-    };
-    let reply = request_for(tool, params.get("arguments"))
-        .and_then(|request| call(request).map_err(|e| e.message));
-    Ok(match reply {
-        Ok(result) => {
-            let text = cli::render(tool.command, &result, false);
-            // Commands that print nothing on success still tell the agent it worked.
-            let done = result.is_null() || result.as_object().is_some_and(Map::is_empty);
-            if text.is_empty() && done {
-                tool_result("ok".into(), false)
-            } else {
-                tool_result(text, false)
-            }
-        }
-        Err(message) => tool_result(message, true),
-    })
-}
-
-fn initialize(params: &Value) -> Value {
-    let asked = params["protocolVersion"].as_str();
-    let version = asked
-        .filter(|v| PROTOCOL_VERSIONS.contains(v))
-        .unwrap_or(PROTOCOL_VERSIONS[0]);
-    json!({
-        "protocolVersion": version,
-        "capabilities": { "tools": {} },
-        "serverInfo": { "name": "fuxx", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": INSTRUCTIONS,
-    })
-}
-
-fn error_reply(id: Value, code: i64, message: String) -> Value {
-    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
-}
-
-/// The reply to one message, or `None` for a notification (no `id`), which gets none.
-/// `call` sends a protocol request to fuxx.
-pub fn handle(
-    msg: &Value,
-    call: &mut dyn FnMut(Request) -> Result<Value, ApiError>,
-) -> Option<Value> {
-    // One object per message; a batch (an array) isn't part of MCP.
-    if !msg.is_object() {
-        return Some(error_reply(
-            Value::Null,
-            INVALID_REQUEST,
-            "invalid request".into(),
-        ));
+impl<F: Fn(Request) -> Result<Value, ApiError>> Tools for SessionTools<F> {
+    fn instructions(&self) -> &str {
+        INSTRUCTIONS
     }
-    let id = msg.get("id")?.clone();
-    let Some(method) = msg.get("method").and_then(Value::as_str) else {
-        // A client's reply to a request: this server never sends any, so there's nothing to do.
-        if msg.get("result").is_some() || msg.get("error").is_some() {
-            return None;
-        }
-        return Some(error_reply(id, INVALID_REQUEST, "invalid request".into()));
-    };
-    let params = msg.get("params").unwrap_or(&Value::Null);
-    let result = match method {
-        "initialize" => Ok(initialize(params)),
-        "ping" => Ok(json!({})),
-        "tools/list" => {
-            Ok(json!({ "tools": TOOLS.iter().map(|t| schema(t.name)).collect::<Vec<_>>() }))
-        }
-        "tools/call" => call_tool(params, call),
-        other => Err((METHOD_NOT_FOUND, format!("method not found: {other}"))),
-    };
-    Some(match result {
-        Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
-        Err((code, message)) => error_reply(id, code, message),
-    })
-}
 
-/// One input line as JSON, or the parse-error reply (with a null id) to send instead.
-fn parse_line(line: &str) -> Result<Value, Value> {
-    serde_json::from_str(line)
-        .map_err(|e| error_reply(Value::Null, PARSE_ERROR, format!("parse error: {e}")))
+    fn list(&self) -> Value {
+        TOOLS.iter().map(|t| schema(t.name)).collect()
+    }
+
+    /// A failure the agent can act on (bad arguments, a refusal, fuxx not running) is a tool result with
+    /// `isError`; only an unknown tool is a protocol error.
+    fn call(&self, name: &str, args: &Value, _tick: &dyn Fn()) -> Result<Value, (i64, String)> {
+        let Some(tool) = TOOLS.iter().find(|t| t.name == name) else {
+            return Err(unknown_tool(name));
+        };
+        let reply = request_for(tool, Some(args).filter(|a| !a.is_null()))
+            .and_then(|request| (self.0)(request).map_err(|e| e.message));
+        Ok(match reply {
+            Ok(result) => {
+                let text = cli::render(tool.command, &result, false);
+                // Commands that print nothing on success still tell the agent it worked.
+                let done = result.is_null() || result.as_object().is_some_and(Map::is_empty);
+                if text.is_empty() && done {
+                    tool_result("ok".into(), false)
+                } else {
+                    tool_result(text, false)
+                }
+            }
+            Err(message) => tool_result(message, true),
+        })
+    }
 }
 
 /// Mark a request as coming from `caller` (the session in `FUXX_SESSION`), so no target means
@@ -700,104 +628,6 @@ fn forward(
     })
 }
 
-/// Write one reply line. The lock keeps lines from concurrent tool calls whole.
-fn send(reply: &Value) {
-    let mut out = std::io::stdout().lock();
-    // A closed stdout means the client is gone; the read loop ends on its own then.
-    let _ = writeln!(out, "{reply}").and_then(|_| out.flush());
-}
-
-/// A lock that a panicked call thread can't poison for the rest.
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Sends a protocol request to fuxx.
-type Call = Arc<dyn Fn(Request) -> Result<Value, ApiError> + Send + Sync>;
-/// Writes one reply line.
-type Out = Arc<dyn Fn(&Value) + Send + Sync>;
-
-/// The message loop without the stdio: input lines in, reply lines out through `out`.
-struct Server {
-    call: Call,
-    out: Out,
-    /// The ids (as JSON text) of tool calls still running whose replies are wanted; a
-    /// cancelled call is taken out, so its reply is dropped.
-    in_flight: Arc<Mutex<HashSet<String>>>,
-    calls: Vec<JoinHandle<()>>,
-}
-
-impl Server {
-    fn new(call: Call, out: Out) -> Self {
-        Self {
-            call,
-            out,
-            in_flight: Arc::default(),
-            calls: Vec::new(),
-        }
-    }
-
-    /// Handle one input line. Each tool call runs on its own thread, so a long `wait` doesn't
-    /// hold up pings or other calls.
-    fn line(&mut self, bytes: &[u8]) {
-        let msg = match std::str::from_utf8(bytes).map_err(|e| e.to_string()) {
-            Ok(line) if line.trim().is_empty() => return,
-            Ok(line) => parse_line(line),
-            Err(e) => Err(error_reply(
-                Value::Null,
-                PARSE_ERROR,
-                format!("parse error: {e}"),
-            )),
-        };
-        let msg = match msg {
-            Ok(msg) => msg,
-            Err(reply) => return (self.out)(&reply),
-        };
-        if msg["method"] == "notifications/cancelled" {
-            // The call may still finish; only its reply is dropped.
-            let id = msg["params"]["requestId"].to_string();
-            lock(&self.in_flight).remove(&id);
-            return;
-        }
-        if msg["method"] != "tools/call" {
-            let mut call = |request: Request| (self.call)(request);
-            if let Some(reply) = handle(&msg, &mut call) {
-                (self.out)(&reply);
-            }
-            return;
-        }
-        let id = msg["id"].to_string();
-        lock(&self.in_flight).insert(id.clone());
-        let (call, out, in_flight) = (self.call.clone(), self.out.clone(), self.in_flight.clone());
-        self.calls.retain(|c| !c.is_finished());
-        self.calls.push(std::thread::spawn(move || {
-            let mut call = |request: Request| call(request);
-            let reply = handle(&msg, &mut call);
-            if lock(&in_flight).remove(&id)
-                && let Some(reply) = reply
-            {
-                out(&reply);
-            }
-        }));
-    }
-
-    /// At the end of input: calls still running get until `grace` to finish and answer. The
-    /// rest (pending waits) are abandoned; their sockets close when the process exits, which
-    /// ends them in fuxx.
-    fn finish(mut self, grace: Duration) {
-        let deadline = Instant::now() + grace;
-        loop {
-            self.calls.retain(|c| !c.is_finished());
-            if self.calls.is_empty() || Instant::now() >= deadline {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-    }
-}
-
 /// Serve MCP on stdio until standard input closes; returns the exit code. `socket` is the fuxx
 /// socket, `caller` the session this runs in.
 pub fn run(socket: Option<PathBuf>, caller: Option<u64>) -> i32 {
@@ -805,25 +635,9 @@ pub fn run(socket: Option<PathBuf>, caller: Option<u64>) -> i32 {
         Some(path) => eprintln!("[fuxx] mcp: forwarding to {}", path.display()),
         None => eprintln!("[fuxx] mcp: $HOME and FUXX_SOCKET are unset; every tool will fail"),
     }
-    let call: Call = Arc::new(move |request| forward(socket.as_deref(), caller, request));
-    let mut server = Server::new(call, Arc::new(send));
-    let mut stdin = std::io::stdin().lock();
-    let mut buf = Vec::new();
-    let code = loop {
-        buf.clear();
-        match stdin.read_until(b'\n', &mut buf) {
-            Ok(0) => break 0,
-            Ok(_) => server.line(&buf),
-            Err(e) => {
-                eprintln!("[fuxx] mcp: couldn't read standard input: {e}");
-                break 1;
-            }
-        }
-    };
-    server.finish(EXIT_GRACE);
-    code
+    let tools = SessionTools(move |request| forward(socket.as_deref(), caller, request));
+    server::serve("mcp", Arc::new(tools))
 }
 
 #[cfg(test)]
-#[path = "mcp_tests.rs"]
 mod tests;
