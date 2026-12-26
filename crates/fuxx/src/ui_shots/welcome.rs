@@ -2,6 +2,7 @@
 //! pick opens, the folder row, a first run and Help → Welcome to fuxx.
 
 use super::*;
+use crate::agent_settings::PresetSettings;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -147,14 +148,8 @@ pub(super) fn welcome_build(
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
         cx.set_reduce_motion(still);
-        install_shot(
-            theme,
-            Appearance {
-                presets,
-                ..shot_appearance(cx)
-            },
-            cx,
-        );
+        install_shot(theme, cx);
+        adjust(cx, |p: &mut PresetSettings| p.presets = presets);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -1322,14 +1317,10 @@ fn welcome_reopen_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(
-                theme,
-                Appearance {
-                    presets: welcome_quiet_presets(),
-                    ..shot_appearance(cx)
-                },
-                cx,
-            );
+            install_shot(theme, cx);
+            adjust(cx, |p: &mut PresetSettings| {
+                p.presets = welcome_quiet_presets()
+            });
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1382,14 +1373,10 @@ fn welcome_first_run_scene() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(
-                    theme,
-                    Appearance {
-                        presets: welcome_quiet_presets(),
-                        ..shot_appearance(cx)
-                    },
-                    cx,
-                );
+                install_shot(theme, cx);
+                adjust(cx, |p: &mut PresetSettings| {
+                    p.presets = welcome_quiet_presets()
+                });
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

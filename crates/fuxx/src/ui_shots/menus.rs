@@ -5,6 +5,7 @@
 use super::*;
 use crate::context_menu::{self, Entry};
 use crate::terminal_layout::TerminalLayout;
+use crate::window_settings::WindowSettings;
 use fuxx_text::row_map::FileMode;
 use fuxx_workspace::model::TabId;
 
@@ -287,7 +288,7 @@ fn one_terminal(
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = Workspace::for_shots(window, cx);
@@ -559,7 +560,7 @@ fn context_menu_file_tab() {
     let build = {
         let (slot, path, dir) = (slot.clone(), path.clone(), dir.clone());
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1034,9 +1035,8 @@ fn files_drag_pill() {
             let (root, slot) = (root.clone(), slot.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 // No status bar: it would say the scene's temporary folder, another each run.
-                let mut appearance = shot_appearance(cx);
-                appearance.status_bar = false;
-                install_shot(theme, appearance, cx);
+                install_shot(theme, cx);
+                adjust(cx, |w: &mut WindowSettings| w.status_bar = false);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -1449,7 +1449,7 @@ fn agent_queued_cancel() {
 /// file tab at its line; "A new tab in this pane" opens one in the terminal's pane; "Your
 /// default browser" hands it to the OS.
 fn link_opens_split() {
-    use crate::appearance::{Appearance, OpenLinksIn};
+    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
     use std::cell::RefCell;
     use std::rc::Rc;
     let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-links");
@@ -1572,7 +1572,9 @@ fn link_opens_split() {
         // "A new tab in this pane": the next link opens beside the terminal, in its pane.
         select(cx, window, &ws, api_tab);
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.open_links_in = OpenLinksIn::ThisPane);
+            adjust(cx, |b: &mut BrowserSettings| {
+                b.open_links_in = OpenLinksIn::ThisPane
+            });
         });
         frames(cx, window);
         assert_eq!(focused(cx), Some(api_tab), "{n}: the terminal shown again");
@@ -1589,7 +1591,9 @@ fn link_opens_split() {
         // "Your default browser": the OS.
         select(cx, window, &ws, api_tab);
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.open_links_in = OpenLinksIn::Browser);
+            adjust(cx, |b: &mut BrowserSettings| {
+                b.open_links_in = OpenLinksIn::Browser
+            });
         });
         frames(cx, window);
         click(cx, "example.org");
@@ -1614,7 +1618,7 @@ fn link_opens_split() {
 /// (another file, `mailto:`) is refused (the shim then runs the real `open`); with
 /// "Your default browser" it goes to the OS.
 fn link_auto_open() {
-    use crate::appearance::{Appearance, OpenLinksIn};
+    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
     use serde_json::json;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1777,7 +1781,9 @@ fn link_auto_open() {
         }
         // "Your default browser": the OS, as for a click.
         cx.update(|cx| {
-            cx.update_global::<Appearance, _>(|a, _| a.open_links_in = OpenLinksIn::Browser);
+            adjust(cx, |b: &mut BrowserSettings| {
+                b.open_links_in = OpenLinksIn::Browser
+            });
         });
         frames(cx, window);
         assert_eq!(open(cx, json!({"url": docs, "caller": id})), Ok(json!({})));
@@ -1864,9 +1870,8 @@ fn files_menu() {
             let (root, slot, trash) = (root.clone(), slot.clone(), trash.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 // No status bar: it would say the scene's temporary folder, another each run.
-                let mut appearance = shot_appearance(cx);
-                appearance.status_bar = false;
-                install_shot(theme, appearance, cx);
+                install_shot(theme, cx);
+                adjust(cx, |w: &mut WindowSettings| w.status_bar = false);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

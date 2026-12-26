@@ -17,8 +17,9 @@ use gpui::{
 };
 
 use crate::agent_detect::Found;
-use crate::appearance::Appearance;
+use crate::agent_settings::PresetSettings;
 use crate::browser_history::{self, BrowserHistory};
+use crate::browser_settings::BrowserSettings;
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::sidebar_toggle::Tip;
@@ -1107,7 +1108,7 @@ fn agent_logo(a: &AgentRow, size: f32, cx: &App) -> AnyElement {
 /// The history's suggestions for `query` (address, title), only while history is kept and
 /// already read (its first read is the Workspace's, off the UI thread).
 fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
-    if !cx.global::<Appearance>().browser_keep_data || !BrowserHistory::is_loaded(cx) {
+    if !cx.global::<BrowserSettings>().keep_data || !BrowserHistory::is_loaded(cx) {
         return Vec::new();
     }
     let now = fuxx_base::clock::now()
@@ -1250,7 +1251,7 @@ impl Workspace {
         self.close_overlay();
         let local = self.pane_is_local(pane);
         let presets: Vec<Preset> = cx
-            .global::<Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .take(MAX_PRESETS)
@@ -1357,7 +1358,7 @@ impl Workspace {
 
     /// Kept browser history not read yet: read it off the UI thread, then the menu lists it.
     fn load_history(&mut self, cx: &mut Context<Self>) {
-        let keep = cx.global::<Appearance>().browser_keep_data;
+        let keep = cx.global::<BrowserSettings>().keep_data;
         if !keep || self.history_loading || BrowserHistory::is_loaded(cx) {
             return;
         }
@@ -1450,7 +1451,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(preset) = cx.global::<Appearance>().presets.get(n).cloned() else {
+        let Some(preset) = cx.global::<PresetSettings>().presets.get(n).cloned() else {
             return;
         };
         if let Some(provider) = fuxx_agent::presets::provider_for(&preset).filter(|_| !in_terminal)
@@ -1513,7 +1514,7 @@ impl Workspace {
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_agents_found(&mut self, found: Vec<Found>, cx: &mut Context<Self>) {
         let commands: Vec<String> = cx
-            .global::<Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .take(MAX_PRESETS)

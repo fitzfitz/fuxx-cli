@@ -4665,6 +4665,9 @@ pub struct FileTab {
     /// M11ai Task 10: how many code-colour jobs were started (the scenes' probe).
     #[cfg(feature = "ui-shots")]
     code_jobs: usize,
+    /// How often a changed setting had the Preview measured again (the scenes' probe).
+    #[cfg(feature = "ui-shots")]
+    look_measures: usize,
     /// M11ai: what shows "Copied", and the last press's number (its one-shot timer clears
     /// `copied` only if no press came after it).
     copied: Option<md_preview::Copied>,
@@ -4732,7 +4735,7 @@ pub struct FileTab {
     /// the notes pill and its eye as drawn this frame (none: not drawn).
     notes_hidden: bool,
     notes_at: Rc<Cell<[Option<Bounds<Pixels>>; 2]>>,
-    _appearance: [Subscription; 2],
+    _appearance: [Subscription; 3],
     /// M11ag: a note filed for any file: this file's are placed again if its changed.
     _notes_seen: Subscription,
 }
@@ -4787,13 +4790,19 @@ impl FileTab {
             }
             cx.notify();
         });
-        let appearance = cx.observe_global::<Appearance>(|this, cx| {
-            // The Preview's rows may change height (another font or size); the current outline
-            // entry is checked again after they are measured.
+        // The Preview's rows may change height (another font or size, or Wrap); the current outline
+        // entry is checked again after they are measured.
+        let measure_again = |this: &mut Self, cx: &mut Context<Self>| {
             this.preview_list.remeasure();
+            #[cfg(feature = "ui-shots")]
+            {
+                this.look_measures += 1;
+            }
             this.track_due.set(true);
             cx.notify();
-        });
+        };
+        let appearance = cx.observe_global::<Appearance>(measure_again);
+        let wrap_seen = cx.observe_global::<FileSettings>(measure_again);
         // M11ag: notes filed after the read are placed without another read.
         let notes_seen = cx.observe_global::<NoteStore>(|this, cx| {
             let generation = cx.global::<NoteStore>().generation(this.note_path());
@@ -4884,6 +4893,8 @@ impl FileTab {
             code_cache_theme: None,
             #[cfg(feature = "ui-shots")]
             code_jobs: 0,
+            #[cfg(feature = "ui-shots")]
+            look_measures: 0,
             copied: None,
             copy_gen: 0,
             pending_anchor: None,
@@ -4920,7 +4931,7 @@ impl FileTab {
             note_shapes: Rc::default(),
             notes_hidden: false,
             notes_at: Rc::default(),
-            _appearance: [theme_seen, appearance],
+            _appearance: [theme_seen, appearance, wrap_seen],
             _notes_seen: notes_seen,
         };
         tab.check_disk(cx);
@@ -5022,7 +5033,7 @@ impl FileTab {
     /// and its layout (side by side: a half's, as the next drawing cuts them); a file's as last
     /// drawn (none before the first drawing).
     fn columns_now(&self, cx: &App) -> Option<usize> {
-        if !cx.global::<Appearance>().file_wrap {
+        if !cx.global::<FileSettings>().wrap {
             return None;
         }
         match (self.mode, &self.diff.state, self.geom.get()) {
@@ -5424,7 +5435,7 @@ impl FileTab {
     /// before the first drawing.
     fn map_now(&self, cx: &App) -> Option<RowMap> {
         let doc = self.shown_doc()?;
-        let wrap = cx.global::<Appearance>().file_wrap;
+        let wrap = cx.global::<FileSettings>().wrap;
         if let Some((key, map)) = self.rows.borrow().as_ref()
             && key.mode == self.mode
             && key.version == doc.version
@@ -7955,7 +7966,7 @@ impl FileTab {
         // Wrap (M11x part 2), wherever there's text to wrap: filled when on; a click turns it
         // the other way for every file tab (`file-wrap`, kept in the settings).
         let wrap = has_text.then(|| {
-            let on = cx.global::<Appearance>().file_wrap;
+            let on = cx.global::<FileSettings>().wrap;
             Self::icon_button(
                 "file-wrap",
                 Glyph::Wrap,
@@ -7963,9 +7974,9 @@ impl FileTab {
                 on,
                 ui,
                 |_, _, cx| {
-                    let on = !cx.global::<Appearance>().file_wrap;
+                    let on = !cx.global::<FileSettings>().wrap;
                     let values = if on { vec!["on".to_string()] } else { vec![] };
-                    crate::preferences::apply(cx, "file-wrap", &values);
+                    crate::settings_file::apply(cx, "file-wrap", &values);
                 },
                 cx,
             )
@@ -8550,8 +8561,8 @@ impl FileTab {
                             // diff's inside its cards; side by side, a half's); no sideways
                             // scroll.
                             let wrap = cx
-                                .global::<Appearance>()
-                                .file_wrap
+                                .global::<FileSettings>()
+                                .wrap
                                 .then(|| wrap_cells(width, cw, gutter, side));
                             // M11ag: the notes' text shaped at the width a note wraps to (a
                             // layout cache: shaped again only for other notes, another width or
@@ -8805,6 +8816,9 @@ mod notes;
 
 pub(crate) mod data;
 
+mod settings;
+pub(crate) use settings::FileSettings;
+
 mod shell;
 
 pub(crate) mod tab_item;
@@ -8854,6 +8868,11 @@ impl FileTab {
     /// M11ai: how many code blocks are drawn coloured (the colour job's answer taken).
     pub fn code_coloured(&self) -> usize {
         self.code_looks.len()
+    }
+
+    /// How often a changed setting had the Preview measured again.
+    pub fn look_measures(&self) -> usize {
+        self.look_measures
     }
 
     /// M11ai: what shows "Copied" now.

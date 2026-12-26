@@ -13,6 +13,8 @@
 //! - A list steps in one place (`fuxx_ui::components::list::step`, Arch 3a): no `rem_euclid` or
 //!   `(i + 1) % n` wrap of an index elsewhere, but for the few that aren't a list (dates, times,
 //!   the snow's drift, the tokens' hues, the CLI, the graph's lanes, the split tree's leaves).
+//! - A setting is its feature's own (Arch 3d): the settings file's module names no key, and each key is read in one
+//!   file.
 //! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
 //!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
@@ -579,4 +581,46 @@ fn no_app_crate_in_the_workspace() {
         })
         .collect();
     assert!(stray.is_empty(), "the shell depends on: {stray:?}");
+}
+
+/// Every key a feature reads (`settings_file::app_settings`), quoted.
+fn quoted_keys() -> Vec<String> {
+    let keys = crate::settings_file::app_settings().keys();
+    keys.iter().map(|k| format!("\"{k}\"")).collect()
+}
+
+/// Arch 3d: the settings file's module reads and writes lines; what a line means is its feature's.
+#[test]
+fn settings_file_names_no_key() {
+    let keys = quoted_keys();
+    let named: Vec<String> = breaking(&[], |code| keys.iter().any(|k| code.contains(k)));
+    let named: Vec<&String> = named
+        .iter()
+        .filter(|l| l.starts_with("fuxx/src/settings_file.rs:"))
+        .collect();
+    assert!(named.is_empty(), "a key belongs to its feature: {named:?}");
+}
+
+/// Arch 3d: one reader per key (`_from_entries(entries, "key"…` or `.key == "key"`), so no two can disagree. The kit's
+/// theme reads `cursor-color` too: a colour there is the theme's, `status` and `theme` the cursor's.
+#[test]
+fn a_key_is_read_in_one_file() {
+    let files: Vec<(String, String)> = sources()
+        .into_iter()
+        .map(|(rel, path)| {
+            let text = std::fs::read_to_string(path).unwrap();
+            let code = text.lines().map(|l| l.split("//").next().unwrap_or(""));
+            let words: Vec<&str> = code.flat_map(str::split_whitespace).collect();
+            (rel, words.join(" "))
+        })
+        .collect();
+    for key in quoted_keys() {
+        let reads = [format!("entries, {key}"), format!("key == {key}")];
+        let readers: Vec<&str> = files
+            .iter()
+            .filter(|(_, code)| reads.iter().any(|r| code.contains(r)))
+            .map(|(rel, _)| rel.as_str())
+            .collect();
+        assert!(readers.len() <= 1, "{key} is read in {readers:?}");
+    }
 }

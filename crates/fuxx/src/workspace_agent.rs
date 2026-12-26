@@ -16,6 +16,7 @@
 //!
 //! `launch_plan_for`, `agent_row_label`, `after_classic` and `row_winner` are pure and tested.
 
+use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::agent_tab::layout::AgentLayout;
 use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
@@ -587,7 +588,7 @@ impl Workspace {
             ..
         } = agent;
         let extra_args = cx
-            .global::<crate::appearance::Appearance>()
+            .global::<PresetSettings>()
             .presets
             .iter()
             .find(|p| p.name == *provider)
@@ -813,8 +814,8 @@ impl Workspace {
         // Over ACP when the Agents setting says so and the agent has an ACP twin (M11av), or always for an agent run
         // only that way (M11ax): the tab's provider id says it.
         let chosen = cx
-            .try_global::<crate::appearance::Appearance>()
-            .map_or_else(Default::default, |a| a.agent_protocol);
+            .try_global::<AgentSettings>()
+            .map_or_else(Default::default, |a| a.protocol);
         let id = providers::protocol::new_tab_provider(provider, chosen);
         // Its default mode, unless this Mac remembers the agent refusing it (2026-11-24: agy's
         // account has no Auto): then the mode it ran in instead, with no warning.

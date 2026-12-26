@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::terminal_layout::TerminalLayout;
+use crate::window_settings::WindowSettings;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -258,14 +259,8 @@ fn status_bar_hidden_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(
-                    theme,
-                    Appearance {
-                        status_bar: shown,
-                        ..sidebar_appearance(cx)
-                    },
-                    cx,
-                );
+                install_sidebar_shot(theme, cx);
+                adjust(cx, |w: &mut WindowSettings| w.status_bar = shown);
                 let ws = cx.new(|cx| {
                     bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (DEEP, BRANCH_40), &[], window, cx)
                 });
@@ -359,7 +354,7 @@ fn status_bar_usage_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let c = usage_catalogs();
                 cx.set_global(c);
                 let ws = cx.new(|cx| {
@@ -472,7 +467,7 @@ fn status_bar_scenes() {
             let keep = slot.clone();
             let read = scene == "status-bar";
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let ws = cx.new(|cx| {
                     let mut ws =
                         bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);
@@ -644,7 +639,7 @@ fn status_bar_ports_scenes() {
         let ui = theme.ui();
         // Where the chip is, from a first shot with the pointer away.
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.new(|cx| bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &ports, window, cx))
                 .into()
         };
@@ -672,7 +667,7 @@ fn status_bar_ports_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 let ws = cx.new(|cx| {
                     bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &ports, window, cx)
                 });
@@ -737,7 +732,7 @@ fn status_bar_narrow_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.set_global(Updates {
                 state: crate::updater::UpdateState::Available(shot_release()),
             });
@@ -894,7 +889,7 @@ fn update_button_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 cx.set_global(Updates { state });
                 let ws = cx.new(|cx| {
                     if narrow {

@@ -1,6 +1,8 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
+use crate::appearance::Appearance;
+use crate::terminal_settings::TerminalSettings;
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_ui::settings::Setting;
@@ -404,7 +406,7 @@ impl CursorRig {
             let slot = slot.clone();
             cx.open_offscreen_window(dims, move |window, cx| {
                 cx.set_reduce_motion(still);
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 tweak(cx);
                 let quiet = fuxx_term::pty::ShellEnv {
                     base: None,
@@ -463,11 +465,6 @@ impl CursorRig {
             view.read(cx).show_text(text);
             view.update(cx, |_, cx| cx.notify());
         });
-    }
-
-    fn appearance(&mut self, f: impl FnOnce(&mut Appearance)) {
-        self.cx
-            .update(|cx| cx.update_global::<Appearance, _>(|a, _| f(a)));
     }
 
     /// Changes a feature's settings in use as `f` says (`adjust`).
@@ -595,7 +592,7 @@ fn cursor_scenes() {
             let window = {
                 let slot = slot.clone();
                 cx.open_offscreen_window(dims, move |window, cx| {
-                    install_shot(theme, shot_appearance(cx), cx);
+                    install_shot(theme, cx);
                     adjust(cx, |c: &mut CursorPrefs| c.glow = false);
                     let ws = cx.new(|cx| {
                         let mut ws = Workspace::for_shots(window, cx);
@@ -1744,7 +1741,7 @@ fn selection_colors_scene() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| switcher_workspace(window, cx));
             *keep.borrow_mut() = Some(ws.clone());
             ws.into()
@@ -2098,7 +2095,7 @@ fn shell_cards_off_scene() {
         let theme = shot_theme(name);
         let n = format!("shell-cards-off-{slug}");
         let mut rig = cards_rig(theme, &blocks_text(), dims);
-        rig.appearance(|a| a.shell_cards = false);
+        rig.adjust(|t: &mut TerminalSettings| t.shell_cards = false);
         let shot = rig.frame();
         save_shot("shell-cards-off", slug, &shot);
         let (cards, term, cell) = rig.read(|v| v.shot_cards());
@@ -2117,14 +2114,14 @@ fn shell_cards_toggle_scene() {
         let mut rig = cards_rig(theme, &blocks_text(), dims);
         let _ = rig.frame();
         let (_, cards_dims, cell) = rig.read(|v| v.shot_cards());
-        rig.appearance(|a| a.shell_cards = false);
+        rig.adjust(|t: &mut TerminalSettings| t.shell_cards = false);
         let _ = rig.frame();
         assert_eq!(
             rig.read(|v| v.shot_cards()).1,
             plain_dims(dims, cell),
             "{n}: off"
         );
-        rig.appearance(|a| a.shell_cards = true);
+        rig.adjust(|t: &mut TerminalSettings| t.shell_cards = true);
         let shot = rig.frame();
         save_shot("shell-cards-toggle", slug, &shot);
         let (cards, term, _) = rig.read(|v| v.shot_cards());
@@ -2367,7 +2364,7 @@ fn command_blocks_off_scene() {
         let bg = theme.background;
         let n = format!("command-blocks-off-{slug}");
         let mut rig = blocks_rig(theme, dims, false, false, |cx| {
-            cx.global_mut::<Appearance>().command_blocks = false
+            cx.global_mut::<TerminalSettings>().command_blocks = false
         });
         let shot = rig.frame();
         save_shot("command-blocks-off", slug, &shot);
@@ -2550,7 +2547,7 @@ fn command_blocks_jump_scene() {
         assert_eq!(chosen(&rig), None, "{n}: no pick on the alternate screen");
         rig.write("\x1b[?1049l");
         // With command blocks off, nothing either.
-        rig.appearance(|a| a.command_blocks = false);
+        rig.adjust(|t: &mut TerminalSettings| t.command_blocks = false);
         press(&mut rig, "cmd-shift-up");
         assert_eq!(chosen(&rig), None, "{n}: no pick with command blocks off");
     }
@@ -2647,7 +2644,7 @@ fn command_blocks_copy_scene() {
         );
 
         // Off: nothing is copied.
-        rig.appearance(|a| a.command_blocks = false);
+        rig.adjust(|t: &mut TerminalSettings| t.command_blocks = false);
         set_clipboard(&mut rig, "before");
         press(&mut rig, "cmd-shift-c");
         assert_eq!(copied(&mut rig).as_deref(), Some("before"), "{n}: off");

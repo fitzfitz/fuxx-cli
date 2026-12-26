@@ -7,13 +7,13 @@
 //! tab sent and received (M11bd, `network_watch`).
 
 use crate::terminal_layout::TerminalLayout;
+use crate::window_settings::WindowSettings;
 use std::time::Instant;
 
 use gpui::{App, Context};
 
 use super::ports_rows::chip_text;
 use super::resources_state::TabKey;
-use crate::appearance::Appearance;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{self, Roots};
 use fuxx_term::{network, procs};
@@ -73,7 +73,9 @@ impl Workspace {
     /// `Ports::follow_bar`).
     fn resources_seen(&mut self, cx: &App) -> bool {
         let seen = cx.try_global::<WindowVisible>().is_none_or(|w| w.visible);
-        let bar = cx.try_global::<Appearance>().is_none_or(|a| a.status_bar);
+        let bar = cx
+            .try_global::<WindowSettings>()
+            .is_none_or(|a| a.status_bar);
         self.ports.follow_bar(bar);
         self.resources.wanted(seen, bar)
     }

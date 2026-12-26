@@ -11,6 +11,7 @@
 //! `FUXX_SHOTS_KEEP_GOING=1`: a stale step is reported and the scene goes on, failing at its end
 //! (to see every step's outcome under one deliberate break of a source).
 
+use crate::agent_settings::PresetSettings;
 use crate::agent_tab::layout::AgentLayout;
 use crate::terminal_layout::TerminalLayout;
 use std::path::PathBuf;
@@ -951,10 +952,7 @@ pub(super) fn chrome_globals() {
         Seen::Changes,
         |cx| {
             let latte = super::shot_theme("Catppuccin Latte");
-            cx.update(|cx| {
-                let appearance = super::shot_appearance(cx);
-                super::install_shot(latte, appearance, cx)
-            });
+            cx.update(|cx| super::install_shot(latte, cx));
         },
     );
     let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_ticking);
@@ -1542,7 +1540,7 @@ pub(super) fn chrome_agent_tabs() {
             "{n}: the classic view saved with no preset"
         );
         assert_eq!(saved.agent, None, "{n}: nor an agent");
-        let presets = &cx.global::<crate::appearance::Appearance>().presets;
+        let presets = &cx.global::<PresetSettings>().presets;
         let launch = crate::restore::launch(saved, crate::restore::RestoreMode::Agents, presets)
             .expect("restored");
         assert!(!launch.run_preset, "{n}: restored as a shell");

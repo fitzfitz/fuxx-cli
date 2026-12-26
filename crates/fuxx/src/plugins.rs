@@ -8,8 +8,9 @@ use std::time::Duration;
 
 use gpui::{AnyWindowHandle, App, Global, PromptLevel, Window};
 
-use crate::appearance::{self, Appearance};
-use fuxx_base::config as settings;
+use crate::appearance::Appearance;
+use crate::settings_file::{self, SettingsFile};
+use fuxx_base::config::{self as settings, Entry};
 use fuxx_plugins::fetch::{self as plugin_fetch, Curl, Staged};
 use fuxx_plugins::manifest::{self as plugin_manifest, CODE_ALLOWED, Manifest};
 use fuxx_plugins::settings as plugin_settings;
@@ -18,11 +19,30 @@ use fuxx_plugins::source::{self as plugin_source, Installed, LINK_HINT, Repo};
 use fuxx_plugins::store::{self as plugin_store, Folders, Record};
 use fuxx_plugins::themes as plugin_themes;
 use fuxx_term::shell_integration;
+use fuxx_ui::settings::Setting;
 
 /// How long after launch fuxx first asks GitHub whether installed plugins have a newer version.
 pub const FIRST_CHECK: Duration = Duration::from_secs(15);
 
 const NO_HOME: &str = "fuxx can't find your home folder, so it can't install plugins.";
+
+/// The values of plugins' declared settings, as the settings file has them (`plugin.<id>.<name>` lines, M11au). Their
+/// names are each plugin's own, so it claims no key.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PluginSettings {
+    pub values: Vec<Entry>,
+}
+
+impl Global for PluginSettings {}
+
+impl Setting for PluginSettings {
+    const KEYS: &'static [&'static str] = &[];
+
+    fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+        let values = plugin_settings::plugin_values(entries);
+        (Self { values }, vec![])
+    }
+}
 
 /// What is running right now. Only one thing runs at a time.
 #[derive(Clone, Debug, PartialEq)]
@@ -135,7 +155,7 @@ fn regenerate(f: Folders, cx: &mut App) {
     let Some(dir) = shell_integration::integration_dir() else {
         return;
     };
-    let config = cx.global::<Appearance>().settings_path.clone();
+    let config = SettingsFile::path(cx);
     cx.background_executor()
         .spawn(async move {
             // The list and the values are read inside the write's turn, so an older, slower
@@ -180,7 +200,7 @@ fn refresh(cx: &mut App, id: Option<&str>) {
         p.updates.remove(id);
     }
     p.busy = None;
-    appearance::reload(cx);
+    settings_file::reload(cx);
     cx.refresh_windows();
 }
 
@@ -239,7 +259,7 @@ pub fn init(cx: &mut App) {
     if let Some(f) = f {
         // Mending can delete big folders, so it runs off the UI thread; the list is read again after.
         let dir = shell_integration::integration_dir();
-        let values = cx.global::<Appearance>().plugin_values.clone();
+        let values = cx.global::<PluginSettings>().values.clone();
         let mend = cx.background_executor().spawn(async move {
             plugin_store::launch_cleanup(&f);
             let records = plugin_store::load(&f);
@@ -256,7 +276,7 @@ pub fn init(cx: &mut App) {
                 let p = cx.global_mut::<Plugins>();
                 p.records = records;
                 p.cleaning = false;
-                appearance::reload(cx);
+                settings_file::reload(cx);
                 cx.refresh_windows();
             });
         })
@@ -546,7 +566,7 @@ fn remove(record: Record, cx: &mut App) {
         .filter(|t| t.plugin_id == record.id)
         .map(|t| t.name.clone())
         .collect();
-    let config = appearance.settings_path.clone();
+    let config = SettingsFile::path(cx);
     let id = record.id.clone();
     let work = cx.background_executor().spawn(async move {
         // The script first, without this plugin, so a terminal opened meanwhile never sources
@@ -612,7 +632,7 @@ pub fn declared_setting(cx: &App, id: &str, name: &str) -> Option<plugin_setting
 
 pub fn set_setting(id: &str, s: &plugin_settings::Setting, value: &str, cx: &mut App) {
     let key = plugin_settings::config_key(id, &s.name);
-    crate::preferences::apply(cx, &key, &plugin_settings::values_for(s, value));
+    settings_file::apply(cx, &key, &plugin_settings::values_for(s, value));
     if let Some(f) = folders(cx) {
         regenerate(f, cx);
     }

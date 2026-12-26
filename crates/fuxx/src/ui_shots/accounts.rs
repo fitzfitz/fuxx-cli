@@ -15,8 +15,8 @@ use super::overlays::{open_preferences_on, scroll_preferences};
 use super::status_bar::{FUXX, bar_workspace, usage_catalogs};
 use super::welcome::{open_welcome_on, welcome_build, welcome_found, welcome_state};
 use super::{
-    Kind, Scene, Slot, Themes, install_shot, palette_build, render_with, save_shot, shot_theme,
-    shot_themes, sidebar_appearance, slotted,
+    Kind, Scene, Slot, Themes, install_sidebar_shot, palette_build, render_with, save_shot,
+    shot_theme, shot_themes, slotted,
 };
 use crate::accounts::{AccountId, How, Status, Store};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
@@ -173,7 +173,7 @@ fn usage_popover_accounts() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.set_global(usage_catalogs());
             cx.set_global(shot_store("usage-popover-accounts"));
             let ws = cx.new(|cx| {

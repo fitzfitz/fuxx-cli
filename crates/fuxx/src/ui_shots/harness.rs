@@ -13,10 +13,12 @@ use gpui::{
 use gpui_platform::current_platform;
 
 use super::teardown::{close_windows, open_windows, turn_run_loop_until, window_views};
+use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
-use crate::restore::RestoreMode;
+use crate::scripting_state::ScriptingSettings;
+use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
 use fuxx_base::config as settings;
 use fuxx_term::status::Status;
@@ -907,13 +909,30 @@ pub(super) fn adjust<S: fuxx_ui::settings::Setting>(cx: &mut App, f: impl FnOnce
     }
 }
 
-/// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
-pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
+/// Gives a scene's app its settings: `theme`, the default font and size, and every feature's defaults but those the
+/// scenes set below.
+pub(super) fn install_shot(theme: Theme, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
     // (`festive::snow::SHOTS_DATE`).
     fuxx_ui::theme::set_theme(cx, theme);
-    fuxx_ui::settings::kit_settings().read(&[]).install(cx);
-    cx.set_global(appearance);
+    let look = Appearance {
+        font: mono_font(cx),
+        font_size: fonts::DEFAULT_SIZE,
+        theme_name: None,
+        font_settings: fonts::from_entries(&[]),
+        user_theme_dir: None,
+        plugin_folders: None,
+        plugin_themes: Vec::new(),
+    };
+    fuxx_ui::settings::set_changed(cx, look);
+    crate::settings_file::app_settings().read(&[]).install(cx);
+    // The scenes list their own agents (`install_sidebar_shot`), and keep the box still (its own scene turns the
+    // light on). They close tabs as they always have (the ask is a native sheet; its rule is
+    // `tab_menu::asks_to_close_tab`, tested), and listen to no scripts.
+    adjust(cx, |p: &mut PresetSettings| p.presets.clear());
+    adjust(cx, |a: &mut AgentSettings| a.sweep = false);
+    adjust(cx, |w: &mut WindowSettings| w.confirm_close = false);
+    adjust(cx, |s: &mut ScriptingSettings| s.on = false);
 }
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
@@ -923,45 +942,6 @@ pub fn mono_font(cx: &App) -> Font {
         Some(names) => font(names),
         None => font(&cx.text_system().all_font_names()),
     })
-}
-
-/// The look a scene's app runs with: the default font and size (its theme is set with it, by
-/// `install_shot`).
-pub(super) fn shot_appearance(cx: &App) -> Appearance {
-    Appearance {
-        font: mono_font(cx),
-        font_size: fonts::DEFAULT_SIZE,
-        theme_name: None,
-        font_settings: fonts::from_entries(&[]),
-        settings_path: None,
-        user_theme_dir: None,
-        plugin_folders: None,
-        plugin_themes: Vec::new(),
-        plugin_values: Vec::new(),
-        presets: Vec::new(),
-        restore: RestoreMode::default(),
-        scripting: false,
-        persistent: false,
-        browser_address_bar: true,
-        status_bar: true,
-        // Still in the shots (its own scene turns it on).
-        agent_sweep: false,
-        agent_suggestions: true,
-        agent_protocol: Default::default(),
-        open_links_in: Default::default(),
-        temp_files_keep: Default::default(),
-        agent_sessions_keep: Default::default(),
-        browser_keep_data: false,
-        agent_updates: true,
-        check_updates: true,
-        usage_ping: true,
-        // The scenes close tabs as they always have (the ask is a native sheet; its rule is
-        // `tab_menu::asks_to_close_tab`, tested).
-        confirm_close: false,
-        command_blocks: true,
-        shell_cards: true,
-        file_wrap: false,
-    }
 }
 
 /// How far pixel `p` is from colour `c`: its largest difference in any channel.

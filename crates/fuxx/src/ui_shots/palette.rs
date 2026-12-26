@@ -2,6 +2,7 @@
 //! a narrow window and Reduce motion.
 
 use super::*;
+use crate::agent_settings::PresetSettings;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -282,7 +283,7 @@ fn palette_scene() {
             open_palette_on(cx, window, &ws, Scope::All);
             // The actions a terminal has with persistent sessions off, the presets' rows in.
             let presets: Vec<String> = cx.read(|cx| {
-                cx.global::<Appearance>()
+                cx.global::<PresetSettings>()
                     .presets
                     .iter()
                     .map(|p| p.name.clone())
@@ -721,7 +722,7 @@ fn palette_run_scene() {
         let keep = slot.clone();
         let opened = file.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1461,7 +1462,7 @@ fn palette_relist_scene() {
         let keep = slot.clone();
         let start = a.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, sidebar_appearance(cx), cx);
+            install_sidebar_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -1645,7 +1646,7 @@ fn palette_narrow_scene() {
         // One terminal with nothing on its screen, so only the palette draws text there.
         let narrow = |keep: Slot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, sidebar_appearance(cx), cx);
+                install_sidebar_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);

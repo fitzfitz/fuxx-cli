@@ -384,7 +384,7 @@ fn file_tab_md_reader_column_scenes() {
         let build_for = |slot: TabSlot| {
             let path = guide.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -685,7 +685,7 @@ fn file_tab_md_reader_code_scenes() {
         let build_for = |slot: TabSlot| {
             let path = guide.clone();
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -869,7 +869,7 @@ fn file_tab_md_reader_callout_scenes() {
         let build = {
             let (path, slot) = (guide.clone(), slot.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -1079,7 +1079,7 @@ fn file_tab_md_reader_github_scenes() {
         let dims = size(px(1200.0), px(700.0));
         let build_for = |slot: TabSlot, path: std::path::PathBuf| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -1556,7 +1556,7 @@ fn file_tab_md_reader_anchor_scenes() {
         let dims = size(px(1200.0), px(700.0));
         let build_for = |slot: TabSlot, opened: Opened, path: PathBuf| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -1918,7 +1918,7 @@ fn file_tab_md_reader_outline_scenes() {
         let colours = crate::md_preview::Colours::of(&theme);
         let build_for = |slot: TabSlot, path: std::path::PathBuf| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -2351,7 +2351,7 @@ fn file_tab_md_reader_narrow_scenes() {
         let colours = crate::md_preview::Colours::of(&theme);
         let build_for = |slot: TabSlot, path: std::path::PathBuf| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
@@ -2585,7 +2585,7 @@ fn file_tab_md_reader_narrow_scenes() {
         let build = {
             let (slot, path) = (slot.clone(), guide.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path, FileMode::Plain, window, cx);
@@ -2688,7 +2688,7 @@ fn file_tab_md_reader_progress_scenes() {
         let dims = size(px(700.0), px(600.0));
         let build_for = |slot: TabSlot, path: std::path::PathBuf| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -2877,7 +2877,7 @@ fn file_tab_md_reader_reload_scenes() {
         let dims = size(px(700.0), px(600.0));
         let build_for = |slot: TabSlot, path: std::path::PathBuf, hold: bool| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 if hold {
                     FileTab::hold_syntaxes_for_shots(cx);
@@ -3038,7 +3038,7 @@ fn file_tab_md_reader_reload_scenes() {
                 } else {
                     "Catppuccin Mocha"
                 });
-                cx.update(|cx| install_shot(other, shot_appearance(cx), cx));
+                cx.update(|cx| install_shot(other, cx));
                 let done = settle_until(cx, window, 20, |cx| {
                     cx.read(|cx| tab.read(cx).code_theme()) == Some(other)
                         && coloured(cx, &tab) == 2
@@ -3154,7 +3154,7 @@ fn file_tab_md_reader_big_scenes() {
         let build = {
             let (slot, path) = (slot.clone(), big.clone());
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path, FileMode::Plain, window, cx);
                     tab.frozen = true;

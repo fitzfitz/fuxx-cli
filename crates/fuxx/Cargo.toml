@@ -53,6 +53,8 @@ objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "
 block2 = { workspace = true }
 
 [dev-dependencies]
+# A test's app, for what settings do once they are in use (Arch 3d).
+gpui = { workspace = true, features = ["test-support"] }
 # The agent core's test helpers and scrubbed agent folders, for the app's tests (Arch 2c).
 fuxx-agent = { workspace = true, features = ["test-support"] }
 # `every_theme` for the contrast tests (Arch 3a).

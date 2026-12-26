@@ -7,7 +7,7 @@ use gpui::{AnyView, AnyWindowHandle, App, AppContext, VisualTestAppContext, Wind
 
 use super::menus::frames;
 use super::{
-    Kind, Scene, Slot, Themes, install_shot, render_with, shot_theme, sidebar_appearance, slotted,
+    Kind, Scene, Slot, Themes, install_sidebar_shot, render_with, shot_theme, slotted,
     switcher_workspace,
 };
 use crate::rename_box::RenameBox;
@@ -37,7 +37,7 @@ fn overlay_falls() {
     let slot: Slot = Rc::new(RefCell::new(None));
     let keep = slot.clone();
     let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());
         ws.into()

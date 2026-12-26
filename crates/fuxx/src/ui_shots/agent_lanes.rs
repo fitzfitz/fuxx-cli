@@ -466,8 +466,10 @@ pub(super) fn agent_lanes_states() {
                     t.shot_lanes().iter().find(|l| l.id == state).cloned()
                 });
                 let got = cx.read(|cx| tab.read(cx).lane_words(&lane.expect(state)));
+                // A live lane's clock runs on: its last digit may have moved by now.
+                let cut = if live { 2 } else { 1 };
                 assert!(
-                    got.0.starts_with(&words[..words.len() - 1]) && got.1 == tone,
+                    got.0.starts_with(&words[..words.len() - cut]) && got.1 == tone,
                     "{n}: {state}'s words {got:?}"
                 );
             }

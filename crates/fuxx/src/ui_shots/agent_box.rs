@@ -13,13 +13,14 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, adjust, frame_fresh, install_shot, render_with, shoot_with,
-    shot_appearance, shot_theme, shot_themes,
+    Kind, Scene, Themes, adjust, frame_fresh, install_shot, render_with, shoot_with, shot_theme,
+    shot_themes,
 };
 use crate::agent_box::{
     AtRow, BoxMenu, CHECKING, Change, ModeRow, ModelRow, PLACEHOLDER, SlashRow, UsageRow,
 };
 use crate::agent_catalog::{Catalogs, Lookup};
+use crate::agent_settings::AgentSettings;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
 use crate::code_ask::{CodeLines, CodeRef};
 use crate::folder_picker::{KnownFolders, PickerRow};
@@ -682,7 +683,7 @@ pub(super) fn run_scene(
         &theme,
         size(px(720.), px(640.)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Settings {
@@ -1531,7 +1532,7 @@ fn box_scene_on(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
                 let focus = tab.read(cx).focus_handle(cx);
@@ -2767,7 +2768,7 @@ fn folder_scene(
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let both = vec![folder("my-app"), folder("scratch")];
                 cx.set_global(KnownFolders {
@@ -4491,7 +4492,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
         &theme,
         size(px(900.), px(560.)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -5562,11 +5563,7 @@ pub(super) fn agent_box_suggestion_flags() {
                 argv(cx, tab)
             );
             assert_eq!(last_env(cx), env(), "{n}");
-            cx.update(|cx| {
-                cx.update_global::<crate::appearance::Appearance, _>(|a, _| {
-                    a.agent_suggestions = false
-                })
-            });
+            cx.update(|cx| adjust(cx, |a: &mut AgentSettings| a.suggestions = false));
             feed(cx, tab, |t, cx| t.shot_respawn(cx));
             assert!(
                 !argv(cx, tab).iter().any(|a| a == "--prompt-suggestions"),

@@ -1,23 +1,19 @@
-//! The look fuxx starts with: theme, font and size from fuxx's own settings file.
-//!
-//! `load` is the only place that touches the real filesystem and environment for the config; all
-//! the decisions live in the tested pure functions of `settings`, `theme` and `fonts`. It
-//! runs once at startup (no live reload) and the result is an app global that views read.
+//! The look fuxx draws with: its font and size, and where its themes come from. The theme itself is the kit's
+//! (`cx.theme()`). Every other setting is its feature's own (`settings_file::app_settings`). Must not: read the
+//! settings file, or hold a feature's setting.
 
 use std::path::{Path, PathBuf};
 
+use fuxx_base::config::Entry;
+use fuxx_plugins::store::{self as plugin_store, Folders};
+use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
+use fuxx_ui::theme::{self, Theme};
 use gpui::{App, Font, Global, WindowAppearance};
 
 use crate::fonts;
-use crate::restore::RestoreMode;
-use fuxx_agent::presets::{self, Preset};
-use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_from_entries};
-use fuxx_plugins::store::{self as plugin_store, Folders};
-use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
-use fuxx_ui::settings::{self as setting_list, Loaded};
-use fuxx_ui::theme::{self, Theme};
 
-/// fuxx's look and settings, read from its settings file.
+/// The font, and the themes there are to choose from.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
     pub font: Font,
     /// In points, used as pixels as-is (as Ghostty does).
@@ -25,280 +21,27 @@ pub struct Appearance {
     /// The last `theme` entry's value, if any.
     pub theme_name: Option<String>,
     pub font_settings: fonts::FontSettings,
-    pub settings_path: Option<PathBuf>,
     pub user_theme_dir: Option<PathBuf>,
     /// Where plugins live (none without `$HOME`).
     pub plugin_folders: Option<Folders>,
     /// The themes installed plugins bring, for the theme list and `read_theme_text`.
     pub plugin_themes: Vec<PluginTheme>,
-    /// The values chosen for plugins' declared settings: the `plugin.<id>.<name>` lines (M11au).
-    pub plugin_values: Vec<Entry>,
-    /// The agent presets: built-ins plus `agent-preset` lines.
-    pub presets: Vec<Preset>,
-    pub restore: RestoreMode,
-    /// `scripting = on|off`: whether the scripting socket starts (default on).
-    pub scripting: bool,
-    /// `persistent-sessions = on|off`: sessions run in the background service and survive
-    /// quitting (default off). Read at startup; changing it takes effect the next launch.
-    pub persistent: bool,
-    /// `browser-address-bar = on|off`: the browser windows' address field (default on).
-    pub browser_address_bar: bool,
-    /// `status-bar = on|off`: the bar at the window's bottom (M11v part 3; default on).
-    pub status_bar: bool,
-    /// `agent-sweep = on|off`: a light runs once round the agent box when its tab is shown
-    /// (2026-11-22; default on).
-    pub agent_sweep: bool,
-    /// `agent-suggestions = on|off`: Claude guesses your next message after a turn, shown as
-    /// faint text in the empty box (a chore after M11ar; default on). Read when an agent starts.
-    pub agent_suggestions: bool,
-    /// `agent-protocol = terminal | acp`: how new agent tabs talk to their agent (M11av); Terminal Agentic by default.
-    pub agent_protocol: fuxx_agent::providers::Protocol,
-    /// `browser-keep-data = on|off`: browser windows opened from now on keep cookies, logins and
-    /// site data on disk between runs (default off: each run starts from nothing).
-    pub browser_keep_data: bool,
-    /// `agent-updates = on|off`: whether fuxx updates your agents by itself (M11bk).
-    pub agent_updates: bool,
-    /// `check-updates = on|off`: whether a bundled fuxx asks GitHub for a newer release at launch
-    /// and once a day (default on). Fuxx → Check for Updates… works either way.
-    pub check_updates: bool,
-    /// `usage-ping = on|off`: whether a bundled fuxx sends its anonymous daily usage ping (M11bg; default on;
-    /// nothing goes before you have seen the notice).
-    pub usage_ping: bool,
-    /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
-    pub confirm_close: bool,
-    /// `open-links-in = split|tab|browser`: where a clicked link opens (batch 3, chore 6).
-    pub open_links_in: OpenLinksIn,
-    /// `temp-files-keep = off|1d|7d|30d`: how long closed tabs' temp folders stay (the
-    /// temp-files chore; default 7d).
-    pub temp_files_keep: crate::temp_files::Keep,
-    /// `agent-sessions-keep = off|30d|90d`: how long fuxx's agent sessions stay unused (M11az; default off).
-    pub agent_sessions_keep: crate::agent_sessions::Keep,
-    /// `command-blocks = on|off`: new terminals' zsh gets fuxx's integration, and the window
-    /// draws command blocks (default on, M11l).
-    pub command_blocks: bool,
-    /// `shell-cards = on|off`: a zsh tab with fuxx's marks shows each finished command as a card
-    /// (default on, M11ab).
-    pub shell_cards: bool,
-    /// `file-wrap = on|off`: file tabs wrap long lines at their width (default off, M11x).
-    pub file_wrap: bool,
 }
 
 impl Global for Appearance {}
 
-/// `open-links-in = split|tab|browser` (batch 3, chore 6): where a clicked link opens.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum OpenLinksIn {
-    /// A browser split on the right (reused once there).
-    #[default]
-    Split,
-    /// A new tab in the pane you clicked in.
-    ThisPane,
-    /// Your default browser.
-    Browser,
-}
-
-impl OpenLinksIn {
-    /// In Preferences' order.
-    pub const ALL: [OpenLinksIn; 3] = [
-        OpenLinksIn::Split,
-        OpenLinksIn::ThisPane,
-        OpenLinksIn::Browser,
-    ];
-
-    /// As written in the settings file.
-    pub fn value(self) -> &'static str {
-        match self {
-            OpenLinksIn::Split => "split",
-            OpenLinksIn::ThisPane => "tab",
-            OpenLinksIn::Browser => "browser",
-        }
-    }
-
-    /// As Preferences shows it.
-    pub fn label(self) -> &'static str {
-        match self {
-            OpenLinksIn::Split => "Split on the right",
-            OpenLinksIn::ThisPane => "Tab in this pane",
-            OpenLinksIn::Browser => "Default browser",
-        }
-    }
-}
-
-/// `open-links-in`, a browser split by default (see `choice_from_entries`).
-fn open_links_from_entries(entries: &[Entry]) -> (OpenLinksIn, Vec<String>) {
-    choice_from_entries(
-        entries,
-        "open-links-in",
-        OpenLinksIn::default(),
-        &OpenLinksIn::ALL,
-        OpenLinksIn::value,
-    )
-}
-
-/// `temp-files-keep`, 7 days by default (see `choice_from_entries`).
-fn temp_keep_from_entries(entries: &[Entry]) -> (crate::temp_files::Keep, Vec<String>) {
-    use crate::temp_files::Keep;
-    choice_from_entries(
-        entries,
-        "temp-files-keep",
-        Keep::default(),
-        &Keep::ALL,
-        Keep::value,
-    )
-}
-
-/// `agent-sessions-keep`, off by default (see `choice_from_entries`).
-fn sessions_keep_from_entries(entries: &[Entry]) -> (crate::agent_sessions::Keep, Vec<String>) {
-    use crate::agent_sessions::Keep;
-    choice_from_entries(
-        entries,
-        "agent-sessions-keep",
-        Keep::default(),
-        &Keep::ALL,
-        Keep::value,
-    )
-}
-
-/// An environment variable as a path; unset or empty counts as absent.
-fn env_path(name: &str) -> Option<PathBuf> {
-    std::env::var_os(name)
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-}
-
-/// The last valid `scripting` entry wins (`on` / `off`, any case); an empty value resets to on.
-/// Returns the setting and a warning per invalid value (the previous value stays).
-fn scripting_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    let mut on = true;
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key == "scripting") {
-        match entry.value.trim().to_lowercase().as_str() {
-            "" | "on" => on = true,
-            "off" => on = false,
-            _ => warnings.push(format!("scripting \"{}\": expected on or off", entry.value)),
-        }
-    }
-    (on, warnings)
-}
-
-/// The last valid `persistent-sessions` entry wins (`on` / `off`, any case); an empty value
-/// resets to off. Returns the setting and a warning per invalid value (the previous value stays).
-fn persistent_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    let mut on = false;
-    let mut warnings = Vec::new();
-    for entry in entries.iter().filter(|e| e.key == "persistent-sessions") {
-        match entry.value.trim().to_lowercase().as_str() {
-            "" | "off" => on = false,
-            "on" => on = true,
-            _ => warnings.push(format!(
-                "persistent-sessions \"{}\": expected on or off",
-                entry.value
-            )),
-        }
-    }
-    (on, warnings)
-}
-
-/// `browser-address-bar`, on by default (see `switch_from_entries`).
-fn browser_address_bar_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "browser-address-bar", true)
-}
-
-/// `status-bar`, on by default (see `switch_from_entries`).
-fn status_bar_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "status-bar", true)
-}
-
-/// `agent-sweep`, on by default (see `switch_from_entries`).
-fn agent_sweep_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "agent-sweep", true)
-}
-
-/// `agent-suggestions`, on by default (see `switch_from_entries`).
-fn agent_suggestions_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "agent-suggestions", true)
-}
-
-/// `browser-keep-data`, off by default (see `switch_from_entries`).
-fn browser_keep_data_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "browser-keep-data", false)
-}
-
-/// `agent-updates`, on by default (see `switch_from_entries`).
-fn agent_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "agent-updates", true)
-}
-
-/// `check-updates`, on by default (see `switch_from_entries`).
-fn check_updates_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "check-updates", true)
-}
-
-/// `usage-ping`, on by default (see `switch_from_entries`).
-fn usage_ping_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "usage-ping", true)
-}
-
-/// `file-wrap`, off by default (see `switch_from_entries`).
-fn file_wrap_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "file-wrap", false)
-}
-
-/// `shell-cards`, on by default (M11ab; see `switch_from_entries`).
-fn shell_cards_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "shell-cards", true)
-}
-
-/// `command-blocks`, on by default (see `switch_from_entries`).
-fn command_blocks_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "command-blocks", true)
-}
-
-/// `confirm-close`, on by default (see `switch_from_entries`).
-fn confirm_close_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "confirm-close", true)
-}
-
-/// The settings file as read, not in use yet.
-pub struct Loading {
-    appearance: Appearance,
-    theme: Theme,
-    settings: Loaded,
-}
-
-/// Read fuxx's settings file. Never fails: anything missing or unreadable falls back to the defaults.
-pub fn load(cx: &App) -> Loading {
-    load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
-}
-
-/// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
-fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Loading {
-    let read_file = |p: &Path| std::fs::read_to_string(p).ok();
-    let settings_path = home
-        .as_deref()
-        .map(|h| settings::settings_path(h, xdg.as_deref()));
-    let (entries, config_note): (Vec<Entry>, String) = match (&home, &settings_path) {
-        (Some(_), Some(path)) => {
-            let text = read_file(path);
-            let note = format!(
-                "{} ({})",
-                path.display(),
-                if text.is_some() { "found" } else { "not found" }
-            );
-            (settings::load(std::slice::from_ref(path), &read_file), note)
-        }
-        _ => {
-            eprintln!("[fuxx] config: $HOME is unset; using the defaults");
-            (vec![], "none ($HOME unset)".to_string())
-        }
-    };
-
+/// The look the settings file's `entries` ask for, and the theme in use. `home` and `xdg` stand for `$HOME` and
+/// `$XDG_CONFIG_HOME`: without a home there is no theme folder of yours and no plugins.
+pub fn read(
+    cx: &App,
+    entries: &[Entry],
+    home: Option<&Path>,
+    xdg: Option<&Path>,
+) -> (Appearance, Theme) {
     // A theme name is an absolute file, then a file in the user's theme folder, then a plugin's
-    // theme, then a built-in. Without $HOME there is no user folder and no plugins.
-    let user_dir = home
-        .as_deref()
-        .map(|h| theme::user_theme_dir(h, xdg.as_deref()));
-    let plugin_folders = home.as_deref().map(Folders::under);
+    // theme, then a built-in.
+    let user_dir = home.map(|h| theme::user_theme_dir(h, xdg));
+    let plugin_folders = home.map(Folders::under);
     let plugin_themes = match &plugin_folders {
         Some(f) => {
             let taken: Vec<String> = user_theme_names(user_dir.as_deref())
@@ -314,112 +57,31 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Loading {
         cx.window_appearance(),
         WindowAppearance::Light | WindowAppearance::VibrantLight
     );
-    let theme = theme::resolve(&entries, dark, &read_theme);
+    let theme = theme::resolve(entries, dark, &read_theme);
 
     // Register first, so the bundled fonts are known to CoreText before any text is shaped. The
     // list from before registering lets it skip JetBrains Mono when the user has their own. It
     // logs its own failure; the font still names the symbols font as last fallback either way.
     fonts::register_bundled_fonts(&cx.text_system().all_font_names());
-    let settings = fonts::from_entries(&entries);
+    let font_settings = fonts::from_entries(entries);
     // Listed again: the bundled JetBrains Mono only shows up after registering.
-    let font = fonts::gpui_font(&settings, &cx.text_system().all_font_names());
-
+    let font = fonts::gpui_font(&font_settings, &cx.text_system().all_font_names());
     let theme_name = entries
         .iter()
         .rev()
         .find(|e| e.key == "theme")
-        .map(|e| e.value.as_str())
+        .map(|e| e.value.clone())
         .filter(|v| !v.is_empty());
-    let theme_label = theme_name.unwrap_or("default");
-    eprintln!(
-        "[fuxx] config: {config_note}, font {} {}pt, theme {theme_label}",
-        font.family, settings.size
-    );
-
-    let (presets, preset_warnings) = presets::from_entries(&entries);
-    fuxx_agent::providers::acp::set_added(&presets::custom_agents(&entries).0);
-    let (restore, restore_warnings) = RestoreMode::from_entries(&entries);
-    let (scripting, scripting_warnings) = scripting_from_entries(&entries);
-    let (persistent, persistent_warnings) = persistent_from_entries(&entries);
-    let (browser_address_bar, address_bar_warnings) = browser_address_bar_from_entries(&entries);
-    let (status_bar, status_bar_warnings) = status_bar_from_entries(&entries);
-    let (agent_sweep, agent_sweep_warnings) = agent_sweep_from_entries(&entries);
-    let (agent_suggestions, suggestions_warnings) = agent_suggestions_from_entries(&entries);
-    let (agent_protocol, acp_warnings) = fuxx_agent::providers::protocol::from_entries(&entries);
-    let (browser_keep_data, keep_data_warnings) = browser_keep_data_from_entries(&entries);
-    let (agent_updates, agent_updates_warnings) = agent_updates_from_entries(&entries);
-    let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
-    let (usage_ping, usage_ping_warnings) = usage_ping_from_entries(&entries);
-    let (confirm_close, confirm_close_warnings) = confirm_close_from_entries(&entries);
-    let (open_links_in, open_links_warnings) = open_links_from_entries(&entries);
-    let (temp_files_keep, temp_keep_warnings) = temp_keep_from_entries(&entries);
-    let (agent_sessions_keep, sessions_keep_warnings) = sessions_keep_from_entries(&entries);
-    let (command_blocks, command_blocks_warnings) = command_blocks_from_entries(&entries);
-    let (shell_cards, shell_cards_warnings) = shell_cards_from_entries(&entries);
-    let (file_wrap, file_wrap_warnings) = file_wrap_from_entries(&entries);
-    let kit = setting_list::kit_settings().read(&entries);
-    for warning in preset_warnings
-        .iter()
-        .chain(&restore_warnings)
-        .chain(&scripting_warnings)
-        .chain(&persistent_warnings)
-        .chain(&address_bar_warnings)
-        .chain(&status_bar_warnings)
-        .chain(&agent_sweep_warnings)
-        .chain(&suggestions_warnings)
-        .chain(&acp_warnings)
-        .chain(&keep_data_warnings)
-        .chain(&agent_updates_warnings)
-        .chain(&check_updates_warnings)
-        .chain(&usage_ping_warnings)
-        .chain(&confirm_close_warnings)
-        .chain(&open_links_warnings)
-        .chain(&temp_keep_warnings)
-        .chain(&sessions_keep_warnings)
-        .chain(&command_blocks_warnings)
-        .chain(&shell_cards_warnings)
-        .chain(&file_wrap_warnings)
-        .chain(kit.warnings())
-    {
-        eprintln!("[fuxx] config: {warning}");
-    }
-
     let appearance = Appearance {
         font,
-        font_size: settings.size,
-        theme_name: theme_name.map(str::to_string),
-        font_settings: settings,
-        settings_path,
+        font_size: font_settings.size,
+        theme_name,
+        font_settings,
         user_theme_dir: user_dir,
         plugin_folders,
         plugin_themes,
-        plugin_values: fuxx_plugins::settings::plugin_values(&entries),
-        presets,
-        restore,
-        scripting,
-        persistent,
-        browser_address_bar,
-        status_bar,
-        agent_sweep,
-        agent_suggestions,
-        agent_protocol,
-        browser_keep_data,
-        agent_updates,
-        check_updates,
-        usage_ping,
-        confirm_close,
-        open_links_in,
-        temp_files_keep,
-        agent_sessions_keep,
-        command_blocks,
-        shell_cards,
-        file_wrap,
     };
-    Loading {
-        appearance,
-        theme,
-        settings: kit,
-    }
+    (appearance, theme)
 }
 
 /// The names of the files in the user's theme folder (none if there is no folder). Hidden files
@@ -459,39 +121,6 @@ pub fn read_theme_text(
         .or_else(|| theme::builtin_theme(name).map(str::to_string))
 }
 
-/// Re-read the settings and replace the global; observers (every view) then redraw.
-pub fn reload(cx: &mut App) {
-    #[cfg(feature = "ui-shots")]
-    if let Some(dir) = cx.try_global::<ShotsHome>().map(|h| h.0.clone()) {
-        let loaded = load_from(cx, Some(dir.clone()), Some(dir));
-        install(cx, loaded);
-        return;
-    }
-    let loaded = load(cx);
-    install(cx, loaded);
-}
-
-/// Makes loaded settings the app's: everything is set before a view hears of any of it.
-pub fn install(cx: &mut App, loading: Loading) {
-    theme::set_theme(cx, loading.theme);
-    if loading.settings.install(cx) {
-        setting_list::changed(cx);
-    }
-    cx.set_global(loading.appearance);
-}
-
-/// The screenshots: while set, a reload reads the settings and themes from this folder (as
-/// both `HOME` and `XDG_CONFIG_HOME`), never your own.
-#[cfg(feature = "ui-shots")]
-pub struct ShotsHome(pub PathBuf);
-
-#[cfg(feature = "ui-shots")]
-impl Global for ShotsHome {}
-
 #[cfg(test)]
 #[path = "appearance_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "settings_recorded_tests.rs"]
-mod recorded;

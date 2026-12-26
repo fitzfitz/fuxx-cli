@@ -11,7 +11,12 @@
 //! When ssh says the connection failed (exit 255) the pane holds its screen with a reconnect
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
+use crate::agent_settings::PresetSettings;
+use crate::browser_settings::BrowserSettings;
+use crate::session_settings::SessionSettings;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
+use crate::terminal_settings::TerminalSettings;
+use crate::window_settings::WindowSettings;
 use fuxx_ui::components::list::{self};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
@@ -33,7 +38,6 @@ use gpui::{
 
 use crate::adopt::{self, Probe};
 use crate::api_server::{self, Conn};
-use crate::appearance::Appearance;
 use crate::browser_tab_item::is_browser;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
@@ -675,7 +679,7 @@ pub struct Workspace {
     _focus_lost: Subscription,
     /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
     /// when `browser-keep-data` is turned off).
-    _appearance: [Subscription; 2],
+    _appearance: [Subscription; 3],
     /// Repaint (and re-check the marks' ticker) when macOS Reduce motion changes, or the window
     /// is hidden or shown.
     _reduce_motion: Subscription,
@@ -839,7 +843,7 @@ impl Workspace {
                             .try_global::<fuxx_ui::platform::reduce_motion::WindowVisible>()
                             .is_none_or(|w| w.visible);
                         let bar_shown = cx
-                            .try_global::<crate::appearance::Appearance>()
+                            .try_global::<WindowSettings>()
                             .is_none_or(|a| a.status_bar);
                         let seen = crate::agent_catalog::reads_wanted(window_seen, bar_shown);
                         let now = Instant::now();
@@ -889,10 +893,9 @@ impl Workspace {
             }
         });
         let appearance = [
-            cx.observe_global::<Appearance>(|this, cx| {
-                this.browser_settings_changed(cx);
-                cx.notify();
-            }),
+            cx.observe_global::<BrowserSettings>(|this, cx| this.browser_settings_changed(cx)),
+            // Any setting: what the window shows of it.
+            cx.observe_global::<fuxx_ui::settings::SettingsRevision>(|_, cx| cx.notify()),
             cx.observe_global::<fuxx_ui::theme::GlobalTheme>(|this, cx| {
                 this.browser_look_changed(cx)
             }),
@@ -1137,13 +1140,13 @@ impl Workspace {
         saved: Option<SavedState>,
         cx: &Context<Self>,
     ) -> Option<(SavedState, Vec<(usize, Launch)>)> {
-        let mode = cx.global::<Appearance>().restore;
+        let mode = cx.global::<SessionSettings>().restore;
         if mode == RestoreMode::Off {
             return None;
         }
         let state = saved.filter(restore::has_anything)?;
         // Not off: one per saved session, in order.
-        let launches = restore::launches(&state, mode, &cx.global::<Appearance>().presets)
+        let launches = restore::launches(&state, mode, &cx.global::<PresetSettings>().presets)
             .into_iter()
             .enumerate()
             .collect();
@@ -1433,7 +1436,7 @@ impl Workspace {
     /// agent. A name you gave it stays. Only local terminals are watched (as M11u's agent
     /// watch): a background-service one has no shell pid here, so its row keeps its preset.
     pub(crate) fn note_agents(&mut self, cx: &App) -> bool {
-        let presets = &cx.global::<Appearance>().presets;
+        let presets = &cx.global::<PresetSettings>().presets;
         let now: HashMap<u64, String> = self
             .sessions
             .items()
@@ -2355,7 +2358,7 @@ impl Workspace {
     /// Preset `n` (0-based) of the settings, in the active session's group; absent is ignored.
     /// A provider's preset (M11aa) opens a shell and its agent tab beside it (`open_planned`).
     pub(crate) fn launch_preset(&mut self, n: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(preset) = cx.global::<Appearance>().presets.get(n).cloned() else {
+        let Some(preset) = cx.global::<PresetSettings>().presets.get(n).cloned() else {
             return;
         };
         let saved = SavedSession {
@@ -2492,7 +2495,7 @@ impl Workspace {
             return;
         };
         let is_agent = procs::is_known_agent(&program)
-            || fuxx_agent::presets::agent_for(&program, &cx.global::<Appearance>().presets)
+            || fuxx_agent::presets::agent_for(&program, &cx.global::<PresetSettings>().presets)
                 .is_some();
         if !is_agent {
             return;
@@ -3757,7 +3760,7 @@ impl Render for Workspace {
         let panes = self.render_panes(colors, ui, window, cx);
         // M11v part 3: Settings → General → Status Bar off leaves it out; the card takes its
         // room.
-        let status_bar = cx.global::<Appearance>().status_bar.then(|| {
+        let status_bar = cx.global::<WindowSettings>().status_bar.then(|| {
             match self.chrome.status_bar.clone().filter(|_| cached) {
                 Some(part) => part
                     .cached(
@@ -4248,8 +4251,8 @@ fn helper_plugins_on(p: Option<&crate::plugins::Plugins>) -> bool {
 /// is enabled, and its scripts are still there (`shell_integration::usable`); none otherwise
 /// (read when a terminal is spawned, so a change applies to new terminals only).
 fn zsh_integration(cx: &App) -> Option<ZshIntegration> {
-    let marks = cx.global::<Appearance>().command_blocks;
-    let cards = cx.global::<Appearance>().shell_cards;
+    let marks = cx.global::<TerminalSettings>().command_blocks;
+    let cards = cx.global::<TerminalSettings>().shell_cards;
     // `plugins::init` must have run before the first terminal opens, or this reads no global.
     let plugins = helper_plugins_on(cx.try_global::<crate::plugins::Plugins>());
     if !marks && !plugins {

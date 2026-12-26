@@ -12,9 +12,10 @@ use std::time::{Duration, Instant};
 use gpui::{Context, Window, prelude::*};
 
 use crate::adopt::{self, LiveInfo, Placement, Probe, Slot};
-use crate::appearance::Appearance;
+use crate::agent_settings::PresetSettings;
 use crate::restore::{self, RestoreMode, SavedSession, SavedState};
 use crate::session_list::SessionList;
+use crate::session_settings::SessionSettings;
 use crate::terminal_view::TerminalView;
 use crate::workspace::{Session, Workspace, created, read_saved};
 use crate::workspace_browser::Browsers;
@@ -299,12 +300,12 @@ impl Workspace {
                 "[fuxx] background service: could not list its sessions ({err}); not reopening them, and keeping the sessions file for the next launch"
             );
         }
-        let appearance = cx.global::<Appearance>();
-        let (live, mode, hold) = listed_sessions(listed, appearance.restore);
+        let restore = cx.global::<SessionSettings>().restore;
+        let (live, mode, hold) = listed_sessions(listed, restore);
         self.hold_saving |= hold;
         let saved = read_saved().unwrap_or_default();
-        let mut placement =
-            adopt::place(&saved, &live, client.instance(), mode, &appearance.presets);
+        let presets = &cx.global::<PresetSettings>().presets;
+        let mut placement = adopt::place(&saved, &live, client.instance(), mode, presets);
         // A saved host is checked as a typed one is: a refused one isn't started.
         let mut refused = Vec::new();
         for (i, slot) in placement.slots.iter_mut().enumerate() {

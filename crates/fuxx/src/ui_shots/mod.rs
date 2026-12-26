@@ -37,7 +37,7 @@ use gpui::{
 };
 use gpui_platform::current_platform;
 
-use crate::appearance::Appearance;
+use crate::agent_settings::PresetSettings;
 use crate::chrome_cache::{self, Counted};
 use crate::fonts;
 use crate::workspace::Workspace;
@@ -107,6 +107,7 @@ mod registry;
 mod remote_discord;
 mod resources;
 mod right_sidebar;
+mod settings_reload;
 mod shared_commands;
 mod sidebar;
 mod status_bar;
@@ -701,12 +702,12 @@ fn sidebar_workspace(
     ws
 }
 
-/// The appearance for sidebar scenes: the built-in presets, for the + menu.
-fn sidebar_appearance(cx: &App) -> Appearance {
-    Appearance {
-        presets: fuxx_agent::presets::builtins(),
-        ..shot_appearance(cx)
-    }
+/// `install_shot` for sidebar scenes: with the built-in presets, for the + menu.
+fn install_sidebar_shot(theme: Theme, cx: &mut App) {
+    install_shot(theme, cx);
+    adjust(cx, |p: &mut PresetSettings| {
+        p.presets = fuxx_agent::presets::builtins()
+    });
 }
 
 type Slot = std::rc::Rc<std::cell::RefCell<Option<gpui::Entity<Workspace>>>>;
@@ -952,7 +953,7 @@ fn palette_build(
     keep: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, sidebar_appearance(cx), cx);
+        install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| switcher_workspace(window, cx));
         *keep.borrow_mut() = Some(ws.clone());

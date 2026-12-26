@@ -9,6 +9,7 @@
 //! keyboard so Escape closes it, and a click anywhere else (or any choice) closes it too.
 
 use crate::terminal_layout::TerminalLayout;
+use crate::window_settings::WindowSettings;
 use fuxx_ui::components::popup::{self, Buttons, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
@@ -302,7 +303,7 @@ impl Workspace {
         let busy_agent = tabs.iter().any(|&tab| self.agent_busy(tab, cx));
         let sessions =
             terminals.len() + tabs.iter().filter(|t| self.agents.contains_key(t)).count();
-        let on = cx.global::<crate::appearance::Appearance>().confirm_close;
+        let on = cx.global::<WindowSettings>().confirm_close;
         if !asks_to_close(sessions, on) && !busy_agent {
             self.end_tabs(&tabs, window, cx);
             return;

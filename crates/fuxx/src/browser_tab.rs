@@ -31,9 +31,9 @@ use objc2::MainThreadMarker;
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::appearance::Appearance;
 use crate::browser::{Page, PageEvent, follow_system_appearance};
 use crate::browser_history::{self, BrowserHistory, Visit, enter_target, search_label};
+use crate::browser_settings::BrowserSettings;
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::sidebar_toggle::Tip;
 use crate::tab_bar::{BROWSER_TITLE, Glyph, glyph};
@@ -418,7 +418,7 @@ impl BrowserTab {
         if next != self.shown {
             // A page that has finished: a visit (its title may come later).
             if !next.loading && state.error.is_none() && !blank {
-                let keep = self.keep_data && cx.global::<Appearance>().browser_keep_data;
+                let keep = self.keep_data && cx.global::<BrowserSettings>().keep_data;
                 if self.recorded.as_deref() != Some(state.url.as_str()) {
                     self.recorded = Some(state.url.clone());
                     BrowserHistory::record(&state.url, &state.title, keep, cx);
@@ -492,7 +492,7 @@ impl BrowserTab {
 
     /// Whether the suggestions are open: the field shows, is being typed in, and has text.
     pub fn suggestions_open(&self, cx: &App) -> bool {
-        cx.global::<Appearance>().browser_address_bar
+        cx.global::<BrowserSettings>().address_bar
             && self
                 .editing
                 .as_ref()
@@ -502,7 +502,7 @@ impl BrowserTab {
     /// ⌘L, or a click on the field: type an address, the current one selected. Not with the
     /// address bar off.
     pub fn start_editing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !cx.global::<Appearance>().browser_address_bar {
+        if !cx.global::<BrowserSettings>().address_bar {
             return;
         }
         if let Some(editing) = &self.editing {
@@ -609,7 +609,7 @@ impl BrowserTab {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
         // Only what "Keep history and data" kept: none while it is off.
-        let keep = cx.global::<Appearance>().browser_keep_data;
+        let keep = cx.global::<BrowserSettings>().keep_data;
         let mut rows: Vec<Suggestion> = if keep {
             browser_history::suggest(BrowserHistory::list(cx), &typed, now)
                 .into_iter()
@@ -776,7 +776,7 @@ impl BrowserTab {
 
     /// The bar: the buttons, then the field (or the page's title with the address bar off).
     fn bar(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
-        let address_bar = cx.global::<Appearance>().browser_address_bar;
+        let address_bar = cx.global::<BrowserSettings>().address_bar;
         let s = self.shown.clone();
         let has_page = self.web.is_some();
         let back = self.button(

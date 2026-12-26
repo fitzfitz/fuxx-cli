@@ -4,7 +4,7 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::appearance::OpenLinksIn;
+use crate::browser_settings::OpenLinksIn;
 use crate::fonts;
 use fuxx_base::config::Entry;
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorShapeSetting};

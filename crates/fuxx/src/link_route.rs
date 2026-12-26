@@ -9,10 +9,11 @@
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
 
+use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use serde_json::{Value, json};
 
-use crate::appearance::OpenLinksIn;
+use crate::browser_settings::OpenLinksIn;
 use crate::browser_tab_item::{BrowserData, browser_of};
 use crate::workspace_api::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
@@ -256,7 +257,7 @@ impl crate::workspace::Workspace {
         if !may_open(url, origin) {
             return;
         }
-        let mode = cx.global::<crate::appearance::Appearance>().open_links_in;
+        let mode = cx.global::<BrowserSettings>().open_links_in;
         let Some((ws, from_pane)) = self.model.locate(from) else {
             self.open_url_outside(url, cx);
             return;

@@ -58,6 +58,7 @@ use std::time::Duration;
 use gpui::{AnyElement, Context, FontWeight, SharedString, TextStyle, Window, div, prelude::*, px};
 
 use crate::sidebar::tabular;
+use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{Status, age_label};
@@ -176,7 +177,7 @@ pub(crate) fn text_width(
 /// The room the status bar takes at the window's bottom: `STATUS_BAR`, or none while
 /// Settings → General → Status Bar is off (M11v part 3). The footer's popovers sit above it.
 pub(crate) fn status_bar_room(cx: &gpui::App) -> f32 {
-    if cx.global::<crate::appearance::Appearance>().status_bar {
+    if cx.global::<WindowSettings>().status_bar {
         STATUS_BAR
     } else {
         0.0

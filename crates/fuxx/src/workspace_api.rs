@@ -14,8 +14,8 @@ use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{App, Context, EntityId, Task, Window, prelude::*};
 use serde_json::{Value, json};
 
+use crate::agent_settings::PresetSettings;
 use crate::api_server::{Conn, Incoming};
-use crate::appearance::Appearance;
 use crate::notification_list::Entry;
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Opened, Workspace};
@@ -385,7 +385,7 @@ impl Workspace {
                 Ok(json!({}))
             }
             "preset.list" => {
-                let presets = &cx.global::<Appearance>().presets;
+                let presets = &cx.global::<PresetSettings>().presets;
                 Ok(json!(
                     presets
                         .iter()
@@ -861,7 +861,7 @@ impl Workspace {
             }
         }
         let preset = match opt_str(p, "preset")? {
-            Some(name) => Some(find_preset(&cx.global::<Appearance>().presets, name)?),
+            Some(name) => Some(find_preset(&cx.global::<PresetSettings>().presets, name)?),
             None => None,
         };
         let split = opt_str(p, "split")?.map(split_axis).transpose()?;

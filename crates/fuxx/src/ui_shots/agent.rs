@@ -17,8 +17,9 @@ use gpui::{
 use super::chrome::settle_frames;
 use super::{
     Kind, Scene, ShotApp, Themes, bytes_differ, frame_fresh, install_shot, keep_shot, render_with,
-    save_shot, shoot_with, shot_appearance, shot_theme, shot_themes, shown,
+    save_shot, shoot_with, shot_theme, shot_themes, shown,
 };
+use crate::agent_settings::AgentSettings;
 use crate::agent_tab::{AgentTab, BAD_RESUME_NOTICE};
 use fuxx_agent::agent_conversation::{Answer, Item};
 use fuxx_agent::agent_process::ProcessEvent;
@@ -608,7 +609,7 @@ pub(super) fn build_with(
     start: Start,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let tab = cx.new(|cx| AgentTab::for_shots(provider, start, window, cx));
         let focus = tab.read(cx).focus_handle(cx);
@@ -1401,7 +1402,7 @@ fn agy_dead_conversation_and_stop(name: &str, decode: impl Fn(&str) -> Vec<Event
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some(ZERO.into()),
                 mode: AGY.info().default_mode.map(String::from),
@@ -1511,7 +1512,7 @@ pub(super) fn agent_tab_failed() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 // No provider: no process is started.
                 let tab = cx.new(|cx| {
                     AgentTab::new(
@@ -1542,7 +1543,7 @@ pub(super) fn agent_tab_bad_resume() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some("00000000-0000-0000-0000-000000000000".into()),
                 ..start()
@@ -2121,7 +2122,7 @@ pub(super) fn agent_tab_cached_current() {
         let keep = slot.clone();
         let window = cx
             .open_offscreen_window(size(px(DIMS.0), px(DIMS.1)), move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
                 *keep.borrow_mut() = Some(tab.clone());
                 let host = cx.new(|_| Host { tab });
@@ -2256,7 +2257,7 @@ pub(super) fn agent_tab_close() {
         &theme,
         size(px(900.0), px(560.0)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
@@ -2611,7 +2612,7 @@ pub(super) fn agent_tab_review() {
         &theme,
         dims,
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let resume = Start {
                 resume: Some("c9".into()),
                 ..start()
@@ -2814,7 +2815,7 @@ pub(super) fn agent_workspace(
     ) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window, cx| {
-        super::install_shot(theme, super::sidebar_appearance(cx), cx);
+        super::install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let ws = cx.new(|cx| {
             let mut ws = crate::workspace::Workspace::for_shots(window, cx);
@@ -2927,7 +2928,7 @@ pub(super) fn agent_box_sweep() {
     let theme = shot_theme(theme_name);
     let slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>> = Rc::default();
     let build = agent_workspace(theme, slot.clone(), |ws, window, cx| {
-        cx.update_global::<crate::appearance::Appearance, _>(|a, _| a.agent_sweep = true);
+        super::adjust(cx, |a: &mut AgentSettings| a.sweep = true);
         let my_app = std::path::Path::new("/Users/me/code/my-app");
         let id = ws.open_unnamed_shot_session(Some(my_app), super::SHELL_TEXT, window, cx);
         ws.agent_beside(id, "claude", window, cx);
@@ -3023,7 +3024,7 @@ pub(super) fn agent_tab_held() {
             &theme,
             size(px(DIMS.0), px(DIMS.1)),
             move |window, cx| {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let resume = Start {
                     resume: Some("c1".into()),
                     ..start()
@@ -3548,7 +3549,7 @@ pub(super) fn agent_edit_reason_live_only() {
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let mut tabs = Vec::new();
             for keep in [&keep_live, &keep_past] {
                 let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start(), window, cx));
@@ -3610,7 +3611,7 @@ fn run_scene(
         &theme,
         size(px(DIMS.0), px(DIMS.1)),
         move |window, cx| {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
                 if let AgentTabEvent::Conversation(id) = e {

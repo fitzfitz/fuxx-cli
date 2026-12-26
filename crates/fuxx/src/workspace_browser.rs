@@ -12,6 +12,7 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
+use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
@@ -29,7 +30,6 @@ use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
-use crate::appearance::Appearance;
 use crate::browser::{
     BarLook, Browser, CLOSED, Page, PageState, didnt_answer, forget_saved_data, within,
 };
@@ -409,7 +409,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<BrowserTab> {
-        let keep_data = cx.global::<Appearance>().browser_keep_data;
+        let keep_data = cx.global::<BrowserSettings>().keep_data;
         if keep_data && !self.browser_data_kept {
             // The saved store may now hold data; remembered on disk so that turning the
             // setting off later deletes it even after a restart.
@@ -625,7 +625,7 @@ impl Workspace {
     /// (the Workspace calls this on either global's change: the windows are drawn outside GPUI, so a
     /// window refresh doesn't reach them).
     pub(crate) fn browser_look_changed(&mut self, cx: &mut Context<Self>) {
-        let look = bar_look(cx.theme(), cx.global::<Appearance>().browser_address_bar);
+        let look = bar_look(cx.theme(), cx.global::<BrowserSettings>().address_bar);
         for browser in self.browsers.iter() {
             browser.set_look(&look);
         }
@@ -647,7 +647,7 @@ impl Workspace {
     /// in the sessions file is cleared only once WebKit says the deletion is done, so a quit
     /// meanwhile retries it at the next launch.
     pub(crate) fn wipe_saved_data_if_due(&mut self, cx: &mut Context<Self>) {
-        let keep_data = cx.global::<Appearance>().browser_keep_data;
+        let keep_data = cx.global::<BrowserSettings>().keep_data;
         let on_pages = self.pages_keeping_data(cx);
         if self.browser_wiping || !should_wipe(keep_data, self.browser_data_kept, on_pages) {
             return;
@@ -741,8 +741,8 @@ impl Workspace {
             return;
         }
         if let Some(page) = page {
-            let appearance = cx.global::<Appearance>();
-            let look = bar_look(cx.theme(), appearance.browser_address_bar);
+            let settings = cx.global::<BrowserSettings>();
+            let look = bar_look(cx.theme(), settings.address_bar);
             let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
             let title = popped_title(&title);
             let browser = Browser::adopt(page, &title, &look, mtm);

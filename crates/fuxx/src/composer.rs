@@ -20,8 +20,8 @@ use gpui::{
     ElementInputHandler, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable,
     GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId, LayoutId, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollWheelEvent, ShapedLine,
-    SharedString, Style, Subscription, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window,
-    actions, div, fill, point, prelude::*, px, relative, size,
+    SharedString, Style, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div,
+    fill, point, prelude::*, px, relative, size,
 };
 
 use crate::appearance::Appearance;
@@ -660,8 +660,6 @@ pub struct Composer {
     code_pills: bool,
     blink: fuxx_ui::components::caret_blink::Blinker,
     blink_timer: Option<gpui::Task<()>>,
-    /// A changed cursor setting redraws the box.
-    _appearance: Subscription,
 }
 
 impl EventEmitter<ComposerEvent> for Composer {}
@@ -723,7 +721,6 @@ impl Composer {
             code_pills: false,
             blink: fuxx_ui::components::caret_blink::Blinker::new(Instant::now()),
             blink_timer: None,
-            _appearance: cx.observe_global::<Appearance>(|_, cx| cx.notify()),
         }
     }
 

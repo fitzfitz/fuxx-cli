@@ -3,6 +3,7 @@
 
 use super::branch::{scratch_git, settle_until};
 use super::*;
+use crate::file_tab::FileSettings;
 use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -369,7 +370,7 @@ fn file_tab_scenes() {
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
                     ws.sidebar.hint_dismissed = true;
@@ -502,7 +503,7 @@ fn file_tab_scenes() {
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
         let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let mut ws = Workspace::for_shots(window, cx);
                 ws.sidebar.hint_dismissed = true;
@@ -604,7 +605,7 @@ fn file_drag_select_scenes() {
         let theme = shot_theme(name);
         let build_for = |path: PathBuf, slot: TabSlot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Plain, window, cx);
                     tab.frozen = true;
@@ -925,7 +926,7 @@ fn file_header_scenes() {
     let tab_of = |slot: &TabSlot| slot.borrow().clone().expect("the file tab");
     let build_for = |theme: Theme, path: PathBuf, slot: TabSlot| {
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             // Not frozen: git is asked for real.
             let tab = cx.new(|cx| FileTab::new(path.clone(), FileMode::Plain, window, cx));
             *slot.borrow_mut() = Some(tab.clone());
@@ -1172,7 +1173,7 @@ fn file_header_scenes() {
         let slot: TabSlot = Rc::default();
         let diff_build = |path: PathBuf, slot: TabSlot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| FileTab::new(path.clone(), FileMode::Diff, window, cx));
                 *slot.borrow_mut() = Some(tab.clone());
                 tab.into()
@@ -1351,7 +1352,7 @@ fn file_view_scenes() {
         };
         let build_for = |path: PathBuf, slot: TabSlot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(
@@ -1551,7 +1552,7 @@ fn file_view_scenes() {
             let n = n.clone();
             move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                 let tab = tab_of(&slot);
-                cx.update(|cx| cx.global_mut::<Appearance>().file_wrap = true);
+                cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
                 frame(cx, window);
                 frame(cx, window);
                 let g = cx.read(|cx| tab.read(cx).geom()).expect("drawn");
@@ -1997,7 +1998,7 @@ fn file_tab_scrollbar_scenes() {
         let theme = shot_theme(name);
         let build_for = |path: PathBuf, slot: TabSlot| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(
                         path.clone(),
@@ -2270,7 +2271,7 @@ fn file_diff_scenes() {
         let (green, red) = (fit(theme.palette[2]), fit(theme.palette[1]));
         let build_for = |path: PathBuf, slot: TabSlot, frozen: bool| {
             move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let tab = cx.new(|cx| {
                     let mut tab = FileTab::new(path.clone(), FileMode::Diff, window, cx);
@@ -2626,7 +2627,7 @@ fn file_diff_scenes() {
             move |window: &mut Window, cx: &mut App| -> AnyView {
                 use crate::file_tree::{CAP, FileTree};
                 use fuxx_git::status::list_dir;
-                install_shot(theme, shot_appearance(cx), cx);
+                install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
                 let ws = cx.new(|cx| {
                     let mut ws = Workspace::for_shots(window, cx);
@@ -2946,7 +2947,7 @@ fn live_tab(
     slot: LiveSlot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
     move |window: &mut Window, cx: &mut App| -> AnyView {
-        install_shot(theme, shot_appearance(cx), cx);
+        install_shot(theme, cx);
         cx.bind_keys(crate::key_bindings());
         let tab = cx.new(|cx| {
             let mut tab = crate::file_tab::FileTab::new(
@@ -4144,7 +4145,7 @@ fn file_code_guides_scenes() {
         // Wrap on: the long line's continuation rows (just spaces) have the guides.
         let n = format!("file-code-guides-wrap-{slug}");
         let (shot, g) = code_shot(&theme, &long, dims, |cx, _, _| {
-            cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+            cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
         });
         keep_shot(&n, &shot);
         let lh = f32::from(g.line_height);
@@ -4315,7 +4316,7 @@ fn file_code_bars_scenes() {
         let rows = std::rc::Rc::new(std::cell::Cell::new(0));
         let seen = rows.clone();
         let (shot, g) = code_shot(&theme, &wide, dims, |cx, window, tab| {
-            cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+            cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
             live_frame(cx, window);
             cx.update(|cx| {
                 tab.update(cx, |t, cx| {
@@ -5017,7 +5018,7 @@ fn file_code_sticky_scenes() {
         // Wrap on: one row, cut with "…" (dots on the baseline, where `H` would stand tall).
         let n = format!("file-code-sticky-wrap-{slug}");
         let (shot, g) = code_shot(&theme, &path, dims, |cx, window, tab| {
-            cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+            cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
             live_frame(cx, window);
             let g = cx.read(|cx| tab.read(cx).geom()).expect("drawn");
             cx.update(|cx| {
@@ -5213,7 +5214,7 @@ fn file_code_sticky_scenes() {
         // Fix round 1: the rows reflow with no scroll of yours (Wrap on, then a bigger font,
         // then a narrower window): the line at the top stays, and the place with it.
         cx.simulate_keystrokes(window, "escape");
-        cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+        cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
         live_frame(cx, window);
         scroll_to(cx, 20);
         let place = |cx: &mut VisualTestAppContext| {
@@ -5253,7 +5254,7 @@ fn file_code_sticky_scenes() {
     render_with(&theme, dims, build, move |cx, window| {
         let tab = slot.borrow_mut().take().expect("the file tab");
         let host = host.borrow_mut().take().expect("the host");
-        cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+        cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
         live_frame(cx, window);
         let g = cx.read(|cx| tab.read(cx).geom()).expect("drawn");
         cx.update(|cx| {
@@ -6379,7 +6380,7 @@ fn file_diff_words_scenes() {
         let rows: std::rc::Rc<std::cell::RefCell<(usize, gpui::Pixels)>> = std::rc::Rc::default();
         let keep = rows.clone();
         let (shot, g) = code_shot(&theme, &long_path, dims, |cx, window, tab| {
-            cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().file_wrap = true);
+            cx.update(|cx| cx.global_mut::<FileSettings>().wrap = true);
             cards_setup(cx, window, tab, &long_unified);
             cx.read(|cx| {
                 let t = tab.read(cx);
@@ -7099,7 +7100,7 @@ fn file_diff_side_narrow_scenes() {
     let build = {
         let (slot, events) = (slot.clone(), events.clone());
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path, fuxx_text::row_map::FileMode::Plain, window, cx);
@@ -7285,7 +7286,7 @@ fn file_diff_side_narrow_scenes() {
     let build = {
         let slot = slot.clone();
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_shot(theme, shot_appearance(cx), cx);
+            install_shot(theme, cx);
             cx.bind_keys(crate::key_bindings());
             let tab = cx.new(|cx| {
                 let mut tab = FileTab::new(path, fuxx_text::row_map::FileMode::Plain, window, cx);

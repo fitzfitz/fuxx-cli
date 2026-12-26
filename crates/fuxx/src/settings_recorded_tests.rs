@@ -3,6 +3,24 @@
 //! good one. The file never changes with the code; a new setting adds its lines.
 
 use fuxx_base::config::{Entry, parse};
+use fuxx_ui::components::cursor_prefs::CursorPrefs;
+use fuxx_ui::components::festive::Festive;
+use fuxx_ui::platform::reduce_motion::Motion;
+use fuxx_ui::platform::sounds::SoundPrefs;
+use fuxx_ui::settings::Setting;
+
+use super::app_settings;
+use crate::agent_settings::{AgentSettings, PresetSettings};
+use crate::browser_settings::BrowserSettings;
+use crate::file_tab::FileSettings;
+use crate::plugins::PluginSettings;
+use crate::scripting_state::ScriptingSettings;
+use crate::session_settings::SessionSettings;
+use crate::temp_files::TempFilesSettings;
+use crate::terminal_settings::TerminalSettings;
+use crate::update_settings::UpdateSettings;
+use crate::usage_ping::UsagePingSettings;
+use crate::window_settings::WindowSettings;
 
 /// Each key with a good value and a wrong one (or what stands in for one).
 const KEYS: &[(&str, &str, &str)] = &[
@@ -44,69 +62,59 @@ const KEYS: &[(&str, &str, &str)] = &[
     ("sound-banner-on", "off", "maybe"),
 ];
 
-/// Every setting's name and value, and the warnings, as `entries` read.
+/// Every setting's name and value, and the warnings, as `entries` read through the app's list.
 fn read(entries: &[Entry]) -> (Vec<(&'static str, String)>, Vec<String>) {
-    use super::*;
-    use fuxx_ui::components::cursor_prefs::CursorPrefs;
-    use fuxx_ui::components::festive::Festive;
-    use fuxx_ui::platform::{reduce_motion::Motion, sounds::SoundPrefs};
-    use fuxx_ui::settings::Setting;
-    let mut values = Vec::new();
-    let mut warnings = Vec::new();
-    macro_rules! read {
-        ($name:literal, $read:expr) => {{
-            let (value, warned) = $read;
-            warnings.extend(warned);
-            values.push(($name, format!("{value:?}")));
-        }};
+    fn of<S: Setting>(entries: &[Entry]) -> S {
+        S::from_entries(entries).0
     }
-    let (cursor, warned) = CursorPrefs::from_entries(entries);
-    warnings.extend(warned);
-    read!("presets", presets::from_entries(entries));
-    values.push(("added", format!("{:?}", presets::custom_agents(entries).0)));
-    read!("restore", RestoreMode::from_entries(entries));
-    read!("scripting", scripting_from_entries(entries));
-    read!("persistent", persistent_from_entries(entries));
-    read!("address_bar", browser_address_bar_from_entries(entries));
-    read!("status_bar", status_bar_from_entries(entries));
-    read!("sweep", agent_sweep_from_entries(entries));
-    read!("suggestions", agent_suggestions_from_entries(entries));
-    read!(
-        "protocol",
-        fuxx_agent::providers::protocol::from_entries(entries)
-    );
-    read!("keep_data", browser_keep_data_from_entries(entries));
-    read!("agent_updates", agent_updates_from_entries(entries));
-    read!("check_updates", check_updates_from_entries(entries));
-    read!("usage_ping", usage_ping_from_entries(entries));
-    values.push(("glide", format!("{:?}", cursor.glide)));
-    read!("confirm_close", confirm_close_from_entries(entries));
-    values.push(("follows_status", format!("{:?}", cursor.follows_status)));
-    values.push(("fun", format!("{:?}", cursor.fun)));
-    read!("open_links_in", open_links_from_entries(entries));
-    read!("temp_keep", temp_keep_from_entries(entries));
-    read!("sessions_keep", sessions_keep_from_entries(entries));
-    read!("command_blocks", command_blocks_from_entries(entries));
-    read!("shell_cards", shell_cards_from_entries(entries));
-    read!("wrap", file_wrap_from_entries(entries));
-    values.push((
-        "plugin_values",
-        format!("{:?}", fuxx_plugins::settings::plugin_values(entries)),
-    ));
-    read!("festive", {
-        let (f, w) = Festive::from_entries(entries);
-        (f.0, w)
-    });
-    values.push(("shape", format!("{:?}", cursor.shape)));
-    values.push(("glow", format!("{:?}", cursor.glow)));
-    read!("animations", {
-        let (m, w) = Motion::from_entries(entries);
-        (m.animations, w)
-    });
-    let (sounds, warned) = SoundPrefs::from_entries(entries);
-    warnings.extend(warned);
-    values.push(("sounds_on", format!("{:?}", sounds.on)));
-    values.push(("sounds", format!("{:?}", sounds.links)));
+    let presets: PresetSettings = of(entries);
+    let session: SessionSettings = of(entries);
+    let browser: BrowserSettings = of(entries);
+    let window: WindowSettings = of(entries);
+    let agent: AgentSettings = of(entries);
+    let cursor: CursorPrefs = of(entries);
+    let terminal: TerminalSettings = of(entries);
+    let sounds: SoundPrefs = of(entries);
+    let mut values: Vec<(&'static str, String)> = vec![];
+    macro_rules! says {
+        ($($name:literal: $value:expr),* $(,)?) => {
+            $(values.push(($name, format!("{:?}", $value)));)*
+        };
+    }
+    says! {
+        "presets": presets.presets,
+        "added": fuxx_agent::presets::custom_agents(entries).0,
+        "restore": session.restore,
+        "scripting": of::<ScriptingSettings>(entries).on,
+        "persistent": session.persistent,
+        "address_bar": browser.address_bar,
+        "status_bar": window.status_bar,
+        "sweep": agent.sweep,
+        "suggestions": agent.suggestions,
+        "protocol": agent.protocol,
+        "keep_data": browser.keep_data,
+        "agent_updates": agent.updates,
+        "check_updates": of::<UpdateSettings>(entries).check,
+        "usage_ping": of::<UsagePingSettings>(entries).on,
+        "glide": cursor.glide,
+        "confirm_close": window.confirm_close,
+        "follows_status": cursor.follows_status,
+        "fun": cursor.fun,
+        "open_links_in": browser.open_links_in,
+        "temp_keep": of::<TempFilesSettings>(entries).keep,
+        "sessions_keep": agent.sessions_keep,
+        "command_blocks": terminal.command_blocks,
+        "shell_cards": terminal.shell_cards,
+        "wrap": of::<FileSettings>(entries).wrap,
+        "plugin_values": of::<PluginSettings>(entries).values,
+        "festive": of::<Festive>(entries).0,
+        "shape": cursor.shape,
+        "glow": cursor.glow,
+        "animations": of::<Motion>(entries).animations,
+        "sounds_on": sounds.on,
+        "sounds": sounds.links,
+    }
+    let mut warnings = app_settings().read(entries).warnings().to_vec();
     warnings.sort();
     (values, warnings)
 }
@@ -149,9 +157,6 @@ fn settings_read_as_recorded() {
         "/../../tests/recorded/settings.txt"
     );
     let now = recording();
-    if std::env::var_os("RECORD_SETTINGS").is_some() {
-        std::fs::write(path, &now).unwrap();
-    }
     let recorded = std::fs::read_to_string(path).unwrap();
     for (now, recorded) in now.lines().zip(recorded.lines()) {
         assert_eq!(now, recorded);

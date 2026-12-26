@@ -28,23 +28,32 @@ use gpui::{
     div, font, point, prelude::*, px,
 };
 
+use crate::agent_settings::AgentSettings;
 use crate::agent_updates;
-use crate::appearance::{self, Appearance, OpenLinksIn};
+use crate::appearance::Appearance;
+use crate::browser_settings::{BrowserSettings, OpenLinksIn};
 use crate::fonts;
 use crate::plugins;
+use crate::plugins::PluginSettings;
 use crate::preferences_plugins;
 use crate::prefs::{self, DEFAULT_CHOICE};
 use crate::restore::RestoreMode;
+use crate::session_settings::SessionSettings;
+use crate::settings_file::{self, SettingsFile, apply, write_setting};
+use crate::terminal_settings::TerminalSettings;
 use crate::terminal_view::paint_fixed_screen;
+use crate::update_settings::UpdateSettings;
+use crate::usage_ping::UsagePingSettings;
+use crate::window_settings::WindowSettings;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_agent::providers::Protocol;
-use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::platform::sounds::{self, SoundKey};
+use fuxx_ui::settings::Setting;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{Theme, UiColors};
@@ -693,23 +702,23 @@ impl OnOff {
 
     /// Whether it is on now.
     fn current(self, cx: &App) -> bool {
-        let a = cx.global::<Appearance>();
+        let terminal = cx.global::<TerminalSettings>();
         match self {
             OnOff::Animations => fuxx_ui::platform::reduce_motion::Motion::get(cx).animations,
-            OnOff::AgentSweep => a.agent_sweep,
+            OnOff::AgentSweep => AgentSettings::get(cx).sweep,
             OnOff::Festive => Festive::get(cx).0,
-            OnOff::AgentSuggestions => a.agent_suggestions,
-            OnOff::ConfirmClose => a.confirm_close,
-            OnOff::StatusBar => a.status_bar,
-            OnOff::AgentUpdates => a.agent_updates,
-            OnOff::CheckUpdates => a.check_updates,
-            OnOff::UsagePing => a.usage_ping,
-            OnOff::KeepRunning => a.persistent,
-            OnOff::CommandBlocks => a.command_blocks,
+            OnOff::AgentSuggestions => AgentSettings::get(cx).suggestions,
+            OnOff::ConfirmClose => WindowSettings::get(cx).confirm_close,
+            OnOff::StatusBar => WindowSettings::get(cx).status_bar,
+            OnOff::AgentUpdates => AgentSettings::get(cx).updates,
+            OnOff::CheckUpdates => UpdateSettings::get(cx).check,
+            OnOff::UsagePing => UsagePingSettings::get(cx).on,
+            OnOff::KeepRunning => SessionSettings::get(cx).persistent,
+            OnOff::CommandBlocks => terminal.command_blocks,
             // Shown off while Command blocks is off (there are no marks to card).
-            OnOff::ShellCards => a.shell_cards && a.command_blocks,
-            OnOff::AddressBar => a.browser_address_bar,
-            OnOff::KeepData => a.browser_keep_data,
+            OnOff::ShellCards => terminal.shell_cards && terminal.command_blocks,
+            OnOff::AddressBar => BrowserSettings::get(cx).address_bar,
+            OnOff::KeepData => BrowserSettings::get(cx).keep_data,
             OnOff::CursorGlide => CursorPrefs::get(cx).glide,
             OnOff::CursorGlow => CursorPrefs::get(cx).glow,
             OnOff::CursorColor => CursorPrefs::get(cx).follows_status,
@@ -839,8 +848,6 @@ pub struct PreferencesView {
     font_menu: bool,
     /// The page's scroll (back to the top on a section change).
     scroll: ScrollHandle,
-    /// Re-renders the highlighted rows and the colors when the appearance changes.
-    _appearance: Subscription,
     /// Keeps `tips_dismissed` in step with the workspace.
     _workspace: Option<Subscription>,
     /// Each sound's link field (M11s, M11x; `SoundKey::ALL` order).
@@ -905,7 +912,6 @@ impl PreferencesView {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus_handle = cx.focus_handle();
-        let appearance_sub = cx.observe_global::<Appearance>(|_, cx| cx.notify());
         let section = last_section(cx);
         // Reopening on a section is arriving there too.
         arrived(section, cx);
@@ -1041,7 +1047,6 @@ impl PreferencesView {
             tips_dismissed,
             font_menu: false,
             scroll: ScrollHandle::new(),
-            _appearance: appearance_sub,
             _workspace: workspace_sub,
             sound_inputs,
             _sounds: sound_subs,
@@ -1090,11 +1095,8 @@ impl PreferencesView {
                 .any(|(plugin, s)| *plugin == f.plugin && s.name == f.name)
         });
         for (plugin, setting) in wanted {
-            let now = plugin_settings::current(
-                &cx.global::<Appearance>().plugin_values,
-                &plugin,
-                &setting,
-            );
+            let now =
+                plugin_settings::current(&cx.global::<PluginSettings>().values, &plugin, &setting);
             if let Some(field) = self
                 .plugin_fields
                 .iter_mut()
@@ -1119,8 +1121,7 @@ impl PreferencesView {
                 let Some(s) = plugins::declared_setting(cx, &id, &name) else {
                     return;
                 };
-                let kept =
-                    plugin_settings::current(&cx.global::<Appearance>().plugin_values, &id, &s);
+                let kept = plugin_settings::current(&cx.global::<PluginSettings>().values, &id, &s);
                 let Some(field) = this
                     .plugin_fields
                     .iter_mut()
@@ -1964,12 +1965,12 @@ fn ligature_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Stateful<Div>
 
 /// Restore sessions: Off, Layout, or Layout + agents.
 fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let restore = cx.global::<Appearance>().restore;
+    let restore = cx.global::<SessionSettings>().restore;
     let restore_option = |id: &'static str, label: &'static str, mode: RestoreMode| {
         option(id, mode == restore, ui)
             .child(label)
             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                if cx.global::<Appearance>().restore != mode {
+                if cx.global::<SessionSettings>().restore != mode {
                     // The default (agents) is the absence of the line.
                     let values = if mode == RestoreMode::default() {
                         vec![]
@@ -2048,7 +2049,7 @@ fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// Where a clicked link opens: a split on the right, a tab in this pane, the default browser.
 fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| cx.global::<Appearance>().open_links_in;
+    let read = |cx: &App| cx.global::<BrowserSettings>().open_links_in;
     choice_switch(
         "open-links-in",
         &OpenLinksIn::ALL,
@@ -2062,7 +2063,7 @@ fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// How new agent tabs talk to their agent: Terminal Agentic or ACP (M11av).
 fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| cx.global::<Appearance>().agent_protocol;
+    let read = |cx: &App| cx.global::<AgentSettings>().protocol;
     choice_switch(
         "agent-protocol",
         &Protocol::ALL,
@@ -2077,7 +2078,7 @@ fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 /// An on / off switch for `setting` (M11x): a click turns it the other way.
 fn on_off_switch(setting: OnOff, ui: UiColors, cx: &Context<PreferencesView>) -> Stateful<Div> {
     let on_now = setting.current(cx);
-    if !switch_enabled(setting, cx.global::<Appearance>().command_blocks) {
+    if !switch_enabled(setting, cx.global::<TerminalSettings>().command_blocks) {
         // Disabled (M11ab): shown off, faint, no click.
         return toggle(setting.key(), false, ui).opacity(0.5);
     }
@@ -2392,37 +2393,10 @@ fn format_size(size: f32) -> String {
     format!("{size}")
 }
 
-/// Change one setting: rewrite only its lines in the settings file, then reload the appearance so
-/// every view picks it up. On any failure, log one line and keep the current look.
-pub(crate) fn apply(cx: &mut App, key: &str, values: &[String]) {
-    let Some(path) = cx.global::<Appearance>().settings_path.clone() else {
-        eprintln!("[fuxx] preferences: $HOME is unset, so there is no settings file to change");
-        return;
-    };
-    if let Err(err) = write_setting(&path, key, values) {
-        eprintln!("[fuxx] preferences: {err}");
-        return;
-    }
-    appearance::reload(cx);
-}
-
-/// Rewrite only `key`'s lines in the settings file at `path` (created if missing).
-fn write_setting(path: &Path, key: &str, values: &[String]) -> Result<(), String> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
-        // Writing anyway would replace the user's file with only this one setting.
-        Err(err) => return Err(format!("could not read {}: {err}", path.display())),
-    };
-    let text = settings::set_key(&text, key, values);
-    settings::write_atomic(path, &text)
-        .map_err(|err| format!("could not write {}: {err}", path.display()))
-}
-
 /// The View menu's Bigger, Smaller and Actual Size: write the new `font-size` as the
 /// Preferences window does, so it applies to every session and is kept.
 pub fn step_font_size(cx: &mut App, step: prefs::FontStep) {
-    let Some(path) = cx.global::<Appearance>().settings_path.clone() else {
+    let Some(path) = SettingsFile::path(cx) else {
         eprintln!("[fuxx] preferences: $HOME is unset, so there is no settings file to change");
         return;
     };
@@ -2431,7 +2405,7 @@ pub fn step_font_size(cx: &mut App, step: prefs::FontStep) {
         eprintln!("[fuxx] preferences: {err}");
         return;
     }
-    appearance::reload(cx);
+    settings_file::reload(cx);
 }
 
 /// Write the `font-size` that `step` from `size` gives to the settings file at `path`.
