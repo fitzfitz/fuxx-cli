@@ -1,5 +1,12 @@
+use super::choices::FontStep;
+use super::own_rows::write_font_step;
+use super::pages::{ANIMATIONS_NOTE, KEEP_NOTE, OnOff};
+use super::preview::{preview_text, preview_text_for};
+use super::rows::switch_enabled;
 use super::*;
-use crate::prefs::FontStep;
+use crate::settings_file::write_setting;
+use fuxx_term::grid;
+use fuxx_term::term_dims::TermDims;
 
 /// The icons chore (2026-12-04): an outline icon before each section's name.
 #[test]
@@ -708,8 +715,11 @@ fn on_off_switches_write_as_before() {
     assert_eq!(OnOff::Animations.key(), "animations");
     assert_eq!(OnOff::KeepRunning.key(), "persistent-sessions");
     for on in [true, false] {
-        assert_eq!(OnOff::Animations.values(on), prefs::animations_values(on));
-        assert_eq!(OnOff::KeepRunning.values(on), prefs::persistence_values(on));
+        assert_eq!(OnOff::Animations.values(on), choices::animations_values(on));
+        assert_eq!(
+            OnOff::KeepRunning.values(on),
+            choices::persistence_values(on)
+        );
     }
     assert_eq!(
         Control::Switch(OnOff::Animations).explanation(),
@@ -741,7 +751,10 @@ fn shell_cards_switch_follows_command_blocks() {
         "Shows each finished command as a card. Needs Command blocks."
     );
     for on in [true, false] {
-        assert_eq!(OnOff::ShellCards.values(on), prefs::shell_cards_values(on));
+        assert_eq!(
+            OnOff::ShellCards.values(on),
+            choices::shell_cards_values(on)
+        );
     }
     assert!(switch_enabled(OnOff::ShellCards, true));
     assert!(!switch_enabled(OnOff::ShellCards, false));
@@ -844,13 +857,13 @@ fn appearance_lists_the_cursor_rows_in_order() {
     write_setting(
         &path,
         "cursor-style",
-        &prefs::cursor_style_values(CursorShapeSetting::Hollow),
+        &choices::cursor_style_values(CursorShapeSetting::Hollow),
     )
     .unwrap();
     write_setting(
         &path,
         "cursor-fun",
-        &prefs::cursor_fun_values(CursorFun::Sparks),
+        &choices::cursor_fun_values(CursorFun::Sparks),
     )
     .unwrap();
     write_setting(
@@ -866,13 +879,13 @@ fn appearance_lists_the_cursor_rows_in_order() {
     write_setting(
         &path,
         "cursor-style",
-        &prefs::cursor_style_values(CursorShapeSetting::Bar),
+        &choices::cursor_style_values(CursorShapeSetting::Bar),
     )
     .unwrap();
     write_setting(
         &path,
         "cursor-fun",
-        &prefs::cursor_fun_values(CursorFun::Off),
+        &choices::cursor_fun_values(CursorFun::Off),
     )
     .unwrap();
     write_setting(

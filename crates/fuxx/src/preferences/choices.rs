@@ -283,5 +283,5 @@ pub fn swatch(theme: &Theme) -> [Rgb; 8] {
 }
 
 #[cfg(test)]
-#[path = "prefs_tests.rs"]
+#[path = "choices_tests.rs"]
 mod tests;

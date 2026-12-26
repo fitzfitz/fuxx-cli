@@ -23,7 +23,7 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/storage/page.rs",
     "crates/fuxx/src/storage/rows.rs",
     "crates/fuxx/src/storage/state.rs",
-    "crates/fuxx/src/preferences.rs",
+    "crates/fuxx/src/preferences/",
 ];
 
 pub(super) const SCENES: &[Scene] = &[

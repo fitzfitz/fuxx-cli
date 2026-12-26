@@ -1199,7 +1199,7 @@ impl Workspace {
             }
             this.update_in(cx, |this, window, cx| {
                 if pick == Ok(2) {
-                    let off = crate::prefs::confirm_close_values(false);
+                    let off = crate::preferences::choices::confirm_close_values(false);
                     crate::settings_file::apply(cx, "confirm-close", &off);
                 }
                 this.close_tab_asked(tab, window, cx);

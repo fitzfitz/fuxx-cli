@@ -94,7 +94,6 @@ mod plugins;
 mod preferences;
 mod preferences_overlay;
 mod preferences_plugins;
-mod prefs;
 mod prompt_history;
 mod rename_box;
 mod restore;
@@ -177,7 +176,7 @@ use fuxx_ui::components::name_input;
 use fuxx_ui::platform::{app_icon, native_notify, reduce_motion};
 use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
-use prefs::FontStep;
+use preferences::FontStep;
 
 use terminal_view::{
     Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
