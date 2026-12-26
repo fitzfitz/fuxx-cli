@@ -213,7 +213,8 @@ impl AgentTab {
         self.retargeted_at = None;
         self.bar_open = None;
         self.apply_held(cx);
-        if self.booting || self.ending || self.restart_waits(cx) || self.wake_first(cx) {
+        let waits = self.booting || self.ending || self.restart_waits(cx);
+        if waits || self.held_for_update(cx) || self.wake_first(cx) {
             self.queued
                 .push((text, attachments, super::shared::HeldTo::Lane(to)));
             cx.notify();

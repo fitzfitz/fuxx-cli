@@ -26,9 +26,12 @@ fn entry(agent: &str, id: &str, from_setup: bool) -> Entry {
 fn the_agents_page_has_the_sessions_group() {
     let groups = Section::Agents.groups();
     let titles: Vec<&str> = groups.iter().map(|g| g.title).collect();
-    assert_eq!(titles, ["Agent tabs", "Accounts", "Sessions fuxx started"]);
     assert_eq!(
-        groups[2].rows,
+        titles,
+        ["Agent tabs", "Updates", "Accounts", "Sessions fuxx started"]
+    );
+    assert_eq!(
+        groups[3].rows,
         [Control::AgentSessions, Control::AgentSessionsKeep]
     );
     assert_eq!(

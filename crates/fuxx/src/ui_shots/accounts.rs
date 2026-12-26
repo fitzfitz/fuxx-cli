@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use super::agent::{feed, scene_with, start};
-use super::overlays::open_preferences_on;
+use super::overlays::{open_preferences_on, scroll_preferences};
 use super::status_bar::{FUXX, bar_workspace, usage_catalogs};
 use super::welcome::{open_welcome_on, welcome_build, welcome_found, welcome_state};
 use super::{
@@ -153,20 +153,9 @@ fn prefs_agents_accounts() {
                 })
             });
             super::settle(cx, window);
-            // The Agent tabs group (its heading and three rows, ~270 pt) sits above the accounts since
-            // 2026-12-05: scroll past it, so the page shows what it showed before.
-            let scroll = cx.read(|cx| {
-                let panel = ws
-                    .read(cx)
-                    .preferences_panel()
-                    .cloned()
-                    .expect("Preferences open");
-                panel.read(cx).scroll_for_shots()
-            });
-            let max = f32::from(scroll.max_offset().y);
-            assert!(max > 0.0, "{n}: the page scrolls");
-            scroll.set_offset(gpui::point(px(0.0), px(-(270.0f32.min(max)))));
-            super::settle(cx, window);
+            // Past the Agent tabs group (~270 pt) and the Updates one (~220 pt, M11bk), so the page shows what it
+            // showed before them.
+            scroll_preferences(cx, window, &ws, 490.0);
             slot.borrow_mut().take();
         };
         let shot = render_with(&theme, dims, build, act);

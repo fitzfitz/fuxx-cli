@@ -238,7 +238,7 @@ impl AgentTab {
     }
 
     /// Whether agent `pid` sleeps on `fresh`, the list read just now (`own::sleeps_on`).
-    fn sleeps_on(&self, pid: u32, fresh: Option<&[Proc]>) -> bool {
+    pub(super) fn sleeps_on(&self, pid: u32, fresh: Option<&[Proc]>) -> bool {
         let baseline = self.idle.baseline.as_ref();
         sleeps_on(pid, self.agent_pid(), self.still(), baseline, fresh)
     }
@@ -292,7 +292,7 @@ impl AgentTab {
 
     /// 5 quiet minutes: the agent's process ends as "Open in classic view" ends it (no exit
     /// row), and the tab is asleep. Held changes stay held; nothing else changes.
-    fn fall_asleep(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn fall_asleep(&mut self, cx: &mut Context<Self>) {
         self.end_process();
         self.idle = IdleState {
             asleep: true,

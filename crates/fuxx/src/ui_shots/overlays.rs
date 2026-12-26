@@ -684,6 +684,23 @@ pub(super) fn open_preferences_on(
     settle(cx, window);
 }
 
+/// The open Preferences page scrolled `by` points down. Panics unless it scrolls.
+pub(super) fn scroll_preferences(
+    cx: &mut VisualTestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui::Entity<Workspace>,
+    by: f32,
+) {
+    let scroll = cx.read(|cx| {
+        let panel = ws.read(cx).preferences_panel().cloned();
+        panel.expect("Preferences open").read(cx).scroll_for_shots()
+    });
+    let max = f32::from(scroll.max_offset().y);
+    assert!(max > 0.0, "the Preferences page scrolls");
+    scroll.set_offset(gpui::point(px(0.0), px(-by.min(max))));
+    settle(cx, window);
+}
+
 /// Preferences as a panel over the window (M11x): each section in both themes
 /// (`preferences-<section>-mocha`, `-latte`; General with the tips card dismissed, so its button
 /// is live) and `preferences-small-mocha` (a window smaller than the panel). Not shot: the keys.

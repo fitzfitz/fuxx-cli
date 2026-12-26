@@ -125,7 +125,7 @@ impl AgentTab {
             self.restart_waits(cx),
             self.fresh == FreshWait::Turn,
             self.fresh == FreshWait::Session && self.process.is_some(),
-        )
+        ) || self.held_for_update(cx)
     }
 
     /// `event` came: true when it ends the wait for the fresh session a `/new` asked for (`ends_fresh_wait`; what
@@ -195,7 +195,7 @@ impl AgentTab {
     /// Send what waited for the process (booting, or the last one ending). A held `/new`, `/clear` or `/compact` goes
     /// as the agent's own request in its place; after a fresh session asked for, the rest waits for it.
     pub(super) fn flush_queued(&mut self) {
-        if self.fresh == FreshWait::Session && self.process.is_some() {
+        if self.start_is_held() || (self.fresh == FreshWait::Session && self.process.is_some()) {
             return;
         }
         let mut queued = std::mem::take(&mut self.queued).into_iter();

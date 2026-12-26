@@ -58,12 +58,12 @@ fn palette_settings_cover_every_control() {
     // 29 since the one Agents choice replaced M11av's two "over ACP" switches (28 since "Ask before closing a tab", the
     // 2026-11-24 chores; 27 since "Open links in", 26 since prompt suggestions, 25 since the
     // agent box sweep, 24 since M11ab's "Commands as cards").
-    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent"; 38 since M11bh's Remote; 39 since M11be's Storage.
-    assert_eq!(all.len(), 39);
+    // 32 since the temp-files chore's two rows; 34 since M11az's sessions and their days; 35 since Festive; 37 since M11bg's usage ping and "What's sent"; 38 since M11bh's Remote; 39 since M11be's Storage; 41 since M11bk's agent updates.
+    assert_eq!(all.len(), 41);
     let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 39, "names unique");
+    assert_eq!(names.len(), 41, "names unique");
     let order = |s: Section| Section::ALL.iter().position(|&x| x == s);
     assert!(
         all.windows(2)
@@ -86,6 +86,8 @@ fn palette_settings_cover_every_control() {
         "Agents",
         "Prompt suggestions",
         "Agent box sweep",
+        "Update agents automatically",
+        "Agent versions",
         "Agent accounts",
         "Sessions fuxx started",
         "Delete fuxx's sessions after",
@@ -119,8 +121,8 @@ fn palette_settings_cover_every_control() {
     // (Six later than before M11ab: "Commands as cards", the sweep, the suggestions, "Open
     // links in", "Ask before closing a tab" and the Agents choice come before it; two more
     // since the temp-files chore; one more since Festive; two more since M11bg's usage ping; one
-    // more since M11be's Storage.)
-    assert_eq!(all[32].name, "Keep history and data");
+    // more since M11be's Storage; two more since M11bk's agent updates.)
+    assert_eq!(all[34].name, "Keep history and data");
     for section in Section::ALL {
         for control in section.controls() {
             if let Control::Switch(switch) = control {
@@ -363,6 +365,16 @@ fn pages_follow_note_75() {
                             "Agent box sweep",
                             "A light runs once round the agent box when you open its tab."
                         ),
+                    ]
+                ),
+                (
+                    "Updates",
+                    vec![
+                        (
+                            "Update agents automatically",
+                            "When none of an agent's tabs is working."
+                        ),
+                        ("Agent versions", ""),
                     ]
                 ),
                 ("Accounts", vec![("Agent accounts", "")]),
@@ -616,6 +628,8 @@ fn sections_list_every_control_once() {
             Agents,
             Switch(OnOff::AgentSuggestions),
             Switch(OnOff::AgentSweep),
+            Switch(OnOff::AgentUpdates),
+            AgentUpdates,
             AgentAccounts,
             AgentSessions,
             AgentSessionsKeep
@@ -637,6 +651,8 @@ fn sections_list_every_control_once() {
         Agents,
         Switch(OnOff::ConfirmClose),
         Switch(OnOff::StatusBar),
+        Switch(OnOff::AgentUpdates),
+        AgentUpdates,
         Switch(OnOff::CheckUpdates),
         Switch(OnOff::UsagePing),
         UsagePingShow,

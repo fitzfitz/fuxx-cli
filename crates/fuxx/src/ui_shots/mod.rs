@@ -75,6 +75,7 @@ mod agent_turn_clicks;
 mod agent_turn_edges;
 mod agent_turn_end;
 mod agent_turn_motion;
+mod agent_updates;
 mod args;
 mod ask;
 mod branch;

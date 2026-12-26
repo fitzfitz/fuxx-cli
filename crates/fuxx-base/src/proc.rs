@@ -217,10 +217,12 @@ pub fn run(
         let _ = out_tx.send(stdout.read_to_end(&mut out).ok().map(|_| out));
     });
     let err_reader = child.stderr.take().map(|mut stderr| {
+        let (err_tx, err_rx) = mpsc::channel();
         std::thread::spawn(move || {
             let mut out = Vec::new();
-            stderr.read_to_end(&mut out).ok().map(|_| out)
-        })
+            let _ = err_tx.send(stderr.read_to_end(&mut out).ok().map(|_| out));
+        });
+        err_rx
     });
     let started = Instant::now();
     let status = loop {
@@ -247,14 +249,12 @@ pub fn run(
     if let Some(writer) = writer {
         let _ = writer.join();
     }
-    let err = match err_reader {
-        Some(reader) => reader.join().ok().flatten(),
-        None => Some(Vec::new()),
+    let read = |rx: &mpsc::Receiver<Option<Vec<u8>>>| match opts.output_grace {
+        Some(grace) => rx.recv_timeout(grace).ok().flatten(),
+        None => rx.recv().ok().flatten(),
     };
-    let out = match opts.output_grace {
-        Some(grace) => out_rx.recv_timeout(grace).ok().flatten(),
-        None => out_rx.recv().ok().flatten(),
-    };
+    let err = err_reader.map_or_else(|| Some(Vec::new()), |rx| read(&rx));
+    let out = read(&out_rx);
     match (out, err) {
         (Some(out), Some(err)) => Ran::Exited(status.code(), (out, err)),
         _ => Ran::Failed,

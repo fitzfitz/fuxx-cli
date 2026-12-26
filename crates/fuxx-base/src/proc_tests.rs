@@ -174,3 +174,17 @@ fn signal_reaches_its_own_child() {
     let status = child.wait().expect("reaped");
     assert_eq!(status.signal(), Some(15));
 }
+
+#[test]
+fn a_helper_left_running_holds_nothing_up() {
+    // It keeps stdout and stderr open after its parent has exited.
+    let opts = RunOptions {
+        capture_stderr: true,
+        output_grace: Some(Duration::from_millis(200)),
+        ..RunOptions::git(Duration::from_secs(20))
+    };
+    let started = std::time::Instant::now();
+    let ran = run(sh("printf hi; sleep 6 & exit 3"), None, &opts);
+    assert_eq!(ran, Ran::Failed, "what it printed couldn't be read");
+    assert!(started.elapsed() < Duration::from_secs(5));
+}

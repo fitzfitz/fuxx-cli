@@ -96,6 +96,7 @@ mod remote;
 mod turn_box;
 mod turn_fold;
 mod unfolds;
+mod update_hold;
 #[cfg(feature = "ui-shots")]
 pub(crate) use ask_view::ShotAsk;
 #[cfg(feature = "ui-shots")]
@@ -106,6 +107,7 @@ pub(crate) use latest::STRIP_TIP;
 pub(crate) use rewind::STOPPED_NOTICE;
 pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
+pub(crate) use update_hold::Rest;
 
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
@@ -1600,6 +1602,8 @@ pub struct AgentTab {
     paused: bool,
     /// Asleep after 5 quiet minutes (M11ba), and its timer.
     idle: idle::IdleState,
+    /// What waits while its program is updated (M11bk).
+    update_hold: update_hold::UpdateHold,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
@@ -2560,6 +2564,7 @@ impl AgentTab {
             ending: false,
             paused: false,
             idle: idle::IdleState::default(),
+            update_hold: update_hold::UpdateHold::default(),
             queued: Vec::new(),
             fresh: shared::FreshWait::None,
             at_files: Vec::new(),
@@ -2867,12 +2872,17 @@ impl AgentTab {
         use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
         let sent = text.clone();
         let again = self.take_again();
+        let after_update = std::mem::take(&mut self.update_hold.checking);
         self.checked();
         match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
             AfterClassic::Warn => {
                 self.idle.login = false;
                 let notice = held_notice(self.label(), &holder, terminal.as_deref());
                 self.conversation.apply(Event::Notice(notice));
+                // Something else holds the conversation: what waited for an update isn't sent later behind your back.
+                if after_update {
+                    self.unqueue(cx);
+                }
                 self.after_change(true, cx);
                 return;
             }
@@ -2970,6 +2980,11 @@ impl AgentTab {
         to: Option<lanes_view::Target>,
     ) {
         let attachments = kept(&text, attachments);
+        if self.start_is_held() {
+            let to = to.map_or(shared::HeldTo::Main, shared::HeldTo::Lane);
+            self.queued.push((text, attachments, to));
+            return;
+        }
         if let Some(id) = self.run.fresh.clone()
             && !self.run.started
             && self.conversation.conversation() != Some(id.as_str())
@@ -3012,6 +3027,9 @@ impl AgentTab {
     /// Start (or start again) the agent, resuming `resume`; with none, a new conversation (under
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
+        if self.start_waits_for_update(&resume, cx) {
+            return;
+        }
         self.wake(true, cx);
         self.end_process();
         self.fresh_respawned();
@@ -4012,14 +4030,16 @@ impl AgentTab {
         if self.view != fuxx_agent::agent_lanes::View::Main {
             self.show_view(fuxx_agent::agent_lanes::View::Main, cx);
         }
-        if self.paused {
+        // Its program is being updated (M11bk): it waits with the rest, whatever became of the process.
+        let held = self.held_for_update(cx);
+        if self.paused && !held {
             // The Workspace decides (R13): `resume_after_classic`.
             self.attachments = attachments;
             cx.emit(AgentTabEvent::ResumeAsked(text));
             return;
         }
         // Asleep (M11ba): the Workspace checks nothing else holds it first.
-        if self.wake_for(&text, cx) {
+        if !held && self.wake_for(&text, cx) {
             self.attachments = attachments;
             return;
         }
@@ -4450,7 +4470,7 @@ impl AgentTab {
             }
         } else if text.trim().is_empty() && self.attachments.is_empty() {
             return;
-        } else if self.paused || self.asleep() {
+        } else if (self.paused || self.asleep()) && !self.held_for_update(cx) {
             // The box keeps the text until it is sent (`resume_after_classic`).
             self.send(text, cx);
             return;
@@ -5351,7 +5371,8 @@ impl AgentTab {
             self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.
-        if !self.booting && !self.ending && self.running() && !self.queued.is_empty() {
+        let held = self.booting || self.ending || self.held_for_update(cx);
+        if !held && self.running() && !self.queued.is_empty() {
             self.flush_queued();
             self.after_change(true, cx);
         }
@@ -6805,7 +6826,7 @@ impl AgentTab {
                     div()
                         .text_size(px(text::META))
                         .text_color(hsla(c.dim))
-                        .child(SharedString::from(format!("Starting {}…", self.label()))),
+                        .child(SharedString::from(self.waits_for(cx))),
                 )
                 .into_any_element(),
         )

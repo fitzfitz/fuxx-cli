@@ -25,6 +25,7 @@ mod agent_tool_modal;
 mod agent_top;
 mod agent_turns;
 mod agent_unfold;
+mod agent_updates;
 mod agent_view_cache;
 mod api_client;
 mod api_server;
@@ -1278,6 +1279,8 @@ fn main() {
             // start without them. (`Appearance`, which it needs, is set above.)
             plugins::init(cx);
             accounts::init(cx);
+            // Before it too: the first agent tab's models are told from the ones seen before.
+            agent_updates::init(cx);
             let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let windows_before = reduce_motion::window_numbers();
             let (light_x, light_y) = TRAFFIC_LIGHTS;
@@ -1343,6 +1346,8 @@ fn main() {
             updater::start_schedule(cx);
             // A bundled fuxx records the days it is open and sends them on the same timing (M11bg).
             usage_ping::start(cx);
+            // A bundled fuxx looks for newer agents 30 s from now, then daily (M11bk).
+            agent_updates::start(cx);
             // A bundled fuxx reaches the agent tabs you turned remote from Telegram (M11bh).
             flying_fuxx::start(cx);
             // Only now that the window has opened does an updated fuxx delete the app its
