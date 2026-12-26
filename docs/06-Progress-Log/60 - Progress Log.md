@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **M11bf (agent tabs calling each other) built and reviewed** on branch `m11bf-agent-tab-calls`:
+- **Latest (2026-12-27):** **M11bf merged to master and pushed** (your "yes go") as `b871115f`, gate green on the merged
+  tree, suite 4461/4461; not released. Your check on the Mac still open (note 118 "Your check").
+- **Before (2026-12-27):** **M11bf (agent tabs calling each other) built and reviewed** on branch `m11bf-agent-tab-calls`:
   any agent tab can list, ask and read the others, you name one with `@tab:`, and tabs have names you can change. One
   review (Opus), one fix pass; gate green, suite 4461/4461, screenshots 507/507. Not merged, not pushed: waiting for your
   word to merge and your check on the Mac (note 118 "Your check").
@@ -247,6 +249,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — M11bf merged to master and pushed
+
+- **What:** your "yes go" to merging and pushing without a release: `m11bf-agent-tab-calls` merged as `b871115f` (master
+  hadn't moved since the branch started); the gate on the merged tree green; the outgoing commits' privacy grep clean, all
+  as the gmail address; the branch deleted. Not released.
+- **Next task:** your checks on the real Mac (notes 109–118 "Your check"); a release only on your word; then Arch 4a,
+  design first.
 
 ### 2026-12-27 — M11bf built and reviewed: agent tabs calling each other
 
