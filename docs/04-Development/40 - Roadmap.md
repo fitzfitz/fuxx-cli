@@ -219,7 +219,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11bk — Agent updates and new models** — 🟡 merged to master and pushed 2026-12-26, not released, waiting for your check on the Mac ([[116 - Milestone 11bk - Agent Updates]]), after Arch 3c and before
   Arch 3d. Added 2026-12-26 by you ("trigger update acpnya claude/agy/codex/opencode di setting - agent", "auto-update nyala dari awal"): versions
   and Update in Settings → Agents, automatic updates while no tab of that agent works, a banner when an agent has a new model. Scope: [[12 - Scope]] "Agent updates".
-- **M11bf — Agent tabs calling each other** — ⬜ not started, design approved, after Arch 3b (moved 2026-12-09 from
+- **M11bf — Agent tabs calling each other** — **current**: 🟨 in progress since 2026-12-27 on branch `m11bf-agent-tab-calls` ([[118 - Milestone 11bf - Agent Tab Calls]], plan [[M11bf Plan - Agent Tab Calls]]), after Arch 3d (moved 2026-12-09 from
   "after M11be", your "yes, M11bf after the shell phase": it builds on the tab registry and events). Added 2026-12-09 by you
   ("after M11bb–be, approved"): from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's list / ask / read
   tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
