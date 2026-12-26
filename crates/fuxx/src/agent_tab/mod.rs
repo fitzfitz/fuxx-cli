@@ -91,6 +91,7 @@ mod shell_pids;
 mod shells_view;
 
 mod subagents_view;
+pub(crate) mod tab_pills;
 
 mod status_view;
 
@@ -141,6 +142,7 @@ use fuxx_ui::marks;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
+use fuxx_workspace::model::TabId;
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
 // reach the list, not the caret, only while it is open).
@@ -280,6 +282,8 @@ pub enum AgentTabEvent {
     Flying,
     /// `/rename` (M11bf): the name typed after it, else none: its rename box.
     Rename(Option<String>),
+    /// Its `@` list opened: the other tabs, as they stand now (`OpenTabs`).
+    AtOpened,
     /// You stopped its turn, or paused it for its classic view (M11bf); `over`: the turn has ended with it.
     Stopped { over: bool },
     /// A call it was given can't go to its agent, and why.
@@ -577,7 +581,8 @@ pub fn at_insertion(
     provider: &dyn Provider,
 ) -> Option<String> {
     match row {
-        AtRow::Heading(_) => None,
+        // A tab's pick is a pill of its own (`pick_tab`).
+        AtRow::Heading(_) | AtRow::Tabs | AtRow::Tab { .. } => None,
         AtRow::File(i) => Some(format!(
             "{} ",
             inserted_path(root, cwd, &files.get(*i)?.rel)
@@ -644,6 +649,13 @@ pub enum Attachment {
         is_dir: bool,
         label: String,
     },
+    /// Another agent tab the text names (its pill, M11bf): the agent is told what it is.
+    Tab {
+        tab: TabId,
+        handle: String,
+        agent: String,
+        folder: String,
+    },
 }
 
 impl Attachment {
@@ -658,6 +670,7 @@ impl Attachment {
             Attachment::Image { name, .. } => name.clone(),
             Attachment::Quote { text, .. } => quote_label(text),
             Attachment::PathPill { label, .. } => label.clone(),
+            Attachment::Tab { handle, .. } => handle.clone(),
         }
     }
 
@@ -883,6 +896,12 @@ pub fn wire_text(
             Attachment::Image { .. } => continue,
             // In the text already, as the box showed it.
             Attachment::PathPill { .. } => continue,
+            Attachment::Tab {
+                handle,
+                agent,
+                folder,
+                ..
+            } => fuxx_calls::words::note(handle, agent, folder),
         };
         if !out.is_empty() {
             out.push_str("\n\n");
@@ -904,10 +923,16 @@ pub(crate) fn attachable(list: &[Attachment], new: &Attachment) -> bool {
 
 /// What the conversation's row for a message lists of its attachments.
 fn labels(attachments: &[Attachment]) -> Vec<String> {
-    // A pasted image is a pill in the text, not a chip under it.
+    // A pasted image and a tab are pills in the text, not chips under it.
+    let in_text = |a: &&Attachment| {
+        matches!(
+            a,
+            Attachment::Image { inline: true, .. } | Attachment::Tab { .. }
+        )
+    };
     attachments
         .iter()
-        .filter(|a| !matches!(a, Attachment::Image { inline: true, .. }))
+        .filter(|a| !in_text(a))
         .map(Attachment::label)
         .collect()
 }
@@ -1513,6 +1538,8 @@ pub(crate) struct AtList {
     pub(crate) query: String,
     pub(crate) hits: Vec<FileHit>,
     pub(crate) selected: usize,
+    /// Draws the list again when a tab in it changed (M11bf).
+    _tabs: Option<Subscription>,
 }
 
 /// The `/` list: the first word's text after the `/`, and the selected command (counted among
@@ -1684,6 +1711,8 @@ pub struct AgentTab {
     pills: Vec<String>,
     /// The path pills in the box (batch 3, chore 5), by the text each sits in it as.
     file_pills: HashMap<String, fuxx_workspace::drag::DraggedPath>,
+    /// The tabs named in the box: each pill's words and the tab it means (M11bf).
+    tab_pills: HashMap<String, TabId>,
     /// The path pills sent, by their chips' words: a chip clicked opens its file.
     sent_pills: HashMap<String, fuxx_workspace::drag::DraggedPath>,
     /// Paths are being dragged over the tab's page (its drop states show).
@@ -2273,6 +2302,7 @@ impl AgentTab {
             query: String::new(),
             hits: Vec::new(),
             selected: 0,
+            _tabs: None,
         });
         self.composer_changed(cx);
     }
@@ -2619,6 +2649,7 @@ impl AgentTab {
             pasted: 0,
             pills: Vec::new(),
             file_pills: HashMap::new(),
+            tab_pills: HashMap::new(),
             sent_pills: HashMap::new(),
             drop_over: false,
             cancelling: HashSet::new(),
@@ -2829,7 +2860,8 @@ impl AgentTab {
                 continue;
             }
             texts.push(text);
-            self.attachments.extend(attachments);
+            let rest = self.take_back_tabs(attachments);
+            self.attachments.extend(rest);
         }
         let typed = self.composer.read(cx).text().to_string();
         if !typed.trim().is_empty() {
@@ -2837,6 +2869,7 @@ impl AgentTab {
         }
         let text = texts.join("\n\n");
         self.composer.update(cx, |c, cx| c.set_text(text, cx));
+        self.sync_box_atoms(cx);
     }
 
     /// The pids of the processes this tab started that may still run (their groups: each is
@@ -4040,6 +4073,7 @@ impl AgentTab {
         // Its path pills, as chips under it (batch 3, chore 5).
         let mut attachments = attachments;
         attachments.extend(self.take_sent_pills(&text));
+        attachments.extend(self.take_named_tabs(&text, cx));
         self.sync_box_atoms(cx);
         // Kept for ↑ in this folder's boxes: what goes to the agent (a message, a note, a
         // command it runs), never a command fuxx answers itself.
@@ -4534,8 +4568,10 @@ impl AgentTab {
             query: String::new(),
             hits: Vec::new(),
             selected: 0,
+            _tabs: Some(tab_pills::follow(cx)),
         });
         self.slash_scroll.scroll_to_item(0);
+        cx.emit(AgentTabEvent::AtOpened);
         // The agents and skills come from the catalog: a list not read yet (or that failed) is
         // asked for again, as the `/` list does.
         if let Some(provider) = self.provider
@@ -4621,6 +4657,10 @@ impl AgentTab {
             return;
         };
         let generation = self.rank_generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if tab_pills::tab_query(&at.query).is_some() {
+            cx.notify();
+            return;
+        }
         let current = self.rank_generation.clone();
         let paths = files.paths.clone();
         let query = at.query.clone();
@@ -4682,6 +4722,11 @@ impl AgentTab {
         else {
             return;
         };
+        match row {
+            AtRow::Tabs => return self.list_tabs(cx),
+            AtRow::Tab { ix, .. } => return self.pick_tab(ix, cx),
+            _ => {}
+        }
         let commands = match self.catalog_lookup(cx) {
             crate::agent_catalog::Lookup::Ready(catalog) => catalog.commands,
             _ => Vec::new(),
@@ -4711,7 +4756,10 @@ impl AgentTab {
     }
 
     /// `at_rows_now` for an `@` list that is no longer `self.at` (the one a pick has taken).
-    fn at_rows_from(&self, at: &AtList, cx: &App) -> Vec<AtRow> {
+    pub(crate) fn at_rows_from(&self, at: &AtList, cx: &App) -> Vec<AtRow> {
+        if let Some(query) = tab_pills::tab_query(&at.query) {
+            return self.tab_rows(query, cx);
+        }
         match self.catalog_lookup(cx) {
             crate::agent_catalog::Lookup::Ready(catalog) => {
                 at_rows(&at.hits, &catalog.commands, &at.query)

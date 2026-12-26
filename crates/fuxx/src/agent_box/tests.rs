@@ -97,7 +97,7 @@ fn at_rows_have_sections_in_order() {
         ix,
         positions: Vec::new(),
     };
-    // Files, then Agents, then Skills; commands are not in it.
+    // Files, then Agents, then Skills, then the way to the tabs; commands are not in it.
     assert_eq!(
         at_rows(&files, &list, ""),
         vec![
@@ -109,6 +109,8 @@ fn at_rows_have_sections_in_order() {
             AtRow::Heading("Skills"),
             named(1),
             named(3),
+            AtRow::Heading("Tabs"),
+            AtRow::Tabs,
         ]
     );
     // A section with nothing is left out.
@@ -124,14 +126,24 @@ fn at_rows_have_sections_in_order() {
     );
     assert_eq!(
         at_rows(&files, &[], ""),
-        vec![AtRow::Heading("Files"), AtRow::File(0), AtRow::File(1)]
+        vec![
+            AtRow::Heading("Files"),
+            AtRow::File(0),
+            AtRow::File(1),
+            AtRow::Heading("Tabs"),
+            AtRow::Tabs
+        ]
     );
+    // The way to `@tab:` shows while what is typed could become it.
+    let leads = |query| at_rows(&[], &[], query).contains(&AtRow::Tabs);
+    assert!(leads("t") && leads("tab"));
+    assert!(!leads("tabs") && !leads("b"));
     assert!(at_rows(&[], &list, "zzz").is_empty());
     // At most five of each.
     let many: Vec<AgentCommand> = (0..7)
         .map(|i| command(&format!("skill-{i}"), Skill, &[]))
         .collect();
-    assert_eq!(at_rows(&[], &many, "").len(), 1 + AT_NAMED_LIMIT);
+    assert_eq!(at_rows(&[], &many, "skill").len(), 1 + AT_NAMED_LIMIT);
 }
 
 fn start(model: Option<&str>, effort: Option<&str>) -> Start {

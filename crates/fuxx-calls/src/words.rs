@@ -23,12 +23,27 @@ pub fn marked(said: &str) -> Option<(&str, &str)> {
     (is_handle && agent.ends_with(')') && !agent.contains('\n')).then_some((from, message))
 }
 
+const NOTE: &str = "(@tab:";
+const NOTE_END: &str = "ask_tab to ask it.)";
+
 /// What a message naming `@tab:<handle>` tells your agent about that tab.
 pub fn note(handle: &str, agent: &str, folder: &str) -> String {
     format!(
-        "(@tab:{handle} is another agent tab open in fuxx: {agent} in {folder}. Reach it with the fuxx_tabs tools: \
-         read_tab to look at its chat, ask_tab to ask it.)"
+        "{NOTE}{handle} is another agent tab open in fuxx: {agent} in {folder}. Reach it with the fuxx_tabs tools: \
+         read_tab to look at its chat, {NOTE_END}"
     )
+}
+
+/// `said` as you typed it: without the notes `note` put after it.
+pub fn without_notes(said: &str) -> &str {
+    let mut typed = said;
+    while let Some((before, last)) = typed.rsplit_once("\n\n")
+        && last.starts_with(NOTE)
+        && last.ends_with(NOTE_END)
+    {
+        typed = before;
+    }
+    typed
 }
 
 /// How an ask came back to its caller.

@@ -5102,6 +5102,8 @@ fn at_names(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
             AtRow::Heading(h) => h.to_string(),
             AtRow::File(i) => hits[*i].clone(),
             AtRow::Named { ix, .. } => format!("@{}", commands[*ix].name),
+            AtRow::Tabs => "@tab:".to_string(),
+            AtRow::Tab { ix, .. } => format!("tab {ix}"),
         })
         .collect()
 }

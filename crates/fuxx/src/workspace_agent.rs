@@ -1070,7 +1070,8 @@ impl Workspace {
             AgentTabEvent::TurnEnded
             | AgentTabEvent::Stopped { .. }
             | AgentTabEvent::CallEnded(_)
-            | AgentTabEvent::CallDismissed(_) => {}
+            | AgentTabEvent::CallDismissed(_)
+            | AgentTabEvent::AtOpened => {}
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
             }

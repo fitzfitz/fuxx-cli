@@ -59,7 +59,8 @@ impl Workspace {
         }
     }
 
-    /// Saved with the tab, and shown wherever it is: the bar, and the calls it has waiting in other tabs.
+    /// Saved with the tab, and shown wherever it is: the bar, the calls it has waiting in other tabs, the pills that
+    /// name it.
     fn handle_changed(&mut self, tab: TabId, cx: &mut Context<Self>) {
         let saved = self.calls.names.saved(tab);
         if let Some(data) = self.model.data_of_mut::<AgentData>(tab) {
@@ -67,9 +68,20 @@ impl Workspace {
             self.save();
         }
         let tabs: Vec<TabId> = self.agents.slots().map(|(tab, _)| tab).collect();
-        for tab in tabs {
-            self.show_waiting(tab, cx);
+        for other in tabs {
+            self.show_waiting(other, cx);
         }
+        self.tell_pills(tab, cx);
         cx.notify();
+    }
+
+    /// Every box with a pill of `tab` shows its name of now (a closed tab has none), and the `@tab:` lists follow.
+    pub(super) fn tell_pills(&self, tab: TabId, cx: &mut Context<Self>) {
+        let now = self.calls.handle(tab);
+        let views: Vec<_> = self.agents.slots().map(|(_, s)| s.view.clone()).collect();
+        for view in views {
+            view.update(cx, |view, cx| view.tab_renamed(tab, now, cx));
+        }
+        self.tell_open_tabs(cx);
     }
 }

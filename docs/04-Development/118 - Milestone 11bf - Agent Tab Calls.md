@@ -24,6 +24,6 @@ tabs, ask one, read one. The caller's mode gates its calls, the called tab keeps
 - [x] Task 2 — the tool server, and each agent's wiring
 - [x] Task 3 — the calls in the app
 - [x] Task 4 — handles you can see and change
-- [ ] Task 5 — `@tab:` in the box
+- [x] Task 5 — `@tab:` in the box
 - [ ] Task 6 — scenes, the real agents, measures, review, docs
 - [ ] Your check on the real Mac

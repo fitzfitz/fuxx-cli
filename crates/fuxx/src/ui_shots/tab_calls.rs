@@ -100,7 +100,7 @@ impl Stage<'_> {
     }
 
     /// Tab `i` answers and its turn ends.
-    fn answers(&mut self, i: usize, text: &str) {
+    pub(super) fn answers(&mut self, i: usize, text: &str) {
         self.events(i, vec![words(text), turn_done()]);
     }
 
@@ -433,7 +433,7 @@ fn tab_calls_ends() {
 }
 
 /// Closes tab `i` and forgets it (its view goes with the window's last hold on it).
-fn close(s: &mut Stage, i: usize) {
+pub(super) fn close(s: &mut Stage, i: usize) {
     let (tab, view) = s.tabs.remove(i);
     drop(view);
     let ws = s.ws.clone();

@@ -1,10 +1,12 @@
 //! Agent tabs calling each other (M11bf), as the window keeps it: each tab's handle, the calls going on with the
 //! connection each one is answered on, and the secret that says which tab a tool's request comes from. The rules
-//! themselves are `fuxx-calls`'s. `naming` keeps the handles, `requests` answers the tools, `deliver` moves the calls on as tabs tell what happened;
+//! themselves are `fuxx-calls`'s. `naming` keeps the handles, `open_tabs` lists
+//! the tabs for the box, `requests` answers the tools, `deliver` moves the calls on as tabs tell what happened;
 //! nothing is ever polled. Must not: read a chat or send a message itself.
 
 mod deliver;
 mod naming;
+pub(crate) mod open_tabs;
 mod requests;
 
 use std::collections::HashMap;

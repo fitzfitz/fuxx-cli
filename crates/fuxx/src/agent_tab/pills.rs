@@ -210,11 +210,12 @@ pub(crate) fn typed_paths(paths: &[PathBuf]) -> String {
 }
 
 impl super::AgentTab {
-    /// What the box draws as pills that edit as one: the pasted images' markers and the path
-    /// pills' texts.
+    /// What the box draws as pills that edit as one: the pasted images' markers, the path pills'
+    /// texts and the tabs'.
     pub(super) fn box_atoms(&self) -> Vec<String> {
         let mut atoms = self.pills.clone();
         atoms.extend(self.file_pills.keys().cloned());
+        atoms.extend(self.tab_pills.keys().cloned());
         atoms
     }
 

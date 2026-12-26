@@ -10,7 +10,6 @@ use gpui::Context;
 use serde_json::{Value, json};
 
 use super::Waiter;
-use crate::agent_tab::tab_item::{AgentData, agent_tabs};
 use crate::api_server::Conn;
 use crate::workspace::Workspace;
 
@@ -36,7 +35,8 @@ impl Workspace {
         }
         let name = p["tab"].as_str().unwrap_or_default();
         let tab = self.calls.names.find(name).map_err(|e| {
-            let open: Vec<String> = self.others(own).map(|t| self.calls.name(t)).collect();
+            let others = self.open_tabs().into_iter().filter(|line| line.tab != own);
+            let open: Vec<String> = others.map(|line| line.handle).collect();
             let open = match open.is_empty() {
                 true => "no other agent tab is open".to_string(),
                 false => format!("open now: {}", open.join(", ")),
@@ -94,30 +94,18 @@ impl Workspace {
         Ok(())
     }
 
-    /// The other agent tabs, in the sidebar's order.
-    fn others(&self, own: TabId) -> impl Iterator<Item = TabId> {
-        let spaces = self.model.display_order().into_iter();
-        spaces
-            .flat_map(|w| agent_tabs(&self.model, w))
-            .filter(move |tab| *tab != own && self.calls.names.of(*tab).is_some())
-    }
-
+    /// The other agent tabs, as `list_tabs` tells them.
     fn other_tabs(&self, own: TabId) -> Value {
-        let home = self.places.home.as_deref();
-        let tabs: Vec<Value> = self
-            .others(own)
-            .filter_map(|tab| {
-                let (slot, data) = (
-                    self.agents.slot(tab)?,
-                    self.model.data_of::<AgentData>(tab)?,
-                );
-                Some(json!({
-                    "handle": self.calls.names.of(tab)?,
-                    "agent": slot.label.as_ref(),
-                    "status": slot.shown_status().as_str(),
-                    "folder": fuxx_base::paths::home_relative(&data.cwd, home),
-                    "title": data.title,
-                }))
+        let others = self.open_tabs().into_iter().filter(|line| line.tab != own);
+        let tabs: Vec<Value> = others
+            .map(|line| {
+                json!({
+                    "handle": line.handle,
+                    "agent": line.agent.as_ref(),
+                    "status": line.status.as_str(),
+                    "folder": line.folder,
+                    "title": line.title,
+                })
             })
             .collect();
         json!({ "tabs": tabs })

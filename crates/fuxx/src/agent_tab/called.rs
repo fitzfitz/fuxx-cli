@@ -11,6 +11,7 @@ use fuxx_calls::calls::AskId;
 use fuxx_calls::transcript::Line;
 use fuxx_calls::words::{self, Ending};
 use fuxx_term::status::Status;
+use fuxx_workspace::model::TabId;
 use gpui::Context;
 
 use super::shared::HeldTo;
@@ -32,6 +33,8 @@ pub(crate) struct WaitingCall {
 /// What a tab keeps for calls.
 #[derive(Default)]
 pub(super) struct Called {
+    /// Which tab this is, as the calls and the `@tab:` list know it.
+    tab: Option<TabId>,
     /// The tools its agent starts with; none when it can't take any.
     server: Option<ToolServer>,
     file: Option<PathBuf>,
@@ -41,6 +44,19 @@ pub(super) struct Called {
 }
 
 impl AgentTab {
+    pub(crate) fn set_own_tab(&mut self, tab: TabId) {
+        self.called.tab = Some(tab);
+    }
+
+    pub(super) fn own_tab(&self) -> Option<TabId> {
+        self.called.tab
+    }
+
+    /// Whether its agent has the tab tools.
+    pub(super) fn reaches_tabs(&self) -> bool {
+        self.called.server.is_some()
+    }
+
     /// From its next start, its agent has `server`.
     pub(crate) fn set_tool_server(&mut self, server: ToolServer) {
         self.called.server = Some(server);
@@ -149,9 +165,9 @@ impl AgentTab {
     }
 }
 
-/// `text` without the line that says which tab it is from.
+/// `text` as it was typed: without the line that says which tab it is from, or the notes on the tabs it names.
 pub(super) fn said_in(text: &str) -> &str {
-    words::marked(text).map_or(text, |(_, message)| message)
+    words::without_notes(words::marked(text).map_or(text, |(_, message)| message))
 }
 
 /// A chat's title: its first message's, a call's without the caller's line.

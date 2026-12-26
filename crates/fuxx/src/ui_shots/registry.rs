@@ -555,6 +555,8 @@ pub(super) const ORDER: &[&str] = &[
     "tab-calls-scripting-off",
     "tab-handles",
     "tab-rename",
+    "tab-picker",
+    "tab-pill",
     "agent-festive-snow",
     "agent-festive-off",
     "agent-box-mode-waits",

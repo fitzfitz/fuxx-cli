@@ -197,15 +197,15 @@ the kit's name input (an optional filter and an error line), `shared_commands/mo
 `TabLine { tab, handle, agent, title, folder, status }`, written only when a line changes) and
 `open_tabs::matching(&[TabLine], own: TabId, query: &str) -> Vec<(usize, Vec<usize>)>`.
 
-- [ ] **Step 1: Write the failing tests:** `@tab:` lists the others in sidebar order, never your own; `@tab:retry` finds
+- [x] **Step 1: Write the failing tests:** `@tab:` lists the others in sidebar order, never your own; `@tab:retry` finds
   by handle, `@tab:gemini` by agent, and by title and folder; a pick puts `@tab:<handle> ` in as a pill; a rename changes
   the pill's text in every box holding it and it still means that tab; the wire text ends with one note line per tab
   named, once; a closed tab's pill sends as plain text without a note; plain `@` still lists files, agents and skills, with
   one "Tabs" row leading to `@tab:`; in a tab whose agent can't take tools the list says so in one line.
-- [ ] **Step 2: Run** `cargo test -p fuxx tab_pills open_tabs agent_box`. Expected: FAIL.
-- [ ] **Step 3: Implement**; the file listing isn't started or ranked for a `tab:` query.
-- [ ] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
-- [ ] **Step 5: Commit** `feat: @tab: names another agent tab in the box (M11bf)`.
+- [x] **Step 2: Run** `cargo test -p fuxx tab_pills open_tabs agent_box`. Expected: FAIL.
+- [x] **Step 3: Implement**; the file listing isn't started or ranked for a `tab:` query.
+- [x] **Step 4: Run** the same tests (PASS), then `scripts/gate.sh`.
+- [x] **Step 5: Commit** `feat: @tab: names another agent tab in the box (M11bf)`.
 
 ### Task 6: Seen, measured, reviewed, written down
 

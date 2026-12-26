@@ -433,6 +433,7 @@ impl AgentTab {
         }
         // Its path pills (batch 3, chore 5) back as pills, not chips.
         self.restore_pills(&attachments);
+        let attachments = self.take_back_tabs(attachments);
         self.attachments = attachments
             .into_iter()
             .filter(|a| !matches!(a, Attachment::PathPill { .. }))

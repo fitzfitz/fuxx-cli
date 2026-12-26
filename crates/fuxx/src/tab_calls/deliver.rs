@@ -37,6 +37,7 @@ impl Workspace {
             yours: data.renamed.clone(),
         };
         self.calls.names.add(tab, &agent, saved);
+        view.update(cx, |view, _| view.set_own_tab(tab));
         cx.observe_release(view, move |this, _, cx| this.calls_tab_closed(tab, cx))
             .detach();
         let Some(wait) = provider.and_then(|p| p.tool_wait()) else {
@@ -101,6 +102,13 @@ impl Workspace {
                 self.show_waiting(tab, cx);
             }
             _ => {}
+        }
+        if let AgentTabEvent::Title(_)
+        | AgentTabEvent::Status { .. }
+        | AgentTabEvent::Asleep(_)
+        | AgentTabEvent::AtOpened = event
+        {
+            self.tell_open_tabs(cx);
         }
     }
 
@@ -189,6 +197,7 @@ impl Workspace {
         self.drop_withdrawn(gone.withdrawn, cx);
         self.calls.names.close(tab);
         self.calls.secrets.retain(|_, t| *t != tab);
+        self.tell_pills(tab, cx);
     }
 
     /// The calls waiting for `tab`, shown under its chat.

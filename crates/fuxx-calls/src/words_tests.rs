@@ -88,3 +88,16 @@ fn a_long_answer_is_cut_on_a_character() {
     assert!(said.ends_with("(cut at 40000 characters)"));
     assert_eq!(said.chars().filter(|c| *c == 'é').count(), MAX_CHARS);
 }
+
+/// A chat read back from its agent has the notes in the message; it shows without them.
+#[test]
+fn a_message_reads_as_typed_without_its_notes() {
+    let typed = "ask @tab:docs\n\n(and hurry)";
+    let one = note("docs", "Codex", "~/proj/api");
+    let two = note("fix-retry", "Claude", "~/a (b)");
+    assert_eq!(without_notes(&format!("{typed}\n\n{one}\n\n{two}")), typed);
+    assert_eq!(without_notes(typed), typed);
+    assert_eq!(without_notes(&one), one, "no message left: as it is");
+    let quoted = format!("{one}\n\nwhat does this mean?");
+    assert_eq!(without_notes(&quoted), quoted);
+}
