@@ -16,7 +16,10 @@ use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, shoot_with, shot_theme};
 use crate::agent_tab::tab_item::AgentData;
 use crate::agent_tab::{AgentTab, AgentTabEvent};
+use crate::shared_commands::Shared;
 use crate::workspace::Workspace;
+use fuxx_agent::agent_conversation::Item;
+use fuxx_agent::agent_process::ProcessEvent;
 use fuxx_agent::providers::Event;
 use fuxx_term::status::Status;
 use fuxx_workspace::model::TabId;
@@ -46,6 +49,8 @@ pub(super) const SCENES: &[Scene] = &[
     scene("tab-calls-queue", tab_calls_queue),
     scene("tab-calls-ends", tab_calls_ends),
     scene("tab-calls-limits", tab_calls_limits),
+    scene("tab-calls-fresh", tab_calls_fresh),
+    scene("tab-calls-take-back", tab_calls_take_back),
     scene("tab-calls-scripting-off", tab_calls_scripting_off),
 ];
 
@@ -382,7 +387,7 @@ fn tab_calls_ends() {
             feed(s.cx, &caller, |t, cx| t.send("ship it".into(), cx));
             // Its agent fails.
             let asked = s.ask(0, "claude-2", "one");
-            let crash = fuxx_agent::agent_process::ProcessEvent::SpawnFailed("no such file".into());
+            let crash = ProcessEvent::SpawnFailed("no such file".into());
             feed(s.cx, &called, |t, cx| t.shot_process(crash, cx));
             let heard = s.hears(&asked);
             assert!(
@@ -491,6 +496,72 @@ fn tab_calls_limits() {
             assert!(!said(s.cx, &paused).iter().any(|m| m.contains("anyone?")));
         },
     );
+}
+
+/// `/clear` in a busy tab with a call in line: the call waits for the fresh session and is answered by its own turn.
+fn tab_calls_fresh() {
+    stage("tab-calls-fresh", &["claude", "claude"], true, |s| {
+        let busy = s.view(1);
+        feed(s.cx, &busy, |t, cx| t.send("write the docs".into(), cx));
+        let asked = s.ask(0, "write-docs", "where is it?");
+        feed(s.cx, &busy, |t, cx| t.run_shared(Shared::Clear, cx));
+        s.answers(1, "Docs written.");
+        assert_eq!(s.waiting(1), ["where is it?"], "the session isn't here yet");
+        s.events(1, vec![Event::Cleared]);
+        assert!(s.waiting(1).is_empty(), "it goes to the fresh session");
+        assert!(asked.replies.try_recv().is_err(), "nothing answered it yet");
+        s.answers(1, "In src.");
+        assert_eq!(s.hears(&asked), "In src.");
+    });
+}
+
+/// What you take back and what ends quietly: your held message leaves the tab free for the call in line, an agent that
+/// exits mid-call is told as a failure, an oversized call is refused, and a call copied or edited is its message alone.
+fn tab_calls_take_back() {
+    stage("tab-calls-take-back", &["claude", "claude"], true, |s| {
+        let called = s.view(1);
+        // Held as while its process starts.
+        feed(s.cx, &called, |t, cx| {
+            t.shot_boot();
+            t.send("not yet".into(), cx);
+        });
+        let asked = s.ask(0, "claude-2", "where is it?");
+        assert_eq!(s.waiting(1), ["where is it?"], "yours goes first");
+        feed(s.cx, &called, |t, cx| t.cancel_held(0, cx));
+        assert!(s.waiting(1).is_empty(), "yours is gone: the call goes");
+        feed(s.cx, &called, |t, cx| t.shot_history(Vec::new(), cx));
+
+        let ix = s.cx.read(|cx| {
+            let items = called.read(cx).shot_items();
+            (items.iter()).position(|i| matches!(i, Item::You { .. }))
+        });
+        let ix = ix.expect("the call");
+        feed(s.cx, &called, |t, cx| t.copy_message(ix, cx));
+        let copied = s.cx.read(|cx| cx.read_from_clipboard()?.text());
+        assert_eq!(copied.as_deref(), Some("where is it?"));
+        feed(s.cx, &called, |t, cx| t.edit_message(ix, cx));
+        let edited = s.cx.read(|cx| {
+            let composer = called.read(cx).shot_composer();
+            composer.read(cx).text().to_string()
+        });
+        assert_eq!(edited, "where is it?");
+
+        s.events(1, vec![words("Looking.")]);
+        let exited = ProcessEvent::Ended { code: Some(0) };
+        feed(s.cx, &called, |t, cx| t.shot_process(exited, cx));
+        s.cx.advance_clock(Duration::from_secs(2));
+        let heard = s.hears(&asked);
+        assert!(
+            heard.contains("couldn't answer: the agent exited"),
+            "{heard}"
+        );
+
+        let long = "x".repeat(fuxx_calls::words::MAX_CHARS + 1);
+        let params = json!({ "tab": s.handle(1), "message": long, "wait": 600 });
+        let asked = s.tool(0, "tab.ask", params);
+        let heard = s.hears(&asked);
+        assert!(heard.contains("40000 characters"), "{heard}");
+    });
 }
 
 /// With scripting off the tabs' tools still work, and nothing else does.

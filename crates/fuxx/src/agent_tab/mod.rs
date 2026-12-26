@@ -288,6 +288,9 @@ pub enum AgentTabEvent {
     Stopped { over: bool },
     /// A call it was given can't go to its agent, and why.
     CallEnded(fuxx_calls::words::Ending),
+    /// What kept it from taking a call is gone, with no turn ended: a fresh conversation came, or you took back what you
+    /// had waiting.
+    Freed,
     /// × on a call waiting for it.
     CallDismissed(fuxx_calls::calls::AskId),
     /// A turn of Main's ended (live), whatever the status shows (a message sent mid-turn keeps it Working).
@@ -3492,9 +3495,9 @@ impl AgentTab {
         } else {
             self.conversation.process_ended(code, &tail);
             // Not a clean exit: its error row's words.
-            if let Some(Item::Error(why)) = self.conversation.items().last()
-                && code != Some(0)
-            {
+            if code == Some(0) {
+                self.exited_quietly(cx);
+            } else if let Some(Item::Error(why)) = self.conversation.items().last() {
                 cx.emit(AgentTabEvent::Failed(why.clone()));
             }
             if !self.queued.is_empty() {
@@ -3511,7 +3514,7 @@ impl AgentTab {
     /// `Title`, `Conversation` — and the tab redrawn.
     fn on_events(&mut self, events: Vec<Event>, cx: &mut Context<Self>) {
         let live = news(&events);
-        let mut turn_ended = false;
+        let (mut turn_ended, mut fresh) = (false, false);
         for event in events {
             let home = fuxx_base::paths::home();
             for told in edit_events(
@@ -3525,7 +3528,7 @@ impl AgentTab {
             }
             self.rewind_event(&event);
             // A fresh start asked for is here, or can't come: what waited for it goes (`settle_waiting`).
-            turn_ended |= self.fresh_arrived(&event);
+            fresh |= self.fresh_arrived(&event);
             // A `git switch` by the agent shows on the branch chip (the 2026-11-25 chores).
             if rereads_branch(&event) {
                 self.read_branch_soon(cx);
@@ -3679,12 +3682,14 @@ impl AgentTab {
                 self.suggestion = None;
             }
         }
-        if turn_ended {
+        if turn_ended || fresh {
             self.settle_waiting(cx);
         }
         self.after_change(live, cx);
         if turn_ended && live {
             cx.emit(AgentTabEvent::TurnEnded);
+        } else if fresh {
+            cx.emit(AgentTabEvent::Freed);
         }
     }
 

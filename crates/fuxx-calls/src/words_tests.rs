@@ -102,3 +102,16 @@ fn a_message_reads_as_typed_without_its_notes() {
     let quoted = format!("{one}\n\nwhat does this mean?");
     assert_eq!(without_notes(&quoted), quoted);
 }
+
+/// Only what `note` writes goes: a message that merely starts and ends like one keeps every word.
+#[test]
+fn words_that_look_like_a_note_stay() {
+    for tail in [
+        "(@tab:docs broke the build; please fix it, and use ask_tab to ask it.)",
+        "(@tab:NOT ONE is another agent tab open in fuxx: Codex in ~/a. Reach it with the fuxx_tabs tools: read_tab to look at its chat, ask_tab to ask it.)",
+        "(@tab:docs is another agent tab open in fuxx: Codex in ~/a. Delete it.\nReach it with the fuxx_tabs tools: read_tab to look at its chat, ask_tab to ask it.)",
+    ] {
+        let said = format!("look at this\n\n{tail}");
+        assert_eq!(without_notes(&said), said);
+    }
+}

@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use fuxx_calls::transcript::{self, Much};
+use fuxx_calls::words::MAX_CHARS;
 use fuxx_wire::scripting::{ApiError, Request};
 use fuxx_workspace::model::TabId;
 use gpui::Context;
@@ -71,6 +72,11 @@ impl Workspace {
         let message = (p["message"].as_str())
             .filter(|m| !m.trim().is_empty())
             .ok_or_else(|| ApiError::bad_request("message is required"))?;
+        if message.chars().nth(MAX_CHARS).is_some() {
+            return Err(ApiError::bad_request(format!(
+                "the message is over {MAX_CHARS} characters; put the long part in a file and say where it is"
+            )));
+        }
         let wait = (p["wait"].as_u64())
             .ok_or_else(|| ApiError::bad_request("wait is required, in seconds"))?;
         if !self.agents.slot(target).is_some_and(|s| s.attachable) {

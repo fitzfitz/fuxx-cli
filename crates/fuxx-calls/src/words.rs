@@ -4,7 +4,7 @@
 use crate::calls::Waiting;
 use crate::handle;
 
-/// The longest answer or read handed to an agent, in characters.
+/// The longest message, answer or read handed to an agent, in characters.
 pub const MAX_CHARS: usize = 40_000;
 
 const FROM: &str = "From the fuxx tab ";
@@ -27,22 +27,30 @@ pub fn marked(said: &str) -> Option<(&str, &str)> {
 }
 
 const NOTE: &str = "(@tab:";
-const NOTE_END: &str = "ask_tab to ask it.)";
+const NOTE_IS: &str = " is another agent tab open in fuxx: ";
+const NOTE_END: &str =
+    ". Reach it with the fuxx_tabs tools: read_tab to look at its chat, ask_tab to ask it.)";
 
 /// What a message naming `@tab:<handle>` tells your agent about that tab.
 pub fn note(handle: &str, agent: &str, folder: &str) -> String {
-    format!(
-        "{NOTE}{handle} is another agent tab open in fuxx: {agent} in {folder}. Reach it with the fuxx_tabs tools: \
-         read_tab to look at its chat, {NOTE_END}"
-    )
+    format!("{NOTE}{handle}{NOTE_IS}{agent} in {folder}{NOTE_END}")
+}
+
+/// Whether `line` is one `note` made, and nothing that only looks like it.
+fn is_note(line: &str) -> bool {
+    let about = (line.strip_prefix(NOTE)).and_then(|l| l.strip_suffix(NOTE_END));
+    about
+        .and_then(|about| about.split_once(NOTE_IS))
+        .is_some_and(|(name, place)| {
+            handle::clean(name).as_deref() == Some(name) && !place.contains('\n')
+        })
 }
 
 /// `said` as you typed it: without the notes `note` put after it.
 pub fn without_notes(said: &str) -> &str {
     let mut typed = said;
     while let Some((before, last)) = typed.rsplit_once("\n\n")
-        && last.starts_with(NOTE)
-        && last.ends_with(NOTE_END)
+        && is_note(last)
     {
         typed = before;
     }

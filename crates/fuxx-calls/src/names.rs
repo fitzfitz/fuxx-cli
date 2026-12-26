@@ -70,7 +70,7 @@ impl<T: Copy + Eq + Hash> Names<T> {
             format!("{agent}-{count}")
         });
         let auto = match saved.yours {
-            None => self.free(&auto, tab),
+            None => self.fresh(&auto, tab),
             Some(_) => auto,
         };
         let now = match &saved.yours {
@@ -106,6 +106,7 @@ impl<T: Copy + Eq + Hash> Names<T> {
         entry.auto = name;
         if entry.yours.is_none() {
             let auto = entry.auto.clone();
+            let auto = self.fresh(&auto, tab);
             let now = self.set(tab, &auto);
             if let Some(entry) = self.tabs.get_mut(&tab) {
                 entry.auto = now;
@@ -183,20 +184,32 @@ impl<T: Copy + Eq + Hash> Names<T> {
 
     /// `name`, or with the first number no other tab than `tab` has it under.
     fn free(&self, name: &str, tab: T) -> String {
-        let mine = |n: &str| self.taken.get(n).is_none_or(|t| *t == tab);
-        if mine(name) {
-            return name.to_string();
-        }
-        (2u64..)
-            .map(|n| {
-                let end = format!("-{n}");
-                let room = handle::MAX.saturating_sub(end.len());
-                let head = name.get(..room).unwrap_or(name).trim_end_matches('-');
-                format!("{head}{end}")
-            })
-            .find(|n| mine(n))
-            .expect("some number is free")
+        numbered(name, |n| self.taken.get(n).is_none_or(|t| *t == tab))
     }
+
+    /// `free` for a name you didn't choose: not another open tab's old one either, by which an agent may still know it.
+    fn fresh(&self, name: &str, tab: T) -> String {
+        let others = |n: &str| self.past.iter().any(|(old, t)| old == n && *t != tab);
+        numbered(name, |n| {
+            self.taken.get(n).is_none_or(|t| *t == tab) && !others(n)
+        })
+    }
+}
+
+/// `name`, or with the first number that makes it one `free` takes.
+fn numbered(name: &str, free: impl Fn(&str) -> bool) -> String {
+    if free(name) {
+        return name.to_string();
+    }
+    (2u64..)
+        .map(|n| {
+            let end = format!("-{n}");
+            let room = handle::MAX.saturating_sub(end.len());
+            let head = name.get(..room).unwrap_or(name).trim_end_matches('-');
+            format!("{head}{end}")
+        })
+        .find(|n| free(n))
+        .expect("some number is free")
 }
 
 #[cfg(test)]

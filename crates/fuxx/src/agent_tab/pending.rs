@@ -12,6 +12,11 @@ use fuxx_ui::theme::tokens::{chat, text};
 /// Why another tab's call waits.
 const CALLS_WAIT: &str = "Waiting for this turn to end";
 const TURN_DOWN_TIP: &str = "Turn this message down";
+/// All that waits, at most this tall (it scrolls past it).
+const AREA_MAX: f32 = 240.;
+/// How much of a waiting message its bubble shows: enough to tell it by, and little to lay out.
+const GLIMPSE_LINES: usize = 4;
+const GLIMPSE_CHARS: usize = 400;
 
 impl AgentTab {
     pub(super) fn pending(&self, c: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -46,8 +51,11 @@ impl AgentTab {
         let held_why = (!held.is_empty()).then(|| why(self.waits_for(cx)));
         let calls_why = (!waiting.is_empty()).then(|| why(CALLS_WAIT.into()));
         Some(
-            div()
+            self.marked("pending", div())
+                .id("agent-pending")
                 .flex_none()
+                .max_h(px(AREA_MAX))
+                .overflow_y_scroll()
                 .w_full()
                 .px(px(AREA_X))
                 .pb(px(10.))
@@ -84,10 +92,22 @@ fn cross(id: ElementId, tip: &'static str, c: &Colors) -> gpui::Stateful<Div> {
         .child("\u{d7}")
 }
 
+/// The start of `said`, with "…" when there is more.
+fn glimpse(said: &str) -> String {
+    let lines = said.match_indices('\n').nth(GLIMPSE_LINES - 1);
+    let chars = said.char_indices().nth(GLIMPSE_CHARS);
+    let end = [lines.map(|(at, _)| at), chars.map(|(at, _)| at)];
+    match end.into_iter().flatten().min() {
+        Some(at) => format!("{}\u{2026}", said[..at].trim_end()),
+        None => said.to_string(),
+    }
+}
+
 /// Spec B-B: your bubble, quieter (the box's outer fill), waiting to go; × left of it takes it back before it is ever
 /// written (batch 3, wave 3). `from`: the tab it is from, over its words.
 fn bubble(from: Option<&str>, said: &str, cross: gpui::Stateful<Div>, c: &Colors) -> Div {
     div()
+        .flex_none()
         .max_w(relative(0.78))
         .flex()
         .flex_row()
@@ -109,7 +129,7 @@ fn bubble(from: Option<&str>, said: &str, cross: gpui::Stateful<Div>, c: &Colors
                 .flex_col()
                 .gap(px(6.))
                 .children(from.map(|from| from_chip(from, c)))
-                .child(SharedString::from(said.to_string())),
+                .child(SharedString::from(glimpse(said))),
         )
 }
 
@@ -135,3 +155,7 @@ pub(super) fn bubble_chip(id: ElementId, words: String, c: &Colors) -> gpui::Sta
 pub(super) fn from_chip(from: &str, c: &Colors) -> gpui::Stateful<Div> {
     bubble_chip("from-tab".into(), format!("From {from}"), c)
 }
+
+#[cfg(test)]
+#[path = "pending_tests.rs"]
+mod tests;

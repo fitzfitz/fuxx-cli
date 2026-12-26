@@ -148,3 +148,26 @@ fn a_clash_number_is_saved_with_the_name() {
         (Some("fix-retry-logic"), Some("fix-retry-logic-2"))
     );
 }
+
+/// An agent that knew a tab by its old name must hear that it was renamed, never reach a newcomer.
+#[test]
+fn an_automatic_name_skips_an_open_tab_s_old_one() {
+    let mut n = names();
+    n.add(1, "codex", Saved::default());
+    n.first_message(1, "fix the retry logic");
+    n.rename(1, "codex-api").unwrap();
+    n.add(2, "claude", Saved::default());
+    n.first_message(2, "fix the retry logic");
+    assert_eq!(n.of(2), Some("fix-retry-logic-2"));
+    let old = n.find("fix-retry-logic").unwrap_err();
+    assert_eq!(
+        old.to_string(),
+        "no tab `fix-retry-logic`; it was renamed to `codex-api`"
+    );
+    // You may give the old name to another tab yourself, and a tab may take its own back.
+    n.rename(2, "fix-retry-logic").unwrap();
+    assert_eq!(n.find("fix-retry-logic"), Ok(2));
+    n.rename(2, "").unwrap();
+    n.rename(1, "").unwrap();
+    assert_eq!(n.of(1), Some("fix-retry-logic"));
+}

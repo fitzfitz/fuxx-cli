@@ -1070,6 +1070,7 @@ impl Workspace {
             AgentTabEvent::TurnEnded
             | AgentTabEvent::Stopped { .. }
             | AgentTabEvent::CallEnded(_)
+            | AgentTabEvent::Freed
             | AgentTabEvent::CallDismissed(_)
             | AgentTabEvent::AtOpened => {}
             AgentTabEvent::ResumeAsked(text) => {

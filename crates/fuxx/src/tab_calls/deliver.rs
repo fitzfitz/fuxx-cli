@@ -96,6 +96,7 @@ impl Workspace {
                 self.finish_call(done, ending);
                 self.deliver(tab, cx);
             }
+            AgentTabEvent::Freed => self.deliver(tab, cx),
             AgentTabEvent::CallDismissed(id) => {
                 let done = self.calls.calls.dismiss(*id);
                 self.finish_call(done, &Ending::TurnedDown);

@@ -3,6 +3,7 @@
 
 use fuxx_agent::agent_conversation::Item;
 use fuxx_agent::providers::{Event, by_name};
+use gpui::px;
 use serde_json::{Value, json};
 
 use super::agent_activity::{click, part};
@@ -34,6 +35,7 @@ const fn scene(name: &'static str, run: fn()) -> Scene {
 
 pub(super) const SCENES: &[Scene] = &[
     scene("call-waiting", call_waiting),
+    scene("call-waiting-long", call_waiting_long),
     scene("call-received", call_received),
     scene("call-asked", call_asked),
 ];
@@ -54,6 +56,30 @@ fn call_waiting() {
         assert_eq!(s.waiting(1), ["Which file does the exporter write to?"]);
         assert_eq!(said(s.cx, &busy), ["write docs for the exporter"]);
     });
+}
+
+/// Calls of any length and number stay a small part of the tab: each cut to its first lines, all of them scrolling.
+fn call_waiting_long() {
+    stage(
+        "call-waiting-long",
+        &["claude", "codex", "claude"],
+        true,
+        |s| {
+            let busy = s.view(1);
+            feed(s.cx, &busy, |t, cx| {
+                t.send("write docs for the exporter".into(), cx)
+            });
+            let handle = s.handle(1);
+            let long: Vec<_> = (1..=200).map(|n| format!("Log line {n}")).collect();
+            let _long = s.ask(0, &handle, &long.join("\n"));
+            let _more: Vec<_> = (1..=4)
+                .map(|n| s.ask(2, &handle, &format!("Question {n}: which file is it?")))
+                .collect();
+            s.focus(1);
+            let area = part(s.cx, &busy, "call-waiting-long", "pending");
+            assert!(area.size.height <= px(240.), "{area:?}");
+        },
+    );
 }
 
 /// The same message in an idle tab's chat: its sender's name over it, the answer under it.

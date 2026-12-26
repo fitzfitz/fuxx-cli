@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use futures::channel::oneshot;
 use futures::future::{self, Either};
 
+use super::called::said_in;
 use super::*;
 use fuxx_agent::agent_conversation::{Conversation, Cut, Item};
 use fuxx_agent::providers::{Branch, Branching, FileRewind};
@@ -388,7 +389,7 @@ impl AgentTab {
         }
     }
 
-    /// Message `ix`'s text, and what it carried when it was sent here.
+    /// Message `ix`'s text as it was typed, and what it carried when it was sent here.
     fn message_at(&self, ix: usize) -> Option<(String, Vec<Attachment>)> {
         let Some(Item::You { text, id, .. }) = self.conversation.items().get(ix) else {
             return None;
@@ -397,7 +398,7 @@ impl AgentTab {
             .as_ref()
             .and_then(|id| self.rw.sent.get(id).cloned())
             .unwrap_or_default();
-        Some((text.clone(), attachments))
+        Some((said_in(text).to_string(), attachments))
     }
 
     /// Copy: your message's text.
@@ -728,7 +729,7 @@ impl AgentTab {
             return;
         };
         let text = match undo.cut.message() {
-            Some(Item::You { text, .. }) => text.clone(),
+            Some(Item::You { text, .. }) => said_in(text).to_string(),
             _ => String::new(),
         };
         self.go_back_to(undo, cx);

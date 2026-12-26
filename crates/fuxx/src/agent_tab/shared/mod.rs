@@ -157,6 +157,15 @@ impl AgentTab {
         asked
     }
 
+    /// Whether a fresh conversation asked for is still to come: at the turn's end, or from the running agent.
+    pub(super) fn fresh_coming(&self) -> bool {
+        match self.fresh {
+            FreshWait::None => false,
+            FreshWait::Turn => true,
+            FreshWait::Session => self.process.is_some() || self.no_process,
+        }
+    }
+
     /// A new process: a fresh session asked of the old one won't come.
     pub(super) fn fresh_respawned(&mut self) {
         if self.fresh == FreshWait::Session {

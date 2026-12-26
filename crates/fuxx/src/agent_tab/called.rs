@@ -87,10 +87,12 @@ impl AgentTab {
         }
     }
 
-    /// Whether a call given now is a turn of its own: nothing runs, and nothing of yours waits to go.
+    /// Whether a call given now is a turn of its own: nothing runs, no fresh conversation is on its way (it would clear the
+    /// call with the chat), and nothing of yours waits to go.
     pub(crate) fn free_for_call(&self) -> bool {
         let yours = |to: &HeldTo| !matches!(to, HeldTo::Shared(_));
         !matches!(self.shown_status(), Status::Working | Status::Waiting)
+            && !self.fresh_coming()
             && !self.queued.iter().any(|(_, _, to)| yours(to))
     }
 
@@ -135,6 +137,18 @@ impl AgentTab {
         cx.emit(AgentTabEvent::Stopped { over });
     }
 
+    /// The agent exited without an error: the call it was in the middle of has no answer, unless it still waits here for
+    /// the next start.
+    pub(super) fn exited_quietly(&mut self, cx: &mut Context<Self>) {
+        if self.queued.iter().any(|(_, _, to)| *to == HeldTo::Call) {
+            return;
+        }
+        cx.emit(AgentTabEvent::CallEnded(match self.called.stopped {
+            true => self.call_ending(),
+            false => Ending::Failed("the agent exited".into()),
+        }));
+    }
+
     /// How the turn a call began ended.
     pub(crate) fn call_ending(&self) -> Ending {
         ending_of(&self.conversation, self.called.stopped)
@@ -165,9 +179,10 @@ impl AgentTab {
     }
 }
 
-/// `text` as it was typed: without the line that says which tab it is from, or the notes on the tabs it names.
+/// `text` as it was typed: another tab's message whole, without the line that says who sent it; yours without the notes
+/// on the tabs it names.
 pub(super) fn said_in(text: &str) -> &str {
-    words::without_notes(words::marked(text).map_or(text, |(_, message)| message))
+    words::marked(text).map_or_else(|| words::without_notes(text), |(_, message)| message)
 }
 
 /// A chat's title: its first message's, a call's without the caller's line.
@@ -175,7 +190,8 @@ pub(super) fn title_of(c: &Conversation) -> Option<String> {
     title_line(said_in(c.first_said()?))
 }
 
-/// How the last call's turn in `c` ended; `stopped`: you stopped it. Read back from the end to the call, no further.
+/// How the last call's turn in `c` ended; `stopped`: you stopped it. Read back from the end to the call, no further; a
+/// call that is no longer there (taken back unread, or the chat cleared) was turned down.
 fn ending_of(c: &Conversation, stopped: bool) -> Ending {
     let mut said = None;
     let mut error = None;
@@ -185,14 +201,19 @@ fn ending_of(c: &Conversation, stopped: bool) -> Ending {
                 text, parent: None, ..
             } if said.is_none() && !text.trim().is_empty() => said = Some(text),
             Item::Error(why) if said.is_none() && error.is_none() => error = Some(why),
-            Item::You { text, .. } if words::marked(text).is_some() => break,
+            Item::You { text, .. } if words::marked(text).is_some() => {
+                return match error {
+                    _ if stopped => Ending::Stopped(said.cloned()),
+                    Some(why) => Ending::Failed(why.clone()),
+                    None => Ending::Answer(said.cloned().unwrap_or_default()),
+                };
+            }
             _ => {}
         }
     }
-    match error {
-        _ if stopped => Ending::Stopped(said.cloned()),
-        Some(why) => Ending::Failed(why.clone()),
-        None => Ending::Answer(said.cloned().unwrap_or_default()),
+    match stopped {
+        true => Ending::Stopped(None),
+        false => Ending::TurnedDown,
     }
 }
 

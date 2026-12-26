@@ -126,3 +126,24 @@ fn the_tools_file_is_private() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A call is shown whole: another agent's words are never cut to look shorter than what this one was told.
+#[test]
+fn a_call_that_ends_like_a_note_is_shown_whole() {
+    let note = words::note("docs", "Codex", "~/proj/api");
+    let message = format!("review it\n\n{note}");
+    let text = words::mark("api", "Codex", &message);
+    assert_eq!(said_in(&text), message);
+    assert_eq!(said_in(&message), "review it");
+}
+
+/// Its message is gone (you took it back unread, or cleared the chat): never an older turn's words.
+#[test]
+fn a_call_no_longer_in_the_chat_has_no_answer() {
+    let mut c = Conversation::new();
+    c.you("before".into(), vec![]);
+    said(&mut c, "m0", "An older answer.");
+    done(&mut c, true, None);
+    assert_eq!(ending_of(&c, false), Ending::TurnedDown);
+    assert_eq!(ending_of(&c, true), Ending::Stopped(None));
+}
