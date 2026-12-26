@@ -40,7 +40,7 @@ impl Workspace {
         }
         Roots {
             app: std::process::id(),
-            service: self.service.link.client().map(|c| c.pid()),
+            service: self.service.link().client().map(|c| c.pid()),
             tabs,
         }
     }
@@ -128,7 +128,7 @@ impl Workspace {
         if self.resources.due(now) {
             self.resources.ask();
             let roots = self.resource_roots(cx);
-            let client = self.service.link.client();
+            let client = self.service.link().client();
             let service_ids: Vec<u64> = self
                 .sessions
                 .items()

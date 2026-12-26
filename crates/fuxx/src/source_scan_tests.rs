@@ -271,7 +271,7 @@ const KIND_STATE: &[&str] = &[
     "agents",
     "agent_busy",
     "AgentSlot",
-    "browser_titles",
+    "browsers",
     "pane_agent_tab",
     "focused_agent_tab",
     "close_agent_tab",

@@ -603,11 +603,22 @@ pub struct AgentsFound {
 #[derive(Default)]
 pub(crate) struct MenuAgents {
     /// The agent presets' PATH answers it shows (asked off the UI thread on open).
-    pub found: Option<AgentsFound>,
+    found: Option<AgentsFound>,
     /// It never asks (the UI screenshots set the answers themselves).
-    pub frozen: bool,
+    frozen: bool,
     /// The browser history is being read for it (off the UI thread).
-    pub history_loading: bool,
+    history_loading: bool,
+}
+
+impl MenuAgents {
+    pub fn frozen(&self) -> bool {
+        self.frozen
+    }
+
+    #[cfg(feature = "ui-shots")]
+    pub fn freeze(&mut self) {
+        self.frozen = true;
+    }
 }
 
 /// Whether the menu opening at `now` should ask again: never asked, other commands (the presets
@@ -1521,7 +1532,7 @@ impl Workspace {
         )
     }
 
-    /// The UI screenshots' PATH answers (the real ask never runs for them: `agents_frozen`).
+    /// The UI screenshots' PATH answers (the real ask never runs for them: `MenuAgents::frozen`).
     #[cfg(feature = "ui-shots")]
     pub(crate) fn shot_agents_found(&mut self, found: Vec<Found>, cx: &mut Context<Self>) {
         let commands: Vec<String> = cx

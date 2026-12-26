@@ -2316,8 +2316,7 @@ pub(super) fn agent_tab_close() {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
                     ws.agents
-                        .slot(tab)
-                        .expect("an agent tab")
+                        .known(tab)
                         .view
                         .read(cx)
                         .process()
@@ -2899,14 +2898,10 @@ pub(super) fn agent_workspace_split() {
                         "{n}"
                     );
                     assert_eq!(agent.title.as_deref(), Some("Say hello in one word"), "{n}");
-                    assert_eq!(
-                        ws.agents.slot(tab).expect("an agent tab").id,
-                        1,
-                        "{n}: the first agent tab is a1"
-                    );
+                    assert_eq!(ws.agents.known(tab).id, 1, "{n}: the first agent tab is a1");
                     // The focused agent tab is followed (your report, 2026-11-22: "it doesn't
                     // follow the active tab status"): its status and its folder.
-                    let agent = ws.agents.slot(tab).expect("an agent tab").standing.status;
+                    let agent = ws.agents.known(tab).standing.status;
                     assert_ne!(agent, fuxx_term::status::Status::Idle, "{n}: it has news");
                     let facts = ws.status_bar_facts().expect("the facts say something");
                     assert_eq!(facts.status, agent, "{n}: they say the agent's status");

@@ -138,7 +138,7 @@ pub(super) fn reach(
             };
             // Refused (the background service starting): the panel says so.
             let service = |cx: &mut VisualTestAppContext, to| {
-                cx.update(|cx| ws.update(cx, |ws, _| std::mem::replace(&mut ws.service.link, to)))
+                cx.update(|cx| ws.update(cx, |ws, _| ws.service.set_link(to)))
             };
             let was = service(cx, crate::workspace_daemon::Service::Starting);
             assert_eq!(twice(cx), 0, "{n}: refused, none");

@@ -185,8 +185,7 @@ fn usage_popover_accounts() {
                     window,
                     cx,
                 );
-                ws.usage_item.hover.open_now();
-                ws.usage_item.detail = Some("claude");
+                ws.usage_item.show_for_shots(Some("claude"));
                 ws
             });
             *keep.borrow_mut() = Some(ws.clone());

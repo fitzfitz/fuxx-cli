@@ -4801,7 +4801,14 @@ impl FileTab {
             this.track_due.set(true);
             cx.notify();
         };
-        let appearance = cx.observe_global::<Appearance>(measure_again);
+        let mut typeface = cx.global::<Appearance>().typeface();
+        let appearance = cx.observe_global::<Appearance>(move |this, cx| {
+            let now = cx.global::<Appearance>().typeface();
+            if now != typeface {
+                typeface = now;
+                measure_again(this, cx);
+            }
+        });
         let wrap_seen = cx.observe_global::<FileSettings>(measure_again);
         // M11ag: notes filed after the read are placed without another read.
         let notes_seen = cx.observe_global::<NoteStore>(|this, cx| {

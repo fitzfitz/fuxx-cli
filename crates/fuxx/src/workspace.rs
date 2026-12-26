@@ -394,8 +394,8 @@ pub struct Workspace {
     pending_show: PendingShow,
     _activation: Subscription,
     _focus_lost: Subscription,
-    /// Repaints the sidebar when the appearance changes (and deletes the browser's saved data
-    /// when `browser-keep-data` is turned off).
+    /// The browser's settings (its saved data goes when `browser-keep-data` is turned off), any setting (what the window
+    /// shows of it), and the theme (the popped-out windows' bars).
     _appearance: [Subscription; 3],
     /// Repaint (and re-check the marks' ticker) when macOS Reduce motion changes, or the window
     /// is hidden or shown.
@@ -486,7 +486,8 @@ impl Workspace {
         let mut this = Self::blank(scripting, persistent, window, cx);
         this.listen_for_clicks(clicks, window, cx);
         // Browser data saved by an earlier run, if the setting is off now, goes at once.
-        this.browsers.data_kept = read_saved_quietly().is_some_and(|s| s.browser_data_kept);
+        this.browsers
+            .set_data_kept(read_saved_quietly().is_some_and(|s| s.browser_data_kept));
         this.welcomed = !restore::welcome_due(read_saved_quietly().as_ref());
         this.wipe_saved_data_if_due(cx);
         if let Some(saved) = read_saved_quietly() {
@@ -505,7 +506,7 @@ impl Workspace {
         } else {
             let probe = this.probe_leftover_service();
             if this.restore(&probe, window, cx) && probe == Probe::NoAnswer {
-                this.service.notice = Some(UNANSWERED_NOTICE.into());
+                this.service.say(Some(UNANSWERED_NOTICE.into()));
             }
         }
         Self::watch_usage(cx);
@@ -959,7 +960,7 @@ impl Workspace {
 
     /// The run that numbers the sessions now (`workspace_daemon::numbering_run`).
     fn numbering_run(&self) -> Option<u64> {
-        crate::workspace_daemon::numbering_run(&self.service.link, native_notify::this_run())
+        crate::workspace_daemon::numbering_run(self.service.link(), native_notify::this_run())
     }
 
     /// What a banner about session `terminal` names: it and the run that numbered it. None when
@@ -995,7 +996,7 @@ impl Workspace {
 
     /// Whether the background service runs the sessions (their ids are its).
     pub(crate) fn daemon_backed(&self) -> bool {
-        !matches!(self.service.link, Service::Off)
+        !matches!(self.service.link(), Service::Off)
     }
 
     /// Write the session list to the sessions file (not while restoring). One log line on failure.
@@ -1087,7 +1088,7 @@ impl Workspace {
             active_workspace,
             daemon_instance: self
                 .service
-                .link
+                .link()
                 .instance()
                 .filter(|_| self.daemon_backed()),
             sessions: self
@@ -1106,14 +1107,14 @@ impl Workspace {
                     // folder is on the host, and it reconnects as it was).
                     cwd: self.folder_now(s),
                     agent: (s.ssh.is_none() && !classic.contains(&s.id))
-                        .then(|| self.programs.agents.get(&s.id).cloned())
+                        .then(|| self.programs.agent(s.id).map(str::to_string))
                         .flatten(),
                 })
                 .collect(),
             sidebar_width: Some(self.sidebar.width),
             sidebar_hidden: self.sidebar.hidden,
             hint_dismissed: self.sidebar.hint_dismissed,
-            browser_data_kept: self.browsers.data_kept,
+            browser_data_kept: self.browsers.data_kept(),
             welcomed: self.welcomed,
             right_sidebar_hidden: self.right_sidebar.hidden,
             right_sidebar_width: Some(self.right_sidebar.width),
@@ -1153,7 +1154,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(why) = open_refusal(&self.service.link, self.restoring) {
+        if let Some(why) = open_refusal(self.service.link(), self.restoring) {
             eprintln!("[fuxx] session: not started, {why}");
             if let Some(then) = then {
                 then(self, None, window, cx);
@@ -1178,7 +1179,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let opened = match &self.service.link {
+        let opened = match self.service.link() {
             Service::Off => self.open_local(launch, at, program, window, cx),
             Service::On(_) => {
                 self.open_in_daemon(launch, at, program, then, window, cx);
@@ -1220,7 +1221,7 @@ impl Workspace {
         let session_id = self.next_id;
         self.next_id += 1;
         let env = session_env(
-            self.scripting.socket.as_deref(),
+            self.scripting.socket(),
             Some(session_id),
             exe_dir().as_deref(),
             ssh_login_env(&saved),
@@ -1263,7 +1264,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Service::On(client) = &self.service.link else {
+        let Service::On(client) = self.service.link() else {
             return;
         };
         let client = client.clone();
@@ -1319,7 +1320,7 @@ impl Workspace {
         cx: &App,
     ) -> BTreeMap<String, String> {
         let env = session_env(
-            self.scripting.socket.as_deref(),
+            self.scripting.socket(),
             None,
             exe_dir().as_deref(),
             ssh_login_env(saved),
@@ -1453,13 +1454,13 @@ impl Workspace {
             .iter()
             .filter_map(|s| s.group().map(|g| group_hash(&g)))
             .collect();
-        self.marks.views.get_mut().retain(|(place, key), _| {
-            if *place == HEADER_MARK {
-                groups.contains(key)
-            } else if *place == AGENT_MARK {
+        self.marks.retain_views(|place, key| {
+            if place == HEADER_MARK {
+                groups.contains(&key)
+            } else if place == AGENT_MARK {
                 true // by the agent slots, below
             } else {
-                sessions.iter().any(|s| s.id == *key)
+                sessions.iter().any(|s| s.id == key)
             }
         });
         // A menu or a rename box whose workspace, pane or tab went goes with it.
@@ -1502,8 +1503,7 @@ impl Workspace {
         // `close_browser_pages` takes it out of the window).
         let model = &self.model;
         self.browsers
-            .titles
-            .retain(|tab, _| model.tab(*tab).is_some_and(|t| is_browser(t.data.as_ref())));
+            .keep_titles(|tab| model.tab(tab).is_some_and(|t| is_browser(t.data.as_ref())));
         // A tab gone: its view goes. Every terminal tab has its session's.
         self.tab_views.sweep(|tab| model.tab(tab).is_some());
         self.seat_terminals();
@@ -1516,11 +1516,9 @@ impl Workspace {
                 .is_some_and(|t| crate::agent_tab::tab_item::is_agent(t.data.as_ref()))
         };
         self.agents.keep(is_agent);
-        let agents: Vec<u64> = self.agents.slots().map(|(_, slot)| slot.id).collect();
+        let agents: Vec<u64> = self.agents.all().map(|slot| slot.id).collect();
         self.marks
-            .views
-            .get_mut()
-            .retain(|(place, key), _| *place != AGENT_MARK || agents.contains(key));
+            .retain_views(|place, key| place != AGENT_MARK || agents.contains(&key));
         // Every op keeps the model's rules; a break is a bug, said where it can be found.
         if let Err(broken) = self.model.check() {
             eprintln!("[fuxx] layout: {broken}");
@@ -1699,7 +1697,7 @@ impl Workspace {
             .map(|s| SharedString::from(session_words::workspace_name(&s.label()).to_string()))
             .or_else(|| {
                 let tab = self.model.pane(w.focused)?.active;
-                Some(self.browsers.titles.get(&tab)?.clone().into())
+                Some(self.browsers.title(tab)?.to_string().into())
             })
             .or_else(|| {
                 // A workspace of file tabs only: the shown file's name.
@@ -1754,7 +1752,7 @@ impl Workspace {
     pub(crate) fn folder_now(&self, s: &Session) -> Option<PathBuf> {
         folder_to_follow(
             s.ssh.is_some(),
-            self.programs.folders.get(&s.id).map(PathBuf::as_path),
+            self.programs.folder(s.id),
             self.places.folder(s.id),
         )
     }
@@ -1966,7 +1964,7 @@ impl Workspace {
                 if let Some(report) =
                     reported.filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
                 {
-                    self.programs.folders.insert(id, report.path);
+                    self.programs.reported(id, report.path);
                     self.save_soon(cx);
                 }
                 if self.refresh_places(cx) {
@@ -2153,8 +2151,8 @@ impl Workspace {
             self.save(); // an empty list, so the next launch starts fresh
             // Last session gone: close the window (and quit), once wait replies and the closed
             // event have reached their clients.
-            replied.extend(self.scripting.subscribers.iter().cloned());
-            let ending = self.service.link.client().zip(ending);
+            replied.extend(self.scripting.subscribers().iter().cloned());
+            let ending = self.service.link().client().zip(ending);
             self.quit_after_flush(replied, ending, window, cx);
             return;
         }
@@ -2922,27 +2920,27 @@ impl Workspace {
     /// calls it, so everything that redraws the sidebar (a status, a group closed, the sidebar
     /// hidden, the `animations` setting, Reduce motion, the window shown again) re-checks it.
     fn tick_marks(&mut self, cx: &mut Context<Self>) {
-        if self.marks.ticking || !self.marks_move(cx) {
+        if self.marks.ticking() || !self.marks_move(cx) {
             return;
         }
-        self.marks.ticking = true;
+        self.marks.set_ticking(true);
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(marks::TICK).await;
                 let moving = this
                     .update(cx, |this, cx| {
-                        this.marks.ticking = this.marks_move(cx);
-                        if this.marks.ticking {
+                        let moves = this.marks_move(cx);
+                        if moves {
                             // Only the clock (M11p): its moving marks are drawn again, with
                             // the parts holding them (GPUI redraws a view's ancestors too);
                             // the workspace isn't notified, so no other part is redrawn and
                             // the rows aren't built again.
-                            this.marks.clock.update(cx, |clock, cx| {
+                            this.marks.clock().update(cx, |clock, cx| {
                                 clock.phase = marks::advance(clock.phase);
                                 cx.notify();
                             });
                         }
-                        this.marks.ticking
+                        this.marks.set_ticking(moves)
                     })
                     .unwrap_or(false);
                 if !moving {
@@ -3400,7 +3398,7 @@ impl Workspace {
         this.programs.frozen = true;
         this.resources.frozen = true;
         this.palette_files.frozen = true;
-        this.new_menu.frozen = true;
+        this.new_menu.freeze();
         this.agents_offline = true;
         this.quiet_opens = true;
         // Nothing holds a conversation unless a scene says so (no `ps` of this Mac).

@@ -505,7 +505,7 @@ impl Workspace {
                 .unwrap_or_else(Instant::now);
             self.agents.restore_classic(tab, session, opened);
         }
-        let client = self.service.link.client();
+        let client = self.service.link().client();
         let classic: ClassicProbe = Box::new(move || {
             let alive = saved.and(client).and_then(|c| c.list().ok()).map(|list| {
                 list.iter()
@@ -529,7 +529,7 @@ impl Workspace {
             }
         });
         // Its status mark turns with every other mark on screen.
-        let clock = self.marks.clock.clone();
+        let clock = self.marks.clock().clone();
         view.update(cx, |view, cx| view.use_clock(&clock, cx));
         cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
             this.on_agent_event(tab, event, window, cx)
@@ -546,7 +546,7 @@ impl Workspace {
         let (label, badge, badge_rgb) = provider_look(&name);
         let id = self.agents.next_number();
         // Before its boot task starts the process: its programs' auto-opens land beside it.
-        let socket = self.scripting.socket.clone();
+        let socket = self.scripting.socket().map(|s| s.to_path_buf());
         view.update(cx, |view, _| view.set_link_caller(socket, id));
         self.agents.add(
             tab,
@@ -849,10 +849,7 @@ impl Workspace {
 
     /// Every agent tab's view.
     pub(crate) fn agent_views(&self) -> impl Iterator<Item = &Entity<AgentTab>> {
-        self.agents
-            .slots()
-            .map(|(_, slot)| slot)
-            .map(|slot| &slot.view)
+        self.agents.all().map(|slot| &slot.view)
     }
 
     /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
@@ -896,10 +893,7 @@ impl Workspace {
     /// the view: a decision, not something the chrome draws.
     /// An agent tab's question waits for you (the palette's "Answer Waiting Question").
     pub(crate) fn question_waits(&self, cx: &App) -> bool {
-        self.agents
-            .slots()
-            .map(|(_, slot)| slot)
-            .any(|s| s.view.read(cx).asking())
+        self.agents.all().any(|s| s.view.read(cx).asking())
     }
 
     pub(crate) fn agent_busy(&self, tab: TabId, cx: &App) -> bool {
@@ -923,7 +917,7 @@ impl Workspace {
     ) {
         if ask && self.agent_busy(tab, cx) {
             let title = self.agent_title(tab);
-            let slot = self.agents.slot(tab).expect("an agent tab");
+            let slot = self.agents.known(tab);
             let label = slot.label.clone();
             let waiting = slot.view.read(cx).status() == Status::Waiting;
             let detail = if waiting {
@@ -963,7 +957,7 @@ impl Workspace {
             if let Some(session) = slot.view.read(cx).resume_id() {
                 crate::agent_sessions::on_closed(&session, cx);
             }
-            let slot = self.agents.slot(tab).expect("an agent tab");
+            let slot = self.agents.known(tab);
             slot.view.update(cx, |view, _| view.end());
         }
         if self.model.close_tab(tab).is_none() {
@@ -974,7 +968,7 @@ impl Workspace {
         // Its waits end now (`sync` noted it closed), their replies before a quit.
         let mut conns = self.check_waits(&[], cx);
         if self.all_gone() {
-            conns.extend(self.scripting.subscribers.iter().cloned());
+            conns.extend(self.scripting.subscribers().iter().cloned());
             self.quit_after_flush(conns, None, window, cx);
             return;
         }
@@ -1517,7 +1511,7 @@ impl Workspace {
             return;
         }
         let title = self.agent_title(tab);
-        let label = self.agents.slot(tab).expect("an agent tab").label.clone();
+        let label = self.agents.known(tab).label.clone();
         let answer = window.prompt(
             PromptLevel::Warning,
             &format!("Open {title} in classic view?"),

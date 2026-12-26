@@ -2,7 +2,7 @@
 //! one's folder as last reported. Must not: name a row (`session_words` does) or write the sessions file.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -46,9 +46,9 @@ pub(crate) struct Programs {
     ticking: bool,
     /// Each terminal's folder as its shell last reported it (this Mac's), for the sessions file
     /// (M11u: a reopen starts there).
-    pub folders: HashMap<u64, PathBuf>,
+    folders: HashMap<u64, PathBuf>,
     /// The agent (a preset's name) each terminal runs now, for the sessions file (M11u).
-    pub agents: HashMap<u64, String>,
+    agents: HashMap<u64, String>,
     /// The terminals whose agent was gone at the last reading, by its preset's name: a second
     /// reading confirms its end (`agents_settled`).
     leaving: HashMap<u64, String>,
@@ -73,6 +73,12 @@ impl Programs {
         let mut stable = Stable::new();
         stable.offer(state);
         self.by_terminal.insert(id, stable);
+    }
+
+    /// Terminal `id` runs `agent` (nothing is looked up there).
+    #[cfg(feature = "ui-shots")]
+    pub fn set_agent_for_shots(&mut self, id: u64, agent: &str) {
+        self.agents.insert(id, agent.into());
     }
 
     /// A `ps` table (none: `ps` failed), read for `shells` (each terminal and its shell's pid:
@@ -112,6 +118,26 @@ impl Programs {
         self.last_run.map_or(Duration::ZERO, |at| {
             programs_wait(!self.failed).saturating_sub(now.saturating_duration_since(at))
         })
+    }
+
+    /// Terminal `id`'s shell said it is in `folder`.
+    pub fn reported(&mut self, id: u64, folder: PathBuf) {
+        self.folders.insert(id, folder);
+    }
+
+    /// Where its shell last said it is.
+    pub fn folder(&self, id: u64) -> Option<&Path> {
+        self.folders.get(&id).map(PathBuf::as_path)
+    }
+
+    /// Every terminal's reported folder.
+    pub fn folders(&self) -> impl Iterator<Item = &PathBuf> {
+        self.folders.values()
+    }
+
+    /// The agent terminal `id` runs, by its preset's name.
+    pub fn agent(&self, id: u64) -> Option<&str> {
+        self.agents.get(&id).map(String::as_str)
     }
 
     /// A reading of the agents: `now` run one. The terminals whose agent's end is confirmed (`agents_settled`), and

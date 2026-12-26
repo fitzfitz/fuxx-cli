@@ -204,13 +204,7 @@ fn ask(
 /// The agent tab `tab`'s chips' labels and the lines written to its agent.
 fn chips(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> Vec<String> {
     cx.read(|cx| {
-        let view = ws
-            .read(cx)
-            .agents
-            .slot(tab)
-            .expect("an agent tab")
-            .view
-            .clone();
+        let view = ws.read(cx).agents.known(tab).view.clone();
         view.read(cx)
             .shot_attachments()
             .iter()
@@ -223,8 +217,7 @@ fn written(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) ->
     cx.read(|cx| {
         ws.read(cx)
             .agents
-            .slot(tab)
-            .expect("an agent tab")
+            .known(tab)
             .view
             .read(cx)
             .shot_written()
@@ -239,13 +232,7 @@ fn has_keys(
     tab: TabId,
 ) -> bool {
     cx.update_window(window, |_, window, cx| {
-        let view = ws
-            .read(cx)
-            .agents
-            .slot(tab)
-            .expect("an agent tab")
-            .view
-            .clone();
+        let view = ws.read(cx).agents.known(tab).view.clone();
         view.read(cx).focus_handle(cx).is_focused(window)
     })
     .expect("window")

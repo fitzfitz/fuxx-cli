@@ -19,7 +19,6 @@ use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
 use crate::terminal_view::TerminalView;
 use crate::workspace::{Session, Workspace, created, read_saved};
-use crate::workspace_browser::Browsers;
 use crate::workspace_ssh::{check_restored, ssh_program, ssh_refusal};
 use fuxx_term::daemon;
 use fuxx_term::daemon_client::{self, DaemonClient};
@@ -173,7 +172,7 @@ impl Workspace {
             Probe::Found { live, .. } if !live.is_empty() => {
                 let notice = leftover_notice(live.len());
                 eprintln!("[fuxx] background service: {notice}");
-                self.service.notice = Some(notice.into());
+                self.service.say(Some(notice));
             }
             Probe::NoAnswer => {
                 eprintln!("[fuxx] background service: one is there but didn't answer the probe");
@@ -198,17 +197,18 @@ impl Workspace {
                 service_ready(&client, cx.theme());
                 // Before reopening: a click that opened fuxx is held until that is done.
                 self.listen_for_shows(client.shows(), client.instance(), window, cx);
-                self.service.link = Service::On(client.clone());
+                self.service.set_link(Service::On(client.clone()));
                 self.reopen(client, window, cx);
             }
             Err(err) => {
                 eprintln!(
                     "[fuxx] background service: unavailable ({err}); sessions end when fuxx quits this time"
                 );
-                self.service.link = Service::Off;
+                self.service.set_link(Service::Off);
                 // It may still run the saved sessions: those aren't started a second time.
                 let held = self.restore(&Probe::NoAnswer, window, cx);
-                self.service.notice = Some(unavailable_notice(&err.to_string(), held).into());
+                self.service
+                    .say(Some(unavailable_notice(&err.to_string(), held)));
             }
         }
     }
@@ -374,7 +374,7 @@ impl Workspace {
         }
         // The service went away meanwhile: what's shown is missing what couldn't start, so the
         // sessions file stays as it is for the next launch.
-        if client.is_closed() || !matches!(self.service.link, Service::On(_)) {
+        if client.is_closed() || !matches!(self.service.link(), Service::On(_)) {
             eprintln!(
                 "[fuxx] background service: lost while reopening; keeping the sessions file for the next launch"
             );
@@ -475,7 +475,7 @@ impl Workspace {
             .iter()
             .filter_map(|s| s.view.read(cx).pump_queue())
             .collect();
-        let client = self.service.link.client();
+        let client = self.service.link().client();
         // The agents end with the app (R10), whether or not the background service runs: the
         // open tabs' and those of tabs closed or paused moments ago, still dying. Here, not in
         // the task below: GPUI polls that for at most its `SHUTDOWN_TIMEOUT` (200 ms at the
@@ -514,10 +514,10 @@ impl Workspace {
     /// rebuilt only when that number changes.
     pub(crate) fn sync_quit_title(&mut self, cx: &mut Context<Self>) {
         // While restoring, once at the end (`finish_restoring`).
-        if !self.service.persistent || self.restoring {
+        if !self.service.persistent() || self.restoring {
             return;
         }
-        let n = match self.service.link {
+        let n = match self.service.link() {
             // A held SSH session's session has ended.
             Service::On(_) => {
                 let running = |s: &&Session| !s.lost && s.disconnected.is_none();
@@ -525,8 +525,7 @@ impl Workspace {
             }
             _ => 0,
         };
-        if n != self.service.quit_count {
-            self.service.quit_count = n;
+        if self.service.quit_count_moved(n) {
             crate::set_menus(cx, Some(n));
         }
     }
@@ -550,21 +549,21 @@ impl Workspace {
         crate::edit_ledger_global::update(cx, |l, now| l.end_working(lost_id, now));
         // Only a view of the current connection speaks for it: a late one from a connection
         // already replaced (after a reconnect) loses just its own session.
-        let current = match &self.service.link {
+        let current = match self.service.link() {
             Service::On(client) => session.view.read(cx).uses_client(client),
             _ => false,
         };
-        if current && let Service::On(client) = &self.service.link {
+        if current && let Service::On(client) = self.service.link() {
             let lost = (client.pid(), client.instance());
             eprintln!(
                 "[fuxx] background service: lost the connection (pid {}); keeping the sessions, trying again",
                 lost.0
             );
-            self.service.link = Service::Lost {
+            self.service.set_link(Service::Lost {
                 pid: lost.0,
                 instance: lost.1,
-            };
-            self.service.notice = Some(LOST_NOTICE.into());
+            });
+            self.service.say(Some(LOST_NOTICE.into()));
             self.reconnect(lost, window, cx);
         }
         self.sync_quit_title(cx);
@@ -603,7 +602,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(self.service.link, Service::Lost { pid, instance } if (pid, instance) == lost)
+        if !matches!(self.service.link(), Service::Lost { pid, instance } if (*pid, *instance) == lost)
         {
             return;
         }
@@ -613,14 +612,14 @@ impl Workspace {
                 eprintln!("[fuxx] background service: reconnected (pid {})", lost.0);
                 self.reattach_lost(&client, &live, window, cx);
                 self.listen_for_shows(client.shows(), client.instance(), window, cx);
-                self.service.link = Service::On(client);
+                self.service.set_link(Service::On(client));
                 let ended = self.sessions.items().iter().filter(|s| s.lost).count();
-                self.service.notice = (ended > 0).then(|| {
+                let notice = (ended > 0).then(|| {
                     format!(
                         "Reconnected to the background service; {ended} session(s) ended meanwhile."
                     )
-                    .into()
                 });
+                self.service.say(notice);
             }
             Ok((client, _)) => eprintln!(
                 "[fuxx] background service: another one runs now (pid {}); the sessions stay lost",
@@ -697,26 +696,20 @@ impl Workspace {
         self.collapsed.clear();
         self.overlay.close();
         // The browser tabs go with their workspaces (their pages leave the window on the next
-        // frame), and the popped-out windows with them.
-        self.browsers.titles.clear();
+        // frame), and the popped-out windows with them (`browsers`, below).
         self.tab_views.clear();
-        let ids: Vec<u64> = self
-            .agents
-            .slots()
-            .map(|(_, slot)| slot)
-            .map(|s| s.id)
-            .collect();
+        let ids: Vec<u64> = self.agents.all().map(|s| s.id).collect();
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));
             terminals.iter().for_each(|id| l.end_working(*id, now));
         });
         self.agents.clear();
-        self.browsers.popped = Browsers::new();
+        self.browsers.clear();
         self.dragging = None;
         self.restoring = false; // even mid-startup, the list saved is the empty one
         self.save();
         cx.notify();
-        match self.service.link.client() {
+        match self.service.link().client() {
             Some(client) if !ending.is_empty() => {
                 cx.spawn(async move |_, cx| {
                     cx.background_spawn(async move {

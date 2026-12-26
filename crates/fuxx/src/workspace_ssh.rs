@@ -468,7 +468,7 @@ impl Workspace {
                 None => return not_opened(self, then, window, cx),
             },
         };
-        if let Some(why) = open_refusal(&self.service.link, self.restoring) {
+        if let Some(why) = open_refusal(self.service.link(), self.restoring) {
             eprintln!("[fuxx] session: not started, {why}");
             return not_opened(self, then, window, cx);
         }
@@ -545,7 +545,8 @@ impl Workspace {
     /// `ssh_failed` for the caller to redraw.
     pub(crate) fn note_ssh_failed(&mut self, why: &str) {
         eprintln!("[fuxx] ssh: session not started: {why}");
-        self.service.notice = Some(format!("SSH session not started: {why}").into());
+        self.service
+            .say(Some(format!("SSH session not started: {why}")));
     }
 
     /// The active session's SSH target and index, if it is an SSH session.

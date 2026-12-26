@@ -1165,7 +1165,9 @@ impl Steps {
             let terminals = (ws.sessions.items().iter())
                 .filter(|s| s.standing.status != Status::Idle)
                 .map(|s| (s.label().to_string(), s.standing.since));
-            let mut agents: Vec<(String, Instant)> = (ws.agents.slots().map(|(_, slot)| slot))
+            let mut agents: Vec<(String, Instant)> = ws
+                .agents
+                .all()
                 .filter(|a| a.standing.status != Status::Idle)
                 .map(|a| (format!("a{}", a.id), a.standing.since))
                 .collect();
@@ -1184,7 +1186,7 @@ impl Steps {
     /// Each terminal's and agent tab's age (not idle), now: what a stale step reports, to tell
     /// an age label caught turning from a part not drawn.
     fn ages(&self, cx: &VisualTestAppContext) -> Vec<(String, Duration)> {
-        let ticking = cx.read(|cx| self.ws.read(cx).marks.ticking);
+        let ticking = cx.read(|cx| self.ws.read(cx).marks.ticking());
         self.busy_sinces(cx)
             .into_iter()
             .map(|(name, since)| (format!("{name} (ticking {ticking})"), since.elapsed()))

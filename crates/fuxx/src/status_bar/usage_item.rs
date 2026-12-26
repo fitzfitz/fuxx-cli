@@ -1,19 +1,14 @@
 //! The usage strip in the status bar (M11ap): each agent's logo, its tightest limit's percent and when that resets; the
 //! pointer resting on it opens the usage popover. Must not: read usage (`agent_catalog` keeps it).
 
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{
-    Bounds, Context, FontWeight, MouseButton, MouseDownEvent, Pixels, Window, div, prelude::*, px,
-};
+use gpui::{Context, FontWeight, MouseButton, MouseDownEvent, Window, div, prelude::*, px};
 
 use super::{CHIP, CHIP_PAD, CHIP_RADIUS, text_width};
 use crate::sidebar::tabular;
 use crate::usage_strip::StripAgent;
 use crate::workspace::Workspace;
-use fuxx_ui::components::hover_delay::HoverDelay;
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};
 
@@ -25,22 +20,6 @@ pub const USAGE_AGENT_GAP: f32 = 10.0;
 /// has left the strip and the popover this long (Orca-style, 2026-11-22).
 pub const USAGE_OPEN_DELAY: Duration = Duration::from_millis(150);
 pub const USAGE_CLOSE_DELAY: Duration = Duration::from_millis(250);
-
-/// Where each agent's row of the usage list was drawn, by agent name.
-type RowsAt = Rc<RefCell<Vec<(&'static str, Bounds<Pixels>)>>>;
-
-/// What the window keeps of the strip and its popover.
-#[derive(Default)]
-pub(crate) struct UsageItem {
-    /// Where the strip was last drawn (a press there opens the popover, never counts as "outside").
-    pub(crate) strip_at: Rc<Cell<Option<Bounds<Pixels>>>>,
-    /// The agent whose detail shows beside the list (its row hovered).
-    pub(crate) detail: Option<&'static str>,
-    /// The scenes hover the rows there.
-    pub(crate) rows_at: RowsAt,
-    /// Whether the pointer is on the strip or the popover, and whether it is open.
-    pub(crate) hover: HoverDelay,
-}
 
 /// Every agent with its reset (`full` wide), without (`short`), the tightest agent's percent alone (`one`), and gone.
 pub(super) fn forms(full: f32, short: f32, one: f32) -> Vec<Form> {

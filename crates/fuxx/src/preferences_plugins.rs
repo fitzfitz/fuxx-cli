@@ -1,5 +1,5 @@
 //! The two controls of Settings → Plugins: the link field with its Install button, and the
-//! list of installed plugins. Kept out of `preferences.rs`, which is already long.
+//! list of installed plugins. A row that draws itself (`preferences/own_rows.rs`).
 
 use gpui::StatefulInteractiveElement;
 use gpui::prelude::FluentBuilder;

@@ -30,6 +30,13 @@ pub struct Appearance {
 
 impl Global for Appearance {}
 
+impl Appearance {
+    /// What sizes text: the rest (the themes there are, the one in use) changes no line's height.
+    pub fn typeface(&self) -> (Font, fonts::FontSettings) {
+        (self.font.clone(), self.font_settings.clone())
+    }
+}
+
 /// The look the settings file's `entries` ask for, and the theme in use. `home` and `xdg` stand for `$HOME` and
 /// `$XDG_CONFIG_HOME`: without a home there is no theme folder of yours and no plugins.
 pub fn read(

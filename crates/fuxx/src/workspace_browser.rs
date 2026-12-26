@@ -340,7 +340,7 @@ impl Workspace {
     pub(crate) fn all_gone(&self) -> bool {
         let popped = self
             .browsers
-            .popped
+            .popped()
             .iter()
             .filter(|b| !b.is_closed())
             .count();
@@ -415,16 +415,16 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Entity<BrowserTab> {
         let keep_data = cx.global::<BrowserSettings>().keep_data;
-        if keep_data && !self.browsers.data_kept {
+        if keep_data && !self.browsers.data_kept() {
             // The saved store may now hold data; remembered on disk so that turning the
             // setting off later deletes it even after a restart.
-            self.browsers.data_kept = true;
+            self.browsers.set_data_kept(true);
             self.save();
         }
         let view = cx.new(|cx| BrowserTab::new(tab, url, keep_data, cx));
         cx.subscribe_in(&view, window, Self::on_browser_tab_event)
             .detach();
-        self.browsers.titles.insert(tab, view.read(cx).title());
+        self.browsers.set_title(tab, view.read(cx).title());
         // A browser workspace's row is named by this title, and `render` makes the view
         // (`make_missing_views`), where a notify reaches no one: the rows are built again.
         self.rows_cache.get_mut().take();
@@ -452,7 +452,7 @@ impl Workspace {
                     let view = view.read(cx);
                     (view.bar_state().url.clone(), view.title())
                 };
-                self.browsers.titles.insert(tab, title);
+                self.browsers.set_title(tab, title);
                 if follow_page(&mut self.model, tab, &url) {
                     self.save();
                 }
@@ -499,11 +499,10 @@ impl Workspace {
             .model
             .focused_tab()
             .filter(|t| self.browser_tab(*t).is_some());
-        if focused != self.browsers.focused {
-            self.browsers.focused = focused;
-            if let Some(tab) = focused {
-                self.use_browser_tab(tab, cx);
-            }
+        if self.browsers.focus_moved(focused)
+            && let Some(tab) = focused
+        {
+            self.use_browser_tab(tab, cx);
         }
     }
 
@@ -630,7 +629,7 @@ impl Workspace {
     /// window refresh doesn't reach them).
     pub(crate) fn browser_look_changed(&mut self, cx: &mut Context<Self>) {
         let look = bar_look(cx.theme(), cx.global::<BrowserSettings>().address_bar);
-        for browser in self.browsers.popped.iter() {
+        for browser in self.browsers.popped().iter() {
             browser.set_look(&look);
         }
     }
@@ -640,7 +639,7 @@ impl Workspace {
     fn pages_keeping_data(&self, cx: &App) -> usize {
         let windows = self
             .browsers
-            .popped
+            .popped()
             .iter()
             .filter(|b| b.keeps_data())
             .count();
@@ -658,10 +657,10 @@ impl Workspace {
     pub(crate) fn wipe_saved_data_if_due(&mut self, cx: &mut Context<Self>) {
         let keep_data = cx.global::<BrowserSettings>().keep_data;
         let on_pages = self.pages_keeping_data(cx);
-        if self.browsers.wiping || !should_wipe(keep_data, self.browsers.data_kept, on_pages) {
+        if self.browsers.wiping() || !should_wipe(keep_data, self.browsers.data_kept(), on_pages) {
             return;
         }
-        self.browsers.wiping = true;
+        self.browsers.set_wiping(true);
         BrowserHistory::forget(cx);
         let done = forget_saved_data(
             MainThreadMarker::new().expect("GPUI's App lives on the main thread"),
@@ -669,10 +668,10 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             let finished = done.await.is_ok();
             this.update(cx, |this, cx| {
-                this.browsers.wiping = false;
+                this.browsers.set_wiping(false);
                 // A page made with it on since then writes there again: the flag stays.
                 if finished && this.pages_keeping_data(cx) == 0 {
-                    this.browsers.data_kept = false;
+                    this.browsers.set_data_kept(false);
                     this.save();
                 }
             })
@@ -685,21 +684,21 @@ impl Workspace {
     /// closed; if that leaves nothing (`quits_after_closing`), fuxx's window closes and fuxx
     /// quits. The wait before the next check (see `tick_interval`).
     fn check_browsers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Duration {
-        let closed = self.browsers.popped.forget_closed();
+        let closed = self.browsers.popped_mut().forget_closed();
         if quits_after_closing(
             closed,
             self.sessions.items().len(),
             self.model.workspaces().len(),
-            self.browsers.popped.iter().count(),
+            self.browsers.popped().iter().count(),
         ) {
-            let conns = self.scripting.subscribers.clone();
+            let conns = self.scripting.subscribers().to_vec();
             self.quit_after_flush(conns, None, window, cx);
         }
         self.browsers
-            .popped
+            .popped_mut()
             .retitle(|browser| popped_title(&browser.state().title));
         let mut seen = vec![];
-        for browser in self.browsers.popped.iter() {
+        for browser in self.browsers.popped().iter() {
             browser.refresh_bar();
             seen.push((browser.state().loading, browser.can_be_seen()));
         }
@@ -711,10 +710,9 @@ impl Workspace {
     /// Start the windows' check (every 500 ms, 100 ms while a page loads) unless it's running;
     /// it stops once no window is open.
     fn tick_browsers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.browsers.ticking || self.browsers.popped.is_empty() {
+        if !self.browsers.start_check() {
             return;
         }
-        self.browsers.ticking = true;
         cx.spawn_in(window, async move |this, cx| {
             let mut wait = BROWSER_TICK_LOADING;
             loop {
@@ -722,8 +720,7 @@ impl Workspace {
                 let next = this
                     .update_in(cx, |this, window, cx| {
                         let next = this.check_browsers(window, cx);
-                        this.browsers.ticking = !this.browsers.popped.is_empty();
-                        this.browsers.ticking.then_some(next)
+                        this.browsers.check_goes_on().then_some(next)
                     })
                     .ok()
                     .flatten();

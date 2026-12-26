@@ -347,7 +347,7 @@ fn chrome_ages_current() {
     cx.advance_clock(Duration::from_millis(250));
     settle_frames(&mut cx, window);
     assert!(
-        cx.read(|cx| ws.read(cx).marks.ticking),
+        cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the marks tick while api works"
     );
     set(&mut cx, Status::Done, Duration::from_millis(59_600));
@@ -355,7 +355,7 @@ fn chrome_ages_current() {
     cx.advance_clock(Duration::from_millis(250));
     settle_frames(&mut cx, window);
     assert!(
-        !cx.read(|cx| ws.read(cx).marks.ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the ticker stopped"
     );
     // (No check here: a full redraw would run `Workspace::render`, which starts the age timer.)
@@ -400,7 +400,7 @@ fn chrome_ages_current() {
     settle_frames(&mut cx, window);
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     assert!(ticking(&mut cx), "{n}: the marks tick while api works");
     let followed = cx.read(|cx| {
         let ws = ws.read(cx);
@@ -470,7 +470,7 @@ fn chrome_working_marks() {
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
     assert!(
-        cx.read(|cx| ws.read(cx).marks.ticking),
+        cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: the marks tick while api works"
     );
     let followed = cx.read(|cx| {
@@ -482,7 +482,7 @@ fn chrome_working_marks() {
     let moving = |cx: &mut VisualTestAppContext| {
         cx.read(|cx| {
             let ws = ws.read(cx);
-            let marks = ws.marks.views.borrow();
+            let marks = ws.marks.views();
             let mut views: Vec<_> = (ws.marks_on_screen().into_iter())
                 .filter_map(|(key, _)| marks.get(&key).map(|v| (key, v.read(cx))))
                 .filter(|(_, v)| v.moves())
@@ -596,7 +596,7 @@ fn chrome_working_marks() {
     settle_frames(&mut cx, window);
     cx.advance_clock(marks::TICK);
     settle_frames(&mut cx, window);
-    let ticking = cx.read(|cx| ws.read(cx).marks.ticking);
+    let ticking = cx.read(|cx| ws.read(cx).marks.ticking());
     chrome_cache::reset();
     for _ in 0..10 {
         cx.advance_clock(marks::TICK);
@@ -1081,7 +1081,7 @@ fn chrome_pixels_same() {
             .and_then(|t| t.first().copied())
             .as_ref()
             .expect("its Claude tab");
-        ws.agents.slot(tab).expect("an agent tab").view.clone()
+        ws.agents.known(tab).view.clone()
     });
     cx.update(|cx| claude.update(cx, |t, cx| t.send("Fix the date check".into(), cx)));
     cx.run_until_parked();
@@ -1090,7 +1090,7 @@ fn chrome_pixels_same() {
     super::chrome::settle_frames(&mut cx, window);
     // A Working mark mid-beat (M11p Task 6: it is its own view, turned by the clock): its arc
     // has turned 144°, as the cached frame, the uncached one and a full redraw all draw it.
-    let clock = cx.read(|cx| ws.read(cx).marks.clock.clone());
+    let clock = cx.read(|cx| ws.read(cx).marks.clock().clone());
     cx.update(|cx| {
         clock.update(cx, |clock, cx| {
             clock.phase = 0.1;
@@ -1101,7 +1101,7 @@ fn chrome_pixels_same() {
     draw(&mut cx, window);
     let moving = cx.read(|cx| {
         let ws = ws.read(cx);
-        let marks = ws.marks.views.borrow();
+        let marks = ws.marks.views();
         (ws.marks_on_screen().into_iter())
             .filter(|(key, _)| marks.get(key).is_some_and(|v| v.read(cx).moves()))
             .map(|(key, _)| key)
@@ -1131,7 +1131,7 @@ fn chrome_pixels_same() {
             draw(&mut cx, window);
         }
         let phase =
-            |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.clock.read(cx).phase);
+            |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.clock().read(cx).phase);
         let at = phase(&mut cx);
         // A breath: the parts' reused frame.
         let view = focused_view(&mut cx, &ws);

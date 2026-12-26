@@ -36,6 +36,7 @@ mod resources_watch;
 mod update_item;
 mod usage_item;
 mod usage_popover;
+mod usage_state;
 
 pub(crate) use ports_state::Ports;
 /// The popover's sizes, for the screenshots' clicks and pixel checks.
@@ -44,7 +45,7 @@ pub(crate) use resources_popover::{
     HEADER as POPOVER_HEADER, ROW as POPOVER_ROW, WIDTH as POPOVER_WIDTH,
 };
 pub(crate) use resources_state::Resources;
-pub(crate) use usage_item::UsageItem;
+pub(crate) use usage_state::UsageItem;
 /// The items' sizes and words, for the screenshots' pixel checks.
 #[cfg(feature = "ui-shots")]
 pub(crate) use {

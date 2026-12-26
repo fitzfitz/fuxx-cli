@@ -86,6 +86,11 @@ impl<S> AgentTabs<S> {
         self.slots.get(&tab)
     }
 
+    /// The slot of a tab known to have one.
+    pub(crate) fn known(&self, tab: TabId) -> &S {
+        self.slot(tab).expect("an agent tab")
+    }
+
     pub(crate) fn slot_mut(&mut self, tab: TabId) -> Option<&mut S> {
         self.slots.get_mut(&tab)
     }
@@ -97,6 +102,11 @@ impl<S> AgentTabs<S> {
     /// In no order.
     pub(crate) fn slots(&self) -> impl Iterator<Item = (TabId, &S)> {
         self.slots.iter().map(|(&tab, slot)| (tab, slot))
+    }
+
+    /// The slots alone, in no order.
+    pub(crate) fn all(&self) -> impl Iterator<Item = &S> {
+        self.slots.values()
     }
 
     /// The next one's `aN`.

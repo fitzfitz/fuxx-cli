@@ -7,12 +7,12 @@ use crate::workspace_daemon::Service;
 
 pub(crate) struct ServiceState {
     /// Asked for at startup (`persistent-sessions = on`).
-    pub(crate) persistent: bool,
-    pub(crate) link: Service,
+    persistent: bool,
+    link: Service,
     /// A line at the foot of the sidebar.
-    pub(crate) notice: Option<SharedString>,
+    notice: Option<SharedString>,
     /// How many sessions the Quit item last said keep running.
-    pub(crate) quit_count: usize,
+    quit_count: usize,
 }
 
 impl ServiceState {
@@ -27,5 +27,32 @@ impl ServiceState {
             notice: None,
             quit_count: 0,
         }
+    }
+
+    pub(crate) fn persistent(&self) -> bool {
+        self.persistent
+    }
+
+    pub(crate) fn link(&self) -> &Service {
+        &self.link
+    }
+
+    /// The one it replaces.
+    pub(crate) fn set_link(&mut self, link: Service) -> Service {
+        std::mem::replace(&mut self.link, link)
+    }
+
+    pub(crate) fn notice(&self) -> Option<&SharedString> {
+        self.notice.as_ref()
+    }
+
+    /// Says `notice` at the foot of the sidebar; none takes the last one away.
+    pub(crate) fn say(&mut self, notice: Option<String>) {
+        self.notice = notice.map(SharedString::from);
+    }
+
+    /// The Quit item is to say `count` sessions keep running: whether it says another number now.
+    pub(crate) fn quit_count_moved(&mut self, count: usize) -> bool {
+        std::mem::replace(&mut self.quit_count, count) != count
     }
 }

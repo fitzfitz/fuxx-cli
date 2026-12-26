@@ -1424,9 +1424,7 @@ impl Workspace {
         });
         who_of(&WhoFacts {
             active_agent,
-            terminal_agent: terminal
-                .and_then(|s| self.programs.agents.get(&s.id))
-                .map(String::as_str),
+            terminal_agent: terminal.and_then(|s| self.programs.agent(s.id)),
             program: program.as_deref(),
             command: terminal.and_then(|s| s.command.as_deref()),
             shell: match terminal {
@@ -1448,7 +1446,9 @@ impl Workspace {
             .filter(|s| s.standing.status != Status::Idle)
             .map(|s| s.standing.since);
         // And the agent tabs' (a row may be about one, R3).
-        let agents = (self.agents.slots().map(|(_, slot)| slot))
+        let agents = self
+            .agents
+            .all()
             .filter(|a| a.standing.status != Status::Idle)
             .map(|a| a.standing.since);
         let bucket = age_bucket(now, sinces.chain(agents));
@@ -1781,7 +1781,7 @@ impl Workspace {
             // Scrolling changes which marks are on screen, so the ticker re-checks (`render`).
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
             .children(elements);
-        let notice = self.service.notice.clone().map(|notice| {
+        let notice = self.service.notice().cloned().map(|notice| {
             div()
                 .flex_none()
                 .mx(px(8.0))
@@ -2397,19 +2397,16 @@ impl Workspace {
         fill: Rgb,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = self.marks.views.borrow().get(&(place, key)).cloned();
+        let view = self.marks.views().get(&(place, key)).cloned();
         let view = match view {
             Some(view) => {
                 view.update(cx, |v, _| v.set(status, size, fill));
                 view
             }
             None => {
-                let clock = self.marks.clock.clone();
+                let clock = self.marks.clock().clone();
                 let view = cx.new(|cx| MarkView::new(&clock, status, size, fill, cx));
-                self.marks
-                    .views
-                    .borrow_mut()
-                    .insert((place, key), view.clone());
+                self.marks.keep_view((place, key), view.clone());
                 view
             }
         };

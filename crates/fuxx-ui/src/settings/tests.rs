@@ -1,8 +1,10 @@
 use std::cell::Cell;
+use std::panic::AssertUnwindSafe;
 use std::rc::Rc;
 
 use gpui::TestAppContext;
 
+use super::row::{Options, SettingRow};
 use super::*;
 use crate::components::cursor_prefs::{CursorFun, CursorShapeSetting};
 
@@ -16,6 +18,31 @@ fn entry(key: &str, value: &str) -> Entry {
 /// What `cx` has of a kit setting after `entries` are loaded.
 fn load(entries: &[Entry], cx: &mut App) -> bool {
     kit_settings().read(entries).install(cx)
+}
+
+const LETTERS: Options<bool> = Options {
+    all: &[false, true],
+    label: |_| "",
+    value: |_| "",
+    now: |_| false,
+    always_written: false,
+};
+
+/// Written as a constant, as rows are, it doesn't build: what a choice can't do is never dropped in silence.
+#[test]
+fn only_a_switch_takes_a_switch_s_words() {
+    type Built = fn(SettingRow) -> SettingRow;
+    let words: [Built; 4] = [
+        |row| row.off_by_default(),
+        |row| row.writing(|_| vec![]),
+        |row| row.needs(|_| true),
+        |row| row.then(|_, _| {}),
+    ];
+    for word in words {
+        word(SettingRow::switch("k", "K", "", |_| true));
+        let choice = SettingRow::choice("k", "K", "", &LETTERS);
+        assert!(std::panic::catch_unwind(AssertUnwindSafe(|| word(choice))).is_err());
+    }
 }
 
 #[test]

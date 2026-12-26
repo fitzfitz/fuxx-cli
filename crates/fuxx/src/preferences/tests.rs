@@ -10,7 +10,7 @@ use fuxx_base::config::Entry;
 use fuxx_term::grid;
 use fuxx_term::term_dims::TermDims;
 use fuxx_ui::components::cursor_rows;
-use fuxx_ui::settings::row::{OFF, ON, RowControl, SettingRow};
+use fuxx_ui::settings::row::{OFF, ON, SettingRow};
 use gpui::TestAppContext;
 
 /// The icons chore (2026-12-04): an outline icon before each section's name.
@@ -422,19 +422,18 @@ fn the_default_writes_no_line_in_every_row() {
 /// M11ab: "Commands as cards" can't be turned while Command blocks is off, and its own line stays as it was.
 #[test]
 fn cards_need_blocks() {
-    let RowControl::Switch(cards) = SHELL_CARDS.control else {
-        panic!("a switch");
-    };
     let cx = TestAppContext::single();
     cx.update(|cx| {
         app_settings().read(&[]).install(cx);
-        assert!((cards.enabled)(cx) && (cards.on)(cx));
+        assert!(SHELL_CARDS.can_change(cx));
+        assert_eq!(SHELL_CARDS.shown(cx), ON);
         let off = Entry {
             key: "command-blocks".into(),
             value: "off".into(),
         };
         app_settings().read(&[off]).install(cx);
-        assert!(!(cards.enabled)(cx));
-        assert_eq!(SHELL_CARDS.current(cx), ON);
+        assert!(!SHELL_CARDS.can_change(cx), "no click");
+        assert_eq!(SHELL_CARDS.shown(cx), OFF);
+        assert_eq!(SHELL_CARDS.current(cx), ON, "its own line stays");
     });
 }

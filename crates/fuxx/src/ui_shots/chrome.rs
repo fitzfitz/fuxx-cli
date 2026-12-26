@@ -958,7 +958,7 @@ pub(super) fn chrome_globals() {
             cx.update(|cx| super::install_shot(latte, cx));
         },
     );
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     assert!(ticking(&mut cx), "{n}: tests' mark moves");
     steps.step(&mut cx, window, "Reduce motion on", Seen::Maybe, |cx| {
         cx.update(|cx| reduce_motion_changed(true, cx));
@@ -1375,7 +1375,7 @@ pub(super) fn chrome_agent_tabs() {
             "api",
             "{n}: api is named: its row too"
         );
-        assert_eq!(ws.agents.slot(tab).expect("an agent tab").id, 1, "{n}: a1");
+        assert_eq!(ws.agents.known(tab).id, 1, "{n}: a1");
         let (_, pane) = ws.model.locate(tab).expect("placed");
         assert_eq!(
             ws.model.pane(pane).map(|p| p.tabs.len()),
@@ -1907,7 +1907,7 @@ pub(super) fn claude_beside_api_and_agent() -> (
                     agent.model = None;
                     agent.effort = None;
                 }
-                (tab, ws.agents.slot(tab).expect("an agent tab").view.clone())
+                (tab, ws.agents.known(tab).view.clone())
             })
         })
     };
@@ -2014,7 +2014,9 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
         let terminals = (ws.sessions.items().iter())
             .filter(|s| s.standing.status != Status::Idle)
             .map(|s| (s.label().to_string(), s.standing.since));
-        let agents = (ws.agents.slots().map(|(_, slot)| slot))
+        let agents = ws
+            .agents
+            .all()
             .filter(|a| a.standing.status != Status::Idle)
             .map(|a| (a.label.to_string(), a.standing.since));
         for (name, since) in terminals.chain(agents) {
@@ -2089,7 +2091,7 @@ pub(super) fn chrome_agent_status() {
         |cx| agent_sends(cx, &api_claude, "Fix the date check"),
     );
     let on_screen = cx.read(|cx| ws.read(cx).marks_on_screen());
-    let key = cx.read(|cx| ws.read(cx).agents.slot(api_tab).expect("an agent tab").id);
+    let key = cx.read(|cx| ws.read(cx).agents.known(api_tab).id);
     assert!(
         on_screen.contains(&((crate::sidebar::AGENT_MARK, key), Status::Working)),
         "{n}: api's Claude's mark is on screen: {on_screen:?}"
@@ -2191,7 +2193,7 @@ pub(super) fn chrome_agent_status() {
     );
     cx.read(|cx| {
         let ws = ws.read(cx);
-        let slot = ws.agents.slot(api_tab).expect("an agent tab");
+        let slot = ws.agents.known(api_tab);
         assert_eq!(slot.standing.status, Status::Done, "{n}");
         assert!(
             slot.standing.pop.is_some(),
@@ -2279,8 +2281,7 @@ pub(super) fn chrome_agent_status() {
             let ws = ws.read(cx);
             match ws
                 .agents
-                .slot(tab)
-                .expect("an agent tab")
+                .known(tab)
                 .activity
                 .newest_first()
                 .nth(1)
@@ -2383,7 +2384,7 @@ pub(super) fn chrome_agent_age() {
     };
     assert_eq!(age(&cx).as_deref(), Some("59s"), "{n}: its row's age");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks.ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: no mark ticks"
     );
     let current = |cx: &mut VisualTestAppContext, what: &str| {
@@ -2447,7 +2448,7 @@ pub(super) fn chrome_agent_age() {
     let done = |words: &str| Some((words.to_string(), Status::Done));
     assert_eq!(header(&cx), done("Done · 59s"), "{n}: the header");
     assert!(
-        !cx.read(|cx| ws.read(cx).marks.ticking),
+        !cx.read(|cx| ws.read(cx).marks.ticking()),
         "{n}: no mark ticks"
     );
     current(&mut cx, "the header dated");
@@ -3042,7 +3043,7 @@ pub(super) fn chrome_sidebar_header_mark() {
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());
-    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking);
+    let ticking = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks.ticking());
     steps.step(
         &mut cx,
         window,

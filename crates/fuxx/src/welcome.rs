@@ -1005,12 +1005,13 @@ impl Workspace {
             .take(MAX_PRESETS)
             .cloned()
             .collect();
-        let keys = WelcomeKeys::from_table(&binding_table(self.service.persistent), presets.len());
+        let keys =
+            WelcomeKeys::from_table(&binding_table(self.service.persistent()), presets.len());
         let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
         let card = cx.new(|cx| Welcome::new(origin, folder, home, presets, keys, window, cx));
         cx.subscribe_in(&card, window, Self::on_welcome_event)
             .detach();
-        if !self.new_menu.frozen {
+        if !self.new_menu.frozen() {
             let answer = card.downgrade();
             let check = cx.background_spawn(async move { agent_detect::check(commands) });
             cx.spawn(async move |_, cx| {

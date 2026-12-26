@@ -366,13 +366,8 @@ fn status_bar_usage_scenes() {
                         window,
                         cx,
                     );
-                    if open {
-                        ws.usage_item.hover.open_now();
-                    } else {
-                        ws.usage_item.hover.close();
-                    }
                     // The open shot: the list, and Claude's row hovered (its detail beside it).
-                    ws.usage_item.detail = open.then_some("claude");
+                    ws.usage_item.show_for_shots(open.then_some("claude"));
                     ws
                 });
                 *keep.borrow_mut() = Some(ws.clone());
@@ -388,12 +383,13 @@ fn status_bar_usage_scenes() {
                     // Esc closes it too.
                     let ws = slot.borrow().clone().expect("the workspace");
                     let is_open = |cx: &mut VisualTestAppContext| {
-                        cx.read(|cx| ws.read(cx).usage_item.hover.is_open())
+                        cx.read(|cx| ws.read(cx).usage_item.is_open())
                     };
-                    let detail =
-                        |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).usage_item.detail);
+                    let detail = |cx: &mut VisualTestAppContext| {
+                        cx.read(|cx| ws.read(cx).usage_item.detail())
+                    };
                     let strip = cx
-                        .read(|cx| ws.read(cx).usage_item.strip_at.get())
+                        .read(|cx| ws.read(cx).usage_item.strip())
                         .expect("the strip was drawn");
                     let hover = |cx: &mut VisualTestAppContext, at, wait_ms: u64| {
                         cx.simulate_mouse_move(window, at, None, gpui::Modifiers::none());
@@ -405,7 +401,7 @@ fn status_bar_usage_scenes() {
                     hover(cx, strip.center(), 300);
                     assert!(is_open(cx), "{n}: hovering the strip opens the list");
                     let row = cx
-                        .read(|cx| ws.read(cx).usage_item.rows_at.borrow().first().copied())
+                        .read(|cx| ws.read(cx).usage_item.first_row())
                         .expect("the list's rows were drawn");
                     hover(cx, row.1.center(), 50);
                     assert_eq!(detail(cx), Some(row.0), "{n}: its row shows its detail");

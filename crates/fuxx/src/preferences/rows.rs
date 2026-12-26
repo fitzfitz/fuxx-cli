@@ -92,20 +92,19 @@ fn setting_control(
     ui: UiColors,
     cx: &Context<PreferencesView>,
 ) -> AnyElement {
-    let now = row.current(cx);
+    let now = row.shown(cx);
     match row.control {
-        RowControl::Switch(switch) => {
+        RowControl::Switch(_) => {
+            let track = toggle(row.key, now == ON, ui);
             // One that can't be turned (M11ab): shown off, faint, no click.
-            if !(switch.enabled)(cx) {
-                return toggle(row.key, false, ui).opacity(0.5).into_any_element();
+            if !row.can_change(cx) {
+                return track.opacity(0.5).into_any_element();
             }
             let turn = move |_: &mut _, _: &ClickEvent, _: &mut _, cx: &mut Context<_>| {
                 let turned = if row.current(cx) == ON { OFF } else { ON };
                 settings_file::choose(cx, row, turned);
             };
-            toggle(row.key, now == ON, ui)
-                .on_click(cx.listener(turn))
-                .into_any_element()
+            track.on_click(cx.listener(turn)).into_any_element()
         }
         RowControl::Choice(choice) => switch(ui)
             .children(choice.labels().into_iter().enumerate().map(|(i, label)| {

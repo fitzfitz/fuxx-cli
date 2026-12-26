@@ -155,9 +155,36 @@ impl SettingRow {
             RowControl::Choice(choice) => choice.current(cx),
         }
     }
+
+    /// Whether it can be set now.
+    pub fn can_change(&self, cx: &App) -> bool {
+        match self.control {
+            RowControl::Switch(switch) => (switch.enabled)(cx),
+            RowControl::Choice(_) => true,
+        }
+    }
+
+    /// The option the page shows: a switch that can't be turned shows off, its own line kept.
+    pub fn shown(&self, cx: &App) -> usize {
+        if self.can_change(cx) {
+            self.current(cx)
+        } else {
+            OFF
+        }
+    }
 }
 
-/// For switches alone; a choice stays as it is.
+impl RowControl {
+    /// The switch it must be: a row is a constant, so asking it of a choice doesn't build.
+    const fn switch(&mut self) -> &mut Switch {
+        match self {
+            Self::Switch(switch) => switch,
+            Self::Choice(_) => panic!("only a switch can be told this"),
+        }
+    }
+}
+
+/// For switches alone.
 impl SettingRow {
     /// Off by default: only on is written.
     pub const fn off_by_default(self) -> Self {
@@ -166,25 +193,19 @@ impl SettingRow {
 
     /// Writes these lines for on and off.
     pub const fn writing(mut self, lines: fn(bool) -> Vec<String>) -> Self {
-        if let RowControl::Switch(switch) = &mut self.control {
-            switch.lines = lines;
-        }
+        self.control.switch().lines = lines;
         self
     }
 
     /// Can be turned only while `enabled`.
     pub const fn needs(mut self, enabled: fn(&App) -> bool) -> Self {
-        if let RowControl::Switch(switch) = &mut self.control {
-            switch.enabled = enabled;
-        }
+        self.control.switch().enabled = enabled;
         self
     }
 
     /// Does this too when turned by hand.
     pub const fn then(mut self, turned: fn(bool, &mut App)) -> Self {
-        if let RowControl::Switch(switch) = &mut self.control {
-            switch.turned = turned;
-        }
+        self.control.switch().turned = turned;
         self
     }
 }

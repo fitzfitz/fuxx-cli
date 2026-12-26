@@ -110,7 +110,7 @@ impl Workspace {
         match self.screens_pending(request, cx) {
             Ok(ids) if ids.is_empty() => self.dispatch(request, conn, close_later, window, cx),
             Ok(_) => {
-                self.scripting.deferred.push(Deferred {
+                self.scripting.defer(Deferred {
                     request: request.clone(),
                     conn: conn.clone(),
                     since: Instant::now(),
@@ -166,18 +166,16 @@ impl Workspace {
 
     /// Look again at the deferred requests every `SCREEN_TICK` until none is left.
     fn tick_deferred(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.scripting.deferred_ticking || self.scripting.deferred.is_empty() {
+        if !self.scripting.start_deferred_check() {
             return;
         }
-        self.scripting.deferred_ticking = true;
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor().timer(SCREEN_TICK).await;
                 let pending = this
                     .update_in(cx, |this, window, cx| {
                         this.retry_deferred(window, cx);
-                        this.scripting.deferred_ticking = !this.scripting.deferred.is_empty();
-                        this.scripting.deferred_ticking
+                        this.scripting.deferred_check_goes_on()
                     })
                     .unwrap_or(false);
                 if !pending {
@@ -191,7 +189,7 @@ impl Workspace {
     /// Answer the deferred requests whose screens have arrived (or whose sessions closed or
     /// were lost meanwhile); one still waiting after `SCREEN_WAIT` gets an error.
     fn retry_deferred(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for d in std::mem::take(&mut self.scripting.deferred) {
+        for d in self.scripting.take_deferred() {
             if d.conn.peer_gone() {
                 continue;
             }
@@ -201,7 +199,7 @@ impl Workspace {
                     self.dispatch(&d.request, &d.conn, &mut close_later, window, cx)
                 }
                 Ok(_) if d.since.elapsed() < SCREEN_WAIT => {
-                    self.scripting.deferred.push(d);
+                    self.scripting.defer(d);
                     continue;
                 }
                 Ok(ids) => Reply::Now(Err(ApiError::unavailable(format!(
@@ -246,8 +244,7 @@ impl Workspace {
             "events.subscribe" => {
                 // Added now and acknowledged right after, on this same UI-thread turn, so no
                 // event can come before the acknowledgement.
-                self.scripting.subscribers.retain(|c| !c.peer_gone());
-                self.scripting.subscribers.push(conn.clone());
+                self.scripting.subscribe(conn.clone());
                 Reply::Now(Ok(json!({ "subscribed": true })))
             }
             _ => Reply::Now(self.answer(request, close_later, window, cx)),
@@ -330,7 +327,7 @@ impl Workspace {
             "session.status" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
                     return Ok(
-                        json!({ "status": self.agents.slot(tab).expect("an agent tab").standing.status.as_str() }),
+                        json!({ "status": self.agents.known(tab).standing.status.as_str() }),
                     );
                 }
                 let i = self.live_target(p, "target")?;
@@ -338,7 +335,7 @@ impl Workspace {
             }
             "session.question" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    let slot = self.agents.slot(tab).expect("an agent tab");
+                    let slot = self.agents.known(tab);
                     if slot.standing.status != Status::Waiting {
                         return Err(not_waiting(Subject::Agent(slot.id), slot.standing.status));
                     }
@@ -364,7 +361,7 @@ impl Workspace {
                 // has no permission waiting), so R13's holder check isn't needed; `force`
                 // can't make one wait.
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    let slot = self.agents.slot(tab).expect("an agent tab");
+                    let slot = self.agents.known(tab);
                     let (subject, status) = (Subject::Agent(slot.id), slot.standing.status);
                     let view = slot.view.clone();
                     let answer = answer_action(text);
@@ -480,7 +477,7 @@ impl Workspace {
         });
         // Then the agent tabs (M11aa), by workspace in sidebar order.
         let agents = self.agents_in_order().into_iter().map(|tab| {
-            let slot = self.agents.slot(tab).expect("an agent tab");
+            let slot = self.agents.known(tab);
             let provider = (self
                 .model
                 .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
@@ -647,9 +644,7 @@ impl Workspace {
             }
             Watch::Any
         } else if let Some(tab) = self.agent_target(p, "target")? {
-            Watch::One(Subject::Agent(
-                self.agents.slot(tab).expect("an agent tab").id,
-            ))
+            Watch::One(Subject::Agent(self.agents.known(tab).id))
         } else {
             let i = self.live_target(p, "target")?;
             Watch::One(Subject::Terminal(self.sessions.items()[i].id))
@@ -673,7 +668,7 @@ impl Workspace {
         if let Some(outcome) = wait.outcome(now, &sessions, &[], &mut screen) {
             return wait_reply(outcome).map(Some);
         }
-        self.scripting.waits.push(wait);
+        self.scripting.waits().push(wait);
         self.tick_waits(cx);
         Ok(None)
     }
@@ -683,7 +678,7 @@ impl Workspace {
     /// connections are returned (so a quit can let the replies out first).
     pub(crate) fn check_waits(&mut self, closed: &[Subject], cx: &App) -> Vec<Conn> {
         let gone = self.agents.take_closed();
-        if self.scripting.waits.is_empty() {
+        if self.scripting.waits().is_empty() {
             return Vec::new();
         }
         let closed: Vec<Subject> = closed
@@ -694,10 +689,13 @@ impl Workspace {
         let sessions = self.statuses();
         let items = self.sessions.items();
         let screen = |id: Subject| screen_text(items, id, cx);
-        let finished =
-            self.scripting
-                .waits
-                .check(Instant::now(), &sessions, &closed, screen, Conn::peer_gone);
+        let finished = self.scripting.waits().check(
+            Instant::now(),
+            &sessions,
+            &closed,
+            screen,
+            Conn::peer_gone,
+        );
         finished
             .into_iter()
             .map(|(wait, outcome)| {
@@ -710,18 +708,16 @@ impl Workspace {
 
     /// Start the 200 ms check unless it's running; it stops once no wait is pending.
     fn tick_waits(&mut self, cx: &mut Context<Self>) {
-        if self.scripting.waits_ticking || self.scripting.waits.is_empty() {
+        if !self.scripting.start_waits_check() {
             return;
         }
-        self.scripting.waits_ticking = true;
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(WAIT_TICK).await;
                 let pending = this
                     .update(cx, |this, cx| {
                         this.check_waits(&[], cx);
-                        this.scripting.waits_ticking = !this.scripting.waits.is_empty();
-                        this.scripting.waits_ticking
+                        this.scripting.waits_check_goes_on()
                     })
                     .unwrap_or(false);
                 if !pending {
@@ -741,7 +737,7 @@ impl Workspace {
             .iter()
             .map(|s| (Subject::Terminal(s.id), s.standing.status));
         let agents = self.agents_in_order().into_iter().map(|tab| {
-            let slot = self.agents.slot(tab).expect("an agent tab");
+            let slot = self.agents.known(tab);
             (Subject::Agent(slot.id), slot.standing.status)
         });
         terminals.chain(agents).collect()
@@ -751,7 +747,7 @@ impl Workspace {
     /// or can't take it are dropped. Nothing while restoring.
     pub(crate) fn emit(&mut self, event: &Event, index: Option<usize>) {
         // The scenes read the lines with no script listening (`shot_events`).
-        let heard = !self.scripting.subscribers.is_empty() || cfg!(feature = "ui-shots");
+        let heard = !self.scripting.subscribers().is_empty() || cfg!(feature = "ui-shots");
         if !heard || self.restoring {
             return;
         }
@@ -767,7 +763,7 @@ impl Workspace {
         let line = event_json(event, about.as_ref(), fuxx_base::clock::now_unix_ms()).to_string();
         #[cfg(feature = "ui-shots")]
         self.shot_events.push(line.clone());
-        self.send_event(&line);
+        self.scripting.send(&line);
     }
 
     /// Send an event about `who`, a terminal or agent tab `tab`.
@@ -782,7 +778,7 @@ impl Workspace {
     /// Send an event about agent tab `tab` (M11aa) to every subscriber, as `emit` does for a
     /// terminal: named by its `aN` and its title (no number: `#N` targets terminals only). Nothing while restoring.
     fn emit_agent(&mut self, event: &Event, tab: TabId) {
-        let heard = !self.scripting.subscribers.is_empty() || cfg!(feature = "ui-shots");
+        let heard = !self.scripting.subscribers().is_empty() || cfg!(feature = "ui-shots");
         if !heard || self.restoring {
             return;
         }
@@ -798,14 +794,7 @@ impl Workspace {
         let line = event_json(event, Some(&about), fuxx_base::clock::now_unix_ms()).to_string();
         #[cfg(feature = "ui-shots")]
         self.shot_events.push(line.clone());
-        self.send_event(&line);
-    }
-
-    /// One event line to every subscriber; those that are gone or can't take it are dropped.
-    fn send_event(&mut self, line: &str) {
-        self.scripting
-            .subscribers
-            .retain(|c| !c.peer_gone() && c.send_line(line));
+        self.scripting.send(&line);
     }
 
     /// `session.renamed` for session `index`, with its new label.
@@ -818,11 +807,8 @@ impl Workspace {
     /// `focus.changed` when the active session is another one than last time.
     pub(crate) fn note_focus(&mut self) {
         let focused = self.sessions.active().map(|s| s.id);
-        if focused != self.scripting.focused {
-            self.scripting.focused = focused;
-            if focused.is_some() {
-                self.emit(&Event::FocusChanged, self.sessions.active_index());
-            }
+        if self.scripting.focus_moved(focused) && focused.is_some() {
+            self.emit(&Event::FocusChanged, self.sessions.active_index());
         }
     }
 
@@ -907,7 +893,7 @@ impl Workspace {
         let project = folder
             .or_else(|| of.and_then(|i| self.sessions.items()[i].project.clone()))
             .or_else(|| self.active_project());
-        if let Some(why) = open_refusal(&self.service.link, self.restoring) {
+        if let Some(why) = open_refusal(self.service.link(), self.restoring) {
             return Err(ApiError::unavailable(format!("no new session: {why}")));
         }
         let previous = self.focus_to_give_back();

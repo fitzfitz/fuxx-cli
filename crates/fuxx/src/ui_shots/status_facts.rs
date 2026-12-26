@@ -260,9 +260,7 @@ impl Facts {
                 let (row, _) = ws.model.locate(about).expect("placed");
                 let key = match who {
                     Kin::Terminal => id,
-                    Kin::Agent => fuxx_text::edit_ledger::agent_key(
-                        ws.agents.slot(agent_tab).expect("an agent tab").id,
-                    ),
+                    Kin::Agent => fuxx_text::edit_ledger::agent_key(ws.agents.known(agent_tab).id),
                 };
                 let mark = crate::edit_ledger_global::agent_mark_for("claude");
                 crate::edit_ledger_global::update(cx, |l, now| {
@@ -335,7 +333,7 @@ impl Facts {
                 ));
             }
             did.extend(ws.shot_banners.iter().map(|b| format!("banner {b:?}")));
-            let slot = ws.agents.slot(self.agent_tab).expect("an agent tab");
+            let slot = ws.agents.known(self.agent_tab);
             let s = &ws.sessions.items()[ws.index_of(self.terminal).expect("open")];
             let (activity, status, since, pop, question) = match who {
                 Kin::Terminal => (
