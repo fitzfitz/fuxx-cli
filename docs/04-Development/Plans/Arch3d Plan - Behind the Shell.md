@@ -67,7 +67,7 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
   (median of 3) of `appearance.rs` and `workspace.rs`.
 - [ ] **Step 2:** the recording, against today's code: `settings_read_as_recorded` in `appearance_tests.rs` writes, for every
   key, its value and warnings from no line, a valid one, an empty one, a wrong one, and wrong after valid, and compares with
-  `crates/fuxx/tests/settings-recorded.txt`. Expected: PASS today; it stays as it is through Task 2.
+  `tests/recorded/settings.txt`. Expected: PASS today; it stays as it is through Task 2.
 - [ ] **Step 3:** kit tests: `a_list_reads_each_setting_and_its_warnings`, `loading_the_same_lines_twice_sets_nothing`,
   `only_what_changed_is_set`, `applied_runs_after_all_are_set`, `no_key_is_read_twice`, `the_default_writes_no_line`.
   Expected: FAIL (not defined).
@@ -123,7 +123,7 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
   &Context<PreferencesView>) -> AnyElement), Whole(..same..)}`.
 
 - [ ] **Step 1:** the recording, against today's code: `the_page_lists_as_recorded` writes every section, group, row,
-  explanation, palette name, words, and for a switch both written values, to `crates/fuxx/tests/settings-page.txt`.
+  explanation, palette name, words, and for a switch both written values, to `tests/recorded/settings-page.txt`.
   Expected: PASS today.
 - [ ] **Step 2:** the move into a folder, alone. `cargo test -p fuxx preferences`: PASS. Commit.
 - [ ] **Step 3:** tests `the_default_writes_no_line_in_every_row`, `cards_need_blocks`, `every_row_has_its_own_key`.
@@ -151,7 +151,7 @@ kit, then the app's groups, then the page's rows. Task 4 is the status fact and 
 
 - [ ] **Step 1:** `emit_agent` keeps its line for scenes as `emit` does. The scene `status-facts`: a terminal and an agent
   tab over all 16 status pairs × looking or not × told, quiet, replayed; events, 🔔 entries, banners, Activity lines and
-  marks compared with `crates/fuxx/tests/status-facts.txt`. Expected: PASS on today's functions. Commit.
+  marks compared with `tests/recorded/status-facts.txt`. Expected: PASS on today's functions. Commit.
 - [ ] **Step 2:** tests: bus `listeners_run_at_once_in_order`, `a_fact_reaches_only_its_own_listeners`; `Standing`
   `a_turn_says_how_long_it_lasted_and_worked`, `the_same_status_is_no_change`, `done_pops_once`; listeners
   `each_listener_skips_what_isnt_news_to_it`. Expected: FAIL. Build them; PASS.

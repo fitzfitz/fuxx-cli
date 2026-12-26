@@ -163,7 +163,7 @@ use serde_json::{Value, json};
 use api_client::ClientError;
 use cli::Cli;
 use fuxx_ui::components::name_input;
-use fuxx_ui::platform::{app_icon, native_notify, reduce_motion, sounds};
+use fuxx_ui::platform::{app_icon, native_notify, reduce_motion};
 use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use prefs::FontStep;
@@ -1163,10 +1163,6 @@ fn main() {
             cx.set_global(edit_notes::NoteStore::default());
             // What each agent can say about itself (M11ak): its models, commands and usage.
             cx.set_global(agent_catalog::Catalogs::default());
-            // The key sounds (M11s): loaded now, and again whenever the settings change.
-            sounds::sync(cx);
-            cx.observe_global::<sounds::SoundPrefs>(sounds::sync)
-                .detach();
             // A `cargo run` build has no app package to take its Dock icon from.
             app_icon::show_in_dock();
             // Motion follows the `animations` setting and macOS Reduce motion from here on.

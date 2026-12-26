@@ -14,11 +14,10 @@ use fuxx_agent::presets::{self, Preset};
 use fuxx_base::config::{self as settings, Entry, choice_from_entries, switch_from_entries};
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
-use fuxx_ui::settings::KitPrefs;
-use fuxx_ui::theme;
+use fuxx_ui::settings::{self as setting_list, Loaded};
+use fuxx_ui::theme::{self, Theme};
 
-/// fuxx's look and settings, read from its settings file. The settings the UI kit reads (the theme
-/// among them) are the kit's globals instead (`fuxx_ui::settings::KitPrefs`; Arch 3a): `install` sets both.
+/// fuxx's look and settings, read from its settings file.
 pub struct Appearance {
     pub font: Font,
     /// In points, used as pixels as-is (as Ghostty does).
@@ -65,15 +64,8 @@ pub struct Appearance {
     /// `usage-ping = on|off`: whether a bundled fuxx sends its anonymous daily usage ping (M11bg; default on;
     /// nothing goes before you have seen the notice).
     pub usage_ping: bool,
-    /// `cursor-glide = on|off`: the cursor slides to where it goes (default on).
-    pub cursor_glide: bool,
     /// Closing an agent or terminal tab asks first (the 2026-11-24 chores).
     pub confirm_close: bool,
-    /// `cursor-color = status|theme`: the cursor takes its terminal's status colour (`status`,
-    /// the default, true) or always the theme's cursor colour (`theme`, false).
-    pub cursor_follows_status: bool,
-    /// `cursor-fun = off|trail|sparks`: an optional effect on the cursor (default off).
-    pub cursor_fun: CursorFun,
     /// `open-links-in = split|tab|browser`: where a clicked link opens (batch 3, chore 6).
     pub open_links_in: OpenLinksIn,
     /// `temp-files-keep = off|1d|7d|30d`: how long closed tabs' temp folders stay (the
@@ -92,38 +84,6 @@ pub struct Appearance {
 }
 
 impl Global for Appearance {}
-
-/// The `cursor-fun` setting: an optional effect on the cursor.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum CursorFun {
-    #[default]
-    Off,
-    Trail,
-    Sparks,
-}
-
-impl CursorFun {
-    /// In Preferences' order.
-    pub const ALL: [CursorFun; 3] = [CursorFun::Off, CursorFun::Trail, CursorFun::Sparks];
-
-    /// As written in the settings file.
-    pub fn value(self) -> &'static str {
-        match self {
-            CursorFun::Off => "off",
-            CursorFun::Trail => "trail",
-            CursorFun::Sparks => "sparks",
-        }
-    }
-
-    /// As Preferences shows it.
-    pub fn label(self) -> &'static str {
-        match self {
-            CursorFun::Off => "Off",
-            CursorFun::Trail => "Trail",
-            CursorFun::Sparks => "Sparks",
-        }
-    }
-}
 
 /// `open-links-in = split|tab|browser` (batch 3, chore 6): where a clicked link opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -294,43 +254,25 @@ fn command_blocks_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "command-blocks", true)
 }
 
-/// `cursor-glide`, on by default (see `switch_from_entries`).
-fn cursor_glide_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    switch_from_entries(entries, "cursor-glide", true)
-}
-
 /// `confirm-close`, on by default (see `switch_from_entries`).
 fn confirm_close_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
     switch_from_entries(entries, "confirm-close", true)
 }
 
-/// `cursor-color = status|theme` as "follows the status": `status` (the default) is true.
-fn cursor_color_from_entries(entries: &[Entry]) -> (bool, Vec<String>) {
-    choice_from_entries(entries, "cursor-color", true, &[true, false], |follows| {
-        if follows { "status" } else { "theme" }
-    })
+/// The settings file as read, not in use yet.
+pub struct Loading {
+    appearance: Appearance,
+    theme: Theme,
+    settings: Loaded,
 }
 
-/// `cursor-fun`, off by default (see `choice_from_entries`).
-fn cursor_fun_from_entries(entries: &[Entry]) -> (CursorFun, Vec<String>) {
-    choice_from_entries(
-        entries,
-        "cursor-fun",
-        CursorFun::default(),
-        &CursorFun::ALL,
-        CursorFun::value,
-    )
-}
-
-/// Read fuxx's settings file and build the appearance and the kit's settings (its theme among
-/// them). Never fails: anything
-/// missing or unreadable falls back to the defaults.
-pub fn load(cx: &App) -> (Appearance, KitPrefs) {
+/// Read fuxx's settings file. Never fails: anything missing or unreadable falls back to the defaults.
+pub fn load(cx: &App) -> Loading {
     load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"))
 }
 
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
-fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearance, KitPrefs) {
+fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> Loading {
     let read_file = |p: &Path| std::fs::read_to_string(p).ok();
     let settings_path = home
         .as_deref()
@@ -408,17 +350,14 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
     let (agent_updates, agent_updates_warnings) = agent_updates_from_entries(&entries);
     let (check_updates, check_updates_warnings) = check_updates_from_entries(&entries);
     let (usage_ping, usage_ping_warnings) = usage_ping_from_entries(&entries);
-    let (cursor_glide, cursor_glide_warnings) = cursor_glide_from_entries(&entries);
     let (confirm_close, confirm_close_warnings) = confirm_close_from_entries(&entries);
-    let (cursor_follows_status, cursor_color_warnings) = cursor_color_from_entries(&entries);
-    let (cursor_fun, cursor_fun_warnings) = cursor_fun_from_entries(&entries);
     let (open_links_in, open_links_warnings) = open_links_from_entries(&entries);
     let (temp_files_keep, temp_keep_warnings) = temp_keep_from_entries(&entries);
     let (agent_sessions_keep, sessions_keep_warnings) = sessions_keep_from_entries(&entries);
     let (command_blocks, command_blocks_warnings) = command_blocks_from_entries(&entries);
     let (shell_cards, shell_cards_warnings) = shell_cards_from_entries(&entries);
     let (file_wrap, file_wrap_warnings) = file_wrap_from_entries(&entries);
-    let (kit, kit_warnings) = KitPrefs::from_entries(&entries, theme);
+    let kit = setting_list::kit_settings().read(&entries);
     for warning in preset_warnings
         .iter()
         .chain(&restore_warnings)
@@ -433,17 +372,14 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         .chain(&agent_updates_warnings)
         .chain(&check_updates_warnings)
         .chain(&usage_ping_warnings)
-        .chain(&cursor_glide_warnings)
         .chain(&confirm_close_warnings)
-        .chain(&cursor_color_warnings)
-        .chain(&cursor_fun_warnings)
         .chain(&open_links_warnings)
         .chain(&temp_keep_warnings)
         .chain(&sessions_keep_warnings)
         .chain(&command_blocks_warnings)
         .chain(&shell_cards_warnings)
         .chain(&file_wrap_warnings)
-        .chain(&kit_warnings)
+        .chain(kit.warnings())
     {
         eprintln!("[fuxx] config: {warning}");
     }
@@ -471,10 +407,7 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         agent_updates,
         check_updates,
         usage_ping,
-        cursor_glide,
         confirm_close,
-        cursor_follows_status,
-        cursor_fun,
         open_links_in,
         temp_files_keep,
         agent_sessions_keep,
@@ -482,7 +415,11 @@ fn load_from(cx: &App, home: Option<PathBuf>, xdg: Option<PathBuf>) -> (Appearan
         shell_cards,
         file_wrap,
     };
-    (appearance, kit)
+    Loading {
+        appearance,
+        theme,
+        settings: kit,
+    }
 }
 
 /// The names of the files in the user's theme folder (none if there is no folder). Hidden files
@@ -534,11 +471,13 @@ pub fn reload(cx: &mut App) {
     install(cx, loaded);
 }
 
-/// Makes loaded settings the app's: the kit's first (each set only if it changed), then the rest,
-/// so a view hearing of either reads both new.
-pub fn install(cx: &mut App, (appearance, kit): (Appearance, KitPrefs)) {
-    kit.install(cx);
-    cx.set_global(appearance);
+/// Makes loaded settings the app's: everything is set before a view hears of any of it.
+pub fn install(cx: &mut App, loading: Loading) {
+    theme::set_theme(cx, loading.theme);
+    if loading.settings.install(cx) {
+        setting_list::changed(cx);
+    }
+    cx.set_global(loading.appearance);
 }
 
 /// The screenshots: while set, a reload reads the settings and themes from this folder (as
@@ -552,3 +491,7 @@ impl Global for ShotsHome {}
 #[cfg(test)]
 #[path = "appearance_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "settings_recorded_tests.rs"]
+mod recorded;

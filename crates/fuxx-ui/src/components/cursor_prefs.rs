@@ -1,49 +1,11 @@
-//! The cursor settings the kit's carets read (Arch 3a): the shape drawn when no program has chosen
-//! one (`cursor-style`) and whether it breathes instead of blinking (`cursor-glow`). The app parses
-//! them and sets them through `KitPrefs`.
+//! The cursor settings (Arch 3a, 3d): the shape drawn when no program has chosen one, whether it breathes, how it
+//! moves, its colour and its fun. Here because the kit's carets, the terminal and the text box all read them. Must
+//! not: draw a cursor.
 
 use fuxx_base::config::{Entry, choice_from_entries, switch_from_entries};
 use gpui::{App, Global};
 
-/// The `cursor-style` setting: the shape fuxx draws when no program has chosen one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum CursorShapeSetting {
-    #[default]
-    Bar,
-    Underline,
-    Hollow,
-    Block,
-}
-
-impl CursorShapeSetting {
-    /// In Preferences' order.
-    pub const ALL: [CursorShapeSetting; 4] = [
-        CursorShapeSetting::Bar,
-        CursorShapeSetting::Underline,
-        CursorShapeSetting::Hollow,
-        CursorShapeSetting::Block,
-    ];
-
-    /// As written in the settings file.
-    pub fn value(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "bar",
-            CursorShapeSetting::Underline => "underline",
-            CursorShapeSetting::Hollow => "hollow",
-            CursorShapeSetting::Block => "block",
-        }
-    }
-
-    /// As Preferences shows it.
-    pub fn label(self) -> &'static str {
-        match self {
-            CursorShapeSetting::Bar => "Bar",
-            CursorShapeSetting::Underline => "Underline",
-            CursorShapeSetting::Hollow => "Hollow",
-            CursorShapeSetting::Block => "Block",
-        }
-    }
-}
+pub use super::cursor_choices::{CursorFun, CursorShapeSetting};
 
 /// The cursor settings in use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +13,13 @@ pub struct CursorPrefs {
     pub shape: CursorShapeSetting,
     /// The caret breathes (on, the default) or blinks.
     pub glow: bool,
+    /// The cursor slides to where it goes (on, the default) or jumps.
+    pub glide: bool,
+    /// `cursor-color = status|theme`: the cursor takes its terminal's status colour (`status`, the default, true) or
+    /// always the theme's cursor colour (`theme`, false).
+    pub follows_status: bool,
+    /// An effect as you type (off by default).
+    pub fun: CursorFun,
 }
 
 impl Default for CursorPrefs {
@@ -58,6 +27,9 @@ impl Default for CursorPrefs {
         Self {
             shape: CursorShapeSetting::default(),
             glow: true,
+            glide: true,
+            follows_status: true,
+            fun: CursorFun::default(),
         }
     }
 }
@@ -69,10 +41,18 @@ impl CursorPrefs {
     pub fn get(cx: &App) -> Self {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
+}
 
-    /// The `cursor-style` lines (bar by default; see `choice_from_entries`) and the `cursor-glow`
-    /// ones (on by default; see `switch_from_entries`).
-    pub fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+impl crate::settings::Setting for CursorPrefs {
+    const KEYS: &'static [&'static str] = &[
+        "cursor-style",
+        "cursor-glow",
+        "cursor-glide",
+        "cursor-color",
+        "cursor-fun",
+    ];
+
+    fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
         let (shape, mut warnings) = choice_from_entries(
             entries,
             "cursor-style",
@@ -80,8 +60,38 @@ impl CursorPrefs {
             &CursorShapeSetting::ALL,
             CursorShapeSetting::value,
         );
-        let (glow, glow_warnings) = switch_from_entries(entries, "cursor-glow", true);
-        warnings.extend(glow_warnings);
-        (Self { shape, glow }, warnings)
+        let (glow, w) = switch_from_entries(entries, "cursor-glow", true);
+        warnings.extend(w);
+        let (glide, w) = switch_from_entries(entries, "cursor-glide", true);
+        warnings.extend(w);
+        let (follows_status, w) = choice_from_entries(
+            entries,
+            "cursor-color",
+            true,
+            &[true, false],
+            follows_status_value,
+        );
+        warnings.extend(w);
+        let (fun, w) = choice_from_entries(
+            entries,
+            "cursor-fun",
+            CursorFun::default(),
+            &CursorFun::ALL,
+            CursorFun::value,
+        );
+        warnings.extend(w);
+        let read = Self {
+            shape,
+            glow,
+            glide,
+            follows_status,
+            fun,
+        };
+        (read, warnings)
     }
+}
+
+/// `cursor-color` as written in the settings file.
+pub fn follows_status_value(follows: bool) -> &'static str {
+    if follows { "status" } else { "theme" }
 }

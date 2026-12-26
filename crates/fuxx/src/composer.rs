@@ -24,13 +24,13 @@ use gpui::{
     actions, div, fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::{Appearance, CursorFun};
+use crate::appearance::Appearance;
 use crate::terminal_view::CellMetrics;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
 use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
-use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{
     next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
 };
@@ -910,8 +910,7 @@ impl Composer {
 
     /// Typed text sends sparks off the caret, as in a pane (Fun = Sparks, motion on).
     fn spark(&mut self, typed: &str, cx: &App) {
-        let a = cx.global::<Appearance>();
-        if a.cursor_fun != CursorFun::Sparks
+        if CursorPrefs::get(cx).fun != CursorFun::Sparks
             || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || typed.is_empty()
@@ -1951,22 +1950,18 @@ impl Element for ComposerText {
         let (cell_w, line_height) = (m.cell_width, m.line_height);
         let theme = *cx.theme();
         let ui = theme.ui();
+        let cursor = CursorPrefs::get(cx);
         let settings = CursorSettings {
-            setting: CursorPrefs::get(cx).shape,
+            setting: cursor.shape,
             focused: false,
             key_window: false,
             motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
                 && !cx.reduce_motion(),
-            glide: appearance.cursor_glide,
-            glow: CursorPrefs::get(cx).glow,
-            fun: appearance.cursor_fun,
+            glide: cursor.glide,
+            glow: cursor.glow,
+            fun: cursor.fun,
             // The box's typing is idle: the theme's cursor, or the idle status colour.
-            color: cursor_look::cursor_color(
-                Status::Idle,
-                appearance.cursor_follows_status,
-                &ui,
-                &theme,
-            ),
+            color: cursor_look::cursor_color(Status::Idle, cursor.follows_status, &ui, &theme),
         };
         let (plain, plain_on) = {
             let input = self.input.read(cx);

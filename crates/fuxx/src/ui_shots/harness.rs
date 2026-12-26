@@ -898,18 +898,22 @@ pub(super) fn check_shot_scale() {
     set_fingerprint_scale(measured);
 }
 
-/// Changes the UI kit's settings in use as `f` says, installed as a settings reload would.
-pub(super) fn set_kit(cx: &mut App, f: impl FnOnce(&mut fuxx_ui::settings::KitPrefs)) {
-    let mut kit = fuxx_ui::settings::KitPrefs::current(cx);
-    f(&mut kit);
-    kit.install(cx);
+/// Changes a feature's settings in use as `f` says, as a settings reload would.
+pub(super) fn adjust<S: fuxx_ui::settings::Setting>(cx: &mut App, f: impl FnOnce(&mut S)) {
+    let mut setting = S::get(cx).clone();
+    f(&mut setting);
+    if fuxx_ui::settings::set_changed(cx, setting) {
+        fuxx_ui::settings::changed(cx);
+    }
 }
 
 /// Makes `theme` and `appearance` a scene app's look (the theme through the kit's one writer).
 pub(super) fn install_shot(theme: Theme, appearance: Appearance, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
     // (`festive::snow::SHOTS_DATE`).
-    crate::appearance::install(cx, (appearance, fuxx_ui::settings::KitPrefs::new(theme)));
+    fuxx_ui::theme::set_theme(cx, theme);
+    fuxx_ui::settings::kit_settings().read(&[]).install(cx);
+    cx.set_global(appearance);
 }
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
@@ -951,12 +955,9 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         agent_updates: true,
         check_updates: true,
         usage_ping: true,
-        cursor_glide: true,
         // The scenes close tabs as they always have (the ask is a native sheet; its rule is
         // `tab_menu::asks_to_close_tab`, tested).
         confirm_close: false,
-        cursor_follows_status: true,
-        cursor_fun: Default::default(),
         command_blocks: true,
         shell_cards: true,
         file_wrap: false,

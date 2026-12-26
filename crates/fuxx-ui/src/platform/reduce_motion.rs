@@ -26,7 +26,7 @@ use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName}
 use fuxx_base::config::{Entry, switch_from_entries};
 
 /// The `animations` setting (on by default): the status marks' motion. macOS Reduce motion stops
-/// it too (`apply`). The app sets it with its settings (`KitPrefs`).
+/// it too (`apply`). The app sets it with its settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Motion {
     pub animations: bool,
@@ -45,10 +45,14 @@ impl Motion {
     pub fn get(cx: &App) -> Self {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
+}
+
+impl crate::settings::Setting for Motion {
+    const KEYS: &'static [&'static str] = &["animations"];
 
     /// The `animations` lines: the last valid one wins, an empty one resets to on; a warning per
     /// value that is neither on nor off.
-    pub fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
+    fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
         let (animations, warnings) = switch_from_entries(entries, "animations", true);
         (Self { animations }, warnings)
     }

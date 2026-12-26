@@ -28,7 +28,7 @@ use gpui::{
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::appearance::{Appearance, CursorFun};
+use crate::appearance::Appearance;
 use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
@@ -46,7 +46,7 @@ use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
 use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
-use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
@@ -949,8 +949,7 @@ impl TerminalView {
     /// A keystroke that types text (not Enter, arrows or ctrl-keys) sends sparks off the
     /// cursor, with Fun = Sparks and motion on.
     fn spark(&mut self, bytes: &[u8], cx: &App) {
-        let a = cx.global::<Appearance>();
-        if a.cursor_fun != CursorFun::Sparks
+        if CursorPrefs::get(cx).fun != CursorFun::Sparks
             || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
             || cx.reduce_motion()
             || self.disconnected
@@ -2398,21 +2397,17 @@ impl Render for TerminalView {
             })
             .detach();
         }
+        let prefs = CursorPrefs::get(cx);
         let cursor = CursorSettings {
-            setting: CursorPrefs::get(cx).shape,
+            setting: prefs.shape,
             focused,
             key_window,
             motion: fuxx_ui::platform::reduce_motion::Motion::get(cx).animations
                 && !cx.reduce_motion(),
-            glide: appearance.cursor_glide,
-            glow: CursorPrefs::get(cx).glow,
-            fun: appearance.cursor_fun,
-            color: cursor_look::cursor_color(
-                self.status,
-                appearance.cursor_follows_status,
-                &ui,
-                &theme,
-            ),
+            glide: prefs.glide,
+            glow: prefs.glow,
+            fun: prefs.fun,
+            color: cursor_look::cursor_color(self.status, prefs.follows_status, &ui, &theme),
         };
         let motion = self.motion.clone();
         let resize_core = self.core.clone();

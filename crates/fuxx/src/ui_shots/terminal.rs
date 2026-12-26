@@ -1,7 +1,9 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
-use fuxx_ui::settings::KitPrefs;
+use fuxx_ui::components::cursor_prefs::CursorPrefs;
+use fuxx_ui::platform::reduce_motion::Motion;
+use fuxx_ui::settings::Setting;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -353,7 +355,7 @@ impl CursorRig {
         focus: bool,
         key: bool,
         still: bool,
-        tweak: impl FnOnce(&mut Appearance, &mut KitPrefs),
+        tweak: impl FnOnce(&mut App),
     ) -> Self {
         let dims = size(px(320.0), px(120.0));
         Self::sized(theme, text, dims, false, (focus, key, still), tweak)
@@ -367,7 +369,7 @@ impl CursorRig {
         dims: Size<Pixels>,
         split: bool,
         flags: (bool, bool, bool),
-        tweak: impl FnOnce(&mut Appearance, &mut KitPrefs),
+        tweak: impl FnOnce(&mut App),
     ) -> Self {
         Self::spawned(
             theme,
@@ -388,7 +390,7 @@ impl CursorRig {
         dims: Size<Pixels>,
         split: bool,
         (focus, key, still): (bool, bool, bool),
-        tweak: impl FnOnce(&mut Appearance, &mut KitPrefs),
+        tweak: impl FnOnce(&mut App),
     ) -> Self {
         use crate::terminal_view::TerminalView;
         use gpui::Focusable;
@@ -402,9 +404,8 @@ impl CursorRig {
             let slot = slot.clone();
             cx.open_offscreen_window(dims, move |window, cx| {
                 cx.set_reduce_motion(still);
-                let (mut appearance, mut kit) = (shot_appearance(cx), KitPrefs::new(theme));
-                tweak(&mut appearance, &mut kit);
-                crate::appearance::install(cx, (appearance, kit));
+                install_shot(theme, shot_appearance(cx), cx);
+                tweak(cx);
                 let quiet = fuxx_term::pty::ShellEnv {
                     base: None,
                     set: Vec::new(),
@@ -469,9 +470,9 @@ impl CursorRig {
             .update(|cx| cx.update_global::<Appearance, _>(|a, _| f(a)));
     }
 
-    /// Changes the UI kit's settings in use as `f` says (`set_kit`).
-    fn kit(&mut self, f: impl FnOnce(&mut KitPrefs)) {
-        self.cx.update(|cx| set_kit(cx, f));
+    /// Changes a feature's settings in use as `f` says (`adjust`).
+    fn adjust<S: Setting>(&mut self, f: impl FnOnce(&mut S)) {
+        self.cx.update(|cx| adjust(cx, f));
     }
 
     /// Where cell (`col`, `row`) was last painted, in points.
@@ -517,9 +518,8 @@ fn is_colour(
 /// - `cursor-still`: with motion off, no glow, no glide (the bar is exactly on its new cell),
 ///   no sparks, and no frames.
 fn cursor_scenes() {
-    use crate::appearance::CursorFun;
     use fuxx_ui::components::cursor_look::Frames;
-    use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
+    use fuxx_ui::components::cursor_prefs::{CursorFun, CursorShapeSetting};
 
     let text = "\r\n$ ";
     for &(slug, name) in shot_themes() {
@@ -530,9 +530,11 @@ fn cursor_scenes() {
 
         // Each shape, glow off so the colour is exact.
         for setting in CursorShapeSetting::ALL {
-            let mut rig = CursorRig::new(theme, text, true, true, false, |_, k| {
-                k.cursor.shape = setting;
-                k.cursor.glow = false;
+            let mut rig = CursorRig::new(theme, text, true, true, false, |cx| {
+                adjust(cx, |c: &mut CursorPrefs| {
+                    c.shape = setting;
+                    c.glow = false;
+                });
             });
             let shot = rig.frame();
             let n = format!("cursor-{}-{slug}", setting.value());
@@ -593,9 +595,8 @@ fn cursor_scenes() {
             let window = {
                 let slot = slot.clone();
                 cx.open_offscreen_window(dims, move |window, cx| {
-                    let mut kit = KitPrefs::new(theme);
-                    kit.cursor.glow = false;
-                    crate::appearance::install(cx, (shot_appearance(cx), kit));
+                    install_shot(theme, shot_appearance(cx), cx);
+                    adjust(cx, |c: &mut CursorPrefs| c.glow = false);
                     let ws = cx.new(|cx| {
                         let mut ws = Workspace::for_shots(window, cx);
                         let project = std::path::Path::new("/Users/me/code/api");
@@ -652,9 +653,11 @@ fn cursor_scenes() {
 
         // A block in a status colour: its letter in the background colour.
         {
-            let mut rig = CursorRig::new(theme, "\r\n$ x\x1b[D", true, true, false, |_, k| {
-                k.cursor.shape = CursorShapeSetting::Block;
-                k.cursor.glow = false;
+            let mut rig = CursorRig::new(theme, "\r\n$ x\x1b[D", true, true, false, |cx| {
+                adjust(cx, |c: &mut CursorPrefs| {
+                    c.shape = CursorShapeSetting::Block;
+                    c.glow = false;
+                });
             });
             let view = rig.view.clone();
             rig.cx
@@ -678,7 +681,7 @@ fn cursor_scenes() {
 
         // The glow, then a program's steady block.
         {
-            let mut rig = CursorRig::new(theme, text, true, true, false, |_, _| ());
+            let mut rig = CursorRig::new(theme, text, true, true, false, |_| ());
             let shot = rig.frame();
             save_shot("cursor-glow", slug, &shot);
             let cell = rig.cell(2, 1);
@@ -716,8 +719,8 @@ fn cursor_scenes() {
         // glow and no frames; a keystroke, a program's write or a refocus brings it back.
         // Glide off, so cat's echo moving the cursor leaves the breath's frames, not a glide's.
         {
-            let mut rig = CursorRig::new(theme, text, true, true, false, |a, _| {
-                a.cursor_glide = false;
+            let mut rig = CursorRig::new(theme, text, true, true, false, |cx| {
+                adjust(cx, |c: &mut CursorPrefs| c.glide = false);
             });
             rig.frame();
             let n = format!("cursor-breath-resumes-{slug}");
@@ -853,9 +856,11 @@ fn cursor_scenes() {
             // Reduce motion off): breathing again at once, solid at first.
             type Toggle = fn(&mut CursorRig, bool);
             let toggles: [(&str, Toggle); 3] = [
-                ("the glow", |rig, on| rig.kit(|k| k.cursor.glow = on)),
+                ("the glow", |rig, on| {
+                    rig.adjust(|c: &mut CursorPrefs| c.glow = on)
+                }),
                 ("Animations", |rig, on| {
-                    rig.kit(|k| k.motion.animations = on)
+                    rig.adjust(|m: &mut Motion| m.animations = on)
                 }),
                 ("Reduce motion off", |rig, on| {
                     rig.cx.update(|cx| cx.set_reduce_motion(!on))
@@ -887,7 +892,7 @@ fn cursor_scenes() {
 
         // Unfocused, and focused in a window that isn't key: a still 1 px outline.
         for (focus, key, label) in [(false, true, "unfocused"), (true, false, "not key")] {
-            let mut rig = CursorRig::new(theme, text, focus, key, false, |_, _| ());
+            let mut rig = CursorRig::new(theme, text, focus, key, false, |_| ());
             let view = rig.view.clone();
             rig.cx
                 .update(|cx| view.update(cx, |v, cx| v.set_status(Status::Working, cx)));
@@ -918,7 +923,7 @@ fn cursor_scenes() {
 
         // 50 moves in one frame: one glide, from the old cell to the last.
         {
-            let mut rig = CursorRig::new(theme, text, true, true, false, |_, _| ());
+            let mut rig = CursorRig::new(theme, text, true, true, false, |_| ());
             rig.frame();
             let mut moves = String::new();
             for i in 0..49 {
@@ -938,8 +943,8 @@ fn cursor_scenes() {
 
         // Sparks: typed text only.
         {
-            let mut rig = CursorRig::new(theme, text, true, true, false, |a, _| {
-                a.cursor_fun = CursorFun::Sparks;
+            let mut rig = CursorRig::new(theme, text, true, true, false, |cx| {
+                adjust(cx, |c: &mut CursorPrefs| c.fun = CursorFun::Sparks);
             });
             rig.frame();
             let n = format!("cursor-sparks-{slug}");
@@ -962,8 +967,8 @@ fn cursor_scenes() {
 
         // Motion off: still and solid.
         {
-            let mut rig = CursorRig::new(theme, text, true, true, true, |a, _| {
-                a.cursor_fun = CursorFun::Sparks;
+            let mut rig = CursorRig::new(theme, text, true, true, true, |cx| {
+                adjust(cx, |c: &mut CursorPrefs| c.fun = CursorFun::Sparks);
             });
             let shot = rig.frame();
             let cell = rig.cell(2, 1);
@@ -1010,7 +1015,7 @@ fn cursor_scenes() {
             rig.cx.simulate_keystrokes(window, "a->a");
             assert_eq!(rig.read(|v| v.spark_bursts()), 0, "{n}: no sparks");
             assert_eq!(rig.read(|v| v.live_sparks()), 0, "{n}: no sparks");
-            rig.appearance(|a| a.cursor_fun = CursorFun::Trail);
+            rig.adjust(|c: &mut CursorPrefs| c.fun = CursorFun::Trail);
             rig.write("\x1b[2;3H");
             rig.frame();
             assert!(
@@ -1060,7 +1065,7 @@ fn blocks_rig(
     dims: Size<Pixels>,
     split: bool,
     still: bool,
-    tweak: impl FnOnce(&mut Appearance, &mut KitPrefs),
+    tweak: impl FnOnce(&mut App),
 ) -> CursorRig {
     CursorRig::sized(
         theme,
@@ -1197,7 +1202,7 @@ fn cursor_flood_scene() {
         size(px(320.0), px(120.0)),
         false,
         (true, true, false),
-        |_, k| k.motion.animations = false,
+        |cx| adjust(cx, |m: &mut Motion| m.animations = false),
     );
     let asked = Rc::new(Cell::new(0usize));
     let _watch = {
@@ -1280,7 +1285,7 @@ fn command_blocks_scene() {
         let bg = theme.background;
         let n = format!("command-blocks-{slug}");
         for still in [false, true] {
-            let mut rig = blocks_rig(theme, dims, false, still, |_, _| ());
+            let mut rig = blocks_rig(theme, dims, false, still, |_| ());
             let shot = rig.frame();
             let g = BlockGeometry::of(&rig, false);
             let at = |shot: &Shot, x: f32, y: f32, c| is_colour(shot, dims, x, y, c);
@@ -1560,7 +1565,7 @@ fn command_blocks_alt_screen_scene() {
         let ui = theme.ui();
         let bg = theme.background;
         let n = format!("command-blocks-alt-screen-{slug}");
-        let mut rig = blocks_rig(theme, dims, false, false, |_, _| ());
+        let mut rig = blocks_rig(theme, dims, false, false, |_| ());
         let _ = rig.frame();
         let g = BlockGeometry::of(&rig, false);
         rig.write("\x1b[?1049hvim, full screen\r\n");
@@ -1593,7 +1598,7 @@ fn command_blocks_alt_screen_scene() {
 
 /// A card-view rig (M11ab): `text` in a `cat` that stands in for a zsh with fuxx's marks.
 fn cards_rig(theme: Theme, text: &str, dims: Size<Pixels>) -> CursorRig {
-    let mut rig = CursorRig::sized(theme, text, dims, false, (false, false, false), |_, _| ());
+    let mut rig = CursorRig::sized(theme, text, dims, false, (false, false, false), |_| ());
     let view = rig.view.clone();
     rig.cx.update(|cx| {
         view.update(cx, |v, cx| {
@@ -1697,7 +1702,7 @@ fn selection_colors_scene() {
         // The terminal: "selected text" white, "grey" in palette 8, both rows selected.
         let dims = size(px(480.0), px(160.0));
         let text = "selected text here\r\n\x1b[90mgrey grey grey\x1b[0m\r\nnot selected\r\n";
-        let mut rig = CursorRig::sized(theme, text, dims, false, (true, true, true), |_, _| {});
+        let mut rig = CursorRig::sized(theme, text, dims, false, (true, true, true), |_| {});
         let _ = rig.frame();
         let (window, none) = (rig.window, gpui::Modifiers::none());
         let first = rig.cell(0, 0);
@@ -2141,7 +2146,7 @@ fn command_blocks_narrow_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let n = format!("command-blocks-narrow-{slug}");
-        let mut rig = blocks_rig(theme, dims, true, false, |_, _| ());
+        let mut rig = blocks_rig(theme, dims, true, false, |_| ());
         let _ = rig.frame();
         let g = BlockGeometry::of(&rig, true);
         point_at(&mut rig, point(px(g.bar_x), px(g.mid(4))));
@@ -2179,7 +2184,9 @@ fn command_blocks_small_font_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let n = format!("command-blocks-small-font-{slug}");
-        let mut rig = blocks_rig(theme, dims, false, false, |a, _| a.font_size = 9.0);
+        let mut rig = blocks_rig(theme, dims, false, false, |cx| {
+            cx.global_mut::<Appearance>().font_size = 9.0
+        });
         let before = rig.frame();
         let g = BlockGeometry::of(&rig, false);
         point_at(&mut rig, point(px(g.bar_x), px(g.mid(4))));
@@ -2251,7 +2258,7 @@ fn command_blocks_rprompt_scene() {
             ),
         ] {
             let n = format!("command-blocks-rprompt-{case}-{slug}");
-            let mut rig = blocks_rig(theme, dims, false, false, |_, _| ());
+            let mut rig = blocks_rig(theme, dims, false, false, |_| ());
             let _ = rig.frame();
             let g = BlockGeometry::of(&rig, false);
             let grid = rig.read(|v| v.grid_bounds()).expect("painted");
@@ -2359,7 +2366,9 @@ fn command_blocks_off_scene() {
         let ui = theme.ui();
         let bg = theme.background;
         let n = format!("command-blocks-off-{slug}");
-        let mut rig = blocks_rig(theme, dims, false, false, |a, _| a.command_blocks = false);
+        let mut rig = blocks_rig(theme, dims, false, false, |cx| {
+            cx.global_mut::<Appearance>().command_blocks = false
+        });
         let shot = rig.frame();
         save_shot("command-blocks-off", slug, &shot);
         let g = BlockGeometry::of(&rig, false);
@@ -2451,7 +2460,7 @@ fn command_blocks_jump_scene() {
             dims,
             false,
             (false, false, false),
-            |_, _| (),
+            |_| (),
         );
         keyed(&mut rig);
         let _ = rig.frame();
@@ -2561,7 +2570,7 @@ fn command_blocks_copy_scene() {
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let n = format!("command-blocks-copy-{slug}");
-        let mut rig = blocks_rig(theme, dims, false, false, |_, _| ());
+        let mut rig = blocks_rig(theme, dims, false, false, |_| ());
         let _keep = ClipboardKeeper::new(&rig);
         keyed(&mut rig);
         let _ = rig.frame();
@@ -2658,7 +2667,7 @@ fn command_blocks_rerun_scene() {
         let theme = shot_theme(name);
         let ui = theme.ui();
         let n = format!("command-blocks-rerun-{slug}");
-        let mut rig = blocks_rig(theme, dims, false, false, |_, _| ());
+        let mut rig = blocks_rig(theme, dims, false, false, |_| ());
         keyed(&mut rig);
         let _ = rig.frame();
         let g = BlockGeometry::of(&rig, false);
@@ -2762,7 +2771,7 @@ fn rerun_odd_blocks(theme: Theme, n: &str) {
     ]
     .concat();
     let dims = size(px(480.0), px(240.0));
-    let mut rig = CursorRig::sized(theme, &text, dims, false, (false, false, false), |_, _| ());
+    let mut rig = CursorRig::sized(theme, &text, dims, false, (false, false, false), |_| ());
     let _keep = ClipboardKeeper::new(&rig);
     keyed(&mut rig);
     let _ = rig.frame();

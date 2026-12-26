@@ -129,12 +129,9 @@ fn agent_festive_off() {
             )
         });
         cx.update(|cx| {
-            let theme = *fuxx_ui::theme::ActiveTheme::theme(cx);
-            fuxx_ui::settings::KitPrefs {
-                festive: fuxx_ui::components::festive::Festive(false),
-                ..fuxx_ui::settings::KitPrefs::new(theme)
-            }
-            .install(cx)
+            super::adjust(cx, |f: &mut fuxx_ui::components::festive::Festive| {
+                f.0 = false
+            })
         });
         settle_frames(cx, window);
         cx.read(|cx| {

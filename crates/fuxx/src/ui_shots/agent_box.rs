@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::{
-    Kind, Scene, Themes, frame_fresh, install_shot, render_with, set_kit, shoot_with,
+    Kind, Scene, Themes, adjust, frame_fresh, install_shot, render_with, shoot_with,
     shot_appearance, shot_theme, shot_themes,
 };
 use crate::agent_box::{
@@ -31,6 +31,8 @@ use fuxx_agent::providers::{
     Start, UsageGroup, UsageLimit,
 };
 use fuxx_term::status::Status;
+use fuxx_ui::components::cursor_prefs::CursorPrefs;
+use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it: `registry::AREAS` pairs it with `SCENES`.
 pub(super) const FILE: &str = file!();
@@ -906,8 +908,10 @@ pub(super) fn agent_box_terminal_text() {
     layout_scene("agent-box-terminal-text", |n, cx, window, tab| {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
-            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block);
-            set_kit(cx, |k| k.motion.animations = false);
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Block
+            });
+            adjust(cx, |m: &mut Motion| m.animations = false);
         });
         let composer = cx.read(|cx| tab.read(cx).shot_composer());
         cx.update(|cx| composer.update(cx, |c, _| c.shot_be_key()));
@@ -945,7 +949,7 @@ pub(super) fn agent_box_terminal_text() {
         // designer, 2026-11-23: "Send your answers…" read like "$end"), as a macOS field's caret
         // does: the words start the beam's width and 1 pt to its right, focused or not (they
         // don't move); without focus the hollow cell moves with them.
-        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Bar));
+        cx.update(|cx| adjust(cx, |c: &mut CursorPrefs| c.shape = CursorShapeSetting::Bar));
         let _ = frame_fresh(cx, window);
         let (shape, beam) = caret(cx).unwrap_or_else(|| panic!("{n}: no caret"));
         assert_eq!(shape, PaintShape::Bar, "{n}: a beam");
@@ -974,7 +978,9 @@ pub(super) fn agent_box_terminal_text() {
         );
         cx.update(|cx| {
             composer.update(cx, |c, _| c.shot_be_key());
-            set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Block)
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Block
+            })
         });
         cx.update_window(window, |_, w, _| w.refresh()).ok();
         let _ = frame_fresh(cx, window);
@@ -1004,7 +1010,11 @@ pub(super) fn agent_box_terminal_text() {
         );
         // The cursor setting changed: the box redraws with it (your words: "it doesn't respect
         // the cursor setting").
-        cx.update(|cx| set_kit(cx, |k| k.cursor.shape = CursorShapeSetting::Underline));
+        cx.update(|cx| {
+            adjust(cx, |c: &mut CursorPrefs| {
+                c.shape = CursorShapeSetting::Underline
+            })
+        });
         let _ = frame_fresh(cx, window);
         assert_eq!(
             caret(cx).map(|c| c.0),
@@ -1015,8 +1025,8 @@ pub(super) fn agent_box_terminal_text() {
         // (your words: "it doesnt glow and smooth like terminal tab").
         super::harness::with_motion(cx);
         cx.update(|cx| {
-            set_kit(cx, |k| k.motion.animations = true);
-            cx.update_global::<Appearance, _>(|a, _| a.cursor_glide = true)
+            adjust(cx, |m: &mut Motion| m.animations = true);
+            adjust(cx, |c: &mut CursorPrefs| c.glide = true)
         });
         let _ = frame_fresh(cx, window);
         cx.simulate_input(window, "!");

@@ -181,3 +181,20 @@ fn switch_warns_and_keeps_the_value_before() {
     assert!(!on);
     assert_eq!(warnings, ["x \"maybe\": expected on or off"]);
 }
+
+/// Arch 3d: a setting at its default is the absence of its line, and what is written reads back.
+#[test]
+fn the_default_writes_no_line() {
+    for default in [true, false] {
+        assert!(switch_values(default, default).is_empty());
+        let written = switch_values(!default, default);
+        let line = parse(&format!("some-switch = {}", written[0]));
+        assert_eq!(
+            switch_from_entries(&line, "some-switch", default),
+            (!default, vec![])
+        );
+    }
+    let name = |n: u8| if n == 1 { "one" } else { "two" };
+    assert!(choice_values(1, 1, name).is_empty());
+    assert_eq!(choice_values(2, 1, name), ["two"]);
+}

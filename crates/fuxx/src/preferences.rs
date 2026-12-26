@@ -29,7 +29,7 @@ use gpui::{
 };
 
 use crate::agent_updates;
-use crate::appearance::{self, Appearance, CursorFun, OpenLinksIn};
+use crate::appearance::{self, Appearance, OpenLinksIn};
 use crate::fonts;
 use crate::plugins;
 use crate::preferences_plugins;
@@ -42,7 +42,7 @@ use fuxx_base::config as settings;
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
-use fuxx_ui::components::cursor_prefs::{CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::hsla;
@@ -710,9 +710,9 @@ impl OnOff {
             OnOff::ShellCards => a.shell_cards && a.command_blocks,
             OnOff::AddressBar => a.browser_address_bar,
             OnOff::KeepData => a.browser_keep_data,
-            OnOff::CursorGlide => a.cursor_glide,
+            OnOff::CursorGlide => CursorPrefs::get(cx).glide,
             OnOff::CursorGlow => CursorPrefs::get(cx).glow,
-            OnOff::CursorColor => a.cursor_follows_status,
+            OnOff::CursorColor => CursorPrefs::get(cx).follows_status,
         }
     }
 }
@@ -2034,7 +2034,7 @@ fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 
 /// The cursor's Fun: Off, Trail or Sparks.
 fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| cx.global::<Appearance>().cursor_fun;
+    let read = |cx: &App| CursorPrefs::get(cx).fun;
     choice_switch(
         "cursor-fun",
         &CursorFun::ALL,

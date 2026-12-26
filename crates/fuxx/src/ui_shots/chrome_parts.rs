@@ -4,6 +4,7 @@
 use super::window::shot_notifications;
 use super::*;
 use crate::terminal_layout::TerminalLayout;
+use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -238,7 +239,7 @@ fn chrome_ages_current() {
         let first = ws.workspace_of(0).expect("api's workspace");
         ws.select_workspace(first, window, cx);
     });
-    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
+    cx.update(|cx| super::adjust(cx, |m: &mut Motion| m.animations = false));
     let since = |cx: &mut VisualTestAppContext, i: usize, ago: Duration| {
         cx.update(|cx| {
             ws.update(cx, |ws, cx| {

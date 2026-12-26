@@ -26,6 +26,7 @@ use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_workspace::model::split_tree::Axis;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -617,7 +618,7 @@ pub(super) fn chrome_notifications() {
     let ws = &ws;
     // Animations off: no marks' ticker, whose frames redraw the window's uncached root (the
     // popover) on their own and would hide a missing redraw (M11p Task 6, review).
-    cx.update(|cx| super::set_kit(cx, |k| k.motion.animations = false));
+    cx.update(|cx| super::adjust(cx, |m: &mut Motion| m.animations = false));
     report(&mut cx, ws, "agent", Status::Working);
     report(&mut cx, ws, "tests", Status::Working);
     minutes_old(&mut cx, ws, "agent");
@@ -3032,7 +3033,7 @@ pub(super) fn chrome_sidebar_header_mark() {
     cx.update(|cx| {
         cx.set_global(SystemReduceMotion::for_shots(false));
         cx.set_global(WindowVisible::for_shots(true));
-        super::set_kit(cx, |k| k.motion.animations = true)
+        super::adjust(cx, |m: &mut Motion| m.animations = true)
     });
     let mut steps = Steps::new(n, &mut cx, window, ws);
     let marks = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).marks_on_screen().len());
