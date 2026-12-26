@@ -5,6 +5,7 @@
 use super::provider::{AcpProvider, Client, Look};
 use super::{added, native_agents};
 use crate::providers::{ModeChoice, Provider, agy, claude};
+use crate::updates::{OwnUpdater, Updates};
 use fuxx_acp::profiles;
 
 /// Claude Code through `claude-agent-acp`; its modes as the adapter names them (Task 0).
@@ -39,7 +40,14 @@ static CLAUDE: AcpProvider = AcpProvider::new(
         },
     ],
     || Some("npm install -g @agentclientprotocol/claude-agent-acp"),
-);
+)
+.updated_by(&Updates {
+    label: "Claude (Native)",
+    program: "claude-agent-acp",
+    package: Some("@agentclientprotocol/claude-agent-acp"),
+    own: None,
+    by_itself: false,
+});
 
 /// Antigravity through `agy acp`; its modes as agy names them (Task 0).
 static AGY: AcpProvider = AcpProvider::new(
@@ -68,7 +76,18 @@ static AGY: AcpProvider = AcpProvider::new(
         },
     ],
     || crate::presets::install_command("agy"),
-);
+)
+.updated_by(&Updates {
+    label: "agy",
+    program: "agy",
+    package: None,
+    own: Some(OwnUpdater {
+        words: &["agy", "update"],
+        takes_version: false,
+    }),
+    // Its log shows it updating itself in the background (2026-12-26).
+    by_itself: true,
+});
 
 /// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.
 fn find(agent: &str) -> Option<&'static AcpProvider> {
@@ -109,6 +128,17 @@ pub fn account_agents() -> Vec<(&'static str, &'static str)> {
         .into_iter()
         .chain(native_agents::ALL)
         .map(|p| (p.agent(), p.info().label))
+        .collect()
+}
+
+/// The agents fuxx can update (M11bk), as Settings lists them, each with its Native provider.
+pub fn updatable() -> Vec<(&'static str, &'static dyn Provider)> {
+    [&CLAUDE]
+        .into_iter()
+        .chain(native_agents::ALL)
+        .chain([&AGY])
+        .filter(|p| p.updates().is_some())
+        .map(|p| (p.agent(), p as &'static dyn Provider))
         .collect()
 }
 

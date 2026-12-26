@@ -22,7 +22,8 @@ fuxx-cli/
 │                         (wire/, session/, event/, profiles/ for Claude, agy, opencode, Gemini and added agents;
 │                         agent_client.rs, the `AgentClient` trait both clients share; tests/ with recorded fixtures)
 ├── crates/fuxx-codex/    M11ax · Codex's `codex app-server` client, GPUI-free and sans-IO, behind `AgentClient`
-│                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures)
+│                         (rpc.rs, menus.rs, session/ with asks.rs and items.rs; tests/ with recorded fixtures;
+│                         one_shot.rs, one request and out: delete.rs, list_models.rs (M11bk))
 ├── crates/fuxx-base/     Arch 1 · the foundation: ids (Arch 2a), paths (the one home), the one capped process runner
 │                         (run_ok, open, alive), the one clock (Arch 2c: scenes freeze it), config, temp files,
 │                         test scratch (/tmp/fuxx-t-<uid>), text, dates, platform (the run-loop slice, Arch 3a)
@@ -41,7 +42,7 @@ fuxx-cli/
 │                         Translator traits, claude/, agy/, acp/ for the native agents, logo, answers, fixtures/),
 │                         agent_conversation/ (item, apply, lanes), agent_activity, agent_activity_checks,
 │                         agent_activity_command/ (shell), agent_items, agent_lanes, agent_shells, agent_compaction,
-│                         agent_process, presets, and fixtures/checks. The drawings of the logos stay in the app
+│                         agent_process, presets, updates/ and model_news (M11bk), and fixtures/checks. The drawings of the logos stay in the app
 │                         (`logos::LogoArt`). The src/ list below still names these files where they were added.
 ├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
 │                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),
@@ -190,6 +191,12 @@ src/
 ├── welcome_items.rs      M11k · the card's rules: rows, the default row, what a pick opens and closes, the copy (pure)
 ├── agent_detect.rs       M11k · is a preset's program on your login shell's PATH? (pure core; one capped background read)
 ├── agent_catalog.rs      M11ak · what an agent says about itself (models, commands, usage), read by short probe processes per agent and folder; no timer
+│                         M11bk · agent_catalog/lists.rs: a list kept, told to who listens, and read again
+├── agent_updates/        M11bk · each agent's version, its update and its new models: mod.rs the one global (`AgentUpdates`),
+│                         schedule.rs (when to check), host.rs (programs and network, off the UI thread), runner.rs (one
+│                         update at a time, once its tabs rest), news.rs (which models are new), model.rs (what a row says),
+│                         view.rs (the group in Settings → Agents). The rules: `fuxx_agent::{updates, model_news}`
+├── agent_tab/update_hold.rs, news_banner.rs   M11bk · a tab that sleeps through its agent's update; the new-model banner; resume.rs: an asleep or paused tab goes on
 ├── agent_box.rs          M11ak · the agent tab's box: the pure rules (a choice, when it applies, chip texts, usage and list rows) and the box's drawing
 ├── agent_box_menus.rs    M11ak · the box's menus: the folder picker and its panels, model, effort, usage, mode, attach (a submodule of agent_box.rs)
 ├── folder_picker.rs      M11ak · the folder picker's pure part: Recent (up to 8), the folders fuxx knows, the rows for a search, which folders are there (checked off the UI thread)

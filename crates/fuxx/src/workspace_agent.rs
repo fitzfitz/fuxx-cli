@@ -851,6 +851,11 @@ impl Workspace {
         self.close_preferences(window, cx);
     }
 
+    /// Every agent tab's view.
+    pub(crate) fn agent_views(&self) -> impl Iterator<Item = &Entity<AgentTab>> {
+        self.agents.values().map(|slot| &slot.view)
+    }
+
     /// Every agent tab's session: its view's, else its saved one (M11az: never deleted while shown).
     pub(crate) fn agent_conversations(&self, cx: &App) -> Vec<String> {
         let tabs = self.agent_conversation_tabs(cx).into_iter();
@@ -1570,7 +1575,7 @@ impl Workspace {
     fn check_holder_then_resume(
         &mut self,
         tab: TabId,
-        text: String,
+        text: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -2135,6 +2140,17 @@ impl Workspace {
             cx.notify();
         }
     }
+}
+
+/// Every window's agent tabs.
+pub(crate) fn agent_tabs_everywhere(cx: &App) -> Vec<Entity<AgentTab>> {
+    let windows = cx.windows().into_iter();
+    windows
+        .filter_map(|w| w.downcast::<Workspace>())
+        .filter_map(|w| w.read(cx).ok())
+        .flat_map(Workspace::agent_views)
+        .cloned()
+        .collect()
 }
 
 /// The file as text for `anchor_in`, read through a bound: None when it can't be read, is over

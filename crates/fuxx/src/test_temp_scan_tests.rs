@@ -13,6 +13,8 @@ fn tests_make_their_folders_in_the_run_folder() {
         "src/workspace_browser.rs",
         // The browser probe's screenshot, kept for a person to look at.
         "src/browser/probe.rs",
+        // An updater runs there, away from any project's settings.
+        "src/agent_updates/host.rs",
         // Paths only: nothing is made there.
         "src/edit_ledger.rs",
         "src/workspace_api.rs",

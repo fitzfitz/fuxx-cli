@@ -365,6 +365,18 @@ pub trait Provider: Sync {
     fn usage_probe(&self) -> Option<Probe> {
         None
     }
+    /// What makes `model` the same one from list to list (M11bk); None: never news. Default: its id.
+    fn model_key(&self, model: &ModelChoice) -> Option<crate::model_news::ModelKey> {
+        Some(crate::model_news::ModelKey::by_id(model))
+    }
+    /// How its program is updated (M11bk). Default: not by fuxx.
+    fn updates(&self) -> Option<&'static crate::updates::Updates> {
+        None
+    }
+    /// fuxx's first message to a program just updated, and its answer (it opens no conversation).
+    fn hello_probe(&self) -> Option<Probe> {
+        None
+    }
     /// The usage limits from the probe's stdout; Err is the line to show.
     fn read_usage(&self, _output: &str) -> Result<Vec<UsageGroup>, String> {
         Err("Usage isn't available".into())
@@ -682,13 +694,19 @@ pub fn by_name(name: &str) -> Option<&'static dyn Provider> {
 
 /// Whether `command` is a program on `path_env` (the login PATH; none: this process's).
 pub fn on_path(command: &str, path_env: Option<&str>) -> bool {
+    program_path(command, path_env).is_some()
+}
+
+/// Where `command` is found first on `path_env` (none: this process's PATH).
+pub fn program_path(command: &str, path_env: Option<&str>) -> Option<PathBuf> {
     let path = match path_env {
         Some(p) => p.to_string(),
         None => std::env::var("PATH").unwrap_or_default(),
     };
     std::env::split_paths(&path)
         .filter(|dir| !dir.as_os_str().is_empty())
-        .any(|dir| dir.join(command).is_file())
+        .map(|dir| dir.join(command))
+        .find(|file| file.is_file())
 }
 
 #[cfg(test)]

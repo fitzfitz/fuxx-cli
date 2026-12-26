@@ -41,6 +41,9 @@ pub(crate) struct IdleState {
     /// The agent's own descendants, read `SETTLE` after it started: (its pid, theirs).
     baseline: Option<(u32, HashSet<u32>)>,
     reading: Option<(u32, Task<()>)>,
+    /// A scene's tab has no process: the pid it says it has.
+    #[cfg(feature = "ui-shots")]
+    shot_pid: Option<u32>,
     /// A message went mid-turn (the agent takes it at once) while changes were held: that turn's
     /// end applies them.
     pub(super) sent: bool,
@@ -188,6 +191,10 @@ impl AgentTab {
     }
 
     pub(crate) fn agent_pid(&self) -> Option<u32> {
+        #[cfg(feature = "ui-shots")]
+        if self.idle.shot_pid.is_some() {
+            return self.idle.shot_pid;
+        }
         self.process.as_ref()?.pid().map(|pid| pid as u32)
     }
 
@@ -214,7 +221,7 @@ impl AgentTab {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.idle.timer = None;
-                if this.sleeps_on(pid, table.as_deref()) {
+                if this.sleeps_on(pid, &this.busy(), table.as_deref()) {
                     this.fall_asleep(cx);
                 } else {
                     // Something of its own still runs, or the list couldn't be read: another
@@ -225,22 +232,22 @@ impl AgentTab {
         }));
     }
 
-    /// Not paused, not asleep, nothing running: the timer's "still".
-    fn still(&self) -> bool {
-        !self.paused && !self.idle.asleep && quiet(&self.busy())
+    /// Not paused, not asleep, nothing running by `busy`: the timer's "still".
+    fn still(&self, busy: &Busy) -> bool {
+        !self.paused && !self.idle.asleep && quiet(busy)
     }
 
     /// Whether the tab may sleep now, by the timer's own rule (`sleepable`) on `table` (the
     /// last read's: whether Sleep is offered).
     pub(crate) fn can_sleep_now(&self, table: &[Proc]) -> bool {
         let baseline = self.idle.baseline.as_ref();
-        sleepable(self.agent_pid(), self.still(), baseline, table)
+        sleepable(self.agent_pid(), self.still(&self.busy()), baseline, table)
     }
 
-    /// Whether agent `pid` sleeps on `fresh`, the list read just now (`own::sleeps_on`).
-    fn sleeps_on(&self, pid: u32, fresh: Option<&[Proc]>) -> bool {
+    /// Whether agent `pid`, kept awake by `busy`, sleeps on `fresh`, the list read just now (`own::sleeps_on`).
+    pub(super) fn sleeps_on(&self, pid: u32, busy: &Busy, fresh: Option<&[Proc]>) -> bool {
         let baseline = self.idle.baseline.as_ref();
-        sleeps_on(pid, self.agent_pid(), self.still(), baseline, fresh)
+        sleeps_on(pid, self.agent_pid(), self.still(busy), baseline, fresh)
     }
 
     /// M11bb's Sleep: the process list read afresh (off the UI thread), then the tab falls
@@ -255,7 +262,7 @@ impl AgentTab {
                 .spawn(async { fuxx_term::procs::ps_table() })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if this.sleeps_on(pid, table.as_deref()) {
+                if this.sleeps_on(pid, &this.busy(), table.as_deref()) {
                     this.idle.timer = None;
                     this.fall_asleep(cx);
                 }
@@ -292,7 +299,7 @@ impl AgentTab {
 
     /// 5 quiet minutes: the agent's process ends as "Open in classic view" ends it (no exit
     /// row), and the tab is asleep. Held changes stay held; nothing else changes.
-    fn fall_asleep(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn fall_asleep(&mut self, cx: &mut Context<Self>) {
         self.end_process();
         self.idle = IdleState {
             asleep: true,
@@ -313,7 +320,7 @@ impl AgentTab {
             }
             Wake::Check => {
                 self.idle.waking = true;
-                cx.emit(AgentTabEvent::ResumeAsked(text.to_string()));
+                cx.emit(AgentTabEvent::ResumeAsked(Some(text.to_string())));
                 true
             }
         }
@@ -332,7 +339,7 @@ impl AgentTab {
         }
         if !self.idle.waking {
             self.idle.waking = true;
-            cx.emit(AgentTabEvent::ResumeAsked(String::new()));
+            cx.emit(AgentTabEvent::ResumeAsked(None));
         }
         true
     }
@@ -376,6 +383,13 @@ impl AgentTab {
     #[cfg(feature = "ui-shots")]
     pub fn shot_sleep(&mut self, cx: &mut Context<Self>) {
         self.fall_asleep(cx);
+    }
+
+    /// A scene's tab runs as process `pid`, with no helpers of its own.
+    #[cfg(feature = "ui-shots")]
+    pub fn shot_runs(&mut self, pid: u32) {
+        self.idle.shot_pid = Some(pid);
+        self.idle.baseline = Some((pid, HashSet::new()));
     }
 
     /// Its message's check runs.

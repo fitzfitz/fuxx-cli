@@ -948,6 +948,7 @@ pub(super) fn shot_appearance(cx: &App) -> Appearance {
         temp_files_keep: Default::default(),
         agent_sessions_keep: Default::default(),
         browser_keep_data: false,
+        agent_updates: true,
         check_updates: true,
         usage_ping: true,
         cursor_glide: true,

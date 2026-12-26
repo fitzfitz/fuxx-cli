@@ -300,6 +300,13 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   sessions fuxx started (through M11az's list); an agent's own data and worktrees are shown with Show in Finder, never
   deleted by fuxx.
 
+- **Agent updates and new models** (M11bk, your words 2026-12-26: "trigger update acpnya claude/agy/codex/opencode di
+  setting - agent kita", "auto update", "banner tampilan kalo ada model baru"; "boleh, sebelum Arch 3d, auto-update nyala
+  dari awal"): Settings → Agents shows the version of Claude's adapter, Codex, OpenCode and agy, and updates each where it
+  is installed, by itself unless turned off (agy updates itself), never while one of its tabs works; a banner in the agent's tab when it
+  offers a new model. Not in it: installing an agent you don't have, the `claude` program itself, Gemini, choosing
+  an older version. Design `docs/superpowers/specs/2026-12-26-agent-updates-design.md`.
+
 - **Agent tabs calling each other** (M11bf, your words 2026-12-09: "on 1 agent tab, I can call another agent tab to
   communicate, dont care wether it's opencode, codex, claude, agy, gemini"; "both, agent calls it but I can also @
   it"; "it can do work too"; "after M11bb–be, approved"): every agent tab gets a short handle (named from your first

@@ -1,0 +1,5 @@
+---
+source: crates/fuxx-agent/src/updates/state_tests.rs
+expression: json
+---
+{"version":1,"last_check":1800000000,"bad":{"codex":"0.180.0"},"failed":{"opencode":{"at":1800000001,"to":"1.24.3","why":"no space left"}},"begun":{"codex":{"from":"0.174.0","to":"0.181.0","owner":{"npm":{"prefix":"/h/npm"}}}},"models":{"seen":[{"agent":"opencode","way":"opencode+acp","account":"system","models":["opencode/a","opencode/b"],"services":["opencode"]}],"news":{},"cleared":{"opencode":["opencode/b"]}}}

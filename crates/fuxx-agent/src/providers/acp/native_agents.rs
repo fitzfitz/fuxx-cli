@@ -4,6 +4,7 @@
 use super::provider::{AcpProvider, Client, Look, OwnUsage};
 use crate::providers::Logo;
 use crate::providers::{ModeChoice, ProviderInfo};
+use crate::updates::{OwnUpdater, Updates};
 use fuxx_acp::profiles;
 
 /// A look of an agent fuxx runs only this way (its modes come from its provider); `logo` its mark
@@ -60,7 +61,17 @@ static CODEX: AcpProvider = AcpProvider::new(
         },
     ],
     || crate::presets::install_command("codex"),
-);
+)
+.updated_by(&Updates {
+    label: "Codex",
+    program: fuxx_codex::PROGRAM,
+    package: Some("@openai/codex"),
+    own: Some(OwnUpdater {
+        words: &["codex", "update"],
+        takes_version: false,
+    }),
+    by_itself: false,
+});
 
 /// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
 static OPENCODE: AcpProvider = AcpProvider::new(
@@ -87,7 +98,19 @@ static OPENCODE: AcpProvider = AcpProvider::new(
         },
     ],
     || crate::presets::install_command("opencode"),
-);
+)
+.models_by(crate::providers::opencode::model_key)
+.updated_by(&Updates {
+    label: "OpenCode",
+    program: "opencode",
+    package: Some("opencode-ai"),
+    own: Some(OwnUpdater {
+        words: &["opencode", "upgrade"],
+        takes_version: true,
+    }),
+    // It updates itself only from its own terminal UI, never as fuxx runs it (1.19.6).
+    by_itself: false,
+});
 
 /// Gemini CLI through `gemini --acp`; its modes as Gemini names them (Task 0). Its `--resume` takes "latest" or an
 /// index, not a session id: no classic view.

@@ -221,6 +221,15 @@ fn browser_keep_data_setting_defaults_off_and_warns_on_junk() {
 }
 
 #[test]
+fn agent_updates_setting_defaults_on() {
+    assert_eq!(agent_updates_from_entries(&[]), (true, vec![]));
+    let off = entry("agent-updates", "off");
+    assert_eq!(agent_updates_from_entries(&[off]), (false, vec![]));
+    let (on, warnings) = agent_updates_from_entries(&[entry("agent-updates", "weekly")]);
+    assert!(on && warnings.len() == 1);
+}
+
+#[test]
 fn check_updates_setting_defaults_on_and_warns_on_junk() {
     let check = |v: &str| entry("check-updates", v);
     assert_eq!(check_updates_from_entries(&[]), (true, vec![]));

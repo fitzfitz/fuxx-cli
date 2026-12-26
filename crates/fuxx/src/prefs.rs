@@ -157,6 +157,11 @@ pub fn check_updates_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }
 }
 
+/// `agent-updates` values to write (M11bk): nothing when on (the default, so no line), `off` otherwise.
+pub fn agent_updates_values(on: bool) -> Vec<String> {
+    if on { vec![] } else { vec!["off".to_string()] }
+}
+
 /// `usage-ping` values to write (M11bg): nothing for on (the default, so no line), `off` for off.
 pub fn usage_ping_values(on: bool) -> Vec<String> {
     if on { vec![] } else { vec!["off".to_string()] }

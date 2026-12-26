@@ -3868,7 +3868,7 @@ pub(super) fn agent_tab_runs() {
         // Sent, then edited while the Workspace checked: the edit stays.
         feed(cx, tab, |t, cx| {
             composer.update(cx, |c, cx| c.set_text("and the tests, edited".into(), cx));
-            t.resume_after_classic("and the tests".into(), Holder::Free, None, cx);
+            t.resume_after_classic(Some("and the tests".into()), Holder::Free, None, cx);
         });
         assert_eq!(
             cx.read(|cx| composer.read(cx).text().to_string()),
@@ -3884,7 +3884,7 @@ pub(super) fn agent_tab_runs() {
         feed(cx, tab, |t, cx| {
             t.pause_for_classic(cx);
             composer.update(cx, |c, cx| c.set_text("and the docs".into(), cx));
-            t.resume_after_classic("and the docs".into(), Holder::Free, None, cx);
+            t.resume_after_classic(Some("and the docs".into()), Holder::Free, None, cx);
         });
         assert_eq!(
             cx.read(|cx| composer.read(cx).text().to_string()),

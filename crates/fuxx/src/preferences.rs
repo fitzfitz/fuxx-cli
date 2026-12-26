@@ -28,6 +28,7 @@ use gpui::{
     div, font, point, prelude::*, px,
 };
 
+use crate::agent_updates;
 use crate::appearance::{self, Appearance, CursorFun, OpenLinksIn};
 use crate::fonts;
 use crate::plugins;
@@ -227,6 +228,10 @@ impl Section {
                     ],
                 },
                 Group {
+                    title: "Updates",
+                    rows: &[Switch(OnOff::AgentUpdates), AgentUpdates],
+                },
+                Group {
                     title: "Accounts",
                     rows: &[AgentAccounts],
                 },
@@ -395,6 +400,8 @@ pub(crate) enum Control {
     PluginInstall,
     /// The installed plugins, each with its buttons (M11y).
     PluginList,
+    /// Each installed agent's version and its Update button (M11bk).
+    AgentUpdates,
     /// Each agent's accounts, each with its buttons (M11aw).
     AgentAccounts,
     /// The Telegram bot, its pairing and the setup guide (M11bh).
@@ -433,6 +440,7 @@ impl Control {
             Control::Sound(key) => key.label(),
             Control::PluginInstall => "Install a plugin",
             Control::PluginList => "Installed plugins",
+            Control::AgentUpdates => "Agent versions",
             Control::AgentAccounts => "Agent accounts",
             Control::RemoteChat => "Chat app",
             Control::Switch(OnOff::Animations) => "Animations",
@@ -441,6 +449,7 @@ impl Control {
             Control::Switch(OnOff::AgentSuggestions) => "Prompt suggestions",
             Control::Switch(OnOff::ConfirmClose) => "Ask before closing a tab",
             Control::Switch(OnOff::StatusBar) => "Status Bar",
+            Control::Switch(OnOff::AgentUpdates) => "Update agents automatically",
             Control::Switch(OnOff::CheckUpdates) => "Check for updates",
             Control::Switch(OnOff::UsagePing) => "Send a daily usage ping",
             Control::Switch(OnOff::KeepRunning) => "Keep running after quit",
@@ -480,6 +489,7 @@ impl Control {
             }
             Control::PluginInstall => "Paste a repo link and press Enter.",
             Control::PluginList
+            | Control::AgentUpdates
             | Control::AgentAccounts
             | Control::AgentSessions
             | Control::Storage
@@ -499,6 +509,7 @@ impl Control {
                 "An agent or terminal tab asks before it closes."
             }
             Control::Switch(OnOff::StatusBar) => "The line along the window's foot.",
+            Control::Switch(OnOff::AgentUpdates) => "When none of an agent's tabs is working.",
             Control::Switch(OnOff::CheckUpdates) => CHECK_UPDATES_NOTE,
             Control::Switch(OnOff::UsagePing) => {
                 "One anonymous ping a day so fuxx knows how many people use it."
@@ -577,6 +588,7 @@ impl Control {
             ),
             Control::PluginInstall => (None, &["plugin", "github", "theme", "install"]),
             Control::PluginList => (None, &["plugin", "uninstall", "update"]),
+            Control::AgentUpdates => (None, &["update", "version", "newest", "npm"]),
             Control::AgentAccounts => (None, &["account", "login", "sign in", "api key"]),
             Control::RemoteChat => (
                 None,
@@ -588,7 +600,15 @@ impl Control {
             ),
             Control::Sound(key) => (Some(key.key()), &["sound", "audio", "key"]),
         };
-        key.into_iter().chain(more.iter().copied()).collect()
+        let agents = match self {
+            Control::AgentUpdates => fuxx_agent::providers::acp::updatable(),
+            _ => Vec::new(),
+        };
+        let agents = agents.into_iter().map(|(agent, _)| agent);
+        key.into_iter()
+            .chain(more.iter().copied())
+            .chain(agents)
+            .collect()
     }
 }
 
@@ -606,6 +626,8 @@ pub(crate) enum OnOff {
     ConfirmClose,
     /// `status-bar`: the bar at the window's bottom (M11v part 3).
     StatusBar,
+    /// `agent-updates`: fuxx updates your agents by itself (M11bk).
+    AgentUpdates,
     CheckUpdates,
     /// `usage-ping`: the anonymous daily usage ping (M11bg).
     UsagePing,
@@ -632,6 +654,7 @@ impl OnOff {
             OnOff::AgentSuggestions => "agent-suggestions",
             OnOff::ConfirmClose => "confirm-close",
             OnOff::StatusBar => "status-bar",
+            OnOff::AgentUpdates => "agent-updates",
             OnOff::CheckUpdates => "check-updates",
             OnOff::UsagePing => "usage-ping",
             OnOff::KeepRunning => "persistent-sessions",
@@ -654,6 +677,7 @@ impl OnOff {
             OnOff::AgentSuggestions => prefs::agent_suggestions_values(on),
             OnOff::ConfirmClose => prefs::confirm_close_values(on),
             OnOff::StatusBar => prefs::status_bar_values(on),
+            OnOff::AgentUpdates => prefs::agent_updates_values(on),
             OnOff::CheckUpdates => prefs::check_updates_values(on),
             OnOff::UsagePing => prefs::usage_ping_values(on),
             OnOff::KeepRunning => prefs::persistence_values(on),
@@ -677,6 +701,7 @@ impl OnOff {
             OnOff::AgentSuggestions => a.agent_suggestions,
             OnOff::ConfirmClose => a.confirm_close,
             OnOff::StatusBar => a.status_bar,
+            OnOff::AgentUpdates => a.agent_updates,
             OnOff::CheckUpdates => a.check_updates,
             OnOff::UsagePing => a.usage_ping,
             OnOff::KeepRunning => a.persistent,
@@ -829,6 +854,8 @@ pub struct PreferencesView {
     /// A field for each number setting of the installed plugins (M11au), made as the Plugins
     /// page draws and dropped when its plugin or setting goes.
     plugin_fields: Vec<PluginField>,
+    /// Settings → Agents' versions (M11bk).
+    agent_updates: gpui::Entity<agent_updates::UpdatesGroup>,
     /// Settings → Agents (M11aw); its sign-ins open in the workspace.
     agents_page: gpui::Entity<crate::accounts::AgentsPage>,
     /// The temp files' size and buttons (the temp-files chore), measured as Settings opens.
@@ -859,6 +886,15 @@ impl Focusable for PreferencesView {
     }
 }
 
+/// `section` is shown. Only on arriving: a look costs network requests, and GitHub's limit is small.
+fn arrived(section: Section, cx: &mut App) {
+    match section {
+        Section::Plugins => plugins::check_updates(cx),
+        Section::Agents => agent_updates::check(agent_updates::Why::PageOpened, cx),
+        _ => {}
+    }
+}
+
 impl PreferencesView {
     /// The panel over `workspace` (it opens it, so it is being updated: it passes the tips card's
     /// state, `tips_dismissed`, rather than be read here).
@@ -871,10 +907,8 @@ impl PreferencesView {
         let focus_handle = cx.focus_handle();
         let appearance_sub = cx.observe_global::<Appearance>(|_, cx| cx.notify());
         let section = last_section(cx);
-        // Reopening on Plugins is arriving there too.
-        if section == Section::Plugins {
-            plugins::check_updates(cx);
-        }
+        // Reopening on a section is arriving there too.
+        arrived(section, cx);
 
         // The tips card lives in the workspace's sidebar. Its workspace notifies often, so
         // redraw only when the card comes or goes.
@@ -1014,6 +1048,7 @@ impl PreferencesView {
             plugin_link,
             _plugins: plugin_subs,
             plugin_fields: Vec::new(),
+            agent_updates: cx.new(agent_updates::UpdatesGroup::new),
             agents_page,
             temp_files: cx.new(crate::temp_files::TempFilesRow::new),
             agent_sessions,
@@ -1158,10 +1193,7 @@ impl PreferencesView {
     pub(crate) fn select(&mut self, section: Section, cx: &mut Context<Self>) {
         if section != self.section {
             self.scroll.set_offset(point(px(0.0), px(0.0)));
-            // Only on arriving: each look costs GitHub requests, and its limit is small.
-            if section == Section::Plugins {
-                plugins::check_updates(cx);
-            }
+            arrived(section, cx);
         }
         self.section = section;
         self.font_menu = false;
@@ -1383,6 +1415,9 @@ impl PreferencesView {
         if control == Control::PluginList {
             return preferences_plugins::plugin_cards(self, ui, cx);
         }
+        if control == Control::AgentUpdates {
+            return div().child(self.agent_updates.clone());
+        }
         if control == Control::AgentAccounts {
             return div().child(self.agents_page.clone());
         }
@@ -1447,6 +1482,7 @@ impl PreferencesView {
                 preferences_plugins::install_card(self, ui, cx).into_any_element()
             }
             Control::PluginList
+            | Control::AgentUpdates
             | Control::AgentAccounts
             | Control::AgentSessions
             | Control::Storage

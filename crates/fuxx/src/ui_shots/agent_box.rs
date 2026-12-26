@@ -3194,7 +3194,7 @@ fn effort_row(
     })
 }
 
-fn model_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<ModelRow> {
+pub(super) fn model_rows_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<ModelRow> {
     cx.read(|cx| tab.read(cx).shot_model_rows(cx))
 }
 
@@ -3231,7 +3231,8 @@ pub(super) fn agent_box_model_menu() {
                     label: "Claude Example 5".into(),
                     effort: Some("high".into()),
                     current: true,
-                    has_efforts: true
+                    has_efforts: true,
+                    new: false,
                 },
                 "{n}: ✓ and the effort on the running one"
             );

@@ -4,10 +4,12 @@
 
 use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
+use crate::model_news::ModelKey;
 use crate::providers::{
-    Applies, ChangeKind, Fresh, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator,
-    UsageGroup,
+    Applies, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo,
+    Start, Translator, UsageGroup,
 };
+use crate::updates::Updates;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -44,6 +46,10 @@ pub(super) struct AcpProvider {
     client: Client,
     modes: &'static [ModeChoice],
     install: fn() -> Option<&'static str>,
+    /// How its program is updated (M11bk).
+    updates: Option<&'static Updates>,
+    /// What makes a model the same one, when it isn't its id alone (M11bk).
+    model_key: Option<fn(&ModelChoice) -> Option<ModelKey>>,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
@@ -60,8 +66,22 @@ impl AcpProvider {
             client,
             modes,
             install,
+            updates: None,
+            model_key: None,
             info: OnceLock::new(),
         }
+    }
+
+    /// The same agent, its program updated as `updates` says.
+    pub(super) const fn updated_by(mut self, updates: &'static Updates) -> Self {
+        self.updates = Some(updates);
+        self
+    }
+
+    /// The same agent, a model told from another by `key`.
+    pub(super) const fn models_by(mut self, key: fn(&ModelChoice) -> Option<ModelKey>) -> Self {
+        self.model_key = Some(key);
+        self
     }
 
     /// The agent's name (its look's).
@@ -133,6 +153,25 @@ impl Provider for AcpProvider {
             } => Some(probe()),
             Look::Own { .. } => None,
         }
+    }
+
+    /// Its twin's answer, its own, else the id.
+    fn model_key(&self, model: &ModelChoice) -> Option<ModelKey> {
+        match (&self.look, self.model_key) {
+            (Look::Twin(twin), _) => twin.model_key(model),
+            (Look::Own { .. }, Some(key)) => key(model),
+            (Look::Own { .. }, None) => Some(ModelKey::by_id(model)),
+        }
+    }
+
+    fn updates(&self) -> Option<&'static Updates> {
+        self.updates
+    }
+
+    /// The client's handshake; a line with a `result` answers it.
+    fn hello_probe(&self) -> Option<Probe> {
+        self.updates
+            .map(|_| self.client.hello_probe(self.translator().hello()))
     }
 
     /// Codex names a skill `$name` (M11ay Task 0); the others as a command.
@@ -228,6 +267,15 @@ impl Provider for AcpProvider {
 
     fn catalog_on_start(&self) -> bool {
         true
+    }
+
+    /// Only for a client that lists its models without a session (M11bk: asked once after an update).
+    fn catalog_probes(&self) -> Vec<Probe> {
+        self.client.models_probe().into_iter().collect()
+    }
+
+    fn read_catalog(&self, outputs: &[String]) -> Result<Catalog, String> {
+        self.client.read_models(outputs)
     }
 
     fn applies(&self, change: ChangeKind) -> Applies {

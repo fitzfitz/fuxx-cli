@@ -162,6 +162,12 @@ fn browser_lines_are_written_only_when_not_the_default() {
 }
 
 #[test]
+fn agent_updates_line_is_written_only_when_off() {
+    assert!(agent_updates_values(true).is_empty());
+    assert_eq!(agent_updates_values(false), vec!["off".to_string()]);
+}
+
+#[test]
 fn check_updates_line_is_written_only_when_off() {
     assert!(check_updates_values(true).is_empty());
     assert_eq!(check_updates_values(false), vec!["off".to_string()]);

@@ -3,7 +3,8 @@
 //! Owns: the probe and the reader of its boxed table (recorded: `fixtures/opencode-stats.txt`); and how a session goes
 //! (M11az): its sessions live in its database, so only `opencode session delete <id>` removes one (1.19.6).
 
-use super::{DeleteWay, Probe, SessionWays, UsageGroup, UsageLimit};
+use super::{DeleteWay, ModelChoice, Probe, SessionWays, UsageGroup, UsageLimit};
+use crate::model_news::ModelKey;
 use std::path::{Path, PathBuf};
 
 /// No files of its own to show or remove: all in `opencode.db`.
@@ -29,6 +30,14 @@ fn own_delete(id: &str) -> DeleteWay {
             .map(String::from)
             .to_vec(),
     )
+}
+
+/// Its ids say who serves a model (`anthropic/…`): logging in to a service lists all of its models at once.
+pub(crate) fn model_key(model: &ModelChoice) -> Option<ModelKey> {
+    Some(ModelKey {
+        key: model.id.clone(),
+        service: model.id.split_once('/').map(|(s, _)| s.to_string()),
+    })
 }
 
 /// `opencode stats --days 7`: a short process outside any conversation.

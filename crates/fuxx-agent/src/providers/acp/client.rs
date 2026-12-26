@@ -1,6 +1,7 @@
 //! What speaks to an agent: `fuxx_acp`'s ACP client with the agent's profile, or `fuxx_codex`'s client for Codex's
-//! app-server (M11ax) — both behind `fuxx_acp::AgentClient`. Owns: `Client`. Must not: name an agent's details.
+//! app-server (M11ax) — both behind `fuxx_acp::AgentClient`. Owns: `Client`, and what counts as its answer. Must not: name an agent's details.
 
+use crate::providers::{Catalog, Probe};
 use fuxx_acp::{AcpClient, AcpProfile, AgentClient, OpenOptions};
 
 /// What speaks to the agent.
@@ -71,10 +72,58 @@ impl Client {
         }
     }
 
+    /// The short process that lists its models without opening a session, when it can be asked so (M11bk).
+    pub(super) fn models_probe(self) -> Option<Probe> {
+        match self {
+            Client::Acp(_) => None,
+            Client::Codex => Some(Probe {
+                argv: self.command(),
+                stdin: fuxx_codex::list_models_lines(env!("CARGO_PKG_VERSION")),
+                until: Some(|line| fuxx_codex::list_models_reply(line).is_some()),
+                env: self.process_env(),
+            }),
+        }
+    }
+
+    /// Its first message (`hello`) and the answer to it.
+    pub(super) fn hello_probe(self, hello: Vec<String>) -> Probe {
+        Probe {
+            argv: self.command(),
+            stdin: hello,
+            until: Some(is_result),
+            env: self.process_env(),
+        }
+    }
+
+    /// The list in what `models_probe` printed.
+    pub(super) fn read_models(self, outputs: &[String]) -> Result<Catalog, String> {
+        let answer = match self {
+            Client::Acp(_) => None,
+            Client::Codex => outputs
+                .iter()
+                .flat_map(|o| o.lines())
+                .find_map(fuxx_codex::list_models_reply),
+        };
+        let menus = answer.unwrap_or_else(|| Err("no list".into()))?;
+        Ok(super::catalog::app_catalog(&menus))
+    }
+
     pub(super) fn open(self, opts: OpenOptions) -> Box<dyn AgentClient> {
         match self {
             Client::Acp(profile) => Box::new(AcpClient::new(profile, opts)),
             Client::Codex => Box::new(fuxx_codex::CodexClient::new(opts)),
         }
     }
+}
+
+/// Whether `line` answers a request with a result (not an error, nor something the agent says by itself).
+fn is_result(line: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Answer {
+        #[serde(rename = "id")]
+        _id: serde::de::IgnoredAny,
+        #[serde(rename = "result")]
+        _result: serde::de::IgnoredAny,
+    }
+    serde_json::from_str::<Answer>(line).is_ok()
 }

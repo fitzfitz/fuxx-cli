@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use super::agent::{feed, scene_with, start};
-use super::overlays::open_preferences_on;
+use super::overlays::{open_preferences_on, scroll_preferences};
 use super::status_bar::{FUXX, bar_workspace, usage_catalogs};
 use super::welcome::{open_welcome_on, welcome_build, welcome_found, welcome_state};
 use super::{
@@ -20,6 +20,7 @@ use super::{
 };
 use crate::accounts::{AccountId, How, Status, Store};
 use crate::agent_tab::{AgentTab, AgentTabEvent};
+use crate::workspace_agent::Holder;
 use fuxx_agent::agent_conversation::Item;
 use fuxx_agent::providers::{Event, by_name};
 
@@ -153,20 +154,9 @@ fn prefs_agents_accounts() {
                 })
             });
             super::settle(cx, window);
-            // The Agent tabs group (its heading and three rows, ~270 pt) sits above the accounts since
-            // 2026-12-05: scroll past it, so the page shows what it showed before.
-            let scroll = cx.read(|cx| {
-                let panel = ws
-                    .read(cx)
-                    .preferences_panel()
-                    .cloned()
-                    .expect("Preferences open");
-                panel.read(cx).scroll_for_shots()
-            });
-            let max = f32::from(scroll.max_offset().y);
-            assert!(max > 0.0, "{n}: the page scrolls");
-            scroll.set_offset(gpui::point(px(0.0), px(-(270.0f32.min(max)))));
-            super::settle(cx, window);
+            // Past the Agent tabs group (~270 pt) and the Updates one (~220 pt, M11bk), so the page shows what it
+            // showed before them.
+            scroll_preferences(cx, window, &ws, 490.0);
             slot.borrow_mut().take();
         };
         let shot = render_with(&theme, dims, build, act);
@@ -343,7 +333,8 @@ fn agent_tab_log_in() {
     );
 }
 
-/// After the sign-in: the error and its message's row go, the agent starts again, and the message is sent again.
+/// After the sign-in: the error and its message's row go, the agent starts again, and the message is sent again; an asleep
+/// tab does it once the check it waits for says yes.
 fn agent_tab_log_in_retry() {
     let provider = by_name("claude+native").expect("Claude's Native provider");
     scene_with(
@@ -352,23 +343,39 @@ fn agent_tab_log_in_retry() {
         "agent-tab-log-in-retry",
         super::acp::DIMS,
         |n, cx, _, tab| {
-            failed_login(n, cx, tab);
-            feed(cx, tab, |t, cx| t.retry_after_login(cx));
-            cx.read(|cx| {
-                let items = tab.read(cx).shot_items();
-                assert!(
-                    !items.iter().any(|i| matches!(i, Item::Error(_))),
-                    "{n}: the error went: {items:?}"
-                );
-                let yous: Vec<&String> = items
-                    .iter()
-                    .filter_map(|i| match i {
-                        Item::You { text, .. } => Some(text),
-                        _ => None,
-                    })
-                    .collect();
-                assert_eq!(yous, ["Say hello in one word"], "{n}: sent again, once");
-            });
+            for asleep in [false, true] {
+                failed_login(n, cx, tab);
+                if asleep {
+                    feed(cx, tab, |t, cx| t.shot_sleep(cx));
+                }
+                feed(cx, tab, |t, cx| t.retry_after_login(cx));
+                if asleep {
+                    feed(cx, tab, |t, cx| {
+                        t.resume_after_classic(None, Holder::Free, None, cx)
+                    });
+                }
+                cx.read(|cx| {
+                    let t = tab.read(cx);
+                    assert!(!t.asleep() && !t.shot_waking(), "{n}: it started");
+                    let items = t.shot_items();
+                    assert!(
+                        !items.iter().any(|i| matches!(i, Item::Error(_))),
+                        "{n}: the error went: {items:?}"
+                    );
+                    let yous: Vec<&String> = items
+                        .iter()
+                        .filter_map(|i| match i {
+                            Item::You { text, .. } => Some(text),
+                            _ => None,
+                        })
+                        .collect();
+                    let sent = 1 + usize::from(asleep);
+                    assert_eq!(yous.len(), sent, "{n}: sent again, once: {yous:?}");
+                });
+                feed(cx, tab, |t, cx| {
+                    t.shot_feed(vec![super::agent_box::turn_done()], cx)
+                });
+            }
         },
     );
 }

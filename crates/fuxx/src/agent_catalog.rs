@@ -3,6 +3,10 @@
 //! for the agent box's menus (M11p: a probe starts from a tab opening, a folder change or a menu
 //! opening, never from drawing; there is no timer).
 
+mod lists;
+
+pub(crate) use lists::{load_catalog, read_again, store_catalog, tell_lists};
+
 use futures::channel::mpsc;
 use fuxx_agent::agent_process::{self, ProcessEvent};
 use fuxx_agent::providers::{Catalog, CommandKind, Probe, Provider, RateLimit, UsageGroup};
@@ -69,6 +73,10 @@ pub struct Catalogs {
     /// Each agent's reading round: a switch of its active account starts a new one, and a reading of an older round is
     /// dropped (M11aw review).
     usage_rounds: HashMap<String, u64>,
+    /// Told of every list read (`tell_lists`).
+    on_list: Option<lists::OnList>,
+    /// The programs not to start now (`tell_lists`).
+    held: Option<lists::Held>,
 }
 
 impl Global for Catalogs {}
@@ -80,6 +88,20 @@ impl Catalogs {
 
     pub fn catalog(&self, agent: &str, folder: &Path) -> Option<&Lookup<Catalog>> {
         self.catalogs.get(&Self::key(agent, folder))
+    }
+
+    /// The folders `agent`'s list is kept for.
+    fn folders(&self, agent: &str) -> Vec<PathBuf> {
+        let kept = self.catalogs.keys().filter(|(a, _)| a == agent);
+        kept.map(|(_, folder)| folder.clone()).collect()
+    }
+
+    /// The models of `agent`'s list for `folder` are `new`'s now; its commands stay. Only a list read changes.
+    fn set_models(&mut self, agent: &str, folder: &Path, new: &Catalog) {
+        if let Some(Lookup::Ready(list)) = self.catalogs.get_mut(&Self::key(agent, folder)) {
+            list.models = new.models.clone();
+            list.fallback_models = new.fallback_models;
+        }
     }
 
     /// Mark the catalog loading; false when it already is, or is read (a failure is tried again).
@@ -97,6 +119,13 @@ impl Catalogs {
 
     pub fn set_catalog(&mut self, agent: &str, folder: &Path, found: Lookup<Catalog>) {
         self.catalogs.insert(Self::key(agent, folder), found);
+    }
+
+    /// What a probe `found`, unless a tab's own answer came meanwhile.
+    fn probed(&mut self, agent: &str, folder: &Path, found: Result<Catalog, String>) {
+        if let Some(entry @ Lookup::Loading) = self.catalogs.get_mut(&Self::key(agent, folder)) {
+            *entry = found.map_or_else(Lookup::Failed, Lookup::Ready);
+        }
     }
 
     /// A catalog still loading becomes failed (its asker's process ended, or the tab closed,
@@ -377,68 +406,11 @@ fn with_catalogs<R>(cx: &mut App, f: impl FnOnce(&mut Catalogs) -> R) -> R {
     cx.update_default_global(|catalogs: &mut Catalogs, _| f(catalogs))
 }
 
-/// Put `found` for `agent` in `folder` into the cache (a tab's own process answered).
-pub fn store_catalog(agent: &str, folder: &Path, found: Lookup<Catalog>, cx: &mut App) {
-    with_catalogs(cx, |c| c.set_catalog(agent, folder, found));
-}
-
 /// Fail `agent`'s catalog for `folder` if it is still loading (see `fail_catalog_if_loading`).
 pub fn fail_catalog_if_loading(agent: &str, folder: &Path, why: &str, cx: &mut App) {
     with_catalogs(cx, |c| {
         c.fail_catalog_if_loading(agent, folder, why);
     });
-}
-
-/// Every probe of `provider`'s catalog, in `folder`, sharing one deadline. A probe that fails
-/// leaves its output empty (agy's models stand without its commands); all failing is the
-/// first one's reason.
-fn read_catalog_of(
-    provider: &dyn Provider,
-    folder: &Path,
-    path: Option<&str>,
-) -> Result<Catalog, String> {
-    let probes = provider.catalog_probes();
-    if probes.is_empty() {
-        return Err("no list".into());
-    }
-    let started = Instant::now();
-    let mut outputs = Vec::new();
-    let mut first_error = None;
-    for probe in &probes {
-        let left = PROBE_DEADLINE.saturating_sub(started.elapsed());
-        match run_probe(probe, folder, path, left) {
-            Ok(out) => outputs.push(out),
-            Err(why) => {
-                first_error.get_or_insert(why);
-                outputs.push(String::new());
-            }
-        }
-    }
-    match first_error {
-        Some(why) if outputs.iter().all(String::is_empty) => Err(why),
-        _ => provider.read_catalog(&outputs),
-    }
-}
-
-/// Read `provider`'s catalog for `folder` in the background (unless it is loading or read).
-pub fn load_catalog(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App) {
-    let agent = provider.catalog_key();
-    if !with_catalogs(cx, |c| c.begin_catalog(&agent, &folder)) {
-        return;
-    }
-    cx.spawn(async move |cx| {
-        let probe_folder = folder.clone();
-        let found = cx
-            .background_executor()
-            .spawn(async move { read_catalog_of(provider, &probe_folder, login_path().as_deref()) })
-            .await;
-        let found = match found {
-            Ok(catalog) => Lookup::Ready(catalog),
-            Err(why) => Lookup::Failed(why),
-        };
-        cx.update(|cx| store_catalog(&agent, &folder, found, cx));
-    })
-    .detach();
 }
 
 /// Read `provider`'s usage limits in the background (unless a fresh reading is loading or read).
@@ -449,7 +421,8 @@ pub fn load_usage(provider: &'static dyn Provider, folder: PathBuf, cx: &mut App
     };
     // Read from the agent's active account (M11aw).
     probe.env.extend(crate::accounts::active_env(agent, cx));
-    if !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
+    let ask = lists::may_ask(provider, cx);
+    if !ask || !with_catalogs(cx, |c| c.begin_usage(agent, Instant::now())) {
         return;
     }
     let round = with_catalogs(cx, |c| c.usage_round(agent));

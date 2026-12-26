@@ -54,6 +54,7 @@ pub(crate) use rows::centred;
 
 mod latest;
 
+mod resume;
 mod rewind;
 
 mod login;
@@ -76,6 +77,8 @@ mod ask_view;
 
 mod plan_card;
 
+mod news_banner;
+
 mod card_parts;
 
 mod permission_card;
@@ -96,6 +99,7 @@ mod remote;
 mod turn_box;
 mod turn_fold;
 mod unfolds;
+mod update_hold;
 #[cfg(feature = "ui-shots")]
 pub(crate) use ask_view::ShotAsk;
 #[cfg(feature = "ui-shots")]
@@ -106,6 +110,7 @@ pub(crate) use latest::STRIP_TIP;
 pub(crate) use rewind::STOPPED_NOTICE;
 pub use rewind::{ForkSeed, Seed};
 pub(crate) use rewind::{fork_tip, fork_title};
+pub(crate) use update_hold::Rest;
 
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
@@ -271,8 +276,9 @@ pub enum AgentTabEvent {
     /// A turn of Main's ended (live), whatever the status shows (a message sent mid-turn keeps it Working).
     TurnEnded,
     /// A message sent from a tab paused for "Open in classic view" (R13): the Workspace answers
-    /// with `resume_after_classic` (it knows whether the classic terminal still runs it).
-    ResumeAsked(String),
+    /// with `resume_after_classic` (it knows whether the classic terminal still runs it). None: no message, only
+    /// what the tab holds itself (a lane's, `/compact`, a login retry, what an update kept waiting).
+    ResumeAsked(Option<String>),
     /// The agent couldn't start, or its process ended with an error (a non-zero exit, a
     /// signal): its error row's words, for the tab's Activity (spec §1.5). Before the `Status`
     /// it brings.
@@ -1600,6 +1606,10 @@ pub struct AgentTab {
     paused: bool,
     /// Asleep after 5 quiet minutes (M11ba), and its timer.
     idle: idle::IdleState,
+    /// What waits while its program is updated (M11bk).
+    update_hold: update_hold::UpdateHold,
+    /// The new models See models cleared (their ids): marked while the menu it opened is open.
+    news_marks: Vec<String>,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
@@ -2421,7 +2431,8 @@ impl AgentTab {
     ) {
         if let Some(provider) = self.provider {
             crate::agent_catalog::store_catalog(
-                &provider.catalog_key(),
+                provider,
+                &self.start.env,
                 &self.start.cwd,
                 found,
                 cx,
@@ -2506,6 +2517,7 @@ impl AgentTab {
                 this.refresh_picker(cx);
                 cx.notify()
             }),
+            cx.observe_global::<crate::agent_updates::AgentUpdates>(|_, cx| cx.notify()),
             cx.observe_global::<crate::folder_picker::KnownFolders>(|this, cx| {
                 this.refresh_picker(cx)
             }),
@@ -2560,6 +2572,8 @@ impl AgentTab {
             ending: false,
             paused: false,
             idle: idle::IdleState::default(),
+            update_hold: update_hold::UpdateHold::default(),
+            news_marks: Vec::new(),
             queued: Vec::new(),
             fresh: shared::FreshWait::None,
             at_files: Vec::new(),
@@ -2851,51 +2865,6 @@ impl AgentTab {
         self.conversation_id()
     }
 
-    /// A message from the paused tab (`ResumeAsked`), now that the Workspace knows whether
-    /// another process holds the conversation (`holder`, from a fresh `ps`; `terminal`: the
-    /// classic view's name, while it is open). Sent (the process started again with
-    /// `--resume`, the box cleared unless you edited it during the check), or a notice saying
-    /// why not with `text` left in the box: never a second writer of one conversation, nor a
-    /// start without an answer.
-    pub fn resume_after_classic(
-        &mut self,
-        text: String,
-        holder: Holder,
-        terminal: Option<SharedString>,
-        cx: &mut Context<Self>,
-    ) {
-        use crate::workspace_agent::{AfterClassic, after_classic, held_notice};
-        let sent = text.clone();
-        let again = self.take_again();
-        self.checked();
-        match after_classic(self.paused || self.asleep(), holder != Holder::Free) {
-            AfterClassic::Warn => {
-                self.idle.login = false;
-                let notice = held_notice(self.label(), &holder, terminal.as_deref());
-                self.conversation.apply(Event::Notice(notice));
-                self.after_change(true, cx);
-                return;
-            }
-            AfterClassic::Respawn if std::mem::take(&mut self.idle.login) => {
-                self.retry_after_login(cx)
-            }
-            AfterClassic::Respawn => {
-                self.paused = false;
-                let resume = idle::resume_on_start(
-                    self.spoken(),
-                    self.conversation_id(),
-                    self.start.resume.clone(),
-                );
-                self.spawn_process(resume, cx);
-                self.flush_queued();
-                self.send(text, cx);
-            }
-            AfterClassic::Send => self.send(text, cx),
-        }
-        // What was typed while the check ran stays (Enter pressed again: it goes).
-        self.after_wake(&sent, again, cx);
-    }
-
     /// Whether the tab is paused for "Open in classic view".
     #[cfg(feature = "ui-shots")]
     pub fn shot_paused(&self) -> bool {
@@ -2944,7 +2913,12 @@ impl AgentTab {
             // No process of its own: the probe answers the catalog.
             // (A scene tab never probes.)
             if let Some(provider) = self.provider.filter(|_| !self.no_process) {
-                crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+                crate::agent_catalog::load_catalog(
+                    provider,
+                    &self.start.env,
+                    self.start.cwd.clone(),
+                    cx,
+                );
             }
             return;
         }
@@ -2970,6 +2944,11 @@ impl AgentTab {
         to: Option<lanes_view::Target>,
     ) {
         let attachments = kept(&text, attachments);
+        if self.start_is_held() {
+            let to = to.map_or(shared::HeldTo::Main, shared::HeldTo::Lane);
+            self.queued.push((text, attachments, to));
+            return;
+        }
         if let Some(id) = self.run.fresh.clone()
             && !self.run.started
             && self.conversation.conversation() != Some(id.as_str())
@@ -3012,6 +2991,9 @@ impl AgentTab {
     /// Start (or start again) the agent, resuming `resume`; with none, a new conversation (under
     /// an id fuxx chooses, if the provider takes one).
     fn spawn_process(&mut self, resume: Option<String>, cx: &mut Context<Self>) {
+        if self.start_waits_for_update(&resume, cx) {
+            return;
+        }
         self.wake(true, cx);
         self.end_process();
         self.fresh_respawned();
@@ -3129,7 +3111,12 @@ impl AgentTab {
                 c.begin_catalog(&agent, &cwd);
             });
         } else {
-            crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+            crate::agent_catalog::load_catalog(
+                provider,
+                &self.start.env,
+                self.start.cwd.clone(),
+                cx,
+            );
         }
     }
 
@@ -3577,7 +3564,8 @@ impl AgentTab {
                     self.catalog_pending = false;
                     if let Some(provider) = self.provider {
                         crate::agent_catalog::store_catalog(
-                            &provider.catalog_key(),
+                            provider,
+                            &self.start.env,
                             &self.start.cwd,
                             crate::agent_catalog::Lookup::Ready(catalog.clone()),
                             cx,
@@ -4012,14 +4000,16 @@ impl AgentTab {
         if self.view != fuxx_agent::agent_lanes::View::Main {
             self.show_view(fuxx_agent::agent_lanes::View::Main, cx);
         }
-        if self.paused {
+        // Its program is being updated (M11bk): it waits with the rest, whatever became of the process.
+        let held = self.held_for_update(cx);
+        if self.paused && !held {
             // The Workspace decides (R13): `resume_after_classic`.
             self.attachments = attachments;
-            cx.emit(AgentTabEvent::ResumeAsked(text));
+            cx.emit(AgentTabEvent::ResumeAsked(Some(text)));
             return;
         }
         // Asleep (M11ba): the Workspace checks nothing else holds it first.
-        if self.wake_for(&text, cx) {
+        if !held && self.wake_for(&text, cx) {
             self.attachments = attachments;
             return;
         }
@@ -4450,7 +4440,7 @@ impl AgentTab {
             }
         } else if text.trim().is_empty() && self.attachments.is_empty() {
             return;
-        } else if self.paused || self.asleep() {
+        } else if (self.paused || self.asleep()) && !self.held_for_update(cx) {
             // The box keeps the text until it is sent (`resume_after_classic`).
             self.send(text, cx);
             return;
@@ -4483,6 +4473,7 @@ impl AgentTab {
     pub(crate) fn close_menu(&mut self, cx: &mut Context<Self>) {
         self.picker = None;
         self.models_older_open = None;
+        self.news_marks.clear();
         self.effort_switch = None;
         self.effort_panel_at.set(None);
         // A hover-opened panel closed another way waits for a fresh rest.
@@ -4510,7 +4501,12 @@ impl AgentTab {
         if let Some(provider) = self.provider
             && !self.no_process
         {
-            crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+            crate::agent_catalog::load_catalog(
+                provider,
+                &self.start.env,
+                self.start.cwd.clone(),
+                cx,
+            );
         }
         if self.files.is_none() && !self.listing {
             self.listing = true;
@@ -4731,7 +4727,12 @@ impl AgentTab {
                 if let Some(provider) = self.provider
                     && !self.no_process
                 {
-                    crate::agent_catalog::load_catalog(provider, self.start.cwd.clone(), cx);
+                    crate::agent_catalog::load_catalog(
+                        provider,
+                        &self.start.env,
+                        self.start.cwd.clone(),
+                        cx,
+                    );
                 }
                 cx.notify();
             }
@@ -5351,7 +5352,8 @@ impl AgentTab {
             self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.
-        if !self.booting && !self.ending && self.running() && !self.queued.is_empty() {
+        let held = self.booting || self.ending || self.held_for_update(cx);
+        if !held && self.running() && !self.queued.is_empty() {
             self.flush_queued();
             self.after_change(true, cx);
         }
@@ -5505,7 +5507,7 @@ impl AgentTab {
                 c.begin_catalog(&provider.catalog_key(), &cwd);
             });
         } else {
-            crate::agent_catalog::load_catalog(provider, cwd, cx);
+            crate::agent_catalog::load_catalog(provider, &self.start.env, cwd, cx);
         }
     }
 
@@ -6805,7 +6807,7 @@ impl AgentTab {
                     div()
                         .text_size(px(text::META))
                         .text_color(hsla(c.dim))
-                        .child(SharedString::from(format!("Starting {}…", self.label()))),
+                        .child(SharedString::from(self.waits_for(cx))),
                 )
                 .into_any_element(),
         )
@@ -7245,6 +7247,7 @@ impl Render for AgentTab {
             )
             .children(self.status_strip(&c, cx))
             .children(pending)
+            .children(self.news_banner(&c, cx))
             // An error tab (no such agent) has nothing to send to.
             .when(self.provider.is_some(), |d| {
                 d.child(self.box_area(&c, mono, window, cx))
