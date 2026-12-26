@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **Arch 3d (behind the shell) built and reviewed** on branch `arch3d-behind-the-shell`: each
+- **Latest (2026-12-27):** **Arch 3d merged to master and pushed** (your "ya gass") as `a252c9f4`, gate green on the merged
+  tree, suite 4368/4368; not released. Your check on the Mac still open (note 117 "Your check").
+- **Before (2026-12-27):** **Arch 3d (behind the shell) built and reviewed** on branch `arch3d-behind-the-shell`: each
   feature reads its own settings and describes its rows, a changed status is one fact on a small bus, and `Workspace`
   went from 116 fields to 69. One review (Opus), one fix pass; gate green, suite 4368/4368, screenshots 492/492 with all
   878 parts the same. Not merged, not pushed: waiting for your word to merge and your check on the Mac (note 117 "Your check").
@@ -241,6 +243,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — Arch 3d merged to master and pushed
+
+- **What:** your "ya gass" to merging locally and pushing without a release: `arch3d-behind-the-shell` merged as `a252c9f4`
+  (master hadn't moved since the branch started); the gate on the merged tree green; the outgoing commits' privacy grep
+  clean, all as the gmail address; the branch deleted. Not released.
+- **Next task:** your checks on the real Mac (notes 109–117 "Your check"); a release only on your word; then M11bf.
 
 ### 2026-12-27 — Arch 3d built and reviewed: behind the shell
 

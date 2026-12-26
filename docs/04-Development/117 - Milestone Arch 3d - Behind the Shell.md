@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 117 - Milestone Arch 3d - Behind the Shell
 
-**Status:** 🟡 **built and reviewed** 2026-12-27 on branch `arch3d-behind-the-shell`; not merged, not pushed: waiting for
-your word to merge and your check on the Mac. Built with executing-plans, the gate after each task, one whole-branch
+**Status:** 🟡 **merged to master 2026-12-27** (`a252c9f4`, your "ya gass") and pushed; not released. Built and reviewed on
+branch `arch3d-behind-the-shell` (see "Built"); waiting for your check on the Mac. Built with executing-plans, the gate after each task, one whole-branch
 review at the end. Your words: "gas mulai desain Arch 3d, lu yang pilih aja", "oke gas, tulis plan terus langsung bangun
 Arch 3d".
 
