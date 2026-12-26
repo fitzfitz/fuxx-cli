@@ -113,6 +113,10 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
   can't use says so.
 - **Drag files in** from the Files tree (or Finder) and they become pills. Select lines in a file tab, hit
   **Ask claude** (⌘↵), and they land in the box as a chip.
+- **Agent tabs can ask each other.** Every agent tab has a short name in the tab bar (rename it there, or with
+  `/rename`). Type `@tab:` in the box to point your agent at another tab, whatever agent runs in it: it can read that
+  chat, or send it a message and wait for the answer. Both chats show who asked what, each tab keeps its own
+  permissions, and Stop works from either side. (agy: in its Native tabs.)
 - **Rewind and Fork** from any of your messages (Claude): go back to before it, and undo the agent's file changes too
   if you like, or fork the conversation into a new tab. **Esc Esc** picks a message from the keyboard. agy gets Edit.
 - Sent something while the agent was busy? **×** takes it back, as long as the agent hasn't read it yet.

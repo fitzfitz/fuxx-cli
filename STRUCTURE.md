@@ -44,6 +44,12 @@ fuxx-cli/
 │                         agent_activity_command/ (shell), agent_items, agent_lanes, agent_shells, agent_compaction,
 │                         agent_process, presets, updates/ and model_news (M11bk), and fixtures/checks. The drawings of the logos stay in the app
 │                         (`logos::LogoArt`). The src/ list below still names these files where they were added.
+├── crates/fuxx-calls/    M11bf · agent tabs calling each other, GPUI-free and sans-IO: names (handles), calls (who may
+│                         ask whom, the queues), words (what agents and chats read), transcript (a chat as text),
+│                         tools (the three tools, their requests and step words). The app's side: `tab_calls/` (secrets,
+│                         delivery, requests, naming, the open-tabs list), `tab_tools.rs` (`fuxx tab-tools`, the tool
+│                         server an agent starts), `agent_tab/{called,pending,tab_pills}.rs`, `agent_box/tab_rows.rs`.
+│                         How an agent spells the tools is in its provider's file (`own_step`)
 ├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
 │                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),
 │                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and

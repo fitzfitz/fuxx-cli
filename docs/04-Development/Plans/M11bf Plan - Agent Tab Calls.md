@@ -212,13 +212,13 @@ the kit's name input (an optional filter and an error line), `shared_commands/mo
 **Files:** Create `crates/fuxx/src/ui_shots/tab_calls.rs`; modify the help's command list, `README.md` if it lists the box's
 commands, note 118, Roadmap, Plan Tracker, Progress Log, Scope's status, the user-facing docs that name `/` commands.
 
-- [ ] **Step 1:** Scenes `tab-handles`, `tab-picker`, `tab-pill`, `call-waiting` (a held ask under a busy chat), `call-received`
+- [x] **Step 1:** Scenes `tab-handles`, `tab-picker`, `tab-pill`, `call-waiting` (a held ask under a busy chat), `call-received`
   (the sender's label), `call-asked` (the caller's step and answer). The steps read "Ask tab", "Read tab", "List tabs" for
   every agent's own tool naming, each named in its provider's file.
-- [ ] **Step 2:** The real agents, one short turn each, from a debug build under its own home and socket: Claude → Codex ask,
+- [x] **Step 2:** The real agents, one short turn each, from a debug build under its own home and socket: Claude → Codex ask,
   Codex → Claude read, opencode and agy (Native) → ask; Stop from both sides; the approval card in an asking mode.
-- [ ] **Step 3:** Measure: idle CPU with 10 agent tabs against master (no difference beyond noise), the memory of one
+- [x] **Step 3:** Measure: idle CPU with 10 agent tabs against master (no difference beyond noise), the memory of one
   `tab-tools` process, the time of `read_tab` on a 5,000-item chat. Note them in 118.
-- [ ] **Step 4:** Full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix wave; the run again.
-- [ ] **Step 5:** Docs, the build folder's size, the screenshots and probes of this task removed. Commit
+- [x] **Step 4:** Full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix wave; the run again.
+- [x] **Step 5:** Docs, the build folder's size, the screenshots and probes of this task removed. Commit
   `docs: M11bf built and reviewed`. Merge, push and release wait for your word.

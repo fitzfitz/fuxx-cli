@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **M11bf — Agent tabs calling each other**, in progress on branch `m11bf-agent-tab-calls` since 2026-12-27. [[118 - Milestone 11bf - Agent Tab Calls]] |
+| **Current milestone** | **M11bf — Agent tabs calling each other**, built and reviewed 2026-12-27 on branch `m11bf-agent-tab-calls`, not merged. [[118 - Milestone 11bf - Agent Tab Calls]] |
 | **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Build [[M11bf Plan - Agent Tab Calls]], task by task. After it: Arch 4a. Yours: the "Your check" lists of notes 109–117. |
+| **▶ Next action** | Your word to merge M11bf. After it: Arch 4a, design first. Yours: the "Your check" lists of notes 109–118. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-27 |
 
