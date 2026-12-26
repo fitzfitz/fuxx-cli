@@ -107,7 +107,11 @@ Updates
   wait for the adapter.
 - **Agents in terminal tabs don't count** (accepted): Codex and OpenCode run as one program already in memory, which keeps
   going when its file is replaced, as when you update from another terminal. Claude's adapter never runs in one.
-- A failed automatic update is tried again the next day, not in a loop.
+- A failed automatic update is tried again the next day, not in a loop. The row keeps saying why, over checks and restarts,
+  until a newer version is out or it works.
+- (Built, after the review) An update that waited never goes back to an older version than you installed meanwhile. One
+  stopped half way is put back without blaming the version. If fuxx quits during an update, its next start checks what was
+  left and puts the version before back if it doesn't work.
 - What stays possible: a new version that starts fine but changes a message fuxx reads. The row's version and the log line
   of each update say which one it was.
 
@@ -134,7 +138,9 @@ Updates
 (The name is made up.) Several: "OpenCode has 3 new models", with [See models], which opens the model menu.
 
 - Above the box. Use it picks the model in that tab, as the menu does. Use it, See models or ×
-  clears it in all tabs. It stays across a restart until then. The model menu marks news with "New" until cleared.
+  clears it in all tabs. It stays across a restart until then. The model menu marks news with "New" until cleared
+  (built: the menu See models opens keeps its marks until it closes). A model you cleared isn't announced again when
+  another account or way of talking to the agent lists it later.
 
 ### Where it lives
 
@@ -142,7 +148,8 @@ Updates
   provider's file; `updates/` (versions, who owns the program, the command; pure) and `model_news` (pure).
 - The app: `agent_updates/` (the global, schedule, waiting, running) and the group's view under the Agents page. The
   chrome and the agent tab ask it; neither names an agent.
-- Kept in `agent-updates.json` in fuxx's folder: seen keys, uncleared news, the last check, versions that didn't work. A file that can't be read
+- Kept in `agent-updates.json` in fuxx's folder: seen keys, news and what you cleared, the last check,
+  versions that didn't work, automatic updates that failed and why, and an update under way. A file that can't be read
   counts as a first run: it records, and announces nothing.
 - What leaves the Mac: npm's registry is asked for the package's newest version, with nothing about you in the request.
 

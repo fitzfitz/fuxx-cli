@@ -96,7 +96,7 @@ pub fn updatable() -> Vec<(&'static str, &'static dyn Provider)>; // providers::
 pub fn program_path(command: &str, path_env: Option<&str>) -> Option<PathBuf>; // `on_path` asks it
 ```
 
-- [ ] **Step 1: failing tests.** `version_in`: `"codex-cli 0.180.0"` → 0.180.0, `"1.6.4\n"`, `"0.9.0" < "0.10.0"`, `"0.181.0-alpha.2"` →
+- [x] **Step 1: failing tests.** `version_in`: `"codex-cli 0.180.0"` → 0.180.0, `"1.6.4\n"`, `"0.9.0" < "0.10.0"`, `"0.181.0-alpha.2"` →
   None. `owner`: `/h/lib/node_modules/@openai/codex/bin/codex.js` → `Npm{prefix:/h}`;
   `/h/Cellar/opencode/1.0/libexec/lib/node_modules/opencode-ai/…`, `/h/Caskroom/codex/…`, `…/pnpm/global/5/node_modules/…`, `~/.bun/install/global/node_modules/…`
   → `Elsewhere`; `~/.opencode/bin/opencode` → `Itself`; the adapter (no updater of its own) outside npm → `Elsewhere`.
@@ -105,17 +105,17 @@ pub fn program_path(command: &str, path_env: Option<&str>) -> Option<PathBuf>; /
   `offer`: older → `Newer{by_itself:true}`; 1.9.0 → 2.0.0 `Major`; `bad` equal to it → `by_itself:false`; `Elsewhere` → `ByHand`; agy →
   `UpdatesItself`; latest lower or None → `UpToDate`. `why`: npm's ETARGET output → `No matching version found for @openai/codex@9.9.9.`; else
   the last line that isn't empty, without colour codes.
-- [ ] **Step 2: failing tests for `carry_out`** with a stand-in `Hands` (a script of versions and answers): works → `Updated`; exit
+- [x] **Step 2: failing tests for `carry_out`** with a stand-in `Hands` (a script of versions and answers): works → `Updated`; exit
   error and the same version → `Failed(line)`; **exit 0 and the same version with a `to`** → `Failed("It finished, but the version didn't
   change")`; no `to` and the same → `Same`; **error exit but the version changed and it answers** → `Updated`; doesn't answer (asked twice) →
   installs the old one, `PutBack`; **version unreadable after a timed-out install** → `PutBack` (`an_update_ended_half_way_puts_the_old_one_back`);
   can't pin → `Failed("0.180.0 didn't work with fuxx")`; putting back fails → `Failed("0.180.0 didn't work with fuxx, and 0.174.0 couldn't be put back")`.
-- [ ] **Step 3: failing test over the providers:** the four `updatable()` rows are exactly claude / codex / opencode / agy with labels
+- [x] **Step 3: failing test over the providers:** the four `updatable()` rows are exactly claude / codex / opencode / agy with labels
   `Claude (Native)`, `Codex`, `OpenCode`, `agy`; only agy has `by_itself`; only Codex `lists_models`; each `hello_probe` writes one line holding
   `"initialize"` and `until` takes `{"id":0,"result":{}}`-shaped answers, not notifications nor errors; Gemini and an added agent answer None.
-- [ ] **Step 4:** run `cargo test -p fuxx-base version; cargo test -p fuxx-agent updates`. Expected: FAIL (not found). Implement. Run again:
+- [x] **Step 4:** run `cargo test -p fuxx-base version; cargo test -p fuxx-agent updates`. Expected: FAIL (not found). Implement. Run again:
   PASS, and `cargo test -p fuxx update_release` still passes.
-- [ ] **Step 5:** the gate's steps; commit `feat: what an agent's update is, and how one goes (M11bk)`.
+- [x] **Step 5:** the gate's steps; commit `feat: what an agent's update is, and how one goes (M11bk)`.
 
 ### Task 2: What makes a model new (pure), and the state file
 
@@ -137,13 +137,13 @@ pub struct UpdatesState { pub news: ModelNews, pub last_check: Option<u64>, pub 
 impl UpdatesState { pub fn to_json(&self) -> String; pub fn from_json(&str) -> Result<Self, StateError>; } // StateError::{Bad, OtherVersion}
 ```
 
-- [ ] **Step 1: failing tests:** the first list is quiet; a second with one more id is news in every list that has it and in no list
+- [x] **Step 1: failing tests:** the first list is quiet; a second with one more id is news in every list that has it and in no list
   that hasn't; Claude's `opus` going from "Opus 5" to "Opus 5.5" is news, "Default (recommended)" never; `a_service_not_seen_before_is_quiet`
   (`anthropic/…` arriving beside `opencode/…`), then a later model of that service is news; `another_account_starts_quiet`; `fallback_models: true` neither
   records nor announces; a model gone and back isn't news; three at once → three; `clear` of one leaves the others and holds for
   every account; an empty list changes nothing. State: round trip; `insta` snapshot of the file; junk → `Bad`; `"version":2` → `OtherVersion(2)`.
-- [ ] **Step 2:** `cargo test -p fuxx-agent model_news state`. Expected: FAIL, then implement, then PASS.
-- [ ] **Step 3:** the gate's steps; commit `feat: what makes a model new, and the file that remembers (M11bk)`.
+- [x] **Step 2:** `cargo test -p fuxx-agent model_news state`. Expected: FAIL, then implement, then PASS.
+- [x] **Step 3:** the gate's steps; commit `feat: what makes a model new, and the file that remembers (M11bk)`.
 
 ### Task 3: The app checks: rows in Settings → Agents, the switch
 
@@ -163,13 +163,13 @@ pub(crate) fn check(why: Why, cx: &mut App);
 pub(crate) fn look(provider, path: Option<&str>, net: &dyn Net) -> Option<Found>  // None: not installed
 ```
 
-- [ ] **Step 1: failing tests:** `words` for every row against the exact words above; `due(why, last, now)`: page opened 9 minutes after →
+- [x] **Step 1: failing tests:** `words` for every row against the exact words above; `due(why, last, now)`: page opened 9 minutes after →
   no, 10 → yes, asked → always; `look` with a folder of stand-in programs and a stand-in `Net`: installed, not installed, npm's in an
   unwritable folder → by hand, `offline_keeps_the_version_and_says_so` (row `Couldn't check for a newer version`); the URL asked holds only
   the package. Settings: `agent-updates` parses on/off, on by default, `agent_updates_values(true)` removes the line; the switch and the list
   sit in a group "Updates" right after "Agent tabs"; search finds it by "update", "version", "codex".
-- [ ] **Step 2:** FAIL → implement → PASS (`cargo test -p fuxx agent_updates preferences appearance prefs`).
-- [ ] **Step 3:** scenes `prefs-agents-updates` (every row state) and `prefs-agents-updates-off`; look at each picture. Then the gate's steps;
+- [x] **Step 2:** FAIL → implement → PASS (`cargo test -p fuxx agent_updates preferences appearance prefs`).
+- [x] **Step 3:** scenes `prefs-agents-updates` (every row state) and `prefs-agents-updates-off`; look at each picture. Then the gate's steps;
   commit `feat: Settings → Agents shows each agent's version (M11bk)`.
 
 ### Task 4: An update runs, and the tabs wait for it
@@ -192,14 +192,14 @@ pub(crate) fn agent_tabs_everywhere(cx: &App) -> Vec<Entity<AgentTab>>;
 
 - `spawn_process` is the one place a process starts: held, it keeps `resume` for the release and returns. `send` checks the hold before
   it wakes anything and queues. The process list is read once, then in one step either every tab of that program sleeps or none does.
-- [ ] **Step 1: failing tests** (pure: `next_step`; tabs: the tests' no-process tab): a tab at work → none sleeps, `Waiting(1)`, hold let go,
+- [x] **Step 1: failing tests** (pure: `next_step`; tabs: the tests' no-process tab): a tab at work → none sleeps, `Waiting(1)`, hold let go,
   what was queued goes; quiet tabs → all sleep, then the update; `a_message_sent_while_held_goes_once_after`, in an awake, an asleep and a paused tab;
   `a_start_while_held_waits_for_the_release`; a queued message alone doesn't count as busy; a tab of another program is untouched; Claude's Terminal
   Agentic tab isn't held by the adapter's; switched off while waiting → an update of fuxx's own is dropped, yours stays; two asked → one
   after the other; `Done::PutBack` saves `bad`, `Failed` by itself saves `failed_at` and is due again only after 24 h.
-- [ ] **Step 2: host test** with stand-in shell programs as updaters: works, fails, hangs (a short cap), lies about its exit code.
-- [ ] **Step 3:** FAIL → implement → PASS. Under the queued messages the line reads `Updating Codex…`. Scene `agent-updating`.
-- [ ] **Step 4:** the gate's steps; commit `feat: an agent is updated while its tabs rest, and put back if it doesn't answer (M11bk)`.
+- [x] **Step 2: host test** with stand-in shell programs as updaters: works, fails, hangs (a short cap), lies about its exit code.
+- [x] **Step 3:** FAIL → implement → PASS. Under the queued messages the line reads `Updating Codex…`. Scene `agent-updating`.
+- [x] **Step 4:** the gate's steps; commit `feat: an agent is updated while its tabs rest, and put back if it doesn't answer (M11bk)`.
 
 ### Task 5: New models: the banner, the "New" mark, the lists read again
 
@@ -217,20 +217,20 @@ accounts::account_of(agent: &str, env: &[(String, String)], cx: &App) -> Account
 agent_catalog::read_again(agent: &str, cx: &mut App);       // lists read by a short process, the old kept until the new is there
 ```
 
-- [ ] **Step 1: failing tests:** `banner` words for one and three; a tab whose list hasn't the model shows none; Use it sends the same change as the
+- [x] **Step 1: failing tests:** `banner` words for one and three; a tab whose list hasn't the model shows none; Use it sends the same change as the
   menu's row; ×, Use it and See models each clear; clearing in one tab clears the other; `model_rows` marks `new`; a list from a tab and a list
   from a probe are both heard; the state is saved only when something changed; `read_again` leaves a failed read's old list in place; the
   Codex list asked after an update goes to the folders of Codex tabs on the active account only.
-- [ ] **Step 2:** FAIL → implement → PASS. Scenes `agent-new-model`, `agent-new-models` (with the menu open, "New" marks), `agent-new-model-use`
+- [x] **Step 2:** FAIL → implement → PASS. Scenes `agent-new-model`, `agent-new-models` (with the menu open, "New" marks), `agent-new-model-use`
   (`Kind::State`: Use it, the change is written, the banner is gone in both tabs).
-- [ ] **Step 3:** the gate's steps; commit `feat: a banner when an agent offers a new model (M11bk)`.
+- [x] **Step 3:** the gate's steps; commit `feat: a banner when an agent offers a new model (M11bk)`.
 
 ### Task 6: The real update, screenshots, review, fixes, docs
 
-- [ ] **Step 1:** a test marked `#[ignore]` drives the app's own `Hands` on the real Codex (0.174.0 → the newest); run it once on your Mac;
+- [x] **Step 1:** a test marked `#[ignore]` drives the app's own `Hands` on the real Codex (0.174.0 → the newest); run it once on your Mac;
   `--version` before and after, `initialize` answered. Expected: `Updated`. Codex processes running then are listed first, and nothing is
   updated under a Codex tab that works.
-- [ ] **Step 2:** full `scripts/ui-shots.sh`: only the new scenes and the model menu's differ. One whole-branch review (Opus), one fix pass (each
+- [x] **Step 2:** full `scripts/ui-shots.sh`: only the new scenes and the model menu's differ. One whole-branch review (Opus), one fix pass (each
   fix with a test seen failing), the gate, the full screenshots again.
-- [ ] **Step 3:** docs: note 116, Roadmap, Progress Log, `STRUCTURE.md`, rule 13 if a door was added with its `source_scan` rule; leftovers removed
+- [x] **Step 3:** docs: note 116, Roadmap, Progress Log, `STRUCTURE.md`, rule 13 if a door was added with its `source_scan` rule; leftovers removed
   (`target/tmp/m11bk`, scratch scripts, the workspace). Commit `docs: M11bk built and reviewed`. No merge, push or release.

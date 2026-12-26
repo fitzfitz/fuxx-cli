@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **M11bk (agent updates and new models) added to the plan and designed** on branch
+- **Latest (2026-12-26):** **M11bk (agent updates and new models) built and reviewed** on branch `m11bk-agent-updates`:
+  Settings → Agents shows each agent's version and updates it while its tabs rest, by itself unless switched off; a banner
+  for a new model. One review (Opus), one fix pass; gate green, suite 4352/4352, screenshots 490/490. Not merged, not
+  pushed: waiting for your check on the Mac (note 116 "Your check") and your word to merge.
+- **Before (2026-12-26):** **M11bk (agent updates and new models) added to the plan and designed** on branch
   `m11bk-agent-updates` (note 116), before Arch 3d on your word. Waiting for your approval of the design; nothing built.
 - **Before (2026-12-26):** **Arch 3c merged to master and pushed** (your "merge ke master di lokal dan push") as `9c1d4daf`,
   gate green on the merged tree, suite 4273/4273; not released. Your check on the Mac still open (note 115 "Your check").
@@ -229,6 +233,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — M11bk built and reviewed: agent updates and new models
+
+- **What:** your "oke gas, tulis plan terus langsung bangun M11bk": Tasks 1–6 on branch `m11bk-agent-updates` (note 116
+  "What was built"). The review (Opus) found five Important, ten Minor and one older bug (an asleep tab's retry after a
+  sign-in never started); all fixed in one pass. The ones that mattered most: fuxx could send your box's chips by itself
+  after an update, and an update that waited could put back an older version than you had installed.
+- **Checked:** gate green, suite 4352/4352, screenshots 490/490 (only the Agents page changed); 15 fixes broken on purpose
+  in their unit tests and 2 in their scenes, all noticed. Codex really updated on your Mac, 0.174.0 to 0.180.0, before the
+  fix pass. Claude's adapter, OpenCode and agy only by stand-ins; the page and the banner not seen on a real window yet.
+- **Found:** one screenshot process of eight once stopped at its start (a window let go late while the Mac was busy); it
+  didn't happen in the two full runs after it.
+- **Next task:** your check on the real Mac (note 116, and 109–115 still open); a merge or push only on your word; then
+  Arch 3d (design first).
 
 ### 2026-12-26 — M11bk added and designed: agent updates and new models
 
