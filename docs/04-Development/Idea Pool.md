@@ -10,6 +10,26 @@ a Scope change, then a milestone. Newest at the top.
 
 ---
 
+## Richer content to and from Native agents (parked 2026-12-26)
+
+From reading ACP's content page (agentclientprotocol.com/protocol/v1/content, read 2026-12-13). Your call: "we might
+use it later, not as milestone". Two separate ideas; either can be picked up alone.
+
+1. **Show what the agent sends back besides text.** Images, and links to files you can click. Today `ContentBlock`
+   (`crates/fuxx-acp/src/wire/updates.rs`) reads only `text`: any other block in a reply is dropped without a trace,
+   and in a tool call it becomes `ToolContent::Other`, which fuxx doesn't show.
+2. **Send `@` files with their text inside** (an embedded `resource` block), which the page calls the preferred way to
+   give context. Today each `@` file goes as a `resource_link` (M11ay), so the agent has to open the file itself. Only
+   for agents that report `promptCapabilities.embeddedContext`, which fuxx doesn't read yet (`PromptCapabilities` has
+   only `image`); the link stays for the rest.
+
+**Found:** every agent must take `text` and `resource_link` in a prompt; `image`, `audio` and embedded `resource` each
+need the agent's capability. The page calls agent content untrusted, so idea 1 has to be careful with links and images
+it loads.
+
+**Not checked:** which of our agents really send images or links back, and which report `embeddedContext`. Check that
+first: it decides whether either idea is worth building.
+
 ## Flying fuxx from the web (parked 2026-12-11)
 
 **The idea:** a third way into Flying fuxx (after Telegram, M11bh, and Discord, M11bi): a web page you open in any
