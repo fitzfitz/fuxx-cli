@@ -1,6 +1,7 @@
 # Arch 3d — behind the shell: settings by feature, one status fact, each feature's own state — design
 
-Status: **written 2026-12-26, builder-checked** (its findings settled as my calls, "Builder check"). Your words: "gas mulai desain Arch 3d, lu yang pilih aja"; the
+Status: **written 2026-12-26, builder-checked** (its findings settled as my calls, "Builder check"); **approved 2026-12-26**
+("oke gas, tulis plan terus langsung bangun Arch 3d"). Your words: "gas mulai desain Arch 3d, lu yang pilih aja"; the
 standing rule from Arch 3a holds ("pastikan kita selalu mengutamakan scalability, performance dan the best code
 architecture"). Every open point is my call, marked "Call:". Parent:
 `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 3, "The shell"). Before it:

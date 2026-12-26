@@ -5,10 +5,11 @@ tags: [milestone, architecture]
 # 117 - Milestone Arch 3d - Behind the Shell
 
 **Status:** 🟡 **designed** 2026-12-26 on branch `arch3d-behind-the-shell` (your "gas mulai desain Arch 3d, lu yang pilih
-aja"), waiting for your word on the design. Nothing built.
+aja") and approved ("oke gas, tulis plan terus langsung bangun Arch 3d"); being built on that branch.
 
 - Design: `docs/superpowers/specs/2026-12-26-arch3d-behind-the-shell-design.md` (builder-checked); parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 3)
+- Plan: [[Arch3d Plan - Behind the Shell]] (7 tasks)
 - Before it: [[115 - Milestone Arch 3c - Shell Parts]] (and [[116 - Milestone 11bk - Agent Updates]] in between). Next: M11bf.
 
 ## What it is
@@ -31,8 +32,8 @@ state leaves `Workspace` for a struct of its own. Nothing you see changes, and `
 ## Checklist
 
 - [x] Design, builder-checked
-- [ ] Your word on the design
-- [ ] Plan
+- [x] Your word on the design
+- [x] Plan
 - [ ] Build
 - [ ] One whole-branch review and its fixes
 - [ ] Your check on the real Mac
