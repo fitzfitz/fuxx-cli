@@ -1,7 +1,7 @@
 # M11bk: agent updates and new models — design
 
 **Date:** 2026-12-26 · **Milestone:** M11bk, before Arch 3d (note 116) · **Status:** written and builder-checked (seven gaps,
-all settled below), waiting for your approval.
+all settled below), approved 2026-12-26. Task 0's answers are in the plan (`M11bk Plan - Agent Updates`).
 
 ## Intent
 
