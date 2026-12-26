@@ -763,7 +763,8 @@ impl Workspace {
     /// Send an event about agent tab `tab` (M11aa) to every subscriber, as `emit` does for a
     /// terminal: named by its `aN` and its title (no number: `#N` targets terminals only). Nothing while restoring.
     pub(crate) fn emit_agent(&mut self, event: &Event, tab: TabId) {
-        if self.subscribers.is_empty() || self.restoring {
+        let heard = !self.subscribers.is_empty() || cfg!(feature = "ui-shots");
+        if !heard || self.restoring {
             return;
         }
         let Some(id) = self.agents.get(&tab).map(|slot| slot.id) else {
@@ -776,6 +777,8 @@ impl Workspace {
             name: &name,
         };
         let line = event_json(event, Some(&about), fuxx_base::clock::now_unix_ms()).to_string();
+        #[cfg(feature = "ui-shots")]
+        self.shot_events.push(line.clone());
         self.send_event(&line);
     }
 

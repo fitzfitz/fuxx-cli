@@ -22,7 +22,7 @@ use super::{
     compaction_usage, file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming,
     native_agents, network, notes, overlay_falls, overlays, palette, panes, payoff, ports,
     remote_discord, resources, right_sidebar, settings_reload, shared_commands, sidebar,
-    status_bar, storage, temp_files, terminal, welcome, window,
+    status_bar, status_facts, storage, temp_files, terminal, welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -65,6 +65,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_box_tall::FILE, agent_box_tall::SCENES),
     (agent_lanes::FILE, agent_lanes::SCENES),
     (settings_reload::FILE, settings_reload::SCENES),
+    (status_facts::FILE, status_facts::SCENES),
     (shared_commands::FILE, shared_commands::SCENES),
     (flying::FILE, flying::SCENES),
     (remote_discord::FILE, remote_discord::SCENES),
@@ -191,6 +192,7 @@ pub(super) const ORDER: &[&str] = &[
     "file-diff",
     "file-tab-md",
     "settings-reload",
+    "status-facts",
     "file-tab-md-mermaid",
     "file-tab-md-reader-column",
     "file-tab-md-reader-code",

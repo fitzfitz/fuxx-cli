@@ -111,6 +111,7 @@ mod settings_reload;
 mod shared_commands;
 mod sidebar;
 mod status_bar;
+mod status_facts;
 mod storage;
 mod teardown;
 mod temp_files;

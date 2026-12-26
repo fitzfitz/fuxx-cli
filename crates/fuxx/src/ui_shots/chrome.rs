@@ -1864,7 +1864,7 @@ type AgentAt = (
 /// shown), api's terminal focused again; each titled as a rename would title it (so a first
 /// message's own title, which notifies, can't stand in for its status's notify). No agent runs:
 /// the tabs are fed decoded events (R12). The context, window, workspace, api's Claude, agent's.
-fn claude_beside_api_and_agent() -> (
+pub(super) fn claude_beside_api_and_agent() -> (
     ShotApp,
     AnyWindowHandle,
     Entity<Workspace>,
