@@ -2,33 +2,9 @@
 // the checks a download must pass, and the swap script's text.
 // Pure: no network, no UI. The check that fetches the JSON and the install are in `updater`.
 
-use std::fmt;
 use std::path::{Path, PathBuf};
 
-/// A release number: major, minor, patch. Compares field by field, so 0.10.0 is newer than 0.9.0.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub struct Version(pub u64, pub u64, pub u64);
-
-impl fmt::Display for Version {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}.{}.{}", self.0, self.1, self.2)
-    }
-}
-
-/// Reads `0.3.0` or `v0.3.0`. Anything else (two parts, a suffix like `-beta`, junk) is None.
-pub fn parse_version(s: &str) -> Option<Version> {
-    let s = s.strip_prefix('v').unwrap_or(s);
-    let mut parts = s.split('.');
-    let mut next = || {
-        let p = parts.next()?;
-        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
-            return None;
-        }
-        p.parse::<u64>().ok()
-    };
-    let v = Version(next()?, next()?, next()?);
-    parts.next().is_none().then_some(v)
-}
+pub use fuxx_base::version::{Version, parse_version};
 
 /// The version of the running app, from Cargo.toml.
 pub fn current() -> Version {

@@ -19,7 +19,9 @@ mod shells;
 mod tools;
 
 pub use added::set as set_added;
-pub use agents::{account_agents, account_env, account_ways, login_hint, runs_in_terminal};
+pub use agents::{
+    account_agents, account_env, account_ways, login_hint, runs_in_terminal, updatable,
+};
 pub(crate) use agents::{by_name, native_only};
 
 #[cfg(test)]

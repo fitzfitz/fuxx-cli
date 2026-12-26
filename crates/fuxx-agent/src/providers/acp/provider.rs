@@ -8,6 +8,7 @@ use crate::providers::{
     Applies, ChangeKind, Fresh, ModeChoice, Probe, Provider, ProviderInfo, Start, Translator,
     UsageGroup,
 };
+use crate::updates::Updates;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -44,6 +45,8 @@ pub(super) struct AcpProvider {
     client: Client,
     modes: &'static [ModeChoice],
     install: fn() -> Option<&'static str>,
+    /// How its program is updated (M11bk).
+    updates: Option<&'static Updates>,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
@@ -60,8 +63,15 @@ impl AcpProvider {
             client,
             modes,
             install,
+            updates: None,
             info: OnceLock::new(),
         }
+    }
+
+    /// The same agent, its program updated as `updates` says.
+    pub(super) const fn updated_by(mut self, updates: &'static Updates) -> Self {
+        self.updates = Some(updates);
+        self
     }
 
     /// The agent's name (its look's).
@@ -81,6 +91,18 @@ impl AcpProvider {
     pub(super) fn native_only(&self) -> bool {
         matches!(self.look, Look::Own { .. })
     }
+}
+
+/// Whether `line` answers a request with a result (not an error, nor something the agent says by itself).
+fn is_result(line: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Answer {
+        #[serde(rename = "id")]
+        _id: serde::de::IgnoredAny,
+        #[serde(rename = "result")]
+        _result: serde::de::IgnoredAny,
+    }
+    serde_json::from_str::<Answer>(line).is_ok()
 }
 
 impl Provider for AcpProvider {
@@ -133,6 +155,21 @@ impl Provider for AcpProvider {
             } => Some(probe()),
             Look::Own { .. } => None,
         }
+    }
+
+    fn updates(&self) -> Option<&'static Updates> {
+        self.updates
+    }
+
+    /// The client's handshake; a line with a `result` answers it.
+    fn hello_probe(&self) -> Option<Probe> {
+        self.updates?;
+        Some(Probe {
+            argv: self.client.command(),
+            stdin: self.translator().hello(),
+            until: Some(is_result),
+            env: self.client.process_env(),
+        })
     }
 
     /// Codex names a skill `$name` (M11ay Task 0); the others as a command.
