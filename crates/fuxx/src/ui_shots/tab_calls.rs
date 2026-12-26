@@ -265,7 +265,9 @@ fn tab_calls_answer() {
             let asked = s.ask(0, "codex-1", "where is the parser?");
             assert_eq!(
                 said(s.cx, &s.view(1)),
-                ["From the fuxx tab fix-retry-logic (Claude):\n\nwhere is the parser?"]
+                [
+                    "From the fuxx tab fix-retry-logic (Claude). Your final message is sent back to it as the answer; don't call its tab:\n\nwhere is the parser?"
+                ]
             );
             assert_eq!(s.status(1), Status::Working);
             // Called, it can't call on; it may still read.

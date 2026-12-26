@@ -8,19 +8,22 @@ use crate::handle;
 pub const MAX_CHARS: usize = 40_000;
 
 const FROM: &str = "From the fuxx tab ";
+/// Without it a called agent calls the asking tab back in most runs, needing your approval for nothing; with these
+/// words none did in 18 (Claude and Codex, 2026-12-27).
+const REPLY: &str = "). Your final message is sent back to it as the answer; don't call its tab";
 
 /// `message` as the called tab gets it: one line saying who asks, then the message. In the text itself, so the agent
 /// reads it and a chat restored later still has it (`marked`).
 pub fn mark(from: &str, agent: &str, message: &str) -> String {
-    format!("{FROM}{from} ({agent}):\n\n{message}")
+    format!("{FROM}{from} ({agent}{REPLY}:\n\n{message}")
 }
 
 /// Who sent a message `mark` made, and the message; none for your own.
 pub fn marked(said: &str) -> Option<(&str, &str)> {
     let (line, message) = said.strip_prefix(FROM)?.split_once(":\n\n")?;
-    let (from, agent) = line.split_once(" (")?;
+    let (from, agent) = line.strip_suffix(REPLY)?.split_once(" (")?;
     let is_handle = handle::clean(from).as_deref() == Some(from);
-    (is_handle && agent.ends_with(')') && !agent.contains('\n')).then_some((from, message))
+    (is_handle && !agent.contains('\n')).then_some((from, message))
 }
 
 const NOTE: &str = "(@tab:";

@@ -171,7 +171,7 @@ fn refusals_name_the_tabs() {
     let say = |r: Refusal<u32>| r.words(name);
     assert_eq!(
         say(Refusal::Answering { caller: 1 }),
-        "this tab is answering a call from `tab-1` and can't call other tabs now"
+        "this tab is answering a call from `tab-1` and can't call other tabs now; your final message is sent back to it"
     );
     assert_eq!(
         say(Refusal::Circle {

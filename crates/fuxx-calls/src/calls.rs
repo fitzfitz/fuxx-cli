@@ -269,7 +269,8 @@ impl<T: Copy> Refusal<T> {
         match self {
             Refusal::Yourself => "that's this tab; ask another one".into(),
             Refusal::Answering { caller } => format!(
-                "this tab is answering a call from `{}` and can't call other tabs now",
+                "this tab is answering a call from `{}` and can't call other tabs now; your final message is sent \
+                 back to it",
                 name(*caller)
             ),
             Refusal::Circle { tab, direct: true } => {

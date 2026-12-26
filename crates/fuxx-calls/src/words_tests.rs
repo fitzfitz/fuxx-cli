@@ -9,7 +9,7 @@ fn a_marked_message_says_who_sent_it() {
     );
     assert_eq!(
         sent,
-        "From the fuxx tab fix-retry-logic (Claude):\n\nwhat's the retry limit?\n\nshort please"
+        "From the fuxx tab fix-retry-logic (Claude). Your final message is sent back to it as the answer; don't call its tab:\n\nwhat's the retry limit?\n\nshort please"
     );
     assert_eq!(
         marked(&sent),
@@ -23,8 +23,9 @@ fn your_own_words_are_not_marked() {
         "",
         "From the fuxx tab",
         "From the fuxx tab x:\n\nhi",
-        "hi\nFrom the fuxx tab x (Claude):\n\nhi",
-        "From the fuxx tab NOT a handle (Claude):\n\nhi",
+        "hi\nFrom the fuxx tab x (Claude). Your final message is sent back to it as the answer; don't call its tab:\n\nhi",
+        "From the fuxx tab NOT a handle (Claude). Your final message is sent back to it as the answer; don't call its tab:\n\nhi",
+        "From the fuxx tab x (Claude):\n\nhi",
     ] {
         assert_eq!(marked(said), None, "{said:?}");
     }
