@@ -101,3 +101,52 @@ fn a_version_that_doesnt_answer_is_put_back() {
     assert_eq!(update(&real), back);
     assert_eq!(real.version(), Some(OLD));
 }
+
+/// The installed Codex, really updated: what the button does, from the look to its models. Run it by hand, knowing it
+/// changes your Mac's Codex: `cargo test -p fuxx --bins the_real_codex -- --ignored --nocapture`.
+#[test]
+#[ignore = "updates the installed Codex"]
+fn the_real_codex_is_updated_and_lists_its_models() {
+    let path = crate::agent_catalog::login_path();
+    let look = || {
+        let found = look(
+            updates("codex"),
+            path.as_deref(),
+            &fuxx_plugins::fetch::Curl,
+        );
+        found.expect("Codex is installed")
+    };
+    let before = look();
+    println!(
+        "before: {:?} of {:?}, {:?}",
+        before.now, before.latest, before.owner
+    );
+    let newest = before.latest.expect("npm answers").expect("a version");
+    let real = Real::new("codex", before.updates, before.owner).expect("an agent fuxx updates");
+    let real = real.found(path.clone());
+    let started = std::time::Instant::now();
+    let done = carry_out(&real, Some(newest), real.can_pin());
+    println!("{done:?} in {:?}", started.elapsed());
+    let after = look();
+    println!("after: {:?}, {:?}", after.now, after.owner);
+    if before.now == Some(newest) {
+        assert!(matches!(done, Done::Failed(_) | Done::Same), "{done:?}");
+    } else {
+        assert_eq!(done, Done::Updated(newest));
+    }
+    assert_eq!(after.now, Some(newest));
+    let probe = &real.provider.catalog_probes()[0];
+    let said = run_probe(
+        probe,
+        &std::env::temp_dir(),
+        path.as_deref(),
+        PROBE_DEADLINE,
+    );
+    let list = real.provider.read_catalog(&[said.expect("it answers")]);
+    let models = list.expect("its models").models;
+    println!(
+        "models: {:?}",
+        models.iter().map(|m| &m.label).collect::<Vec<_>>()
+    );
+    assert!(!models.is_empty());
+}
