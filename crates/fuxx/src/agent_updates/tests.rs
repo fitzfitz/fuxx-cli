@@ -305,3 +305,20 @@ fn what_updates_itself_or_only_by_hand_is_never_due() {
         assert_eq!(known.due_by_itself(50), [""; 0]);
     }
 }
+
+#[test]
+fn a_version_that_changed_since_the_last_look_is_told_once() {
+    let found = |now| {
+        Some(host::Found {
+            updates: updates("agy"),
+            now: Some(now),
+            latest: Ok(None),
+            owner: Owner::Itself,
+        })
+    };
+    let mut known = AgentUpdates::default();
+    assert_eq!(known.found("agy", found(OLD)), None, "the first look");
+    assert_eq!(known.found("agy", found(OLD)), None);
+    assert_eq!(known.found("agy", found(NEW)), Some("agy"));
+    assert_eq!(known.found("agy", found(NEW)), None);
+}

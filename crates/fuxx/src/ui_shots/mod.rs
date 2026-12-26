@@ -62,6 +62,7 @@ mod agent_idle;
 mod agent_idle_wake;
 mod agent_lanes;
 mod agent_long;
+mod agent_news;
 mod agent_notice;
 mod agent_permission;
 mod agent_rewind;

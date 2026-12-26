@@ -7,7 +7,6 @@ const PLAIN: Updates = Updates {
     package: Some("agent"),
     own: None,
     by_itself: false,
-    lists_models: false,
 };
 const NOW: Version = Version(1, 9, 0);
 

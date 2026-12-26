@@ -2,6 +2,7 @@
 //! works), update off the UI thread, let go. One at a time; an update that has to wait looks again each minute.
 
 use super::model::{Step, next_step};
+use super::news::{Again, read_again};
 use super::{AgentUpdates, Doing, host, save, schedule};
 use crate::agent_tab::Rest;
 use crate::workspace_agent::agent_tabs_everywhere;
@@ -143,10 +144,15 @@ async fn run(agent: &'static str, cx: &mut AsyncApp) {
     };
     cx.update(|cx| {
         eprintln!("[fuxx] agent updates: {agent}: {done:?}");
-        cx.global_mut::<AgentUpdates>()
-            .ended(agent, done, now_unix());
+        let changed = matches!(done, Done::Updated(_));
+        let updates = cx.global_mut::<AgentUpdates>();
+        updates.ended(agent, done, now_unix());
+        let program = updates.held.filter(|_| changed);
         save(cx);
         release(cx);
+        if let Some(program) = program {
+            read_again(Again::Program(program), cx);
+        }
     });
 }
 

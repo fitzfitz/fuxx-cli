@@ -285,9 +285,9 @@ fn model_rows_loading_failed_and_fallback() {
             })
             .collect()
     };
-    let loading = model_rows(&Lookup::Loading, &s, Live);
+    let loading = model_rows(&Lookup::Loading, &s, Live, &[]);
     assert_eq!(words(&loading), ["Model", "Loading\u{2026}"]);
-    let failed = model_rows(&Lookup::Failed("boom".into()), &s, Live);
+    let failed = model_rows(&Lookup::Failed("boom".into()), &s, Live, &[]);
     assert_eq!(
         words(&failed),
         ["Model", "Couldn't read the model list"],
@@ -297,16 +297,16 @@ fn model_rows_loading_failed_and_fallback() {
         fallback_models: true,
         ..claude_list()
     };
-    let rows = model_rows(&Lookup::Ready(fallback), &s, Live);
+    let rows = model_rows(&Lookup::Ready(fallback), &s, Live, &[]);
     assert_eq!(
         words(&rows)[..3],
         ["Model", "(default list)", "Default (recommended)"],
         "{rows:?}"
     );
-    let read = model_rows(&Lookup::Ready(claude_list()), &s, Live);
+    let read = model_rows(&Lookup::Ready(claude_list()), &s, Live, &[]);
     assert!(!words(&read).contains(&"(default list)".to_string()));
     // A provider that takes a change only in a new conversation says so, and offers one.
-    let next = model_rows(&Lookup::Ready(claude_list()), &s, NextConversation);
+    let next = model_rows(&Lookup::Ready(claude_list()), &s, NextConversation, &[]);
     assert_eq!(
         words(&next)[..2],
         ["Model", "applies to a new conversation"]
@@ -324,10 +324,29 @@ fn model_rows_loading_failed_and_fallback() {
 }
 
 #[test]
+fn model_rows_mark_the_new() {
+    let new = ["sonnet".to_string(), "gone".to_string()];
+    let rows = model_rows(
+        &Lookup::Ready(claude_list()),
+        &start(None, None),
+        Live,
+        &new,
+    );
+    let marked: Vec<_> = rows
+        .iter()
+        .filter(|r| matches!(r, ModelRow::Model { new: true, .. }))
+        .collect();
+    let [ModelRow::Model { label, .. }] = marked[..] else {
+        panic!("{marked:?}");
+    };
+    assert!(label.starts_with("Sonnet"), "{label}");
+}
+
+#[test]
 fn model_rows_mark_the_chosen() {
     let list = Lookup::Ready(claude_list());
     let models = |s: &Start| -> Vec<(usize, bool, Option<String>, bool)> {
-        model_rows(&list, s, Live)
+        model_rows(&list, s, Live, &[])
             .into_iter()
             .filter_map(|r| match r {
                 ModelRow::Model {
@@ -353,7 +372,12 @@ fn model_rows_mark_the_chosen() {
     assert!(models(&start(None, None)).iter().all(|r| !r.1));
     // agy's effort rides in the id.
     let agy = Lookup::Ready(agy_list());
-    let rows = model_rows(&agy, &start(Some("claude-opus-5-5-high"), None), Restart);
+    let rows = model_rows(
+        &agy,
+        &start(Some("claude-opus-5-5-high"), None),
+        Restart,
+        &[],
+    );
     assert!(rows.iter().any(|r| matches!(
             r,
             ModelRow::Model { ix: 1, current: true, effort: Some(e), has_efforts: true, .. } if e == "high"

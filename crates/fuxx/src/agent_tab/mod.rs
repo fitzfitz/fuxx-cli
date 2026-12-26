@@ -76,6 +76,8 @@ mod ask_view;
 
 mod plan_card;
 
+mod news_banner;
+
 mod card_parts;
 
 mod permission_card;
@@ -1604,6 +1606,8 @@ pub struct AgentTab {
     idle: idle::IdleState,
     /// What waits while its program is updated (M11bk).
     update_hold: update_hold::UpdateHold,
+    /// The new models See models cleared (their ids): marked while the menu it opened is open.
+    news_marks: Vec<String>,
     /// Messages held for the process, and (the lanes chore) the subagent each is for.
     queued: Vec<(String, Vec<Attachment>, shared::HeldTo)>,
     /// A `/new` or `/clear` under way (M11ay): what is sent meanwhile waits for the fresh conversation.
@@ -2425,7 +2429,8 @@ impl AgentTab {
     ) {
         if let Some(provider) = self.provider {
             crate::agent_catalog::store_catalog(
-                &provider.catalog_key(),
+                provider,
+                &self.start.env,
                 &self.start.cwd,
                 found,
                 cx,
@@ -2510,6 +2515,7 @@ impl AgentTab {
                 this.refresh_picker(cx);
                 cx.notify()
             }),
+            cx.observe_global::<crate::agent_updates::AgentUpdates>(|_, cx| cx.notify()),
             cx.observe_global::<crate::folder_picker::KnownFolders>(|this, cx| {
                 this.refresh_picker(cx)
             }),
@@ -2565,6 +2571,7 @@ impl AgentTab {
             paused: false,
             idle: idle::IdleState::default(),
             update_hold: update_hold::UpdateHold::default(),
+            news_marks: Vec::new(),
             queued: Vec::new(),
             fresh: shared::FreshWait::None,
             at_files: Vec::new(),
@@ -3595,7 +3602,8 @@ impl AgentTab {
                     self.catalog_pending = false;
                     if let Some(provider) = self.provider {
                         crate::agent_catalog::store_catalog(
-                            &provider.catalog_key(),
+                            provider,
+                            &self.start.env,
                             &self.start.cwd,
                             crate::agent_catalog::Lookup::Ready(catalog.clone()),
                             cx,
@@ -4503,6 +4511,7 @@ impl AgentTab {
     pub(crate) fn close_menu(&mut self, cx: &mut Context<Self>) {
         self.picker = None;
         self.models_older_open = None;
+        self.news_marks.clear();
         self.effort_switch = None;
         self.effort_panel_at.set(None);
         // A hover-opened panel closed another way waits for a fresh rest.
@@ -7266,6 +7275,7 @@ impl Render for AgentTab {
             )
             .children(self.status_strip(&c, cx))
             .children(pending)
+            .children(self.news_banner(&c, cx))
             // An error tab (no such agent) has nothing to send to.
             .when(self.provider.is_some(), |d| {
                 d.child(self.box_area(&c, mono, window, cx))

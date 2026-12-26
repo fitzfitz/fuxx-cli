@@ -13,6 +13,16 @@ pub struct ModelKey {
     pub service: Option<String>,
 }
 
+impl ModelKey {
+    /// The same id, the same model.
+    pub fn by_id(model: &ModelChoice) -> Self {
+        ModelKey {
+            key: model.id.clone(),
+            service: None,
+        }
+    }
+}
+
 /// Whose list it is: the agent, the way fuxx talks to it (`Provider::catalog_key`) and the account.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Scope {

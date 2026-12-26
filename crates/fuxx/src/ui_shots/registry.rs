@@ -15,7 +15,7 @@
 
 use super::{
     Scene, accounts, acp, acp_notices, agent, agent_activity, agent_ask, agent_box, agent_box_tall,
-    agent_festive, agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_notice,
+    agent_festive, agent_idle, agent_idle_wake, agent_lanes, agent_long, agent_news, agent_notice,
     agent_permission, agent_rewind, agent_sessions, agent_sessions_sidebar, agent_shells,
     agent_subagents, agent_tracks_fit, agent_turn_clicks, agent_turn_edges, agent_turn_end,
     agent_turn_motion, agent_updates, ask, branch, changes, chrome, chrome_parts, command,
@@ -76,6 +76,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_turn_clicks::FILE, agent_turn_clicks::SCENES),
     (agent_turn_motion::FILE, agent_turn_motion::SCENES),
     (agent_updates::FILE, agent_updates::SCENES),
+    (agent_news::FILE, agent_news::SCENES),
     (agent_subagents::FILE, agent_subagents::SCENES),
     (agent_long::FILE, agent_long::SCENES),
     (agent_notice::FILE, agent_notice::SCENES),
@@ -474,6 +475,9 @@ pub(super) const ORDER: &[&str] = &[
     "prefs-agents-updates-first",
     "agent-updating",
     "agent-update-held",
+    "agent-new-model",
+    "agent-new-models",
+    "agent-new-model-use",
     "prefs-agents-accounts",
     "prefs-temp-files",
     "prefs-agent-sessions",

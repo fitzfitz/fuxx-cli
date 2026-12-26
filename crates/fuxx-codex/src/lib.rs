@@ -6,11 +6,14 @@
 //! Must not: spawn processes, touch the disk, or know GPUI.
 
 mod delete;
+mod list_models;
 mod menus;
+mod one_shot;
 mod rpc;
 mod session;
 
 pub use delete::{delete_thread_lines, delete_thread_reply};
+pub use list_models::{list_models_lines, list_models_reply};
 pub use session::{CodexClient, LOGIN_HINT};
 
 /// The program, as looked up on `PATH`.

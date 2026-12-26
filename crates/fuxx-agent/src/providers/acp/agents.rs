@@ -47,7 +47,6 @@ static CLAUDE: AcpProvider = AcpProvider::new(
     package: Some("@agentclientprotocol/claude-agent-acp"),
     own: None,
     by_itself: false,
-    lists_models: false,
 });
 
 /// Antigravity through `agy acp`; its modes as agy names them (Task 0).
@@ -88,7 +87,6 @@ static AGY: AcpProvider = AcpProvider::new(
     }),
     // Its log shows it updating itself in the background (2026-12-26).
     by_itself: true,
-    lists_models: false,
 });
 
 /// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.

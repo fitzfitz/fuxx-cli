@@ -361,3 +361,38 @@ fn a_passed_reset_counts_as_unused_and_old_numbers_say_so() {
     );
     assert_eq!(stale_note(false, Some(600)), None, "it refreshed fine");
 }
+
+#[test]
+fn models_read_again_replace_the_models_alone() {
+    let model = |id: &str| fuxx_agent::providers::ModelChoice {
+        id: id.into(),
+        label: id.into(),
+        resolves_to: None,
+        efforts: Vec::new(),
+    };
+    let list = |models: &[&str], commands| Catalog {
+        models: models.iter().map(|m| model(m)).collect(),
+        commands,
+        ..Catalog::default()
+    };
+    let mut c = Catalogs::default();
+    let (read, waits) = (Path::new("/a"), Path::new("/b"));
+    c.set_catalog(
+        "codex",
+        read,
+        Lookup::Ready(list(&["old"], vec![command("review")])),
+    );
+    c.begin_catalog("codex", waits);
+    let mut folders = c.folders("codex");
+    folders.sort();
+    assert_eq!(folders, [read, waits]);
+    assert!(c.folders("agy").is_empty());
+    let new = list(&["old", "new"], Vec::new());
+    for folder in folders {
+        c.set_models("codex", &folder, &new);
+    }
+    let kept = list(&["old", "new"], vec![command("review")]);
+    assert_eq!(c.catalog("codex", read), Some(&Lookup::Ready(kept)));
+    // A list on its way comes by itself.
+    assert_eq!(c.catalog("codex", waits), Some(&Lookup::Loading));
+}

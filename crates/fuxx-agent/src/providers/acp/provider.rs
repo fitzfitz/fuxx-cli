@@ -6,8 +6,8 @@ use super::adapter::AcpTranslator;
 pub(super) use super::client::Client;
 use crate::model_news::ModelKey;
 use crate::providers::{
-    Applies, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo, Start,
-    Translator, UsageGroup,
+    Applies, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo,
+    Start, Translator, UsageGroup,
 };
 use crate::updates::Updates;
 use std::path::PathBuf;
@@ -160,10 +160,7 @@ impl Provider for AcpProvider {
         match (&self.look, self.model_key) {
             (Look::Twin(twin), _) => twin.model_key(model),
             (Look::Own { .. }, Some(key)) => key(model),
-            (Look::Own { .. }, None) => Some(ModelKey {
-                key: model.id.clone(),
-                service: None,
-            }),
+            (Look::Own { .. }, None) => Some(ModelKey::by_id(model)),
         }
     }
 
@@ -173,13 +170,8 @@ impl Provider for AcpProvider {
 
     /// The client's handshake; a line with a `result` answers it.
     fn hello_probe(&self) -> Option<Probe> {
-        self.updates?;
-        Some(Probe {
-            argv: self.client.command(),
-            stdin: self.translator().hello(),
-            until: Some(super::client::is_result),
-            env: self.client.process_env(),
-        })
+        self.updates
+            .map(|_| self.client.hello_probe(self.translator().hello()))
     }
 
     /// Codex names a skill `$name` (M11ay Task 0); the others as a command.
@@ -275,6 +267,15 @@ impl Provider for AcpProvider {
 
     fn catalog_on_start(&self) -> bool {
         true
+    }
+
+    /// Only for a client that lists its models without a session (M11bk: asked once after an update).
+    fn catalog_probes(&self) -> Vec<Probe> {
+        self.client.models_probe().into_iter().collect()
+    }
+
+    fn read_catalog(&self, outputs: &[String]) -> Result<Catalog, String> {
+        self.client.read_models(outputs)
     }
 
     fn applies(&self, change: ChangeKind) -> Applies {

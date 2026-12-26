@@ -68,4 +68,9 @@ fn only_a_tab_on_the_active_account_tells_the_usage() {
     store.change(|a| a.set_active("claude", &work)).unwrap();
     assert!(store.on_active("claude", &on_work));
     assert!(!store.on_active("claude", &[]));
+    // Whose list a tab brings (M11bk), whichever account is active.
+    assert_eq!(store.account_of("claude", &on_work), work);
+    assert!(store.account_of("claude", &[]).is_system());
+    store.change(|a| a.remove("claude", &work)).unwrap();
+    assert!(store.account_of("claude", &on_work).is_system());
 }

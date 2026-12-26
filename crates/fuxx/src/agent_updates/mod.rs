@@ -1,10 +1,11 @@
 //! Agent updates (M11bk): each installed agent's version against the newest one, shown in Settings → Agents and kept up to
 //! date. The rules are `fuxx_agent::updates`'; here are the one global (`AgentUpdates`), when to check (`schedule`), the
-//! programs and the network (`host`), one update and the tabs that wait for it (`runner`), what a row says (`model`) and
+//! programs and the network (`host`), one update and the tabs that wait for it (`runner`), new models (`news`), what a row says (`model`) and
 //! the group on the Agents page (`view`). Must not: name an agent; run anything on the UI thread.
 
 mod host;
 mod model;
+pub(crate) mod news;
 mod runner;
 mod schedule;
 mod view;
@@ -13,6 +14,7 @@ use fuxx_agent::updates::{Done, Offer, UpdatesState, offer};
 use fuxx_base::clock::now_unix;
 use fuxx_plugins::fetch::Curl;
 use gpui::{App, Global};
+use news::Again;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -117,12 +119,13 @@ impl AgentUpdates {
         row.doing = Doing::Ended(done);
     }
 
-    /// What was found for `agent` (none: it isn't installed) becomes its row; an update under way keeps its words.
-    fn found(&mut self, agent: &'static str, found: Option<host::Found>) {
+    /// What was found for `agent` (none: it isn't installed) becomes its row; an update under way keeps its words. Its
+    /// program, when its version changed since the last look.
+    fn found(&mut self, agent: &'static str, found: Option<host::Found>) -> Option<&'static str> {
         self.looking = self.looking.saturating_sub(1);
         let Some(found) = found else {
             self.rows.retain(|r| r.agent != agent);
-            return;
+            return None;
         };
         let bad = self.state.bad.get(agent).copied();
         let offer = match (found.now, found.latest) {
@@ -141,11 +144,16 @@ impl AgentUpdates {
             doing: Doing::Nothing,
         };
         match self.row(agent) {
-            Some(known) if known.doing.under_way() => {}
-            Some(known) => *known = row,
+            Some(known) if known.doing.under_way() => None,
+            Some(known) => {
+                let changed = known.now != row.now;
+                *known = row;
+                changed.then_some(found.updates.program)
+            }
             None => {
                 self.rows.push(row);
                 self.rows.sort_by_key(|r| place(r.agent));
+                None
             }
         }
     }
@@ -170,6 +178,7 @@ pub(crate) fn init(cx: &mut App) {
         file,
         ..AgentUpdates::default()
     });
+    crate::agent_catalog::tell_lists(news::heard, cx);
 }
 
 /// Looks up each agent's version and the newest one, unless a look runs or `why` says it's too soon.
@@ -201,8 +210,12 @@ pub(crate) fn check(why: Why, cx: &mut App) {
             let found = cx.background_executor().spawn(look).await;
             cx.update(|cx| {
                 let updates = cx.global_mut::<AgentUpdates>();
-                updates.found(agent, found);
-                if updates.looking == 0 {
+                let changed = updates.found(agent, found);
+                let last = updates.looking == 0;
+                if let Some(program) = changed {
+                    news::read_again(Again::Program(program), cx);
+                }
+                if last {
                     runner::update_by_itself(cx);
                 }
             });

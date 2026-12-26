@@ -10,21 +10,15 @@ fn the_four_agents_fuxx_updates() {
         .collect();
     let said: Vec<_> = rows
         .iter()
-        .map(|(a, u)| (*a, u.label, u.program, u.by_itself, u.lists_models))
+        .map(|(a, u)| (*a, u.label, u.program, u.by_itself))
         .collect();
     assert_eq!(
         said,
         [
-            (
-                "claude",
-                "Claude (Native)",
-                "claude-agent-acp",
-                false,
-                false
-            ),
-            ("codex", "Codex", "codex", false, true),
-            ("opencode", "OpenCode", "opencode", false, false),
-            ("agy", "agy", "agy", true, false),
+            ("claude", "Claude (Native)", "claude-agent-acp", false),
+            ("codex", "Codex", "codex", false),
+            ("opencode", "OpenCode", "opencode", false),
+            ("agy", "agy", "agy", true),
         ]
     );
     // Only agy's newest version isn't known.
@@ -57,4 +51,22 @@ fn an_agent_fuxx_doesnt_update_says_nothing() {
     assert!(gemini.updates().is_none() && gemini.hello_probe().is_none());
     // Terminal Agentic Claude runs `claude`, which updates itself.
     assert!(by_name("claude").expect("claude").updates().is_none());
+}
+
+#[test]
+fn only_codex_among_the_native_agents_lists_its_models_without_a_session() {
+    let asked: Vec<_> = acp::updatable()
+        .into_iter()
+        .filter(|(_, p)| !p.catalog_probes().is_empty())
+        .collect();
+    assert_eq!(asked.iter().map(|(a, _)| *a).collect::<Vec<_>>(), ["codex"]);
+    let codex = asked[0].1;
+    let probe = &codex.catalog_probes()[0];
+    assert!(probe.stdin[2].contains("model/list"));
+    assert!(!probe.stdin.concat().contains("thread/"));
+    let answer = r#"{"id":2,"result":{"data":[{"id":"gpt-6","displayName":"GPT-6"}]}}"#;
+    assert!(probe.until.expect("knows its answer")(answer));
+    let list = codex.read_catalog(&[format!("{{\"id\":1,\"result\":{{}}}}\n{answer}")]);
+    assert_eq!(list.expect("a list").models[0].label, "GPT-6");
+    assert!(codex.read_catalog(&[String::new()]).is_err());
 }

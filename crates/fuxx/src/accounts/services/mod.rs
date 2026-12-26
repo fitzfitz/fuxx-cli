@@ -24,4 +24,4 @@ pub(crate) use signin::{
     sign_ins, with_env,
 };
 pub(crate) use store::{Store, active_env, init, probe, refresh, switch};
-pub(crate) use tabs::{on_active, tab_start};
+pub(crate) use tabs::{account_of, on_active, tab_start};

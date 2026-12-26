@@ -600,6 +600,8 @@ pub enum ModelRow {
         effort: Option<String>,
         current: bool,
         has_efforts: bool,
+        /// It wasn't listed before (M11bk).
+        new: bool,
     },
     Note(&'static str),
     NewConversation,
@@ -608,8 +610,13 @@ pub enum ModelRow {
 /// The model menu's rows (§4): the heading, then the models (or `Loading…`, or that the list
 /// couldn't be read, or the `(default list)` note), a New conversation row when the provider
 /// takes a model only in a new conversation, a divider and View Usage. The chosen model (by
-/// `choice_of`, from `start`'s flags) is current and shows its effort.
-pub fn model_rows(catalog: &Lookup<Catalog>, start: &Start, applies: Applies) -> Vec<ModelRow> {
+/// `choice_of`, from `start`'s flags) is current and shows its effort; those in `news` (ids) are new.
+pub fn model_rows(
+    catalog: &Lookup<Catalog>,
+    start: &Start,
+    applies: Applies,
+    news: &[String],
+) -> Vec<ModelRow> {
     let next = applies == Applies::NextConversation;
     let mut rows = vec![ModelRow::Heading];
     if next {
@@ -634,6 +641,7 @@ pub fn model_rows(catalog: &Lookup<Catalog>, start: &Start, applies: Applies) ->
                     effort: chosen.clone().filter(|_| current).and_then(|(_, e)| e),
                     current,
                     has_efforts: !model.efforts.is_empty(),
+                    new: news.contains(&model.id),
                 });
             }
         }
@@ -2360,7 +2368,12 @@ impl AgentTab {
         let applies = self
             .provider
             .map_or(Applies::Live, |p| p.applies(ChangeKind::Model));
-        model_rows(&self.catalog_lookup(cx), &self.shown_start(cx), applies)
+        model_rows(
+            &self.catalog_lookup(cx),
+            &self.shown_start(cx),
+            applies,
+            &self.new_models(cx),
+        )
     }
 
     /// The mode menu's rows as drawn now (what `mode_rows` makes of the mode in force).

@@ -367,10 +367,7 @@ pub trait Provider: Sync {
     }
     /// What makes `model` the same one from list to list (M11bk); None: never news. Default: its id.
     fn model_key(&self, model: &ModelChoice) -> Option<crate::model_news::ModelKey> {
-        Some(crate::model_news::ModelKey {
-            key: model.id.clone(),
-            service: None,
-        })
+        Some(crate::model_news::ModelKey::by_id(model))
     }
     /// How its program is updated (M11bk). Default: not by fuxx.
     fn updates(&self) -> Option<&'static crate::updates::Updates> {

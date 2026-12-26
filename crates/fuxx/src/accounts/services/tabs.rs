@@ -40,6 +40,18 @@ impl Store {
         TabStart { id, env, save }
     }
 
+    /// The account an agent started with `env` runs on; System when `env` names none (or one since removed).
+    pub(crate) fn account_of(&self, agent: &str, env: &[(String, String)]) -> AccountId {
+        let runs = |id: &AccountId| {
+            super::start_env(&self.accounts, &self.root, agent, id) == env && !env.is_empty()
+        };
+        let mut added = self.accounts.of(agent).map(|a| &a.id);
+        added
+            .find(|id| runs(id))
+            .cloned()
+            .unwrap_or_else(AccountId::system)
+    }
+
     /// Whether a tab started with `env` runs on `agent`'s active account (its rate limits are the usage's).
     pub(crate) fn on_active(&self, agent: &str, env: &[(String, String)]) -> bool {
         let id = self.accounts.active_for(agent);
@@ -63,4 +75,10 @@ pub(crate) fn tab_start(saved: Option<AccountId>, agent: &str, cx: &App) -> TabS
 pub(crate) fn on_active(agent: &str, env: &[(String, String)], cx: &App) -> bool {
     cx.try_global::<Store>()
         .is_none_or(|store| store.on_active(agent, env))
+}
+
+/// The account an agent started with `env` runs on (no accounts global, a scene: System).
+pub(crate) fn account_of(agent: &str, env: &[(String, String)], cx: &App) -> AccountId {
+    cx.try_global::<Store>()
+        .map_or_else(AccountId::system, |store| store.account_of(agent, env))
 }

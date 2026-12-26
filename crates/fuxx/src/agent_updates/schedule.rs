@@ -1,5 +1,6 @@
 //! When the bundled app checks by itself: soon after launch, then daily.
 
+use super::news::{Again, read_again};
 use super::{Why, check};
 use gpui::App;
 use std::time::Duration;
@@ -24,6 +25,8 @@ pub(crate) fn start(cx: &mut App) {
         loop {
             cx.update(|cx| check(Why::Schedule, cx));
             executor.timer(crate::updater::EVERY).await;
+            // Not at launch: the tabs that open read them.
+            cx.update(|cx| read_again(Again::Daily, cx));
         }
     })
     .detach();

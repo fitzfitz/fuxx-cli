@@ -71,8 +71,6 @@ static CODEX: AcpProvider = AcpProvider::new(
         takes_version: false,
     }),
     by_itself: false,
-    // `model/list` is answered before a thread is started (0.174.0, 0.180.0).
-    lists_models: true,
 });
 
 /// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
@@ -112,7 +110,6 @@ static OPENCODE: AcpProvider = AcpProvider::new(
     }),
     // It updates itself only from its own terminal UI, never as fuxx runs it (1.19.6).
     by_itself: false,
-    lists_models: false,
 });
 
 /// Gemini CLI through `gemini --acp`; its modes as Gemini names them (Task 0). Its `--resume` takes "latest" or an

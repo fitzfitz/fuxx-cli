@@ -10,7 +10,6 @@ const CODEX: Updates = Updates {
         takes_version: false,
     }),
     by_itself: false,
-    lists_models: true,
 };
 const OPENCODE: Updates = Updates {
     label: "OpenCode",
@@ -21,7 +20,6 @@ const OPENCODE: Updates = Updates {
         takes_version: true,
     }),
     by_itself: false,
-    lists_models: false,
 };
 const ADAPTER: Updates = Updates {
     label: "Claude (Native)",
@@ -29,7 +27,6 @@ const ADAPTER: Updates = Updates {
     package: Some("@agentclientprotocol/claude-agent-acp"),
     own: None,
     by_itself: false,
-    lists_models: false,
 };
 
 fn npm(prefix: &str) -> Owner {

@@ -29,8 +29,6 @@ pub struct Updates {
     pub own: Option<OwnUpdater>,
     /// It updates itself in the background: fuxx never does it by itself.
     pub by_itself: bool,
-    /// It lists its models before any conversation is opened, so it can be asked once after an update.
-    pub lists_models: bool,
 }
 
 /// An agent's own updater.

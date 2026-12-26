@@ -871,7 +871,7 @@ impl AgentTab {
 
     /// The model at `ix` of the open list chosen, with the effort it keeps or needs
     /// (`effort_on_switch`): the menu closes, the change is asked for (`choose`), nothing is sent.
-    fn pick_model(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn pick_model(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Lookup::Ready(catalog) = self.catalog_lookup(cx) else {
             return;
         };
@@ -883,6 +883,7 @@ impl AgentTab {
             id: model.id.clone(),
             effort: effort_on_switch(model, current.as_deref()),
         };
+        self.not_new_any_more(Some(ix), cx);
         self.close_menu(cx);
         self.choose(change, cx);
         self.keyboard_back(window, cx);
@@ -906,6 +907,7 @@ impl AgentTab {
             id: model.id.clone(),
             effort: Some(level),
         };
+        self.not_new_any_more(Some(ix), cx);
         self.close_menu(cx);
         self.choose(change, cx);
         self.keyboard_back(window, cx);
@@ -928,7 +930,7 @@ impl AgentTab {
         };
         // Set again as the effort panel is drawn.
         self.effort_panel_at.set(None);
-        let rows = model_rows(&lookup, &shown, applies);
+        let rows = model_rows(&lookup, &shown, applies, &self.new_models(cx));
         // The models other than Default, by row: grouped when long (`model_groups`).
         let models: Vec<(usize, &str, bool)> = rows
             .iter()
@@ -946,7 +948,10 @@ impl AgentTab {
             let row = |ks: Vec<usize>| ks.into_iter().map(|k| models[k].0).collect::<Vec<_>>();
             (row(top), row(older))
         });
-        let older_open = self.models_older_open.unwrap_or(false);
+        // Closed at first, unless a new model is among them (M11bk).
+        let is_new = |r: &usize| matches!(rows[*r], ModelRow::Model { new: true, .. });
+        let new_older = (grouped.as_ref()).is_some_and(|(_, older)| older.iter().any(is_new));
+        let older_open = self.models_older_open.unwrap_or(new_older);
         let mut header = None;
         let mut list = Vec::new();
         let mut placed = false;
@@ -1468,6 +1473,7 @@ impl AgentTab {
             effort,
             current,
             has_efforts,
+            new,
         } = row
         else {
             return div().into_any_element();
@@ -1523,6 +1529,9 @@ impl AgentTab {
                     })),
             )
             .children(aside.map(small))
+            .when(*new, |d| {
+                d.child(small("New".into()).text_color(hsla(ui.menu_check)))
+            })
             .child(div().flex_1())
             .children(effort.as_deref().map(|level| small(effort_word(level))))
             .on_click(cx.listener(move |this, _, window, cx| this.pick_model(ix, window, cx)));

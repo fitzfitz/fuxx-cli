@@ -64,6 +64,13 @@ impl AgentTab {
         self.provider.map(|p| p.program())
     }
 
+    /// Its folder, when its menus are kept under `key` and it runs on its agent's active account.
+    pub(crate) fn folder_on_active(&self, key: &str, cx: &App) -> Option<PathBuf> {
+        let provider = self.provider.filter(|p| p.catalog_key() == key)?;
+        let active = crate::accounts::on_active(provider.info().name, &self.start.env, cx);
+        active.then(|| self.start.cwd.clone())
+    }
+
     /// Why the messages under the conversation wait.
     pub(super) fn waits_for(&self, cx: &App) -> String {
         let what = if self.held_for_update(cx) {
