@@ -245,7 +245,7 @@ impl ClaudeTranslator {
                             writes: tool_writes(&name, input),
                             texts: tool_texts(&name, input),
                             parent: parent.clone(),
-                            name,
+                            name: tool_name(&name, input),
                         });
                         out.push(Event::Activity {
                             id: id.clone(),
@@ -599,12 +599,17 @@ impl ClaudeTranslator {
         } else {
             serde_json::to_string_pretty(&input).unwrap_or_default()
         };
+        let ours = own_step(name, &|| input.clone());
         let what = command
+            .or_else(|| ours.as_ref().map(|step| step.line().to_string()))
             .or_else(|| s(&req["description"]))
             .unwrap_or_else(|| tool_summary(name, &input));
         let event = Event::Permission {
             id: id.clone(),
-            tool: s(&req["display_name"]).unwrap_or_else(|| name.to_string()),
+            tool: ours
+                .map(|step| step.name.to_string())
+                .or_else(|| s(&req["display_name"]))
+                .unwrap_or_else(|| name.to_string()),
             what,
             detail,
             about,

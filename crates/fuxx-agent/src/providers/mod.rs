@@ -747,4 +747,7 @@ mod pins_tests;
 mod fixtures_tests;
 
 #[cfg(test)]
+mod tab_steps_tests;
+
+#[cfg(test)]
 mod tools_tests;

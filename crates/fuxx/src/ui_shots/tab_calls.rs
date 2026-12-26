@@ -87,14 +87,14 @@ impl Stage<'_> {
         self.cx.read(|cx| self.tabs[i].1.read(cx).status())
     }
 
-    fn waiting(&self, i: usize) -> Vec<String> {
+    pub(super) fn waiting(&self, i: usize) -> Vec<String> {
         self.cx.read(|cx| {
             let calls = self.tabs[i].1.read(cx).waiting_calls();
             calls.iter().map(|c| c.message.clone()).collect()
         })
     }
 
-    fn events(&mut self, i: usize, events: Vec<Event>) {
+    pub(super) fn events(&mut self, i: usize, events: Vec<Event>) {
         let view = self.view(i);
         feed(self.cx, &view, |t, cx| t.shot_feed(events, cx));
     }

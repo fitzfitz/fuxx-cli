@@ -7,6 +7,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::OsStr;
 use std::path::Path;
 
+use fuxx_calls::tools::{SERVER, Step, step};
+
 mod activity;
 mod shells;
 mod steps;
@@ -26,6 +28,14 @@ fn arg(v: &Value) -> Value {
 
 fn s(v: &Value) -> Option<String> {
     v.as_str().map(str::to_string)
+}
+
+/// The step a call of one of fuxx's own tools is: `agy acp` runs every tool server's tool as one of its own,
+/// `MCP Tool ask_tab`, the server and the arguments inside its input (1.6.4).
+pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
+    let tool = title.strip_prefix("MCP Tool ")?;
+    let input = input();
+    (input["ServerName"] == SERVER).then(|| step(tool, &input["Arguments"]))?
 }
 
 /// An RFC 3339 time (`2026-11-22T14:59:00Z`, `…+07:00`, fractions allowed) as unix seconds.

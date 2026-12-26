@@ -1,5 +1,5 @@
 use super::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[test]
 fn three_tools_kept_short() {
@@ -75,4 +75,26 @@ fn a_list_reads_as_lines() {
         "No other agent tab is open."
     );
     assert_eq!(reply("ask_tab", &json!({"text": "Three."})), "Three.");
+}
+
+#[test]
+fn a_call_reads_as_a_step() {
+    let step =
+        |tool: &str, args: Value| step(tool, &args).map(|s| (s.name, s.about.clone(), s.words()));
+    let got = |name, about: &str, words: &str| Some((name, about.to_string(), words.to_string()));
+    assert_eq!(
+        step("ask_tab", json!({"tab": "codex-1", "message": "hi"})),
+        got("Ask tab", "codex-1", "Ask tab codex-1")
+    );
+    assert_eq!(
+        step("read_tab", json!({"tab": " @tab:codex-1 "})),
+        got("Read tab", "codex-1", "Read tab codex-1")
+    );
+    assert_eq!(
+        step("list_tabs", json!({})),
+        got("List tabs", "", "List tabs")
+    );
+    // Announced before its arguments are written.
+    assert_eq!(step("ask_tab", json!(null)), got("Ask tab", "", "Ask tab"));
+    assert_eq!(step("close_tab", json!({"tab": "codex-1"})), None);
 }

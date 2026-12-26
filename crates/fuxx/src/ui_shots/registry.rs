@@ -22,7 +22,8 @@ use super::{
     compaction_usage, file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming,
     native_agents, network, notes, overlay_falls, overlays, palette, panes, payoff, ports,
     remote_discord, resources, right_sidebar, settings_reload, shared_commands, sidebar,
-    status_bar, status_facts, storage, tab_calls, tab_names, temp_files, terminal, welcome, window,
+    status_bar, status_facts, storage, tab_calls, tab_chats, tab_names, temp_files, terminal,
+    welcome, window,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -94,6 +95,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (agent_idle::FILE, agent_idle::SCENES),
     (agent_idle_wake::FILE, agent_idle_wake::SCENES),
     (tab_calls::FILE, tab_calls::SCENES),
+    (tab_chats::FILE, tab_chats::SCENES),
     (tab_names::FILE, tab_names::SCENES),
     (agent_festive::FILE, agent_festive::SCENES),
     (agent_rewind::FILE, agent_rewind::SCENES),
@@ -557,6 +559,9 @@ pub(super) const ORDER: &[&str] = &[
     "tab-rename",
     "tab-picker",
     "tab-pill",
+    "call-waiting",
+    "call-received",
+    "call-asked",
     "agent-festive-snow",
     "agent-festive-off",
     "agent-box-mode-waits",

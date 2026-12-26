@@ -3,6 +3,8 @@
 //! also clears its database rows. Its ids are UUIDv7s: the day folder comes from the id, so no other day is read.
 
 use super::{DeleteWay, SessionWays};
+use fuxx_calls::tools::{SERVER, Step, step};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 pub(crate) static SESSIONS: SessionWays = SessionWays {
@@ -47,4 +49,10 @@ fn v7_day(id: &str) -> Option<i64> {
     }
     let ms = u64::from_str_radix(&format!("{}{}", &id[..8], &id[9..13]), 16).ok()?;
     i64::try_from(ms / DAY_MS).ok()
+}
+
+/// The step a call of one of fuxx's own tools is: `fuxx_codex` titles it `fuxx_tabs ask_tab`.
+pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
+    let tool = title.strip_prefix(SERVER)?.strip_prefix(' ')?;
+    step(tool, &input())
 }

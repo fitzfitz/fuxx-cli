@@ -15,6 +15,7 @@ mod usage;
 mod wire;
 
 pub use history::*;
+pub(crate) use tools::own_step;
 use tools::*;
 use translate::*;
 pub(crate) use usage::forget as forget_learned;

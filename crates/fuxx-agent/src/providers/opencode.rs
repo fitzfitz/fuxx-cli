@@ -5,6 +5,8 @@
 
 use super::{DeleteWay, ModelChoice, Probe, SessionWays, UsageGroup, UsageLimit};
 use crate::model_news::ModelKey;
+use fuxx_calls::tools::{SERVER, Step, step};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// No files of its own to show or remove: all in `opencode.db`.
@@ -94,3 +96,9 @@ pub fn read_usage(output: &str) -> Result<Vec<UsageGroup>, String> {
 
 #[cfg(test)]
 mod tests;
+
+/// The step a call of one of fuxx's own tools is: opencode titles it `fuxx_tabs_ask_tab` (1.19.6).
+pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
+    let tool = title.strip_prefix(SERVER)?.strip_prefix('_')?;
+    step(tool, &input())
+}

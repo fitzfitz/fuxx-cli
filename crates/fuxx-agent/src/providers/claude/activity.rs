@@ -128,11 +128,18 @@ pub(super) fn activity_at_start(name: &str, input: &Value) -> Activity {
         },
         "Bash" => bash_activity(input),
         // Task / Agent / SendMessage are lane and "passed on" rows; anything else is named.
-        _ => called(
-            ToolKind::Other,
-            Vec::new(),
-            input["description"].as_str().unwrap_or(name),
-        ),
+        _ => match super::own_step(name, &|| input.clone()) {
+            Some(step) => Activity {
+                kind: ToolKind::Other,
+                derived: step.words(),
+                ..Default::default()
+            },
+            None => called(
+                ToolKind::Other,
+                Vec::new(),
+                input["description"].as_str().unwrap_or(name),
+            ),
+        },
     }
 }
 

@@ -83,7 +83,7 @@ impl Stage<'_> {
     }
 
     /// Tab `i` shown, the keyboard in its box, as a click on it.
-    fn focus(&mut self, i: usize) {
+    pub(super) fn focus(&mut self, i: usize) {
         let (ws, tab) = (self.ws.clone(), self.tabs[i].0);
         (self.cx)
             .update_window(self.window, |_, window, cx| {

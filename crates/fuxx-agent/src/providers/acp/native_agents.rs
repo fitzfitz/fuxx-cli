@@ -73,7 +73,8 @@ static CODEX: AcpProvider = AcpProvider::new(
     by_itself: false,
 })
 // It takes the limit it is given (`tool_timeout_sec`).
-.waits(25);
+.waits(25)
+.names_ours(crate::providers::codex::own_step);
 
 /// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
 static OPENCODE: AcpProvider = AcpProvider::new(
@@ -114,7 +115,8 @@ static OPENCODE: AcpProvider = AcpProvider::new(
     by_itself: false,
 })
 // A call of over two minutes that says it still runs came back (opencode 1.19.6, 2026-12-27).
-.waits(9);
+.waits(9)
+.names_ours(crate::providers::opencode::own_step);
 
 /// Gemini CLI through `gemini --acp`; its modes as Gemini names them (Task 0). Its `--resume` takes "latest" or an
 /// index, not a session id: no classic view.
@@ -151,7 +153,8 @@ static GEMINI: AcpProvider = AcpProvider::new(
     || crate::presets::install_command("gemini"),
 )
 // Its own limit is 10 minutes (0.72).
-.waits(9);
+.waits(9)
+.names_ours(crate::providers::gemini::own_step);
 
 /// The three, for finding one by its name.
 pub(super) const ALL: [&AcpProvider; 3] = [&CODEX, &OPENCODE, &GEMINI];

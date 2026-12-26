@@ -2161,6 +2161,7 @@ dependencies = [
  "futures",
  "fuxx-acp",
  "fuxx-base",
+ "fuxx-calls",
  "fuxx-codex",
  "fuxx-git",
  "fuxx-term",
