@@ -23,6 +23,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
 
+use crate::settings::row::SettingRow;
 use fuxx_base::config::{Entry, switch_from_entries};
 
 /// The `animations` setting (on by default): the status marks' motion. macOS Reduce motion stops
@@ -46,6 +47,15 @@ impl Motion {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
 }
+
+/// Its row on the settings page.
+pub const ANIMATIONS: SettingRow = SettingRow::switch(
+    "animations",
+    "Animations",
+    "Also off when macOS Reduce motion is on.",
+    |cx| Motion::get(cx).animations,
+)
+.found_by(&["motion"]);
 
 impl crate::settings::Setting for Motion {
     const KEYS: &'static [&'static str] = &["animations"];

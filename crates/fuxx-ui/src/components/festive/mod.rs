@@ -12,6 +12,8 @@ pub use snow_view::{SnowColors, SnowView};
 
 use gpui::{App, Global};
 
+use crate::settings::row::SettingRow;
+
 /// The Festive switch (`festive = on|off`, on by default): the app sets it with its settings,
 /// the snow reads it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +33,15 @@ impl Festive {
         cx.try_global::<Self>().copied().unwrap_or_default()
     }
 }
+
+/// Its row on the settings page.
+pub const FESTIVE: SettingRow = SettingRow::switch(
+    "festive",
+    "Festive",
+    "Snow falls behind agent chats from Dec 1 to Jan 6.",
+    |cx| Festive::get(cx).0,
+)
+.found_by(&["snow", "christmas", "holiday", "season"]);
 
 impl crate::settings::Setting for Festive {
     const KEYS: &'static [&'static str] = &["festive"];

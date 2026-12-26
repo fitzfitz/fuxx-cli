@@ -34,7 +34,7 @@ pub(crate) use side::{Side, header_count};
 use store::Record;
 #[cfg(test)]
 use views::EMPTY;
-pub(crate) use views::{SessionsGroup, keep_switch};
+pub(crate) use views::SessionsGroup;
 
 /// The record, loaded at start.
 pub(crate) struct Sessions {

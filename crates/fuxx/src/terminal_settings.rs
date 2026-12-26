@@ -3,6 +3,7 @@
 
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::SettingRow;
 use gpui::Global;
 
 /// How terminals show what ran.
@@ -33,6 +34,22 @@ impl Setting for TerminalSettings {
         )
     }
 }
+
+pub const COMMAND_BLOCKS: SettingRow = SettingRow::switch(
+    "command-blocks",
+    "Command blocks",
+    "Marks each command in zsh. New terminals only.",
+    |cx| TerminalSettings::get(cx).command_blocks,
+);
+
+/// Off, and can't be turned, while Command blocks is off: there are no marks to card.
+pub const SHELL_CARDS: SettingRow = SettingRow::switch(
+    "shell-cards",
+    "Commands as cards",
+    "Shows each finished command as a card. Needs Command blocks.",
+    |cx| TerminalSettings::get(cx).shell_cards,
+)
+.needs(|cx| TerminalSettings::get(cx).command_blocks);
 
 #[cfg(test)]
 #[path = "terminal_settings_tests.rs"]

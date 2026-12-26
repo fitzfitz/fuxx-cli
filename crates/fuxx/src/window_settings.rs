@@ -2,6 +2,7 @@
 
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::SettingRow;
 use gpui::Global;
 
 /// How the window works.
@@ -31,6 +32,21 @@ impl Setting for WindowSettings {
         )
     }
 }
+
+pub const CONFIRM_CLOSE: SettingRow = SettingRow::switch(
+    "confirm-close",
+    "Ask before closing a tab",
+    "An agent or terminal tab asks before it closes.",
+    |cx| WindowSettings::get(cx).confirm_close,
+)
+.found_by(&["close", "confirm", "ask"]);
+
+pub const STATUS_BAR: SettingRow = SettingRow::switch(
+    "status-bar",
+    "Status Bar",
+    "The line along the window's foot.",
+    |cx| WindowSettings::get(cx).status_bar,
+);
 
 #[cfg(test)]
 #[path = "window_settings_tests.rs"]

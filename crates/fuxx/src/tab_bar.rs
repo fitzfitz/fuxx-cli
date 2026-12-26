@@ -22,7 +22,8 @@
 
 use crate::new_tab_menu::OpenNewTabMenu;
 use crate::rename_box::RenameBox;
-use crate::window_settings::WindowSettings;
+use crate::window_settings::{CONFIRM_CLOSE, WindowSettings};
+use fuxx_ui::settings::row::OFF;
 use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
@@ -1199,8 +1200,7 @@ impl Workspace {
             }
             this.update_in(cx, |this, window, cx| {
                 if pick == Ok(2) {
-                    let off = crate::preferences::choices::confirm_close_values(false);
-                    crate::settings_file::apply(cx, "confirm-close", &off);
+                    crate::settings_file::choose(cx, &CONFIRM_CLOSE, OFF);
                 }
                 this.close_tab_asked(tab, window, cx);
             })

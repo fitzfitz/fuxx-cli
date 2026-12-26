@@ -2,23 +2,229 @@
 
 use std::path::Path;
 
-use gpui::{App, ClickEvent, Context, Div, Stateful, div, prelude::*, px};
+use gpui::{AnyElement, App, ClickEvent, Context, Div, Stateful, div, prelude::*, px};
 
-use super::choices::{self};
-use super::rows::{SWITCH, button, choice_switch, option, row_button, switch, toggle};
+use super::choices;
+use super::rows::{SWITCH, button, row_button, toggle};
 use super::{EXPLANATION_SIZE, PreferencesView};
-use crate::agent_settings::AgentSettings;
 use crate::appearance::Appearance;
-use crate::browser_settings::{BrowserSettings, OpenLinksIn};
-use crate::restore::RestoreMode;
-use crate::session_settings::SessionSettings;
+use crate::preferences_plugins;
 use crate::settings_file::{self, SettingsFile, apply, write_setting};
-use fuxx_agent::providers::Protocol;
-use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+
+/// Draws a row, or its control.
+type Draw = fn(&PreferencesView, UiColors, &Context<PreferencesView>) -> AnyElement;
+
+/// A row that is more than a switch or a choice: the same texts, and how it is drawn.
+pub(crate) struct OwnRow {
+    pub label: &'static str,
+    /// The short line under its name; may be empty.
+    pub explanation: &'static str,
+    /// Its name in the palette, where it stands without its section.
+    pub palette_name: &'static str,
+    /// The words the palette finds it by. A function, since some are only known as it runs (the agents' names).
+    pub words: fn() -> Vec<&'static str>,
+    /// What is wrong with it now, said under its words.
+    pub problem: fn(&App) -> Option<&'static str>,
+    pub shape: Shape,
+}
+
+pub(crate) enum Shape {
+    /// Its words at the left, this at the right.
+    Beside(Draw),
+    /// It draws the whole row.
+    Whole(Draw),
+    /// Its group's only row, drawn with no card round it.
+    Bare(Draw),
+}
+
+impl OwnRow {
+    const fn new(
+        label: &'static str,
+        explanation: &'static str,
+        words: fn() -> Vec<&'static str>,
+        shape: Shape,
+    ) -> Self {
+        Self {
+            label,
+            explanation,
+            palette_name: label,
+            words,
+            problem: |_| None,
+            shape,
+        }
+    }
+
+    /// Named so in the palette.
+    const fn named(mut self, name: &'static str) -> Self {
+        self.palette_name = name;
+        self
+    }
+
+    const fn with_problem(mut self, problem: fn(&App) -> Option<&'static str>) -> Self {
+        self.problem = problem;
+        self
+    }
+}
+
+pub(super) const TIPS_CARD: OwnRow = OwnRow::new(
+    "Tips card",
+    "The welcome tips in the sidebar.",
+    || vec!["tips", "welcome"],
+    Shape::Beside(|page, ui, cx| page.tips_card_button(ui, cx).into_any_element()),
+);
+
+pub(super) const USAGE_PING_SENT: OwnRow = OwnRow::new(
+    "What's sent",
+    "The exact data of the next ping.",
+    || vec!["usage ping", "telemetry", "privacy"],
+    Shape::Beside(|_, ui, _| crate::usage_ping::show_button(ui).into_any_element()),
+)
+.named("What the usage ping sends");
+
+/// Each installed agent's version and its Update button (M11bk); found by the agents' names too.
+pub(super) const AGENT_VERSIONS: OwnRow = OwnRow::new(
+    "Agent versions",
+    "",
+    || {
+        let agents = fuxx_agent::providers::acp::updatable();
+        let names = agents.into_iter().map(|(agent, _)| agent);
+        ["update", "version", "newest", "npm"]
+            .into_iter()
+            .chain(names)
+            .collect()
+    },
+    Shape::Whole(|page, _, _| page.agent_updates.clone().into_any_element()),
+);
+
+/// Each agent's accounts, each with its buttons (M11aw).
+pub(super) const ACCOUNTS: OwnRow = OwnRow::new(
+    "Agent accounts",
+    "",
+    || vec!["account", "login", "sign in", "api key"],
+    Shape::Whole(|page, _, _| page.agents_page.clone().into_any_element()),
+);
+
+/// The sessions fuxx's agent tabs started, a row per agent (M11az).
+pub(super) const AGENT_SESSIONS: OwnRow = OwnRow::new(
+    "Sessions fuxx started",
+    "",
+    || vec!["sessions", "history", "transcript", "clean"],
+    Shape::Whole(|page, _, _| page.agent_sessions.clone().into_any_element()),
+);
+
+pub(super) const THEME: OwnRow = OwnRow::new(
+    "Theme",
+    "",
+    || vec!["theme", "colours", "dark", "light"],
+    Shape::Bare(|page, ui, cx| page.theme_tiles(ui, cx).into_any_element()),
+);
+
+pub(super) const FONT: OwnRow = OwnRow::new(
+    "Font",
+    "Monospaced fonts installed on this Mac.",
+    || vec!["font-family"],
+    Shape::Beside(|page, ui, cx| page.font_dropdown(ui, cx).into_any_element()),
+);
+
+pub(super) const SIZE: OwnRow = OwnRow::new(
+    "Size",
+    "⌘+ and ⌘− change it too.",
+    || vec!["font-size"],
+    Shape::Beside(|_, ui, cx| size_row(ui, cx).into_any_element()),
+)
+.named("Font size");
+
+pub(super) const LIGATURES: OwnRow = OwnRow::new(
+    "Ligatures",
+    "Joins pairs like != and => into one sign.",
+    || vec!["font-feature"],
+    Shape::Beside(|_, ui, cx| ligature_switch(ui, cx).into_any_element()),
+);
+
+/// The temp folders' size, Open folder and Clean (the temp-files chore).
+pub(super) const TEMP_FILES: OwnRow = OwnRow::new(
+    "Temp files",
+    "Scratch files from your terminals and agents, a folder per tab. Clean removes the folders of tabs you've closed.",
+    || vec!["temp", "tmp", "tmpdir", "scratch", "clean"],
+    Shape::Beside(|page, _, _| page.temp_files.clone().into_any_element()),
+);
+
+/// What fuxx and its agents keep on disk, measured (M11be).
+pub(super) const STORAGE: OwnRow = OwnRow::new(
+    "On this Mac",
+    "",
+    || {
+        vec![
+            "disk", "storage", "space", "size", "worktree", "cache", "clean",
+        ]
+    },
+    Shape::Whole(|page, _, _| page.storage.clone().into_any_element()),
+);
+
+pub(super) const SOUND_ENTER: OwnRow = OwnRow::new(
+    "Enter",
+    "When you press Enter in a terminal.",
+    || vec!["sound-enter", "sound", "audio", "key"],
+    Shape::Beside(|page, ui, cx| {
+        page.sound_control(SoundKey::Enter, ui, cx)
+            .into_any_element()
+    }),
+)
+.named("Sound for Enter")
+.with_problem(|cx| sounds::problem(SoundKey::Enter, cx));
+
+pub(super) const SOUND_CTRL_C: OwnRow = OwnRow::new(
+    "Ctrl + C",
+    "When you press Ctrl + C in a terminal.",
+    || vec!["sound-ctrl-c", "sound", "audio", "key"],
+    Shape::Beside(|page, ui, cx| {
+        page.sound_control(SoundKey::CtrlC, ui, cx)
+            .into_any_element()
+    }),
+)
+.named("Sound for Ctrl + C")
+.with_problem(|cx| sounds::problem(SoundKey::CtrlC, cx));
+
+pub(super) const SOUND_BANNER: OwnRow = OwnRow::new(
+    "Banner sound",
+    "Plays when fuxx shows a banner; never for what only goes to the 🔔 list.",
+    || vec!["sound-banner", "sound", "audio", "notification", "banner"],
+    Shape::Beside(|page, ui, cx| {
+        page.sound_control(SoundKey::Banner, ui, cx)
+            .into_any_element()
+    }),
+)
+.with_problem(|cx| sounds::problem(SoundKey::Banner, cx));
+
+/// The GitHub link field and its Install button (M11y).
+pub(super) const PLUGIN_INSTALL: OwnRow = OwnRow::new(
+    "Install a plugin",
+    "Paste a repo link and press Enter.",
+    || vec!["plugin", "github", "theme", "install"],
+    Shape::Beside(|page, ui, cx| {
+        preferences_plugins::install_card(page, ui, cx).into_any_element()
+    }),
+);
+
+/// The installed plugins, each with its buttons (M11y).
+pub(super) const PLUGIN_LIST: OwnRow = OwnRow::new(
+    "Installed plugins",
+    "",
+    || vec!["plugin", "uninstall", "update"],
+    Shape::Whole(|page, ui, cx| preferences_plugins::plugin_cards(page, ui, cx).into_any_element()),
+);
+
+/// The Telegram or Discord bot, its pairing and the setup guide (M11bh).
+pub(super) const REMOTE: OwnRow = OwnRow::new(
+    "Chat app",
+    "",
+    || vec!["telegram", "discord", "remote", "phone", "bot", "flying"],
+    Shape::Whole(|page, _, _| page.remote_page.clone().into_any_element()),
+);
 
 /// A sound row's link field.
 const SOUND_FIELD: f32 = 200.0;
@@ -157,94 +363,6 @@ pub(super) fn ligature_switch(ui: UiColors, cx: &Context<PreferencesView>) -> St
         let on = !choices::ligatures_on(&features);
         apply(cx, "font-feature", &choices::feature_lines(&features, on));
     }))
-}
-
-/// Restore sessions: Off, Layout, or Layout + agents.
-pub(super) fn restore_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let restore = cx.global::<SessionSettings>().restore;
-    let restore_option = |id: &'static str, label: &'static str, mode: RestoreMode| {
-        option(id, mode == restore, ui)
-            .child(label)
-            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                if cx.global::<SessionSettings>().restore != mode {
-                    // The default (agents) is the absence of the line.
-                    let values = if mode == RestoreMode::default() {
-                        vec![]
-                    } else {
-                        vec![mode.as_str().to_string()]
-                    };
-                    apply(cx, "session-restore", &values);
-                }
-            }))
-    };
-    switch(ui)
-        .child(restore_option("restore-off", "Off", RestoreMode::Off))
-        .child(restore_option(
-            "restore-layout",
-            "Layout",
-            RestoreMode::Layout,
-        ))
-        .child(restore_option(
-            "restore-agents",
-            "Layout + agents",
-            RestoreMode::Agents,
-        ))
-}
-
-/// The cursor's shape when no program has chosen one: Bar, Underline, Hollow or Block.
-pub(super) fn cursor_style_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| CursorPrefs::get(cx).shape;
-    choice_switch(
-        "cursor-style",
-        &CursorShapeSetting::ALL,
-        CursorShapeSetting::label,
-        read,
-        choices::cursor_style_values,
-        ui,
-        cx,
-    )
-}
-
-/// The cursor's Fun: Off, Trail or Sparks.
-pub(super) fn cursor_fun_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| CursorPrefs::get(cx).fun;
-    choice_switch(
-        "cursor-fun",
-        &CursorFun::ALL,
-        CursorFun::label,
-        read,
-        choices::cursor_fun_values,
-        ui,
-        cx,
-    )
-}
-
-/// Where a clicked link opens: a split on the right, a tab in this pane, the default browser.
-pub(super) fn open_links_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| cx.global::<BrowserSettings>().open_links_in;
-    choice_switch(
-        "open-links-in",
-        &OpenLinksIn::ALL,
-        OpenLinksIn::label,
-        read,
-        choices::open_links_values,
-        ui,
-        cx,
-    )
-}
-
-/// How new agent tabs talk to their agent: Terminal Agentic or ACP (M11av).
-pub(super) fn agents_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let read = |cx: &App| cx.global::<AgentSettings>().protocol;
-    choice_switch(
-        "agent-protocol",
-        &Protocol::ALL,
-        Protocol::label,
-        read,
-        choices::agent_protocol_values,
-        ui,
-        cx,
-    )
 }
 
 /// A size as written to the file: whole sizes without a trailing ".0" (14, not 14.0), others as-is.

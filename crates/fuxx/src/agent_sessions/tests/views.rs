@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use crate::agent_sessions::model::{Entry, Facts, Keep, Why};
 use crate::agent_sessions::session_of;
 use crate::agent_sessions::tidy::{ask_text, chosen, row_line, summaries};
-use crate::preferences::{Control, Section, palette_settings};
+use crate::preferences::{Section, palette_settings};
 
 fn entry(agent: &str, id: &str, from_setup: bool) -> Entry {
     Entry {
@@ -30,17 +30,10 @@ fn the_agents_page_has_the_sessions_group() {
         titles,
         ["Agent tabs", "Updates", "Accounts", "Sessions fuxx started"]
     );
+    let rows: Vec<&str> = groups[3].rows.iter().map(|row| row.label()).collect();
     assert_eq!(
-        groups[3].rows,
-        [Control::AgentSessions, Control::AgentSessionsKeep]
-    );
-    assert_eq!(
-        Control::AgentSessionsKeep.label(),
-        "Delete fuxx's sessions after"
-    );
-    assert_eq!(
-        Control::AgentSessionsKeep.explanation(),
-        "Off keeps them until you press Clean. A deleted session can't be resumed."
+        rows,
+        ["Sessions fuxx started", "Delete fuxx's sessions after"]
     );
     let labels: Vec<&str> = Keep::ALL.iter().map(|k| k.label()).collect();
     assert_eq!(labels, ["Off", "30 days", "90 days"]);

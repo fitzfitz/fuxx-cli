@@ -1,13 +1,11 @@
-//! Preferences window choices: what the lists show and which settings lines get written.
+//! The theme, font, size and ligature rows' choices: what the lists show and which lines get written.
 //!
 //! Pure functions, no GPUI types, so they are unit-tested. The window feeds its state in.
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::browser_settings::OpenLinksIn;
 use crate::fonts;
 use fuxx_base::config::Entry;
-use fuxx_ui::components::cursor_prefs::{CursorFun, CursorShapeSetting};
 use fuxx_ui::theme::{self, BUILTIN_THEMES, Theme};
 
 pub use fuxx_base::config::DEFAULT_CHOICE;
@@ -102,153 +100,6 @@ pub fn feature_lines(features: &[(String, u32)], ligatures: bool) -> Vec<String>
         lines.push("-calt".to_string());
     }
     lines
-}
-
-/// `persistent-sessions` values to write: `on`, or nothing (off is the default, so no line).
-pub fn persistence_values(on: bool) -> Vec<String> {
-    if on { vec!["on".to_string()] } else { vec![] }
-}
-
-/// `animations` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn animations_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `browser-address-bar` values to write: nothing when on (the default, so no line), `off`
-/// otherwise.
-pub fn browser_address_bar_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `status-bar` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn status_bar_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `agent-sweep` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn agent_sweep_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `festive` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn festive_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `agent-suggestions` values to write: nothing when on (the default, so no line), `off`
-/// otherwise.
-pub fn agent_suggestions_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `agent-protocol` values to write (M11av): the choice, always as a line — a default left as no line would lose
-/// to an old v0.13.17 `agent-protocol.<agent> = acp` line. Writes `native` (M11ax).
-pub fn agent_protocol_values(protocol: fuxx_agent::providers::Protocol) -> Vec<String> {
-    vec![protocol.value().to_string()]
-}
-
-/// `browser-keep-data` values to write: `on`, or nothing (off is the default, so no line).
-pub fn browser_keep_data_values(on: bool) -> Vec<String> {
-    if on { vec!["on".to_string()] } else { vec![] }
-}
-
-/// `check-updates` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn check_updates_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `agent-updates` values to write (M11bk): nothing when on (the default, so no line), `off` otherwise.
-pub fn agent_updates_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `usage-ping` values to write (M11bg): nothing for on (the default, so no line), `off` for off.
-pub fn usage_ping_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `cursor-style` values to write: nothing for bar (the default, so no line), else its name.
-pub fn cursor_style_values(style: CursorShapeSetting) -> Vec<String> {
-    if style == CursorShapeSetting::default() {
-        vec![]
-    } else {
-        vec![style.value().to_string()]
-    }
-}
-
-/// `cursor-glide` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn cursor_glide_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `shell-cards` values to write (M11ab): nothing when on (the default, so no line), `off`
-/// otherwise.
-pub fn shell_cards_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `command-blocks` values to write: nothing when on (the default, so no line), `off`
-/// otherwise.
-pub fn command_blocks_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `confirm-close` values to write: nothing when on (the default, so no line), `off` otherwise
-/// ("Don't Ask Again", the 2026-11-24 chores).
-pub fn confirm_close_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `cursor-glow` values to write: nothing when on (the default, so no line), `off` otherwise.
-pub fn cursor_glow_values(on: bool) -> Vec<String> {
-    if on { vec![] } else { vec!["off".to_string()] }
-}
-
-/// `cursor-color` values to write: nothing when following the status (the default, so no
-/// line), `theme` otherwise.
-pub fn cursor_color_values(follows_status: bool) -> Vec<String> {
-    if follows_status {
-        vec![]
-    } else {
-        vec!["theme".to_string()]
-    }
-}
-
-/// `cursor-fun` values to write: nothing for off (the default, so no line), else its name.
-pub fn cursor_fun_values(fun: CursorFun) -> Vec<String> {
-    if fun == CursorFun::default() {
-        vec![]
-    } else {
-        vec![fun.value().to_string()]
-    }
-}
-
-/// `open-links-in` values to write: nothing for a split (the default, so no line), else its
-/// name.
-pub fn open_links_values(choice: OpenLinksIn) -> Vec<String> {
-    if choice == OpenLinksIn::default() {
-        vec![]
-    } else {
-        vec![choice.value().to_string()]
-    }
-}
-
-/// `temp-files-keep` values to write: nothing for 7 days (the default), else its value.
-pub fn temp_files_keep_values(choice: crate::temp_files::Keep) -> Vec<String> {
-    if choice == crate::temp_files::Keep::default() {
-        vec![]
-    } else {
-        vec![choice.value().to_string()]
-    }
-}
-
-/// `agent-sessions-keep` values to write: nothing for Off (the default), else its value.
-pub fn agent_sessions_keep_values(choice: crate::agent_sessions::Keep) -> Vec<String> {
-    if choice == crate::agent_sessions::Keep::default() {
-        vec![]
-    } else {
-        vec![choice.value().to_string()]
-    }
 }
 
 /// The theme a list choice stands for, on its own (without the user's other colour lines):

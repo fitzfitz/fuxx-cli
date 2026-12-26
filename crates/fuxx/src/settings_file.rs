@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use fuxx_base::config::{self, Entry};
+use fuxx_ui::settings::row::{ON, RowControl, SettingRow};
 use fuxx_ui::settings::{SettingsList, changed, kit_settings, set_changed};
 use fuxx_ui::theme::set_theme;
 use gpui::{App, Global};
@@ -116,6 +117,14 @@ pub fn apply(cx: &mut App, key: &str, values: &[String]) {
         return;
     }
     reload(cx);
+}
+
+/// Sets `row` to `option` by hand, as a click on the settings page does.
+pub fn choose(cx: &mut App, row: &SettingRow, option: usize) {
+    apply(cx, row.key, &row.lines(option));
+    if let RowControl::Switch(switch) = row.control {
+        (switch.turned)(option == ON, cx);
+    }
 }
 
 /// Rewrite only `key`'s lines in the settings file at `path` (created if missing).

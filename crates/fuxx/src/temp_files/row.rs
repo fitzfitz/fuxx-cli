@@ -5,7 +5,6 @@ use fuxx_ui::theme::ActiveTheme;
 use gpui::{ClickEvent, Context, Window, div, prelude::*, px};
 
 use crate::preferences_plugins::action;
-use crate::temp_files::TempFilesSettings;
 use fuxx_ui::theme::hsla;
 
 /// The row's state: the size once measured, and whether a Clean is running.
@@ -108,23 +107,4 @@ impl Render for TempFilesRow {
                 .on_click(cx.listener(|row, _: &ClickEvent, _, cx| row.clean(cx))),
             )
     }
-}
-
-/// Settings' "Delete closed tabs' files after" choice (`temp-files-keep`).
-pub(crate) fn keep_switch(
-    ui: fuxx_ui::theme::UiColors,
-    cx: &Context<crate::preferences::PreferencesView>,
-) -> gpui::Div {
-    use super::Keep;
-    let read = |cx: &gpui::App| cx.global::<TempFilesSettings>().keep;
-    let values = crate::preferences::choices::temp_files_keep_values;
-    crate::preferences::choice_switch(
-        "temp-files-keep",
-        &Keep::ALL,
-        Keep::label,
-        read,
-        values,
-        ui,
-        cx,
-    )
 }

@@ -16,7 +16,7 @@ mod schedule;
 mod settings;
 
 pub use prefs_row::show_button;
-pub use settings::UsagePingSettings;
+pub use settings::{USAGE_PING, UsagePingSettings};
 
 /// The first record soon after launch, then hourly (so a Mac left open past midnight records the new day).
 const RECORD_FIRST: Duration = Duration::from_secs(5);

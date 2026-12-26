@@ -7975,8 +7975,8 @@ impl FileTab {
                 ui,
                 |_, _, cx| {
                     let on = !cx.global::<FileSettings>().wrap;
-                    let values = if on { vec!["on".to_string()] } else { vec![] };
-                    crate::settings_file::apply(cx, "file-wrap", &values);
+                    let lines = fuxx_base::config::switch_values(on, false);
+                    crate::settings_file::apply(cx, "file-wrap", &lines);
                 },
                 cx,
             )

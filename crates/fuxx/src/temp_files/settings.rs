@@ -2,6 +2,7 @@
 
 use fuxx_base::config::{Entry, choice_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::{Options, SettingRow};
 use gpui::Global;
 
 use super::Keep;
@@ -28,6 +29,20 @@ impl Setting for TempFilesSettings {
         (Self { keep }, warnings)
     }
 }
+
+pub const TEMP_KEEP: SettingRow = SettingRow::choice(
+    "temp-files-keep",
+    "Delete closed tabs' files after",
+    "Off keeps them until you press Clean.",
+    &Options {
+        all: &Keep::ALL,
+        label: Keep::label,
+        value: Keep::value,
+        now: |cx| TempFilesSettings::get(cx).keep,
+        always_written: false,
+    },
+)
+.found_by(&["temp", "tmp", "delete"]);
 
 #[cfg(test)]
 #[path = "settings_tests.rs"]

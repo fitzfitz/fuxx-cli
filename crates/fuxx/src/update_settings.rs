@@ -2,6 +2,7 @@
 
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::SettingRow;
 use gpui::Global;
 
 /// Whether fuxx looks for a newer fuxx.
@@ -22,6 +23,13 @@ impl Setting for UpdateSettings {
         (Self { check }, warnings)
     }
 }
+
+pub const CHECK_UPDATES: SettingRow = SettingRow::switch(
+    "check-updates",
+    "Check for updates",
+    "Asks GitHub once a day whether a newer fuxx is out.",
+    |cx| UpdateSettings::get(cx).check,
+);
 
 #[cfg(test)]
 #[path = "update_settings_tests.rs"]

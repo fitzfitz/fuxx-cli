@@ -3,6 +3,7 @@
 
 use fuxx_base::config::{Entry, choice_from_entries, switch_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::{Options, SettingRow};
 use gpui::Global;
 
 /// `open-links-in = split|tab|browser` (batch 3, chore 6): where a clicked link opens.
@@ -82,6 +83,35 @@ impl Setting for BrowserSettings {
         (read, warnings)
     }
 }
+
+pub const OPEN_LINKS: SettingRow = SettingRow::choice(
+    "open-links-in",
+    "Open links in",
+    "Links you click in terminals, files and the agent chat.",
+    &Options {
+        all: &OpenLinksIn::ALL,
+        label: OpenLinksIn::label,
+        value: OpenLinksIn::value,
+        now: |cx| BrowserSettings::get(cx).open_links_in,
+        always_written: false,
+    },
+)
+.found_by(&["link", "url", "split"]);
+
+pub const ADDRESS_BAR: SettingRow = SettingRow::switch(
+    "browser-address-bar",
+    "Show address bar",
+    "The bar with the address, back and reload above each page.",
+    |cx| BrowserSettings::get(cx).address_bar,
+);
+
+pub const KEEP_DATA: SettingRow = SettingRow::switch(
+    "browser-keep-data",
+    "Keep history and data",
+    "Turning this off deletes saved browser data. Applies to browser windows opened after the change.",
+    |cx| BrowserSettings::get(cx).keep_data,
+)
+.off_by_default();
 
 #[cfg(test)]
 #[path = "browser_settings_tests.rs"]

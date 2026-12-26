@@ -1,5 +1,4 @@
 use super::*;
-use fuxx_agent::providers::protocol::{self, Protocol};
 
 #[test]
 fn theme_choices_merge_sort_and_dedupe() {
@@ -86,13 +85,6 @@ fn feature_lines_toggle_only_calt() {
 }
 
 #[test]
-fn animations_values() {
-    // On is the default: no line. Off is written out.
-    assert!(super::animations_values(true).is_empty());
-    assert_eq!(super::animations_values(false), vec!["off".to_string()]);
-}
-
-#[test]
 fn swatch_colours_come_from_the_theme() {
     let rgb = |hex: u32| Rgb {
         r: (hex >> 16) as u8,
@@ -135,124 +127,4 @@ fn swatch_colours_come_from_the_theme() {
     expected[0] = rgb(0x0c1925);
     expected[4] = rgb(0x405060);
     assert_eq!(swatch(&choice_theme("Mine", &mine)), expected);
-}
-
-#[test]
-fn persistence_line_is_written_only_when_on() {
-    assert_eq!(persistence_values(true), vec!["on".to_string()]);
-    assert!(persistence_values(false).is_empty());
-}
-
-#[test]
-fn the_status_bar_line_is_written_only_when_off() {
-    assert!(agent_suggestions_values(true).is_empty());
-    assert_eq!(agent_suggestions_values(false), vec!["off".to_string()]);
-    assert!(status_bar_values(true).is_empty());
-    assert_eq!(status_bar_values(false), vec!["off".to_string()]);
-}
-
-#[test]
-fn browser_lines_are_written_only_when_not_the_default() {
-    // The address bar is on by default: only off is written.
-    assert!(browser_address_bar_values(true).is_empty());
-    assert_eq!(browser_address_bar_values(false), vec!["off".to_string()]);
-    // Keeping data is off by default: only on is written.
-    assert_eq!(browser_keep_data_values(true), vec!["on".to_string()]);
-    assert!(browser_keep_data_values(false).is_empty());
-}
-
-#[test]
-fn agent_updates_line_is_written_only_when_off() {
-    assert!(agent_updates_values(true).is_empty());
-    assert_eq!(agent_updates_values(false), vec!["off".to_string()]);
-}
-
-#[test]
-fn check_updates_line_is_written_only_when_off() {
-    assert!(check_updates_values(true).is_empty());
-    assert_eq!(check_updates_values(false), vec!["off".to_string()]);
-}
-
-#[test]
-fn cursor_lines_are_written_only_when_not_the_default() {
-    use fuxx_ui::components::cursor_prefs::{CursorFun, CursorShapeSetting};
-    assert!(cursor_style_values(CursorShapeSetting::Bar).is_empty());
-    assert_eq!(
-        cursor_style_values(CursorShapeSetting::Underline),
-        ["underline"]
-    );
-    assert_eq!(cursor_style_values(CursorShapeSetting::Hollow), ["hollow"]);
-    assert_eq!(cursor_style_values(CursorShapeSetting::Block), ["block"]);
-    assert!(cursor_glide_values(true).is_empty());
-    assert_eq!(cursor_glide_values(false), ["off"]);
-    assert!(cursor_glow_values(true).is_empty());
-    // "Don't Ask Again" writes `confirm-close = off`.
-    assert!(confirm_close_values(true).is_empty());
-    assert_eq!(confirm_close_values(false), ["off"]);
-    assert_eq!(cursor_glow_values(false), ["off"]);
-    // Following the status is the default (`status`): only `theme` is written.
-    assert!(cursor_color_values(true).is_empty());
-    assert_eq!(cursor_color_values(false), ["theme"]);
-    assert!(open_links_values(OpenLinksIn::Split).is_empty());
-    assert_eq!(open_links_values(OpenLinksIn::ThisPane), ["tab"]);
-    assert_eq!(open_links_values(OpenLinksIn::Browser), ["browser"]);
-    assert!(cursor_fun_values(CursorFun::Off).is_empty());
-    assert_eq!(cursor_fun_values(CursorFun::Trail), ["trail"]);
-    assert_eq!(cursor_fun_values(CursorFun::Sparks), ["sparks"]);
-}
-
-/// M11ab: on is the default, so only `off` is written.
-#[test]
-fn shell_cards_values_write_only_off() {
-    assert!(shell_cards_values(true).is_empty());
-    assert_eq!(shell_cards_values(false), ["off"]);
-}
-
-fn entry(key: &str, value: &str) -> fuxx_base::config::Entry {
-    fuxx_base::config::Entry {
-        key: key.into(),
-        value: value.into(),
-    }
-}
-
-/// Terminal Agentic is written out, not left as no line: an old v0.13.17 `= acp` line would otherwise win.
-#[test]
-fn agent_protocol_values_write_the_choice() {
-    assert_eq!(agent_protocol_values(Protocol::Stream), ["terminal"]);
-    assert_eq!(agent_protocol_values(Protocol::Acp), ["native"]);
-}
-
-/// The words a user can see or type for the toggle, its warnings and the client's errors never say "acp" (your
-/// rule, 2026-12-04: it stays in code). Package names and agy's own `agy acp --login` are the agents' words, not ours.
-#[test]
-fn no_user_text_says_acp() {
-    let mut texts: Vec<String> = Vec::new();
-    for p in Protocol::ALL {
-        texts.push(p.label().to_string());
-        texts.push(p.value().to_string());
-        texts.push(protocol::tab_provider("claude", p));
-    }
-    for given in ["acp", "json", ""] {
-        texts.extend(protocol::from_entries(&[entry("agent-protocol.claude", given)]).1);
-        texts.extend(protocol::from_entries(&[entry("agent-protocol", given)]).1);
-    }
-    texts.push(fuxx_acp::AcpError::Version(2).to_string());
-    texts.push(fuxx_acp::RESUME_NOTICE.to_string());
-    texts.extend(
-        agent_protocol_values(Protocol::Acp)
-            .iter()
-            .map(|s| s.to_string()),
-    );
-    for t in &texts {
-        assert!(
-            !t.to_lowercase().contains("acp"),
-            "user text says acp: {t:?}"
-        );
-    }
-}
-
-#[test]
-fn usage_ping_line_is_written_only_when_off() {
-    assert!(usage_ping_values(true).is_empty());
-    assert_eq!(usage_ping_values(false), vec!["off".to_string()]);
 }

@@ -14,8 +14,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 pub(crate) use model::{Keep, size_label};
-pub(crate) use row::{TempFilesRow, keep_switch};
-pub(crate) use settings::TempFilesSettings;
+pub(crate) use row::TempFilesRow;
+pub(crate) use settings::{TEMP_KEEP, TempFilesSettings};
 pub(crate) use store::{Tidied, size_of};
 
 use fuxx_base::temp_files::{model, store};

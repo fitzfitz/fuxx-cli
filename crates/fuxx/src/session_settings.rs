@@ -3,6 +3,7 @@
 
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
+use fuxx_ui::settings::row::{Options, SettingRow};
 use gpui::Global;
 
 use crate::restore::RestoreMode;
@@ -33,6 +34,27 @@ impl Setting for SessionSettings {
         (read, warnings)
     }
 }
+
+pub const RESTORE: SettingRow = SettingRow::choice(
+    "session-restore",
+    "Restore sessions",
+    "Reopen your workspaces, and the agents in them, next time.",
+    &Options {
+        all: &RestoreMode::ALL,
+        label: RestoreMode::label,
+        value: RestoreMode::as_str,
+        now: |cx| SessionSettings::get(cx).restore,
+        always_written: false,
+    },
+);
+
+pub const KEEP_RUNNING: SettingRow = SettingRow::switch(
+    "persistent-sessions",
+    "Keep running after quit",
+    "Takes effect the next time fuxx starts.",
+    |cx| SessionSettings::get(cx).persistent,
+)
+.off_by_default();
 
 #[cfg(test)]
 #[path = "session_settings_tests.rs"]

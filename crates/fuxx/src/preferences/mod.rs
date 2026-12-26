@@ -12,7 +12,7 @@
 //! left, its control at the right). The pages are one table (`Section::groups`), which the ⌘K
 //! palette's settings list reads too. It opens on the section last used in this run.
 
-pub(crate) mod choices;
+mod choices;
 mod font_menu;
 mod own_rows;
 mod pages;
@@ -23,8 +23,9 @@ mod theme_tiles;
 
 pub(crate) use choices::FontStep;
 pub(crate) use own_rows::step_font_size;
-pub(crate) use pages::{Control, PaletteSetting, Section, palette_settings};
-pub(crate) use rows::{choice_switch, option, row_button, switch, toggle};
+use pages::Row;
+pub(crate) use pages::{PaletteSetting, Section, palette_settings};
+pub(crate) use rows::{option, row_button, switch, toggle};
 
 use font_menu::current_font;
 use plugin_fields::PluginField;
@@ -564,10 +565,14 @@ impl PreferencesView {
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(group.title),
                 )
-                .child(if group.rows == [Control::Theme] {
-                    self.theme_tiles(ui, cx).into_any_element()
-                } else {
-                    self.card(group, ui, cx).into_any_element()
+                .child(match group.rows {
+                    [
+                        Row::Own(own_rows::OwnRow {
+                            shape: own_rows::Shape::Bare(draw),
+                            ..
+                        }),
+                    ] => draw(self, ui, cx),
+                    _ => self.card(group, ui, cx).into_any_element(),
                 })
         }))
     }

@@ -11,6 +11,8 @@ use crate::components::festive::Festive;
 use crate::platform::reduce_motion::Motion;
 use crate::platform::sounds::SoundPrefs;
 
+pub mod row;
+
 /// A feature's settings: a global the feature's own views read.
 pub trait Setting: Global + Clone + PartialEq {
     /// The settings-file keys it reads: no two settings read the same one. One that ends in `.` is a prefix.
