@@ -22,6 +22,7 @@ mod agent_steps;
 mod agent_subagents;
 mod agent_sweep;
 mod agent_tab;
+mod agent_tabs;
 mod agent_tool_modal;
 mod agent_top;
 mod agent_turns;

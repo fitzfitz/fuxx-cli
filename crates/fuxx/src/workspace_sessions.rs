@@ -102,13 +102,11 @@ pub(crate) fn reach_in(windows: &[Shows], id: &str, order: [Kind; 2]) -> Option<
 impl Workspace {
     /// What this window shows of the record (its classic terminals still there).
     fn shows(&self, cx: &App) -> Shows {
-        let live = self
-            .session_classics
-            .iter()
-            .filter(|(_, sid)| self.index_of(**sid).is_some());
+        let live = self.agents.session_classics();
+        let live = live.filter(|(_, sid)| self.index_of(*sid).is_some());
         Shows {
             agent_tabs: self.agent_conversation_tabs(cx),
-            classics: live.map(|(id, sid)| (id.clone(), *sid)).collect(),
+            classics: live.map(|(id, sid)| (id.clone(), sid)).collect(),
         }
     }
 
@@ -116,9 +114,9 @@ impl Workspace {
     pub(crate) fn open_session_ids(&self, cx: &App) -> Vec<String> {
         let mut ids = self.agent_conversations(cx);
         ids.extend(
-            self.session_classics
-                .iter()
-                .filter(|(_, sid)| self.index_of(**sid).is_some())
+            self.agents
+                .session_classics()
+                .filter(|(_, sid)| self.index_of(*sid).is_some())
                 .map(|(id, _)| id.clone()),
         );
         ids
@@ -219,14 +217,14 @@ impl Workspace {
             .unwrap_or_default();
         let command = crate::accounts::with_env(&env, &command);
         let (name, label) = (provider.info().name.to_string(), provider.info().label);
-        if !self.session_classic_opening.insert(id.clone()) {
+        if !self.agents.start_session_classic(&id) {
             return;
         }
         self.with_ps(window, cx, move |this, table, window, cx| {
             let held = conversation_holder(table.as_deref(), provider, &id, &[], &Classic::Closed);
             let pane = this.model.focused_pane();
             let Some(pane) = pane.filter(|_| held == Holder::Free) else {
-                this.session_classic_opening.remove(&id);
+                this.agents.session_classic_started(&id);
                 let words = match held {
                     Holder::Free => NOT_OPENED.to_string(),
                     _ => {
@@ -250,9 +248,9 @@ impl Workspace {
                 run_preset: true,
             };
             let then: Opened = Box::new(move |this, opened, _, cx| {
-                this.session_classic_opening.remove(&id);
+                this.agents.session_classic_started(&id);
                 match opened {
-                    Some(sid) => _ = this.session_classics.insert(id, sid),
+                    Some(sid) => this.agents.note_session_classic(id, sid),
                     None => this.tell_sessions(NOT_OPENED.into(), cx),
                 }
             });

@@ -699,15 +699,17 @@ impl Workspace {
         // frame), and the popped-out windows with them.
         self.browser_titles.clear();
         self.tab_views.clear();
-        let ids: Vec<u64> = self.agents.values().map(|s| s.id).collect();
+        let ids: Vec<u64> = self
+            .agents
+            .slots()
+            .map(|(_, slot)| slot)
+            .map(|s| s.id)
+            .collect();
         crate::edit_ledger_global::update(cx, |l, now| {
             ids.iter().for_each(|id| l.end_agent(*id, now));
             terminals.iter().for_each(|id| l.end_working(*id, now));
         });
         self.agents.clear();
-        self.classic_of.clear();
-        self.classic_opening.clear();
-        self.resume_checks.clear();
         self.browsers = Browsers::new();
         self.dragging = None;
         self.restoring = false; // even mid-startup, the list saved is the empty one

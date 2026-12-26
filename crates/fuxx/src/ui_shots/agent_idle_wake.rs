@@ -176,8 +176,8 @@ fn agent_idle_gone() {
             let ws = slot.borrow_mut().take().expect("the workspace");
             settle_frames(cx, window);
             let (tab, view) = cx.read(|cx| {
-                let (tab, slot) = ws.read(cx).agents.iter().next().expect("the tab");
-                (*tab, slot.view.clone())
+                let (tab, slot) = ws.read(cx).agents.slots().next().expect("the tab");
+                (tab, slot.view.clone())
             });
             feed(cx, &view, |t, cx| t.send("Fix the parser".into(), cx));
             feed(cx, &view, |t, cx| t.shot_feed(vec![turn_done()], cx));

@@ -110,9 +110,9 @@ fn tab_in(
     cx.read(|cx| {
         ws.read(cx)
             .agents
-            .iter()
+            .slots()
             .find(|(_, slot)| slot.view.read(cx).folder() == std::path::Path::new(folder))
-            .map(|(tab, slot)| (*tab, slot.view.clone()))
+            .map(|(tab, slot)| (tab, slot.view.clone()))
             .unwrap_or_else(|| panic!("an agent in {folder}"))
     })
 }

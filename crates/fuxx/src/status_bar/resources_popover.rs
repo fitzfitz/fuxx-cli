@@ -239,7 +239,7 @@ impl Workspace {
     /// Sleep was clicked on agent tab `tab`'s row: it falls asleep if M11ba's rule still lets it
     /// on the processes read afresh (`AgentTab::sleep_now`).
     fn sleep_resources_tab(&mut self, tab: TabId, cx: &mut Context<Self>) {
-        if let Some(slot) = self.agents.get(&tab) {
+        if let Some(slot) = self.agents.slot(tab) {
             slot.view.update(cx, |t, cx| t.sleep_now(cx));
         }
         self.resources.sleepy.remove(&tab);

@@ -1290,7 +1290,7 @@ impl Workspace {
                     (
                         tab,
                         self.agents
-                            .get(&tab)
+                            .slot(tab)
                             .map_or(Status::Idle, |a| a.standing.status),
                     )
                 })
@@ -1342,7 +1342,7 @@ impl Workspace {
                 let s = subject.map(|i| &items[i]);
                 // The row's mark, age and question: its agent tab's when it wins (R3), else its
                 // terminal rollup's.
-                let slot = agent.and_then(|tab| self.agents.get(&tab));
+                let slot = agent.and_then(|tab| self.agents.slot(tab));
                 let (status, since, question) = match (agent, slot) {
                     (Some(_), slot) => (
                         slot.map_or(Status::Idle, |a| a.shown_status()),
@@ -1384,7 +1384,7 @@ impl Workspace {
                         .filter_map(|&id| items.iter().find(|s| s.id == id))
                         .any(|s| s.standing.status == Status::Working)
                         || (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).iter())
-                            .filter_map(|tab| self.agents.get(tab))
+                            .filter_map(|tab| self.agents.slot(*tab))
                             .any(|a| a.standing.status == Status::Working),
                     who: self.row_who(ws),
                     ssh_host: (self.branch_terminal(ws))
@@ -1448,7 +1448,7 @@ impl Workspace {
             .filter(|s| s.standing.status != Status::Idle)
             .map(|s| s.standing.since);
         // And the agent tabs' (a row may be about one, R3).
-        let agents = (self.agents.values())
+        let agents = (self.agents.slots().map(|(_, slot)| slot))
             .filter(|a| a.standing.status != Status::Idle)
             .map(|a| a.standing.since);
         let bucket = age_bucket(now, sinces.chain(agents));
@@ -1610,7 +1610,7 @@ impl Workspace {
                 .into_iter()
                 .filter_map(|row| match row {
                     SidebarRow::Workspace(s) if s.age.is_some() => match s.agent {
-                        Some(tab) => self.agents.get(&tab).map(|a| a.standing.since),
+                        Some(tab) => self.agents.slot(tab).map(|a| a.standing.since),
                         None => s
                             .subject
                             .and_then(|i| self.sessions.items().get(i))

@@ -599,6 +599,17 @@ pub struct AgentsFound {
     pub running: bool,
 }
 
+/// What a window keeps of the + menu between its openings.
+#[derive(Default)]
+pub(crate) struct MenuAgents {
+    /// The agent presets' PATH answers it shows (asked off the UI thread on open).
+    pub found: Option<AgentsFound>,
+    /// It never asks (the UI screenshots set the answers themselves).
+    pub frozen: bool,
+    /// The browser history is being read for it (off the UI thread).
+    pub history_loading: bool,
+}
+
 /// Whether the menu opening at `now` should ask again: never asked, other commands (the presets
 /// changed), or answers older than `RECHECK`; not while an ask for these commands runs.
 pub fn needs_check(cache: Option<&AgentsFound>, commands: &[String], now: Instant) -> bool {
@@ -1260,7 +1271,7 @@ impl Workspace {
         let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
         // Agents run only on this Mac: none in a workspace on another host.
         let agents: Vec<AgentRow> = if local {
-            let found = found_for(self.agents_found.as_ref(), &commands);
+            let found = found_for(self.new_menu.found.as_ref(), &commands);
             presets
                 .iter()
                 .zip(found)
@@ -1289,8 +1300,8 @@ impl Workspace {
         menu.focus_handle(cx).focus(window, cx);
         self.overlay.open(OpenNewTabMenu { pane, at, menu });
         if local
-            && !self.agents_frozen
-            && needs_check(self.agents_found.as_ref(), &commands, Instant::now())
+            && !self.new_menu.frozen
+            && needs_check(self.new_menu.found.as_ref(), &commands, Instant::now())
         {
             self.check_agents(commands, cx);
         }
@@ -1322,9 +1333,9 @@ impl Workspace {
     /// can take seconds, as Welcome's): the answers kept meanwhile still show; the new ones go
     /// to the cache and an open menu.
     fn check_agents(&mut self, commands: Vec<String>, cx: &mut Context<Self>) {
-        self.agents_found = Some(AgentsFound {
-            found: found_for(self.agents_found.as_ref(), &commands),
-            checked: self.agents_found.as_ref().and_then(|c| c.checked),
+        self.new_menu.found = Some(AgentsFound {
+            found: found_for(self.new_menu.found.as_ref(), &commands),
+            checked: self.new_menu.found.as_ref().and_then(|c| c.checked),
             commands: commands.clone(),
             running: true,
         });
@@ -1348,7 +1359,7 @@ impl Workspace {
             open.menu
                 .update(cx, |m, cx| m.set_found(&commands, &found, cx));
         }
-        self.agents_found = Some(AgentsFound {
+        self.new_menu.found = Some(AgentsFound {
             commands,
             found,
             checked: Some(Instant::now()),
@@ -1359,15 +1370,15 @@ impl Workspace {
     /// Kept browser history not read yet: read it off the UI thread, then the menu lists it.
     fn load_history(&mut self, cx: &mut Context<Self>) {
         let keep = cx.global::<BrowserSettings>().keep_data;
-        if !keep || self.history_loading || BrowserHistory::is_loaded(cx) {
+        if !keep || self.new_menu.history_loading || BrowserHistory::is_loaded(cx) {
             return;
         }
-        self.history_loading = true;
+        self.new_menu.history_loading = true;
         let read = cx.background_spawn(async { browser_history::read_file() });
         cx.spawn(async move |this, cx| {
             let list = read.await;
             let _ = this.update(cx, |ws, cx| {
-                ws.history_loading = false;
+                ws.new_menu.history_loading = false;
                 BrowserHistory::set_loaded(list, cx);
                 if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));

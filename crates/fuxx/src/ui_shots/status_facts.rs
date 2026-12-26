@@ -242,7 +242,7 @@ impl Facts {
             (s.standing.status, s.standing.since, s.standing.pop) = (from, since, None);
             (s.question, s.done_bannered, s.end_told) = (None, false, false);
             s.activity = Default::default();
-            let slot = ws.agents.get_mut(&agent_tab).expect("open");
+            let slot = ws.agents.slot_mut(agent_tab).expect("open");
             (slot.standing.status, slot.standing.since, slot.standing.pop) = (from, since, None);
             slot.question = Some("Claude wants to run: ls".into());
             slot.activity = Default::default();
@@ -260,7 +260,9 @@ impl Facts {
                 let (row, _) = ws.model.locate(about).expect("placed");
                 let key = match who {
                     Kin::Terminal => id,
-                    Kin::Agent => fuxx_text::edit_ledger::agent_key(ws.agents[&agent_tab].id),
+                    Kin::Agent => fuxx_text::edit_ledger::agent_key(
+                        ws.agents.slot(agent_tab).expect("an agent tab").id,
+                    ),
                 };
                 let mark = crate::edit_ledger_global::agent_mark_for("claude");
                 crate::edit_ledger_global::update(cx, |l, now| {
@@ -333,7 +335,7 @@ impl Facts {
                 ));
             }
             did.extend(ws.shot_banners.iter().map(|b| format!("banner {b:?}")));
-            let slot = &ws.agents[&self.agent_tab];
+            let slot = ws.agents.slot(self.agent_tab).expect("an agent tab");
             let s = &ws.sessions.items()[ws.index_of(self.terminal).expect("open")];
             let (activity, status, since, pop, question) = match who {
                 Kin::Terminal => (

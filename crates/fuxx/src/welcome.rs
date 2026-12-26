@@ -1010,7 +1010,7 @@ impl Workspace {
         let card = cx.new(|cx| Welcome::new(origin, folder, home, presets, keys, window, cx));
         cx.subscribe_in(&card, window, Self::on_welcome_event)
             .detach();
-        if !self.agents_frozen {
+        if !self.new_menu.frozen {
             let answer = card.downgrade();
             let check = cx.background_spawn(async move { agent_detect::check(commands) });
             cx.spawn(async move |_, cx| {

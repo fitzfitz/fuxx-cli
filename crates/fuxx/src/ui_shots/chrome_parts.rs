@@ -1081,7 +1081,7 @@ fn chrome_pixels_same() {
             .and_then(|t| t.first().copied())
             .as_ref()
             .expect("its Claude tab");
-        ws.agents[&tab].view.clone()
+        ws.agents.slot(tab).expect("an agent tab").view.clone()
     });
     cx.update(|cx| claude.update(cx, |t, cx| t.send("Fix the date check".into(), cx)));
     cx.run_until_parked();

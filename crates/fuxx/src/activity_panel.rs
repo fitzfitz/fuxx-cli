@@ -438,7 +438,7 @@ impl Workspace {
     /// (`right_sidebar.followed`), if there is one.
     fn activity_subject(&self) -> Option<Subject<'_>> {
         if let Some(tab) = self.model.focused_tab()
-            && let Some(slot) = self.agents.get(&tab)
+            && let Some(slot) = self.agents.slot(tab)
         {
             return Some(Subject::Agent(tab, slot));
         }

@@ -4529,7 +4529,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
             let tab = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let id = ws.model.focused_tab().expect("a tab");
-                ws.agents.get(&id).expect("its view").view.clone()
+                ws.agents.slot(id).expect("its view").view.clone()
             });
             feed(cx, &tab, |t, cx| t.shot_history(Vec::new(), cx));
             feed(cx, &tab, |t, cx| {

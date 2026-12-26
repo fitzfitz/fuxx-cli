@@ -192,7 +192,7 @@ impl Workspace {
         if let Some(slot) = self
             .right_sidebar
             .followed_agent
-            .and_then(|tab| self.agents.get(&tab))
+            .and_then(|tab| self.agents.slot(tab))
         {
             // Asleep (M11ba): "Idle", not the "Ready" of a tab that never spoke.
             let program = match slot.asleep {

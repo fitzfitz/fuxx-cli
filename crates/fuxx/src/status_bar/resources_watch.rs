@@ -35,8 +35,8 @@ impl Workspace {
             };
             tabs.extend(pid.map(|pid| (pid, tab)));
         }
-        for (tab, slot) in &self.agents {
-            tabs.extend(slot.view.read(cx).agent_pid().map(|pid| (pid, *tab)));
+        for (tab, slot) in self.agents.slots() {
+            tabs.extend(slot.view.read(cx).agent_pid().map(|pid| (pid, tab)));
         }
         Roots {
             app: std::process::id(),
@@ -61,9 +61,9 @@ impl Workspace {
         let Some(table) = self.resources.sample().map(|s| &s.procs) else {
             return;
         };
-        let sleepy = (self.agents.iter())
+        let sleepy = (self.agents.slots())
             .filter(|(_, slot)| slot.view.read(cx).can_sleep_now(table))
-            .map(|(tab, _)| *tab)
+            .map(|(tab, _)| tab)
             .collect();
         self.resources.sleepy = sleepy;
     }

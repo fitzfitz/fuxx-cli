@@ -12,7 +12,8 @@ impl Workspace {
     /// (an SSH terminal's remote path isn't), once each, sorted.
     pub(crate) fn storage_folders(&self, cx: &App) -> Vec<PathBuf> {
         let terminals = self.folders_now.values().cloned();
-        let agents = (self.agents.values()).map(|slot| slot.view.read(cx).folder().to_path_buf());
+        let agents = (self.agents.slots().map(|(_, slot)| slot))
+            .map(|slot| slot.view.read(cx).folder().to_path_buf());
         let mut all: Vec<PathBuf> = terminals.chain(agents).filter(|f| f.is_dir()).collect();
         all.sort();
         all.dedup();

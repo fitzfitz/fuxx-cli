@@ -232,12 +232,7 @@ impl crate::workspace::Workspace {
                 "link open takes an http or https address or a local .html page, not {url}"
             )));
         }
-        let agents = |n: u64| {
-            self.agents
-                .iter()
-                .find(|(_, slot)| slot.id == n)
-                .map(|(&tab, _)| tab)
-        };
+        let agents = |n: u64| self.agents.tab_of(n);
         let from = caller_tab(&self.model, agents, p)?;
         self.open_link_from(from, url, LinkFrom::AutoOpen, window, cx);
         Ok(json!({}))

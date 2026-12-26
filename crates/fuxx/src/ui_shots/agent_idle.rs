@@ -74,8 +74,8 @@ fn agent_idle() {
                 settle_frames(cx, window);
                 let (tab, view) = cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (tab, slot) = ws.agents.iter().next().expect("web's Claude tab");
-                    (*tab, slot.view.clone())
+                    let (tab, slot) = ws.agents.slots().next().expect("web's Claude tab");
+                    (tab, slot.view.clone())
                 });
                 cx.update(|cx| {
                     view.update(cx, |t, cx| {

@@ -440,7 +440,7 @@ impl Workspace {
     /// The agent tab the right panel follows: its agent's name (✦ asks it first).
     fn followed_agent_name(&self, cx: &Context<Self>) -> Option<&'static str> {
         let tab = self.right_sidebar.followed_agent?;
-        let slot = self.agents.get(&tab)?;
+        let slot = self.agents.slot(tab)?;
         slot.view.read(cx).provider.map(|p| p.info().name)
     }
 

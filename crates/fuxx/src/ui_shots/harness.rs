@@ -1165,7 +1165,7 @@ impl Steps {
             let terminals = (ws.sessions.items().iter())
                 .filter(|s| s.standing.status != Status::Idle)
                 .map(|s| (s.label().to_string(), s.standing.since));
-            let mut agents: Vec<(String, Instant)> = (ws.agents.values())
+            let mut agents: Vec<(String, Instant)> = (ws.agents.slots().map(|(_, slot)| slot))
                 .filter(|a| a.standing.status != Status::Idle)
                 .map(|a| (format!("a{}", a.id), a.standing.since))
                 .collect();

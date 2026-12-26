@@ -37,7 +37,7 @@ impl Workspace {
             return;
         };
         if !accounts::can_sign_in(store.accounts(), agent, &account) {
-            if let Some(slot) = tab.and_then(|t| self.agents.get(&t)) {
+            if let Some(slot) = tab.and_then(|t| self.agents.slot(t)) {
                 let notice = REMOVED.to_string();
                 slot.view.update(cx, |view, cx| view.notice(notice, cx));
             }
@@ -70,7 +70,7 @@ impl Workspace {
         };
         let opened: crate::workspace::Opened = Box::new(move |this, opened, _, _| {
             if let Some(session) = opened {
-                this.sign_in_waits.opened(session, wait);
+                this.agents.sign_ins().opened(session, wait);
             }
         });
         self.open_session_then(launch, at, Some(opened), window, cx);
@@ -182,7 +182,7 @@ impl Workspace {
     /// Session `session` goes without having ended by itself (closed by hand): a sign-in it ran is no longer waited on,
     /// and its account's status is read again; nothing is sent again (the sign-in may not have finished).
     pub(crate) fn sign_in_closed(&mut self, session: u64, cx: &mut Context<Self>) {
-        if let Some(wait) = self.sign_in_waits.ended(session) {
+        if let Some(wait) = self.agents.sign_ins().ended(session) {
             accounts::refresh(&wait.agent, &wait.account, cx);
         }
     }
@@ -190,7 +190,7 @@ impl Workspace {
     /// Terminal session `session` ended: if it was a sign-in, its account's status is read again, and the agent tab
     /// that waited on it sends its message again unless the account still reads logged out.
     pub(crate) fn sign_in_ended(&mut self, session: u64, cx: &mut Context<Self>) {
-        let Some(wait) = self.sign_in_waits.ended(session) else {
+        let Some(wait) = self.agents.sign_ins().ended(session) else {
             return;
         };
         let status = accounts::probe(&wait.agent, &wait.account, cx);
@@ -200,7 +200,7 @@ impl Workspace {
                 return;
             };
             this.update(cx, |workspace, cx| {
-                if let Some(slot) = workspace.agents.get(&tab) {
+                if let Some(slot) = workspace.agents.slot(tab) {
                     slot.view.update(cx, |t, cx| t.retry_after_login(cx));
                 }
             })

@@ -651,3 +651,15 @@ fn a_status_is_told_in_one_place() {
         assert_eq!(built, places, "{event}");
     }
 }
+
+/// Arch 3d: a remote chat's watch on an agent tab is what tells the phone that the tab closed, so it outlives the
+/// tab's slot: `sync` and `AgentTabs`, which drop the slot, leave `flying` alone.
+#[test]
+fn the_remote_watch_outlives_the_slot() {
+    let sync = code_of("workspace.rs", "sync");
+    assert!(sync.iter().any(|l| l.contains("agents.keep(")), "{sync:#?}");
+    let mut named = breaking(&[], |code| code.contains("flying"));
+    named.retain(|l| l.starts_with("fuxx/src/agent_tabs.rs:"));
+    named.extend(sync.into_iter().filter(|l| l.contains("flying")));
+    assert!(named.is_empty(), "the watch goes with the slot: {named:?}");
+}

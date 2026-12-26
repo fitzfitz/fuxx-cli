@@ -43,7 +43,7 @@ pub(super) fn activity(ws: &mut Workspace, e: &StatusChanged, _: &mut Context<Wo
             .map(|s| &mut s.activity),
         Subject::Agent(_) => e
             .tab
-            .and_then(|tab| ws.agents.get_mut(&tab))
+            .and_then(|tab| ws.agents.slot_mut(tab))
             .map(|slot| &mut slot.activity),
     };
     if let Some(log) = log {

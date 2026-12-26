@@ -514,7 +514,7 @@ fn context_menu_terminal() {
             let (tab, label) = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let tab = ws.model.focused_tab().expect("a tab");
-                let chips = ws.agents.get(&tab).map(|slot| {
+                let chips = ws.agents.slot(tab).map(|slot| {
                     slot.view
                         .read(cx)
                         .shot_attachments()
@@ -629,7 +629,7 @@ fn context_menu_file_tab() {
             let ws = ws.read(cx);
             let tab = ws.model.focused_tab().expect("a tab");
             assert_ne!(tab, file, "{n}: the Claude tab shown");
-            ws.agents.get(&tab).map(|slot| {
+            ws.agents.slot(tab).map(|slot| {
                 slot.view
                     .read(cx)
                     .shot_attachments()

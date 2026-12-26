@@ -301,8 +301,7 @@ impl Workspace {
         let terminals = self.model.terminals(ws);
         let tabs = self.model.tabs_of(ws);
         let busy_agent = tabs.iter().any(|&tab| self.agent_busy(tab, cx));
-        let sessions =
-            terminals.len() + tabs.iter().filter(|t| self.agents.contains_key(t)).count();
+        let sessions = terminals.len() + tabs.iter().filter(|t| self.agents.has(**t)).count();
         let on = cx.global::<WindowSettings>().confirm_close;
         if !asks_to_close(sessions, on) && !busy_agent {
             self.end_tabs(&tabs, window, cx);
@@ -380,7 +379,7 @@ impl Workspace {
     /// Asked already (or nothing to ask): an agent tab closes without asking.
     fn end_tabs(&mut self, tabs: &[TabId], window: &mut Window, cx: &mut Context<Self>) {
         for &tab in tabs {
-            if self.agents.contains_key(&tab) {
+            if self.agents.has(tab) {
                 self.close_agent_tab(tab, false, window, cx);
             } else {
                 self.close_tab(tab, window, cx);

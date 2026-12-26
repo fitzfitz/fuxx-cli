@@ -2298,7 +2298,7 @@ pub(super) fn agent_tab_close() {
                 let ws = ws.read(cx);
                 let tab = ws.model.focused_tab().expect("a tab");
                 ws.agents
-                    .get(&tab)
+                    .slot(tab)
                     .expect("its slot, made on the first frame")
                     .view
                     .clone()
@@ -2315,7 +2315,9 @@ pub(super) fn agent_tab_close() {
                 let started = cx.read(|cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    ws.agents[&tab]
+                    ws.agents
+                        .slot(tab)
+                        .expect("an agent tab")
                         .view
                         .read(cx)
                         .process()
@@ -2332,7 +2334,7 @@ pub(super) fn agent_tab_close() {
                 .update_window(window, |_, window, cx| {
                     let ws = ws.read(cx);
                     let tab = ws.model.focused_tab().expect("a tab");
-                    let view = ws.agents.get(&tab).expect("its view").view.clone();
+                    let view = ws.agents.slot(tab).expect("its view").view.clone();
                     let keys = view.read(cx).focus_handle(cx).is_focused(window);
                     let pid = view
                         .read(cx)
@@ -2352,7 +2354,7 @@ pub(super) fn agent_tab_close() {
             cx.run_until_parked();
             cx.read(|cx| {
                 let ws = ws.read(cx);
-                assert!(!ws.agents.contains_key(&tab), "{n}: its map entry went");
+                assert!(!ws.agents.has(tab), "{n}: its map entry went");
                 assert!(ws.model.tab(tab).is_none(), "{n}: the tab went");
             });
             assert!(view.upgrade().is_none(), "{n}: its view was dropped");
@@ -2897,10 +2899,14 @@ pub(super) fn agent_workspace_split() {
                         "{n}"
                     );
                     assert_eq!(agent.title.as_deref(), Some("Say hello in one word"), "{n}");
-                    assert_eq!(ws.agents[&tab].id, 1, "{n}: the first agent tab is a1");
+                    assert_eq!(
+                        ws.agents.slot(tab).expect("an agent tab").id,
+                        1,
+                        "{n}: the first agent tab is a1"
+                    );
                     // The focused agent tab is followed (your report, 2026-11-22: "it doesn't
                     // follow the active tab status"): its status and its folder.
-                    let agent = ws.agents[&tab].standing.status;
+                    let agent = ws.agents.slot(tab).expect("an agent tab").standing.status;
                     assert_ne!(agent, fuxx_term::status::Status::Idle, "{n}: it has news");
                     let facts = ws.status_bar_facts().expect("the facts say something");
                     assert_eq!(facts.status, agent, "{n}: they say the agent's status");
@@ -3118,8 +3124,8 @@ pub(super) fn agent_sidebar_waiting() {
                 settle_frames(cx, window);
                 let (tab, view) = cx.read(|cx| {
                     let ws = ws.read(cx);
-                    let (tab, slot) = ws.agents.iter().next().expect("web's Claude tab");
-                    (*tab, slot.view.clone())
+                    let (tab, slot) = ws.agents.slots().next().expect("web's Claude tab");
+                    (tab, slot.view.clone())
                 });
                 cx.update(|cx| {
                     view.update(cx, |t, cx| {

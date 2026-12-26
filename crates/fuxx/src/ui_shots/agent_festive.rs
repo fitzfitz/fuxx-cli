@@ -75,7 +75,7 @@ fn shoot(
             settle_frames(cx, window);
             let view = cx.read(|cx| {
                 let ws = ws.read(cx);
-                let (_, slot) = ws.agents.iter().next().expect("web's Claude tab");
+                let (_, slot) = ws.agents.slots().next().expect("web's Claude tab");
                 slot.view.clone()
             });
             cx.update(|cx| {

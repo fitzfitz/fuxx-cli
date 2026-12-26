@@ -12,7 +12,9 @@
 //! line; Enter (or, with tmux, a timer) reconnects it in place.
 
 use crate::agent_settings::PresetSettings;
+use crate::agent_tabs::AgentTabs;
 use crate::browser_settings::BrowserSettings;
+use crate::new_tab_menu::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
@@ -63,7 +65,6 @@ use crate::tab_menu::TabMenu;
 use crate::terminal_view::{TerminalEvent, TerminalView};
 use crate::title_area::NotificationsPopover;
 use crate::welcome_items::Origin;
-use crate::workspace_agent::AgentSlot;
 use crate::workspace_browser::Browsers;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
 use crate::workspace_git::{self, Places};
@@ -535,10 +536,8 @@ pub struct Workspace {
     /// The scenes: URLs handed to the OS (the default browser, Mail) instead of opened.
     #[cfg(feature = "ui-shots")]
     pub(crate) shot_opened_outside: Vec<String>,
-    /// The agent presets' PATH answers the + menu shows (asked off the UI thread on open).
-    pub(crate) agents_found: Option<crate::new_tab_menu::AgentsFound>,
-    /// The browser history is being read for the + menu (off the UI thread).
-    pub(crate) history_loading: bool,
+    /// What the + menu shows that is asked off the UI thread.
+    pub(crate) new_menu: MenuAgents,
     /// Each pane's tab row: its scroll, and the tab last scrolled into view, if any (a pane whose
     /// shown tab changes scrolls to it). Panes gone are dropped as the bars are drawn.
     pub(crate) tab_scroll: RefCell<HashMap<PaneId, (ScrollHandle, Option<TabId>)>>,
@@ -552,52 +551,13 @@ pub struct Workspace {
     pub(crate) drag_slides: RefCell<Slides>,
     /// What the palette picked last, newest first (kept while it's closed; never saved).
     pub(crate) palette_recent: Recent,
-    /// The card's agent detection never runs (the UI screenshots set the answers themselves).
-    pub(crate) agents_frozen: bool,
     /// The tabs' views (Arch 3b), by tab: a terminal's seated (`seat_terminals`), any other's made by
     /// its kind (`make_missing_views`); `sync` closes those whose tab has gone.
     pub(crate) tab_views: TabViews,
     /// The tab kinds (Arch 3b), shared by every window's workspace (`workspace_tabs::registry`).
     pub(crate) tab_kinds: &'static TabRegistry<Self>,
-    /// The agent tabs (M11aa), by tab: each one's view and the chrome's mirror of it
-    /// (`workspace_agent::AgentSlot`, R1), made with its view (`make_agent_tab`). `sync` drops those whose
-    /// tab has gone (dropping the view ends its process); closing a tab ends it first.
-    pub(crate) agents: HashMap<TabId, AgentSlot>,
-    /// The agent tabs on screen last frame: one newly shown runs its box's sweep
-    /// (`note_agents_shown`).
-    pub(crate) agents_shown: std::collections::HashSet<TabId>,
-    /// The agent tab that last had the focus in each workspace (M11ag: Ask goes there first);
-    /// never saved.
-    pub(crate) last_agent: HashMap<WorkspaceId, TabId>,
-    /// The provider of the agent tab that last had the focus anywhere (the bar's name for an
-    /// agent when a workspace has no agent tab); never saved.
-    pub(crate) last_agent_provider: Option<&'static str>,
-    /// Code chips waiting for a new agent tab's view (made on the next frame), by tab.
-    pub(crate) pending_chips: HashMap<TabId, Vec<crate::agent_tab::Attachment>>,
-    /// A fork's seed waiting for its new tab's view, with its source's name (batch 3, chore 2).
-    pub(crate) pending_forks: HashMap<TabId, (crate::agent_tab::ForkSeed, String)>,
-    /// Each fork tab's source tab and its tooltip line; never saved.
-    pub(crate) fork_origins: HashMap<TabId, (TabId, String)>,
-    /// The number the next agent tab gets (`aN`, from 1); never reused.
-    pub(crate) next_agent_id: u64,
-    /// The `aN` of agent tabs `sync` dropped since the last `check_waits`, which passes them as
-    /// closed (their exit / change waits are met, the rest end).
-    pub(crate) agents_closed: Vec<u64>,
-    /// Agent slots gone since the edit ledger was last told (`end_gone_agents`).
-    pub(crate) agents_ended: Vec<u64>,
-    /// Each agent tab "Open in classic view" opened a terminal for: that terminal (`sN`) and
-    /// when it opened (R13).
-    pub(crate) classic_of: HashMap<TabId, (u64, Instant)>,
-    /// The agent tabs whose classic view is opening (from the pause until its terminal is
-    /// noted in `classic_of`, or it doesn't open): a send from one is held (R13).
-    pub(crate) classic_opening: HashSet<TabId>,
-    /// The terminals Open in Classic View opened from the Agents panel, by session (chore 2026-12-21).
-    pub(crate) session_classics: HashMap<String, u64>,
-    /// The sessions whose panel classic view is opening (its process check out): a second ask waits.
-    pub(crate) session_classic_opening: HashSet<String>,
-    /// The agent tabs whose send is waiting on its holder check (`ps`): another send from one
-    /// (Enter pressed again) is ignored, so a message goes once.
-    pub(crate) resume_checks: HashSet<TabId>,
+    /// The agent tabs (M11aa): their views, and all that is kept of them.
+    pub(crate) agents: AgentTabs,
     /// The scenes' `ps` table for the conversation-holder check (none: run `ps`; `Some(None)`:
     /// `ps` failed).
     #[cfg(feature = "ui-shots")]
@@ -635,8 +595,6 @@ pub struct Workspace {
     pub(crate) browser_data_kept: bool,
     /// The Welcome card has been shown (M11k): kept in the sessions file.
     pub(crate) welcomed: bool,
-    /// The sign-in terminals open now (M11aw): what each logs in, and the agent tab waiting on it.
-    pub(crate) sign_in_waits: crate::accounts::SignInWaits,
     /// The folders agent tabs and workspaces were opened in, newest first (M11ak's Recent):
     /// kept in the sessions file.
     pub(crate) recent_folders: RecentFolders,
@@ -925,32 +883,16 @@ impl Workspace {
             flash_seq: 0,
             #[cfg(feature = "ui-shots")]
             shot_opened_outside: Vec::new(),
-            agents_found: None,
-            history_loading: false,
+            new_menu: MenuAgents::default(),
             tab_scroll: RefCell::new(HashMap::new()),
             tab_drag: Rc::new(Cell::new(None)),
             tab_drop: None,
             drag_slides: RefCell::default(),
             palette_recent: Recent::default(),
-            agents_frozen: false,
             tab_views: TabViews::default(),
             tab_kinds: crate::workspace_tabs::kinds(),
             bus: crate::status_change::bus(),
-            agents: HashMap::new(),
-            agents_shown: std::collections::HashSet::new(),
-            last_agent: HashMap::new(),
-            last_agent_provider: None,
-            pending_chips: HashMap::new(),
-            pending_forks: HashMap::new(),
-            fork_origins: HashMap::new(),
-            next_agent_id: 1,
-            agents_closed: Vec::new(),
-            agents_ended: Vec::new(),
-            classic_of: HashMap::new(),
-            classic_opening: HashSet::new(),
-            session_classics: HashMap::new(),
-            session_classic_opening: HashSet::new(),
-            resume_checks: HashSet::new(),
+            agents: AgentTabs::default(),
             #[cfg(feature = "ui-shots")]
             shot_ps: None,
             #[cfg(feature = "ui-shots")]
@@ -970,7 +912,6 @@ impl Workspace {
             browsers_ticking: false,
             browser_data_kept: false,
             welcomed: true,
-            sign_in_waits: Default::default(),
             recent_folders: RecentFolders::default(),
             browser_wiping: false,
             restoring: true,
@@ -1309,7 +1250,7 @@ impl Workspace {
             about,
             self.numbering_run(),
             native_notify::this_run(),
-            |id| self.agents.contains_key(&TabId(id)),
+            |id| self.agents.has(TabId(id)),
         );
         eprintln!("[fuxx] banner click: lands on {landing:?}");
         match landing {
@@ -1490,7 +1431,7 @@ impl Workspace {
         // An agent tab's classic view (R13) is saved as a plain shell: restoring with agents
         // would type today's preset of the provider's name into it (`--continue`, say: a second
         // writer of the tab's conversation), so it keeps neither its preset nor its agent.
-        let classic: HashSet<u64> = self.classic_of.values().map(|&(sid, _)| sid).collect();
+        let classic: HashSet<u64> = self.agents.classic_terminals();
         SavedState {
             version: restore::VERSION,
             active: self.sessions.active_index(),
@@ -1918,33 +1859,14 @@ impl Workspace {
         self.seat_terminals();
         let model = &self.model;
         // An agent tab gone: its slot and view go, and its process with them (`AgentProcess`'s
-        // drop; the closes that can, `close_agent_tab`, end it first), and its classic view's
-        // note.
+        // drop; the closes that can, `close_agent_tab`, end it first).
         let is_agent = |tab: &TabId| {
             model
                 .tab(*tab)
                 .is_some_and(|t| crate::agent_tab::tab_item::is_agent(t.data.as_ref()))
         };
-        // A slot that left by any road leaves nothing open in the edit ledger.
-        let ended = &mut self.agents_ended;
-        let closed = &mut self.agents_closed;
-        self.agents.retain(|tab, slot| {
-            let open = is_agent(tab);
-            if !open {
-                closed.push(slot.id);
-                ended.push(slot.id);
-            }
-            open
-        });
-        self.classic_of.retain(|tab, _| is_agent(tab));
-        self.classic_opening.retain(is_agent);
-        self.resume_checks.retain(is_agent);
-        // Chips waiting for the view of a tab that went: dropped with it.
-        self.pending_chips.retain(|tab, _| is_agent(tab));
-        self.pending_forks.retain(|tab, _| is_agent(tab));
-        self.fork_origins.retain(|tab, _| is_agent(tab));
-        self.last_agent.retain(|_, tab| is_agent(tab));
-        let agents: Vec<u64> = self.agents.values().map(|slot| slot.id).collect();
+        self.agents.keep(is_agent);
+        let agents: Vec<u64> = self.agents.slots().map(|(_, slot)| slot.id).collect();
         self.marks
             .get_mut()
             .retain(|(place, key), _| *place != AGENT_MARK || agents.contains(key));
@@ -2079,7 +2001,7 @@ impl Workspace {
             SidebarRow::Workspace(w) if w.workspace == ws => w.agent,
             _ => None,
         });
-        let question = match agent.and_then(|tab| self.agents.get(&tab)) {
+        let question = match agent.and_then(|tab| self.agents.slot(tab)) {
             Some(slot) => slot
                 .question
                 .as_deref()
@@ -2548,7 +2470,7 @@ impl Workspace {
         // A sign-in tab closed by hand isn't waited on any more (M11aw review).
         self.sign_in_closed(session_id, cx);
         // The Agents panel's classic view in it: forgotten (2026-12-21 review).
-        self.session_classics.retain(|_, sid| *sid != session_id);
+        self.agents.forget_session_classics_in(session_id);
         // Its workspace learns its folder before its terminal goes (an older save's).
         if let Some((ws, _)) = self
             .model
@@ -3830,7 +3752,7 @@ impl Workspace {
         this.programs.frozen = true;
         this.resources.frozen = true;
         this.palette_files.frozen = true;
-        this.agents_frozen = true;
+        this.new_menu.frozen = true;
         this.agents_offline = true;
         this.quiet_opens = true;
         // Nothing holds a conversation unless a scene says so (no `ps` of this Mac).

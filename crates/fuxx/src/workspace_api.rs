@@ -329,14 +329,16 @@ impl Workspace {
             }
             "session.status" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    return Ok(json!({ "status": self.agents[&tab].standing.status.as_str() }));
+                    return Ok(
+                        json!({ "status": self.agents.slot(tab).expect("an agent tab").standing.status.as_str() }),
+                    );
                 }
                 let i = self.live_target(p, "target")?;
                 Ok(json!({ "status": self.sessions.items()[i].standing.status.as_str() }))
             }
             "session.question" => {
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    let slot = &self.agents[&tab];
+                    let slot = self.agents.slot(tab).expect("an agent tab");
                     if slot.standing.status != Status::Waiting {
                         return Err(not_waiting(Subject::Agent(slot.id), slot.standing.status));
                     }
@@ -362,7 +364,7 @@ impl Workspace {
                 // has no permission waiting), so R13's holder check isn't needed; `force`
                 // can't make one wait.
                 if let Some(tab) = self.agent_target(p, "target")? {
-                    let slot = &self.agents[&tab];
+                    let slot = self.agents.slot(tab).expect("an agent tab");
                     let (subject, status) = (Subject::Agent(slot.id), slot.standing.status);
                     let view = slot.view.clone();
                     let answer = answer_action(text);
@@ -478,7 +480,7 @@ impl Workspace {
         });
         // Then the agent tabs (M11aa), by workspace in sidebar order.
         let agents = self.agents_in_order().into_iter().map(|tab| {
-            let slot = &self.agents[&tab];
+            let slot = self.agents.slot(tab).expect("an agent tab");
             let provider = (self
                 .model
                 .data_of::<crate::agent_tab::tab_item::AgentData>(tab))
@@ -503,7 +505,7 @@ impl Workspace {
             .display_order()
             .into_iter()
             .flat_map(|ws| crate::agent_tab::tab_item::agent_tabs(&self.model, ws))
-            .filter(|tab| self.agents.contains_key(tab))
+            .filter(|tab| self.agents.has(*tab))
             .collect()
     }
 
@@ -530,9 +532,8 @@ impl Workspace {
             return Ok(None);
         };
         self.agents
-            .iter()
-            .find(|(_, slot)| slot.id == n)
-            .map(|(&tab, _)| Some(tab))
+            .tab_of(n)
+            .map(Some)
             .ok_or_else(|| ApiError::not_found(format!("no agent tab a{n}")))
     }
 
@@ -576,7 +577,7 @@ impl Workspace {
         // An agent tab where a terminal is needed: one that exists says it isn't a terminal
         // (`api::resolve`).
         if let Some(Target::Agent(n)) = target
-            && !self.agents.values().any(|slot| slot.id == n)
+            && self.agents.tab_of(n).is_none()
         {
             return Err(ApiError::not_found(format!("no agent tab a{n}")));
         }
@@ -646,7 +647,9 @@ impl Workspace {
             }
             Watch::Any
         } else if let Some(tab) = self.agent_target(p, "target")? {
-            Watch::One(Subject::Agent(self.agents[&tab].id))
+            Watch::One(Subject::Agent(
+                self.agents.slot(tab).expect("an agent tab").id,
+            ))
         } else {
             let i = self.live_target(p, "target")?;
             Watch::One(Subject::Terminal(self.sessions.items()[i].id))
@@ -679,7 +682,7 @@ impl Workspace {
     /// tabs gone since the last check (`sync` notes them). Finished waits are answered; their
     /// connections are returned (so a quit can let the replies out first).
     pub(crate) fn check_waits(&mut self, closed: &[Subject], cx: &App) -> Vec<Conn> {
-        let gone = std::mem::take(&mut self.agents_closed);
+        let gone = self.agents.take_closed();
         if self.waits.is_empty() {
             return Vec::new();
         }
@@ -737,7 +740,7 @@ impl Workspace {
             .iter()
             .map(|s| (Subject::Terminal(s.id), s.standing.status));
         let agents = self.agents_in_order().into_iter().map(|tab| {
-            let slot = &self.agents[&tab];
+            let slot = self.agents.slot(tab).expect("an agent tab");
             (Subject::Agent(slot.id), slot.standing.status)
         });
         terminals.chain(agents).collect()
@@ -782,7 +785,7 @@ impl Workspace {
         if !heard || self.restoring {
             return;
         }
-        let Some(id) = self.agents.get(&tab).map(|slot| slot.id) else {
+        let Some(id) = self.agents.slot(tab).map(|slot| slot.id) else {
             return;
         };
         let name = self.agent_title(tab);

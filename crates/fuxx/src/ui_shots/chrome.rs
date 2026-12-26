@@ -1374,7 +1374,7 @@ pub(super) fn chrome_agent_tabs() {
             "api",
             "{n}: api is named: its row too"
         );
-        assert_eq!(ws.agents[&tab].id, 1, "{n}: a1");
+        assert_eq!(ws.agents.slot(tab).expect("an agent tab").id, 1, "{n}: a1");
         let (_, pane) = ws.model.locate(tab).expect("placed");
         assert_eq!(
             ws.model.pane(pane).map(|p| p.tabs.len()),
@@ -1400,7 +1400,7 @@ pub(super) fn chrome_agent_tabs() {
     let tabs = cx.read(|cx| ws.read(cx).model.pane(tests_pane).map(|p| p.tabs.len()));
     assert_eq!(tabs, Some(2), "{n}: tests's pane has its Claude tab");
     assert_eq!(
-        cx.read(|cx| ws.read(cx).agents.len()),
+        cx.read(|cx| ws.read(cx).agents.slots().count()),
         2,
         "{n}: two agent tabs"
     );
@@ -1488,12 +1488,12 @@ pub(super) fn chrome_agent_tabs() {
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws
-            .classic_of
-            .get(&tab)
+            .agents
+            .classic_terminal(tab)
             .expect("the classic view's terminal noted")
             .0;
         assert!(
-            ws.session_classics.values().any(|&sid| sid == classic),
+            ws.agents.session_classics().any(|(_, sid)| sid == classic),
             "{n}: the panel counts the tab's classic view as open (2026-12-21 review)"
         );
         assert_eq!(
@@ -1529,7 +1529,7 @@ pub(super) fn chrome_agent_tabs() {
     // into it (today's might be `claude --continue`: a second writer of this conversation).
     cx.read(|cx| {
         let ws = ws.read(cx);
-        let classic = ws.classic_of[&tab].0;
+        let classic = ws.agents.classic_terminal(tab).expect("noted").0;
         let at = ws
             .sessions
             .items()
@@ -1549,7 +1549,7 @@ pub(super) fn chrome_agent_tabs() {
     });
     // R13: sending from the paused tab while its classic terminal still runs `claude` warns and
     // keeps the text (never a second writer); once it doesn't, the tab resumes and sends.
-    let classic = cx.read(|cx| ws.read(cx).classic_of[&tab].0);
+    let classic = cx.read(|cx| ws.read(cx).agents.classic_terminal(tab).expect("noted").0);
     let composer = cx.read(|cx| view.read(cx).shot_composer());
     let send_again = |cx: &mut VisualTestAppContext| {
         cx.update(|cx| {
@@ -1601,8 +1601,9 @@ pub(super) fn chrome_agent_tabs() {
     // of fuxx's) holds it.
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            if let Some(entry) = ws.classic_of.get_mut(&tab) {
-                entry.1 = Instant::now() - Duration::from_secs(10);
+            if let Some((sid, _)) = ws.agents.classic_terminal(tab) {
+                let opened = Instant::now() - Duration::from_secs(10);
+                ws.agents.note_classic(tab, sid, opened);
             }
         })
     });
@@ -1683,7 +1684,7 @@ pub(super) fn chrome_agent_tabs() {
     // writer beside the classic view's `claude --resume`).
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
         })
     });
     let tabs_before = classic_tabs(&cx);
@@ -1712,7 +1713,7 @@ pub(super) fn chrome_agent_tabs() {
         tabs_before + 1,
         "{n}: one classic view opened"
     );
-    let reopened = cx.read(|cx| ws.read(cx).classic_of.get(&tab).map(|c| c.0));
+    let reopened = cx.read(|cx| ws.read(cx).agents.classic_terminal(tab).map(|c| c.0));
     assert!(
         reopened.is_some_and(|id| id != classic),
         "{n}: the new classic view noted"
@@ -1731,7 +1732,7 @@ pub(super) fn chrome_agent_tabs() {
         let ws = ws.read(cx);
         assert_eq!(ws.index_of(reopened), None, "{n}: the lost terminal closed");
         assert_eq!(
-            ws.classic_of.get(&tab).map(|c| c.0),
+            ws.agents.classic_terminal(tab).map(|c| c.0),
             Some(reopened),
             "{n}: a lost classic terminal stays noted"
         );
@@ -1741,7 +1742,7 @@ pub(super) fn chrome_agent_tabs() {
     // answer Free and resume the tab beside a classic view opened meanwhile).
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
             ws.shot_ps = Some(Some(Vec::new()));
         })
     });
@@ -1791,7 +1792,7 @@ pub(super) fn chrome_agent_tabs() {
     // doesn't resume the tab.
     cx.update(|cx| {
         ws.update(cx, |ws, _| {
-            ws.classic_of.remove(&tab);
+            ws.agents.forget_classic(tab);
             assert!(ws.model.set_agent_classic(tab, Some(classic)));
             let npm = "  4242     1  4242  4242 S+   claude\n";
             ws.shot_ps = Some(Some(fuxx_term::procs::parse_ps(npm)));
@@ -1846,9 +1847,9 @@ pub(super) fn chrome_agent_tabs() {
     cx.read(|cx| {
         let ws = ws.read(cx);
         assert!(ws.model.tab(tab).is_none(), "{n}: the tab went");
-        assert!(!ws.agents.contains_key(&tab), "{n}: its slot went");
+        assert!(!ws.agents.has(tab), "{n}: its slot went");
         assert!(
-            !ws.classic_of.contains_key(&tab),
+            ws.agents.classic_terminal(tab).is_none(),
             "{n}: its classic note went"
         );
     });
@@ -1905,7 +1906,7 @@ pub(super) fn claude_beside_api_and_agent() -> (
                     agent.model = None;
                     agent.effort = None;
                 }
-                (tab, ws.agents[&tab].view.clone())
+                (tab, ws.agents.slot(tab).expect("an agent tab").view.clone())
             })
         })
     };
@@ -1995,7 +1996,7 @@ fn hold_ages(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) {
                     s.standing.since = held;
                 }
             }
-            for slot in ws.agents.values_mut() {
+            for slot in ws.agents.slots_mut() {
                 slot.standing.since = held;
             }
         })
@@ -2012,7 +2013,7 @@ fn assert_ages_hold(cx: &VisualTestAppContext, ws: &Entity<Workspace>, n: &str, 
         let terminals = (ws.sessions.items().iter())
             .filter(|s| s.standing.status != Status::Idle)
             .map(|s| (s.label().to_string(), s.standing.since));
-        let agents = (ws.agents.values())
+        let agents = (ws.agents.slots().map(|(_, slot)| slot))
             .filter(|a| a.standing.status != Status::Idle)
             .map(|a| (a.label.to_string(), a.standing.since));
         for (name, since) in terminals.chain(agents) {
@@ -2087,7 +2088,7 @@ pub(super) fn chrome_agent_status() {
         |cx| agent_sends(cx, &api_claude, "Fix the date check"),
     );
     let on_screen = cx.read(|cx| ws.read(cx).marks_on_screen());
-    let key = cx.read(|cx| ws.read(cx).agents[&api_tab].id);
+    let key = cx.read(|cx| ws.read(cx).agents.slot(api_tab).expect("an agent tab").id);
     assert!(
         on_screen.contains(&((crate::sidebar::AGENT_MARK, key), Status::Working)),
         "{n}: api's Claude's mark is on screen: {on_screen:?}"
@@ -2189,7 +2190,7 @@ pub(super) fn chrome_agent_status() {
     );
     cx.read(|cx| {
         let ws = ws.read(cx);
-        let slot = &ws.agents[&api_tab];
+        let slot = ws.agents.slot(api_tab).expect("an agent tab");
         assert_eq!(slot.standing.status, Status::Done, "{n}");
         assert!(
             slot.standing.pop.is_some(),
@@ -2275,7 +2276,10 @@ pub(super) fn chrome_agent_status() {
     let newest_note = |cx: &VisualTestAppContext, tab| {
         cx.read(|cx| {
             let ws = ws.read(cx);
-            match ws.agents[&tab]
+            match ws
+                .agents
+                .slot(tab)
+                .expect("an agent tab")
                 .activity
                 .newest_first()
                 .nth(1)

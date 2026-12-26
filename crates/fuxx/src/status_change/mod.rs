@@ -208,7 +208,7 @@ impl Workspace {
                 .locate(tab)
                 .is_some_and(|(ws, _)| self.workspace_row_on_screen(ws));
         let pop = self.next_pop(on_screen);
-        let Some(slot) = self.agents.get_mut(&tab) else {
+        let Some(slot) = self.agents.slot_mut(tab) else {
             return;
         };
         let turn = slot.standing.turn(new, pop, Instant::now());

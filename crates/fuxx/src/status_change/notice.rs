@@ -39,7 +39,7 @@ impl Workspace {
                 (running, session.label().to_string())
             }
             Subject::Agent(_) => {
-                let label = self.agents.get(&tab?)?.label.to_string();
+                let label = self.agents.slot(tab?)?.label.to_string();
                 (Some(label.clone()), label)
             }
         };

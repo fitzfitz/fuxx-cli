@@ -295,7 +295,7 @@ impl Workspace {
         let agents: Vec<(TabId, Status, Instant)> = (self.model.display_order().into_iter())
             .flat_map(|ws| crate::agent_tab::tab_item::agent_tabs(&self.model, ws))
             .filter_map(|tab| {
-                let slot = self.agents.get(&tab)?;
+                let slot = self.agents.slot(tab)?;
                 Some((tab, slot.standing.status, slot.standing.since))
             })
             .collect();
