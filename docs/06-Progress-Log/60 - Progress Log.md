@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-26):** **Arch 3c (shell parts) built and reviewed** on branch `arch3c-shell-parts`: the terminal tab on
+- **Latest (2026-12-26):** **Arch 3c merged to master and pushed** (your "merge ke master di lokal dan push") as `9c1d4daf`,
+  gate green on the merged tree, suite 4273/4273; not released. Your check on the Mac still open (note 115 "Your check").
+- **Before (2026-12-26):** **Arch 3c (shell parts) built and reviewed** on branch `arch3c-shell-parts`: the terminal tab on
   the registry and `TabKind` gone, the layout model in `fuxx-workspace`, overlays in one slot, panels and status items
   as lists. One review (Opus), one fix pass; gate green, suite 4273/4273, screenshots 482/482 with all 841 parts the same. Not
   merged, not pushed: waiting for your check on the Mac (note 115 "Your check") and your word to merge.
@@ -225,6 +227,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-26 — Arch 3c merged to master and pushed
+
+- **What:** your "merge ke master di lokal dan push": `arch3c-shell-parts` merged as `9c1d4daf` (master hadn't moved since
+  the branch started); the gate on the merged tree green, suite 4273/4273; the outgoing commits' privacy grep clean, all
+  as the gmail address; the branch deleted. Not released.
+- **Next task:** your checks on the real Mac (notes 109–115 "Your check"); a release only on your word; then Arch 3d
+  (design first).
 
 ### 2026-12-26 — Arch 3c built and reviewed: the shell's other parts
 

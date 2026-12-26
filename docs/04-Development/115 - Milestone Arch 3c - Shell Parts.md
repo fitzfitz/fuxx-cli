@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 115 - Milestone Arch 3c - Shell Parts
 
-**Status:** 🟡 **built and reviewed 2026-12-26** on branch `arch3c-shell-parts` (see "Built"); not merged, not pushed;
-waiting for your check on the Mac and your word to merge. Built with executing-plans, the gate after each task, one
+**Status:** 🟡 **merged to master 2026-12-26** (`9c1d4daf`, your "merge ke master di lokal dan push") and pushed; not released.
+Built and reviewed on branch `arch3c-shell-parts` (see "Built"); waiting for your check on the Mac. Built with executing-plans, the gate after each task, one
 whole-branch review at the end. Your words: "gas mulai desain Arch 3c, lu yang pilih aja", "oke gas, tulis plan terus
 langsung bangun Arch 3c".
 
