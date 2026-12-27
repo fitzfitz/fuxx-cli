@@ -1484,7 +1484,7 @@ struct Pane {
     head: bool,
     tail: bool,
     /// Its chat text's selection (chore after M11ar): each view keeps its own.
-    select: Rc<fuxx_ui::components::text_select::ChatSelect>,
+    select: Rc<fuxx_ui::components::text_select::TextSelect>,
     /// The message its latest-prompt strip says (chore after M11ar): Main's your latest, a
     /// lane's its task; its row, and its one line, built once per message.
     latest: Option<latest::Latest>,

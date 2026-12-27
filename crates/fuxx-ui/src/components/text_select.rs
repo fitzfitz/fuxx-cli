@@ -1,17 +1,17 @@
-//! Selecting text in an agent tab's chat (chore after M11ar): drag across your messages and the
-//! agent's replies (paragraphs, headings, lists, tables, quotes, code), double-click a word,
+//! Selecting text that is drawn, not typed: an agent tab's chat (chore after M11ar), a Markdown
+//! preview. Drag across the pieces (paragraphs, headings, lists, tables, quotes, code), double-click a word,
 //! triple-click a paragraph; ⌘C (or Edit → Copy) copies, ⌘A with an empty box selects it all.
 //!
-//! The chat is drawn with GPUI's `StyledText`, which has no selection of its own. Each piece of
-//! chat text is wrapped in a [`SelectableText`]: it paints the selection's wash behind the text
-//! and, once painted, registers its layout in the tab's [`ChatSelect`], which the tab's mouse
+//! The text is drawn with GPUI's `StyledText`, which has no selection of its own. Each piece
+//! is wrapped in a [`SelectableText`]: it paints the selection's wash behind the text
+//! and, once painted, registers its layout in the tab's [`TextSelect`], which the tab's mouse
 //! handlers hit-test. A piece is named by a [`Key`] (its chat row, then its order in the row), so
 //! a selection holds across frames and across rows scrolled out of sight.
 //!
 //! A piece's links (wave 3) register with it, so a right-click finds the link under the
 //! pointer (`link_at`): `InteractiveText`'s clicks are the left button's only.
 //!
-//! `Sel`, `selected_text`, `word_at`, `hit`, `nearest`, `wash` and `link_at` are the pure model.
+//! `Sel`, `selected_text`, `word_at`, `hit`, `nearest`, `wash` and `link_at` are the pure model. Must not: know whose text it is.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -234,7 +234,7 @@ struct Painted {
 
 /// An agent tab's selection and the chat text painted this frame (shared with what draws it).
 #[derive(Default)]
-pub struct ChatSelect {
+pub struct TextSelect {
     sel: Cell<Option<Sel>>,
     painted: RefCell<Vec<Painted>>,
     /// Every piece's text as last drawn, for a selection reaching rows out of sight.
@@ -247,7 +247,7 @@ pub struct ChatSelect {
     washed: RefCell<Vec<Bounds<Pixels>>>,
 }
 
-impl ChatSelect {
+impl TextSelect {
     pub fn sel(&self) -> Option<Sel> {
         self.sel.get()
     }
@@ -404,14 +404,14 @@ pub struct SelectableText {
     text: SharedString,
     layout: TextLayout,
     child: AnyElement,
-    state: Rc<ChatSelect>,
+    state: Rc<TextSelect>,
     wash: Hsla,
     links: Option<Links>,
 }
 
 impl SelectableText {
     pub fn new(
-        state: Rc<ChatSelect>,
+        state: Rc<TextSelect>,
         text: SharedString,
         layout: TextLayout,
         child: AnyElement,

@@ -553,7 +553,7 @@ pub struct Draw {
     pub reader: Option<ReaderDraw>,
     /// Chat's text is selectable (chore after M11ar): its selection and the wash to paint it
     /// with. The reader's is not (`None`).
-    pub select: Option<(Rc<fuxx_ui::components::text_select::ChatSelect>, gpui::Hsla)>,
+    pub select: Option<(Rc<fuxx_ui::components::text_select::TextSelect>, gpui::Hsla)>,
     /// The chat's code blocks get a copy icon (the 2026-11-25 chores): which block was copied
     /// last and when (`code_key`), kept by the view across frames. None: no icon (the reader's
     /// blocks have their header's Copy).

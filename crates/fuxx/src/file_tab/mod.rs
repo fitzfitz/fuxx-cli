@@ -4642,7 +4642,7 @@ pub struct FileTab {
     preview_list: ListState,
     /// The Preview's text selection (batch 3, wave 3), as the agent chat's: its links register
     /// with it for the right-click menu.
-    preview_select: Rc<fuxx_ui::components::text_select::ChatSelect>,
+    preview_select: Rc<fuxx_ui::components::text_select::TextSelect>,
     /// A press in the Preview's text is being dragged.
     preview_selecting: bool,
     parsed: Option<(u64, Rc<md_preview::ReaderDoc>)>,
