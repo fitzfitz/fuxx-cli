@@ -917,7 +917,9 @@ impl Workspace {
                     .bg(hsla(ui.accent))
                     .with_animation(
                         ("pane-tab-flash", seq as usize),
-                        Animation::new(Duration::from_millis(crate::link_route::FLASH_MS)),
+                        Animation::new(Duration::from_millis(
+                            fuxx_ui::components::easing::FLASH_MS,
+                        )),
                         |d, t| {
                             d.opacity(LINK_FLASH * fuxx_ui::components::easing::flash_strength(t))
                         },

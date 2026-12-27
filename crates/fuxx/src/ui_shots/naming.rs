@@ -19,6 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx-browser-ui/src/tab/mod.rs",
             "crates/fuxx-browser-ui/src/tab/bar.rs",
             "crates/fuxx-browser-ui/src/tab/suggest.rs",
@@ -66,6 +67,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-browser-ui/src/tab/bar.rs",
             "crates/fuxx-browser-ui/src/tab/suggest.rs",
             "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx-term/src/ssh_target.rs",
             "crates/fuxx-term/src/procs.rs",

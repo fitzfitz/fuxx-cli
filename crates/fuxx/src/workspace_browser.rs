@@ -19,13 +19,11 @@ use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
 use gpui::AnyElement;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    App, AsyncApp, BackgroundExecutor, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    MouseDownEvent, Subscription, WeakEntity, Window, div, prelude::*, px,
+    App, AsyncApp, BackgroundExecutor, Context, Entity, Focusable, WeakEntity, Window, prelude::*,
 };
 use objc2::MainThreadMarker;
 use serde_json::{Value, json};
@@ -34,26 +32,22 @@ use crate::api_server::Conn;
 use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::scripts::{self, Snapshot};
+use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_browser_ui::page::{Page, forget_saved_data, settled};
 use fuxx_browser_ui::pane::{Overlays, Showing};
-use fuxx_browser_ui::tab::{BrowserData, follow_page, is_browser};
+use fuxx_browser_ui::state::{
+    BROWSER_TICK_LOADING, BrowserPlace, browser_place, nothing_left, popped_title,
+    quits_after_closing, should_wipe, tick_interval,
+};
+use fuxx_browser_ui::tab::{BrowserData, follow_page};
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
 use fuxx_browser_ui::window::{Browser, bar_look};
-use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
-use fuxx_ui::components::overlay_panel;
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
-use fuxx_ui::theme::hsla;
-use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 use fuxx_workspace::model::split_tree::Axis;
 use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
 use fuxx_workspace::tab::{TabItem, downcast};
-
-/// How often the popped-out windows' titles and top bars are brought up to date and closed
-/// windows noticed; more often while a page loads, so the loading line moves smoothly.
-const BROWSER_TICK: Duration = Duration::from_millis(500);
-const BROWSER_TICK_LOADING: Duration = Duration::from_millis(100);
 
 /// How often `open`, `back` and `reload` look at the page.
 const BROWSER_POLL: Duration = Duration::from_millis(200);
@@ -61,88 +55,6 @@ const BROWSER_POLL: Duration = Duration::from_millis(200);
 const LOAD_LIMIT: Duration = Duration::from_secs(30);
 /// How long a script (`eval`, and fuxx's own) or a screenshot may take.
 const SCRIPT_LIMIT: Duration = Duration::from_secs(10);
-const PANEL_WIDTH: f32 = 480.0;
-const PLACEHOLDER: &str = "Address \u{2014} localhost:3000 or a URL";
-const HINT: &str = "Enter open \u{b7} Esc close";
-
-/// A popped-out window's title: its page's title, else "Browser".
-pub fn popped_title(page: &str) -> String {
-    match page.trim() {
-        "" => "Browser".to_string(),
-        page => page.to_string(),
-    }
-}
-
-/// The wait before the next browser check, from each browser's (loading, window can be seen):
-/// shorter only while a page loads in a window someone can see (a hidden one's loading line
-/// needn't move, and the check costs battery).
-fn tick_interval(browsers: impl IntoIterator<Item = (bool, bool)>) -> Duration {
-    let mut browsers = browsers.into_iter();
-    if browsers.any(|(loading, seen)| loading && seen) {
-        BROWSER_TICK_LOADING
-    } else {
-        BROWSER_TICK
-    }
-}
-
-/// Whether fuxx's work is all gone, so its window closes (and fuxx quits): no terminal, no
-/// workspace, and no popped-out browser window still open (Pop Out of the last tab keeps fuxx).
-pub(crate) fn nothing_left(terminals: usize, workspaces: usize, popped_open: usize) -> bool {
-    terminals == 0 && workspaces == 0 && popped_open == 0
-}
-
-/// Whether closing `closed` popped-out windows (the user closed them) leaves nothing (see
-/// `nothing_left`), so fuxx quits now: the last tab popped out, then its window closed. With
-/// none closed, an empty window stays (the first run's, before any workspace).
-pub(crate) fn quits_after_closing(
-    closed: usize,
-    terminals: usize,
-    workspaces: usize,
-    popped_open: usize,
-) -> bool {
-    closed > 0 && nothing_left(terminals, workspaces, popped_open)
-}
-
-/// Whether the saved browser data should be deleted now: `browser-keep-data` is off, a page was
-/// made with it on at some time (`flag`, kept in the sessions file) and no page made with it on
-/// is still open (a browser tab or window; it keeps writing to the saved store until it closes).
-fn should_wipe(setting_on: bool, flag: bool, open_on_pages: usize) -> bool {
-    !setting_on && flag && open_on_pages == 0
-}
-
-/// Where a browser goes for a workspace: its browser tab, or a new one split to the right of a
-/// pane.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BrowserPlace {
-    Reuse(TabId),
-    Split(PaneId),
-}
-
-/// Where a browser goes in workspace `ws` for something in `pane`: the workspace's most recently
-/// used browser tab (`used`: higher is more recent; a tie goes to the first in reading order),
-/// else a new one split to the right of `pane`.
-pub fn browser_place(
-    model: &Model,
-    ws: WorkspaceId,
-    pane: PaneId,
-    used: impl Fn(TabId) -> u64,
-) -> BrowserPlace {
-    let mut best: Option<(TabId, u64)> = None;
-    for tab in model.tabs_of(ws) {
-        if !model.tab(tab).is_some_and(|t| is_browser(t.data.as_ref())) {
-            continue;
-        }
-        let u = used(tab);
-        if best.is_none_or(|(_, b)| u > b) {
-            best = Some((tab, u));
-        }
-    }
-    match best {
-        Some((tab, _)) => BrowserPlace::Reuse(tab),
-        None => BrowserPlace::Split(pane),
-    }
-}
-
 /// Where an agent's browser goes: `browser_place` in the workspace and pane of its terminal
 /// `sN`; none when no tab shows it.
 pub fn agent_place(
@@ -160,153 +72,6 @@ fn no_browser(session: u64) -> ApiError {
     ApiError::not_found(format!(
         "no browser for s{session} (fuxx browser open URL first)"
     ))
-}
-
-/// What `Browsers` needs of a browser: whether the user closed its window, and its title.
-pub(crate) trait BrowserWindow {
-    fn is_closed(&self) -> bool;
-    fn set_title(&self, title: &str);
-}
-
-impl BrowserWindow for Browser {
-    fn is_closed(&self) -> bool {
-        Browser::is_closed(self)
-    }
-
-    fn set_title(&self, title: &str) {
-        Browser::set_title(self, title)
-    }
-}
-
-/// The popped-out browser windows, by a number of their own, each with the title its window
-/// shows. Dropping a browser closes its window.
-pub(crate) struct Browsers<B = Browser> {
-    open: HashMap<u64, (B, String)>,
-}
-
-impl<B: BrowserWindow> Browsers<B> {
-    pub fn new() -> Self {
-        Self {
-            open: HashMap::new(),
-        }
-    }
-
-    #[cfg(test)]
-    pub fn get(&self, id: u64) -> Option<&B> {
-        self.open.get(&id).map(|(b, _)| b)
-    }
-
-    /// Keep `browser` as window `id`, titled `title`.
-    pub fn insert(&mut self, id: u64, browser: B, title: String) {
-        self.open.insert(id, (browser, title));
-    }
-
-    /// Drop the browsers whose window the user closed; how many.
-    pub fn forget_closed(&mut self) -> usize {
-        let before = self.open.len();
-        self.open.retain(|_, (browser, _)| !browser.is_closed());
-        before - self.open.len()
-    }
-
-    /// Give each window the title `title_for` its browser, when that changed.
-    pub fn retitle(&mut self, title_for: impl Fn(&B) -> String) {
-        for (browser, shown) in self.open.values_mut() {
-            let title = title_for(browser);
-            if *shown != title {
-                browser.set_title(&title);
-                *shown = title;
-            }
-        }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.open.is_empty()
-    }
-
-    /// Every open browser.
-    pub fn iter(&self) -> impl Iterator<Item = &B> {
-        self.open.values().map(|(b, _)| b)
-    }
-}
-
-pub enum AddressBoxEvent {
-    /// Enter: the address as typed (trimmed).
-    Open(String),
-    /// Escape, a click outside, or the box lost focus.
-    Cancel,
-}
-
-/// The address box: a `NameInput` (so typing, accents and IME work as in the rename box) with
-/// a line under it for why the last address couldn't be opened.
-pub struct AddressBox {
-    input: Entity<NameInput>,
-    /// Why the address last entered was refused; cleared by the next edit.
-    error: Option<String>,
-    _input_events: Subscription,
-    _input_changes: Subscription,
-}
-
-impl EventEmitter<AddressBoxEvent> for AddressBox {}
-
-impl Focusable for AddressBox {
-    fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.input.focus_handle(cx)
-    }
-}
-
-impl AddressBox {
-    /// `address`: the browser's current one (all of it selected, so typing replaces it), or
-    /// empty.
-    pub fn new(address: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| {
-            let mut input = NameInput::new(address, window, cx);
-            input.select_all();
-            input
-        });
-        let input_events = cx.subscribe_in(&input, window, |_, _, event, _, cx| match event {
-            NameInputEvent::Confirm(text) => cx.emit(AddressBoxEvent::Open(text.clone())),
-            NameInputEvent::Cancel => cx.emit(AddressBoxEvent::Cancel),
-        });
-        let input_changes = cx.observe(&input, |this, _, cx| {
-            if this.error.take().is_some() {
-                cx.notify();
-            }
-        });
-        Self {
-            input,
-            error: None,
-            _input_events: input_events,
-            _input_changes: input_changes,
-        }
-    }
-
-    /// Say why the address can't be opened; the box stays for another try.
-    pub fn show_error(&mut self, why: String, cx: &mut Context<Self>) {
-        self.error = Some(why);
-        cx.notify();
-    }
-}
-
-impl Render for AddressBox {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.theme().ui();
-        let empty = self.input.read(cx).text().is_empty();
-        let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
-        let line = match &self.error {
-            // The waiting ring's colour: the theme's red.
-            Some(why) => div().text_color(hsla(ui.ring_waiting)).child(why.clone()),
-            None => div().text_color(hsla(ui.text_dim)).child(HINT),
-        };
-        overlay_panel::shell(&ui, PANEL_WIDTH)
-            .key_context("AddressBox")
-            // The terminal under the panel gets neither its clicks nor its hover.
-            .occlude()
-            .on_mouse_down_out(
-                cx.listener(|_, _: &MouseDownEvent, _, cx| cx.emit(AddressBoxEvent::Cancel)),
-            )
-            .child(field)
-            .child(line.px_1().text_size(px(text::META)))
-    }
 }
 
 impl Overlay<Workspace> for Entity<AddressBox> {

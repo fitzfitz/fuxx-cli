@@ -37,7 +37,6 @@ mod block_view;
 mod branch_switcher;
 mod browser_host;
 mod browser_tab_item;
-mod browser_tabs_state;
 mod card_view;
 mod changed_files;
 mod changes_panel;
@@ -67,7 +66,6 @@ mod host_picker;
 mod lane_follow;
 #[cfg(test)]
 mod layout_test_kit;
-mod link_opens;
 mod link_route;
 mod logos;
 mod marks_state;

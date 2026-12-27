@@ -71,6 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx/src/link_route.rs",
+            "crates/fuxx-browser-ui/src/links/",
         ],
     },
     Scene {
@@ -152,8 +153,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-browser/src/open_shims.rs",
             "crates/fuxx-browser/src/address.rs",
             "crates/fuxx/src/link_route.rs",
+            "crates/fuxx-browser-ui/src/links/",
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx-browser-ui/src/state/",
         ],
     },
     Scene {
@@ -164,9 +167,11 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/link_route.rs",
+            "crates/fuxx-browser-ui/src/links/",
             "crates/fuxx-term/src/links.rs",
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/file_tab/mod.rs",
         ],

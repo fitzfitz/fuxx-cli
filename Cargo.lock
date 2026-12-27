@@ -2203,6 +2203,7 @@ dependencies = [
  "futures",
  "fuxx-base",
  "fuxx-browser",
+ "fuxx-term",
  "fuxx-text",
  "fuxx-ui",
  "fuxx-wire",

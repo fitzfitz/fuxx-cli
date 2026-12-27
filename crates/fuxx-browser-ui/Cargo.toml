@@ -10,6 +10,7 @@ description = "fuxx's browser (Arch 4a, layer 3): its settings, the visited page
 [dependencies]
 fuxx-base = { workspace = true }
 fuxx-browser = { workspace = true }
+fuxx-term = { workspace = true }
 fuxx-text = { workspace = true }
 fuxx-ui = { workspace = true }
 fuxx-wire = { workspace = true }
