@@ -102,7 +102,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/pane_browser.rs",
+            "crates/fuxx-browser-ui/src/pane.rs",
         ],
     },
     Scene {
@@ -159,7 +159,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx-browser-ui/src/history.rs",
-            "crates/fuxx/src/pane_browser.rs",
+            "crates/fuxx-browser-ui/src/pane.rs",
             "crates/fuxx-browser/src/address.rs",
         ],
     },
@@ -1337,7 +1337,7 @@ pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHand
 /// view, a drop elsewhere or Esc changes nothing, and a moved terminal keeps its `sN`, view,
 /// screen, status and running program, with the keyboard.
 fn tab_drag_scenes() {
-    use crate::pane_browser::page_hidden;
+    use fuxx_browser_ui::pane::page_hidden;
     use fuxx_term::grid::TextScope;
     use fuxx_workspace::model::{PaneId, TabDrop, WorkspaceId};
     use gpui::{Focusable, Modifiers, MouseButton};

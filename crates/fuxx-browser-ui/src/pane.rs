@@ -13,7 +13,8 @@
 //! on it. It gives the keyboard back to GPUI's view when GPUI's focus leaves the tab, and before
 //! it hides.
 //!
-//! The hidden `fuxx __pane-browser-probe` (Task 0, extended in Task 4) lives in `probe`.
+//! The hidden `fuxx __pane-browser-probe` (Task 0, extended in Task 4) presses the app's own keys, so it lives in
+//! the app's `browser_host`. Must not: know the tab, or what is drawn round the page.
 
 use std::cell::{Cell, RefCell};
 
@@ -28,12 +29,8 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
-use fuxx_browser_ui::page::{Page, PageEvent};
+use crate::page::{Page, PageEvent};
 use fuxx_ui::platform::reduce_motion;
-
-mod probe;
-
-pub use probe::run_probe;
 
 /// Where a web view goes, as an AppKit frame in the window's content view, so it covers the GPUI
 /// element at `bounds`. GPUI measures from the content's top-left corner and AppKit from its
@@ -405,5 +402,5 @@ fn is_ctrl_tab(flags: NSEventModifierFlags, key_code: u16) -> bool {
 }
 
 #[cfg(test)]
-#[path = "pane_browser_tests.rs"]
+#[path = "pane_tests.rs"]
 mod tests;

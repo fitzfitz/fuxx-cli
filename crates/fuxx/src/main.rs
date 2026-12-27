@@ -35,6 +35,7 @@ mod app_log;
 mod appearance;
 mod block_view;
 mod branch_switcher;
+mod browser_host;
 mod browser_tab;
 mod browser_tab_item;
 mod browser_tabs_state;
@@ -81,7 +82,6 @@ mod notifier;
 mod palette;
 mod palette_files;
 mod palette_items;
-mod pane_browser;
 mod pane_tab_menu;
 mod panes;
 mod plan_progress;
@@ -158,6 +158,7 @@ use crate::agent_settings::PresetSettings;
 use crate::scripting_state::ScriptingSettings;
 use crate::session_settings::SessionSettings;
 use fuxx_browser::open_shims;
+use fuxx_browser_ui::pane::NativeWindow;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -1124,7 +1125,7 @@ fn main() {
             std::process::exit(0);
         }
         Ok(Cli::BrowserProbe) => fuxx_browser_ui::window::probe::run_probe(),
-        Ok(Cli::PaneBrowserProbe) => pane_browser::run_probe(),
+        Ok(Cli::PaneBrowserProbe) => browser_host::probe::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
         Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),
@@ -1314,7 +1315,7 @@ fn main() {
             // The marks stop animating while this window can't be seen.
             reduce_motion::watch_window(&windows_before, cx);
             // Browser tabs' pages go in this window, over GPUI's view.
-            match pane_browser::NativeWindow::find(&windows_before) {
+            match NativeWindow::find(&windows_before) {
                 Some(native) => cx.set_global(native),
                 None => eprintln!(
                     "[fuxx] browser: the main window wasn't found; browser tabs show no page"
