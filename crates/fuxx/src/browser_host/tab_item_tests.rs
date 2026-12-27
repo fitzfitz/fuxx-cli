@@ -1,7 +1,18 @@
-use crate::terminal_layout::TerminalData;
-use fuxx_workspace::tab::TabData;
-
 use super::*;
+use crate::terminal_layout::TerminalData;
+use fuxx_workspace::model::PaneId;
+use fuxx_workspace::model::split_tree::Axis;
+
+/// A browser tab pops out, takes the palette's page rows, and leaves the right sidebar on what it followed.
+#[test]
+fn a_browser_tab_pops_out_and_keeps_what_was_followed() {
+    let f = browser_facts(None);
+    assert_eq!(f.scope, crate::palette_items::Focused::Browser);
+    assert_eq!(f.follow, crate::right_sidebar::Follow::Keep);
+    assert!(f.pops_out && !f.attachable);
+    assert_eq!(f.classic, None);
+    assert_eq!(f.mark, None);
+}
 
 /// Workspace one: terminal s1 alone in its pane; workspace two: s2.
 fn two_workspaces() -> (Model, PaneId, PaneId) {
@@ -52,23 +63,4 @@ fn an_agent_s_browser_is_its_workspace_s_browser_tab_else_a_split_of_its_pane() 
         browser_place(&m, ws, pane, never),
         BrowserPlace::Split(pane)
     );
-}
-
-#[test]
-fn a_command_without_a_browser_tab_errors_as_before() {
-    let e = no_browser(3);
-    assert_eq!(
-        (e.code, e.message.as_str()),
-        (
-            "not_found",
-            "no browser for s3 (fuxx browser open URL first)"
-        )
-    );
-}
-
-#[test]
-fn a_page_s_time_limit_is_a_timeout_and_the_rest_refusals() {
-    // Timeouts are `timeout` (exit 124); other page errors are refusals.
-    assert_eq!(page_error(didnt_answer(SCRIPT_LIMIT)).code, "timeout");
-    assert_eq!(page_error("the script failed: x".into()).code, "refused");
 }

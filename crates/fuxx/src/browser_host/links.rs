@@ -1,13 +1,7 @@
-//! Where a clicked link opens (batch 3, chore 6): "Open links in" (Preferences → Browser) picks a
-//! browser split on the right (the default), a new tab in the pane you clicked in, or your
-//! default browser. `link_place` is the pure choice; `Workspace::open_link` acts on it. Your
-//! focus stays where you clicked; a pane reused shows its new or found tab, whose pill flashes
-//! once.
-//!
-//! A program's own browser opening (an auto-open, through the `open_shims` shims and
-//! `fuxx link open URL`: `Workspace::link_open`) goes the same way from the terminal or agent
-//! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
-//! and your focus stays where it is.
+//! Opening a link in the workspace: a clicked one (`open_link`), and a program's own (an auto-open, through the
+//! `open_shims` shims and `fuxx link open URL`: `link_open`), which goes the same way from the terminal or agent tab it
+//! runs in, even in a workspace you aren't looking at; its tab's pill always flashes. Your focus stays where it is.
+//! Must not: choose the place; `fuxx_browser_ui::links` does.
 
 use std::time::Instant;
 
@@ -173,5 +167,5 @@ impl crate::workspace::Workspace {
 }
 
 #[cfg(test)]
-#[path = "link_route_tests.rs"]
+#[path = "links_tests.rs"]
 mod tests;

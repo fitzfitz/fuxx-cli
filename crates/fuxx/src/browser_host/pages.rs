@@ -1,40 +1,25 @@
-//! The workspace's browsers (M11b): browser tabs in its panes (`BrowserTab`, each with its page
-//! over its pane), the windows browser tabs are popped out into (M10c's `Browser`), File → Open
-//! Browser… (⇧⌘B, a box over the window for an address), and agents' `browser.*`.
+//! The workspace's browsers (M11b): browser tabs in its panes (`BrowserTab`, each with its page over its pane), the
+//! windows browser tabs are popped out into (M10c's `Browser`), and File → Open Browser… (⇧⌘B, a box over the window for
+//! an address).
 //!
-//! An agent's `fuxx browser open` uses the agent's workspace's browser tab (the most recently
-//! used, if it has several), else splits the agent's pane to the right with a new one; it never
-//! moves the person's focus. Every other `browser.*` command acts on that tab, and fails as before
-//! when there is none. Each is checked at once, then answered from a GPUI task once the page has
-//! loaded or answered, each wait with its time limit, so the UI thread never waits for a page.
-//!
-//! A popped-out window is titled with its page's title. One timer runs while any is open (every
-//! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
-//! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
+//! A popped-out window is titled with its page's title. One timer runs while any is open (every 500 ms, 100 ms while a
+//! page loads): it keeps the titles and top bars up to date and forgets the windows the user closed.
+//! Must not: decide what the browser's crate decides (where a browser goes, when saved data is deleted).
 
-use crate::terminal_layout::TerminalLayout;
-use fuxx_browser::command::{BrowserCommand, action_answer, screenshot_file};
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
 use gpui::AnyElement;
-use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use gpui::{
-    App, AsyncApp, BackgroundExecutor, Context, Entity, Focusable, WeakEntity, Window, prelude::*,
-};
+use gpui::{App, Context, Entity, Focusable, Window, prelude::*};
 use objc2::MainThreadMarker;
-use serde_json::{Value, json};
 
-use crate::api_server::Conn;
 use crate::workspace::Workspace;
-use fuxx_browser::address::normalize_url;
-use fuxx_browser::scripts::{self, Snapshot};
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
-use fuxx_browser_ui::page::{Page, forget_saved_data, settled};
+use fuxx_browser_ui::page::forget_saved_data;
 use fuxx_browser_ui::pane::{Overlays, Showing};
 use fuxx_browser_ui::state::{
     BROWSER_TICK_LOADING, BrowserPlace, browser_place, nothing_left, popped_title,
@@ -43,36 +28,9 @@ use fuxx_browser_ui::state::{
 use fuxx_browser_ui::tab::{BrowserData, follow_page};
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
 use fuxx_browser_ui::window::{Browser, bar_look};
-use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
-use fuxx_wire::scripting::{self as api, ApiError, Request};
 use fuxx_workspace::model::split_tree::Axis;
-use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
+use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
 use fuxx_workspace::tab::{TabItem, downcast};
-
-/// How often `open`, `back` and `reload` look at the page.
-const BROWSER_POLL: Duration = Duration::from_millis(200);
-/// How long `open`, `back` and `reload` wait for the page to load.
-const LOAD_LIMIT: Duration = Duration::from_secs(30);
-/// How long a script (`eval`, and fuxx's own) or a screenshot may take.
-const SCRIPT_LIMIT: Duration = Duration::from_secs(10);
-/// Where an agent's browser goes: `browser_place` in the workspace and pane of its terminal
-/// `sN`; none when no tab shows it.
-pub fn agent_place(
-    model: &Model,
-    terminal: u64,
-    used: impl Fn(TabId) -> u64,
-) -> Option<BrowserPlace> {
-    let (ws, pane) = model.locate(model.terminal_tab(terminal)?)?;
-    Some(browser_place(model, ws, pane, used))
-}
-
-/// The error every browser command but `open` answers when the agent's workspace has no
-/// browser tab.
-fn no_browser(session: u64) -> ApiError {
-    ApiError::not_found(format!(
-        "no browser for s{session} (fuxx browser open URL first)"
-    ))
-}
 
 impl Overlay<Workspace> for Entity<AddressBox> {
     fn render(
@@ -576,227 +534,3 @@ impl Workspace {
         }
     }
 }
-
-/// A page's own error as the reply's: a time limit passed is `timeout`, the rest `refused`.
-fn page_error(message: String) -> ApiError {
-    if message.starts_with("the page didn't answer") {
-        ApiError::timeout(message)
-    } else {
-        ApiError::refused(message)
-    }
-}
-
-impl Workspace {
-    /// A `browser.*` request for the target session (by default the caller's), on its
-    /// workspace's browser tab (`agent_place`). Bad parameters and a workspace with no browser
-    /// tab are answered now, as are `url` and `close`; the rest (`None`) reply to `conn` from a
-    /// GPUI task once the page has loaded or answered.
-    pub(crate) fn browser_request(
-        &mut self,
-        request: &Request,
-        conn: &Conn,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Result<Option<Value>, ApiError> {
-        let p = &request.params;
-        let command = BrowserCommand::parse(&request.method, p)?;
-        let index = self.target_index(p, "target")?;
-        let session = self.sessions.items()[index].id;
-        let place = agent_place(&self.model, session, |t| self.browser_used(t, cx));
-        let tab = match (&command, place) {
-            (BrowserCommand::Open { url }, Some(_)) => {
-                let url = normalize_url(url).map_err(ApiError::bad_request)?;
-                let (ws, pane) = self
-                    .model
-                    .terminal_tab(session)
-                    .and_then(|t| self.model.locate(t))
-                    .ok_or_else(|| no_browser(session))?;
-                self.browser_in(ws, pane, &url, false, window, cx)
-                    .ok_or_else(|| ApiError::refused("the browser tab couldn't be opened"))?
-            }
-            (_, Some(BrowserPlace::Reuse(tab))) => {
-                self.use_browser_tab(tab, cx);
-                tab
-            }
-            _ => return Err(no_browser(session)),
-        };
-        match &command {
-            BrowserCommand::Url => {
-                let state = self
-                    .tab_page(tab, cx)
-                    .map(Page::state)
-                    .ok_or_else(|| ApiError::refused(CLOSED))?;
-                return Ok(Some(json!({
-                    "url": state.url,
-                    "title": state.title,
-                    "loading": state.loading,
-                })));
-            }
-            BrowserCommand::Close => {
-                // An agent's: the person's focus stays where it is.
-                self.close_browser_tab(tab, window, cx);
-                return Ok(Some(json!({})));
-            }
-            _ => {}
-        }
-        let (conn, id) = (conn.clone(), request.id);
-        cx.spawn(async move |this, cx| {
-            let page = TabPage {
-                workspace: this,
-                tab,
-                session,
-                executor: cx.background_executor().clone(),
-            };
-            let result = page.run(command, cx).await;
-            conn.send_line(&api::reply(id, result));
-        })
-        .detach();
-        Ok(None)
-    }
-
-    /// Browser tab `tab`'s page, if it has one.
-    fn tab_page<'a>(&'a self, tab: TabId, cx: &'a App) -> Option<&'a Page> {
-        self.browser_tab(tab)?.read(cx).page()
-    }
-}
-
-/// An agent's browser tab, as a command running in a GPUI task reaches it: one gone meanwhile
-/// (its tab closed or popped out) answers `browser closed`.
-struct TabPage {
-    workspace: WeakEntity<Workspace>,
-    tab: TabId,
-    /// The agent's terminal (screenshots are named after it).
-    session: u64,
-    executor: BackgroundExecutor,
-}
-
-impl TabPage {
-    /// `command`'s reply (`url` and `close` are answered before any task).
-    async fn run(&self, command: BrowserCommand, cx: &mut AsyncApp) -> Result<Value, ApiError> {
-        match command {
-            // `browser_request` has started the load.
-            BrowserCommand::Open { .. } => self.loaded(cx).await,
-            BrowserCommand::Back => {
-                self.with(cx, Page::back)?;
-                self.loaded(cx).await
-            }
-            BrowserCommand::Reload => {
-                self.with(cx, Page::reload)?;
-                self.loaded(cx).await
-            }
-            BrowserCommand::Snapshot => {
-                let value = self.script(cx, scripts::snapshot_js()).await?;
-                let snapshot: Snapshot = serde_json::from_value(value).map_err(|e| {
-                    ApiError::refused(format!("the page's snapshot didn't parse ({e})"))
-                })?;
-                Ok(json!(snapshot))
-            }
-            BrowserCommand::Click { r#ref } => self.act(cx, &scripts::click_js(&r#ref)).await,
-            BrowserCommand::Fill { r#ref, text } => {
-                self.act(cx, &scripts::fill_js(&r#ref, &text)).await
-            }
-            BrowserCommand::Press { key } => self.act(cx, &scripts::press_js(&key)).await,
-            BrowserCommand::Read => {
-                let text = self.script(cx, scripts::read_js()).await?;
-                Ok(json!({ "text": text }))
-            }
-            BrowserCommand::Eval { js } => {
-                let answer = self.with(cx, |p| p.eval(&js))?;
-                let value = within(answer, SCRIPT_LIMIT, &self.executor)
-                    .await
-                    .map_err(page_error)?;
-                Ok(json!({ "value": value }))
-            }
-            BrowserCommand::Wait {
-                text,
-                selector,
-                limit,
-            } => {
-                let check = scripts::wait_check_js(text.as_deref(), selector.as_deref());
-                self.shows(cx, &check, limit).await
-            }
-            BrowserCommand::Screenshot { path } => self.screenshot(cx, path).await,
-            BrowserCommand::Url | BrowserCommand::Close => {
-                unreachable!("answered in browser_request")
-            }
-        }
-    }
-
-    /// `f` of the tab's page, if it is still there.
-    fn with<R>(&self, cx: &AsyncApp, f: impl FnOnce(&Page) -> R) -> Result<R, ApiError> {
-        self.workspace
-            .read_with(cx, |this, cx| this.tab_page(self.tab, cx).map(f))
-            .ok()
-            .flatten()
-            .ok_or_else(|| ApiError::refused(CLOSED))
-    }
-
-    /// One of fuxx's own page scripts' value (run once, never retried), within the script limit.
-    async fn script(&self, cx: &AsyncApp, script: &str) -> Result<Value, ApiError> {
-        let answer = self.with(cx, |p| p.run_script(script))?;
-        within(answer, SCRIPT_LIMIT, &self.executor)
-            .await
-            .map_err(page_error)
-    }
-
-    /// A click, fill or press: `{}` once the page has done it.
-    async fn act(&self, cx: &AsyncApp, script: &str) -> Result<Value, ApiError> {
-        let answer = self.script(cx, script).await?;
-        action_answer(&answer).map_err(ApiError::refused)?;
-        Ok(json!({}))
-    }
-
-    /// The address and title once the page has loaded (looked at every 200 ms, for at most
-    /// 30 s), or why it didn't.
-    async fn loaded(&self, cx: &AsyncApp) -> Result<Value, ApiError> {
-        let deadline = Instant::now() + LOAD_LIMIT;
-        loop {
-            self.executor.timer(BROWSER_POLL).await;
-            if let Some(reply) = settled(&self.with(cx, Page::state)?) {
-                return reply;
-            }
-            if Instant::now() >= deadline {
-                return Err(ApiError::timeout(didnt_answer(LOAD_LIMIT)));
-            }
-        }
-    }
-
-    /// `{}` once the wait script `check` answers true (asked every 200 ms, for at most
-    /// `limit`); its error (a bad selector) at once.
-    async fn shows(&self, cx: &AsyncApp, check: &str, limit: Duration) -> Result<Value, ApiError> {
-        let deadline = Instant::now() + limit;
-        loop {
-            if self.script(cx, check).await? == json!(true) {
-                return Ok(json!({}));
-            }
-            if Instant::now() >= deadline {
-                return Err(ApiError::timeout("timed out waiting"));
-            }
-            self.executor.timer(BROWSER_POLL).await;
-        }
-    }
-
-    /// A PNG of the page, written to `path` (or a new temp file) off the UI thread; its path.
-    async fn screenshot(&self, cx: &AsyncApp, path: Option<PathBuf>) -> Result<Value, ApiError> {
-        let answer = self.with(cx, Page::screenshot)?;
-        let png = within(answer, SCRIPT_LIMIT, &self.executor)
-            .await
-            .map_err(page_error)?;
-        let path = path.unwrap_or_else(|| {
-            screenshot_file(
-                &std::env::temp_dir(),
-                self.session,
-                fuxx_base::clock::now_unix_ms(),
-            )
-        });
-        let file = path.clone();
-        cx.background_spawn(async move { std::fs::write(file, png) })
-            .await
-            .map_err(|e| ApiError::refused(format!("couldn't write {}: {e}", path.display())))?;
-        Ok(json!({ "path": path.display().to_string() }))
-    }
-}
-
-#[cfg(test)]
-#[path = "workspace_browser_tests.rs"]
-mod tests;

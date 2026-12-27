@@ -24,7 +24,7 @@ pub(super) const SCENES: &[Scene] = &[Scene {
     sources: &[
         "crates/fuxx/src/workspace.rs",
         "crates/fuxx/src/rename_box.rs",
-        "crates/fuxx/src/browser_tab_item.rs",
+        "crates/fuxx/src/browser_host/tab_item.rs",
         "crates/fuxx-workspace/src/overlay/mod.rs",
         "crates/fuxx-workspace/src/overlay/slot.rs",
     ],

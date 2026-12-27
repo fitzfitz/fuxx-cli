@@ -436,7 +436,7 @@ impl Workspace {
                 self.post_banner(title, String::new(), body, about, cx);
                 Ok(json!({}))
             }
-            // A program's own browser opening, from a shim (`link_route`).
+            // A program's own browser opening, from a shim (`browser_host::links`).
             "link.open" => self.link_open(p, window, cx),
             // session.wait and events.subscribe are answered in `reply_to`.
             "session.note" => {
