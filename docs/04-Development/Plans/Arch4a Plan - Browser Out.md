@@ -199,10 +199,10 @@ Browsers, …}}`; `browser_host::tab_item::register(&mut TabRegistry<Workspace>)
 
 ### Task 7: Measure, review, fix, docs
 
-- [ ] **Step 1:** Task 1 Step 1's figures again, side by side in note 119, `cargo xtask cycle` too; each goal of the spec
+- [x] **Step 1:** Task 1 Step 1's figures again, side by side in note 119, `cargo xtask cycle` too; each goal of the spec
   checked with its command.
-- [ ] **Step 2:** the full `scripts/ui-shots.sh`: PASS, 0 look different. Both self-tests.
-- [ ] **Step 3:** one whole-branch review on the most capable model; re-grade; one fix pass (each fix's test seen failing
+- [x] **Step 2:** the full `scripts/ui-shots.sh`: PASS, 0 look different. Both self-tests.
+- [x] **Step 3:** one whole-branch review on the most capable model; re-grade; one fix pass (each fix's test seen failing
   first); the gate and the full screenshots again.
-- [ ] **Step 4:** note 119 "Built" and "Your check"; Roadmap, Plan Tracker, Progress Log. Commit. Merge and push wait for
+- [x] **Step 4:** note 119 "Built" and "Your check"; Roadmap, Plan Tracker, Progress Log. Commit. Merge and push wait for
   the user's word.

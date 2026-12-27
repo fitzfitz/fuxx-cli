@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **Arch 4a (the shared parts, then Browser out) designed** on branch `arch4a-browser-out`
+- **Latest (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
+  crates of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite 4477/4477,
+  screenshots 507/507. Not merged, not pushed: waiting for your word (note 119 "Your check").
+- **Before (2026-12-27):** **Arch 4a (the shared parts, then Browser out) designed** on branch `arch4a-browser-out`
   (note 119; your "oke gas" to features first, the shell last). Waiting for your word on the design; nothing built.
 - **Before (2026-12-27):** **M11bf merged to master and pushed** (your "yes go") as `b871115f`, gate green on the merged
   tree, suite 4461/4461; not released. Your check on the Mac still open (note 118 "Your check").
@@ -251,6 +254,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — Arch 4a built and reviewed: Browser is the first feature crate
+
+- **What:** your "approved": planned and built, 7 tasks on branch `arch4a-browser-out` (note 119 "Built"). Shared parts went
+  down to the kit, then the browser left the app into `fuxx-browser` and `fuxx-browser-ui`; what needs the `Workspace`
+  waits in `browser_host/` until 4d. The recipe for 4b and 4c is in the note.
+- **Measured:** the app's largest circle of modules 93 → 81; rebuilds and start time the same; the binary 1.7% bigger.
+- **Review:** one (Opus), ready to merge, 6 Minor, all fixed; the two that were gaps in the new rules each with a test that
+  failed first.
+- **Checked:** gate green, suite 4477/4477, screenshots 507/507 with every picture the same, both browser self-tests.
+- **Found, not fixed:** `scripts/prune-target.sh` frees nothing since cargo 1.100 (the build folder reached 53 GB).
+- **Next task:** your word to merge; your checks on the real Mac (notes 109–119); then Arch 4b, design first.
 
 ### 2026-12-27 — Arch 4a designed: the shared parts, then Browser as the first feature crate
 

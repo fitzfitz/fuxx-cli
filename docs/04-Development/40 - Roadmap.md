@@ -225,7 +225,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
   Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Agent tabs calling each other".
-- **Arch 4a / 4b / 4c / 4d — Features out** — Arch 4a 🟡 **design approved 2026-12-27, being built**
+- **Arch 4a / 4b / 4c / 4d — Features out** — Arch 4a 🟡 **built and reviewed 2026-12-27, not merged: waiting for your word**
   ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf; the rest not started. Four milestones since 2026-12-27 (your
   "oke gas" to features first, the shell last): **4a** the shared parts, then Browser (`fuxx-browser`,
   `fuxx-browser-ui`); **4b** files and terminal; **4c** agent tabs; **4d** `Workspace`, Git and the small screens, the

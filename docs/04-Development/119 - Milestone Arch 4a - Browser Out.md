@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 119 - Milestone Arch 4a - Browser Out
 
-**Status:** 🟡 **being built since 2026-12-27** (design approved the same day: "approved"). Branch `arch4a-browser-out`. Your
+**Status:** 🟡 **built and reviewed 2026-12-27**, on branch `arch4a-browser-out`; not merged, waiting for your word. Design approved the same day ("approved"). Your
 words: "mantap? start design", "oke gas" (option 1: features first, the shell last).
 
 - Design: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`; parent
@@ -26,6 +26,55 @@ addresses, the open shims) and one with (`fuxx-browser-ui`). Nothing you see cha
 - What Browser does to the workspace waits in one folder, `browser_host/`, until 4d.
 - Running a page command stays in the app until 4d: moving it now would change what a command sees on a tab just closed.
 - The right-click menu, the font and the cursor's painting wait for 4b, where they must be redesigned anyway.
+
+## Built (2026-12-27)
+
+- **`fuxx-browser`** (no window): the page scripts, what counts as an address, the open shims, reading a `browser.*`
+  command.
+- **`fuxx-browser-ui`**: settings, history, page, popped-out window, pane, tab, address box, links, state.
+- **`browser_host/`** in the app: 1,081 lines that need the `Workspace` (limit 1,100), until 4d.
+- **The kit** took the parts features shared: tooltips, boxed icons, picker rows, panel pieces, selectable text, the moving
+  mark, PNGs. A word is quoted for a shell in one place instead of six.
+- **Five gate rules** in `feature_crates_tests.rs`, each seen failing first; `cargo deny` keeps GPUI out of
+  `fuxx-browser`.
+
+Measured, the commit before against this branch:
+
+| What | Before | After |
+|---|---|---|
+| The app's largest circle of modules (`cargo xtask cycle`) | 93 of 152, 114,644 lines | 81 of 136, 107,667 lines |
+| Rebuild after touching the browser tab | 2.6 s | 2.7 s |
+| Rebuild after touching `workspace.rs` | 2.5 s | 2.3 s |
+| Rebuild after touching the kit | 2.9 s | 3.0 s |
+| Release binary | 54.0 MB | 54.9 MB |
+| `fuxx --version` | 3.8 ms | 3.8 ms |
+
+Rebuilds are **not** faster: the differences are noise. The binary grew 1.7%, my guess being that code split over crates is
+shared less. A dozen app files are up to 10 lines longer, from longer import paths.
+
+Gate green, suite 4477/4477 (4461 before), screenshots 507/507 with all 857 pictures the same. Both browser self-tests say
+what they said before, but for the page view's class, which carries its new crate's name; the pane's was also run on the
+release build.
+
+### Review and fixes
+
+One whole-branch review (Opus): ready to merge, no Critical, no Important, six Minor. All six are fixed. Two were ways past
+the new rules, so each got a test that failed first:
+
+- A feature crate could list another as a table of its own, or under another name, unseen.
+- `main.rs` passed the browser on to every file as `crate::browser_tab`.
+- Two screenshot scenes named a file they don't use; six names were more public than needed; 22 Apple features only the
+  browser used were still in the app's manifest; three doc lines were old.
+
+### Your check
+
+Nothing should look or act differently. On the real Mac, with a build of this branch:
+
+1. Your saved browser tabs come back with their pages.
+2. ⇧⌘B, type an address; then type in a tab's address field and use ⌘R, ⌘[, ⌘] and ⌘L.
+3. Click a link in a terminal: it opens where "Open links in" says.
+4. Pop a tab out, close its window.
+5. Ask an agent to open a page and read it.
 
 ## The recipe (for 4b and 4c)
 
@@ -59,6 +108,10 @@ What to expect:
 - **The build folder isn't pruned any more.** Since cargo 1.100 a build's objects are in `target/debug/build/<crate>/`,
   not `target/debug/deps/`, so `scripts/prune-target.sh` finds nothing ("removed 0 stale object files") and the folder
   grew to 53 GB in this milestone. Until it is fixed, `cargo clean` does it.
+- **Apple features nobody uses.** The app's manifest still lists some that older moves left (sounds, dragging, the
+  pasteboard). It costs nothing at run time.
+- **No test closes a tab while a command waits on its page.** The code answers `browser closed`, and did before. 4d
+  changes that part, so the test belongs there.
 
 ## Checklist
 
@@ -66,5 +119,26 @@ What to expect:
 - [x] Builder check (8 findings, settled as my calls in the design)
 - [x] Your word on the design
 - [x] Plan
-- [ ] Built, reviewed
+- [x] Built, reviewed
 - [ ] Your check on the real Mac
+
+## Every call I made while building
+
+In the order made, each with what it costs if it was wrong.
+
+- **Task 1:** binary size and startup are measured in Task 7, for the base commit and the branch one after the other in the same target folder — the release build is slow and the base commit doesn't change — cost if wrong: none, both numbers still exist. Startup is `target/release/fuxx --version` (load time): opening the real window would touch the user's own sessions.
+- **Task 1:** "the same lines" of the self-tests means the same but for ports, times, temp paths and the native class's name (objc2 builds it from the module's path, `fuxx::pane_browser::PageView0.17.0`) — nothing looks it up — cost if wrong: a debugger shows another name.
+- **Task 1:** Step 5's last two groups went in one commit — they repoint the same app files — costs a coarser history if one group has to be undone alone
+- **Task 2:** no `drawn()`/`reset_drawn()` in the kit; `Counted::Mark` is removed instead — nothing reads that counter (the mark scenes read `MarkView::renders`, which moves along) — cost if wrong: a future scene that wants the total adds it up from `renders`
+- **Task 2:** the plan names a `chrome-cache` scene; there is none, the counters are checked by the `chrome-*` scenes, which the full run includes — cost if wrong: none
+- **Task 4:** `a_page_settles_once_it_stops_loading` moved without its last two asserts (they are about `page_error`, which stays in the app); those two became `a_page_s_time_limit_is_a_timeout_and_the_rest_refusals` there — nothing asserted is lost — cost if wrong: none
+- **Task 4:** the temp-folder gate rule now scans both browser crates too (their tests left the app); seen failing on the 5 moved places first, then those files allowed as before — cost if wrong: none
+- **Task 4:** the window self-test's two long functions carry `#[expect(clippy::too_many_lines, …, reason)]` in the new crate (its lints are stricter than the app's) — a commit that moves doesn't also improve, and the steps must run in order — cost if wrong: two long functions stay long
+- **Task 5:** `BrowserTabs` derives `Default` (its hand-written one said the same) and `Browsers` has one: the new crate's clippy asks for both — cost if wrong: none
+- **Task 5:** `BrowserTab`'s `showing`, `last_used` and `since` are read and set through methods, since the app is another crate now — cost if wrong: none
+- **Task 5:** `browser_place`'s only test stays in the app, inside `an_agent_s_browser_is_…` (it needs terminals); the plan moves tests as they were — cost if wrong: the crate alone doesn't test it
+- **Task 6:** the four rules are in `feature_crates_tests.rs`, not `source_scan_tests.rs` (692 lines; they would pass the 800 cap with 4b's), sharing its scan — cost if wrong: none
+- **Final:** minors 2 and 3 (two ways past the new gate rules) are re-graded Important — 4b and 4c copy the rules — cost if wrong: a little more test code
+- **Final:** the other four minors are fixed too, not deferred — the user wants a milestone closed without leftovers — cost if wrong: none, small edits under the same checks
+- **Final:** no unit test closes a tab while a command waits (older than this branch) — not added here, written in note 119 for 4d, which changes `TabPage` — cost if wrong: that path is only read, not tested
+- **Final:** only features the browser's bar and windows used are trimmed; ones older milestones left (sounds, drag, pasteboard) stay, in note 119 — features unify across the workspace, so the compiler can't confirm a trim — cost if wrong: a manifest that lists too much
