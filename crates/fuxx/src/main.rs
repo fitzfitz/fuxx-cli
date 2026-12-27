@@ -47,7 +47,6 @@ mod browser_url;
 mod card_view;
 mod changed_files;
 mod changes_panel;
-mod chat_select;
 mod chrome_cache;
 mod cli;
 mod code_ask;

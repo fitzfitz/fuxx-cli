@@ -56,7 +56,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/file_tab/preview.rs",
-            "crates/fuxx/src/chat_select.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
     },
@@ -69,7 +68,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/context_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
-            "crates/fuxx/src/chat_select.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
             "crates/fuxx/src/link_route.rs",

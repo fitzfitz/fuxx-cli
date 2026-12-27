@@ -1229,10 +1229,14 @@ fn selectable(
     child: AnyElement,
 ) -> AnyElement {
     match &look.draw.select {
-        Some((state, wash)) => {
-            crate::chat_select::SelectableText::new(state.clone(), text, layout, child, *wash)
-                .into_any_element()
-        }
+        Some((state, wash)) => fuxx_ui::components::text_select::SelectableText::new(
+            state.clone(),
+            text,
+            layout,
+            child,
+            *wash,
+        )
+        .into_any_element(),
         None => child,
     }
 }

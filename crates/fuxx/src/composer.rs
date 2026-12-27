@@ -299,7 +299,7 @@ impl EditBuffer {
         let at = self.snap(at);
         let word = self
             .atom_around(at)
-            .unwrap_or_else(|| crate::chat_select::word_at(&self.text, at));
+            .unwrap_or_else(|| fuxx_ui::components::text_select::word_at(&self.text, at));
         self.select_range(word.start, word.end);
     }
 

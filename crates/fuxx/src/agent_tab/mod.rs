@@ -1484,7 +1484,7 @@ struct Pane {
     head: bool,
     tail: bool,
     /// Its chat text's selection (chore after M11ar): each view keeps its own.
-    select: Rc<crate::chat_select::ChatSelect>,
+    select: Rc<fuxx_ui::components::text_select::ChatSelect>,
     /// The message its latest-prompt strip says (chore after M11ar): Main's your latest, a
     /// lane's its task; its row, and its one line, built once per message.
     latest: Option<latest::Latest>,
@@ -1964,7 +1964,7 @@ impl AgentTab {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::chat_select::{Pos, Sel, word_at};
+        use fuxx_ui::components::text_select::{Pos, Sel, word_at};
         // ⌃-click is a right-click on a Mac.
         if e.modifiers.control {
             self.chat_menu(e, window, cx);
@@ -2066,7 +2066,9 @@ impl AgentTab {
         if let (Some(s), Some(head)) = (select.sel(), select.pos_at(p, false))
             && s.head != head
         {
-            select.set(Some(crate::chat_select::Sel::new(s.anchor, head)));
+            select.set(Some(fuxx_ui::components::text_select::Sel::new(
+                s.anchor, head,
+            )));
             cx.notify();
         }
     }

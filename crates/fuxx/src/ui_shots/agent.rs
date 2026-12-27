@@ -39,7 +39,6 @@ pub(super) const FILE: &str = file!();
 const SELECT: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
-    "crates/fuxx/src/chat_select.rs",
     "crates/fuxx/src/md_preview.rs",
     "crates/fuxx/src/composer.rs",
 ];

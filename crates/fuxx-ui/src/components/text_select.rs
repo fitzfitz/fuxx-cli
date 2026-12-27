@@ -206,10 +206,19 @@ pub fn wash(
 /// A piece's links: each one's bytes and its address.
 pub type Links = Rc<Vec<(Range<usize>, String)>>;
 
+/// The address of the link holding character `ix` (a byte of the laid text), for its tooltip
+/// (batch 3, chore 6: hovering a link shows where it goes).
+pub fn link_under(links: &[(Range<usize>, String)], ix: usize) -> Option<&str> {
+    links
+        .iter()
+        .find(|(range, _)| range.contains(&ix))
+        .map(|(_, url)| url.as_str())
+}
+
 /// The address of the link at `pos`, among the pieces' `links` (wave 3: the chat's and the
 /// Preview's right-click menu).
 pub fn link_at(links: &BTreeMap<Key, Links>, pos: Pos) -> Option<&str> {
-    crate::md_preview::link_under(links.get(&pos.key)?, pos.ix)
+    link_under(links.get(&pos.key)?, pos.ix)
 }
 
 /// A painted piece: its key, layout, where it was drawn and its links.
@@ -512,5 +521,5 @@ impl Element for SelectableText {
 }
 
 #[cfg(test)]
-#[path = "chat_select_tests.rs"]
+#[path = "text_select_tests.rs"]
 mod tests;

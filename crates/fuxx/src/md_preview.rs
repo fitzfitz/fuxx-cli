@@ -10,6 +10,7 @@
 //!
 //! `is_markdown`, `link_target`, `inline`, `marker` and `gap_between` are pure and tested.
 
+use fuxx_ui::components::text_select::link_under;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -284,15 +285,6 @@ pub fn inline_with(spans: &[Span], badges: bool) -> Inline {
     out
 }
 
-/// The address of the link holding character `ix` (a byte of the laid text), for its tooltip
-/// (batch 3, chore 6: hovering a link shows where it goes).
-pub fn link_under(links: &[(Range<usize>, String)], ix: usize) -> Option<&str> {
-    links
-        .iter()
-        .find(|(range, _)| range.contains(&ix))
-        .map(|(_, url)| url.as_str())
-}
-
 /// A badge's alt text as a sentence shows it: trimmed, `badge` when empty.
 fn badge_alt(alt: &str) -> &str {
     match alt.trim() {
@@ -561,7 +553,7 @@ pub struct Draw {
     pub reader: Option<ReaderDraw>,
     /// Chat's text is selectable (chore after M11ar): its selection and the wash to paint it
     /// with. The reader's is not (`None`).
-    pub select: Option<(Rc<crate::chat_select::ChatSelect>, gpui::Hsla)>,
+    pub select: Option<(Rc<fuxx_ui::components::text_select::ChatSelect>, gpui::Hsla)>,
     /// The chat's code blocks get a copy icon (the 2026-11-25 chores): which block was copied
     /// last and when (`code_key`), kept by the view across frames. None: no icon (the reader's
     /// blocks have their header's Copy).
@@ -604,12 +596,17 @@ fn selectable_linked(
     text: SharedString,
     layout: gpui::TextLayout,
     child: AnyElement,
-    links: Option<crate::chat_select::Links>,
+    links: Option<fuxx_ui::components::text_select::Links>,
 ) -> AnyElement {
     match &draw.select {
         Some((state, wash)) => {
-            let piece =
-                crate::chat_select::SelectableText::new(state.clone(), text, layout, child, *wash);
+            let piece = fuxx_ui::components::text_select::SelectableText::new(
+                state.clone(),
+                text,
+                layout,
+                child,
+                *wash,
+            );
             match links {
                 Some(links) => piece.links(links).into_any_element(),
                 None => piece.into_any_element(),
