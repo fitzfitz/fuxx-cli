@@ -2638,7 +2638,7 @@ pub(super) fn agent_box_paste() {
         });
         assert_eq!(picture.media_type, "image/png", "{n}");
         assert_eq!(
-            crate::browser::png_size(&picture.bytes),
+            fuxx_ui::platform::png::png_size(&picture.bytes),
             Some((3, 2)),
             "{n}: a PNG of the TIFF's size"
         );

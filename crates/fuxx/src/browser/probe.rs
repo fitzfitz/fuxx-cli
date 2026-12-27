@@ -1,6 +1,8 @@
 //! The hidden `fuxx __browser-probe` self-test: an off-screen `Browser` driven through every
 //! operation, against pages it serves itself on 127.0.0.1; one JSON report line, then it quits.
 
+use fuxx_ui::platform::png::png_size;
+use fuxx_ui::platform::web_answer::{CLOSED, within};
 use std::fmt::Debug;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -22,9 +24,7 @@ use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSString, NSUserDefaults};
 use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::{Value, json};
 
-use super::{
-    BarLook, Browser, CLOSED, EVAL_REFUSED_HINT, PageState, WINDOW_SIZE, png_size, within,
-};
+use super::{BarLook, Browser, EVAL_REFUSED_HINT, PageState, WINDOW_SIZE};
 use crate::browser_js::{self, Snapshot};
 use crate::workspace_browser::bar_look;
 use fuxx_base::config as settings;

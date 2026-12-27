@@ -30,9 +30,7 @@ use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
-use crate::browser::{
-    BarLook, Browser, CLOSED, Page, PageState, didnt_answer, forget_saved_data, within,
-};
+use crate::browser::{BarLook, Browser, Page, PageState, forget_saved_data};
 use crate::browser_history::{BrowserHistory, enter_target};
 use crate::browser_js::{self, Snapshot};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
@@ -42,6 +40,7 @@ use crate::pane_browser::{Overlays, Showing};
 use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
+use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
 use fuxx_ui::theme::Theme;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

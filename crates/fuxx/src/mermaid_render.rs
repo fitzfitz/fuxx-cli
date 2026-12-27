@@ -50,8 +50,9 @@ use objc2_web_kit::{
     WKWebView, WKWebViewConfiguration, WKWebsiteDataStore,
 };
 
-use crate::browser::{didnt_answer, exception_message, png_bytes, within};
 use fuxx_text::markdown::mermaid::{self, Asked, CACHE_BYTES, CACHE_SIZE, Key, Outcome, Store};
+use fuxx_ui::platform::png::png_bytes;
+use fuxx_ui::platform::web_answer::{didnt_answer, exception_message, within};
 
 /// How long one diagram may take (render and snapshot together), and the page's first load.
 pub const RENDER_LIMIT: Duration = Duration::from_secs(5);

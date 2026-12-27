@@ -10,26 +10,23 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use block2::RcBlock;
 use futures::channel::mpsc::UnboundedSender;
 use futures::channel::oneshot;
-use futures::future::{self, Either};
-use gpui::BackgroundExecutor;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBitmapImageFileType,
-    NSBitmapImageRep, NSEvent, NSEventModifierFlags, NSImage, NSResponder, NSView, NSWindow,
-    NSWindowDelegate, NSWindowOcclusionState, NSWindowStyleMask,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSEvent, NSEventModifierFlags,
+    NSImage, NSResponder, NSView, NSWindow, NSWindowDelegate, NSWindowOcclusionState,
+    NSWindowStyleMask,
 };
 use objc2_foundation::{
-    NSArray, NSData, NSDate, NSDictionary, NSError, NSNotification, NSObject, NSObjectProtocol,
-    NSPoint, NSRect, NSSize, NSString, NSURL, NSURLErrorCancelled, NSURLRequest,
+    NSArray, NSDate, NSError, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize,
+    NSString, NSURL, NSURLErrorCancelled, NSURLRequest,
 };
 use objc2_web_kit::{
     WKErrorCode, WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate,
@@ -39,6 +36,8 @@ use objc2_web_kit::{
 use serde_json::Value;
 
 use crate::browser_js;
+use fuxx_ui::platform::png::png_bytes;
+use fuxx_ui::platform::web_answer::{CLOSED, exception_message};
 
 mod bar;
 mod probe;
@@ -48,9 +47,6 @@ pub(crate) use probe::serve_probe_pages;
 
 /// A browser window's content size, in points.
 const WINDOW_SIZE: NSSize = NSSize::new(1100.0, 800.0);
-/// What a pending script or screenshot answers when its browser closes first (and what a
-/// command answers when its browser is gone before it could finish).
-pub(crate) const CLOSED: &str = "browser closed";
 /// Added to the error when a page refuses `eval` (statements need it; one expression doesn't).
 const EVAL_REFUSED_HINT: &str =
     "this page allows only an expression here: wrap statements in (() => { … })()";
@@ -643,35 +639,6 @@ impl<T> Unanswered for Cell<Option<oneshot::Sender<Result<T, String>>>> {
     }
 }
 
-/// An answer from [`Browser::eval`] or [`Browser::screenshot`], or `the page didn't answer in
-/// <N> s` once `limit` has passed. WebKit can't take a script back, so a late answer is dropped.
-pub async fn within<T>(
-    answer: oneshot::Receiver<Result<T, String>>,
-    limit: Duration,
-    executor: &BackgroundExecutor,
-) -> Result<T, String> {
-    answer_before(answer, executor.timer(limit), limit).await
-}
-
-/// `within`, with the timer that ends the wait passed in (`limit` is what it stands for).
-async fn answer_before<T>(
-    answer: oneshot::Receiver<Result<T, String>>,
-    timer: impl Future<Output = ()> + Unpin,
-    limit: Duration,
-) -> Result<T, String> {
-    match future::select(answer, timer).await {
-        Either::Left((Ok(answer), _)) => answer,
-        // WebKit dropped the request without answering: its web view is gone.
-        Either::Left((Err(_), _)) => Err(CLOSED.to_string()),
-        Either::Right(_) => Err(didnt_answer(limit)),
-    }
-}
-
-/// The error for a page that took longer than `limit`.
-pub fn didnt_answer(limit: Duration) -> String {
-    format!("the page didn't answer in {} s", limit.as_secs())
-}
-
 /// Go to `url` (already normalised) in `view`, whose delegate is `page`: a `load`, or Enter in
 /// the address field. An address NSURL can't read loads nothing (the page stays) and is the
 /// error.
@@ -720,13 +687,6 @@ fn script_answer(result: Option<&AnyObject>, error: Option<&NSError>) -> Result<
         },
         (None, None) => Err("the page's answer is empty".to_string()),
     }
-}
-
-/// The JavaScript exception an evaluation error carries (`SyntaxError: …`), if it carries one.
-pub(crate) fn exception_message(error: &NSError) -> Option<String> {
-    let key = NSString::from_str("WKJavaScriptExceptionMessage");
-    let message = error.userInfo().objectForKey(&key)?;
-    message.downcast::<NSString>().ok().map(|m| m.to_string())
 }
 
 /// Whether WebKit refused a script because it didn't parse (so none of it ran).
@@ -1129,36 +1089,6 @@ fn load_error(
     let requested = requested?;
     let blank = url.is_empty() || url == "about:blank";
     blank.then(|| format!("the page failed to load: {requested}"))
-}
-
-/// The width and height a PNG's header gives, in pixels.
-pub(crate) fn png_size(png: &[u8]) -> Option<(u32, u32)> {
-    if png.len() < 24 || !png.starts_with(b"\x89PNG\r\n\x1a\n") || &png[12..16] != b"IHDR" {
-        return None;
-    }
-    let number = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
-    Some((number(16), number(20)))
-}
-
-/// Encode an image as PNG (through its TIFF form, which every `NSImage` has).
-pub(crate) fn png_bytes(image: &NSImage) -> Result<Vec<u8>, String> {
-    let tiff = image
-        .TIFFRepresentation()
-        .ok_or("the screenshot has no bitmap form")?;
-    png_from_data(&tiff).map_err(|e| format!("the screenshot {e}"))
-}
-
-/// Image `data` in any format macOS reads as a bitmap (TIFF, BMP, …) encoded as PNG, or what
-/// went wrong ("isn't a bitmap", "couldn't be encoded as PNG"). Touches no window: it may run
-/// off the main thread.
-pub(crate) fn png_from_data(data: &NSData) -> Result<Vec<u8>, &'static str> {
-    let bitmap = NSBitmapImageRep::imageRepWithData(data).ok_or("isn't a bitmap")?;
-    // SAFETY: an empty properties dictionary is valid for every file type.
-    let png = unsafe {
-        bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
-    }
-    .ok_or("couldn't be encoded as PNG")?;
-    Ok(png.to_vec())
 }
 
 #[cfg(test)]
