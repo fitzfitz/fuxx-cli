@@ -1,76 +1,15 @@
-//! The browser tab on the tab registry (Arch 3b): its data in the layout (the address a restore reopens), how its view
-//! is made, what the chrome shows for it (its page's title, a globe), and what closing it leaves (its view kept until
-//! the workspace takes its page out of the window, `close_browser_pages`). Must not: drive the page; the view and
+//! The browser tab on the tab registry (Arch 3b): how its view is made, what the chrome shows for it (its page's title, a
+//! globe), and an agent's closing of it. Its data is the crate's (`fuxx_browser_ui::tab`). Must not: drive the page; the view and
 //! `workspace_browser` do.
 
-use fuxx_workspace::tab::{
-    Close, Kind, RenderPolicy, TabData, TabHandle, TabItem, TabRegistry, data_as, load_as,
-};
+use fuxx_workspace::tab::{Kind, TabData, TabHandle, TabItem, TabRegistry, load_as};
 use gpui::{Context, Focusable, Window};
-use serde::{Deserialize, Serialize};
 
-use crate::browser_tab::BrowserTab;
-use crate::tab_bar::{BROWSER_TITLE, TabIcon};
+use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
-use fuxx_workspace::model::{Model, TabId};
-
-/// A browser tab's data: the address to open (none: a blank page), saved only once it has one.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BrowserData {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub url: Option<String>,
-}
-
-fuxx_workspace::serde_tab_data!(BrowserData, BrowserTab::KIND);
-
-impl BrowserData {
-    pub fn new(url: Option<String>) -> Self {
-        Self { url }
-    }
-
-    /// The layout's data for a browser tab opening this.
-    pub fn boxed(self) -> Box<dyn TabData> {
-        Box::new(self)
-    }
-}
-
-impl TabItem for BrowserTab {
-    const KIND: &'static str = "browser";
-
-    /// Drawn each frame: its page sits over it and follows where it's drawn.
-    fn render_policy(&self) -> RenderPolicy {
-        RenderPolicy::Live
-    }
-
-    /// Its page leaves the window only when the workspace says (`close_browser_pages`, which also wipes saved data
-    /// that no open page needs).
-    const CLOSE: Close = Close::KeepAlive;
-}
-
-/// The browser tab data `data` opens, if it's a browser tab's.
-pub fn browser_of(data: &dyn TabData) -> Option<&BrowserData> {
-    data_as::<BrowserData>(data)
-}
-
-/// Whether `data` is a browser tab's.
-pub fn is_browser(data: &dyn TabData) -> bool {
-    browser_of(data).is_some()
-}
-
-/// Browser tab `tab`'s page is at `url` now: kept as the address it reopens (not a blank page). Whether that changed
-/// it (false for an unknown tab or one not a browser's).
-pub fn follow_page(model: &mut Model, tab: TabId, url: &str) -> bool {
-    let now = Some(url).filter(|u| !u.is_empty() && *u != "about:blank");
-    let Some(data) = model.data_of_mut::<BrowserData>(tab) else {
-        return false;
-    };
-    if now.is_none() || data.url.as_deref() == now {
-        return false;
-    }
-    data.url = now.map(str::to_string);
-    true
-}
+use fuxx_browser_ui::tab::{BROWSER_TITLE, BrowserData, BrowserTab, browser_of};
+use fuxx_workspace::model::TabId;
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
     registry.register(Kind::new(
@@ -140,17 +79,6 @@ impl Workspace {
         self.note_focus();
         cx.notify();
     }
-}
-
-/// A saved browser tab (the tests' shorthand).
-#[cfg(test)]
-pub fn saved(url: Option<String>) -> fuxx_workspace::tab::SavedTab {
-    use fuxx_workspace::tab::SavedTab;
-    SavedTab::from_data(
-        &BrowserData::new(url),
-        &mut fuxx_workspace::tab::SaveSink::default(),
-    )
-    .expect("a page saves")
 }
 
 #[cfg(test)]

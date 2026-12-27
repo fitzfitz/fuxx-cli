@@ -157,7 +157,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/browser_tab.rs",
+            "crates/fuxx-browser-ui/src/tab/mod.rs",
+            "crates/fuxx-browser-ui/src/tab/bar.rs",
+            "crates/fuxx-browser-ui/src/tab/suggest.rs",
             "crates/fuxx-browser-ui/src/history.rs",
             "crates/fuxx-browser-ui/src/pane.rs",
             "crates/fuxx-browser/src/address.rs",
@@ -1813,8 +1815,7 @@ fn tab_drag_scenes() {
                         .browser_tab(page.0)
                         .expect("its view")
                         .read(cx)
-                        .showing
-                        .get()
+                        .showing()
                 })
             };
             let from = tab(cx, lp, 2).center();
@@ -1975,9 +1976,9 @@ fn shot_history() -> Vec<fuxx_browser_ui::history::Visit> {
 /// "New browser tab" makes one ready for typing, a page-only workspace is in ⌘P, and Pop Out
 /// closes a tab with no page.
 fn browser_tab_scenes() {
-    use crate::browser_tab::SuggestNext;
     use crate::workspace::{CloseSession, NextTab, OpenSwitcher, PrevTab};
     use fuxx_browser_ui::history::BrowserHistory;
+    use fuxx_browser_ui::tab::SuggestNext;
     use gpui::{KeyBinding, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2169,7 +2170,7 @@ fn browser_tab_scenes() {
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
                     ws.model
-                        .new_workspace(1, crate::browser_tab_item::BrowserData::new(None).boxed());
+                        .new_workspace(1, fuxx_browser_ui::tab::BrowserData::new(None).boxed());
                     ws.sync();
                     ws.activate(window, cx);
                 })
@@ -2325,10 +2326,8 @@ fn tabs_minimal_scenes() {
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);
-                    ws.model.add_tab(
-                        pane,
-                        crate::browser_tab_item::BrowserData::new(None).boxed(),
-                    );
+                    ws.model
+                        .add_tab(pane, fuxx_browser_ui::tab::BrowserData::new(None).boxed());
                     ws.sync();
                     ws.preview_file_tab(notes.clone(), FileMode::Plain, window, cx);
                     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
@@ -3230,8 +3229,7 @@ fn new_tab_menu_search_scene() {
         assert_eq!(
             last_kind(cx),
             Some(
-                crate::browser_tab_item::BrowserData::new(Some("https://webkit.org/".into()))
-                    .boxed()
+                fuxx_browser_ui::tab::BrowserData::new(Some("https://webkit.org/".into())).boxed()
             ),
             "{n}: the history row's page"
         );
@@ -3248,7 +3246,7 @@ fn new_tab_menu_search_scene() {
         assert!(
             opened
                 .as_ref()
-                .and_then(|d| crate::browser_tab_item::browser_of(d.as_ref()))
+                .and_then(|d| fuxx_browser_ui::tab::browser_of(d.as_ref()))
                 .and_then(|b| b.url.as_deref())
                 .is_some_and(|u| u.contains("localhost:3000")),
             "{n}: {opened:?}"
@@ -3355,9 +3353,9 @@ fn new_tab_like_last_scene() {
         ("agy", agent("agy"), "cmd-t", made("agy")),
         (
             "browser",
-            crate::browser_tab_item::BrowserData::new(None).boxed(),
+            fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             "cmd-t",
-            Some(crate::browser_tab_item::BrowserData::new(None).boxed()),
+            Some(fuxx_browser_ui::tab::BrowserData::new(None).boxed()),
         ),
         ("file", file, "cmd-t", None),
         ("terminal", TerminalData::boxed(0), "cmd-t", None),

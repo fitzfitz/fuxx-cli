@@ -336,7 +336,7 @@ const WATCHED: [&str; 5] = ["URL", "title", "canGoBack", "canGoForward", "loadin
 /// fuxx's: the web view's own appearance overrides its window's. macOS's is the app's effective
 /// appearance (neither GPUI nor fuxx sets the app's own). A property read, with no observer to
 /// keep and let go of, so it is followed whenever the page's bar is brought up to date.
-pub fn follow_system_appearance(view: &WKWebView, mtm: MainThreadMarker) {
+pub(crate) fn follow_system_appearance(view: &WKWebView, mtm: MainThreadMarker) {
     let app = NSApplication::sharedApplication(mtm);
     // SAFETY: AppKit's own appearance names.
     let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };

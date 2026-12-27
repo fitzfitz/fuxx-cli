@@ -6,7 +6,7 @@ use fuxx_workspace::tab::TabData;
 const URL: &str = "https://example.com/docs";
 
 fn browser(url: Option<&str>) -> Box<dyn TabData> {
-    crate::browser_tab_item::BrowserData::new(url.map(str::to_string)).boxed()
+    fuxx_browser_ui::tab::BrowserData::new(url.map(str::to_string)).boxed()
 }
 
 /// A workspace of one terminal pane.

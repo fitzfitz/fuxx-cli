@@ -60,8 +60,6 @@ use fuxx_workspace::model::{Pane, PaneId, TabDrop, TabId};
 /// scrolls.
 pub const TAB_MIN_WIDTH: f32 = 100.0;
 pub const TAB_MAX_WIDTH: f32 = 220.0;
-/// A browser tab's title until it shows a page.
-pub const BROWSER_TITLE: &str = "New tab";
 
 /// What a tab's icon tile shows, left of its title (M11al: whatever its status; the status dot
 /// follows the title).

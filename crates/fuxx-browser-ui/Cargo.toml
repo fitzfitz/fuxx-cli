@@ -13,6 +13,7 @@ fuxx-browser = { workspace = true }
 fuxx-text = { workspace = true }
 fuxx-ui = { workspace = true }
 fuxx-wire = { workspace = true }
+fuxx-workspace = { workspace = true }
 alacritty_terminal = { workspace = true }
 gpui = { workspace = true }
 # The window's self-test (`fuxx __browser-probe`) runs an application of its own.
@@ -30,6 +31,8 @@ objc2-web-kit = { workspace = true, features = ["std", "block2", "objc2-app-kit"
 [features]
 # What the app's off-screen scenes set (its own `ui-shots` turns this on).
 ui-shots = []
+# `tab::saved`, the shorthand for a saved browser tab, for the app's tests.
+test-support = []
 
 [lints]
 workspace = true

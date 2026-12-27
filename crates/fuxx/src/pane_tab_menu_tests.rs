@@ -41,7 +41,7 @@ fn pane(kinds: &[Box<dyn TabData>]) -> Pane {
 }
 
 fn browser() -> Box<dyn TabData> {
-    crate::browser_tab_item::BrowserData::new(None).boxed()
+    fuxx_browser_ui::tab::BrowserData::new(None).boxed()
 }
 
 #[test]

@@ -305,7 +305,7 @@ fn ports_open() {
         let urls: Vec<Option<String>> = (ws.model.tabs_of(ws_id).into_iter())
             .filter_map(|t| {
                 Some(
-                    crate::browser_tab_item::browser_of(ws.model.tab(t)?.data.as_ref())?
+                    fuxx_browser_ui::tab::browser_of(ws.model.tab(t)?.data.as_ref())?
                         .url
                         .clone(),
                 )
@@ -313,7 +313,7 @@ fn ports_open() {
             .collect();
         let focused = (ws.model.focused_tab())
             .and_then(|t| ws.model.tab(t))
-            .map(|t| crate::browser_tab_item::is_browser(t.data.as_ref()));
+            .map(|t| fuxx_browser_ui::tab::is_browser(t.data.as_ref()));
         (urls, focused, ws.ports.open())
     });
     assert_eq!(

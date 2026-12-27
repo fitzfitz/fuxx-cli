@@ -842,7 +842,7 @@ fn context_menu_chat() {
                             .iter()
                             .flat_map(|p| p.tabs.iter())
                             .any(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.as_deref())
                                     == Some(CHAT_URL)
                             })
@@ -1498,7 +1498,7 @@ fn link_opens_split() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1654,7 +1654,7 @@ fn link_auto_open() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1760,7 +1760,7 @@ fn link_auto_open() {
                     .iter()
                     .flat_map(|p| &p.tabs)
                     .filter_map(|t| {
-                        crate::browser_tab_item::browser_of(t.data.as_ref())
+                        fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                             .and_then(|b| b.url.clone())
                     })
                     .collect();

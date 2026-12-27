@@ -6,13 +6,13 @@ use super::{
     edit_menu, file_menu, key_bindings, menu_bar, new_bindings, new_items, quit_title, view_menu,
     window_menu,
 };
-use crate::browser_tab::{GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut};
 use crate::terminal_view::{Copy, Paste};
 use crate::workspace::{
     CloseSession, EqualizePanes, NewTab, NewTabInWorkspaceFolder, NewWorkspace, NextNeedingYou,
     NextPane, NextTab, OpenPalette, OpenSwitcher, PrevPane, PrevTab, RenameSession, SelectSession1,
     SelectSession9, SplitDown, SplitRight, ToggleRightSidebar, ToggleSidebar,
 };
+use fuxx_browser_ui::tab::{GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut};
 use gpui::{Action, KeyBinding, KeyContext, Keymap, Keystroke};
 
 #[test]
@@ -1002,7 +1002,7 @@ fn the_page_s_keys_come_last() {
             .map(|b| (keys(b), context(b), b.action().name()))
             .collect()
     };
-    let page = said(crate::browser_tab::page_bindings());
+    let page = said(fuxx_browser_ui::tab::page_bindings());
     let all = said(key_bindings());
     assert_eq!(page.len(), 14, "each key for the tab and for its field");
     assert_eq!(all[all.len() - page.len()..], page);

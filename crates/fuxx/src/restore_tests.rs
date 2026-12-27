@@ -27,7 +27,7 @@ fn a_terminal_and_pages() -> SavedState {
             workspace("build", crate::terminal_layout::saved_terminal(0)),
             workspace(
                 "docs",
-                crate::browser_tab_item::saved(Some("https://docs.rs/gpui".into())),
+                fuxx_browser_ui::tab::saved(Some("https://docs.rs/gpui".into())),
             ),
         ],
         active_workspace: Some(0),
@@ -60,8 +60,7 @@ fn a_file_of_pages_only_comes_back_with_its_urls() {
     let model = terminal_layout::from_state(&state, &[]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
-    let page =
-        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
+    let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
     assert_eq!(shown(&model), [(Some("docs".into()), page.clone())]);
     assert_eq!(
         &model.tab(model.focused_tab().unwrap()).unwrap().data,
@@ -77,8 +76,7 @@ fn a_dead_terminals_workspace_goes_and_the_pages_one_comes_back() {
     let model = terminal_layout::from_state(&state, &[None]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
-    let page =
-        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
+    let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
     assert_eq!(shown(&model), [(Some("docs".into()), page.clone())]);
     assert_eq!(
         &model.tab(model.focused_tab().unwrap()).unwrap().data,

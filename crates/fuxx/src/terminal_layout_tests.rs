@@ -177,7 +177,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
             pinned: false,
             placed: None,
             home: None,
-            layout: Node::Leaf(pane(vec![crate::browser_tab_item::saved(None)], 5)),
+            layout: Node::Leaf(pane(vec![fuxx_browser_ui::tab::saved(None)], 5)),
             focused: 4,
         },
     ];
@@ -188,9 +188,7 @@ fn from_saved_drops_bad_references_without_losing_a_terminal() {
         shape(&m),
         [
             vec![vec![term(10)]],
-            vec![vec![
-                crate::browser_tab_item::BrowserData::new(None).boxed()
-            ]],
+            vec![vec![fuxx_browser_ui::tab::BrowserData::new(None).boxed()]],
             vec![vec![term(12)]],
         ]
     );
@@ -275,7 +273,7 @@ fn to_saved_leaves_out_only_the_terminals_without_a_session() {
             home: None,
             layout: Node::Leaf(SavedPane {
                 tabs: vec![
-                    crate::browser_tab_item::saved(Some("https://kept.test".into())),
+                    fuxx_browser_ui::tab::saved(Some("https://kept.test".into())),
                     crate::terminal_layout::saved_terminal(0),
                 ],
                 active: 0,

@@ -654,7 +654,7 @@ fn with_tabs() -> SavedState {
                         tabs: vec![
                             terminal(0),
                             terminal(1),
-                            crate::browser_tab_item::saved(Some("http://localhost:3000".into())),
+                            fuxx_browser_ui::tab::saved(Some("http://localhost:3000".into())),
                         ],
                         active: 1,
                     })),
@@ -705,7 +705,7 @@ fn the_service_s_sessions_land_back_in_their_tabs() {
     );
     assert_eq!(
         &first.tabs[2].data,
-        &crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed()
+        &fuxx_browser_ui::tab::BrowserData::new(Some("http://localhost:3000".into())).boxed()
     );
     assert_eq!(focused(&m), Some(103), "notes is focused");
     // Restore off: b and notes aren't started again; the rest of api stays where it was.
@@ -732,7 +732,7 @@ fn a_saved_focus_on_a_browser_tab_stays_there() {
     let tab = m.tab(m.focused_tab().unwrap()).unwrap();
     assert_eq!(
         &tab.data,
-        &crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed(),
+        &fuxx_browser_ui::tab::BrowserData::new(Some("http://localhost:3000".into())).boxed(),
         "not moved to the first live terminal"
     );
     assert_eq!(focused(&m), None);
@@ -786,7 +786,7 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
             placed: None,
             home: None,
             layout: Node::Leaf(SavedPane {
-                tabs: vec![crate::browser_tab_item::saved(Some(
+                tabs: vec![fuxx_browser_ui::tab::saved(Some(
                     "https://docs.rs/gpui".into(),
                 ))],
                 active: 0,
@@ -798,8 +798,7 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
         pane.tabs = vec![crate::terminal_layout::saved_terminal(0)];
     }
     saved.active_workspace = Some(0);
-    let page =
-        crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
+    let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
     // Restore off, nothing live: no terminal at all, the page's workspace still shows.
     let p = place_all(&saved, &[], RestoreMode::Off);
     assert!(p.slots.is_empty());

@@ -1,5 +1,6 @@
 use super::*;
 use crate::terminal_layout::{TerminalData, terminal_in};
+use fuxx_browser_ui::tab::BROWSER_TITLE;
 use fuxx_ui::theme::Theme;
 
 #[test]
@@ -169,7 +170,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             },
             fuxx_workspace::model::Tab {
                 id: TabId(11),
-                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+                data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             },
             fuxx_workspace::model::Tab {
                 id: TabId(12),
@@ -229,7 +230,7 @@ fn a_tab_is_marked_as_its_kind_says() {
         id: fuxx_workspace::model::PaneId(1),
         tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
-            data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+            data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
         }],
         active: TabId(10),
     };
@@ -626,11 +627,11 @@ fn a_browser_tab_shows_its_page_s_title() {
         tabs: vec![
             fuxx_workspace::model::Tab {
                 id: TabId(10),
-                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+                data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             },
             fuxx_workspace::model::Tab {
                 id: TabId(11),
-                data: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
+                data: fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/".into()))
                     .boxed(),
             },
         ],

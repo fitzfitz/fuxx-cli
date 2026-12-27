@@ -31,14 +31,14 @@ use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
-use crate::browser_tab::{BrowserTab, BrowserTabEvent};
-use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::scripts::{self, Snapshot};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_browser_ui::page::{Page, forget_saved_data, settled};
 use fuxx_browser_ui::pane::{Overlays, Showing};
+use fuxx_browser_ui::tab::{BrowserData, follow_page, is_browser};
+use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
 use fuxx_browser_ui::window::{Browser, bar_look};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
@@ -469,7 +469,7 @@ impl Workspace {
         for (tab, view) in self.browser_views() {
             let view = view.read(cx);
             let tab_shown = on_screen.contains(&tab);
-            view.showing.set(Showing {
+            view.set_showing(Showing {
                 tab_shown,
                 overlay_open,
                 dragging,
@@ -509,14 +509,13 @@ impl Workspace {
     /// Tab `tab` was just used (shown, or an agent's command): an agent's open picks it first.
     pub(crate) fn use_browser_tab(&mut self, tab: TabId, cx: &App) {
         if let Some(view) = self.browser_tab(tab).cloned() {
-            view.read(cx).last_used.set(self.browsers.next_use());
+            view.read(cx).mark_used(self.browsers.next_use());
         }
     }
 
     /// When tab `tab` was last used (0: never).
     pub(crate) fn browser_used(&self, tab: TabId, cx: &App) -> u64 {
-        self.browser_tab(tab)
-            .map_or(0, |v| v.read(cx).last_used.get())
+        self.browser_tab(tab).map_or(0, |v| v.read(cx).last_used())
     }
 
     /// A bar's "new browser tab": a blank browser tab at the end of `pane`'s, its address field

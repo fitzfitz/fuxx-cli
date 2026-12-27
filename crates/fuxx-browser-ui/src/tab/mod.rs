@@ -1,8 +1,8 @@
 //! A browser tab (M11b): a GPUI bar over its page — back, forward, reload / stop and a rounded
 //! address field (with "Show address bar" off, the page's title in its place) — and the page
-//! itself, a native web view placed over the rest of the tab every frame (`pane_browser`).
+//! itself, a native web view placed over the rest of the tab every frame (`crate::pane`).
 //!
-//! Typing in the field opens suggestions under it: visited pages (`browser_history`, kept only
+//! Typing in the field opens suggestions under it: visited pages (`crate::history`, kept only
 //! with "Keep history and data" on), then "Search Google for “…”". They are one of fuxx's
 //! overlays: the page hides while they are open. Enter opens the chosen row, else what was typed
 //! (an address by the http/https rule, or a search), and the page takes the keyboard.
@@ -11,9 +11,9 @@
 //! ⌘R, ⌘[ / ⌘] and ⌘= / ⌘- / ⌘0 are the page's (`page_bindings`): reload, back / forward, and
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
-//! `browser_tab_title` and `BarState` are the pure part; the rest draws and acts.
+//! `bar` draws the bar, `suggest` the rows under the field, `zoom` is the page's zoom steps, `data` what the layout
+//! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
-use fuxx_ui::components::list::{self, Ends, FromNone, StepRule};
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -21,29 +21,31 @@ use std::time::Instant;
 
 use futures::StreamExt;
 use futures::channel::mpsc::{self, UnboundedSender};
-use fuxx_ui::components::popup::{self, Placement};
 use gpui::{
-    AnyElement, AnyView, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle,
-    Focusable, KeyBinding, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Task,
-    Window, actions, canvas, div, point, prelude::*, px,
+    App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels,
+    Subscription, Task, Window, actions, canvas, div, prelude::*, px,
 };
 use objc2::MainThreadMarker;
 
-use alacritty_terminal::vte::ansi::Rgb;
-
-use crate::tab_bar::BROWSER_TITLE;
-use fuxx_browser_ui::history::{self, BrowserHistory, Visit, enter_target, search_label};
-use fuxx_browser_ui::page::{Page, PageEvent, follow_system_appearance};
-use fuxx_browser_ui::pane::{NativeWindow, PaneWebView, Showing, page_hidden};
-use fuxx_browser_ui::settings::BrowserSettings;
+use crate::history::{self, BrowserHistory, enter_target};
+use crate::page::{Page, PageEvent, follow_system_appearance};
+use crate::pane::{NativeWindow, PaneWebView, Showing, page_hidden};
+use crate::settings::BrowserSettings;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
-use fuxx_ui::components::tip::Tip;
-use fuxx_ui::icons::{Icon, glyph};
-use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
-use fuxx_ui::theme::tokens::size::TOOLBAR;
-use fuxx_ui::theme::tokens::text;
 use fuxx_workspace::model::TabId;
+
+mod bar;
+mod data;
+mod suggest;
+mod zoom;
+
+pub use bar::button_colors;
+#[cfg(any(test, feature = "test-support"))]
+pub use data::saved;
+pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
+pub use suggest::Suggestion;
+pub use zoom::{Zoom, zoomed};
 
 // Bound in main.rs: ⌘L in a browser tab; ↑ / ↓ in its address field.
 actions!(browser_tab, [FocusAddress, SuggestPrev, SuggestNext]);
@@ -53,19 +55,6 @@ actions!(
     browser_tab,
     [Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom]
 );
-
-/// The bar's buttons, the field's height and its rounding.
-const BUTTON: f32 = 24.0;
-const BUTTON_GAP: f32 = 2.0;
-const FIELD: f32 = 24.0;
-const FIELD_RADIUS: f32 = 7.0;
-const BAR_PAD: f32 = 6.0;
-/// A suggestion row, the widest its title gets (its address takes the rest), and the
-/// popover's padding.
-const ROW: f32 = 30.0;
-const TITLE_MAX: f32 = 320.0;
-const POPOVER_PAD: f32 = 4.0;
-const PLACEHOLDER: &str = "Search or enter an address";
 
 /// A browser tab's title: the page's, else its address's host, else "New tab".
 pub fn browser_tab_title(url: &str, title: &str) -> String {
@@ -80,14 +69,6 @@ pub fn browser_tab_title(url: &str, title: &str) -> String {
     } else {
         host.to_string()
     }
-}
-
-/// The bar's buttons' colours: (usable, not usable). A usable one is the text colour; one that
-/// can't be used is that faint colour taken halfway to the bar's own, so the two can't be
-/// mistaken (in a light theme the faint text is nearly as dark as the text). A control that
-/// can't be used has no contrast floor; a usable one keeps well over the marks' 3:1.
-pub fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
-    (ui.text, fuxx_ui::theme::mix(ui.text_faint, ui.panel, 0.5))
 }
 
 /// While a browser tab has fuxx's focus (its page has the keyboard, or the tab, or its address
@@ -115,45 +96,6 @@ pub fn page_bindings() -> Vec<KeyBinding> {
         .collect()
 }
 
-/// The page zoom steps (Safari's), smallest to largest: ⌘= / ⌘- move between them and stop at
-/// the ends.
-pub const ZOOM_STEPS: [f64; 13] = [
-    0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0,
-];
-
-/// Which way ⌘= / ⌘- / ⌘0 take a page's zoom.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Zoom {
-    In,
-    Out,
-    Reset,
-}
-
-/// How far from a step a zoom may be and still be that step (WebKit hands back its own rounding).
-const ZOOM_SLACK: f64 = 0.001;
-
-/// A page's zoom after `zoom` from `current`: the next step up or down (from between two steps,
-/// the next one that way), never past the ends; actual size for `Reset`, or when `current` is
-/// no zoom at all.
-pub fn zoomed(current: f64, zoom: Zoom) -> f64 {
-    let (smallest, largest) = (ZOOM_STEPS[0], ZOOM_STEPS[ZOOM_STEPS.len() - 1]);
-    if !current.is_finite() {
-        return 1.0;
-    }
-    match zoom {
-        Zoom::Reset => 1.0,
-        Zoom::In => ZOOM_STEPS
-            .into_iter()
-            .find(|step| *step > current + ZOOM_SLACK)
-            .unwrap_or(largest),
-        Zoom::Out => ZOOM_STEPS
-            .into_iter()
-            .rev()
-            .find(|step| *step < current - ZOOM_SLACK)
-            .unwrap_or(smallest),
-    }
-}
-
 /// What the bar shows of the page.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BarState {
@@ -171,14 +113,6 @@ pub enum BrowserTabEvent {
     /// The page's address or title changed (the tab's title, its saved address, the visited
     /// list), or it started or stopped loading.
     Changed,
-}
-
-/// A row under the address field.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Suggestion {
-    Visited(Visit),
-    /// The last row: search for what was typed.
-    Search(String),
 }
 
 /// The address field while it is being typed in.
@@ -206,16 +140,16 @@ pub struct BrowserTab {
     shown: BarState,
     editing: Option<Editing>,
     /// Whether the page may show this frame: the workspace sets it each frame.
-    pub(crate) showing: Rc<Cell<Showing>>,
+    showing: Rc<Cell<Showing>>,
     /// Give the page the keyboard as soon as it shows (a navigation the person started).
     wants_keyboard: Rc<Cell<bool>>,
     /// The field's bounds as last drawn: the suggestions open under it.
     field_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// When it was last the focused tab, or an agent's: an agent's open reuses the workspace's
     /// most recent one.
-    pub(crate) last_used: Cell<u64>,
+    last_used: Cell<u64>,
     /// When it opened (the ⌘P list's age for a workspace of browser tabs only).
-    pub(crate) since: Instant,
+    since: Instant,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
     events: UnboundedSender<PageEvent>,
@@ -228,14 +162,6 @@ impl Focusable for BrowserTab {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
     }
-}
-
-/// One of the bar's buttons: its element id, glyph, tooltip and whether it can be used.
-struct BarButton {
-    id: &'static str,
-    kind: Icon,
-    tip: &'static str,
-    enabled: bool,
 }
 
 impl BrowserTab {
@@ -314,6 +240,29 @@ impl BrowserTab {
     /// Whether it was made with "Keep history and data" on.
     pub fn keeps_data(&self) -> bool {
         self.keep_data
+    }
+
+    /// Whether the page may show this frame, as the workspace has it now.
+    pub fn set_showing(&self, showing: Showing) {
+        self.showing.set(showing);
+    }
+
+    pub fn showing(&self) -> Showing {
+        self.showing.get()
+    }
+
+    /// When it was last used (`mark_used`; 0: never): higher is more recent.
+    pub fn last_used(&self) -> u64 {
+        self.last_used.get()
+    }
+
+    pub fn mark_used(&self, at: u64) {
+        self.last_used.set(at);
+    }
+
+    /// When it opened.
+    pub fn since(&self) -> Instant {
+        self.since
     }
 
     /// What the bar shows.
@@ -491,15 +440,6 @@ impl BrowserTab {
         }
     }
 
-    /// Whether the suggestions are open: the field shows, is being typed in, and has text.
-    pub fn suggestions_open(&self, cx: &App) -> bool {
-        cx.global::<BrowserSettings>().address_bar
-            && self
-                .editing
-                .as_ref()
-                .is_some_and(|e| e.typed && !e.input.read(cx).text().trim().is_empty())
-    }
-
     /// ⌘L, or a click on the field: type an address, the current one selected. Not with the
     /// address bar off.
     pub fn start_editing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -596,363 +536,6 @@ impl BrowserTab {
         self.focus.focus(window, cx);
         self.load(url, true, cx);
     }
-
-    /// The rows under the field for what is typed: visited pages, then the search.
-    fn suggestions(&self, cx: &mut App) -> Vec<Suggestion> {
-        let Some(editing) = &self.editing else {
-            return Vec::new();
-        };
-        let typed = editing.input.read(cx).text().trim().to_string();
-        if typed.is_empty() {
-            return Vec::new();
-        }
-        let now = fuxx_base::clock::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        // Only what "Keep history and data" kept: none while it is off.
-        let keep = cx.global::<BrowserSettings>().keep_data;
-        let mut rows: Vec<Suggestion> = if keep {
-            history::suggest(BrowserHistory::list(cx), &typed, now)
-                .into_iter()
-                .cloned()
-                .map(Suggestion::Visited)
-                .collect()
-        } else {
-            Vec::new()
-        };
-        rows.push(Suggestion::Search(typed));
-        rows
-    }
-
-    /// ↑ / ↓ in the field: the previous or next row (from none, ↓ is the first; ↑ above the
-    /// first is none again).
-    fn choose(&mut self, delta: i32, cx: &mut Context<Self>) {
-        let n = self.suggestions(cx).len();
-        let Some(editing) = &mut self.editing else {
-            return;
-        };
-        if n == 0 {
-            return;
-        }
-        let rule = StepRule {
-            ends: Ends::NoneAtEnds,
-            from_none: FromNone::ByDirection,
-            selectable: None,
-        };
-        editing.chosen = list::step(editing.chosen, n, delta, &rule);
-        cx.notify();
-    }
-
-    /// A button of the bar: its icon in the text colour, faint when it can't be used (so Back
-    /// that works and Back that doesn't are told apart at a glance).
-    fn button(
-        &self,
-        BarButton {
-            id,
-            kind,
-            tip,
-            enabled,
-        }: BarButton,
-        ui: UiColors,
-        on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let (usable, unusable) = button_colors(&ui);
-        let color = if enabled { usable } else { unusable };
-        div()
-            .id(id)
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(BUTTON))
-            .rounded(px(5.0))
-            .child(glyph(kind, color))
-            .when(enabled, |b| {
-                b.cursor_pointer()
-                    .hover(move |s| s.bg(hsla(ui.panel_hover)))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        on_click(this, window, cx)
-                    }))
-            })
-            .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.into())).into() })
-            .into_any_element()
-    }
-
-    /// The address field: the page's address (or the placeholder) until clicked, then the box
-    /// being typed in.
-    fn field(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
-        let bounds = self.field_bounds.clone();
-        let editing = self.editing.as_ref();
-        let error = editing.and_then(|e| e.error.clone());
-        let edge = match (editing.is_some(), error.is_some()) {
-            (_, true) => ui.ring_waiting,
-            (true, false) => ui.focus_ring,
-            (false, false) => ui.panel_border,
-        };
-        let content: AnyElement = match editing {
-            Some(editing) => {
-                let empty = editing.input.read(cx).text().is_empty();
-                div()
-                    .relative()
-                    .flex()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .child(editing.input.clone())
-                    .when(empty, |d| {
-                        d.child(
-                            div()
-                                .absolute()
-                                // Clear of the caret at the start (its width and 1 pt).
-                                .left(px(fuxx_ui::components::cursor_look::PLACEHOLDER_IN))
-                                .text_color(hsla(ui.text_dim))
-                                .child(PLACEHOLDER),
-                        )
-                    })
-                    .into_any_element()
-            }
-            None => {
-                let (text, color) = match self.shown.url.as_str() {
-                    "" | "about:blank" => (PLACEHOLDER.to_string(), ui.text_dim),
-                    url => (url.to_string(), ui.text),
-                };
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .text_color(hsla(color))
-                    .child(text)
-                    .into_any_element()
-            }
-        };
-        let field = div()
-            .id("address-field")
-            .flex()
-            .w_full()
-            .items_center()
-            .h(px(FIELD))
-            .px(px(10.0))
-            .gap(px(8.0))
-            .rounded(px(FIELD_RADIUS))
-            .border_1()
-            .border_color(hsla(edge))
-            .bg(hsla(ui.sidebar_background))
-            .text_size(px(text::NAME))
-            // What is typed and the caret are drawn in it (`NameInput` takes the inherited
-            // colour, which nothing above a browser tab sets).
-            .text_color(hsla(ui.text))
-            .key_context("AddressField")
-            .when(editing.is_none(), |f| f.cursor_text())
-            .on_click(
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_editing(window, cx)),
-            )
-            .child(content)
-            .when_some(error, |f, why| {
-                f.child(
-                    div()
-                        .flex_none()
-                        .max_w(px(260.0))
-                        .truncate()
-                        .text_size(px(text::META))
-                        .text_color(hsla(ui.ring_waiting))
-                        .child(why),
-                )
-            })
-            .on_action(cx.listener(|this, _: &SuggestPrev, _, cx| this.choose(-1, cx)))
-            .on_action(cx.listener(|this, _: &SuggestNext, _, cx| this.choose(1, cx)));
-        // The field's own bounds (its edge included): the suggestions line up under them.
-        div()
-            .relative()
-            .flex()
-            .flex_1()
-            .min_w(px(0.0))
-            .child(field)
-            .child(
-                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .size_full(),
-            )
-            .into_any_element()
-    }
-
-    /// The bar: the buttons, then the field (or the page's title with the address bar off).
-    fn bar(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
-        let address_bar = cx.global::<BrowserSettings>().address_bar;
-        let s = self.shown.clone();
-        let has_page = self.web.is_some();
-        let back = self.button(
-            BarButton {
-                id: "browser-back",
-                kind: Icon::Back,
-                tip: "Back",
-                enabled: s.can_back,
-            },
-            ui,
-            |this, _, cx| this.go(Page::back, true, cx),
-            cx,
-        );
-        let forward = self.button(
-            BarButton {
-                id: "browser-forward",
-                kind: Icon::Forward,
-                tip: "Forward",
-                enabled: s.can_forward,
-            },
-            ui,
-            |this, _, cx| this.go(Page::forward, true, cx),
-            cx,
-        );
-        let reload = if s.loading {
-            self.button(
-                BarButton {
-                    id: "browser-stop",
-                    kind: Icon::Stop,
-                    tip: "Stop loading this page",
-                    enabled: true,
-                },
-                ui,
-                |this, _, cx| this.go(Page::stop, false, cx),
-                cx,
-            )
-        } else {
-            self.button(
-                BarButton {
-                    id: "browser-reload",
-                    kind: Icon::Reload,
-                    tip: "Reload this page",
-                    enabled: has_page && !s.url.is_empty(),
-                },
-                ui,
-                |this, _, cx| this.go(Page::reload, true, cx),
-                cx,
-            )
-        };
-        let middle: AnyElement = if address_bar {
-            self.field(ui, cx)
-        } else {
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .px(px(6.0))
-                .truncate()
-                .text_size(px(text::NAME))
-                .text_color(hsla(ui.text_dim))
-                .child(SharedString::from(self.title()))
-                .into_any_element()
-        };
-        div()
-            .flex()
-            .flex_none()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .h(px(TOOLBAR))
-            .px(px(BAR_PAD))
-            .gap(px(BUTTON_GAP))
-            .bg(hsla(ui.card))
-            .border_b_1()
-            .border_color(hsla(ui.card_border))
-            .child(back)
-            .child(forward)
-            .child(reload)
-            .child(div().w(px(4.0)).flex_none())
-            .child(middle)
-            .into_any_element()
-    }
-
-    /// The suggestions under the field, over the page (which hides while they show).
-    fn popover(&self, ui: UiColors, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.suggestions_open(cx) {
-            return None;
-        }
-        let field = self.field_bounds.get()?;
-        let chosen = self.editing.as_ref().and_then(|e| e.chosen);
-        let rows = self.suggestions(cx);
-        let hover = ui.panel_hover;
-        let rows = rows.into_iter().enumerate().map(|(i, row)| {
-            let (icon, line, detail, url) = match row {
-                Suggestion::Visited(v) => {
-                    let title = browser_tab_title(&v.url, &v.title);
-                    (Icon::Globe, title, Some(v.url.clone()), v.url)
-                }
-                Suggestion::Search(typed) => (
-                    Icon::Search,
-                    search_label(&typed),
-                    None,
-                    history::search_url(&typed),
-                ),
-            };
-            let picked = chosen == Some(i);
-            div()
-                .id(("browser-suggestion", i))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(8.0))
-                .h(px(ROW))
-                .px(px(8.0))
-                .rounded(px(5.0))
-                .cursor_pointer()
-                .when(picked, |r| r.bg(hsla(ui.row_active)))
-                .when(!picked, |r| r.hover(move |s| s.bg(hsla(hover))))
-                .overflow_hidden()
-                .child(glyph(icon, ui.text_dim))
-                .child(
-                    div()
-                        .flex_shrink_1()
-                        .min_w(px(0.0))
-                        .max_w(px(TITLE_MAX))
-                        .truncate()
-                        .text_color(hsla(ui.text))
-                        .child(line),
-                )
-                .when_some(detail, |r, detail| {
-                    r.child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .truncate()
-                            .text_size(px(text::META))
-                            .text_color(hsla(ui.text_faint))
-                            .child(detail),
-                    )
-                })
-                // Its press is its own: the field keeps the keyboard until the row opens.
-                .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, window, cx| {
-                    window.prevent_default();
-                    cx.stop_propagation()
-                })
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_from_field(&url, window, cx)
-                }))
-        });
-        let panel = div()
-            .flex()
-            .flex_col()
-            .w(field.size.width)
-            .p(px(POPOVER_PAD))
-            .rounded(px(8.0))
-            .bg(hsla(ui.panel))
-            .border_1()
-            .border_color(hsla(ui.panel_border))
-            .shadow(vec![gpui::BoxShadow {
-                color: gpui::Hsla {
-                    a: 0.3,
-                    ..hsla(ui.shadow)
-                },
-                offset: point(px(0.0), px(6.0)),
-                blur_radius: px(18.0),
-                spread_radius: px(0.0),
-                inset: false,
-            }])
-            .text_size(px(text::NAME))
-            .children(rows);
-        let at = point(field.left(), field.bottom() + px(4.0));
-        Some(popup::placed(
-            Placement::at(at).snap_to_window().over(),
-            panel,
-        ))
-    }
 }
 
 impl Render for BrowserTab {
@@ -1019,5 +602,5 @@ impl Render for BrowserTab {
 }
 
 #[cfg(test)]
-#[path = "browser_tab_tests.rs"]
+#[path = "tab_tests.rs"]
 mod tests;

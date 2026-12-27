@@ -41,7 +41,6 @@ use gpui::{
 
 use crate::adopt::{self, Probe};
 use crate::api_server;
-use crate::browser_tab_item::is_browser;
 use crate::browser_tabs_state::BrowserTabs;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
@@ -79,6 +78,7 @@ use crate::workspace_ssh::{
 };
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
+use fuxx_browser_ui::tab::is_browser;
 use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;

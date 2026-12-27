@@ -36,7 +36,6 @@ mod appearance;
 mod block_view;
 mod branch_switcher;
 mod browser_host;
-mod browser_tab;
 mod browser_tab_item;
 mod browser_tabs_state;
 mod card_view;
@@ -159,6 +158,7 @@ use crate::scripting_state::ScriptingSettings;
 use crate::session_settings::SessionSettings;
 use fuxx_browser::open_shims;
 use fuxx_browser_ui::pane::NativeWindow;
+use fuxx_browser_ui::tab as browser_tab;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 

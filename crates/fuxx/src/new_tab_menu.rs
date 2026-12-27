@@ -60,7 +60,7 @@ pub enum NewTabPlan {
 pub fn plan_like(shown: Option<&dyn TabData>, local: bool) -> NewTabPlan {
     let agent = shown.and_then(crate::agent_tab::tab_item::agent_of);
     match (shown, agent) {
-        (Some(data), _) if crate::browser_tab_item::is_browser(data) => NewTabPlan::Browser,
+        (Some(data), _) if fuxx_browser_ui::tab::is_browser(data) => NewTabPlan::Browser,
         (_, Some(a)) if local => {
             let (provider, cwd, model, effort) = (&a.provider, &a.cwd, &a.model, &a.effort);
             match fuxx_agent::providers::by_name(provider) {

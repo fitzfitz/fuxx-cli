@@ -63,6 +63,8 @@ gpui = { workspace = true, features = ["test-support"] }
 fuxx-agent = { workspace = true, features = ["test-support"] }
 # `every_theme` for the contrast tests (Arch 3a).
 fuxx-ui = { workspace = true, features = ["test-support"] }
+# A saved browser tab, for the layout's tests.
+fuxx-browser-ui = { workspace = true, features = ["test-support"] }
 # The terminal core's test helpers (a daemon in a temp folder, a quiet host), for the app's tests.
 fuxx-term = { workspace = true, features = ["test-support"] }
 # Mermaid's cache counters, for its tests here (Arch 2a).

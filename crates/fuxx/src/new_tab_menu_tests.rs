@@ -33,7 +33,7 @@ fn command_t_follows_the_last_tab() {
     assert_eq!(
         plan_like(
             Some(
-                crate::browser_tab_item::BrowserData::new(None)
+                fuxx_browser_ui::tab::BrowserData::new(None)
                     .boxed()
                     .as_ref()
             ),

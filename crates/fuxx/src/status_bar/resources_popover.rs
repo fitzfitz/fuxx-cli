@@ -49,7 +49,7 @@ impl Workspace {
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
-                .any(|t| crate::browser_tab_item::is_browser(t.data.as_ref()))
+                .any(|t| fuxx_browser_ui::tab::is_browser(t.data.as_ref()))
         });
         let energy = self.resources.energy();
         let network = self.resources.network.view == View::Network;

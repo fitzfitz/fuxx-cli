@@ -2,8 +2,8 @@ use fuxx_workspace::tab::TabItem;
 
 use super::kinds;
 use crate::agent_tab::AgentTab;
-use crate::browser_tab::BrowserTab;
 use crate::file_tab::FileTab;
+use fuxx_browser_ui::tab::BrowserTab;
 
 /// Only the agent kind closes its own tabs (it may ask first), renames them, and can be at work when one closes; a
 /// file or browser tab closes plainly, has no name to change, and never asks.

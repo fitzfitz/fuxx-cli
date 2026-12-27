@@ -30,12 +30,12 @@ use gpui::{
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 
-use crate::browser_tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
 use crate::terminal_view::Copy;
 use crate::workspace::{
     CloseSession, NewTab, NewWorkspace, NextTab, PrevPane, RenameSession, SelectSession1,
 };
 use fuxx_browser_ui::pane::PaneWebView;
+use fuxx_browser_ui::tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
 use fuxx_ui::platform::reduce_motion;
 
 use events::*;
