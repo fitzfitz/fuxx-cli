@@ -6412,7 +6412,7 @@ impl AgentTab {
             .tooltip({
                 let word = self.status_word(theme);
                 move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(word.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(word.clone().into()))
                         .into()
                 }
             });
@@ -6735,7 +6735,7 @@ impl AgentTab {
                 )
                 .tooltip(|_, cx| {
                     cx.new(|_| {
-                        crate::sidebar_toggle::Tip(
+                        fuxx_ui::components::tip::Tip(
                             "Conversation cost · updates when each turn ends".into(),
                         )
                     })
@@ -6805,7 +6805,7 @@ impl AgentTab {
                 )
                 .tooltip(|_, cx| {
                     cx.new(|_| {
-                        crate::sidebar_toggle::Tip(
+                        fuxx_ui::components::tip::Tip(
                             "Context window used · updates as the agent works".into(),
                         )
                     })

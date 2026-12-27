@@ -368,7 +368,7 @@ impl AgentTab {
                                                                 })
                                                                 .tooltip(move |_, cx| {
                                                                     cx.new(|_| {
-                                                                        crate::sidebar_toggle::Tip(
+                                                                        fuxx_ui::components::tip::Tip(
                                                                             tip.clone(),
                                                                         )
                                                                     })
@@ -595,7 +595,7 @@ impl AgentTab {
                             .id(SharedString::from(format!("permission-answer-{ix}")))
                             .when(withdrawn, |d| {
                                 d.tooltip(move |_, cx| {
-                                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                                         .into()
                                 })
                             })

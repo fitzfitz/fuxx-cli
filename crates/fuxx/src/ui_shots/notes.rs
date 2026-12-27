@@ -1314,7 +1314,7 @@ fn eye_tip(
 ) -> Option<String> {
     use gpui::Modifiers;
     let eye = cx.read(|cx| tab.read(cx).notes_eye_bounds())?;
-    if let Ok(mut tip) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+    if let Ok(mut tip) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
         *tip = None;
     }
     cx.simulate_mouse_move(window, point(px(2.0), px(2.0)), None, Modifiers::none());
@@ -1322,7 +1322,7 @@ fn eye_tip(
     cx.advance_clock(std::time::Duration::from_secs(1));
     settle(cx, window);
     draw(cx, window);
-    crate::sidebar_toggle::SHOWN_TIP
+    fuxx_ui::components::tip::SHOWN_TIP
         .lock()
         .ok()
         .and_then(|t| t.clone())

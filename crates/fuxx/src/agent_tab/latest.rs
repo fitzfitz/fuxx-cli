@@ -247,7 +247,7 @@ impl AgentTab {
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(hover)))
             .tooltip(|_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(STRIP_TIP.into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(STRIP_TIP.into()))
                     .into()
             })
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.jump_to_latest(cx)))
@@ -281,7 +281,7 @@ impl AgentTab {
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(hover)))
             .tooltip(|_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(STRIP_REWIND_TIP.into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(STRIP_REWIND_TIP.into()))
                     .into()
             })
             // Its own click, not the strip's jump.

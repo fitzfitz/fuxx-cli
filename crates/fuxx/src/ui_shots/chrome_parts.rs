@@ -306,14 +306,14 @@ fn chrome_ages_current() {
             .clone();
         scroll.bounds_for_item(0).expect("laid out").center()
     });
-    if let Ok(mut shown) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+    if let Ok(mut shown) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
         *shown = None;
     }
     cx.simulate_mouse_move(window, at, None, gpui::Modifiers::none());
     cx.advance_clock(Duration::from_secs(1));
     settle_frames(&mut cx, window);
     draw(&mut cx, window);
-    let tip = crate::sidebar_toggle::SHOWN_TIP
+    let tip = fuxx_ui::components::tip::SHOWN_TIP
         .lock()
         .ok()
         .and_then(|t| t.clone());

@@ -4,9 +4,9 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{AnyElement, AnyView, App, div, prelude::*, px};
 
-use crate::sidebar_toggle::Tip;
-use crate::tab_bar::{self, Glyph};
 use fuxx_git::status::Mark;
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::{Theme, UiColors, readable};
@@ -150,11 +150,11 @@ pub(crate) fn repo_card(height: f32) -> (gpui::Div, gpui::Div) {
 /// its tooltip.
 pub(crate) fn header_button(
     id: &'static str,
-    kind: Glyph,
+    kind: Icon,
     tip: &'static str,
     ui: UiColors,
 ) -> gpui::Stateful<gpui::Div> {
-    let icon = |ink: Rgb| tab_bar::footer_glyph(kind, ink, HEADER_ICON);
+    let icon = |ink: Rgb| fuxx_ui::icons::glyph_sized(kind, ink, HEADER_ICON);
     div()
         .id(id)
         // One `group_hover` per element (GPUI keeps the last): one per glyph.
@@ -186,9 +186,9 @@ pub(crate) fn header_button(
 /// tree's): ⌄ while `open`, else ›, in `ink`, in its `CHEVRON` box.
 pub(crate) fn thin_chevron(open: bool, ink: Rgb) -> gpui::Div {
     let kind = if open {
-        Glyph::ChevronDown
+        Icon::ChevronDown
     } else {
-        Glyph::ChevronRight
+        Icon::ChevronRight
     };
-    tab_bar::footer_glyph(kind, ink, CHEVRON)
+    fuxx_ui::icons::glyph_sized(kind, ink, CHEVRON)
 }

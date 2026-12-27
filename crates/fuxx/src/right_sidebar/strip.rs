@@ -52,7 +52,8 @@ impl Workspace {
                 this.show_right_panel(key, window, cx)
             }))
             .tooltip(move |_, cx| -> gpui::AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(label.into())).into()
+                cx.new(|_| fuxx_ui::components::tip::Tip(label.into()))
+                    .into()
             })
             .child({
                 let (ink, hover) = if active {

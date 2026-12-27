@@ -14,4 +14,5 @@ pub mod name_input;
 pub mod overlay_panel;
 pub mod popup;
 pub mod scrollbar;
+pub mod tip;
 pub mod undo_history;

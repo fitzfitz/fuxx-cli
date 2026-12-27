@@ -12,10 +12,10 @@ use super::resources_popover::{
     CHEVRON, INDENT, cell, chevron, note, row_base, row_name, tab_link, tab_opener, toggle_row,
 };
 use super::resources_rows::{FOOT, OpenKey};
-use crate::sidebar_toggle::Tip;
 use crate::workspace::Workspace;
 use fuxx_term::network::bytes_text;
 use fuxx_term::resources::Breakdown;
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;

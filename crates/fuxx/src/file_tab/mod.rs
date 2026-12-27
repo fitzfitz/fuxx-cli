@@ -135,8 +135,6 @@ use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
-use crate::sidebar_toggle::{Tip, tip_box};
-use crate::tab_bar::{Glyph, glyph};
 use crate::terminal_view::{CellMetrics, Copy};
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
@@ -163,6 +161,8 @@ use fuxx_text::row_map::{
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::components::scrollbar::{self, Axis, Bar, LaneMark, Thumb};
+use fuxx_ui::components::tip::{Tip, tip_box};
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
@@ -7574,7 +7574,7 @@ impl FileTab {
     /// `panel_hover` on hover.
     fn icon_button(
         id: &'static str,
-        kind: Glyph,
+        kind: Icon,
         tip: &'static str,
         on: bool,
         ui: UiColors,
@@ -7611,9 +7611,9 @@ impl FileTab {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (id, kind, tip) = if forward {
-            ("file-change-next", Glyph::ChangeDown, TIP_NEXT_CHANGE)
+            ("file-change-next", Icon::ChangeDown, TIP_NEXT_CHANGE)
         } else {
-            ("file-change-prev", Glyph::ChangeUp, TIP_PREV_CHANGE)
+            ("file-change-prev", Icon::ChangeUp, TIP_PREV_CHANGE)
         };
         let ink = if enabled { ui.text } else { ui.text_faint };
         let at = self.nav_at.clone();
@@ -7679,7 +7679,7 @@ impl FileTab {
                         cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_side_by_side(cx)),
                     )
             })
-            .child(glyph(Glyph::SideBySide, ink))
+            .child(glyph(Icon::SideBySide, ink))
             .child(
                 canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
                     .absolute()
@@ -7976,7 +7976,7 @@ impl FileTab {
             let on = cx.global::<FileSettings>().wrap;
             Self::icon_button(
                 "file-wrap",
-                Glyph::Wrap,
+                Icon::Wrap,
                 TIP_WRAP,
                 on,
                 ui,
@@ -8008,7 +8008,7 @@ impl FileTab {
         .then(|| {
             Self::icon_button(
                 "file-open-in-editor",
-                Glyph::OpenExternal,
+                Icon::OpenExternal,
                 OPEN_IN_EDITOR,
                 false,
                 ui,
@@ -8166,7 +8166,7 @@ impl FileTab {
         let focus_box = input.clone();
         let prev = Self::icon_button(
             "file-find-prev",
-            Glyph::Back,
+            Icon::Back,
             "Previous match",
             false,
             ui,
@@ -8175,7 +8175,7 @@ impl FileTab {
         );
         let next = Self::icon_button(
             "file-find-next",
-            Glyph::Forward,
+            Icon::Forward,
             "Next match",
             false,
             ui,
@@ -8184,7 +8184,7 @@ impl FileTab {
         );
         let close = Self::icon_button(
             "file-find-close",
-            Glyph::Stop,
+            Icon::Stop,
             "Close the find bar",
             false,
             ui,

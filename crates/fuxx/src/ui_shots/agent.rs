@@ -1755,14 +1755,14 @@ pub(super) fn agent_chat_latest_prompt() {
         let rest = frame_fresh(cx, window);
         let p = super::pixel_at(&rest, dims, fill_at.0, fill_at.1);
         assert!(super::near(p, colors.panel), "{n}: the panel's fill: {p:?}");
-        if let Ok(mut shown) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+        if let Ok(mut shown) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
             *shown = None;
         }
         cx.simulate_mouse_move(window, card.center(), None, Modifiers::none());
         cx.advance_clock(Duration::from_secs(1));
         settle(cx, window, tab);
         let hovered = frame_fresh(cx, window);
-        let tip = crate::sidebar_toggle::SHOWN_TIP
+        let tip = fuxx_ui::components::tip::SHOWN_TIP
             .lock()
             .ok()
             .and_then(|t| t.clone());

@@ -364,7 +364,7 @@ impl AgentTab {
             })
             .child(words)
             .tooltip(move |_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                     .into()
             });
         let pill = self.marked("relay-target", pill);
@@ -455,7 +455,7 @@ impl AgentTab {
                 .flex()
                 .child(words)
                 .tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                         .into()
                 })
                 .into_any_element(),
@@ -568,7 +568,7 @@ impl AgentTab {
             }))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                         .into()
                 })
             });
@@ -634,7 +634,7 @@ impl AgentTab {
                             .hover(move |s| s.bg(hsla(hover)).text_color(hsla(ink)))
                             .tooltip(|_, cx| {
                                 cx.new(|_| {
-                                    crate::sidebar_toggle::Tip(super::cancel::CANCEL_TIP.into())
+                                    fuxx_ui::components::tip::Tip(super::cancel::CANCEL_TIP.into())
                                 })
                                 .into()
                             })
@@ -1012,7 +1012,7 @@ impl AgentTab {
                                     .when_some(run_tip, |d, tip| {
                                         d.tooltip(move |_, cx| {
                                             cx.new(|_| {
-                                                crate::sidebar_toggle::Tip(tip.clone().into())
+                                                fuxx_ui::components::tip::Tip(tip.clone().into())
                                             })
                                             .into()
                                         })
@@ -1054,7 +1054,7 @@ impl AgentTab {
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(c.panel_hover)).text_color(hsla(c.text)))
                 .tooltip(|_, cx| -> gpui::AnyView {
-                    cx.new(|_| crate::sidebar_toggle::Tip("Back to Main".into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip("Back to Main".into()))
                         .into()
                 })
                 .on_click(on_tab(&view, move |this, cx| this.back_to_main(&id, cx)))

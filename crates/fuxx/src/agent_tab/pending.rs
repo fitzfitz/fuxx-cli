@@ -88,7 +88,7 @@ fn cross(id: ElementId, tip: &'static str, c: &Colors) -> gpui::Stateful<Div> {
         .text_size(px(14.))
         .text_color(hsla(dim))
         .hover(move |s| s.bg(hsla(hover)).text_color(hsla(ink)))
-        .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.into())).into())
+        .tooltip(move |_, cx| cx.new(|_| fuxx_ui::components::tip::Tip(tip.into())).into())
         .child("\u{d7}")
 }
 

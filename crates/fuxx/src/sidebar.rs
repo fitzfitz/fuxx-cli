@@ -38,8 +38,8 @@ use crate::preferences;
 use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::SavedState;
 use crate::session_words;
-use crate::sidebar_toggle::{Tip, open_button_at};
-use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
+use crate::sidebar_toggle::open_button_at;
+use crate::tab_bar::{DraggedTab, hold_closed_hand};
 use crate::title_area::NotificationsPopover;
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
@@ -51,6 +51,8 @@ use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::marks;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
@@ -1764,7 +1766,7 @@ impl Workspace {
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.open_palette(Scope::Workspaces, window, cx)
             }))
-            .child(glyph(Glyph::Search, ui.text_faint))
+            .child(glyph(Icon::Search, ui.text_faint))
             .child(div().flex_1().min_w(px(0.0)).truncate().child(SEARCH_TEXT))
             .child(keycap(SEARCH_KEYS, ui));
         let list = div()
@@ -1891,9 +1893,9 @@ impl Workspace {
         // your call: "ganti avatar group title jadi ikon folder"); no tile behind it (M11al).
         let icon = div().flex_none().flex().items_center().child(glyph(
             match (&header.key, header.collapsed) {
-                (GroupKey::Host(_), _) => Glyph::Globe,
-                (GroupKey::Folder(_), true) => Glyph::Folder,
-                (GroupKey::Folder(_), false) => Glyph::FolderOpen,
+                (GroupKey::Host(_), _) => Icon::Globe,
+                (GroupKey::Folder(_), true) => Icon::Folder,
+                (GroupKey::Folder(_), false) => Icon::FolderOpen,
             },
             ui.text_faint,
         ));
@@ -2694,7 +2696,7 @@ impl Workspace {
                     .text_size(px(text::UI))
                     .text_color(hsla(if open { ui.text } else { ui.text_dim }))
                     .group_hover("sidebar-new", |s| s.text_color(hsla(ui.text)))
-                    .child(footer_icon(Glyph::Plus, ui, "sidebar-new", open))
+                    .child(footer_icon(Icon::Plus, ui, "sidebar-new", open))
                     .when(words, |b| {
                         b.child(div().whitespace_nowrap().child(NEW_TEXT))
                     })
@@ -2713,7 +2715,7 @@ impl Workspace {
                     .group(BELL_GROUP)
                     .relative()
                     .when(popover, |b| b.bg(hsla(ui.row_hover)))
-                    .child(footer_icon(Glyph::Bell, ui, BELL_GROUP, popover))
+                    .child(footer_icon(Icon::Bell, ui, BELL_GROUP, popover))
                     // Its ring the colour under it, the hover fill's too (no dark halo).
                     .when(unseen, |b| {
                         b.child(
@@ -2732,7 +2734,7 @@ impl Workspace {
             .child(
                 button("sidebar-preferences")
                     .group(PREFERENCES_GROUP)
-                    .child(footer_icon(Glyph::Gear, ui, PREFERENCES_GROUP, false))
+                    .child(footer_icon(Icon::Gear, ui, PREFERENCES_GROUP, false))
                     .tooltip(|_, cx| -> AnyView { cx.new(|_| Tip(PREFERENCES_TIP.into())).into() })
                     .on_click(|_: &ClickEvent, _, cx| preferences::open_or_activate(cx)),
             )

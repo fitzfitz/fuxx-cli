@@ -111,7 +111,7 @@ type RowBox<'a> = (&'a Entity<NameInput>, Option<&'a str>);
 fn box_problem(problem: Option<&str>, ui: &UiColors) -> Option<AnyElement> {
     let problem = problem?.to_string();
     let ink = ui.menu_danger;
-    let tip = crate::sidebar_toggle::tip_box(problem.into(), ui).text_color(hsla(ink));
+    let tip = fuxx_ui::components::tip::tip_box(problem.into(), ui).text_color(hsla(ink));
     Some(
         div()
             .absolute()

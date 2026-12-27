@@ -99,7 +99,7 @@ impl AgentTab {
             .child(right_words(words, words_ink))
             .child(tool_chevron(true, quiet, lit))
             .tooltip(move |_, cx| -> gpui::AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                     .into()
             })
             .on_mouse_down(MouseButton::Left, move |_, _, cx| {

@@ -279,7 +279,7 @@ impl AgentTab {
                 .hover(move |s| s.bg(hsla(ui.row_hover)))
                 .child(div().size(px(8.)).rounded(px(1.5)).bg(hsla(ui.text_dim)))
                 .tooltip(|_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip("Stop this shell".into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip("Stop this shell".into()))
                         .into()
                 })
                 .on_mouse_down(

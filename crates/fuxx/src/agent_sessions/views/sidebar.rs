@@ -327,7 +327,10 @@ impl SessionsGroup {
             .child(quiet(group.rows.len().to_string(), ui))
             .tooltip({
                 let whole: SharedString = group.path.display().to_string().into();
-                move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(whole.clone())).into()
+                move |_, cx| {
+                    cx.new(|_| fuxx_ui::components::tip::Tip(whole.clone()))
+                        .into()
+                }
             })
             .on_click(cx.listener(move |g, _: &ClickEvent, _, cx| g.toggle_fold(path.clone(), cx)));
         let full = group.rows.len() as f32 * SESSION_ROW;

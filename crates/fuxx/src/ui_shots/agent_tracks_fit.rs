@@ -88,13 +88,13 @@ fn agent_tracks_commands_fit() {
                     ),
                 }
                 keep_shot(&format!("{n}-step"), &frame_fresh(cx, window));
-                if let Ok(mut tip) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+                if let Ok(mut tip) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
                     *tip = None;
                 }
                 cx.simulate_mouse_move(window, last.center(), None, Modifiers::none());
                 cx.advance_clock(Duration::from_secs(1));
                 let _ = frame_fresh(cx, window);
-                let tip = crate::sidebar_toggle::SHOWN_TIP
+                let tip = fuxx_ui::components::tip::SHOWN_TIP
                     .lock()
                     .ok()
                     .and_then(|t| t.clone());

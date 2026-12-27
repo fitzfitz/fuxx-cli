@@ -1079,7 +1079,7 @@ impl AgentTab {
             .marked(
                 "folder",
                 pill("agent-folder", Icon::Folder, texts.folder.clone()).tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(path_tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(path_tip.clone().into()))
                         .into()
                 }),
             )
@@ -1112,7 +1112,7 @@ impl AgentTab {
             let tip = text.clone();
             self.marked("branch", pill("agent-branch", Icon::Branch, text))
                 .tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                         .into()
                 })
                 .cursor_pointer()
@@ -1369,7 +1369,7 @@ impl AgentTab {
                     .cursor_pointer()
                     .hover(move |s| s.bg(hsla(hover)))
                     .tooltip(|_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(BACK_TIP.into()))
+                        cx.new(|_| fuxx_ui::components::tip::Tip(BACK_TIP.into()))
                             .into()
                     })
                     .on_click(cx.listener(move |this, _, _, cx| this.back_to_main(&lane, cx)))
@@ -1390,7 +1390,8 @@ impl AgentTab {
                     .bg(hsla(fill))
                     .child(div().size(px(12.)).rounded(px(2.)).bg(hsla(square)))
                     .tooltip(move |_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                            .into()
                     })
                     .when(pressable, |d| {
                         d.cursor_pointer()
@@ -1414,7 +1415,9 @@ impl AgentTab {
                     .when(!empty, |d| {
                         d.cursor_pointer().hover(move |s| s.bg(hsla(hover)))
                     })
-                    .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.into())).into())
+                    .tooltip(move |_, cx| {
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.into())).into()
+                    })
                     .on_click(cx.listener(|this, _, _, cx| this.send_pressed(cx)))
                     .into_any_element()
             }
@@ -1435,7 +1438,7 @@ impl AgentTab {
                             .on_click(cx.listener(|this, _, _, cx| this.send_pressed(cx)))
                     })
                     .tooltip(move |_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                             .into()
                     })
                     .into_any_element()
@@ -1866,7 +1869,10 @@ impl AgentTab {
                 .child(fuxx_ui::icons::icon(icon, px(13.), hsla(ink)))
                 // A finished tab has no words (chore 34): its icon alone.
                 .when(!words.is_empty(), |d| d.child(SharedString::from(words)))
-                .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into())
+                .tooltip(move |_, cx| {
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                        .into()
+                })
                 .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                     let pressed = match event {
                         ClickEvent::Mouse(click) => Some(click.down.position),
@@ -2232,7 +2238,7 @@ impl AgentTab {
                     .hover(move |s| s.bg(hsla(hover)).text_color(hsla(text)))
                     .child("\u{d7}")
                     .tooltip(|_, cx| -> gpui::AnyView {
-                        cx.new(|_| crate::sidebar_toggle::Tip("Remove".into()))
+                        cx.new(|_| fuxx_ui::components::tip::Tip("Remove".into()))
                             .into()
                     })
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -2276,7 +2282,7 @@ impl AgentTab {
                 })
                 .when_some(tip, |d, tip| {
                     d.tooltip(move |_, cx| -> gpui::AnyView {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                             .into()
                     })
                 })

@@ -35,9 +35,10 @@ use crate::browser::{Page, PageEvent, follow_system_appearance};
 use crate::browser_history::{self, BrowserHistory, Visit, enter_target, search_label};
 use crate::browser_settings::BrowserSettings;
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
-use crate::sidebar_toggle::Tip;
-use crate::tab_bar::{BROWSER_TITLE, Glyph, glyph};
+use crate::tab_bar::BROWSER_TITLE;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
@@ -232,7 +233,7 @@ impl Focusable for BrowserTab {
 /// One of the bar's buttons: its element id, glyph, tooltip and whether it can be used.
 struct BarButton {
     id: &'static str,
-    kind: Glyph,
+    kind: Icon,
     tip: &'static str,
     enabled: bool,
 }
@@ -782,7 +783,7 @@ impl BrowserTab {
         let back = self.button(
             BarButton {
                 id: "browser-back",
-                kind: Glyph::Back,
+                kind: Icon::Back,
                 tip: "Back",
                 enabled: s.can_back,
             },
@@ -793,7 +794,7 @@ impl BrowserTab {
         let forward = self.button(
             BarButton {
                 id: "browser-forward",
-                kind: Glyph::Forward,
+                kind: Icon::Forward,
                 tip: "Forward",
                 enabled: s.can_forward,
             },
@@ -805,7 +806,7 @@ impl BrowserTab {
             self.button(
                 BarButton {
                     id: "browser-stop",
-                    kind: Glyph::Stop,
+                    kind: Icon::Stop,
                     tip: "Stop loading this page",
                     enabled: true,
                 },
@@ -817,7 +818,7 @@ impl BrowserTab {
             self.button(
                 BarButton {
                     id: "browser-reload",
-                    kind: Glyph::Reload,
+                    kind: Icon::Reload,
                     tip: "Reload this page",
                     enabled: has_page && !s.url.is_empty(),
                 },
@@ -872,10 +873,10 @@ impl BrowserTab {
             let (icon, line, detail, url) = match row {
                 Suggestion::Visited(v) => {
                     let title = browser_tab_title(&v.url, &v.title);
-                    (Glyph::Globe, title, Some(v.url.clone()), v.url)
+                    (Icon::Globe, title, Some(v.url.clone()), v.url)
                 }
                 Suggestion::Search(typed) => (
-                    Glyph::Search,
+                    Icon::Search,
                     search_label(&typed),
                     None,
                     browser_history::search_url(&typed),

@@ -601,7 +601,7 @@ impl Workspace {
             });
         let tip = |text: String| {
             move |_: &mut Window, cx: &mut gpui::App| -> AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(text.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(text.clone().into()))
                     .into()
             }
         };

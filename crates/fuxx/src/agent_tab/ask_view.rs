@@ -582,7 +582,7 @@ impl AgentTab {
             .text_size(px(text::META))
             .text_color(hsla(c.ask_dim))
             .tooltip(|_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip("Answer the one above first".into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip("Answer the one above first".into()))
                     .into()
             })
             .child(
@@ -743,7 +743,8 @@ impl AgentTab {
                 link("ask-open-lane")
                     .child("Open lane")
                     .tooltip(move |_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                            .into()
                     })
                     .on_click(on_tab(&look.view, move |this, cx| {
                         this.show_view(fuxx_agent::agent_lanes::View::Lane(lane.clone()), cx)
@@ -945,7 +946,8 @@ impl AgentTab {
                     d.cursor_pointer()
                         .hover(move |st| st.bg(hsla(light)))
                         .tooltip(move |_, cx| {
-                            cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
+                            cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                                .into()
                         })
                         .on_click(on_tab(&look.view, move |this, cx| this.ask_go_to(s, cx)))
                 })
@@ -1122,7 +1124,8 @@ impl AgentTab {
                 )
                 .when_some(tip, |d, tip| {
                     d.tooltip(move |_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                            .into()
                     })
                 })
                 .on_click(on_tab(&look.view, move |this, cx| this.ask_click(i, cx)))
@@ -1436,7 +1439,7 @@ impl AgentTab {
                 "Check at least one, or type an answer below"
             };
             d.text_color(hsla(c.ask_dim))
-                .tooltip(move |_, cx| cx.new(|_| crate::sidebar_toggle::Tip(tip.into())).into())
+                .tooltip(move |_, cx| cx.new(|_| fuxx_ui::components::tip::Tip(tip.into())).into())
         })
         .on_click(on_tab(&look.view, |this, cx| this.ask_enter_pressed(cx)));
         let armed = ui.skip_armed(look.now);
@@ -1544,7 +1547,7 @@ impl AgentTab {
             .text_color(hsla(c.dim))
             .hover(move |s| s.bg(hsla(hover_fill)).text_color(hsla(ink)))
             .tooltip(move |_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                     .into()
             })
             .on_click(on_tab(&look.view, move |this, cx| {

@@ -4,6 +4,7 @@
 
 use super::*;
 use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::tokens::reader;
 use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
@@ -1066,7 +1067,7 @@ impl FileTab {
             .occlude()
             .child(Self::icon_button(
                 "md-outline-button",
-                Glyph::Outline,
+                Icon::Outline,
                 "On this page",
                 open,
                 ui,

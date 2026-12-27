@@ -2036,14 +2036,14 @@ fn file_tab_md_reader_outline_scenes() {
                 let b = cx
                     .read(|cx| tab.read(cx).outline_entry_bounds(seven))
                     .expect("section 7's entry");
-                if let Ok(mut shown) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+                if let Ok(mut shown) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
                     *shown = None;
                 }
                 cx.simulate_mouse_move(window, b.center(), None, Modifiers::none());
                 cx.advance_clock(Duration::from_secs(1));
                 reader_settle(cx, window);
                 draw(cx, window);
-                let tip = crate::sidebar_toggle::SHOWN_TIP
+                let tip = fuxx_ui::components::tip::SHOWN_TIP
                     .lock()
                     .ok()
                     .and_then(|t| t.clone());

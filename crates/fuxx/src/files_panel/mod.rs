@@ -33,10 +33,9 @@ use crate::panel_kit::{
     EDGE, HEADER, HEADER_BUTTON, NAME, NO_FOLDER, TITLE_PAD, header_button, note, repo_card,
     thin_chevron,
 };
-use crate::sidebar_toggle::Tip;
-use crate::tab_bar::{self, Glyph};
 use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -193,7 +192,7 @@ impl Workspace {
         let full: SharedString = root.display().to_string().into();
         let collapse_all = header_button(
             "files-collapse-all",
-            Glyph::CollapseAll,
+            Icon::CollapseAll,
             COLLAPSE_ALL_TIP,
             ui,
         )
@@ -301,8 +300,8 @@ impl Workspace {
                     .px(px(FILTER_PAD))
                     .rounded(px(FILTER_RADIUS))
                     .bg(hsla(ui.side_field))
-                    .child(tab_bar::footer_glyph(
-                        Glyph::Search,
+                    .child(fuxx_ui::icons::glyph_sized(
+                        Icon::Search,
                         ui.text_dim,
                         FILTER_ICON,
                     ))

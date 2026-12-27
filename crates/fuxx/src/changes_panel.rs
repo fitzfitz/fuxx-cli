@@ -38,8 +38,6 @@ use crate::panel_kit::{
 };
 use crate::right_sidebar::{REFRESH, back_off, due, find_root};
 use crate::sidebar::tabular;
-use crate::sidebar_toggle::{Tip, tip_box};
-use crate::tab_bar::{Glyph, footer_glyph, glyph};
 use crate::workspace::Workspace;
 use fuxx_git::branch_list::Head;
 use fuxx_git::branches::FetchMode;
@@ -48,7 +46,8 @@ use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
 use fuxx_text::row_map::FileMode;
-use fuxx_ui::icons::Icon;
+use fuxx_ui::components::tip::{Tip, tip_box};
+use fuxx_ui::icons::{Icon, glyph, glyph_sized};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE};
@@ -890,7 +889,7 @@ fn revert_button(
         .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
             cx.stop_propagation()
         })
-        .child(glyph(Glyph::Revert, ui.text_dim))
+        .child(glyph(Icon::Revert, ui.text_dim))
 }
 
 /// `+A −R` (either left out at zero) at 11 pt, tabular, in the added and removed inks.
@@ -1700,7 +1699,7 @@ impl Workspace {
                     this.open_branch_switcher(terminal, window, cx);
                 }
             }))
-            .child(footer_glyph(Glyph::Branch, ui.text_dim, BAR_BRANCH_ICON))
+            .child(glyph_sized(Icon::Branch, ui.text_dim, BAR_BRANCH_ICON))
             .child(
                 div()
                     .min_w(px(0.0))
@@ -1764,10 +1763,10 @@ impl Workspace {
         let changes = &self.panels.changes;
         let enabled = changes.work().is_none();
         let kind = match action {
-            Action::Fetch => Glyph::Reload,
-            Action::Pull(_) => Glyph::Pull,
-            Action::Push(_) => Glyph::Push,
-            Action::Publish => Glyph::Publish,
+            Action::Fetch => Icon::Reload,
+            Action::Pull(_) => Icon::Pull,
+            Action::Push(_) => Icon::Push,
+            Action::Publish => Icon::Publish,
         };
         // The icon `text_dim`, no edge; the header buttons' fill under the pointer.
         let ink = ui.text_dim;
@@ -1801,7 +1800,7 @@ impl Workspace {
                         this.run_bar_action(action, FetchMode::Button, cx)
                     }))
             })
-            .child(footer_glyph(kind, ink, BAR_ICON))
+            .child(glyph_sized(kind, ink, BAR_ICON))
             .when(shown, |d| {
                 // A zero-size point at the button's top right (`TIP_GAP` above it, a little
                 // right of it); the tooltip hangs from it by its bottom right corner.

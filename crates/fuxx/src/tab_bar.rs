@@ -40,11 +40,11 @@ use gpui::{
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
-use crate::sidebar_toggle::Tip;
 use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
@@ -543,8 +543,6 @@ pub(crate) const BUTTON_GAP: f32 = 4.0;
 /// The gap between the split buttons and the right sidebar's after them.
 pub(crate) const SPLIT_TO_TOGGLE: f32 = 8.0;
 pub(crate) const BUTTONS_PAD: f32 = 10.0;
-/// The bars' line icons' box.
-pub(crate) const ICON: f32 = 12.0;
 
 impl Workspace {
     /// Tab `tab`'s tooltip at `now` (its age then); none for a tab gone.
@@ -1413,24 +1411,6 @@ pub(crate) fn render_button(
             .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.into())).into() })
             .child(icon),
     )
-}
-
-/// The bars' line icons (the tab bars', the browser and file tabs' bars, the sidebar's and the
-/// panels'): the app's icon set, `icons::Icon` (Lucide outlines since 2026-11-20, your call:
-/// "find icon with outline no backgrounds… we need to have icon sets"; drawn here before).
-pub(crate) type Glyph = fuxx_ui::icons::Icon;
-
-/// `kind` in `color`, in a 12 px box.
-pub(crate) fn glyph(kind: Glyph, color: Rgb) -> Div {
-    footer_glyph(kind, color, ICON)
-}
-
-/// `kind` in `color`, in a `size` px box.
-pub(crate) fn footer_glyph(kind: Glyph, color: Rgb, size: f32) -> Div {
-    div()
-        .flex_none()
-        .size(px(size))
-        .child(fuxx_ui::icons::icon(kind, px(size), hsla(color)))
 }
 
 #[cfg(test)]
