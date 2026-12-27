@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **M11bf merged to master and pushed** (your "yes go") as `b871115f`, gate green on the merged
+- **Latest (2026-12-27):** **Arch 4a (the shared parts, then Browser out) designed** on branch `arch4a-browser-out`
+  (note 119; your "oke gas" to features first, the shell last). Waiting for your word on the design; nothing built.
+- **Before (2026-12-27):** **M11bf merged to master and pushed** (your "yes go") as `b871115f`, gate green on the merged
   tree, suite 4461/4461; not released. Your check on the Mac still open (note 118 "Your check").
 - **Before (2026-12-27):** **M11bf (agent tabs calling each other) built and reviewed** on branch `m11bf-agent-tab-calls`:
   any agent tab can list, ask and read the others, you name one with `@tab:`, and tabs have names you can change. One
@@ -249,6 +251,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-27 — Arch 4a designed: the shared parts, then Browser as the first feature crate
+
+- **What:** your "start design" and "oke gas": measured what ties the features together, laid out three orders, and wrote
+  the design for the one you picked (features first, the shell last). Phase 4 becomes four milestones, 4a–4d. Note
+  [[119 - Milestone Arch 4a - Browser Out]]. No code changed.
+- **Next task:** your word on the design, then the plan.
 
 ### 2026-12-27 — M11bf merged to master and pushed
 

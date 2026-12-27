@@ -21,7 +21,7 @@ below. Every task carries a status indicator, and every step is a checkbox.
 |---|---|
 | **Current milestone** | **M11bf — Agent tabs calling each other**, merged to master and pushed 2026-12-27, not released; waiting for your check on the Mac. [[118 - Milestone 11bf - Agent Tab Calls]] |
 | **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Arch 4a, design first. Yours: the "Your check" lists of notes 109–118. |
+| **▶ Next action** | Arch 4a ([[119 - Milestone Arch 4a - Browser Out]]): your word on the design, then the plan. Yours: the "Your check" lists of notes 109–118. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-27 |
 
