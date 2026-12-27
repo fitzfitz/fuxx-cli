@@ -13,7 +13,7 @@ use crate::workspace::{
     NextPane, NextTab, OpenPalette, OpenSwitcher, PrevPane, PrevTab, RenameSession, SelectSession1,
     SelectSession9, SplitDown, SplitRight, ToggleRightSidebar, ToggleSidebar,
 };
-use gpui::{Action, KeyContext, Keymap, Keystroke};
+use gpui::{Action, KeyBinding, KeyContext, Keymap, Keystroke};
 
 #[test]
 fn the_edit_menu_hands_its_items_to_the_os() {
@@ -988,4 +988,44 @@ fn the_quit_item_says_how_many_sessions_keep_running() {
     assert_eq!(quit_title(0), "Quit fuxx");
     assert_eq!(quit_title(1), "Quit fuxx (1 session keeps running)");
     assert_eq!(quit_title(4), "Quit fuxx (4 sessions keep running)");
+}
+
+/// The browser's page keys are bound last: on equal depth the later binding wins, so ⌘R or ⌘[ in the address field reaches
+/// the page and not fuxx's rename or panes (Arch 4a: the browser's crate gives them, `key_bindings` puts them).
+#[test]
+fn the_page_s_keys_come_last() {
+    let said = |bindings: Vec<KeyBinding>| -> Vec<(String, String, &'static str)> {
+        let keys = |b: &KeyBinding| b.keystrokes().iter().map(|k| k.unparse()).collect();
+        let context = |b: &KeyBinding| b.predicate().map(|p| p.to_string()).unwrap_or_default();
+        bindings
+            .iter()
+            .map(|b| (keys(b), context(b), b.action().name()))
+            .collect()
+    };
+    let page = said(crate::browser_tab::page_bindings());
+    let all = said(key_bindings());
+    assert_eq!(page.len(), 14, "each key for the tab and for its field");
+    assert_eq!(all[all.len() - page.len()..], page);
+}
+
+/// Every action of the browser tab is known to GPUI by its name, so its keys and the palette's rows do something. (An
+/// action in a library crate registers itself only if the linker keeps it.)
+#[test]
+fn the_browser_s_actions_are_registered() {
+    let cx = gpui::TestAppContext::single();
+    let known = cx.read(|cx| cx.all_action_names().to_vec());
+    for name in [
+        "FocusAddress",
+        "SuggestPrev",
+        "SuggestNext",
+        "Reload",
+        "GoBack",
+        "GoForward",
+        "ZoomIn",
+        "ZoomOut",
+        "ResetZoom",
+    ] {
+        let name = format!("browser_tab::{name}");
+        assert!(known.contains(&name.as_str()), "{name} isn't registered");
+    }
 }
