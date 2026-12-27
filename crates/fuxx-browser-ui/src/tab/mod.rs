@@ -40,7 +40,6 @@ mod data;
 mod suggest;
 mod zoom;
 
-pub use bar::button_colors;
 #[cfg(any(test, feature = "test-support"))]
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
@@ -57,7 +56,7 @@ actions!(
 );
 
 /// A browser tab's title: the page's, else its address's host, else "New tab".
-pub fn browser_tab_title(url: &str, title: &str) -> String {
+pub(crate) fn browser_tab_title(url: &str, title: &str) -> String {
     let title = title.trim();
     if !title.is_empty() {
         return title.to_string();

@@ -133,7 +133,7 @@ impl Page {
     }
 
     /// Tell `events` (or, with none, no one) about each navigation.
-    pub fn set_events(&self, events: Option<UnboundedSender<PageEvent>>) {
+    pub(crate) fn set_events(&self, events: Option<UnboundedSender<PageEvent>>) {
         self.delegate.ivars().events.replace(events);
     }
 

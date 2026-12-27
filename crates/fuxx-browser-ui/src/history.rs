@@ -18,9 +18,9 @@ use fuxx_text::fuzzy::Needle;
 /// At most this many history rows under the field (the search row comes after them).
 pub const SUGGESTIONS: usize = 8;
 /// The list keeps this many pages, the most recently visited.
-pub const HISTORY_MAX: usize = 1000;
+pub(crate) const HISTORY_MAX: usize = 1000;
 /// Where a search goes.
-pub const SEARCH_URL: &str = "https://www.google.com/search?q=";
+pub(crate) const SEARCH_URL: &str = "https://www.google.com/search?q=";
 
 /// One page in the list: its address, its title when last seen, when it was last visited (Unix
 /// seconds) and how many times.
@@ -134,7 +134,7 @@ pub fn suggest<'a>(list: &'a [Visit], typed: &str, now: u64) -> Vec<&'a Visit> {
 }
 
 /// The Google search for `text`: every byte but the unreserved ones percent-encoded.
-pub fn search_url(text: &str) -> String {
+pub(crate) fn search_url(text: &str) -> String {
     format!(
         "{SEARCH_URL}{}",
         fuxx_browser::address::percent_encode(text.trim(), b"")

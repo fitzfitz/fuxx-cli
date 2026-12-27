@@ -36,7 +36,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-text/src/markdown/mermaid.rs",
             "crates/fuxx/src/mermaid_render.rs",
             "crates/fuxx-text/src/markdown/mod.rs",
-            "crates/fuxx-browser-ui/src/window/mod.rs",
         ],
     },
 ];

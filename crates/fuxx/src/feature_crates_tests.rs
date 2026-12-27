@@ -14,6 +14,45 @@ fn is_feature(name: &str) -> bool {
         .is_some_and(|rest| rest.ends_with("-ui"))
 }
 
+/// The fuxx crates a manifest's dependencies name: as a key, as a table of their own, or as another name's `package`.
+fn fuxx_crates(manifest: &str) -> Vec<String> {
+    let named = |line: &str| {
+        let line = line.split('#').next().unwrap_or("").trim();
+        let name = if let Some((_, package)) = line.split_once("package =") {
+            package.trim().trim_start_matches('"').split('"').next()
+        } else if let Some(table) = line.strip_prefix('[') {
+            table.trim_end_matches(']').rsplit('.').next()
+        } else {
+            line.split(['=', '.']).next()
+        };
+        name.map(|name| name.trim().trim_matches('"').to_string())
+    };
+    manifest
+        .lines()
+        .filter_map(named)
+        .filter(|name| name == "fuxx" || name.starts_with("fuxx-"))
+        .collect()
+}
+
+#[test]
+fn a_manifest_s_fuxx_crates_are_found_however_written() {
+    for line in [
+        "fuxx-git-ui = { workspace = true }",
+        "fuxx-git-ui.workspace = true",
+        "[dependencies.fuxx-git-ui]",
+        "[target.'cfg(unix)'.dependencies.fuxx-git-ui]",
+        "git = { package = \"fuxx-git-ui\", path = \"../fuxx-git-ui\" }",
+        "\"fuxx-git-ui\" = { workspace = true }",
+    ] {
+        assert_eq!(fuxx_crates(line), ["fuxx-git-ui"], "{line}");
+    }
+    let own = "[package]\nname = \"fuxx-git-ui\"\n[dependencies]\n# fuxx-files-ui\nserde = \"1\"\n";
+    assert!(
+        fuxx_crates(own).is_empty(),
+        "its own name isn't a dependency"
+    );
+}
+
 /// Each feature crate, and the fuxx crates its manifest lists (its tests' too).
 fn feature_crates() -> Vec<(String, Vec<String>)> {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -24,13 +63,7 @@ fn feature_crates() -> Vec<(String, Vec<String>)> {
             continue;
         }
         let manifest = std::fs::read_to_string(entry.path().join("Cargo.toml")).unwrap();
-        let uses = manifest
-            .lines()
-            .filter_map(|l| l.split(['=', '.']).next())
-            .map(|l| l.trim().to_string())
-            .filter(|l| l == "fuxx" || l.starts_with("fuxx-"))
-            .collect();
-        out.push((name, uses));
+        out.push((name, fuxx_crates(&manifest)));
     }
     out
 }
@@ -95,6 +128,35 @@ fn only_these_name_the_browser_crate() {
 /// A line that ends a quoted word, puts an apostrophe and opens it again, as a string (the char `'\''` is something else).
 fn quotes_for_a_shell(code: &str) -> bool {
     code.contains(r#""'\''""#) || code.contains(r#""'\\''""#)
+}
+
+/// A `use` other files could reach the browser's crate through: one passed on (`pub use`, `pub(crate) use`), or any at the
+/// top of `main.rs`, which every module sees as `crate::…`.
+fn passes_the_browser_on(file: &str, line: &str) -> bool {
+    line.contains("fuxx_browser_ui")
+        && line.contains("use ")
+        && (line.trim_start().starts_with("pub")
+            || (file == "fuxx/src/main.rs" && line.starts_with("use ")))
+}
+
+#[test]
+fn nobody_passes_the_browser_crate_on() {
+    let mut stray = Vec::new();
+    for file in NAMES_THE_BROWSER {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(file);
+        let text = std::fs::read_to_string(path).unwrap();
+        stray.extend(
+            text.lines()
+                .filter(|line| passes_the_browser_on(file, line))
+                .map(|line| format!("{file}: {line}")),
+        );
+    }
+    assert!(
+        stray.is_empty(),
+        "a file not on the list could reach the browser through these; import it where it is used: {stray:#?}"
+    );
 }
 
 #[test]

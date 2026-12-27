@@ -46,14 +46,14 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 # Typed errors for new features (note 50, rule 8; M11aw accounts). Already in Cargo.lock via fuxx-acp.
 thiserror = { workspace = true }
-# The agent browser (M10c): a WKWebView in its own NSWindow, driven through objc2. Default
-# features off: they pull in every WebKit class plus crates fuxx doesn't otherwise have.
-# M11ac Part 2 (Mermaid in the Preview) adds WKContentWorld and WKFrameInfo for `callAsyncJavaScript`.
-objc2-web-kit = { workspace = true, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
+# WebKit for Mermaid in the Preview (M11ac Part 2: WKContentWorld and WKFrameInfo are for `callAsyncJavaScript`) and the
+# browser's self-test over a pane; the browser itself is `fuxx-browser-ui`'s since Arch 4a. Default features off: they
+# pull in every WebKit class plus crates fuxx doesn't otherwise have.
+objc2-web-kit = { workspace = true, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore"] }
 # The objc2 runtime, AppKit, Foundation and blocks under it, at the versions GPUI already locks.
 objc2 = { workspace = true }
-objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }
-objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
+objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSApplication", "NSAttributedString", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSFileManager", "NSGeometry", "NSNotification", "NSOperation", "NSRunLoop", "NSString", "NSURL", "NSURLRequest"] }
 block2 = { workspace = true }
 
 [dev-dependencies]

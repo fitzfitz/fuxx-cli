@@ -1,7 +1,7 @@
 # fuxx's Cargo workspace (a virtual manifest since Arch 1, 2026-12-09): the app is crates/fuxx
 # (the default member, so `cargo build` / `cargo run` / `cargo test` here act on it); GPUI-free
 # parts are crates beside it (note 50, rule 5), built into the one `fuxx` binary; xtask holds the
-# repo tasks (`cargo xtask size`, `cargo xtask tidy`). A release bumps the version below.
+# repo tasks (`cargo xtask size`, `tidy`, `cycle`). A release bumps the version below.
 [workspace]
 members = ["crates/*", "xtask"]
 default-members = ["crates/fuxx"]

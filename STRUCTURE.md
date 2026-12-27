@@ -260,7 +260,7 @@ src/
 ├── branch_switcher.rs    M11o · the branch switcher modal: list, box, Fetch, confirm step, switch, refresh after; opened from the row's branch, the status bar, ⌘K
 ├── file_tree.rs          M11g · the Files panel's lazy tree model: rows (cached), marks, filter, keyboard selection (pure)
 ├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
-├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (`panel_kit.rs`: the sizes and pieces the panels share)
+├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (the sizes and pieces the panels share: since Arch 4a `crates/fuxx-ui/src/components/panel_kit.rs`)
 ├── procs.rs              M11i · the `ps` table and `lsof` listening ports (absolute paths, capped, background), parsing, what runs in a terminal and the stable rule (pure)
 ├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)

@@ -96,7 +96,6 @@ const PASTE: &[&str] = &[
     "crates/fuxx-agent/src/providers/claude/",
     "crates/fuxx/src/agent_tab/paste.rs",
     "crates/fuxx/src/agent_tab/pills.rs",
-    "crates/fuxx-browser-ui/src/window/mod.rs",
 ];
 
 /// The files the folder picker is made of: the box's, the picker's lists, its search box, and

@@ -30,7 +30,7 @@ const PLACEHOLDER: &str = "Search or enter an address";
 /// can't be used is that faint colour taken halfway to the bar's own, so the two can't be
 /// mistaken (in a light theme the faint text is nearly as dark as the text). A control that
 /// can't be used has no contrast floor; a usable one keeps well over the marks' 3:1.
-pub fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
+pub(crate) fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
     (ui.text, fuxx_ui::theme::mix(ui.text_faint, ui.panel, 0.5))
 }
 

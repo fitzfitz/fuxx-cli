@@ -155,8 +155,6 @@ use crate::agent_settings::PresetSettings;
 use crate::scripting_state::ScriptingSettings;
 use crate::session_settings::SessionSettings;
 use fuxx_browser::open_shims;
-use fuxx_browser_ui::pane::NativeWindow;
-use fuxx_browser_ui::tab as browser_tab;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -258,6 +256,7 @@ pub(crate) fn new_bindings() -> [KeyBinding; 3] {
 const MENU_KEY: &str = "\u{f735}";
 
 pub(crate) fn key_bindings() -> Vec<KeyBinding> {
+    use fuxx_browser_ui::tab as browser_tab;
     let mut bindings = vec![
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-,", OpenPreferences, None),
@@ -1313,7 +1312,7 @@ fn main() {
             // The marks stop animating while this window can't be seen.
             reduce_motion::watch_window(&windows_before, cx);
             // Browser tabs' pages go in this window, over GPUI's view.
-            match NativeWindow::find(&windows_before) {
+            match fuxx_browser_ui::pane::NativeWindow::find(&windows_before) {
                 Some(native) => cx.set_global(native),
                 None => eprintln!(
                     "[fuxx] browser: the main window wasn't found; browser tabs show no page"
