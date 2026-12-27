@@ -19,7 +19,7 @@
 //!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
 /// Each line of every source but the `allowed` ones where `breaks` holds, as `<crate>/src/<path>:<line>`.
-fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
+pub(crate) fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
     let mut stray = Vec::new();
     for (rel, path) in sources() {
         if allowed.contains(&rel.as_str()) {
@@ -37,7 +37,7 @@ fn breaking(allowed: &[&str], breaks: impl Fn(&str) -> bool) -> Vec<String> {
 }
 
 /// `crates/<name>/src/**.rs` for every crate, tests left out, as `<name>/src/<path>`.
-fn sources() -> Vec<(String, std::path::PathBuf)> {
+pub(crate) fn sources() -> Vec<(String, std::path::PathBuf)> {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut out = Vec::new();
     let mut stack: Vec<std::path::PathBuf> = std::fs::read_dir(&crates)

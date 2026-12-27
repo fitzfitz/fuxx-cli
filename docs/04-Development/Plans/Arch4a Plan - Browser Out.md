@@ -1,7 +1,7 @@
 # Arch 4a — Browser out Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 > In this repo: superpowers:executing-plans (AGENTS.md, "How a milestone is built").
 
 **Goal:** the parts features share move down to the lower crates, and Browser leaves the app crate as `fuxx-browser` and
@@ -70,19 +70,19 @@ rules and the recipe for 4b and 4c. Task 7 measures, reviews, fixes and writes t
 - `fuxx_ui::icons::{glyph(Icon, Rgb) -> Div, glyph_sized(Icon, Rgb, f32) -> Div}` (`footer_glyph` before); `Glyph` goes.
 - `fuxx_ui::marks::{MARK_SLOT, mark_slot, mark_size}`; `fuxx_ui::theme::tokens::size::TOOLBAR` (34.0, `BAR` before).
 
-- [ ] **Step 1:** baseline into the ledger: the gate, the full `scripts/ui-shots.sh`, the test count, the release binary's
+- [x] **Step 1:** baseline into the ledger: the gate, the full `scripts/ui-shots.sh`, the test count, the release binary's
   size, startup (median of 5, the way Arch 3a measured), a touch rebuild (median of 3) of `browser_tab.rs`, `workspace.rs`
   and `fuxx-ui/src/components/mod.rs`.
-- [ ] **Step 2:** `cycle_tests.rs`: `two_modules_that_use_each_other_are_a_cycle`, `a_chain_is_none`,
+- [x] **Step 2:** `cycle_tests.rs`: `two_modules_that_use_each_other_are_a_cycle`, `a_chain_is_none`,
   `the_largest_wins_by_lines`, `a_comment_or_a_test_file_makes_no_edge`. Expected: FAIL (not defined). Build it: PASS. Run it;
   the figure is the baseline goal 5 compares with.
-- [ ] **Step 3:** `shell_tests.rs`, `a_word_in_single_quotes_is_one_word`: `""` → `''`, `a b` → `'a b'`, `it's` →
+- [x] **Step 3:** `shell_tests.rs`, `a_word_in_single_quotes_is_one_word`: `""` → `''`, `a b` → `'a b'`, `it's` →
   `'it'\''s'`, `a\nb` in quotes with the newline kept. Expected: FAIL. Write it; the six call it; their own tests: PASS,
   unchanged.
-- [ ] **Step 4:** the request readers to `fuxx-wire` with the two assertions groups of `workspace_api_tests` that are about them.
-- [ ] **Step 5:** the kit's parts, one commit per group (tip and glyph; easing, figures, dot, marks' slot; hand, strokes,
+- [x] **Step 4:** the request readers to `fuxx-wire` with the two assertions groups of `workspace_api_tests` that are about them.
+- [x] **Step 5:** the kit's parts, one commit per group (tip and glyph; easing, figures, dot, marks' slot; hand, strokes,
   folder tab, toolbar), each with its tests. `cargo test -p fuxx-ui -p fuxx`: PASS after each.
-- [ ] **Step 6:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <baseline commit>`: PASS, 0 look different.
+- [x] **Step 6:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <baseline commit>`: PASS, 0 look different.
 
 ### Task 2: The bigger shared parts down
 
@@ -104,11 +104,11 @@ rules and the recipe for 4b and 4c. Task 7 measures, reviews, fixes and writes t
 - `platform::png::{png_size, png_bytes, png_from_data}`; `platform::web_answer::{CLOSED, within, didnt_answer,
   exception_message}`.
 
-- [ ] **Step 1:** the picker's rows and the panel kit, tests with them. `cargo test -p fuxx-ui -p fuxx`: PASS. Commit.
-- [ ] **Step 2:** text selection: the move, then the rename in a commit of its own. PASS.
-- [ ] **Step 3:** the moving mark. The `chrome-cache` and mark scenes by name: PASS with the same counts.
-- [ ] **Step 4:** PNG and web answers, `within`'s tests with them; `Slot`, `Unanswered` and `evaluate` stay with the browser.
-- [ ] **Step 5:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 1's last commit>`: PASS, 0 look different.
+- [x] **Step 1:** the picker's rows and the panel kit, tests with them. `cargo test -p fuxx-ui -p fuxx`: PASS. Commit.
+- [x] **Step 2:** text selection: the move, then the rename in a commit of its own. PASS.
+- [x] **Step 3:** the moving mark. The `chrome-cache` and mark scenes by name: PASS with the same counts.
+- [x] **Step 4:** PNG and web answers, `within`'s tests with them; `Slot`, `Unanswered` and `evaluate` stay with the browser.
+- [x] **Step 5:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 1's last commit>`: PASS, 0 look different.
 
 ### Task 3: `fuxx-browser`
 
@@ -123,11 +123,11 @@ rules and the recipe for 4b and 4c. Task 7 measures, reviews, fixes and writes t
 `command::{BrowserCommand, BrowserCommand::parse(method: &str, p: &Value) -> Result<Self, ApiError>, action_answer(&Value) ->
 Result<(), String>, screenshot_file(dir: &Path, session: u64, ms: u64) -> PathBuf}`; `wait_params` and `screenshot_path` private.
 
-- [ ] **Step 1:** the crate with the three moved files. `cargo test -p fuxx-browser`: PASS, the moved tests by name.
-- [ ] **Step 2:** `command.rs` with `wait_needs_text_or_selector`, `browser_methods_take_their_params`,
+- [x] **Step 1:** the crate with the three moved files. `cargo test -p fuxx-browser`: PASS, the moved tests by name.
+- [x] **Step 2:** `command.rs` with `wait_needs_text_or_selector`, `browser_methods_take_their_params`,
   `a_screenshot_goes_where_asked_or_to_a_temp_file`, `page_actions_answer_ok_or_their_error`. PASS.
-- [ ] **Step 3:** `cargo deny check bans` with GPUI planted in the new manifest: FAIL; taken out: PASS.
-- [ ] **Step 4:** `scripts/gate.sh`: PASS. Commit `refactor: the browser's window-free part is its own crate (Arch 4a)`.
+- [x] **Step 3:** `cargo deny check bans` with GPUI planted in the new manifest: FAIL; taken out: PASS.
+- [x] **Step 4:** `scripts/gate.sh`: PASS. Commit `refactor: the browser's window-free part is its own crate (Arch 4a)`.
 
 ### Task 4: `fuxx-browser-ui`: settings, history, page, window, pane
 
@@ -145,14 +145,14 @@ history::{BrowserHistory, Visit, suggest, search_label, enter_target, read_file,
 PageEvent, settled, forget_saved_data}, window::{Browser, BarLook, bar_look, probe}, pane::{PaneWebView, NativeWindow,
 Showing, Overlays, page_hidden, native_frame}}`; feature `ui-shots`, turned on by the app's.
 
-- [ ] **Step 1:** manifests, settings and history. `settings_read_as_recorded`, `the_page_lists_as_recorded`: PASS, their recorded
+- [x] **Step 1:** manifests, settings and history. `settings_read_as_recorded`, `the_page_lists_as_recorded`: PASS, their recorded
   files untouched. Commit.
-- [ ] **Step 2:** page and window, split as above, `the_bar_follows_the_theme_and_the_setting` and
+- [x] **Step 2:** page and window, split as above, `the_bar_follows_the_theme_and_the_setting` and
   `a_page_settles_once_it_stops_loading` with them. `target/debug/fuxx __browser-probe`: the same lines as before the task
   (saved in Step 1). Commit.
-- [ ] **Step 3:** pane; the pane self-test into `browser_host/probe/`. `target/debug/fuxx __pane-browser-probe`: the same
+- [x] **Step 3:** pane; the pane self-test into `browser_host/probe/`. `target/debug/fuxx __pane-browser-probe`: the same
   lines as before. Commit.
-- [ ] **Step 4:** `scripts/gate.sh`; the scenes that name a moved file: PASS, 0 look different.
+- [x] **Step 4:** `scripts/gate.sh`; the scenes that name a moved file: PASS, 0 look different.
 
 ### Task 5: `fuxx-browser-ui`: tab, address box, links, state; `browser_host/`
 
@@ -170,23 +170,23 @@ Showing, Overlays, page_hidden, native_frame}}`; feature `ui-shots`, turned on b
 links::{LinkPlace, LinkFrom, LinkOpens, link_place, focus_before, keep_focus, may_open, same_url, SPLIT_BELOW}, state::{BrowserTabs,
 Browsers, …}}`; `browser_host::tab_item::register(&mut TabRegistry<Workspace>)`.
 
-- [ ] **Step 1:** tests, in the app: `the_page_s_keys_come_last` (the tail of `key_bindings()` is `page_bindings()`, by keys,
+- [x] **Step 1:** tests, in the app: `the_page_s_keys_come_last` (the tail of `key_bindings()` is `page_bindings()`, by keys,
   context and action name), `the_browser_s_actions_are_registered` (every action of the browser tab is in a test app's
   action names). Expected: PASS today; both hold through the move. Seen failing once each with a binding moved and a name
   misspelt.
-- [ ] **Step 2:** the tab and its data. The golden layout files and `a_browser_tab_saves_its_address_as_before`: PASS,
+- [x] **Step 2:** the tab and its data. The golden layout files and `a_browser_tab_saves_its_address_as_before`: PASS,
   untouched. Commit.
-- [ ] **Step 3:** links, state, address box. Tests that build a layout get a stand-in kind (`Other(u64)`, `"other"`,
+- [x] **Step 3:** links, state, address box. Tests that build a layout get a stand-in kind (`Other(u64)`, `"other"`,
   through `serde_tab_data!`) in the crate's `tests_kit.rs`; names and assertions as they were. Commit.
-- [ ] **Step 4:** what is left into `browser_host/`; `browser_host/mod.rs` says what it is and that 4d empties it. At most
+- [x] **Step 4:** what is left into `browser_host/`; `browser_host/mod.rs` says what it is and that 4d empties it. At most
   1,100 lines without `probe/`. Both self-tests: the same lines as before. Commit.
-- [ ] **Step 5:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 4's last commit>`: PASS, 0 look different.
+- [x] **Step 5:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 4's last commit>`: PASS, 0 look different.
 
 ### Task 6: The gate rules; the recipe
 
 **Files:** Modify `crates/fuxx/src/source_scan_tests.rs`, `STRUCTURE.md`, note 119.
 
-- [ ] **Step 1:** each rule written, then seen failing on a planted line, then passing:
+- [x] **Step 1:** each rule written, then seen failing on a planted line, then passing:
   - `no_feature_crate_uses_another`: a manifest `fuxx-*-ui` (not `fuxx-ui`) lists no other `fuxx-*-ui` but the kit, and not
     `fuxx`.
   - `only_these_name_the_browser_crate`: the app files that may name `fuxx_browser_ui`, exactly (a listed file that
@@ -194,8 +194,8 @@ Browsers, …}}`; `browser_host::tab_item::register(&mut TabRegistry<Workspace>)
   - `shell_quoting_is_written_once`: the `'\''` replacement only in `fuxx-base/src/shell.rs`.
   - `no_browser_code_outside_its_host`: no app file named `browser*`, `workspace_browser*`, `pane_browser*`, `link_*` or
     `auto_open*`.
-- [ ] **Step 2:** the recipe in note 119, as it was really done; STRUCTURE.md's browser and kit lines.
-- [ ] **Step 3:** `scripts/gate.sh`: PASS. Commit `test: gate rules for feature crates (Arch 4a)`.
+- [x] **Step 2:** the recipe in note 119, as it was really done; STRUCTURE.md's browser and kit lines.
+- [x] **Step 3:** `scripts/gate.sh`: PASS. Commit `test: gate rules for feature crates (Arch 4a)`.
 
 ### Task 7: Measure, review, fix, docs
 

@@ -49,6 +49,9 @@ mod corner_tabs;
 mod daemon_host;
 mod edit_ledger_global;
 mod edit_notes;
+#[cfg(test)]
+#[path = "feature_crates_tests.rs"]
+mod feature_crates;
 mod file_tab;
 mod file_tree;
 mod files_menu;
