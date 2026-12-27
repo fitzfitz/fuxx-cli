@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::browser_settings::OpenLinksIn;
 use crate::browser_tab_item::{BrowserData, browser_of};
-use crate::workspace_api::{opt_str, required_str};
+use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
 use fuxx_workspace::model::split_tree::Dir;
 use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
