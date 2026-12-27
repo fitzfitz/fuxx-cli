@@ -190,7 +190,7 @@ impl AgentTab {
                 .h(px(20.))
                 .px(px(6.))
                 .rounded(px(6.))
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .text_color(hsla(ink))
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(hover_bg)).text_color(hsla(hover_ink)))

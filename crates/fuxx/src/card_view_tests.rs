@@ -25,19 +25,8 @@ fn a_column_with_only_the_prompt_is_empty() {
     assert!(!is_empty_column(&[]), "nothing laid out yet");
 }
 
-/// A placeholder in `cols` cells: whole when it fits, else cut with "…" in the last cell;
-/// nothing when there's no room.
-#[test]
-fn a_placeholder_fits_its_cells_with_an_ellipsis() {
-    use super::fit_words;
-    assert_eq!(fit_words("Type a command", 20), "Type a command");
-    assert_eq!(fit_words("Type a command", 14), "Type a command");
-    assert_eq!(fit_words("Type a command", 8), "Type a \u{2026}");
-    assert_eq!(fit_words("Ask éé", 5), "Ask \u{2026}");
-    assert_eq!(fit_words("Type", 1), "\u{2026}");
-    assert_eq!(fit_words("Type", 0), "");
-}
 use super::*;
+use fuxx_ui::components::folder_tab::{PILL_GAP, PILL_H, PILL_MAX};
 
 #[test]
 fn card_mode_needs_all_four() {

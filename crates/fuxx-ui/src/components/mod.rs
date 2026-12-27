@@ -2,11 +2,16 @@
 //! not: know which feature uses it, or read a setting the kit does not own.
 
 pub mod caret_blink;
+pub mod color_dot;
 mod cursor_choices;
 pub mod cursor_look;
 pub mod cursor_prefs;
 pub mod cursor_rows;
+pub mod drag_cursor;
+pub mod easing;
 pub mod festive;
+pub mod figures;
+pub mod folder_tab;
 pub mod hover_delay;
 pub mod list;
 pub mod menu_row;
@@ -14,5 +19,6 @@ pub mod name_input;
 pub mod overlay_panel;
 pub mod popup;
 pub mod scrollbar;
+pub mod strokes;
 pub mod tip;
 pub mod undo_history;

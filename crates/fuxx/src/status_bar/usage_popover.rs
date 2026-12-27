@@ -7,8 +7,8 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::sidebar::tabular;
 use crate::workspace::Workspace;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::UiColors;

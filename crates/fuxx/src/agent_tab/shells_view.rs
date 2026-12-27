@@ -227,7 +227,7 @@ impl AgentTab {
             "shells-popover",
             content,
             SHELLS_WIDTH,
-            MenuPlace::Right(crate::card_view::EDGE),
+            MenuPlace::Right(fuxx_ui::components::folder_tab::EDGE),
             cx,
         )
     }

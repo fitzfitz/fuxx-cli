@@ -91,7 +91,7 @@ pub fn limit_row(
         .children(used_pct.map(|used| {
             div()
                 .flex_none()
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .text_color(hsla(ink.band(used).1))
                 .child(SharedString::from(pct_text(used)))
         }));

@@ -37,7 +37,6 @@ use gpui::{
 
 use crate::help_panel::render_group;
 use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
-use crate::sidebar::tabular;
 use crate::switcher::{ROW, ROW_GAP};
 use crate::workspace::Workspace;
 use fuxx_base::paths::home_relative;
@@ -45,6 +44,7 @@ use fuxx_git::branch_list::{self, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_git::run::branch_at;
 use fuxx_term::procs::ProgramState;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;

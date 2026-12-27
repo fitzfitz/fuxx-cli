@@ -291,6 +291,8 @@ pub mod size {
     /// M11al, level with the right panel's header; 40 since the pill chore, 2026-11-20: "the
     /// gap between tab and edges is too big").
     pub const TAB_BAR: f32 = 40.0;
+    /// The bar over a tab's own content: a browser tab's address, a file tab's path.
+    pub const TOOLBAR: f32 = 34.0;
     /// The band at the top of the sidebar that the traffic lights sit in (the drag area); 52
     /// since M11al (38 before); since 2026-11-20 down to the pane tab bars' bottom: the
     /// `CARD_INSET` strip over the card and the bar.

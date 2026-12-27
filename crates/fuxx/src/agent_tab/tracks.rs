@@ -150,7 +150,7 @@ fn card_frame(c: &Colors) -> gpui::Div {
         .border_color(hsla(c.panel_border))
         .rounded(px(chat::R_GROUP))
         .text_size(px(text::META))
-        .font_features(crate::sidebar::tabular())
+        .font_features(fuxx_ui::components::figures::tabular())
 }
 
 /// A step card header's words: its counts, "N failed" in the failure's ink, its time.

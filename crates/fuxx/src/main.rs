@@ -121,7 +121,6 @@ mod source_scan;
 mod status_bar;
 mod status_change;
 mod storage;
-mod stroke_stamps;
 mod switcher;
 mod tab_bar;
 mod tab_calls;

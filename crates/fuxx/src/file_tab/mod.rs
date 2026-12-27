@@ -231,7 +231,7 @@ const COLOUR_LINE_MAX: usize = 20_000;
 const CHECKPOINT: usize = 256;
 
 // The view's geometry, in points.
-const TOOLBAR: f32 = crate::browser_tab::BAR;
+const TOOLBAR: f32 = fuxx_ui::theme::tokens::size::TOOLBAR;
 /// The file bar's height (M11ae: its title on two lines); the find bar keeps `TOOLBAR`.
 const FILE_TOOLBAR: f32 = 42.0;
 const BAR_PAD: f32 = 6.0;

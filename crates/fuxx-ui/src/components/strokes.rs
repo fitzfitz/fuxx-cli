@@ -88,5 +88,5 @@ pub fn paint(window: &mut Window, pts: &[(f32, f32)], width: f32, color: Hsla) {
 }
 
 #[cfg(test)]
-#[path = "stroke_stamps_tests.rs"]
+#[path = "strokes_tests.rs"]
 mod tests;

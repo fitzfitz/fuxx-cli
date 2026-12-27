@@ -1122,8 +1122,8 @@ fn count_in(
 /// no Files section, no note).
 fn palette_files_scene() {
     use crate::palette_items::{Key, LISTING, Line, SSH_NOTE, Scope};
-    use crate::sidebar::MARK_SLOT;
     use fuxx_text::row_map::FileMode;
+    use fuxx_ui::marks::MARK_SLOT;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -1527,7 +1527,7 @@ fn palette_relist_scene() {
 fn palette_settings_scene() {
     use crate::palette_items::{Key, Scope, selectable};
     use crate::preferences::Section;
-    use crate::sidebar::MARK_SLOT;
+    use fuxx_ui::marks::MARK_SLOT;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 

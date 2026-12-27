@@ -862,7 +862,7 @@ pub(super) fn agent_box_send_notch() {
             assert_eq!(send.size, size(px(34.), px(34.)), "{n} {when}: 34 across");
             // The box's gap in (`OUTER_INSET`), as the inner box is laid out (chore 33: it was
             // 1 pt further in, off its notch and the controls' line by 1 pt).
-            let inset = px(crate::card_view::OUTER_INSET);
+            let inset = px(fuxx_ui::components::folder_tab::OUTER_INSET);
             assert!(
                 near(outer.right() - send.right(), inset),
                 "{n} {when}: right {outer:?} {send:?}"
@@ -1731,7 +1731,8 @@ pub(super) fn agent_box_card() {
             let column = part(cx, tab, n, "column");
             // The box (no edge of its own since the designer's details) sits in the outer box
             // (its 1 px edge and `OUTER_INSET`), which is 28 in.
-            let inset = crate::card_view::EDGE + crate::card_view::OUTER_INSET;
+            let inset = fuxx_ui::components::folder_tab::EDGE
+                + fuxx_ui::components::folder_tab::OUTER_INSET;
             let (side, edge) = (px(28.0 + inset), px(0.0));
             assert!(
                 (the_box.left() - edge - side).abs() < px(0.5),

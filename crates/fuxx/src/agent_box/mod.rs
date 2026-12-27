@@ -60,7 +60,7 @@ const CONTROL_INSET: f32 = 3.0;
 /// joints' radius, the outer box's bottom corners.
 const SEND: f32 = 34.0;
 /// As the inner box's gap (`card_view::OUTER_INSET`), so the curves stay concentric.
-const SEND_INSET: f32 = crate::card_view::OUTER_INSET;
+const SEND_INSET: f32 = fuxx_ui::components::folder_tab::OUTER_INSET;
 /// The cut's distance round the circle (your words: "add gap between chatbox with button"; the
 /// designer: 6, twice the box's 3 pt step).
 /// 8 since your note (2026-11-22, "add more" round the circle).
@@ -1045,7 +1045,7 @@ impl AgentTab {
         // The context as pills in a folder tab, as the shell tab's composer (chores: "redesign
         // the chat on agent tab to be more likely in terminal tab"): the app's icons, the
         // name ending in "…" past `PILL_MAX`.
-        use crate::card_view::{PILL_H, PILL_MAX};
+        use fuxx_ui::components::folder_tab::{PILL_H, PILL_MAX};
         use fuxx_ui::icons::{Icon, icon};
         let pill = |id: &'static str, glyph: Icon, words: String| {
             div()
@@ -1566,7 +1566,9 @@ impl AgentTab {
                 // bottom-left 3 round `+`.
                 .rounded_t(px(12.))
                 .rounded_bl(px(BUTTON / 2. + CONTROL_INSET))
-                .rounded_br(px(SEND / 2. + SEND_INSET - crate::card_view::OUTER_INSET))
+                .rounded_br(px(
+                    SEND / 2. + SEND_INSET - fuxx_ui::components::folder_tab::OUTER_INSET
+                ))
                 // A press on the box's own room (not a chip or button: theirs act as well)
                 // puts the keyboard in its text, as the framed text box did.
                 .on_mouse_down(
@@ -1602,7 +1604,8 @@ impl AgentTab {
                             .size_full()
                             .rounded_t(px(12.))
                             .rounded_bl(px(BUTTON / 2. + CONTROL_INSET))
-                            .rounded_br(px(SEND / 2. + SEND_INSET - crate::card_view::OUTER_INSET))
+                            .rounded_br(px(SEND / 2. + SEND_INSET
+                                - fuxx_ui::components::folder_tab::OUTER_INSET))
                             .border_2()
                             .border_color(hsla(c.focus_ring)),
                     )
@@ -1656,7 +1659,7 @@ impl AgentTab {
         (the_box, send, corner): (impl IntoElement, impl IntoElement, Vec<AnyElement>),
         c: &Colors,
     ) -> Div {
-        use crate::card_view::{EDGE, OUTER_INSET, PILL_GAP, TAB_PAD, TAB_RISE};
+        use fuxx_ui::components::folder_tab::{EDGE, OUTER_INSET, PILL_GAP, TAB_PAD, TAB_RISE};
         let (outer, edge) = (hsla(c.outer), hsla(c.outer_edge));
         // Your reference (2026-11-21, "the FEELS"): the inner box's edge lit from above — a 1 pt
         // rim behind it, brightest along its top, fading down its sides (the send notch covers
@@ -1735,7 +1738,7 @@ impl AgentTab {
             gpui::canvas(
                 |_, _, _| (),
                 move |bounds, _, window, cx| {
-                    crate::terminal_view::paint_tab_step(
+                    fuxx_ui::components::folder_tab::paint_tab_step(
                         window,
                         (f32::from(bounds.left()), f32::from(bounds.bottom())),
                         outer,
@@ -1767,7 +1770,7 @@ impl AgentTab {
     /// tab, with the popover of any of them hung from its right edge: the tab with its step, or
     /// nothing without either.
     fn corner_tabs(&self, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        use crate::card_view::{EDGE, PILL_GAP, TAB_PAD};
+        use fuxx_ui::components::folder_tab::{EDGE, PILL_GAP, TAB_PAD};
         let pills: Vec<AnyElement> = [
             self.subagents_tab(c, cx),
             self.shells_tab(c, cx),
@@ -1787,7 +1790,7 @@ impl AgentTab {
             gpui::canvas(
                 |_, _, _| (),
                 move |bounds, _, window, cx| {
-                    crate::terminal_view::paint_tab_step_left(
+                    fuxx_ui::components::folder_tab::paint_tab_step_left(
                         window,
                         (f32::from(bounds.right()), f32::from(bounds.bottom())),
                         outer,
@@ -1858,9 +1861,9 @@ impl AgentTab {
                 .flex()
                 .items_center()
                 .gap(px(5.))
-                .h(px(crate::card_view::PILL_H))
+                .h(px(fuxx_ui::components::folder_tab::PILL_H))
                 .px(px(7.))
-                .rounded(px(crate::card_view::PILL_H / 2.))
+                .rounded(px(fuxx_ui::components::folder_tab::PILL_H / 2.))
                 .text_size(px(12.))
                 .text_color(hsla(ink))
                 .cursor_pointer()
@@ -1890,7 +1893,7 @@ impl AgentTab {
     /// The plan tab at the folder-tab row's right (the 2026-11-24 chores, your pick "burger +
     /// count"): a small tab in the folder tab's look round its pill.
     fn plan_tab_shell(&self, plan: AnyElement, outer: gpui::Hsla, edge: gpui::Hsla) -> Div {
-        use crate::card_view::{EDGE, TAB_PAD, TAB_RISE};
+        use fuxx_ui::components::folder_tab::{EDGE, TAB_PAD, TAB_RISE};
         div()
             .flex_none()
             .h(px(TAB_RISE + EDGE))
@@ -2498,7 +2501,8 @@ fn badge(
 
 /// How far the send notch's shape reaches in from the box's bottom-right corner (the send
 /// circle's inset and size, the gap round it and a `JOINT` corner), and how far it runs past it.
-const NOTCH_REACH: f32 = SEND + NOTCH_GAP + JOINT + SEND_INSET - crate::card_view::OUTER_INSET;
+const NOTCH_REACH: f32 =
+    SEND + NOTCH_GAP + JOINT + SEND_INSET - fuxx_ui::components::folder_tab::OUTER_INSET;
 const NOTCH_OVER: f32 = 2.0;
 
 /// The send notch cut from the inner box's bottom-right, one shape in the outer colour painted
@@ -2609,7 +2613,7 @@ fn paint_sweep(
     ink: SweepInk,
 ) {
     use crate::agent_sweep::{GLOW, Notch, PIECES, STILL_MS, Shape, TAIL, frame, outline};
-    use crate::card_view::OUTER_INSET;
+    use fuxx_ui::components::folder_tab::OUTER_INSET;
     let (x0, y0) = (f32::from(bounds.left()), f32::from(bounds.top()));
     let (x1, y1) = (f32::from(bounds.right()), f32::from(bounds.bottom()));
     let (right, bottom) = (x1 + OUTER_INSET, y1 + OUTER_INSET);
@@ -2635,7 +2639,7 @@ fn paint_sweep(
     let length = rim.length();
     // Chore 46: no paths (each batch costs a whole-window MSAA pass every frame it runs).
     let stroke = |window: &mut Window, pts: &[(f32, f32)], width: f32, color: gpui::Hsla| {
-        crate::stroke_stamps::paint(window, pts, width, color);
+        fuxx_ui::components::strokes::paint(window, pts, width, color);
     };
     if still {
         let alpha = 0.45 * (1. - ms / STILL_MS).max(0.);

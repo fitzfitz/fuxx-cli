@@ -41,6 +41,7 @@ use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_ui::theme::tokens::size::TOOLBAR;
 use fuxx_ui::theme::tokens::text;
 use fuxx_workspace::model::TabId;
 
@@ -53,8 +54,7 @@ actions!(
     [Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom]
 );
 
-/// The bar's height, its buttons, the field's height and its rounding.
-pub const BAR: f32 = 34.0;
+/// The bar's buttons, the field's height and its rounding.
 const BUTTON: f32 = 24.0;
 const BUTTON_GAP: f32 = 2.0;
 const FIELD: f32 = 24.0;
@@ -846,7 +846,7 @@ impl BrowserTab {
             .flex_row()
             .items_center()
             .w_full()
-            .h(px(BAR))
+            .h(px(TOOLBAR))
             .px(px(BAR_PAD))
             .gap(px(BUTTON_GAP))
             .bg(hsla(ui.card))

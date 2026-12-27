@@ -37,7 +37,6 @@ use crate::panel_kit::{
     SECTION_SIDE, SMALL, TEXT, mark_ink, note,
 };
 use crate::right_sidebar::{REFRESH, back_off, due, find_root};
-use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_git::branch_list::Head;
 use fuxx_git::branches::FetchMode;
@@ -46,6 +45,7 @@ use fuxx_git::stage::{self as git_stage, FileWork};
 use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
 use fuxx_text::row_map::FileMode;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::tip::{Tip, tip_box};
 use fuxx_ui::icons::{Icon, glyph, glyph_sized};
 use fuxx_ui::theme::hsla;

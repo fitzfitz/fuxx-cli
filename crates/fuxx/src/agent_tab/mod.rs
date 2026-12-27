@@ -6108,7 +6108,7 @@ impl AgentTab {
                     .max_w(relative(0.35))
                     .truncate()
                     .text_size(px(text::META))
-                    .font_features(crate::sidebar::tabular())
+                    .font_features(fuxx_ui::components::figures::tabular())
                     .child(right),
             )
             .child(close);
@@ -6234,7 +6234,7 @@ impl AgentTab {
             Some((open, _)) => panel
                 .with_animation(
                     ("agent-modal-open", opened),
-                    Animation::new(open).with_easing(crate::agent_top::ease_out_cubic),
+                    Animation::new(open).with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     |d, t| d.opacity(t).mt(px(8. * (1. - t))),
                 )
                 .into_any_element(),
@@ -6272,7 +6272,7 @@ impl AgentTab {
             Some((_, fade)) => scrim_box
                 .with_animation(
                     ("agent-modal-scrim", opened),
-                    Animation::new(fade).with_easing(crate::agent_top::ease_out_cubic),
+                    Animation::new(fade).with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     move |d, t| {
                         d.bg(gpui::Hsla {
                             a: scrim.a * t,
@@ -6329,7 +6329,8 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        use crate::agent_top::{PillMark, animating, ease_out_cubic, pill};
+        use crate::agent_top::{PillMark, animating, pill};
+        use fuxx_ui::components::easing::ease_out_cubic;
         let (status, stopping) = (self.worded_status(), self.stopping.is_some());
         // One working mark (chore 17, your pick B; chore 31: also a live subagent's view): while
         // the chat's mark shows, its spinner is the mark; the tab gets its own back when it goes.
@@ -6399,7 +6400,7 @@ impl AgentTab {
             .flex_none()
             .items_center()
             .gap(px(5.))
-            .h(px(crate::card_view::PILL_H))
+            .h(px(fuxx_ui::components::folder_tab::PILL_H))
             // Its right side flush (the 2026-11-24 chores: "the gap, make it smaller"): the folder
             // chip's own padding is the gap.
             .pl(px(8.))
@@ -6689,9 +6690,8 @@ impl AgentTab {
     /// The cost and the context (`+$1.31 $314.65  Context ▬ 69%`), as the clock's panel shows
     /// them (the 2026-11-24 chores; the top bar's before); none with neither known.
     pub(crate) fn cost_context(&self, c: &Colors) -> Option<AnyElement> {
-        use crate::agent_top::{
-            Band, METER_H, METER_W, Trim, animating, band, ease_out_cubic, meter_fill,
-        };
+        use crate::agent_top::{Band, METER_H, METER_W, Trim, animating, band, meter_fill};
+        use fuxx_ui::components::easing::ease_out_cubic;
         let clock_now = Instant::now();
         let ms = Duration::from_millis;
         let cost = self.conversation.cost_usd();
@@ -6822,7 +6822,7 @@ impl AgentTab {
                 .flex()
                 .items_center()
                 .text_size(px(text::META))
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .text_color(hsla(c.dim))
                 .children(cost_group)
                 .when(cost.is_some() && context.is_some(), |d| {
@@ -7257,7 +7257,7 @@ impl Render for AgentTab {
                         .with_animation(
                             ("agent-cleared", self.cleared),
                             Animation::new(Duration::from_millis(220))
-                                .with_easing(crate::agent_top::ease_out_cubic),
+                                .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                             |d, t| d.opacity(t),
                         )
                         .into_any_element()

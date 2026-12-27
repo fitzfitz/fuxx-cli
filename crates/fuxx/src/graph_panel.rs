@@ -317,7 +317,7 @@ fn lanes(row: &Row, columns: usize, head: bool, inks: Vec<Rgb>, fill: Rgb) -> im
                     // Chore 46: no paths (each batch costs the GPU a whole-window MSAA pass a
                     // frame): straight lines are thin quads, curves runs of round quads, the
                     // dots and rings round quads.
-                    use crate::stroke_stamps;
+                    use fuxx_ui::components::strokes;
                     let o = bounds.origin;
                     let (ox, oy) = (f32::from(o.x), f32::from(o.y));
                     let h = f32::from(bounds.size.height);
@@ -333,8 +333,8 @@ fn lanes(row: &Row, columns: usize, head: bool, inks: Vec<Rgb>, fill: Rgb) -> im
                         ));
                     };
                     let curve = |window: &mut gpui::Window, lane: usize, pts: [(f32, f32); 4]| {
-                        let line = stroke_stamps::cubic(pts[0], pts[1], pts[2], pts[3], 16);
-                        stroke_stamps::paint(window, &line, LINE, hsla(ink(&inks, lane)));
+                        let line = strokes::cubic(pts[0], pts[1], pts[2], pts[3], 16);
+                        strokes::paint(window, &line, LINE, hsla(ink(&inks, lane)));
                     };
                     for &j in &row.through {
                         bar(window, j, top, bottom);

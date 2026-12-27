@@ -11,8 +11,9 @@
 //! pushing your message off while the chat follows its end).
 
 use super::*;
-use crate::agent_chat::{FLASH_MS, GLIDE_MS, chat, flash_strength, glide_at, glide_from};
+use crate::agent_chat::{GLIDE_MS, chat, glide_at, glide_from};
 use fuxx_agent::agent_lanes::View;
+use fuxx_ui::components::easing::{FLASH_MS, flash_strength};
 use gpui::{ClickEvent, Div, ListOffset, canvas};
 
 /// The strip: a tool row's height, set in from the chat's top by its first row's gap; what of
@@ -195,7 +196,7 @@ impl AgentTab {
                 .with_animation(
                     ("agent-latest-strip", self.strip.appeared),
                     Animation::new(Duration::from_millis(FADE_MS))
-                        .with_easing(crate::agent_top::ease_out_cubic),
+                        .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     |d, t| d.opacity(t),
                 )
         });

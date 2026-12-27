@@ -23,6 +23,7 @@
 use crate::new_tab_menu::OpenNewTabMenu;
 use crate::rename_box::RenameBox;
 use crate::window_settings::{CONFIRM_CLOSE, WindowSettings};
+use fuxx_ui::components::drag_cursor::hold_closed_hand;
 use fuxx_ui::settings::row::OFF;
 use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
@@ -32,8 +33,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, CursorStyle,
-    Div, DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
+    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, Div,
+    DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
     SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
@@ -919,7 +920,9 @@ impl Workspace {
                     .with_animation(
                         ("pane-tab-flash", seq as usize),
                         Animation::new(Duration::from_millis(crate::link_route::FLASH_MS)),
-                        |d, t| d.opacity(LINK_FLASH * crate::agent_chat::flash_strength(t)),
+                        |d, t| {
+                            d.opacity(LINK_FLASH * fuxx_ui::components::easing::flash_strength(t))
+                        },
                     )
             });
         let tab = div()
@@ -1325,17 +1328,6 @@ impl Workspace {
         }
         self.split(axis, window, cx);
     }
-}
-
-/// A drag just starting (from `on_drag`) shows the closed hand anywhere in the window until it
-/// ends: GPUI takes a drag's cursor from the dragged element's own, which would also be its
-/// hover cursor (a tab's is the arrow), so it is set on the drag once GPUI has made it (right
-/// after `on_drag` returns). While a drag has a cursor, every element GPUI paints asks for it
-/// window-wide, over any element's own (a terminal's I-beam).
-pub(crate) fn hold_closed_hand(window: &Window, cx: &mut App) {
-    window.defer(cx, |window, cx| {
-        cx.set_active_drag_cursor_style(CursorStyle::ClosedHand, window);
-    });
 }
 
 /// One of a bar's buttons (M11al §4.6: `BUTTON` square, its `BUTTON_ICON` glyph): its icon

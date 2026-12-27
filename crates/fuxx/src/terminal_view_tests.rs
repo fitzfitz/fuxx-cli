@@ -6,7 +6,12 @@ fn the_tab_step_svgs_are_the_steps_radius() {
     for i in [Icon::TabStepFill, Icon::TabStepEdge] {
         assert_eq!(
             view_box(i),
-            (0.0, 0.0, super::TAB_STEP, super::TAB_STEP),
+            (
+                0.0,
+                0.0,
+                fuxx_ui::components::folder_tab::TAB_STEP,
+                fuxx_ui::components::folder_tab::TAB_STEP
+            ),
             "{i:?}"
         );
     }

@@ -2182,14 +2182,15 @@ impl Element for ComposerText {
             // The ghost on one row, with room for its " ⇥".
             let words = if ghost {
                 let one_row = words.split_whitespace().collect::<Vec<_>>().join(" ");
-                let fit = crate::card_view::fit_words(&one_row, cols.saturating_sub(2));
+                let fit =
+                    fuxx_ui::components::folder_tab::fit_words(&one_row, cols.saturating_sub(2));
                 if fit.is_empty() {
                     fit
                 } else {
                     format!("{fit} \u{21E5}")
                 }
             } else {
-                crate::card_view::fit_words(&words, cols)
+                fuxx_ui::components::folder_tab::fit_words(&words, cols)
             };
             let at = point(bounds.left() + words_in, bounds.top());
             if !words.is_empty() {

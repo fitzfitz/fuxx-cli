@@ -898,7 +898,7 @@ impl AgentTab {
             card.with_animation(
                 SharedString::from(format!("ask-fade-{tag}-{}", ui.id)),
                 Animation::new(Duration::from_millis(size::FADE_MS))
-                    .with_easing(crate::agent_top::ease_out_cubic),
+                    .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                 |d, t| d.opacity(t),
             )
             .into_any_element()

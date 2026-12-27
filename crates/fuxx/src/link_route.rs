@@ -331,7 +331,7 @@ impl crate::workspace::Workspace {
 }
 
 /// How long a reused pane's tab pill flashes (as the latest prompt's jump: `agent_chat`).
-pub const FLASH_MS: u64 = crate::agent_chat::FLASH_MS;
+pub const FLASH_MS: u64 = fuxx_ui::components::easing::FLASH_MS;
 
 #[cfg(test)]
 #[path = "link_route_tests.rs"]

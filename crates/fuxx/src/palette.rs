@@ -37,16 +37,17 @@ use crate::palette_items::{
     palette_step, parse_query, selectable, text_for_scope,
 };
 use crate::preferences::PaletteSetting;
-use crate::sidebar::{MARK_SLOT, tabular};
 use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
 use crate::workspace::Workspace;
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
 use fuxx_text::row_map::FileMode;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::icons::{Icon, glyph};
+use fuxx_ui::marks::MARK_SLOT;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

@@ -114,7 +114,7 @@ pub(crate) fn mono(text: impl Into<SharedString>, ink: Rgb, family: SharedString
 pub(crate) fn tail(text: impl Into<SharedString>, ink: Rgb) -> Div {
     div()
         .flex_none()
-        .font_features(crate::sidebar::tabular())
+        .font_features(fuxx_ui::components::figures::tabular())
         .text_size(px(TAIL))
         .text_color(hsla(ink))
         .child(text.into())
@@ -141,7 +141,7 @@ pub(crate) fn header(title: &str, count: Option<AnyElement>, ui: &UiColors) -> D
         .children(count.map(|count| {
             div()
                 .flex_none()
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .child(count)
         }))
 }

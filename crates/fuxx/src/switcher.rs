@@ -13,10 +13,12 @@ use gpui::{
     App, Context, Div, FontWeight, HighlightStyle, StyledText, Window, div, prelude::*, px,
 };
 
-use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::color_dot::color_dot;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::marks;
+use fuxx_ui::marks::{MARK_SLOT, mark_size, mark_slot};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;

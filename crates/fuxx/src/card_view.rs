@@ -14,6 +14,7 @@ use fuxx_term::blocks::{Block, Outcome, Segment, segments, tag_id_at};
 use fuxx_term::command_name::{card_duration, ran_label};
 use fuxx_term::grid::{CellView, CursorView, lines_snapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_ui::components::folder_tab::{EDGE, OUTER_INSET, TAB_PAD, TAB_RISE};
 use fuxx_ui::theme::Theme;
 use fuxx_ui::theme::tokens::size as ui_size;
 
@@ -420,24 +421,9 @@ pub fn is_empty_column(items: &[Item]) -> bool {
         })
 }
 
-/// A placeholder in `cols` cells (fuxx's own words, one cell a character): whole when it fits,
-/// else cut with "…" in the last cell.
-pub fn fit_words(words: &str, cols: usize) -> String {
-    if words.chars().count() <= cols {
-        return words.to_string();
-    }
-    if cols == 0 {
-        return String::new();
-    }
-    let mut cut: String = words.chars().take(cols - 1).collect();
-    cut.push('\u{2026}');
-    cut
-}
-
 /// The rework's sizes (note 88 "Rework"), points: a 1 pt edge; the card surface's padding and
 /// the gap above its output; the composer: the context row, the inner box 3 pt in from the outer
 /// box's sides and bottom (5 until the chores after the rework), its padding.
-pub const EDGE: f32 = 1.0;
 pub const SURF_PAD_TOP: f32 = 8.0;
 pub const SURF_PAD_X: f32 = 12.0;
 pub const SURF_PAD_BOTTOM: f32 = 10.0;
@@ -445,18 +431,8 @@ pub const OUT_GAP: f32 = 4.0;
 /// From the composer's top to its inner box: the tab's rise, the box's edge, and the box's gap
 /// (`OUTER_INSET`), so the gap on top matches the sides (your report, 2026-11-22).
 pub const CTX_ROW: f32 = TAB_RISE + OUTER_INSET;
-/// The folder-tab composer (the designer's details): the context pills sit in a tab that rises
-/// `TAB_RISE` above the box's top edge, `PILL_H` tall, `TAB_PAD` in from the tab's sides,
-/// `PILL_GAP` apart.
-pub const TAB_RISE: f32 = 25.0;
-pub const PILL_H: f32 = 22.0;
-pub const TAB_PAD: f32 = 3.0;
-pub const PILL_GAP: f32 = 4.0;
 /// The cells `❯ ` takes in front of the typing: the rows under the first hang this far in.
 pub const INDENT_COLS: usize = 2;
-/// A folder or branch pill's widest; its name ends in "…" past it.
-pub const PILL_MAX: f32 = 160.0;
-pub const OUTER_INSET: f32 = 5.0;
 pub const INNER_PAD_X: f32 = 14.0;
 pub const INNER_PAD_Y: f32 = 12.0;
 /// The composer's height beside its rows: the outer box's edges, the context row, the inner

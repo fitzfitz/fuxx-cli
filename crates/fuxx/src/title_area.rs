@@ -44,16 +44,18 @@ use gpui::{
 
 use crate::notification_list::Entry;
 use crate::preferences;
-use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
+use crate::sidebar::FOOTER;
 use crate::sidebar_toggle::{self, HIT, band_button};
 use crate::status_bar::status_bar_room;
 use crate::tab_menu::Dismiss;
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::marks;
+use fuxx_ui::marks::{MARK_SLOT, mark_size, mark_slot};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CHROME_LINE, TOP_BAND};

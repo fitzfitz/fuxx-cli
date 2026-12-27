@@ -45,7 +45,7 @@ pub fn frame(ms: f32) -> Option<Frame> {
             landing: 0.0,
         });
     }
-    let head = crate::agent_top::ease_out_cubic(lap / LAP_MS);
+    let head = fuxx_ui::components::easing::ease_out_cubic(lap / LAP_MS);
     let fade_in = (lap / FADE_IN_MS).min(1.0);
     let out = ((lap - FADE_OUT_FROM_MS) / (LAP_MS - FADE_OUT_FROM_MS)).clamp(0.0, 1.0);
     let fade_out = 1.0 - out * out;

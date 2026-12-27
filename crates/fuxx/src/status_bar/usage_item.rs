@@ -6,9 +6,9 @@ use std::time::Duration;
 use gpui::{Context, FontWeight, MouseButton, MouseDownEvent, Window, div, prelude::*, px};
 
 use super::{CHIP, CHIP_PAD, CHIP_RADIUS, text_width};
-use crate::sidebar::tabular;
 use crate::usage_strip::StripAgent;
 use crate::workspace::Workspace;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};
 

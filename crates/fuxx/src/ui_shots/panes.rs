@@ -2042,7 +2042,7 @@ fn browser_tab_scenes() {
                 // Its bar (M11al §9) sits in the card: the card's fill, the card's hairline under it.
                 bar_probe.set(Some((
                     field.left() - px(2.0),
-                    px(bar_bottom + crate::browser_tab::BAR),
+                    px(bar_bottom + fuxx_ui::theme::tokens::size::TOOLBAR),
                 )));
                 if scene == "browser-tab-suggestions" {
                     cx.update(|cx| {

@@ -6,9 +6,9 @@ use gpui::{
 };
 
 use super::{SEPARATOR, text_width};
-use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{Cost, memory_text};
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};

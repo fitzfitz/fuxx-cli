@@ -476,7 +476,7 @@ impl AgentTab {
                             .child(div().flex_1())
                             .child(
                                 div()
-                                    .font_features(crate::sidebar::tabular())
+                                    .font_features(fuxx_ui::components::figures::tabular())
                                     .text_color(hsla(c.panel_dim))
                                     .child(SharedString::from(format!("{done} of {}", list.len()))),
                             )
@@ -1256,7 +1256,7 @@ pub(super) fn right_words(words: String, ink: Rgb) -> gpui::Div {
         .min_w(px(0.))
         .max_w(relative(0.4))
         .truncate()
-        .font_features(crate::sidebar::tabular())
+        .font_features(fuxx_ui::components::figures::tabular())
         .text_color(hsla(ink))
         .child(SharedString::from(words))
 }
