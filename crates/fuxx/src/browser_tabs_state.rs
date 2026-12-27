@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use fuxx_workspace::model::TabId;
 
-use crate::browser::Browser;
 use crate::workspace_browser::Browsers;
+use fuxx_browser_ui::window::Browser;
 
 pub(crate) struct BrowserTabs {
     /// Each tab's title as its page last said (for the tab bar and a workspace's name).

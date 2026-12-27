@@ -31,7 +31,6 @@ use objc2::MainThreadMarker;
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
-use crate::browser::{BarLook, Browser, Page, PageState, forget_saved_data};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
 use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::pane_browser::{Overlays, Showing};
@@ -39,10 +38,11 @@ use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::scripts::{self, Snapshot};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
+use fuxx_browser_ui::page::{Page, forget_saved_data, settled};
+use fuxx_browser_ui::window::{Browser, bar_look};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
-use fuxx_ui::theme::Theme;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
@@ -70,16 +70,6 @@ pub fn popped_title(page: &str) -> String {
     match page.trim() {
         "" => "Browser".to_string(),
         page => page.to_string(),
-    }
-}
-
-/// The browsers' top bar for the fuxx theme and the `browser-address-bar` setting: dark with a
-/// dark theme, its loading line in the theme's accent.
-pub fn bar_look(theme: &Theme, address_bar: bool) -> BarLook {
-    BarLook {
-        dark: theme.is_dark(),
-        accent: theme.ui().accent,
-        address_bar,
     }
 }
 
@@ -821,17 +811,6 @@ impl Workspace {
             self.focus_active(window, cx);
         }
     }
-}
-
-/// Once the page has stopped loading: its address and title, or why it failed to load.
-fn settled(state: &PageState) -> Option<Result<Value, ApiError>> {
-    if state.loading {
-        return None;
-    }
-    Some(match &state.error {
-        Some(error) => Err(ApiError::refused(error.clone())),
-        None => Ok(json!({ "url": state.url, "title": state.title })),
-    })
 }
 
 /// A page's own error as the reply's: a time limit passed is `timeout`, the rest `refused`.

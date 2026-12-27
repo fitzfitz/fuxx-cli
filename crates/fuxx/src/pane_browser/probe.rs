@@ -38,12 +38,14 @@ use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use serde_json::{Value, json};
 
 use super::{PaneWebView, native_frame};
-use crate::browser::{self, BarLook, Browser, PageEvent};
 use crate::browser_tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
 use crate::terminal_view::Copy;
 use crate::workspace::{
     CloseSession, NewTab, NewWorkspace, NextTab, PrevPane, RenameSession, SelectSession1,
 };
+use fuxx_browser_ui::page::PageEvent;
+use fuxx_browser_ui::window::probe::serve_probe_pages;
+use fuxx_browser_ui::window::{BarLook, Browser};
 use fuxx_ui::platform::reduce_motion;
 use fuxx_ui::platform::web_answer::within;
 
@@ -313,7 +315,7 @@ impl Probe {
     async fn run(&self, before: &[isize], cx: &mut AsyncApp) -> Result<Value, String> {
         let started = Instant::now();
         let ex = cx.background_executor().clone();
-        let home = format!("http://127.0.0.1:{}/", browser::serve_probe_pages()?);
+        let home = format!("http://127.0.0.1:{}/", serve_probe_pages()?);
 
         // GPUI's window and view, found the way fuxx finds its main window.
         let ns_window =

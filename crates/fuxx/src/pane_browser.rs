@@ -28,7 +28,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
-use crate::browser::{Page, PageEvent};
+use fuxx_browser_ui::page::{Page, PageEvent};
 use fuxx_ui::platform::reduce_motion;
 
 mod probe;

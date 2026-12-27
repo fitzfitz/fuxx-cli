@@ -2198,11 +2198,20 @@ dependencies = [
 name = "fuxx-browser-ui"
 version = "0.17.0"
 dependencies = [
+ "alacritty_terminal",
+ "block2 0.6.2",
+ "futures",
  "fuxx-base",
  "fuxx-browser",
  "fuxx-text",
  "fuxx-ui",
+ "fuxx-wire",
  "gpui",
+ "gpui_platform",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-web-kit",
  "serde",
  "serde_json",
 ]

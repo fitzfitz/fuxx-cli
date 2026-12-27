@@ -24,7 +24,9 @@ use objc2_foundation::{
 };
 use objc2_web_kit::WKWebView;
 
-use super::{BarLook, BrowserDelegate, navigate};
+use super::BarLook;
+use crate::page::delegate::{BrowserDelegate, navigate};
+use crate::page::follow_system_appearance;
 use fuxx_browser::address::normalize_url;
 
 /// The toolbar items' identifiers, in the bar's order.
@@ -136,7 +138,7 @@ thread_local! {
 
 /// What the bar keeps. The web view and the page's delegate belong to the `Browser`, so the bar
 /// only points at them; the toolbar holds the bar weakly, and the `Browser` keeps it.
-pub(super) struct BarState {
+pub(crate) struct BarState {
     view: Weak<WKWebView>,
     page: Weak<BrowserDelegate>,
     field: Retained<NSTextField>,
@@ -159,7 +161,7 @@ define_class!(
     #[unsafe(super = NSObject)]
     #[thread_kind = MainThreadOnly]
     #[ivars = BarState]
-    pub(super) struct TopBar;
+    pub(crate) struct TopBar;
 
     // SAFETY: NSObjectProtocol has no safety requirements.
     unsafe impl NSObjectProtocol for TopBar {}
@@ -391,12 +393,12 @@ impl TopBar {
 
     /// Bring the buttons, the field and the loading line up to date with the page, and the
     /// page's light or dark with macOS's.
-    pub(super) fn refresh(&self) {
+    pub(crate) fn refresh(&self) {
         let Some(view) = self.ivars().view.load() else {
             return;
         };
         // Followed on each refresh, which the browser check runs at least every 500 ms.
-        super::follow_system_appearance(&view, self.mtm());
+        follow_system_appearance(&view, self.mtm());
         // SAFETY: main thread; plain property reads.
         let (url, loading, progress, can_back, can_forward) = unsafe {
             (

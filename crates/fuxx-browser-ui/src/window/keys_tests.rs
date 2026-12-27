@@ -1,88 +1,11 @@
+//! The browser window's own shortcuts, on every keyboard layout.
+
 use super::*;
-use serde_json::{Value, json};
 
 #[test]
 fn only_the_person_s_open_takes_the_keyboard() {
     assert_eq!(front_order(true), FrontOrder::TakeKeyboard);
     assert_eq!(front_order(false), FrontOrder::KeepKeyboard);
-}
-
-#[test]
-fn answers_become_values() {
-    assert_eq!(parse_answer(r#"{"ok":"fuxx"}"#), Ok(json!("fuxx")));
-    assert_eq!(
-        parse_answer(r#"{"ok":{"a":1,"b":[true,null]}}"#),
-        Ok(json!({"a": 1, "b": [true, null]}))
-    );
-    assert_eq!(parse_answer(r#"{"ok":null}"#), Ok(Value::Null));
-    // A function at the top level: `JSON.stringify` leaves `ok` out.
-    assert_eq!(parse_answer("{}"), Ok(Value::Null));
-    assert_eq!(
-        parse_answer(r#"{"error":"ReferenceError: Can't find variable: nope"}"#),
-        Err("the script failed: ReferenceError: Can't find variable: nope".to_string())
-    );
-    assert!(
-        parse_answer("not json")
-            .unwrap_err()
-            .starts_with("the page's answer")
-    );
-    assert!(
-        parse_answer("[1]")
-            .unwrap_err()
-            .starts_with("the page's answer")
-    );
-}
-
-#[test]
-fn a_load_that_never_left_the_blank_page_failed() {
-    let url = "http://localhost:3000/";
-    let failed = Some(format!("the page failed to load: {url}"));
-    assert_eq!(load_error(Some(url), "", false, None), failed);
-    assert_eq!(load_error(Some(url), "about:blank", false, None), failed);
-    // Still loading, or nothing asked for yet: no verdict.
-    assert_eq!(load_error(Some(url), "", true, None), None);
-    assert_eq!(load_error(None, "", false, None), None);
-    // A page arrived (even after a redirect elsewhere).
-    assert_eq!(
-        load_error(Some(url), "http://localhost:3000/login", false, None),
-        None
-    );
-}
-
-#[test]
-fn a_failed_navigation_gives_its_reason() {
-    let url = "http://localhost:3000/";
-    let refused = Some("Could not connect to the server.");
-    let failed = Some("the page failed to load: Could not connect to the server.".to_string());
-    // The old page is still showing: only WebKit's reason tells.
-    assert_eq!(
-        load_error(Some(url), "https://example.com/", false, refused),
-        failed
-    );
-    assert_eq!(load_error(Some(url), "", false, refused), failed);
-    // Not while something is still loading (a redirect or the next try).
-    assert_eq!(
-        load_error(Some(url), "https://example.com/", true, refused),
-        None
-    );
-}
-
-#[test]
-fn only_a_syntax_error_is_retried_as_statements() {
-    let exception = 4; // WKErrorJavaScriptExceptionOccurred
-    let syntax = Some("SyntaxError: Unexpected keyword 'const'");
-    assert!(did_not_parse("WKErrorDomain", exception, syntax));
-    // The script ran and threw outside fuxx's try (a page patched JSON.stringify): never again.
-    assert!(!did_not_parse(
-        "WKErrorDomain",
-        exception,
-        Some("Error: patched")
-    ));
-    assert!(!did_not_parse("WKErrorDomain", exception, None));
-    // Other WebKit errors (the web view went away, an unsupported result type).
-    assert!(!did_not_parse("WKErrorDomain", 1, syntax));
-    assert!(!did_not_parse("WKErrorDomain", 5, syntax));
-    assert!(!did_not_parse("NSURLErrorDomain", exception, syntax));
 }
 
 #[test]

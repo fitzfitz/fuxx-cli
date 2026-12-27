@@ -1,0 +1,387 @@
+//! A web page fuxx drives (M10c): a `WKWebView` in a browser window or over a pane, through objc2: loading it,
+//! running scripts in it, a picture of it, and when it has settled.
+//!
+//! Every WebKit and AppKit call runs on the main thread (a [`Page`] can't leave it). WebKit answers scripts and
+//! screenshots through completion blocks, also on the main thread; each answer goes into a channel the caller awaits
+//! from a GPUI task, so nothing ever blocks the run loop waiting for a page.
+//!
+//! `answers` is what WebKit's answers mean, `data` where pages keep cookies and logins, `delegate` what WebKit tells.
+//! Must not: know who asked for the page (a tab, a window, an agent).
+
+use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
+use std::rc::{Rc, Weak};
+
+use block2::RcBlock;
+use futures::channel::mpsc::UnboundedSender;
+use futures::channel::oneshot;
+use objc2::rc::Retained;
+use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2::{DefinedClass, MainThreadMarker, msg_send, sel};
+use objc2_app_kit::{
+    NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+    NSApplication, NSImage,
+};
+use objc2_foundation::{NSArray, NSError, NSObjectProtocol, NSString};
+use objc2_web_kit::{WKUserScript, WKUserScriptInjectionTime, WKWebView, WKWebViewConfiguration};
+use serde_json::{Value, json};
+
+use fuxx_browser::scripts;
+use fuxx_ui::platform::png::png_bytes;
+use fuxx_ui::platform::web_answer::CLOSED;
+use fuxx_wire::scripting::ApiError;
+
+use answers::{Slot, Unanswered, answer, evaluate, is_syntax_error, script_answer};
+use data::data_store;
+use delegate::{BrowserDelegate, navigate};
+
+pub(crate) mod answers;
+mod data;
+pub(crate) mod delegate;
+
+pub use data::forget_saved_data;
+
+/// What a browser shows. `url` and `title` are empty until there is a page with them; once
+/// nothing is loading, `error` is `the page failed to load: <reason>` if the last navigation
+/// failed (WebKit's reason, or the address when a `load` never left the blank page).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PageState {
+    pub url: String,
+    pub title: String,
+    pub loading: bool,
+    pub error: Option<String>,
+}
+
+/// What a page tells whoever shows it: the person clicked in it (they mean to type there), or a
+/// navigation started, arrived, finished or failed (its address, title and buttons may have
+/// changed).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageEvent {
+    Clicked,
+    Changed,
+}
+
+/// A web page fuxx drives: a web view (in a browser window, or in a pane of fuxx's window), its
+/// delegate, and the scripts and screenshots WebKit hasn't answered yet. Main thread only.
+/// Dropping it stops the page, and every script or screenshot still waiting answers `browser
+/// closed`.
+pub struct Page {
+    pub(crate) view: Retained<WKWebView>,
+    /// The web view's delegates (it holds them weakly, so it lives here).
+    pub(crate) delegate: Retained<BrowserDelegate>,
+    /// Whether it was made with `browser-keep-data` on (it uses the saved data store).
+    keep_data: bool,
+    /// Scripts and screenshots WebKit hasn't answered yet.
+    pending: RefCell<Vec<Weak<dyn Unanswered>>>,
+}
+
+impl Page {
+    /// What a page's web view is made with: the data store `keep_data` picks (see `data_store`)
+    /// and a `window.open` that loads in the same view.
+    pub fn configuration(
+        keep_data: bool,
+        mtm: MainThreadMarker,
+    ) -> Retained<WKWebViewConfiguration> {
+        // SAFETY: main thread (the marker); plain WebKit set-up with valid arguments.
+        unsafe {
+            let config = WKWebViewConfiguration::new(mtm);
+            config.setWebsiteDataStore(&data_store(keep_data, mtm));
+            let shim = WKUserScript::initWithSource_injectionTime_forMainFrameOnly(
+                mtm.alloc(),
+                &NSString::from_str(scripts::window_open_shim()),
+                WKUserScriptInjectionTime::AtDocumentStart,
+                true,
+            );
+            config.userContentController().addUserScript(&shim);
+            config
+        }
+    }
+
+    /// Take on `view`, made with `configuration(keep_data)`: its delegates, and Safari's Web
+    /// Inspector where macOS allows it (13.3 and later).
+    pub fn new(view: Retained<WKWebView>, keep_data: bool, mtm: MainThreadMarker) -> Page {
+        let delegate = BrowserDelegate::new(mtm);
+        // SAFETY: main thread; the delegate is kept alive by the `Page`, which clears both
+        // delegate links before it goes.
+        unsafe {
+            if view.respondsToSelector(sel!(setInspectable:)) {
+                view.setInspectable(true);
+            }
+            view.setUIDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+            view.setNavigationDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+        }
+        for key in WATCHED {
+            let key = NSString::from_str(key);
+            // SAFETY: main thread; the delegate outlives the observation (`Drop` removes it
+            // before the delegate can go). No options, no context.
+            let _: () = unsafe {
+                msg_send![
+                    &*view,
+                    addObserver: &*delegate,
+                    forKeyPath: &*key,
+                    options: 0usize,
+                    context: std::ptr::null_mut::<c_void>()
+                ]
+            };
+        }
+        Page {
+            view,
+            delegate,
+            keep_data,
+            pending: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Tell `events` (or, with none, no one) about each navigation.
+    pub fn set_events(&self, events: Option<UnboundedSender<PageEvent>>) {
+        self.delegate.ivars().events.replace(events);
+    }
+
+    /// Go to `url` (already normalised to http or https). Returns at once; `state` tells when
+    /// the page has loaded, or that it failed to.
+    pub fn load(&self, url: &str) {
+        navigate(&self.view, &self.delegate, url);
+    }
+
+    /// Run `js` in the page and answer with its value as JSON (`undefined` as `null`; what JSON
+    /// can't hold, such as functions and DOM nodes, as `null` or `{}`), or what it threw as
+    /// `the script failed: <error>`. It runs as one expression (on any page); when that doesn't
+    /// parse, as statements through `eval`, which some pages' Content-Security-Policy forbids.
+    /// The answer never times out by itself: the caller limits the wait (see [`within`]).
+    pub fn eval(&self, js: &str) -> oneshot::Receiver<Result<Value, String>> {
+        let (tx, rx) = oneshot::channel();
+        let slot = self.pend(tx);
+        let statements = scripts::eval_statements_js(js);
+        // Weak: a block WebKit never calls must not keep the view alive.
+        let view = objc2::rc::Weak::from_retained(&self.view);
+        let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
+            // SAFETY: WebKit passes a valid object or nil for each.
+            match unsafe { (result.as_ref(), error.as_ref()) } {
+                // The expression form didn't parse, so nothing ran: try it as statements. Any
+                // other failure may come after the code ran, and is never run again.
+                (_, Some(error)) if is_syntax_error(error) => match view.load() {
+                    Some(view) => evaluate(&view, &statements, slot.clone()),
+                    None => answer(&slot, Err(CLOSED.to_string())),
+                },
+                (result, error) => answer(&slot, script_answer(result, error)),
+            }
+        });
+        let script = NSString::from_str(&scripts::eval_expression_js(js));
+        // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
+        unsafe {
+            self.view
+                .evaluateJavaScript_completionHandler(&script, Some(&block))
+        };
+        rx
+    }
+
+    /// Run one of fuxx's own page scripts (`scripts`: snapshot, click, fill, press, read,
+    /// wait), answered like `eval`. It is one expression and runs exactly once: never retried as
+    /// statements, so a click can't happen twice.
+    pub fn run_script(&self, script: &str) -> oneshot::Receiver<Result<Value, String>> {
+        let (tx, rx) = oneshot::channel();
+        let script = scripts::eval_expression_js(script);
+        evaluate(&self.view, &script, self.pend(tx));
+        rx
+    }
+
+    /// Where the page is and whether it is still loading. Polled: once loading stops, `error`
+    /// tells whether the last navigation failed (connection refused, unknown host and so on).
+    pub fn state(&self) -> PageState {
+        // SAFETY: main thread; plain property reads.
+        let (url, title, loading) = unsafe {
+            (
+                self.view.URL().and_then(|u| u.absoluteString()),
+                self.view.title(),
+                self.view.isLoading(),
+            )
+        };
+        let url = url.map(|u| u.to_string()).unwrap_or_default();
+        let error = load_error(
+            self.delegate.ivars().requested.borrow().as_deref(),
+            &url,
+            loading,
+            self.delegate.ivars().failure.borrow().as_deref(),
+        );
+        PageState {
+            url,
+            title: title.map(|t| t.to_string()).unwrap_or_default(),
+            loading,
+            error,
+        }
+    }
+
+    /// Whether the page can go back, and forward.
+    pub fn can_go(&self) -> (bool, bool) {
+        // SAFETY: main thread; plain property reads.
+        unsafe { (self.view.canGoBack(), self.view.canGoForward()) }
+    }
+
+    /// The address the last `load` asked for (the address field shows it until a page comes).
+    pub fn requested(&self) -> Option<String> {
+        self.delegate.ivars().requested.borrow().clone()
+    }
+
+    /// A PNG of the visible part of the page, at its window's backing scale (2× on Retina).
+    pub fn screenshot(&self) -> oneshot::Receiver<Result<Vec<u8>, String>> {
+        let (tx, rx) = oneshot::channel();
+        let slot = self.pend(tx);
+        let block = RcBlock::new(move |image: *mut NSImage, error: *mut NSError| {
+            // SAFETY: WebKit passes a valid object or nil for each.
+            let shot = match unsafe { (image.as_ref(), error.as_ref()) } {
+                (_, Some(error)) => Err(format!(
+                    "the screenshot failed: {}",
+                    error.localizedDescription()
+                )),
+                (Some(image), None) => png_bytes(image),
+                (None, None) => Err("the screenshot came back empty".to_string()),
+            };
+            answer(&slot, shot);
+        });
+        // SAFETY: main thread; no configuration means the whole visible view.
+        unsafe {
+            self.view
+                .takeSnapshotWithConfiguration_completionHandler(None, &block)
+        };
+        rx
+    }
+
+    /// Go back a page (nothing happens on the first page).
+    pub fn back(&self) {
+        self.delegate.ivars().failure.take();
+        // SAFETY: main thread.
+        unsafe { self.view.goBack() };
+    }
+
+    /// Go forward a page (nothing happens on the last one).
+    pub fn forward(&self) {
+        self.delegate.ivars().failure.take();
+        // SAFETY: main thread.
+        unsafe { self.view.goForward() };
+    }
+
+    /// Load the page again.
+    pub fn reload(&self) {
+        self.delegate.ivars().failure.take();
+        // SAFETY: main thread.
+        unsafe { self.view.reload() };
+    }
+
+    /// Stop loading.
+    pub fn stop(&self) {
+        // SAFETY: main thread.
+        unsafe { self.view.stopLoading() };
+    }
+
+    /// Whether it was made with `browser-keep-data` on, so it uses the saved data store.
+    pub fn keeps_data(&self) -> bool {
+        self.keep_data
+    }
+
+    /// The page's zoom (1.0: actual size). The web view keeps it, for the run: through every
+    /// navigation, and into a browser window when it pops out.
+    pub fn zoom(&self) -> f64 {
+        // SAFETY: main thread; a plain property read.
+        unsafe { self.view.pageZoom() }
+    }
+
+    pub fn set_zoom(&self, zoom: f64) {
+        // SAFETY: main thread; a plain property write, of a positive zoom.
+        unsafe { self.view.setPageZoom(zoom) };
+    }
+
+    /// Keep `tx` where both its completion block and `drop` can answer it, first come first
+    /// served.
+    fn pend<T: 'static>(&self, tx: oneshot::Sender<Result<T, String>>) -> Slot<T> {
+        let slot: Slot<T> = Rc::new(Cell::new(Some(tx)));
+        let mut pending = self.pending.borrow_mut();
+        // Answered requests are gone (WebKit released their blocks): forget them.
+        pending.retain(|request| request.strong_count() > 0);
+        let request: Weak<dyn Unanswered> = Rc::downgrade(&slot) as Weak<_>;
+        pending.push(request);
+        slot
+    }
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        for request in self.pending.take() {
+            if let Some(request) = request.upgrade() {
+                request.give_up();
+            }
+        }
+        self.delegate.ivars().events.take();
+        for key in WATCHED {
+            let key = NSString::from_str(key);
+            // SAFETY: main thread; the observation `new` added.
+            let _: () = unsafe {
+                msg_send![&*self.view, removeObserver: &*self.delegate, forKeyPath: &*key]
+            };
+        }
+        // SAFETY: main thread (a `Page` never leaves it).
+        unsafe {
+            self.view.stopLoading();
+            self.view.setUIDelegate(None);
+            self.view.setNavigationDelegate(None);
+        }
+    }
+}
+
+/// What a page's web view is watched for (key-value observing): a change to any of them is a
+/// `PageEvent::Changed`. `pushState`, `#fragment` links and a title set after load change these
+/// with no navigation.
+const WATCHED: [&str; 5] = ["URL", "title", "canGoBack", "canGoForward", "loading"];
+
+/// The page keeps macOS's light or dark (its `prefers-color-scheme`, what agents see), not
+/// fuxx's: the web view's own appearance overrides its window's. macOS's is the app's effective
+/// appearance (neither GPUI nor fuxx sets the app's own). A property read, with no observer to
+/// keep and let go of, so it is followed whenever the page's bar is brought up to date.
+pub fn follow_system_appearance(view: &WKWebView, mtm: MainThreadMarker) {
+    let app = NSApplication::sharedApplication(mtm);
+    // SAFETY: AppKit's own appearance names.
+    let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
+    let Some(system) = app
+        .effectiveAppearance()
+        .bestMatchFromAppearancesWithNames(&NSArray::from_slice(&names))
+    else {
+        return;
+    };
+    if view.appearance().map(|a| a.name()).as_deref() != Some(&*system) {
+        view.setAppearance(NSAppearance::appearanceNamed(&system).as_deref());
+    }
+}
+
+/// Once the page has stopped loading: its address and title, or why it failed to load.
+pub fn settled(state: &PageState) -> Option<Result<Value, ApiError>> {
+    if state.loading {
+        return None;
+    }
+    Some(match &state.error {
+        Some(error) => Err(ApiError::refused(error.clone())),
+        None => Ok(json!({ "url": state.url, "title": state.title })),
+    })
+}
+
+/// Once nothing is loading: `the page failed to load: <reason>` with WebKit's reason for the
+/// last failed navigation, or (with no reason, as for an address NSURL can't read) with the
+/// requested address when the browser still shows no page.
+fn load_error(
+    requested: Option<&str>,
+    url: &str,
+    loading: bool,
+    failure: Option<&str>,
+) -> Option<String> {
+    if loading {
+        return None;
+    }
+    if let Some(reason) = failure {
+        return Some(format!("the page failed to load: {reason}"));
+    }
+    let requested = requested?;
+    let blank = url.is_empty() || url == "about:blank";
+    blank.then(|| format!("the page failed to load: {requested}"))
+}
+
+#[cfg(test)]
+#[path = "page_tests.rs"]
+mod tests;

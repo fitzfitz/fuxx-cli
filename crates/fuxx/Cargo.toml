@@ -33,9 +33,7 @@ fuxx-ui = { workspace = true }
 fuxx-workspace = { workspace = true }
 # The browser (Arch 4a), the first feature crate.
 fuxx-browser-ui = { workspace = true }
-# font-kit: without it GPUI renders no text on macOS.
-# runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
+gpui_platform = { workspace = true }
 # Terminal core: screen grid + VT/escape parser (the engine behind Alacritty and Zed's terminal).
 alacritty_terminal = { workspace = true }
 # Pseudo-terminal: spawns the shell and pipes bytes (reused from v1).
@@ -51,7 +49,7 @@ thiserror = { workspace = true }
 # The agent browser (M10c): a WKWebView in its own NSWindow, driven through objc2. Default
 # features off: they pull in every WebKit class plus crates fuxx doesn't otherwise have.
 # M11ac Part 2 (Mermaid in the Preview) adds WKContentWorld and WKFrameInfo for `callAsyncJavaScript`.
-objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
+objc2-web-kit = { workspace = true, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKError", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
 # The objc2 runtime, AppKit, Foundation and blocks under it, at the versions GPUI already locks.
 objc2 = { workspace = true }
 objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSActionCell", "NSAppearance", "NSApplication", "NSAttributedString", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSound", "NSStringDrawing", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow", "NSWorkspace"] }

@@ -35,7 +35,6 @@ mod app_log;
 mod appearance;
 mod block_view;
 mod branch_switcher;
-mod browser;
 mod browser_tab;
 mod browser_tab_item;
 mod browser_tabs_state;
@@ -1124,7 +1123,7 @@ fn main() {
             print!("{usage}");
             std::process::exit(0);
         }
-        Ok(Cli::BrowserProbe) => browser::run_probe(),
+        Ok(Cli::BrowserProbe) => fuxx_browser_ui::window::probe::run_probe(),
         Ok(Cli::PaneBrowserProbe) => pane_browser::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
         Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),

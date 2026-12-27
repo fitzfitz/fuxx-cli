@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
-use alacritty_terminal::vte::ansi::Rgb;
 
 /// A browser that says when it has been dropped (its window closed).
 struct Fake {
@@ -155,21 +154,7 @@ fn a_command_without_a_browser_tab_errors_as_before() {
 }
 
 #[test]
-fn a_page_settles_once_it_stops_loading() {
-    let state = |loading: bool, error: Option<&str>| PageState {
-        url: "http://localhost:3000/".into(),
-        title: "App".into(),
-        loading,
-        error: error.map(str::to_string),
-    };
-    assert_eq!(settled(&state(true, None)), None);
-    assert_eq!(
-        settled(&state(false, None)),
-        Some(Ok(json!({"url": "http://localhost:3000/", "title": "App"})))
-    );
-    let failed = "the page failed to load: Could not connect to the server.";
-    let e = settled(&state(false, Some(failed))).unwrap().unwrap_err();
-    assert_eq!((e.code, e.message.as_str()), ("refused", failed));
+fn a_page_s_time_limit_is_a_timeout_and_the_rest_refusals() {
     // Timeouts are `timeout` (exit 124); other page errors are refusals.
     assert_eq!(page_error(didnt_answer(SCRIPT_LIMIT)).code, "timeout");
     assert_eq!(page_error("the script failed: x".into()).code, "refused");
@@ -212,36 +197,6 @@ fn saved_data_is_deleted_only_when_off_flagged_and_no_on_page_is_open() {
     // A window opened with it on still writes there: wait until it closes.
     assert!(!should_wipe(false, true, 1));
     assert!(!should_wipe(false, true, 3));
-}
-
-#[test]
-fn the_bar_follows_the_theme_and_the_setting() {
-    let dark = Theme::default();
-    assert_eq!(
-        bar_look(&dark, true),
-        BarLook {
-            dark: true,
-            accent: dark.ui().accent,
-            address_bar: true,
-        }
-    );
-    let light = Theme {
-        background: Rgb {
-            r: 0xff,
-            g: 0xff,
-            b: 0xff,
-        },
-        foreground: Rgb { r: 0, g: 0, b: 0 },
-        ..Theme::default()
-    };
-    assert_eq!(
-        bar_look(&light, false),
-        BarLook {
-            dark: false,
-            accent: light.ui().accent,
-            address_bar: false,
-        }
-    );
 }
 
 #[test]

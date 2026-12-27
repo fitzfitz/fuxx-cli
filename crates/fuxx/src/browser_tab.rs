@@ -31,10 +31,10 @@ use objc2::MainThreadMarker;
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::browser::{Page, PageEvent, follow_system_appearance};
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::tab_bar::BROWSER_TITLE;
 use fuxx_browser_ui::history::{self, BrowserHistory, Visit, enter_target, search_label};
+use fuxx_browser_ui::page::{Page, PageEvent, follow_system_appearance};
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::tip::Tip;
