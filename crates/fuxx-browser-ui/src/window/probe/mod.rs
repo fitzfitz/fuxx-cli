@@ -76,6 +76,11 @@ pub fn run_probe() -> ! {
 }
 
 /// Every operation through an off-screen `Browser`, each checked; the JSON report line.
+#[expect(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "the self-test's steps, in the order they must run"
+)]
 async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, String> {
     let started = Instant::now();
     let ex = cx.background_executor().clone();

@@ -23,6 +23,10 @@ use super::*;
 /// Escape, ⌘L), the buttons' states over two navigations and back, the loading line, the
 /// light and dark looks, and the address field turned off and on again. Saves a picture of the
 /// window in each look next to the screenshot.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the self-test's steps, in the order they must run"
+)]
 pub(super) async fn probe_bar(
     mtm: MainThreadMarker,
     ex: &BackgroundExecutor,
