@@ -1,7 +1,7 @@
 # Arch 4a — the shared parts, then Browser as the first feature crate — design
 
-Status: **written 2026-12-27, builder-checked** (its findings settled as my calls, "Builder check"); waiting for your
-approval. Your words: "mantap? start design",
+Status: **written 2026-12-27, builder-checked** (its findings settled as my calls, "Builder check"); **approved
+2026-12-27** ("approved"). Your words: "mantap? start design",
 then "oke gas" to writing it with option 1 (features first, the shell last). The standing rule from Arch 3a holds
 (scalability, performance and the best architecture first). Points that are my call are marked "Call:". Parent:
 `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 4, "Features out"). Before it:

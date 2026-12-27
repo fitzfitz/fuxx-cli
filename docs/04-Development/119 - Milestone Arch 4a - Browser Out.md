@@ -4,11 +4,12 @@ tags: [milestone, architecture]
 
 # 119 - Milestone Arch 4a - Browser Out
 
-**Status:** ⬜ **design written 2026-12-27, waiting for your approval**; nothing built. Branch `arch4a-browser-out`. Your
+**Status:** 🟡 **being built since 2026-12-27** (design approved the same day: "approved"). Branch `arch4a-browser-out`. Your
 words: "mantap? start design", "oke gas" (option 1: features first, the shell last).
 
 - Design: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`; parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 4)
+- Plan: [[Arch4a Plan - Browser Out]] (7 tasks)
 - Before it: [[118 - Milestone 11bf - Agent Tab Calls]]. Next: Arch 4b (files and terminal).
 
 ## What it is
@@ -30,7 +31,7 @@ addresses, the open shims) and one with (`fuxx-browser-ui`). Nothing you see cha
 
 - [x] Design
 - [x] Builder check (8 findings, settled as my calls in the design)
-- [ ] Your word on the design
-- [ ] Plan
+- [x] Your word on the design
+- [x] Plan
 - [ ] Built, reviewed
 - [ ] Your check on the real Mac
