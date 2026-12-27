@@ -29,7 +29,6 @@ use gpui::{
 use crate::agent_settings::PresetSettings;
 use crate::help_panel::render_group;
 use crate::help_shortcuts::binding_pairs;
-use crate::mark_view::MarkClock;
 use crate::palette_files::{CachedFiles, rank_files};
 use crate::palette_items::{
     ActionRow, COMMANDS, FILE_RESULTS, FileHit, Files, Focused, HINT, Key, Line, NO_FOLDER, Recent,
@@ -50,6 +49,7 @@ use fuxx_ui::components::pick_rows::{
     PANEL_WIDTH, highlighted, item_row, list_max_height, name_cell,
 };
 use fuxx_ui::icons::{Icon, glyph};
+use fuxx_ui::marks::mark_view::MarkClock;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

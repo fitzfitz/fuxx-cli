@@ -195,7 +195,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/agent_process.rs",
             "crates/fuxx/src/activity.rs",
             "crates/fuxx/src/activity_panel.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",

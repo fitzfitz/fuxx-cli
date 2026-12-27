@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use fuxx_workspace::model::TabId;
 use gpui::Entity;
 
-use crate::mark_view::{MarkClock, MarkView};
+use fuxx_ui::marks::mark_view::{MarkClock, MarkView};
 
 /// By (place, session id; a closed group's header: its key's hash).
 pub(crate) type MarkViews = HashMap<(&'static str, u64), Entity<MarkView>>;

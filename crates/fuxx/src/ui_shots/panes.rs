@@ -88,7 +88,6 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx-ui/src/theme/",
         ],

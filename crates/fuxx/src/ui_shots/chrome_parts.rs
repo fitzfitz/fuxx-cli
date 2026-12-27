@@ -85,7 +85,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx-agent/src/agent_conversation/",
@@ -114,7 +113,6 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar/",

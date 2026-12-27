@@ -14,8 +14,8 @@ use gpui::{
 use super::{AgentTab, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
-use crate::mark_view::MarkView;
 use fuxx_term::status::Status;
+use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 

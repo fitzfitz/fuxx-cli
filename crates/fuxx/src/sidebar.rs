@@ -32,7 +32,6 @@ use gpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
 use crate::rename_box::{RenameBox, Renaming};
@@ -55,6 +54,7 @@ use fuxx_ui::components::drag_cursor::hold_closed_hand;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::marks;
+use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;

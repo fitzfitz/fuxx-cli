@@ -17,14 +17,15 @@
 //! sidebar's rows aren't built again (the `Workspace` isn't notified; its thin `render` still
 //! runs, as every view's ancestor). `Workspace::sync_chrome` reads the mark views on screen and the clock
 //! each frame, so the window keeps them among the entities it shows (see `chrome_cache`).
+//!
+//! Must not: know which session a mark is for, or who draws it.
 
+use crate::theme::ActiveTheme;
 use alacritty_terminal::vte::ansi::Rgb;
-use fuxx_ui::theme::ActiveTheme;
 use gpui::{Context, Entity, IntoElement, Pixels, Render, Subscription, Window};
 
-use crate::chrome_cache::{self, Counted};
+use super::mark_on;
 use fuxx_term::status::Status;
-use fuxx_ui::marks;
 
 /// The status marks' shared clock: 0 to 1 over a beat (see `status_mark`).
 pub struct MarkClock {
@@ -85,13 +86,12 @@ impl MarkView {
 
 impl Render for MarkView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        chrome_cache::bump(Counted::Mark);
         #[cfg(feature = "ui-shots")]
         {
             self.renders += 1;
         }
         let ui = cx.theme().ui();
         let phase = self.clock.read(cx).phase;
-        marks::mark_on(self.status, &ui, phase, None, self.size, self.fill).into_any_element()
+        mark_on(self.status, &ui, phase, None, self.size, self.fill).into_any_element()
     }
 }
