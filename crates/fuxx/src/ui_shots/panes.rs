@@ -160,7 +160,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/browser_tab.rs",
             "crates/fuxx/src/browser_history.rs",
             "crates/fuxx/src/pane_browser.rs",
-            "crates/fuxx/src/browser_url.rs",
+            "crates/fuxx-browser/src/address.rs",
         ],
     },
 ];

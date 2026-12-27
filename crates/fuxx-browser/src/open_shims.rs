@@ -54,9 +54,9 @@ pub fn is_web(url: &str) -> bool {
 }
 
 /// Whether `link open` takes `url` from a shim: a web address (`is_web`), or (chore 35) a local
-/// page's (`browser_url::is_local_page`).
+/// page's (`address::is_local_page`).
 pub fn takes(url: &str) -> bool {
-    is_web(url) || crate::browser_url::is_local_page(url)
+    is_web(url) || crate::address::is_local_page(url)
 }
 
 /// What a shim given `args`, run in folder `cwd`, hands to fuxx, or none (the real `open` gets
@@ -80,7 +80,7 @@ pub fn auto_open_target(args: &[String], browser: &str, cwd: &Path) -> Option<St
     let file = cwd.join(url);
     let page = !url.starts_with('-')
         && !url.contains("://")
-        && crate::browser_url::is_page_name(url)
+        && crate::address::is_page_name(url)
         && file.is_file();
     page.then(|| {
         if url.starts_with('/') {
@@ -304,5 +304,5 @@ pub fn agent_env(
 }
 
 #[cfg(test)]
-#[path = "auto_open_tests.rs"]
+#[path = "open_shims_tests.rs"]
 mod tests;

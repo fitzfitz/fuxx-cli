@@ -4,7 +4,7 @@
 //! focus stays where you clicked; a pane reused shows its new or found tab, whose pill flashes
 //! once.
 //!
-//! A program's own browser opening (an auto-open, through the `auto_open` shims and
+//! A program's own browser opening (an auto-open, through the `open_shims` shims and
 //! `fuxx link open URL`: `Workspace::link_open`) goes the same way from the terminal or agent
 //! tab it runs in, even in a workspace you aren't looking at; its tab's pill always flashes,
 //! and your focus stays where it is.
@@ -115,7 +115,7 @@ pub fn caller_tab(
 /// Output a terminal shows never opens a `file://`.
 pub fn may_open(url: &str, origin: LinkFrom) -> bool {
     fuxx_term::links::allowed(url)
-        || (origin == LinkFrom::AutoOpen && crate::browser_url::is_local_page(url))
+        || (origin == LinkFrom::AutoOpen && fuxx_browser::address::is_local_page(url))
 }
 
 /// Whether two addresses are the same page (a trailing `/` aside).
@@ -148,7 +148,7 @@ pub fn link_place(
     let lower = url.to_ascii_lowercase();
     let web = lower.starts_with("http://") || lower.starts_with("https://");
     // A local page (chore 35) goes where a web link would.
-    let web = web || crate::browser_url::is_local_page(url);
+    let web = web || fuxx_browser::address::is_local_page(url);
     if !web || mode == OpenLinksIn::Browser {
         return LinkPlace::Os;
     }
@@ -219,7 +219,7 @@ impl crate::workspace::Workspace {
     }
 
     /// `link.open` (`fuxx link open URL`, a shim's): `url`, an http or https address or a local
-    /// page's (`auto_open::takes`, chore 35), as a link clicked in the terminal or agent tab the
+    /// page's (`open_shims::takes`, chore 35), as a link clicked in the terminal or agent tab the
     /// request names (`caller_tab`). Answered at once: a page that loads, or doesn't, is the
     /// browser tab's business.
     pub(crate) fn link_open(
@@ -229,7 +229,7 @@ impl crate::workspace::Workspace {
         cx: &mut gpui::Context<Self>,
     ) -> Result<Value, ApiError> {
         let url = required_str(p, "url")?;
-        if !crate::auto_open::takes(url) {
+        if !fuxx_browser::open_shims::takes(url) {
             return Err(ApiError::bad_request(format!(
                 "link open takes an http or https address or a local .html page, not {url}"
             )));

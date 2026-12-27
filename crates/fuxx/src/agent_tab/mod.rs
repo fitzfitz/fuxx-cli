@@ -1902,7 +1902,7 @@ pub struct AgentTab {
     waiting: Vec<Change>,
     asked: Asked,
     /// The scripting socket and this tab's `aN` (`set_link_caller`): its process's programs
-    /// open their pages beside it (`auto_open::agent_env`, `fuxx link open`).
+    /// open their pages beside it (`open_shims::agent_env`, `fuxx link open`).
     link_caller: Option<(PathBuf, u64)>,
     /// The command line of the last start (scenes check a restart resumes), and the environment
     /// it was given.
@@ -3123,7 +3123,7 @@ impl AgentTab {
         if self.no_process {
             return;
         }
-        // fuxx's own (socket, tab, shims: `auto_open`), the shims first on the login `PATH`.
+        // fuxx's own (socket, tab, shims: `open_shims`), the shims first on the login `PATH`.
         if let Some((socket, id)) = &self.link_caller {
             let inherited = std::env::var_os("PATH");
             let path = self
@@ -3131,10 +3131,10 @@ impl AgentTab {
                 .as_deref()
                 .map(std::ffi::OsStr::new)
                 .or(inherited.as_deref());
-            env.extend(crate::auto_open::agent_env(
+            env.extend(fuxx_browser::open_shims::agent_env(
                 Some(socket),
                 *id,
-                crate::auto_open::shims(),
+                fuxx_browser::open_shims::shims(),
                 path,
             ));
         }

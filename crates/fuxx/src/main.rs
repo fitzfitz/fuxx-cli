@@ -33,17 +33,14 @@ mod api_client;
 mod api_server;
 mod app_log;
 mod appearance;
-mod auto_open;
 mod block_view;
 mod branch_switcher;
 mod browser;
 mod browser_history;
-mod browser_js;
 mod browser_settings;
 mod browser_tab;
 mod browser_tab_item;
 mod browser_tabs_state;
-mod browser_url;
 mod card_view;
 mod changed_files;
 mod changes_panel;
@@ -163,6 +160,7 @@ mod workspace_tabs;
 use crate::agent_settings::PresetSettings;
 use crate::scripting_state::ScriptingSettings;
 use crate::session_settings::SessionSettings;
+use fuxx_browser::open_shims;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -1121,7 +1119,7 @@ fn main() {
         .ok()
         .and_then(|s| s.strip_prefix('s')?.parse().ok());
     // An agent tab's process (`FUXX_AGENT_TAB`): its `fuxx link open` opens beside that tab.
-    let agent = std::env::var(auto_open::AGENT_VAR).ok();
+    let agent = std::env::var(open_shims::AGENT_VAR).ok();
     match cli::parse(&args, caller).map(|c| cli::with_agent(c, agent.as_deref())) {
         Ok(Cli::Gui) => {}
         Ok(Cli::Help(usage)) => {
@@ -1155,7 +1153,7 @@ fn main() {
     // missing or changed. A failure is logged and leaves it off.
     shell_integration::setup();
     // And the auto-open shims (`open`, `xdg-open`, `$BROWSER`), written only when changed.
-    auto_open::setup();
+    open_shims::setup();
     // Clicks on fuxx's banners, heard from before the app runs (a click that opened fuxx comes
     // as it starts), wait here for the workspace (from the app bundle only).
     let (clicked, clicks) = futures::channel::mpsc::unbounded();

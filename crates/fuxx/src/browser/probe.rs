@@ -25,9 +25,9 @@ use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::{Value, json};
 
 use super::{BarLook, Browser, EVAL_REFUSED_HINT, PageState, WINDOW_SIZE};
-use crate::browser_js::{self, Snapshot};
 use crate::workspace_browser::bar_look;
 use fuxx_base::config as settings;
+use fuxx_browser::scripts::{self, Snapshot};
 use fuxx_ui::theme::{self, Theme};
 
 /// The bar the probe's other browsers have (the bar's own checks make theirs from themes).
@@ -196,7 +196,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     )?;
     // A page the page itself asks for (a link click) clears that failure.
     let link = find_ref(&take_snapshot(&b, &ex).await?, "link", "page two")?;
-    run(&b, &ex, &browser_js::click_js(&link)).await?;
+    run(&b, &ex, &scripts::click_js(&link)).await?;
     let followed_link = settle(&b, &ex, |s| !s.loading && s.url == two).await?;
     check(
         followed_link.error.is_none(),
@@ -266,12 +266,12 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
 
     // Snapshot, fill, click, read, wait, press.
     let snapshot = take_snapshot(&b, &ex).await?;
-    let outline_lines = browser_js::render_outline(&snapshot).lines().count();
+    let outline_lines = scripts::render_outline(&snapshot).lines().count();
     let field = find_ref(&snapshot, "textbox", "your name")?;
     let go = find_ref(&snapshot, "button", "Go")?;
-    let filled = run(&b, &ex, &browser_js::fill_js(&field, "probe")).await?;
+    let filled = run(&b, &ex, &scripts::fill_js(&field, "probe")).await?;
     check(filled == json!({"ok": true}), "fill", &filled)?;
-    let clicked = run(&b, &ex, &browser_js::click_js(&go)).await?;
+    let clicked = run(&b, &ex, &scripts::click_js(&go)).await?;
     check(clicked == json!({"ok": true}), "click", &clicked)?;
     let heading = ask(&b, &ex, "document.getElementById('heading').textContent").await?;
     check(
@@ -279,13 +279,13 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "heading after click",
         &heading,
     )?;
-    let unknown = run(&b, &ex, &browser_js::click_js("e999")).await?;
+    let unknown = run(&b, &ex, &scripts::click_js("e999")).await?;
     check(
         unknown == json!({"error": "unknown ref e999"}),
         "unknown ref",
         &unknown,
     )?;
-    let read = run(&b, &ex, browser_js::read_js()).await?;
+    let read = run(&b, &ex, scripts::read_js()).await?;
     check(
         read.as_str().is_some_and(|t| t.contains("Hi, probe")),
         "read",
@@ -294,16 +294,16 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     let wait_hit = run(
         &b,
         &ex,
-        &browser_js::wait_check_js(Some("Hi, probe"), Some("#go")),
+        &scripts::wait_check_js(Some("Hi, probe"), Some("#go")),
     )
     .await?;
-    let wait_miss = run(&b, &ex, &browser_js::wait_check_js(Some("nowhere"), None)).await?;
+    let wait_miss = run(&b, &ex, &scripts::wait_check_js(Some("nowhere"), None)).await?;
     check(
         wait_hit == json!(true) && wait_miss == json!(false),
         "wait",
         &(&wait_hit, &wait_miss),
     )?;
-    let not_a_key = run(&b, &ex, &browser_js::press_js("constructor")).await?;
+    let not_a_key = run(&b, &ex, &scripts::press_js("constructor")).await?;
     check(
         not_a_key["error"]
             .as_str()
@@ -330,7 +330,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "link",
         "page two in a new window",
     )?;
-    let followed = run(&b, &ex, &browser_js::click_js(&blank_link)).await?;
+    let followed = run(&b, &ex, &scripts::click_js(&blank_link)).await?;
     check(
         followed == json!({"ok": true}),
         "click target=_blank",
@@ -380,13 +380,13 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     b.load(&format!("{base}/patched"));
     settle(&b, &ex, |s| !s.loading && s.title == "clicks 0").await?;
     let patched_run = within(
-        b.run_script(&browser_js::click_js("e1")),
+        b.run_script(&scripts::click_js("e1")),
         PROBE_ANSWER_LIMIT,
         &ex,
     )
     .await;
     let after_run = settled_title(&b, &ex, "clicks 0").await?;
-    let patched_eval = within(b.eval(&browser_js::click_js("e1")), PROBE_ANSWER_LIMIT, &ex).await;
+    let patched_eval = within(b.eval(&scripts::click_js("e1")), PROBE_ANSWER_LIMIT, &ex).await;
     let after_eval = settled_title(&b, &ex, &after_run).await?;
     check(
         [&patched_run, &patched_eval]
@@ -409,7 +409,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     )?;
     let locked_snapshot = take_snapshot(&b, &ex).await?;
     let press = find_ref(&locked_snapshot, "button", "Press")?;
-    let locked_click = run(&b, &ex, &browser_js::click_js(&press)).await?;
+    let locked_click = run(&b, &ex, &scripts::click_js(&press)).await?;
     check(
         locked_click == json!({"ok": true}),
         "click under CSP",
@@ -1134,7 +1134,7 @@ async fn run(b: &Browser, ex: &BackgroundExecutor, script: &str) -> Result<Value
 
 /// The page's snapshot.
 async fn take_snapshot(b: &Browser, ex: &BackgroundExecutor) -> Result<Snapshot, String> {
-    let value = run(b, ex, browser_js::snapshot_js()).await?;
+    let value = run(b, ex, scripts::snapshot_js()).await?;
     serde_json::from_value(value).map_err(|e| format!("the snapshot didn't parse: {e}"))
 }
 

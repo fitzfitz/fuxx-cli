@@ -149,8 +149,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/auto_open.rs",
-            "crates/fuxx/src/browser_url.rs",
+            "crates/fuxx-browser/src/open_shims.rs",
+            "crates/fuxx-browser/src/address.rs",
             "crates/fuxx/src/link_route.rs",
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx/src/workspace_browser.rs",
@@ -1700,7 +1700,7 @@ fn link_auto_open() {
         let site = fuxx_base::test_temp::dir("my-app-site");
         std::fs::create_dir_all(&site).expect("the site folder");
         std::fs::write(site.join("index.html"), "<h1>my-app</h1>").expect("the page");
-        let page = crate::browser_url::page_url(&site.join("index.html")).expect("a page");
+        let page = fuxx_browser::address::page_url(&site.join("index.html")).expect("a page");
         assert_eq!(open(cx, json!({"url": page, "caller": id})), Ok(json!({})));
         let now = panes(cx);
         assert_eq!(

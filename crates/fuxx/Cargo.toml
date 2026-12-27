@@ -22,6 +22,8 @@ fuxx-git = { workspace = true }
 # The usage ping (M11bg): what decides, with no I/O.
 fuxx-ping = { workspace = true }
 fuxx-remote = { workspace = true }
+# The agent browser without its window (Arch 4a): scripts, addresses, the open shims, commands.
+fuxx-browser = { workspace = true }
 # The terminal core (Arch 2b): engine, pty, blocks, snapshots, sessions, the background service.
 fuxx-term = { workspace = true }
 # GPUI: pinned once in the workspace manifest (the app and the UI kit share it).

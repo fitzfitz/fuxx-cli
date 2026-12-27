@@ -582,5 +582,5 @@ const WINDOW_OPEN_SHIM: &str = r#"(() => {
 })()"#;
 
 #[cfg(test)]
-#[path = "browser_js_tests.rs"]
+#[path = "scripts_tests.rs"]
 mod tests;

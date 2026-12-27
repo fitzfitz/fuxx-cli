@@ -25,7 +25,7 @@ use objc2_foundation::{
 use objc2_web_kit::WKWebView;
 
 use super::{BarLook, BrowserDelegate, navigate};
-use crate::browser_url::normalize_url;
+use fuxx_browser::address::normalize_url;
 
 /// The toolbar items' identifiers, in the bar's order.
 const BACK: &str = "fuxx.back";

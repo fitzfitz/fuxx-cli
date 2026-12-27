@@ -140,7 +140,7 @@ fn no_index_stepping_outside_the_kit() {
             "fuxx/src/graph_panel.rs",
             "fuxx-workspace/src/model/split_tree.rs",
             // The browser's Tab key, in the JavaScript it runs in the page.
-            "fuxx/src/browser_js.rs",
+            "fuxx-browser/src/scripts.rs",
         ],
         steps_round,
     );

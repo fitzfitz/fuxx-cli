@@ -35,7 +35,7 @@ use objc2_web_kit::{
 };
 use serde_json::Value;
 
-use crate::browser_js;
+use fuxx_browser::scripts;
 use fuxx_ui::platform::png::png_bytes;
 use fuxx_ui::platform::web_answer::{CLOSED, exception_message};
 
@@ -107,7 +107,7 @@ impl Page {
             config.setWebsiteDataStore(&data_store(keep_data, mtm));
             let shim = WKUserScript::initWithSource_injectionTime_forMainFrameOnly(
                 mtm.alloc(),
-                &NSString::from_str(browser_js::window_open_shim()),
+                &NSString::from_str(scripts::window_open_shim()),
                 WKUserScriptInjectionTime::AtDocumentStart,
                 true,
             );
@@ -170,7 +170,7 @@ impl Page {
     pub fn eval(&self, js: &str) -> oneshot::Receiver<Result<Value, String>> {
         let (tx, rx) = oneshot::channel();
         let slot = self.pend(tx);
-        let statements = browser_js::eval_statements_js(js);
+        let statements = scripts::eval_statements_js(js);
         // Weak: a block WebKit never calls must not keep the view alive.
         let view = objc2::rc::Weak::from_retained(&self.view);
         let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
@@ -185,7 +185,7 @@ impl Page {
                 (result, error) => answer(&slot, script_answer(result, error)),
             }
         });
-        let script = NSString::from_str(&browser_js::eval_expression_js(js));
+        let script = NSString::from_str(&scripts::eval_expression_js(js));
         // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
         unsafe {
             self.view
@@ -194,12 +194,12 @@ impl Page {
         rx
     }
 
-    /// Run one of fuxx's own page scripts (`browser_js`: snapshot, click, fill, press, read,
+    /// Run one of fuxx's own page scripts (`scripts`: snapshot, click, fill, press, read,
     /// wait), answered like `eval`. It is one expression and runs exactly once: never retried as
     /// statements, so a click can't happen twice.
     pub fn run_script(&self, script: &str) -> oneshot::Receiver<Result<Value, String>> {
         let (tx, rx) = oneshot::channel();
-        let script = browser_js::eval_expression_js(script);
+        let script = scripts::eval_expression_js(script);
         evaluate(&self.view, &script, self.pend(tx));
         rx
     }
@@ -938,7 +938,7 @@ define_class!(
     // `webView:didFailNavigation:withError:`.
     unsafe impl WKNavigationDelegate for BrowserDelegate {
         // Every navigation, in any frame: none to a file on disk but a page
-        // (`browser_url::may_navigate`); a local page's own images and styles are no
+        // (`address::may_navigate`); a local page's own images and styles are no
         // navigations, so they still load.
         #[unsafe(method(webView:decidePolicyForNavigationAction:decisionHandler:))]
         fn decide_policy(
@@ -953,7 +953,7 @@ define_class!(
                 .and_then(|url| url.absoluteString())
                 .map(|url| url.to_string())
                 .unwrap_or_default();
-            decide.call((if crate::browser_url::may_navigate(&url) {
+            decide.call((if fuxx_browser::address::may_navigate(&url) {
                 WKNavigationActionPolicy::Allow
             } else {
                 WKNavigationActionPolicy::Cancel

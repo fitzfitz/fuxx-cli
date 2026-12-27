@@ -2119,6 +2119,7 @@ dependencies = [
  "fuxx-acp",
  "fuxx-agent",
  "fuxx-base",
+ "fuxx-browser",
  "fuxx-calls",
  "fuxx-codex",
  "fuxx-git",
@@ -2180,6 +2181,16 @@ version = "0.17.0"
 dependencies = [
  "objc2 0.6.4",
  "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "fuxx-browser"
+version = "0.17.0"
+dependencies = [
+ "fuxx-base",
+ "fuxx-wire",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

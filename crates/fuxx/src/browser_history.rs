@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use gpui::{App, Global};
 use serde::{Deserialize, Serialize};
 
-use crate::browser_url::normalize_url;
 use fuxx_base::config as settings;
+use fuxx_browser::address::normalize_url;
 use fuxx_text::fuzzy::Needle;
 
 /// At most this many history rows under the field (the search row comes after them).
@@ -137,7 +137,7 @@ pub fn suggest<'a>(list: &'a [Visit], typed: &str, now: u64) -> Vec<&'a Visit> {
 pub fn search_url(text: &str) -> String {
     format!(
         "{SEARCH_URL}{}",
-        crate::browser_url::percent_encode(text.trim(), b"")
+        fuxx_browser::address::percent_encode(text.trim(), b"")
     )
 }
 

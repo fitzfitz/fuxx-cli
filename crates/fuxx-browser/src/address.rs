@@ -129,5 +129,5 @@ pub fn may_navigate(url: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "browser_url_tests.rs"]
+#[path = "address_tests.rs"]
 mod tests;

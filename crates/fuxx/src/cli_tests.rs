@@ -635,7 +635,7 @@ fn browser_replies_print_as_text() {
         "nodes": [{"role": "button", "name": "Go", "ref": "e1"}],
     });
     let outline =
-        crate::browser_js::render_outline(&serde_json::from_value(snapshot.clone()).unwrap());
+        fuxx_browser::scripts::render_outline(&serde_json::from_value(snapshot.clone()).unwrap());
     assert_eq!(render("browser snapshot", &snapshot, false), outline);
     assert!(outline.contains("[e1] button \"Go\""), "{outline}");
     assert_eq!(
