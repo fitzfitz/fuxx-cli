@@ -12,10 +12,12 @@ use gpui::{
 
 use super::{FILE_ICON, FILE_NAME, FILE_ROW};
 use crate::file_tree::Row;
-use crate::panel_kit::{ICON, PILL_INSET, PILL_PAD, PILL_RADIUS, SMALL, file_icon, mark_ink};
 use crate::workspace::Workspace;
 use fuxx_git::status::Mark;
 use fuxx_ui::components::name_input::NameInput;
+use fuxx_ui::components::panel_kit::{
+    ICON, PILL_INSET, PILL_PAD, PILL_RADIUS, SMALL, file_icon, mark_ink,
+};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{Theme, UiColors};
 

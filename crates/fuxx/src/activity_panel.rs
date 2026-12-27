@@ -27,7 +27,6 @@ use gpui::{
 };
 
 use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
-use crate::panel_kit::{EDGE, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use crate::status_bar;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_agent::AgentSlot;
@@ -36,6 +35,7 @@ use fuxx_term::command_name::Ending;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
 use fuxx_ui::components::figures::tabular;
+use fuxx_ui::components::panel_kit::{EDGE, SECTION_SIDE, SMALL, TEXT, TITLE, header_row, note};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::hsla;
@@ -70,7 +70,7 @@ const QUESTION_CORNER: f32 = 8.0;
 const QUESTION_TEXT: f32 = 13.0;
 /// A day's heading: its room above and below.
 const DAY_TOP: f32 = 16.0;
-const DAY_BELOW: f32 = crate::panel_kit::SECTION_BELOW;
+const DAY_BELOW: f32 = fuxx_ui::components::panel_kit::SECTION_BELOW;
 /// The header's pill: its padding and how much of its colour tints its fill.
 const PILL_PAD_X: f32 = 8.0;
 const PILL_PAD_Y: f32 = 2.0;

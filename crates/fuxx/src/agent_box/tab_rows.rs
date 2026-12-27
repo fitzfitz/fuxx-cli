@@ -6,8 +6,8 @@ use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
 
 use super::SLASH_NAME_W;
 use crate::agent_tab::{AgentTab, Colors};
-use crate::palette::name_cell;
 use crate::tab_calls::open_tabs::OpenTabs;
+use fuxx_ui::components::pick_rows::name_cell;
 
 /// The widest an agent's name and a folder show.
 const AGENT_W: f32 = 64.0;

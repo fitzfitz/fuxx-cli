@@ -32,10 +32,6 @@ use gpui::{
 };
 
 use crate::file_tab::data::file_of;
-use crate::panel_kit::{
-    COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS,
-    SECTION_SIDE, SMALL, TEXT, mark_ink, note,
-};
 use crate::right_sidebar::{REFRESH, back_off, due, find_root};
 use crate::workspace::Workspace;
 use fuxx_git::branch_list::Head;
@@ -46,6 +42,10 @@ use fuxx_git::status::{self as git_status, Change, ChangeList, Counts, Mark};
 use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
 use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::figures::tabular;
+use fuxx_ui::components::panel_kit::{
+    COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS,
+    SECTION_SIDE, SMALL, TEXT, mark_ink, note,
+};
 use fuxx_ui::components::tip::{Tip, tip_box};
 use fuxx_ui::icons::{Icon, glyph, glyph_sized};
 use fuxx_ui::theme::hsla;
@@ -88,7 +88,7 @@ const ROW_GAP: f32 = 6.0;
 const COUNTS_GAP: f32 = 4.0;
 /// The header (M11v part 2: the circle, the name and `N of M staged`, the progress bar; part
 /// 4: the panels' 42 pt) and its line.
-pub(crate) const HEADER: f32 = crate::panel_kit::HEADER + 8.0;
+pub(crate) const HEADER: f32 = fuxx_ui::components::panel_kit::HEADER + 8.0;
 const HEADER_LINE: f32 = 20.0;
 /// Part 2: the header's progress bar.
 const PROGRESS: f32 = 3.0;
@@ -97,8 +97,8 @@ const PROGRESS: f32 = 3.0;
 /// are one height), names `GIT_NAME`, the rest `GIT_SMALL`, a file's circle `ROW_CIRCLE`, the
 /// content `GIT_INDENT` further in, under its header's label. The Files tab keeps its rows.
 pub(crate) const GIT_ROW: f32 = 24.0;
-pub(crate) const GIT_NAME: f32 = 12.0;
-pub(crate) const GIT_SMALL: f32 = 11.0;
+pub(crate) const GIT_NAME: f32 = fuxx_ui::components::panel_kit::NAME;
+pub(crate) const GIT_SMALL: f32 = fuxx_ui::components::panel_kit::SMALL;
 const ROW_CIRCLE: f32 = 12.0;
 pub(crate) const GIT_INDENT: f32 = 16.0;
 /// The repo card's circle, name and `N of M staged` (your ask, 2026-11-20: "make same as the
@@ -114,13 +114,13 @@ const BAR_PAD_Y: f32 = 14.0;
 // The bottom bar at the Git tab's sizes (your words, 2026-11-22: "also git bottom bar"), its
 // buttons the header's icon buttons: no edge, a fill under the pointer ("icon button shouldn't
 // be bordered and gap should be smaller").
-const BAR_BUTTON: f32 = crate::panel_kit::HEADER_BUTTON;
+const BAR_BUTTON: f32 = fuxx_ui::components::panel_kit::HEADER_BUTTON;
 const BAR_BUTTON_RADIUS: f32 = 6.0;
 /// The branch glyph's box and the line under the name (M11al §6.6).
 const BAR_BRANCH_ICON: f32 = 12.0;
 const BAR_LINE: f32 = GIT_SMALL;
 /// The bar's icons: the header buttons' (15 pt).
-const BAR_ICON: f32 = crate::panel_kit::HEADER_ICON;
+const BAR_ICON: f32 = fuxx_ui::components::panel_kit::HEADER_ICON;
 const BAR_GAP: f32 = 2.0;
 const TIP_GAP: f32 = 6.0;
 const TIP_DELAY: Duration = Duration::from_millis(400);
@@ -802,14 +802,9 @@ fn divider_row(
             this.panels.changes.toggle_group(staged);
             cx.notify();
         }))
-        .child(
-            div()
-                .flex_none()
-                .h(px(16.0))
-                .flex()
-                .items_center()
-                .child(crate::panel_kit::thin_chevron(open, ui.text_faint)),
-        )
+        .child(div().flex_none().h(px(16.0)).flex().items_center().child(
+            fuxx_ui::components::panel_kit::thin_chevron(open, ui.text_faint),
+        ))
         .child(
             div()
                 .flex_none()
@@ -1028,11 +1023,11 @@ fn change_row(
                 .child(mark_letter(change.mark)),
         )
         // Its kind's logo (the icons chore, 2026-12-04), as in the Files tree.
-        .child(crate::panel_kit::file_icon(
+        .child(fuxx_ui::components::panel_kit::file_icon(
             &name,
             change.folder,
             false,
-            crate::panel_kit::ICON,
+            fuxx_ui::components::panel_kit::ICON,
             &ui,
             cx,
         ))
@@ -1467,7 +1462,7 @@ impl Workspace {
         });
         // The repo card (M11al §6.3), the bar inside it under the line; `HEADER` is the card with
         // its margin, 8 pt more than Files' for the bar.
-        let (outer, card) = crate::panel_kit::repo_card(HEADER);
+        let (outer, card) = fuxx_ui::components::panel_kit::repo_card(HEADER);
         outer
             .child(
                 card.flex_col()

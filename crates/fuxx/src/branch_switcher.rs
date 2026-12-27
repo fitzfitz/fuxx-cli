@@ -36,8 +36,7 @@ use gpui::{
 };
 
 use crate::help_panel::render_group;
-use crate::palette::{PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell};
-use crate::switcher::{ROW, ROW_GAP};
+use crate::switcher::ROW_GAP;
 use crate::workspace::Workspace;
 use fuxx_base::paths::home_relative;
 use fuxx_git::branch_list::{self, Mark, Row, Target};
@@ -48,6 +47,10 @@ use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
+use fuxx_ui::components::pick_rows::ROW;
+use fuxx_ui::components::pick_rows::{
+    PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell,
+};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;

@@ -15,7 +15,7 @@ use gpui::{
 use super::super::side::{RowClick, menu_case, pick_toggle, row_click};
 use super::super::tidy::ListRow;
 use super::group::SessionsGroup;
-use crate::panel_kit::{EDGE, NAME, SMALL};
+use fuxx_ui::components::panel_kit::{EDGE, NAME, SMALL};
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;

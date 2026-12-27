@@ -18,7 +18,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
@@ -35,7 +34,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -52,7 +50,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-git/src/status.rs",
             "crates/fuxx/src/file_tab/mod.rs",
@@ -68,7 +65,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/activity_panel.rs",
@@ -83,7 +79,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/changes_panel.rs",
             "crates/fuxx/src/graph_panel.rs",
             "crates/fuxx/src/activity_panel.rs",
@@ -573,9 +568,9 @@ fn files_tree(root: &std::path::Path, open_util: bool) -> crate::file_tree::File
 /// with the filter box focused, ⌥⌘\ closes the sidebar and the terminal takes the keyboard.
 fn files_scenes() {
     use crate::files_panel::{FILE_ROW, FILTER_BAND, LIST_TOP};
-    use crate::panel_kit::{EDGE, HEADER, HEADER_PAD_RIGHT, mark_color};
     use fuxx_git::status::Mark;
     use fuxx_text::row_map::FileMode;
+    use fuxx_ui::components::panel_kit::{EDGE, HEADER, HEADER_PAD_RIGHT, mark_color};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Focusable, Modifiers};
     use std::cell::RefCell;
@@ -730,7 +725,8 @@ fn files_scenes() {
             };
             // A row's icon box (M11v part 4): on the 22 pt edge (the pill `PILL_INSET` in, its
             // padding `PILL_PAD`; M11al §6.5), 16 pt a level, no chevron column.
-            let edge = crate::panel_kit::PILL_INSET + crate::panel_kit::PILL_PAD;
+            let edge = fuxx_ui::components::panel_kit::PILL_INSET
+                + fuxx_ui::components::panel_kit::PILL_PAD;
             let icon_left = |row: usize| sidebar_left + edge + depths[row] as f32 * 16.0;
             let ink_in = |row: usize, x0: f32, x1: f32, c: alacritty_terminal::vte::ansi::Rgb| {
                 let y0 = list_top + row as f32 * FILE_ROW;
@@ -1245,8 +1241,8 @@ fn panel_tabs(
 ///   left-aligned (the designer's redesign: no track).
 fn right_panel_scenes() {
     use crate::files_panel::FILTER_BAND;
-    use crate::panel_kit::HEADER;
     use crate::right_sidebar::{SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
+    use fuxx_ui::components::panel_kit::HEADER;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Focusable, Modifiers};
     use std::cell::{Cell, RefCell};
@@ -1483,10 +1479,10 @@ fn right_panel_scenes() {
 /// - The same on Changes: the repo card's meta (`N of M staged`) `text_faint`; the STAGED
 ///   heading's words in capitals (`text_faint`) and, at its right, the count's `card_lift` pill.
 fn right_panel_comfortable_scenes() {
-    use crate::panel_kit::{EDGE, SECTION_SIDE};
     use crate::right_sidebar::{SWITCH_GAP, SWITCH_SEGMENT, SWITCH_SIDE};
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::{Change, ChangeList, Counts, Mark};
+    use fuxx_ui::components::panel_kit::{EDGE, SECTION_SIDE};
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use gpui::{Bounds, Modifiers};
     use std::cell::{Cell, RefCell};
@@ -1643,8 +1639,8 @@ fn right_panel_comfortable_scenes() {
             // The filter field under the Files header is `FILTER` (30) tall in `side_field`, with
             // `text_dim` words; read down its right end, clear of the words.
             if panel == crate::files_panel::KEY {
-                let band_top = header_top + crate::panel_kit::HEADER;
-                let x = card_right - crate::panel_kit::EDGE - 20.0;
+                let band_top = header_top + fuxx_ui::components::panel_kit::HEADER;
+                let x = card_right - fuxx_ui::components::panel_kit::EDGE - 20.0;
                 let run = (0..(crate::files_panel::FILTER_BAND * 2.0) as usize)
                     .filter(|&i| near(at(x, band_top + i as f32 * 0.5), ui.side_field, 0))
                     .count() as f32
@@ -1669,7 +1665,7 @@ fn right_panel_comfortable_scenes() {
             // folder's name in `text` from the 12 pt edge.
             let top = header_top;
             let h = if panel == crate::files_panel::KEY {
-                crate::panel_kit::HEADER
+                fuxx_ui::components::panel_kit::HEADER
             } else {
                 crate::changes_panel::HEADER
             };

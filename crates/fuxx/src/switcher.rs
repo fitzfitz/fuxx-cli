@@ -5,6 +5,7 @@
 //! its Workspaces scope.
 
 use fuxx_ui::components::list;
+use fuxx_ui::components::pick_rows::ROW;
 use std::cmp::Ordering;
 use std::ops::Range;
 use std::time::Instant;
@@ -28,9 +29,7 @@ use fuxx_workspace::model::groups::{self, GroupKey};
 
 /// The space between rows (the Help panel's and the palette's too).
 pub(crate) const ROW_GAP: f32 = 2.0;
-/// A row, and a waiting one with its question line (the Help panel's rows are `ROW` tall too).
-/// The sidebar's rows were these heights until M11i made them compact; the palette keeps them.
-pub(crate) const ROW: f32 = 28.0;
+/// A waiting row, with its question line (another is a `ROW`, as the Help panel's and the palette's are).
 pub(crate) const WAITING_ROW: f32 = 42.0;
 /// Eight rows, two of them waiting ones, show before the list scrolls (the Help panel's list is
 /// as tall).

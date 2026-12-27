@@ -91,7 +91,6 @@ mod palette_files;
 mod palette_items;
 mod pane_browser;
 mod pane_tab_menu;
-mod panel_kit;
 mod panes;
 mod plan_progress;
 mod plugins;

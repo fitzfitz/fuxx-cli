@@ -10,8 +10,8 @@ use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, ClickEvent, Context, Entity, InteractiveElement, div, prelude::*, px};
 
 use crate::agent_sessions::{Scope, SessionsGroup, Side, records_sessions};
-use crate::panel_kit::{EDGE, SMALL};
 use crate::workspace::Workspace;
+use fuxx_ui::components::panel_kit::{EDGE, SMALL};
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;

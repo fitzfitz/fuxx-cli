@@ -1029,7 +1029,9 @@ impl NewTabMenu {
                 Line::Row(row) => self.result_row(at, row, ui, cx),
             })
             .collect();
-        let max_h = crate::palette::list_max_height(f32::from(window.viewport_size().height));
+        let max_h = fuxx_ui::components::pick_rows::list_max_height(f32::from(
+            window.viewport_size().height,
+        ));
         div()
             .id("new-tab-menu-results")
             .flex()
@@ -1078,7 +1080,10 @@ impl NewTabMenu {
                     .min_w(px(0.0))
                     .truncate()
                     .text_color(hsla(ink))
-                    .child(crate::palette::highlighted(&row.label, &row.positions)),
+                    .child(fuxx_ui::components::pick_rows::highlighted(
+                        &row.label,
+                        &row.positions,
+                    )),
             )
             .children(row.meta.clone().map(|meta| {
                 div()

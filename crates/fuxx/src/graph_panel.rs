@@ -17,7 +17,6 @@ use gpui::{
 };
 
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
-use crate::panel_kit::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
 use crate::workspace::Workspace;
 use fuxx_base::dates::civil_date;
 use fuxx_base::dates::local_day;
@@ -25,6 +24,9 @@ use fuxx_git::graph::{self as git_graph, Commit, Details, Ref, Scope};
 use fuxx_git::graph_layout::{self, Row};
 use fuxx_git::run::run_git;
 use fuxx_term::status::age_label;
+use fuxx_ui::components::panel_kit::{
+    PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT,
+};
 use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
@@ -592,14 +594,9 @@ impl Workspace {
                 }
                 cx.notify();
             }))
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(20.0))
-                    .flex()
-                    .items_center()
-                    .child(crate::panel_kit::thin_chevron(open, ui.text_faint)),
-            )
+            .child(div().flex_none().h(px(20.0)).flex().items_center().child(
+                fuxx_ui::components::panel_kit::thin_chevron(open, ui.text_faint),
+            ))
             .child(
                 div()
                     .flex_none()

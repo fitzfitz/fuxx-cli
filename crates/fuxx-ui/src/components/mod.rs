@@ -17,6 +17,8 @@ pub mod list;
 pub mod menu_row;
 pub mod name_input;
 pub mod overlay_panel;
+pub mod panel_kit;
+pub mod pick_rows;
 pub mod popup;
 pub mod scrollbar;
 pub mod strokes;

@@ -11,11 +11,11 @@ use super::rows::{INDENT, MarkLook, RowInks, guides, mark_look};
 use super::state::FilesPanel;
 use super::*;
 use crate::file_tree::Want;
-use crate::panel_kit::{
+use crate::right_sidebar::REFRESH;
+use fuxx_ui::components::panel_kit::{
     EDGE, HEADER, HEADER_BUTTON, HEADER_ICON, ICON, NAME, PILL_INSET, PILL_PAD, PILL_RADIUS, SMALL,
     TEXT, TITLE, TITLE_PAD, mark_color,
 };
-use crate::right_sidebar::REFRESH;
 
 fn entry(name: &str, is_dir: bool) -> DirEntry {
     DirEntry {

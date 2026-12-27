@@ -21,9 +21,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Bounds, ClickEvent, Context, Div, Entity, EventEmitter, FocusHandle,
-    Focusable, FontWeight, HighlightStyle, MouseDownEvent, Pixels, ScrollHandle, StyledText,
-    Subscription, Task, Window, actions, canvas, div, prelude::*, px,
+    AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    MouseDownEvent, Pixels, ScrollHandle, Subscription, Task, Window, actions, canvas, div,
+    prelude::*, px,
 };
 
 use crate::agent_settings::PresetSettings;
@@ -37,7 +37,7 @@ use crate::palette_items::{
     palette_step, parse_query, selectable, text_for_scope,
 };
 use crate::preferences::PaletteSetting;
-use crate::switcher::{Entry, ROW, ROW_GAP, workspace_row};
+use crate::switcher::{Entry, ROW_GAP, workspace_row};
 use crate::workspace::Workspace;
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
@@ -46,8 +46,10 @@ use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
+use fuxx_ui::components::pick_rows::{
+    PANEL_WIDTH, highlighted, item_row, list_max_height, name_cell,
+};
 use fuxx_ui::icons::{Icon, glyph};
-use fuxx_ui::marks::MARK_SLOT;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
@@ -56,23 +58,8 @@ use fuxx_workspace::model::WorkspaceId;
 // Bound in main.rs with the "Palette" key context; Enter and Escape are the box's own.
 actions!(palette, [SelectPrev, SelectNext, NextScope, PrevScope]);
 
-/// Wider than the Help panel: a row holds a name, a folder or keys.
-pub(crate) const PANEL_WIDTH: f32 = 600.0;
 /// A scope chip's height.
 const CHIP: f32 = 22.0;
-/// The list's tallest; it also keeps `LIST_BOTTOM` from the window's bottom, but is never
-/// shorter than `LIST_MIN`.
-const LIST_MAX: f32 = 420.0;
-const LIST_MIN: f32 = 120.0;
-const LIST_BOTTOM: f32 = 200.0;
-/// The room between a row's icon slot and its name.
-const SLOT_GAP: f32 = 8.0;
-
-/// How tall the list may grow in a window `window_h` tall.
-pub(crate) fn list_max_height(window_h: f32) -> f32 {
-    (window_h - LIST_BOTTOM).clamp(LIST_MIN, LIST_MAX)
-}
-
 /// What the palette knows of the files (`palette_files`): a note in their place, a first
 /// listing running, a failed one, or the listed paths (from `root`; `more`: how many past the
 /// cap).
@@ -834,58 +821,6 @@ static MORE_KEYS: [Key; 4] = [
     Key::More(crate::palette_items::Kind::File),
     Key::More(crate::palette_items::Kind::Setting),
 ];
-
-/// An item's row (not a workspace's): `ROW` tall, its icon slot (empty but for a file's or a
-/// setting's icon, so the names line up), filled `row_active` while chosen, `panel_hover` under
-/// the pointer.
-pub(crate) fn item_row(chosen: bool, ui: &UiColors, icon: Option<Div>) -> Div {
-    let hover = ui.panel_hover;
-    item_frame(chosen, ui, icon).when(!chosen, |row| row.hover(move |s| s.bg(hsla(hover))))
-}
-
-/// `item_row` without the hover fill: a row that can't be chosen (the branch switcher's).
-pub(crate) fn item_frame(chosen: bool, ui: &UiColors, icon: Option<Div>) -> Div {
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .h(px(ROW))
-        .px(px(8.0))
-        .rounded(px(6.0))
-        .text_size(px(text::NAME))
-        .when(chosen, |row| row.bg(hsla(ui.row_active)))
-        .child(
-            div()
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .w(px(MARK_SLOT))
-                .mr(px(SLOT_GAP))
-                .children(icon),
-        )
-}
-
-/// `text` with the chars at `positions` semibold.
-pub(crate) fn highlighted(text: &str, positions: &[usize]) -> StyledText {
-    let matched = HighlightStyle {
-        font_weight: Some(FontWeight::SEMIBOLD),
-        ..Default::default()
-    };
-    let ranges = byte_ranges(text, positions);
-    StyledText::new(text.to_string()).with_highlights(ranges.into_iter().map(|r| (r, matched)))
-}
-
-/// A row's name, cut at its end, the matched letters (char `positions`) semibold; medium while
-/// chosen.
-pub(crate) fn name_cell(name: &str, positions: &[usize], chosen: bool) -> Div {
-    div()
-        .flex_1()
-        .min_w(px(0.0))
-        .truncate()
-        .when(chosen, |cell| cell.font_weight(FontWeight::MEDIUM))
-        .child(highlighted(name, positions))
-}
 
 /// The UI screenshots' look inside.
 #[cfg(feature = "ui-shots")]

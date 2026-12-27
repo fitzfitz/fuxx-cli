@@ -34,7 +34,6 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_sessions/mod.rs",
     "crates/fuxx/src/right_sidebar/",
     "crates/fuxx/src/files_panel/",
-    "crates/fuxx/src/panel_kit.rs",
     "crates/fuxx/src/agent_sessions/views/shared.rs",
     "crates/fuxx/src/agent_sessions/side.rs",
     "crates/fuxx/src/right_sidebar_agents.rs",

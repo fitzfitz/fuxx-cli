@@ -29,12 +29,12 @@ use gpui::{
 };
 
 use crate::file_tree::FileTree;
-use crate::panel_kit::{
+use crate::workspace::Workspace;
+use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::panel_kit::{
     EDGE, HEADER, HEADER_BUTTON, NAME, NO_FOLDER, TITLE_PAD, header_button, note, repo_card,
     thin_chevron,
 };
-use crate::workspace::Workspace;
-use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;

@@ -2289,6 +2289,7 @@ dependencies = [
  "block2 0.6.2",
  "futures",
  "fuxx-base",
+ "fuxx-git",
  "fuxx-term",
  "fuxx-text",
  "gpui",

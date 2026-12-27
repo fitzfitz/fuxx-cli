@@ -44,7 +44,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
@@ -2233,11 +2232,11 @@ fn file_diff_fixture() -> String {
 fn file_diff_scenes() {
     use crate::file_tab::{FileTab, MISSING};
     use crate::files_panel::{FILE_ROW, FILTER_BAND, LIST_TOP};
-    use crate::panel_kit::HEADER;
     use alacritty_terminal::vte::ansi::Rgb;
     use fuxx_git::status::LineChange;
     use fuxx_text::diff::rows::{BINARY, NO_CHANGES, NO_REPO, RowKind, first_change, reveal_row};
     use fuxx_text::row_map::FileMode;
+    use fuxx_ui::components::panel_kit::HEADER;
     use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
     use fuxx_ui::theme::tokens::{MARK_MIN, ensure_contrast};
     use gpui::{Focusable, Modifiers, MouseButton};
