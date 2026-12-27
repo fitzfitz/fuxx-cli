@@ -1,7 +1,9 @@
 //! fuxx's repo tasks, run as `cargo xtask <task>` (the alias lives in `.cargo/config.toml`):
 //! `size [BASE]` checks the file-size budget against BASE's merge base (default `master`);
-//! `tidy [--strict]` reports what the architecture rules still flag. Owns argument parsing only.
+//! `tidy [--strict]` reports what the architecture rules still flag; `cycle` counts the app crate's largest
+//! circle of modules. Owns argument parsing only.
 
+mod cycle;
 mod size;
 mod tidy;
 
@@ -20,8 +22,9 @@ fn main() {
     let code = match args.first().map(String::as_str) {
         Some("size") => size::run(args.get(1).map_or("master", String::as_str)),
         Some("tidy") => tidy::run(args.iter().any(|a| a == "--strict")),
+        Some("cycle") => cycle::run(),
         _ => {
-            eprintln!("usage: cargo xtask size [BASE] | cargo xtask tidy [--strict]");
+            eprintln!("usage: cargo xtask size [BASE] | tidy [--strict] | cycle");
             2
         }
     };
