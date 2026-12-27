@@ -231,9 +231,9 @@ pub fn previous_app(app: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// `path` as one shell word: in single quotes, each `'` inside written `'\''`.
+/// `path` as one shell word.
 pub fn sh_quote(path: &Path) -> String {
-    format!("'{}'", path.to_string_lossy().replace('\'', r"'\''"))
+    fuxx_base::shell::sh_quote(&path.to_string_lossy())
 }
 
 /// How many times the swap script looks for the old fuxx, 0.2 s apart: 60 s in all.

@@ -182,7 +182,7 @@ pub(crate) fn pills_in(text: &str, pills: &[String]) -> Vec<String> {
 /// control character (a newline) single-quoted instead.
 pub(crate) fn shell_escaped(path: &str) -> String {
     if path.chars().any(char::is_control) {
-        return format!("'{}'", path.replace('\'', "'\\''"));
+        return fuxx_base::shell::sh_quote(path);
     }
     let mut out = String::with_capacity(path.len());
     for c in path.chars() {

@@ -25,7 +25,7 @@ pub(crate) fn sign_in_line(
     let env = folder.map(|f| super::env_for(agent, f)).unwrap_or_default();
     let words: Vec<String> = command
         .iter()
-        .map(|w| crate::auto_open::sh_quote(w.as_ref()))
+        .map(|w| fuxx_base::shell::sh_quote(w.as_ref()))
         .collect();
     format!("{} && exit", with_env(&env, &words.join(" ")))
 }
@@ -33,7 +33,7 @@ pub(crate) fn sign_in_line(
 /// Shell line `command` run with `env` (an account's: each value quoted) in front of it; none: `command` as it is.
 pub(crate) fn with_env(env: &[(String, String)], command: &str) -> String {
     env.iter()
-        .map(|(k, v)| format!("{k}={} ", crate::auto_open::sh_quote(v)))
+        .map(|(k, v)| format!("{k}={} ", fuxx_base::shell::sh_quote(v)))
         .chain(std::iter::once(command.to_string()))
         .collect()
 }

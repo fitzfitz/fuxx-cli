@@ -20,6 +20,7 @@
 //! SSH sessions' remote shells get no shims. An earlier build's folder under "Application
 //! Support" is removed at start when it holds only shims.
 
+use fuxx_base::shell::sh_quote;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, Write};
@@ -125,11 +126,6 @@ pub fn remove_old_shims(dir: &Path) -> bool {
         names.push(name);
     }
     names.iter().all(|n| fs::remove_file(dir.join(n)).is_ok()) && fs::remove_dir(dir).is_ok()
-}
-
-/// `s` in single quotes for `sh`, a `'` inside written `'\''`.
-pub(crate) fn sh_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', r"'\''"))
 }
 
 /// The script every shim holds: `fuxx` is the program it calls, `browser` the `$BROWSER` shim's
