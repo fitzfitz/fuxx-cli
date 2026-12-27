@@ -2,8 +2,8 @@
 
 use super::sidebar::{EIGHT, row_point, with_progress};
 use super::*;
-use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::{TerminalData, terminal_in, terminal_of};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -130,7 +130,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/new_tab_menu.rs",
-            "crates/fuxx/src/browser_history.rs",
+            "crates/fuxx-browser-ui/src/history.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx-text/src/fuzzy.rs",
             "crates/fuxx/src/workspace_browser.rs",
@@ -158,7 +158,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/browser_history.rs",
+            "crates/fuxx-browser-ui/src/history.rs",
             "crates/fuxx/src/pane_browser.rs",
             "crates/fuxx-browser/src/address.rs",
         ],
@@ -1925,11 +1925,11 @@ fn tab_drag_scenes() {
 }
 
 /// The pages the suggestions scene remembers.
-fn shot_history() -> Vec<crate::browser_history::Visit> {
+fn shot_history() -> Vec<fuxx_browser_ui::history::Visit> {
     let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let visit = |url: &str, title: &str, days: u64, visits: u32| crate::browser_history::Visit {
+    let visit = |url: &str, title: &str, days: u64, visits: u32| fuxx_browser_ui::history::Visit {
         url: url.into(),
         title: title.into(),
         last_visit: now - days * 24 * 60 * 60,
@@ -1975,9 +1975,9 @@ fn shot_history() -> Vec<crate::browser_history::Visit> {
 /// "New browser tab" makes one ready for typing, a page-only workspace is in ⌘P, and Pop Out
 /// closes a tab with no page.
 fn browser_tab_scenes() {
-    use crate::browser_history::BrowserHistory;
     use crate::browser_tab::SuggestNext;
     use crate::workspace::{CloseSession, NextTab, OpenSwitcher, PrevTab};
+    use fuxx_browser_ui::history::BrowserHistory;
     use gpui::{KeyBinding, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -3143,8 +3143,8 @@ fn new_tab_menu_search_scene() {
     let build = {
         let keep = slot.clone();
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            crate::browser_history::BrowserHistory::set_for_shots(
-                vec![crate::browser_history::Visit {
+            fuxx_browser_ui::history::BrowserHistory::set_for_shots(
+                vec![fuxx_browser_ui::history::Visit {
                     url: "https://webkit.org/".into(),
                     title: "WebKit".into(),
                     last_visit: 1,
@@ -3194,7 +3194,7 @@ fn new_tab_menu_search_scene() {
             labels(cx),
             [
                 "# Open URL",
-                &crate::browser_history::search_label("web"),
+                &fuxx_browser_ui::history::search_label("web"),
                 "# Tabs",
                 "web",
                 "# History",

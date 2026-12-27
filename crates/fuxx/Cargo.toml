@@ -31,6 +31,8 @@ gpui = { workspace = true }
 # The UI kit (Arch 3a): theme, icons, components, platform pieces.
 fuxx-ui = { workspace = true }
 fuxx-workspace = { workspace = true }
+# The browser (Arch 4a), the first feature crate.
+fuxx-browser-ui = { workspace = true }
 # font-kit: without it GPUI renders no text on macOS.
 # runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
@@ -75,7 +77,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots", "fuxx-browser-ui/ui-shots"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

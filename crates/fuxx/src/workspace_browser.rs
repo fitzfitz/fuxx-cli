@@ -12,9 +12,9 @@
 //! 500 ms, 100 ms while a page loads): it keeps the titles and top bars up to date and forgets
 //! the windows the user closed. Agents don't reach popped-out windows (they use browser tabs).
 
-use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
 use fuxx_browser::command::{BrowserCommand, action_answer, screenshot_file};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::popup;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
@@ -32,13 +32,13 @@ use serde_json::{Value, json};
 
 use crate::api_server::Conn;
 use crate::browser::{BarLook, Browser, Page, PageState, forget_saved_data};
-use crate::browser_history::{BrowserHistory, enter_target};
 use crate::browser_tab::{BrowserTab, BrowserTabEvent};
 use crate::browser_tab_item::{BrowserData, follow_page, is_browser};
 use crate::pane_browser::{Overlays, Showing};
 use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::scripts::{self, Snapshot};
+use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};

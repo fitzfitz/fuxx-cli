@@ -1,5 +1,4 @@
 use super::*;
-use crate::browser_settings::BrowserSettings;
 
 fn entry(key: &str, value: &str) -> Entry {
     Entry {

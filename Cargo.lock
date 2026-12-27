@@ -2120,6 +2120,7 @@ dependencies = [
  "fuxx-agent",
  "fuxx-base",
  "fuxx-browser",
+ "fuxx-browser-ui",
  "fuxx-calls",
  "fuxx-codex",
  "fuxx-git",
@@ -2189,6 +2190,19 @@ version = "0.17.0"
 dependencies = [
  "fuxx-base",
  "fuxx-wire",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-browser-ui"
+version = "0.17.0"
+dependencies = [
+ "fuxx-base",
+ "fuxx-browser",
+ "fuxx-text",
+ "fuxx-ui",
+ "gpui",
  "serde",
  "serde_json",
 ]

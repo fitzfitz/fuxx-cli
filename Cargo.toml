@@ -19,6 +19,7 @@ fuxx-agent = { path = "crates/fuxx-agent" }
 fuxx-codex = { path = "crates/fuxx-codex" }
 fuxx-base = { path = "crates/fuxx-base" }
 fuxx-browser = { path = "crates/fuxx-browser" }
+fuxx-browser-ui = { path = "crates/fuxx-browser-ui" }
 fuxx-calls = { path = "crates/fuxx-calls" }
 fuxx-plugins = { path = "crates/fuxx-plugins" }
 fuxx-wire = { path = "crates/fuxx-wire" }

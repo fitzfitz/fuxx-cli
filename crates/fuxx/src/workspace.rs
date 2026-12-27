@@ -13,13 +13,13 @@
 
 use crate::agent_settings::PresetSettings;
 use crate::agent_tabs::AgentTabs;
-use crate::browser_settings::BrowserSettings;
 use crate::new_tab_menu::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use crate::terminal_settings::TerminalSettings;
 use crate::window_settings::WindowSettings;
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};

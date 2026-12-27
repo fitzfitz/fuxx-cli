@@ -1,0 +1,24 @@
+[package]
+name = "fuxx-browser-ui"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's browser (Arch 4a, layer 3): its settings, the visited pages, the pages and windows it drives, the browser tab, where a link opens. Names no other feature."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-browser = { workspace = true }
+fuxx-text = { workspace = true }
+fuxx-ui = { workspace = true }
+gpui = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[features]
+# What the app's off-screen scenes set (its own `ui-shots` turns this on).
+ui-shots = []
+
+[lints]
+workspace = true

@@ -36,8 +36,6 @@ mod appearance;
 mod block_view;
 mod branch_switcher;
 mod browser;
-mod browser_history;
-mod browser_settings;
 mod browser_tab;
 mod browser_tab_item;
 mod browser_tabs_state;

@@ -148,7 +148,7 @@ pub fn search_label(text: &str) -> String {
 
 /// Whether typed text is an address rather than words to search for: one word with a dot, a
 /// colon or a slash in it, or `localhost`.
-pub(crate) fn looks_like_address(text: &str) -> bool {
+pub fn looks_like_address(text: &str) -> bool {
     !text.contains(char::is_whitespace)
         && (text.contains(['.', ':', '/']) || text.eq_ignore_ascii_case("localhost"))
 }
@@ -258,7 +258,7 @@ impl BrowserHistory {
 
 /// The file's list; empty when there is none or it can't be read. Blocking: the + menu reads it
 /// on the background executor.
-pub(crate) fn read_file() -> Vec<Visit> {
+pub fn read_file() -> Vec<Visit> {
     let Some(path) = fuxx_base::paths::home().map(|h| history_path(&h)) else {
         return Vec::new();
     };
@@ -275,5 +275,5 @@ fn now_secs() -> u64 {
 }
 
 #[cfg(test)]
-#[path = "browser_history_tests.rs"]
+#[path = "history_tests.rs"]
 mod tests;

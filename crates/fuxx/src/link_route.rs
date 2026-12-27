@@ -11,12 +11,12 @@
 
 use std::time::Instant;
 
-use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::TerminalLayout;
+use fuxx_browser_ui::settings::BrowserSettings;
 use serde_json::{Value, json};
 
-use crate::browser_settings::OpenLinksIn;
 use crate::browser_tab_item::{BrowserData, browser_of};
+use fuxx_browser_ui::settings::OpenLinksIn;
 use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
 use fuxx_workspace::model::split_tree::Dir;

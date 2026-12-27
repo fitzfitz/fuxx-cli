@@ -114,5 +114,5 @@ pub const KEEP_DATA: SettingRow = SettingRow::switch(
 .off_by_default();
 
 #[cfg(test)]
-#[path = "browser_settings_tests.rs"]
+#[path = "settings_tests.rs"]
 mod tests;

@@ -1445,7 +1445,7 @@ fn agent_queued_cancel() {
 /// file tab at its line; "A new tab in this pane" opens one in the terminal's pane; "Your
 /// default browser" hands it to the OS.
 fn link_opens_split() {
-    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
+    use fuxx_browser_ui::settings::{BrowserSettings, OpenLinksIn};
     use std::cell::RefCell;
     use std::rc::Rc;
     let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-links");
@@ -1614,7 +1614,7 @@ fn link_opens_split() {
 /// (another file, `mailto:`) is refused (the shim then runs the real `open`); with
 /// "Your default browser" it goes to the OS.
 fn link_auto_open() {
-    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
+    use fuxx_browser_ui::settings::{BrowserSettings, OpenLinksIn};
     use serde_json::json;
     use std::cell::RefCell;
     use std::rc::Rc;

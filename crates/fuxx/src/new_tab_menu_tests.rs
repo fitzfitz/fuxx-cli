@@ -268,7 +268,7 @@ fn typing_lists_url_agents_new_tabs_history_and_files_in_that_order() {
         rows(&got),
         [
             "# Open URL",
-            &crate::browser_history::search_label("c"),
+            &fuxx_browser_ui::history::search_label("c"),
             "# Agents",
             "claude",
             "codex",

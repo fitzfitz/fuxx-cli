@@ -32,10 +32,10 @@ use objc2::MainThreadMarker;
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::browser::{Page, PageEvent, follow_system_appearance};
-use crate::browser_history::{self, BrowserHistory, Visit, enter_target, search_label};
-use crate::browser_settings::BrowserSettings;
 use crate::pane_browser::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::tab_bar::BROWSER_TITLE;
+use fuxx_browser_ui::history::{self, BrowserHistory, Visit, enter_target, search_label};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
@@ -575,7 +575,7 @@ impl BrowserTab {
             .and_then(|i| self.suggestions(cx).into_iter().nth(i));
         let target = match chosen {
             Some(Suggestion::Visited(v)) => Ok(v.url),
-            Some(Suggestion::Search(text)) => Ok(browser_history::search_url(&text)),
+            Some(Suggestion::Search(text)) => Ok(history::search_url(&text)),
             None => enter_target(typed),
         };
         match target {
@@ -612,7 +612,7 @@ impl BrowserTab {
         // Only what "Keep history and data" kept: none while it is off.
         let keep = cx.global::<BrowserSettings>().keep_data;
         let mut rows: Vec<Suggestion> = if keep {
-            browser_history::suggest(BrowserHistory::list(cx), &typed, now)
+            history::suggest(BrowserHistory::list(cx), &typed, now)
                 .into_iter()
                 .cloned()
                 .map(Suggestion::Visited)
@@ -879,7 +879,7 @@ impl BrowserTab {
                     Icon::Search,
                     search_label(&typed),
                     None,
-                    browser_history::search_url(&typed),
+                    history::search_url(&typed),
                 ),
             };
             let picked = chosen == Some(i);
