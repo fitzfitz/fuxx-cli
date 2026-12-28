@@ -1,21 +1,24 @@
 //! The font: its dropdown and the list under it.
 
-use fuxx_ui::components::popup::{self, Placement};
-use gpui::{Anchor, ClickEvent, Context, Div, SharedString, Stateful, div, prelude::*, px};
+use fuxx_ui::components::select::{Select, SelectLook, SelectRow, select};
+use gpui::{Context, Div, SharedString, Stateful};
 
+use super::PreferencesView;
 use super::choices::DEFAULT_CHOICE;
 use super::rows::SIZE_ROW;
-use super::{PreferencesView, raised};
 use crate::settings_file::apply;
 use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
 use fuxx_ui::typeface::Typeface;
 
-/// The font dropdown, and its list (at most `FONT_MENU_ROWS` rows show, then it scrolls).
-const DROPDOWN_WIDTH: f32 = 200.0;
-const FONT_MENU_WIDTH: f32 = 260.0;
-const FONT_MENU_ROW: f32 = 28.0;
-const FONT_MENU_ROWS: f32 = 8.0;
+const LOOK: SelectLook = SelectLook {
+    width: 200.0,
+    height: SIZE_ROW + 2.0,
+    radius: 9.0,
+    pad: 12.0,
+    text: 13.0,
+    field: false,
+    list_width: 260.0,
+};
 
 impl PreferencesView {
     pub(super) fn current_font(&self, a: &Typeface) -> String {
@@ -33,109 +36,42 @@ impl PreferencesView {
         }
     }
 
-    /// The font: a pill with the font in use (in its face); a click opens the list under it.
+    /// The font: a pill with the font in use (in its face); a click opens the list under it, Default first, each name in
+    /// its own face.
     pub(super) fn font_dropdown(&self, ui: UiColors, cx: &Context<Self>) -> Stateful<Div> {
         let current = self.current_font(Typeface::get(cx));
-        div()
-            .id("font-dropdown")
-            .relative()
-            .w(px(DROPDOWN_WIDTH))
-            .h(px(SIZE_ROW + 2.0))
-            .px(px(12.0))
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(8.0))
-            .rounded(px(9.0))
-            .bg(hsla(ui.row_active))
-            .hover(|s| s.bg(hsla(ui.row_hover)))
-            .cursor_pointer()
-            .text_size(px(13.0))
-            .child(
-                div()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .font_family(self.family_of(&current))
-                    .child(current),
-            )
-            .child(
-                div()
-                    .text_size(px(11.0))
-                    .text_color(hsla(ui.text_dim))
-                    .child("\u{2304}"),
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.font_menu = !this.font_menu;
-                cx.notify();
-            }))
-            .when(self.font_menu, |d| {
-                d.child(
-                    div()
-                        .absolute()
-                        .top(px(SIZE_ROW + 6.0))
-                        .right_0()
-                        .child(popup::placed(
-                            Placement::here()
-                                .anchor(Anchor::TopRight)
-                                .snap(px(8.0))
-                                .over(),
-                            self.font_menu_list(ui, cx),
-                        )),
-                )
-            })
-    }
-
-    /// The font list: Default first, each name in its own face; a pick closes it.
-    pub(super) fn font_menu_list(&self, ui: UiColors, cx: &Context<Self>) -> Stateful<Div> {
-        let selected = self.current_font(Typeface::get(cx));
-        div()
-            .id("font-menu")
-            .occlude()
-            .w(px(FONT_MENU_WIDTH))
-            .max_h(px(FONT_MENU_ROWS * FONT_MENU_ROW + 10.0))
-            .overflow_y_scroll()
-            .p(px(4.0))
-            .rounded(px(10.0))
-            .bg(hsla(ui.panel))
-            .border_1()
-            .border_color(hsla(ui.panel_border))
-            .shadow(vec![raised(ui)])
-            .text_size(px(13.0))
-            .text_color(hsla(ui.text))
-            .children(self.fonts.iter().enumerate().map(|(i, name)| {
-                let current = name.eq_ignore_ascii_case(&selected);
-                let values: Vec<String> = if name == DEFAULT_CHOICE {
-                    vec![]
-                } else {
-                    vec![name.clone()]
-                };
-                div()
-                    .id(("font", i))
-                    .h(px(FONT_MENU_ROW))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .px(px(10.0))
-                    .rounded(px(6.0))
-                    .when(current, |r| r.bg(hsla(ui.row_active)))
-                    .hover(|s| s.bg(hsla(ui.row_hover)))
-                    .cursor_pointer()
-                    .child(
-                        div()
-                            .min_w(px(0.0))
-                            .truncate()
-                            .font_family(self.family_of(name))
-                            .child(name.clone()),
-                    )
-                    .when(current, |r| {
-                        r.child(div().text_color(hsla(ui.accent)).child("\u{2713}"))
-                    })
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.font_menu = false;
-                        cx.notify();
-                        apply(cx, "font-family", &values);
-                    }))
-            }))
+        let row = |name: &str| SelectRow {
+            label: name.to_string().into(),
+            face: Some(self.family_of(name)),
+        };
+        let rows = || {
+            let chosen = |name: &str| name.eq_ignore_ascii_case(&current);
+            let all = self.fonts.iter();
+            all.map(|name| (row(name), chosen(name))).collect()
+        };
+        let font = Select {
+            id: "font-dropdown",
+            chosen: row(&current),
+            open: self.font_menu,
+            look: LOOK,
+        };
+        let unfold = cx.listener(|this, open: &bool, _, cx| {
+            this.font_menu = *open;
+            cx.notify();
+        });
+        let pick = cx.listener(|this, at: &usize, _, cx| {
+            this.font_menu = false;
+            cx.notify();
+            let Some(name) = this.fonts.get(*at) else {
+                return;
+            };
+            let values = match name.as_str() {
+                DEFAULT_CHOICE => vec![],
+                name => vec![name.to_string()],
+            };
+            apply(cx, "font-family", &values);
+        });
+        select(font, ui, rows, unfold, pick)
     }
 }
 

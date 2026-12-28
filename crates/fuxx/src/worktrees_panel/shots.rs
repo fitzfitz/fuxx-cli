@@ -9,9 +9,10 @@ use fuxx_git::status::{Change, ChangeList, Counts, Mark};
 use fuxx_git::worktrees::{Base, Holds, Line, Listed, Lock, Refused};
 use fuxx_term::status::Status;
 use fuxx_workspace::model::TabId;
-use gpui::{Context, WindowHandle, WindowId};
+use gpui::{Context, Window, WindowHandle, WindowId};
 
 use super::WorktreesPanel;
+use super::new_shots::Stage;
 use super::rows::Known;
 use super::seats::{Held, Placement, Seat};
 use crate::restore::SavedFold;
@@ -39,6 +40,8 @@ pub(crate) enum Asked {
     Deleting(&'static str),
     /// git stopped half way through this branch's worktree.
     Partly(&'static str),
+    /// The form for a new one.
+    New(Stage),
 }
 
 const GB: u64 = 1_000_000_000;
@@ -175,7 +178,12 @@ const LONG: [One; 2] = [
 
 impl Workspace {
     /// Asks as a click would.
-    pub(crate) fn ask_for_shots(&mut self, asked: Asked, cx: &mut Context<Self>) {
+    pub(crate) fn ask_for_shots(
+        &mut self,
+        asked: Asked,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let at = |branch: &str| PathBuf::from("/Users/me/wt").join(branch);
         match asked {
             Asked::Nothing => {}
@@ -184,6 +192,7 @@ impl Workspace {
             Asked::Deleting(branch) => {
                 self.panels.worktrees.deleting.insert(at(branch));
             }
+            Asked::New(stage) => self.new_for_shots(stage, window, cx),
             Asked::Partly(branch) => {
                 self.ask_delete(&at(branch), cx);
                 let panel = &mut self.panels.worktrees;

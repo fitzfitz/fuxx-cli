@@ -22,7 +22,7 @@ use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::tab_bar::TabIcon;
 use crate::workspace::{At, Workspace};
-use fuxx_agent::presets::{MAX_PRESETS, Preset};
+use fuxx_agent::presets::MAX_PRESETS;
 use fuxx_browser_ui::history::{self, BrowserHistory};
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_text::fuzzy::fuzzy;
@@ -644,6 +644,13 @@ pub fn found_for(cache: Option<&AgentsFound>, commands: &[String]) -> Vec<Found>
         Some(c) if c.commands == commands && c.found.len() == commands.len() => c.found.clone(),
         _ => vec![Found::Checking; commands.len()],
     }
+}
+
+/// The presets' commands, as many as are ever offered.
+fn preset_commands(cx: &App) -> Vec<String> {
+    let presets = &cx.global::<PresetSettings>().presets;
+    let shown = presets.iter().take(MAX_PRESETS);
+    shown.map(|p| p.command.clone()).collect()
 }
 
 // ---- The menu over the window (GPUI) ----
@@ -1277,28 +1284,10 @@ impl Workspace {
         }
         self.close_overlay();
         let local = self.pane_is_local(pane);
-        let presets: Vec<Preset> = cx
-            .global::<PresetSettings>()
-            .presets
-            .iter()
-            .take(MAX_PRESETS)
-            .cloned()
-            .collect();
-        let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
+        let commands = preset_commands(cx);
         // Agents run only on this Mac: none in a workspace on another host.
-        let agents: Vec<AgentRow> = if local {
-            let found = found_for(self.new_menu.found.as_ref(), &commands);
-            presets
-                .iter()
-                .zip(found)
-                .enumerate()
-                .map(|(preset, (p, found))| AgentRow {
-                    preset,
-                    name: p.name.clone(),
-                    provider: fuxx_agent::presets::provider_for(p).map(|v| v.info().name),
-                    found,
-                })
-                .collect()
+        let agents = if local {
+            self.agent_rows(cx)
         } else {
             Vec::new()
         };
@@ -1309,20 +1298,39 @@ impl Workspace {
             .map(|t| t.data.as_ref());
         let plan = plan_like(shown, local);
         let tabs = self.tab_entries();
-        let menu =
-            cx.new(|cx| NewTabMenu::new(agents, commands.clone(), &plan, tabs, local, window, cx));
+        let menu = cx.new(|cx| NewTabMenu::new(agents, commands, &plan, tabs, local, window, cx));
         cx.subscribe_in(&menu, window, Self::on_new_tab_menu_event)
             .detach();
         menu.focus_handle(cx).focus(window, cx);
         self.overlay.open(OpenNewTabMenu { pane, at, menu });
-        if local
-            && !self.new_menu.frozen
-            && needs_check(self.new_menu.found.as_ref(), &commands, Instant::now())
-        {
-            self.check_agents(commands, cx);
+        if local {
+            self.look_for_agents(cx);
         }
         self.load_history(cx);
         cx.notify();
+    }
+
+    /// The agent presets with what is known of your PATH (`look_for_agents` asks).
+    pub(crate) fn agent_rows(&self, cx: &App) -> Vec<AgentRow> {
+        let found = found_for(self.new_menu.found.as_ref(), &preset_commands(cx));
+        let presets = &cx.global::<PresetSettings>().presets;
+        let rows = presets.iter().zip(found).enumerate();
+        rows.map(|(preset, (p, found))| AgentRow {
+            preset,
+            name: p.name.clone(),
+            provider: fuxx_agent::presets::provider_for(p).map(|v| v.info().name),
+            found,
+        })
+        .collect()
+    }
+
+    /// Asks again which of the presets are on your PATH, where that is due.
+    pub(crate) fn look_for_agents(&mut self, cx: &mut Context<Self>) {
+        let commands = preset_commands(cx);
+        let known = self.new_menu.found.as_ref();
+        if !self.new_menu.frozen && needs_check(known, &commands, Instant::now()) {
+            self.check_agents(commands, cx);
+        }
     }
 
     /// Every tab of every workspace as the typed results list them (taken once, at open).
@@ -1381,6 +1389,7 @@ impl Workspace {
             checked: Some(Instant::now()),
             running: false,
         });
+        cx.notify();
     }
 
     /// Kept browser history not read yet: read it off the UI thread, then the menu lists it.

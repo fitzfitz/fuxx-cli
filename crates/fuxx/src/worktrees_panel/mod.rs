@@ -3,7 +3,7 @@
 //!
 //! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads, `rows` puts it in words,
 //! `view`, `row_view`, `detail` and `question_view` draw, `actions` does what a click asks, `delete` asks before one goes
-//! and `delete_run` lets it go.
+//! and `delete_run` lets it go; `new` is the form for a new one (M11bn), `new_view` draws it and `new_run` makes it.
 //!
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
 
@@ -12,6 +12,11 @@ mod buttons;
 mod delete;
 mod delete_run;
 mod detail;
+mod new;
+mod new_run;
+#[cfg(feature = "ui-shots")]
+pub(crate) mod new_shots;
+mod new_view;
 mod question_view;
 mod refresh;
 mod row_view;
@@ -52,6 +57,7 @@ pub(crate) fn panel() -> PanelKind<Workspace> {
         w.render_worktrees(room, cx)
     })
     .shown_when(|w| w.panels.changes.in_git())
+    .holds_keys(|w, window, cx| w.new_worktree_has_keys(window, cx))
     .goes_stale(|w| w.panels.worktrees.shown_again())
     .refreshes(Workspace::refresh_worktrees)
 }
@@ -97,6 +103,8 @@ pub(crate) struct WorktreesPanel {
     /// Shown again since the sizes were last looked over.
     look_over: bool,
     question: Option<delete::Question>,
+    /// The new worktree form.
+    form: Option<new::Form>,
     /// It changed between the question and the delete: asked about anew once it is read.
     again: Option<PathBuf>,
     /// On their way out: those of `jobs`, and the one git is at (`at_work`).
@@ -134,6 +142,7 @@ impl WorktreesPanel {
             measuring: false,
             look_over: false,
             question: None,
+            form: None,
             again: None,
             deleting: HashSet::new(),
             jobs: VecDeque::new(),
@@ -169,6 +178,7 @@ impl WorktreesPanel {
         if self.listed().any(|l| l.path == root) {
             return;
         }
+        self.leave_form();
         self.project = None;
         self.known = None;
         self.pass += 1;
