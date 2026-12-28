@@ -59,21 +59,24 @@ pub fn commit_checked(git: &Path, root: &Path, message: &str) -> Result<(), Stri
 
 /// What stops a commit now: a merge, rebase, cherry-pick or revert in progress (its name).
 pub fn in_progress(git: &Path, root: &Path) -> Option<&'static str> {
-    [
+    paused(git, root).flatten()
+}
+
+/// `in_progress`, none at all when git doesn't answer.
+pub(crate) fn paused(git: &Path, root: &Path) -> Option<Option<&'static str>> {
+    const SIGNS: [(&str, &str); 5] = [
         ("MERGE_HEAD", "a merge"),
         ("rebase-merge", "a rebase"),
         ("rebase-apply", "a rebase"),
         ("CHERRY_PICK_HEAD", "a cherry-pick"),
         ("REVERT_HEAD", "a revert"),
-    ]
-    .into_iter()
-    .find(|(name, _)| {
-        run_git(git, root, &["rev-parse", "--git-path", name]).is_some_and(|path| {
-            let path = Path::new(path.trim());
-            root.join(path).exists()
-        })
-    })
-    .map(|(_, what)| what)
+    ];
+    let mut args = vec!["rev-parse"];
+    args.extend(SIGNS.iter().flat_map(|(name, _)| ["--git-path", name]));
+    let paths = run_git(git, root, &args)?;
+    let there = paths.lines().zip(SIGNS);
+    let found = there.into_iter().find(|(p, _)| root.join(p).exists());
+    Some(found.map(|(_, (_, what))| what))
 }
 
 /// The staged diff an agent is sent: without files that look like secrets (named in `skipped`),

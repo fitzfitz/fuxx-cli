@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use fuxx_git::status::{Change, ChangeList, Counts, Mark};
-use fuxx_git::worktrees::{Base, Holds, Line, Listed, Lock};
+use fuxx_git::worktrees::{Base, Holds, Line, Listed, Lock, Refused};
 use fuxx_term::status::Status;
 use fuxx_workspace::model::TabId;
 use gpui::{Context, WindowHandle, WindowId};
@@ -37,6 +37,8 @@ pub(crate) enum Asked {
     CleanUp,
     /// This branch's worktree is on its way out.
     Deleting(&'static str),
+    /// git stopped half way through this branch's worktree.
+    Partly(&'static str),
 }
 
 const GB: u64 = 1_000_000_000;
@@ -182,6 +184,15 @@ impl Workspace {
             Asked::Deleting(branch) => {
                 self.panels.worktrees.deleting.insert(at(branch));
             }
+            Asked::Partly(branch) => {
+                self.ask_delete(&at(branch), cx);
+                let panel = &mut self.panels.worktrees;
+                panel.go();
+                if let Some(job) = panel.next_job() {
+                    let words = format!("error: failed to delete '{}'", at(branch).display());
+                    panel.ended(&job, Err(Refused::Partly(words)));
+                }
+            }
         }
     }
 }
@@ -202,6 +213,7 @@ impl WorktreesPanel {
             Demo::LongNames => &LONG[..],
         };
         let mut known = Known {
+            home: main.to_path_buf(),
             base: Some(Base {
                 name: "master".into(),
                 refs: Vec::new(),
@@ -308,6 +320,7 @@ fn holds(one: &One) -> Holds {
         ahead: Some(one.ahead),
         commits: commits.collect(),
         orphans: false,
+        paused: None,
         touched: fuxx_base::clock::now().checked_sub(Duration::from_secs(one.touched * 86_400)),
     }
 }

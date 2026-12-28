@@ -66,6 +66,7 @@ pub(super) const SCENES: &[Scene] = &[
     ),
     scene("worktrees-clean-up", clean_up, Themes::One, Kind::Visual),
     scene("worktrees-deleting", deleting, Themes::One, Kind::Visual),
+    scene("worktrees-partly", partly, Themes::One, Kind::Visual),
     scene("worktrees-clicks", clicks, Themes::One, Kind::State),
 ];
 
@@ -222,6 +223,11 @@ fn clean_up() {
 /// Dimmed, with nothing to click; and nothing left to clean up.
 fn deleting() {
     asked("worktrees-deleting", Asked::Deleting("sleep-unused-chats"));
+}
+
+/// Half deleted: its row is gone, and the way to what is left.
+fn partly() {
+    asked("worktrees-partly", Asked::Partly("sleep-unused-chats"));
 }
 
 /// Chosen in a folder that isn't in a repository: its tab isn't there, and Files stands in.

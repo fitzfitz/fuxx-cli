@@ -28,6 +28,8 @@ pub(super) enum Way {
     Changes,
     /// Go to tab.
     Tab,
+    /// Show in Finder.
+    Finder,
 }
 
 /// What stands under the list, one at a time.
@@ -37,6 +39,8 @@ pub(super) enum Question {
     /// the way.
     Delete {
         asked: Listed,
+        /// What it says of the branch.
+        said: Branch,
         words: Words,
         go: bool,
     },
@@ -47,15 +51,19 @@ pub(super) enum Question {
     /// What a delete left, and why.
     Refused {
         words: Words,
+        /// The folder that is left of one half deleted.
+        left: Option<PathBuf>,
     },
 }
 
 /// A worktree on its way out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Job {
-    /// The main folder git is asked in.
+    /// The folder git is asked in (`Known::home`).
     pub project: PathBuf,
     pub asked: Listed,
+    /// What the question said of its branch. Clean up's says nothing of any: they may all go.
+    pub said: Branch,
     /// Clean up's: what it leaves is said once at the end.
     pub many: bool,
 }
@@ -67,6 +75,10 @@ pub(super) fn question(
     base: Option<&str>,
     size: Option<u64>,
 ) -> Question {
+    let said = match &row.verdict {
+        Verdict::Goes { branch, .. } => *branch,
+        Verdict::Blocked(_) => Branch::Kept,
+    };
     let (words, go) = match &row.verdict {
         Verdict::Blocked(block) => (blocked(&row.name, block), false),
         Verdict::Goes { branch, .. } => {
@@ -91,7 +103,12 @@ pub(super) fn question(
             (words, true)
         }
     };
-    Question::Delete { asked, words, go }
+    Question::Delete {
+        asked,
+        said,
+        words,
+        go,
+    }
 }
 
 /// Why `name` stays.
@@ -124,6 +141,32 @@ fn blocked(name: &str, block: &Block) -> Words {
             format!("Make a branch of them first. {NOWHERE}"),
             None,
         ),
+        Block::Inside(n) => {
+            let (title, body) = match n {
+                1 => (
+                    "has a worktree inside it".into(),
+                    "It would go too, with its work. Delete that one first.",
+                ),
+                n => (
+                    format!("has {n} worktrees inside it"),
+                    "They would go too, with their work. Delete those first.",
+                ),
+            };
+            (title, body.into(), None)
+        }
+        Block::Paused(what) => (
+            format!("is in the middle of {what}"),
+            format!("Finish or abort it first. {NOWHERE}"),
+            None,
+        ),
+        Block::Hidden(n) => {
+            let they = if *n == 1 { "it" } else { "they" };
+            (
+                format!("has {} git was told to overlook", count(*n, "file")),
+                format!("git doesn't say whether {they} changed. {NOWHERE}"),
+                None,
+            )
+        }
         Block::Unread => (
             "can't be read".into(),
             "git hasn't said what it holds, so it stays.".into(),
@@ -200,9 +243,12 @@ impl WorktreesPanel {
     pub(super) fn go(&mut self) {
         match self.question.take() {
             Some(Question::Delete {
-                asked, go: true, ..
-            }) => self.queue([asked], false),
-            Some(Question::CleanUp { at, .. }) => self.queue(at, true),
+                asked,
+                said,
+                go: true,
+                ..
+            }) => self.queue([asked], said, false),
+            Some(Question::CleanUp { at, .. }) => self.queue(at, Branch::Goes, true),
             other => self.question = other,
         }
     }
@@ -229,8 +275,8 @@ impl WorktreesPanel {
         }
     }
 
-    /// `asked` go one after another. `many`: Clean up's.
-    fn queue(&mut self, asked: impl IntoIterator<Item = Listed>, many: bool) {
+    /// `asked` go one after another; `said`: of their branches. `many`: Clean up's.
+    fn queue(&mut self, asked: impl IntoIterator<Item = Listed>, said: Branch, many: bool) {
         let Some(project) = self.project.clone() else {
             return;
         };
@@ -239,6 +285,7 @@ impl WorktreesPanel {
                 self.jobs.push_back(Job {
                     project: project.clone(),
                     asked,
+                    said,
                     many,
                 });
             }
@@ -260,7 +307,9 @@ impl WorktreesPanel {
         self.at_work = false;
         let path = &job.asked.path;
         self.deleting.remove(path);
-        if result.is_ok() {
+        // git lists one half deleted no more.
+        let gone = matches!(result, Ok(_) | Err(Refused::Partly(_)));
+        if gone {
             self.sizes.remove(path);
         }
         if self.project.as_ref() != Some(&job.project) {
@@ -271,23 +320,44 @@ impl WorktreesPanel {
         self.pass += 1;
         self.reading = false;
         self.refreshed = None;
+        if gone {
+            self.forget(path);
+        }
         let name = name(&job.asked);
+        let left = path.display();
         match result {
-            Ok(_) => self.forget(path),
+            Ok(_) => {}
             Err(refused) if job.many => self.left.push(match refused {
                 Refused::Blocked(block) => format!("{}.", blocked(&name, &block).title),
                 Refused::Changed => format!("{name} changed meanwhile."),
                 Refused::Git(line) => format!("{name}: {line}"),
+                Refused::Partly(_) => format!("{name} was only partly deleted: {left}"),
             }),
             Err(Refused::Blocked(block)) => {
                 self.question = Some(Question::Delete {
                     asked: job.asked.clone(),
+                    said: job.said,
                     words: blocked(&name, &block),
                     go: false,
                 });
             }
             Err(Refused::Changed) => self.again = Some(path.clone()),
             Err(Refused::Git(line)) => self.refused(format!("{name} wasn't deleted"), line),
+            Err(Refused::Partly(line)) => {
+                let branch = job
+                    .asked
+                    .branch
+                    .as_ref()
+                    .map_or("", |_| " Its branch stays.");
+                self.question = Some(Question::Refused {
+                    words: Words {
+                        title: format!("{name} was only partly deleted"),
+                        body: format!("{line}\nWhat is left is in {left}.{branch}"),
+                        way: Some(Way::Finder),
+                    },
+                    left: Some(path.clone()),
+                });
+            }
         }
         let more = |j: &Job| j.many && j.project == job.project;
         if !self.left.is_empty() && !self.jobs.iter().any(more) {
@@ -308,6 +378,7 @@ impl WorktreesPanel {
                 body,
                 way: None,
             },
+            left: None,
         });
     }
 

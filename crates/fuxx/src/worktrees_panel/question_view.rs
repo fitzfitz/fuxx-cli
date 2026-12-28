@@ -42,7 +42,9 @@ impl Workspace {
         };
         let way = plain_button("worktrees-way", &ui);
         let (title, body, close, answer) = match question {
-            Question::Delete { asked, words, go } => {
+            Question::Delete {
+                asked, words, go, ..
+            } => {
                 let answer = match words.way {
                     _ if *go => Some(red("Delete".into())),
                     Some(Way::Changes) => {
@@ -62,7 +64,7 @@ impl Workspace {
                             way.on_click(go).child("Go to tab")
                         })
                     }
-                    None => None,
+                    Some(Way::Finder) | None => None,
                 };
                 let close = if *go { "Cancel" } else { "Close" };
                 (words.title.clone(), lines(&words.body, &ui), close, answer)
@@ -90,8 +92,19 @@ impl Workspace {
                 let go = red(format!("Delete {}", at.len()).into());
                 (title, body, "Cancel", Some(go))
             }
-            Question::Refused { words } => {
-                (words.title.clone(), lines(&words.body, &ui), "Close", None)
+            Question::Refused { words, left } => {
+                let answer = left.clone().map(|left| {
+                    let show = cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.reveal_in_finder(left.clone(), cx)
+                    });
+                    way.on_click(show).child("Show in Finder")
+                });
+                (
+                    words.title.clone(),
+                    lines(&words.body, &ui),
+                    "Close",
+                    answer,
+                )
             }
         };
         let close = button_shape("worktrees-close")

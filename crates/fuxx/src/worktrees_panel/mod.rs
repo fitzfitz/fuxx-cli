@@ -75,7 +75,7 @@ struct Whole {
 pub(crate) struct WorktreesPanel {
     /// The folder it reads from: any of the project's worktrees.
     root: Option<PathBuf>,
-    /// The project's main folder, once listed: its folds are kept by it.
+    /// The project, once listed (`Known::home`): its folds are kept by it.
     project: Option<PathBuf>,
     /// The last pass; none: not listed yet.
     known: Option<Known>,
@@ -217,8 +217,7 @@ impl WorktreesPanel {
             let held = known.holds.iter().filter(|(path, _)| there(path));
             found.holds = held.map(|(p, h)| (p.clone(), h.clone())).collect();
         }
-        let main = found.listed.iter().find(|l| l.main);
-        self.project = main.or(found.listed.first()).map(|l| l.path.clone());
+        self.project = Some(found.home.clone());
         let changed = self.known.as_ref() != Some(&found);
         self.known = Some(found);
         self.settle_question();

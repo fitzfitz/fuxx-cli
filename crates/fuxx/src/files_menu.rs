@@ -356,7 +356,7 @@ impl Workspace {
     }
 
     /// Reveal in Finder (`open -R`), started off the UI thread.
-    fn reveal_in_finder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+    pub(crate) fn reveal_in_finder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         #[cfg(feature = "ui-shots")]
         if self.places.frozen {
             self.panels.files.shot_revealed.push(path);

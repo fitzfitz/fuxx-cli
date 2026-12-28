@@ -48,6 +48,7 @@ fn holds(files: usize, ahead: u32) -> Holds {
             ahead.min(20) as usize
         ],
         orphans: false,
+        paused: None,
         touched: None,
     }
 }
@@ -73,6 +74,7 @@ impl Pass {
             .collect();
         Self {
             known: Known {
+                home: "/r/app".into(),
                 listed,
                 base: Some(Base {
                     name: "master".into(),
@@ -329,4 +331,27 @@ fn a_folder_deleted_outside_drops_its_row() {
     let rows: Vec<_> = pass.sections().into_iter().flat_map(|s| s.rows).collect();
     assert_eq!(rows.len(), 1);
     assert!(rows[0].main);
+}
+
+/// The one inside would go with it: it is no longer nothing to lose, so Clean up leaves it too.
+#[test]
+fn one_with_another_inside_stays() {
+    let mut pass = Pass::new(vec![
+        listed("/r/a", "a", false),
+        listed("/r/a/.claude/worktrees/b", "b", false),
+    ]);
+    for path in ["/r/a", "/r/a/.claude/worktrees/b"] {
+        let clean = Holds {
+            ahead: Some(0),
+            ..Holds::default()
+        };
+        pass.known.holds.insert(path.into(), Some(clean));
+    }
+    let sections = pass.sections();
+    let row = |name: &str| {
+        let mut rows = sections.iter().flat_map(|s| &s.rows);
+        rows.find(|r| r.name == name).unwrap()
+    };
+    assert_eq!(row("a").verdict, Verdict::Blocked(Block::Inside(1)));
+    assert!(row("b").verdict.nothing_to_lose());
 }

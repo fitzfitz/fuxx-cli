@@ -27,10 +27,20 @@ impl Listed {
     }
 }
 
+/// A repository's working folders.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Listing {
+    /// Where git can always be asked: the main folder, else the repository's own (bare, a submodule's). No delete takes
+    /// it away.
+    pub home: PathBuf,
+    /// The main one first, where there is one.
+    pub worktrees: Vec<Listed>,
+}
+
 /// `git worktree list --porcelain`'s text. The first is the main folder; a bare repository has none.
 /// One whose folder is gone (`prunable`) is left out.
-pub fn parse_list(porcelain: &str) -> Vec<Listed> {
-    let mut all = Vec::new();
+pub fn parse_list(porcelain: &str) -> Listing {
+    let mut all = Listing::default();
     for (i, block) in porcelain.split("\n\n").enumerate() {
         let mut at = Listed {
             path: PathBuf::new(),
@@ -54,16 +64,40 @@ pub fn parse_list(porcelain: &str) -> Vec<Listed> {
                 _ => {}
             }
         }
+        if at.main {
+            all.home = at.path.clone();
+        }
         if !left_out && !at.path.as_os_str().is_empty() {
-            all.push(at);
+            all.worktrees.push(at);
         }
     }
     all
 }
 
 /// The working folders of `dir`'s repository, the main one first; none when git fails.
-pub fn list(git: &Path, dir: &Path) -> Option<Vec<Listed>> {
-    run_git(git, dir, &["worktree", "list", "--porcelain"]).map(|text| parse_list(&text))
+pub fn list(git: &Path, dir: &Path) -> Option<Listing> {
+    let mut found = parse_list(&run_git(git, dir, &["worktree", "list", "--porcelain"])?);
+    if let Some(i) = found.worktrees.iter().position(|l| l.main)
+        && !found.worktrees[i].path.join(".git").exists()
+    {
+        match working_folder(git, dir, &found) {
+            Some(path) => found.worktrees[i].path = path,
+            None => drop(found.worktrees.remove(i)),
+        }
+    }
+    Some(found)
+}
+
+/// The main folder of a repository whose own folder is elsewhere (a submodule's, `--separate-git-dir`): git lists that
+/// one instead. None: git can't say from `dir`.
+fn working_folder(git: &Path, dir: &Path, found: &Listing) -> Option<PathBuf> {
+    let top = |at: &Path| {
+        let said = run_git(git, at, &["rev-parse", "--show-toplevel"])?;
+        Some(PathBuf::from(said.trim_end_matches('\n')))
+    };
+    top(&found.home)
+        .or_else(|| top(dir))
+        .filter(|path| found.worktrees.iter().all(|l| l.path != *path))
 }
 
 #[cfg(test)]

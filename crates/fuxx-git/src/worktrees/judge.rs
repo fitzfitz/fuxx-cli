@@ -2,6 +2,8 @@
 //!
 //! Must not: run git, or take what couldn't be read for "nothing there": that blocks.
 
+use std::path::Path;
+
 use super::{Base, Holds, Listed};
 
 /// What the caller knows of a worktree's lock.
@@ -26,6 +28,8 @@ pub struct Facts<'a> {
     pub lock: Lock,
     /// Another worktree has its branch checked out.
     pub shared: bool,
+    /// Other worktrees in its folder (`inside`).
+    pub inside: usize,
 }
 
 /// Why it can't go.
@@ -42,6 +46,20 @@ pub enum Block {
     Files(usize),
     /// Commits no branch, tag or remote has.
     Orphans,
+    /// This many other worktrees lie in its folder and would go with it.
+    Inside(usize),
+    /// This is half done there ("a rebase"): what it set aside is nowhere else.
+    Paused(&'static str),
+    /// This many files git was told to overlook: nobody knows whether they changed.
+    Hidden(usize),
+}
+
+/// How many of `listed` lie in the folder `at`, or 1 when only the repository itself (`home`) does. git takes them along
+/// without a word when their folder is ignored.
+pub fn inside(at: &Path, home: &Path, listed: &[Listed]) -> usize {
+    let within = |path: &Path| path != at && path.starts_with(at);
+    let there = listed.iter().filter(|l| within(&l.path)).count();
+    there.max(usize::from(within(home)))
 }
 
 /// What becomes of its branch.
@@ -74,7 +92,7 @@ impl Verdict {
     }
 }
 
-/// The first reason of Main, Unread, Used, Locked, Files, Orphans; else what becomes of the branch.
+/// The first reason of Main, Unread, Used, Locked, Inside, Files, Paused, Orphans; else what becomes of the branch.
 pub fn judge(facts: &Facts) -> Verdict {
     match block(facts) {
         Err(block) => Verdict::Blocked(block),
@@ -104,9 +122,16 @@ fn block(facts: &Facts) -> Result<Option<u32>, Block> {
         (Lock::None, Some(reason)) => return Err(Block::Locked(reason.clone())),
         (Lock::Gone, _) | (Lock::None, None) => {}
     }
+    // Before the files: one that isn't ignored is among them.
+    if facts.inside > 0 {
+        return Err(Block::Inside(facts.inside));
+    }
     match holds.files() {
         0 => {}
         n => return Err(Block::Files(n)),
+    }
+    if let Some(what) = holds.paused {
+        return Err(Block::Paused(what));
     }
     if holds.orphans {
         return Err(Block::Orphans);

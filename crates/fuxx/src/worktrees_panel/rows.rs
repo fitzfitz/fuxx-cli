@@ -10,7 +10,7 @@ use std::time::{Instant, SystemTime};
 use fuxx_base::temp_files::model::size_label;
 use fuxx_git::status::{Change, Counts};
 use fuxx_git::sync::ago_label;
-use fuxx_git::worktrees::{Base, Facts, Holds, Listed, Lock, Verdict, judge};
+use fuxx_git::worktrees::{Base, Facts, Holds, Listed, Lock, Verdict, inside, judge};
 use fuxx_term::status::{Status, age_label, urgency};
 
 use super::seats::{Held, Placement, Seat};
@@ -21,6 +21,8 @@ const READING: &str = "\u{2026}";
 /// The last pass over a project.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Known {
+    /// The project, by the folder git can always be asked in (`Listing::home`).
+    pub home: PathBuf,
     pub listed: Vec<Listed>,
     pub base: Option<Base>,
     pub seats: Vec<Seat>,
@@ -161,6 +163,7 @@ fn row(at: &Listed, place: &Placement, seen: &Seen) -> (bool, Row) {
             .listed
             .iter()
             .any(|l| l.path != at.path && l.branch.is_some() && l.branch == at.branch),
+        inside: inside(&at.path, &known.home, &known.listed),
     });
     let deleting = seen.deleting.contains(&at.path);
     let tile = match lead {

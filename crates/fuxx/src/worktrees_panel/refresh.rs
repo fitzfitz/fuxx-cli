@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use fuxx_base::proc::alive;
 use fuxx_git::run::find_git;
-use fuxx_git::worktrees::{base, list, read};
+use fuxx_git::worktrees::{Listing, base, list, read};
 use fuxx_term::process_cwd::process_cwd;
 use fuxx_term::procs::ps_table;
 use gpui::{AppContext, Context};
@@ -20,13 +20,17 @@ use crate::workspace::Workspace;
 
 /// The worktrees of the repository `root` is in, its default branch and who is where; none: git gave no list.
 pub(super) fn look(git: &Path, root: &Path, mut seats: Vec<Seat>) -> Option<Known> {
-    let listed = list(git, root)?;
+    let Listing {
+        home,
+        worktrees: listed,
+    } = list(git, root)?;
     settle(&mut seats, &process_cwd);
     let table = ps_table().unwrap_or_default();
     let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let alive = |pid: u32| i32::try_from(pid).is_ok_and(alive);
     let places = place(&listed, &seats, &table, &alive, &real);
     Some(Known {
+        home,
         base: base(git, root),
         listed,
         seats,

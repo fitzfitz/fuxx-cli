@@ -10,7 +10,7 @@ fn free(_: &Listed) -> (bool, Lock) {
 }
 
 fn go(repo: &Repo, asked: &Listed) -> Result<Branch, Refused> {
-    remove(&repo.git, &repo.root, asked, &free)
+    remove(&repo.git, &repo.root, asked, Branch::Goes, &free)
 }
 
 fn blocked(result: Result<Branch, Refused>) -> Block {
@@ -23,6 +23,7 @@ fn blocked(result: Result<Branch, Refused>) -> Block {
 fn listed(repo: &Repo, path: &Path) -> bool {
     super::super::list(&repo.git, &repo.root)
         .unwrap()
+        .worktrees
         .iter()
         .any(|l| l.path == path)
 }
@@ -140,7 +141,7 @@ fn a_lock_goes_only_when_its_process_is_gone() {
     repo.run(&repo.root, &["worktree", "lock", "--reason", "why", path]);
     let asked = repo.listed(&at);
     let as_told = |lock: Lock| {
-        remove(&repo.git, &repo.root, &asked, &move |_| {
+        remove(&repo.git, &repo.root, &asked, Branch::Goes, &move |_| {
             (false, lock.clone())
         })
     };
@@ -156,9 +157,13 @@ fn a_tab_there_blocks() {
         return;
     };
     let at = repo.worktree("wt", "wt");
-    let used = remove(&repo.git, &repo.root, &repo.listed(&at), &|_| {
-        (true, Lock::None)
-    });
+    let used = remove(
+        &repo.git,
+        &repo.root,
+        &repo.listed(&at),
+        Branch::Goes,
+        &|_| (true, Lock::None),
+    );
     assert_eq!(blocked(used), Block::Used);
     assert_eq!(blocked(go(&repo, &repo.listed(&repo.root))), Block::Main);
 }
@@ -169,10 +174,7 @@ fn a_submodule_inside_is_git_s_to_refuse() {
     let Some(repo) = Repo::new("remove-submodule") else {
         return;
     };
-    let lib = repo.base.join("lib");
-    fs::create_dir(&lib).unwrap();
-    repo.run(&lib, &["init", "-q", "-b", "main"]);
-    repo.commit(&lib, "l.txt", "lib");
+    let lib = repo.other("lib");
     let at = repo.worktree("wt", "wt");
     repo.run(
         &at,
@@ -199,4 +201,141 @@ fn a_branch_that_moved_is_kept() {
     repo.run(&repo.root, &["branch", "-f", "moved", "main"]);
     assert!(!drop_branch(&repo.git, &repo.root, "moved", &old));
     assert!(repo.has_ref("refs/heads/moved"));
+}
+
+/// The review's Critical 1: a worktree in an ignored folder of another one shows nowhere in the other's status, and git
+/// deletes it with the rest, locked or not.
+#[test]
+fn a_worktree_inside_another_is_never_taken_along() {
+    let Some(repo) = Repo::new("remove-inside") else {
+        return;
+    };
+    let ignored = repo.root.join(".git/info/exclude");
+    fs::write(ignored, "**/.claude/worktrees/\n").unwrap();
+    let outer = repo.worktree("outer", "outer");
+    let inner = repo.worktree("outer/.claude/worktrees/inner", "inner");
+    fs::write(inner.join("a.txt"), "work\n").unwrap();
+    let lock = ["worktree", "lock", inner.to_str().unwrap()];
+    repo.run(&repo.root, &lock);
+    let asked = repo.listed(&outer);
+    assert_eq!(blocked(go(&repo, &asked)), Block::Inside(1));
+    assert_eq!(fs::read_to_string(inner.join("a.txt")).unwrap(), "work\n");
+}
+
+/// Files git was told to overlook, and a file written after everything was read where git's own check is off.
+#[test]
+fn what_git_does_not_show_blocks() {
+    let Some(repo) = Repo::new("remove-hidden") else {
+        return;
+    };
+    for flag in ["--skip-worktree", "--assume-unchanged"] {
+        let at = repo.worktree(flag, flag.trim_start_matches('-'));
+        repo.run(&at, &["update-index", flag, "a.txt"]);
+        fs::write(at.join("a.txt"), "mine\n").unwrap();
+        let asked = repo.listed(&at);
+        assert_eq!(blocked(go(&repo, &asked)), Block::Hidden(1), "{flag}");
+        assert_eq!(fs::read_to_string(at.join("a.txt")).unwrap(), "mine\n");
+        // One that isn't there at all (a sparse checkout) hides nothing.
+        fs::remove_file(at.join("a.txt")).unwrap();
+        assert_eq!(go(&repo, &asked), Ok(Branch::Goes), "{flag}");
+    }
+
+    repo.run(&repo.root, &["config", "status.showUntrackedFiles", "no"]);
+    let at = repo.worktree("late", "late");
+    let late = |l: &Listed| {
+        fs::write(l.path.join("late.txt"), "x").unwrap();
+        (false, Lock::None)
+    };
+    let asked = repo.listed(&at);
+    let result = remove(&repo.git, &repo.root, &asked, Branch::Goes, &late);
+    assert!(matches!(result, Err(Refused::Git(_))), "{result:?}");
+    assert!(at.join("late.txt").exists());
+}
+
+/// The question said the branch stays; merged since, it would go. It is asked about anew instead.
+#[test]
+fn a_branch_said_to_stay_never_goes() {
+    let Some(repo) = Repo::new("remove-said") else {
+        return;
+    };
+    let at = repo.worktree("wt", "wt");
+    repo.commit(&at, "b.txt", "second");
+    let asked = repo.listed(&at);
+    repo.run(&repo.root, &["merge", "-q", "wt"]);
+    let said = |said| remove(&repo.git, &repo.root, &asked, said, &free);
+    assert_eq!(said(Branch::Stays(1)), Err(Refused::Changed));
+    assert_eq!(said(Branch::Kept), Err(Refused::Changed));
+    assert!(at.exists() && repo.has_ref("refs/heads/wt"));
+    assert_eq!(said(Branch::Goes), Ok(Branch::Goes));
+}
+
+/// A bare repository has no main folder: git is asked in the repository, which no delete takes away.
+#[test]
+fn a_bare_repository_s_worktrees_go_one_after_another() {
+    let Some(repo) = Repo::new("remove-bare") else {
+        return;
+    };
+    let bare = repo.base.join("app.git");
+    let from = repo.root.to_str().unwrap();
+    let clone = ["clone", "-q", "--bare", from, bare.to_str().unwrap()];
+    repo.run(&repo.base, &clone);
+    let add = |name: &str| {
+        let at = repo.base.join(name);
+        let add = ["worktree", "add", "-q", "-b", name, at.to_str().unwrap()];
+        repo.run(&bare, &add);
+        at
+    };
+    let (a, b) = (add("a"), add("b"));
+    let listing = super::super::list(&repo.git, &a).unwrap();
+    assert_eq!(listing.home, bare);
+    for (at, asked) in [&a, &b].into_iter().zip(&listing.worktrees) {
+        assert_eq!(&asked.path, at);
+        let gone = remove(&repo.git, &listing.home, asked, Branch::Goes, &free);
+        assert_eq!(gone, Ok(Branch::Goes));
+        assert!(!at.exists());
+    }
+    assert_eq!(repo.run(&bare, &["branch", "--list", "a", "b"]), "");
+}
+
+/// git stops in the middle: it says so of what is left, not that nothing went.
+#[test]
+fn one_half_deleted_is_told_apart() {
+    use std::os::unix::fs::PermissionsExt;
+    let Some(repo) = Repo::new("remove-partly") else {
+        return;
+    };
+    let at = repo.worktree("wt", "wt");
+    fs::write(repo.root.join(".git/info/exclude"), "target\n").unwrap();
+    let shut = at.join("target");
+    fs::create_dir(&shut).unwrap();
+    fs::write(shut.join("x"), "x").unwrap();
+    let mode = |m| fs::set_permissions(&shut, fs::Permissions::from_mode(m)).unwrap();
+    mode(0o555);
+    let result = go(&repo, &repo.listed(&at));
+    mode(0o755);
+    match result {
+        Err(Refused::Partly(words)) => assert!(words.contains("Permission denied"), "{words}"),
+        r => panic!("{r:?}"),
+    }
+    assert!(shut.join("x").exists() && !listed(&repo, &at));
+    assert!(repo.has_ref("refs/heads/wt"), "its branch stays");
+}
+
+/// A folder moved to another place with a link left behind: git keeps the old path of one worktree and the new one of the
+/// other, and they are still one in the other.
+#[test]
+fn one_inside_is_seen_through_a_link() {
+    let Some(repo) = Repo::new("remove-link") else {
+        return;
+    };
+    let ignored = repo.root.join(".git/info/exclude");
+    fs::write(ignored, "**/.claude/worktrees/\n").unwrap();
+    let old = repo.base.join("old");
+    fs::create_dir(&old).unwrap();
+    let outer = repo.worktree("old/outer", "outer");
+    fs::rename(&old, repo.base.join("new")).unwrap();
+    std::os::unix::fs::symlink(repo.base.join("new"), &old).unwrap();
+    let inner = repo.worktree("new/outer/.claude/worktrees/inner", "inner");
+    assert_eq!(blocked(go(&repo, &repo.listed(&outer))), Block::Inside(1));
+    assert!(inner.exists());
 }

@@ -44,6 +44,7 @@ fn holds(files: usize, ahead: u32, orphans: bool) -> Holds {
         ahead: Some(ahead),
         commits: Vec::new(),
         orphans,
+        paused: None,
         touched: None,
     }
 }
@@ -56,6 +57,7 @@ fn told(at: &Listed, holds: Option<&Holds>, used: bool, lock: Lock) -> Verdict {
         used,
         lock,
         shared: false,
+        inside: 0,
     })
 }
 
@@ -185,6 +187,7 @@ fn a_shared_branch_stays() {
         used: false,
         lock: Lock::None,
         shared: true,
+        inside: 0,
     });
     assert!(matches!(
         v,
@@ -208,6 +211,7 @@ fn no_default_branch_is_never_nothing_to_lose() {
             used: false,
             lock: Lock::None,
             shared: false,
+            inside: 0,
         });
         assert!(
             matches!(
@@ -268,5 +272,52 @@ fn the_first_reason_is_told() {
     assert_eq!(
         block(&locked, Some(&holds(0, 1, true)), false, Lock::Gone),
         Block::Orphans
+    );
+}
+
+#[test]
+fn a_worktree_in_its_folder_is_counted() {
+    let one = |path: &str| Listed {
+        path: path.into(),
+        ..at()
+    };
+    let all = [
+        one("/r/app"),
+        one("/r/a"),
+        one("/r/a/.claude/worktrees/x"),
+        one("/r/a/y"),
+        one("/r/a b"),
+    ];
+    let count = |at: &str| inside(Path::new(at), Path::new("/r/app"), &all);
+    assert_eq!(count("/r/a"), 2);
+    assert_eq!(count("/r/a b"), 0, "by whole names");
+    // The repository itself, which is no working folder when it is bare.
+    let bare = Path::new("/r/a b/app.git");
+    assert_eq!(inside(Path::new("/r/a b"), bare, &all), 1);
+}
+
+#[test]
+fn what_would_go_unseen_blocks() {
+    let clean = holds(0, 0, false);
+    let base = base();
+    let facts = |inside, holds| {
+        judge(&Facts {
+            at: &at(),
+            holds: Some(holds),
+            base: Some(&base),
+            used: false,
+            lock: Lock::None,
+            shared: false,
+            inside,
+        })
+    };
+    assert_eq!(facts(1, &clean), Verdict::Blocked(Block::Inside(1)));
+    let paused = Holds {
+        paused: Some("a rebase"),
+        ..clean.clone()
+    };
+    assert_eq!(
+        facts(0, &paused),
+        Verdict::Blocked(Block::Paused("a rebase"))
     );
 }

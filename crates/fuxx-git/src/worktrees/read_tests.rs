@@ -106,3 +106,21 @@ fn no_commit_yet_reads_and_no_repository_does_not() {
     };
     assert_eq!(read(&repo.git, &gone, base.as_ref()), None);
 }
+
+/// A rebase stopped half way keeps what it stashed in the worktree's own git folder, and says nothing in `git status`.
+#[test]
+fn a_paused_rebase_is_told() {
+    let Some(repo) = Repo::new("read-paused") else {
+        return;
+    };
+    let at = repo.worktree("wt", "wt");
+    let told = |repo: &Repo| read(&repo.git, &repo.listed(&at), None).unwrap();
+    assert_eq!(told(&repo).paused, None);
+    fs::write(at.join("a.txt"), "mine\n").unwrap();
+    let editor = "sequence.editor=printf 'break\\n' >";
+    let rebase = ["-c", editor, "rebase", "-q", "-i", "--autostash", "HEAD"];
+    repo.run(&at, &rebase);
+    let holds = told(&repo);
+    assert_eq!(holds.files(), 0, "git status says nothing");
+    assert_eq!(holds.paused, Some("a rebase"));
+}

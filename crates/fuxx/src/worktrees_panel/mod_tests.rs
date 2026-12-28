@@ -24,6 +24,7 @@ fn found(main: &str, linked: &[&str]) -> Known {
         lock: Lock::None,
     };
     Known {
+        home: main.into(),
         places: vec![free; all.len()],
         listed: all,
         ..Known::default()
@@ -219,4 +220,18 @@ fn a_size_is_measured_once_and_again_after_ten_minutes_away() {
     assert_eq!(panel.unmeasured(now), None);
     panel.shown_again();
     assert_eq!(panel.unmeasured(later).as_deref(), Some(Path::new("/r/a")));
+}
+
+/// A bare repository: its folds and deletes hold on to the repository, not to a worktree that may go.
+#[test]
+fn a_bare_project_outlives_its_worktrees() {
+    let now = Instant::now();
+    let mut panel = WorktreesPanel::new();
+    panel.follow(Path::new("/r/a"));
+    let pass = panel.begin(now, Vec::new()).unwrap();
+    let mut known = found("/r/app.git", &["/r/a", "/r/b"]);
+    known.listed.remove(0);
+    known.places.remove(0);
+    panel.list(pass, known);
+    assert_eq!(panel.project.as_deref(), Some(Path::new("/r/app.git")));
 }

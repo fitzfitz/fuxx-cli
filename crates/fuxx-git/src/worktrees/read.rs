@@ -8,6 +8,7 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use super::Listed;
+use crate::commit::paused;
 use crate::run::run_git;
 use crate::status::{ChangeList, changes};
 use crate::sync::origin_default;
@@ -38,6 +39,8 @@ pub struct Holds {
     pub commits: Vec<Line>,
     /// No branch, and a commit no branch, tag or remote has.
     pub orphans: bool,
+    /// What is half done there: a merge, a rebase, a cherry-pick or a revert.
+    pub paused: Option<&'static str>,
     /// When it last changed: its HEAD moved, or a file not committed was written.
     pub touched: Option<SystemTime>,
 }
@@ -111,6 +114,7 @@ pub fn read(git: &Path, at: &Listed, base: Option<&Base>) -> Option<Holds> {
         ahead,
         commits,
         orphans,
+        paused: paused(git, dir)?,
         touched,
     })
 }

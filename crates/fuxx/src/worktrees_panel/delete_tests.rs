@@ -108,6 +108,19 @@ fn what_stands_in_the_way_is_said() {
         "{body}"
     );
     assert!(!blocked(Block::Locked(String::new())).1.contains('\u{201c}'));
+    let (title, body, _) = blocked(Block::Inside(1));
+    assert_eq!(title, "a has a worktree inside it");
+    assert_eq!(
+        body,
+        "It would go too, with its work. Delete that one first."
+    );
+    assert_eq!(blocked(Block::Inside(2)).0, "a has 2 worktrees inside it");
+    let (title, body, _) = blocked(Block::Paused("a rebase"));
+    assert_eq!(title, "a is in the middle of a rebase");
+    assert!(body.starts_with("Finish or abort it first."), "{body}");
+    let (title, body, _) = blocked(Block::Hidden(2));
+    assert_eq!(title, "a has 2 files git was told to overlook");
+    assert!(body.starts_with("git doesn't say whether they changed."));
     assert_eq!(blocked(Block::Orphans).0, "a has commits no branch has");
     assert_eq!(blocked(Block::Unread).0, "a can't be read");
     assert_eq!(blocked(Block::Main).0, "a is the main folder");
@@ -182,6 +195,7 @@ fn known(paths: &[&str]) -> Known {
         lock: Lock::None,
     };
     Known {
+        home: "/r/app".into(),
         listed: paths.iter().map(|p| listed(p, *p == "/r/app")).collect(),
         places: vec![free; paths.len()],
         base: Some(Base {
@@ -203,7 +217,9 @@ fn ask(panel: &mut WorktreesPanel, path: &str) {
 
 fn title(panel: &WorktreesPanel) -> Option<String> {
     match panel.question.as_ref()? {
-        Question::Delete { words, .. } | Question::Refused { words } => Some(words.title.clone()),
+        Question::Delete { words, .. } | Question::Refused { words, .. } => {
+            Some(words.title.clone())
+        }
         Question::CleanUp { at, kept } => Some(clean_up_words(at.len(), *kept).0),
     }
 }
@@ -243,7 +259,7 @@ fn a_tab_opened_meanwhile_blocks() {
     assert!(live(&now, &listed("/r/new", false)).0);
 
     let mut panel = panel();
-    panel.queue([listed("/r/a", false)], false);
+    panel.queue([listed("/r/a", false)], Branch::Goes, false);
     let job = panel.next_job().unwrap();
     panel.ended(&job, Err(Refused::Blocked(Block::Used)));
     assert_eq!(title(&panel).as_deref(), Some("a is in use"));
@@ -264,10 +280,10 @@ fn a_long_delete_holds_nothing_up() {
     panel.toggle_row(Path::new("/r/b"));
     panel.toggle_section(true);
     ask(&mut panel, "/r/b");
-    panel.queue([listed("/r/b", false)], false);
+    panel.queue([listed("/r/b", false)], Branch::Goes, false);
     assert!(panel.next_job().is_none(), "one at a time");
     assert!(panel.deleting.contains(Path::new("/r/b")));
-    panel.queue([listed("/r/a", false)], false);
+    panel.queue([listed("/r/a", false)], Branch::Goes, false);
     ask(&mut panel, "/r/c");
 
     let late = panel.begin(Instant::now() + REFRESH, Vec::new()).unwrap();
@@ -287,7 +303,7 @@ fn a_long_delete_holds_nothing_up() {
 fn clean_up_goes_on_past_a_refusal() {
     let mut panel = panel();
     let all = ["/r/a", "/r/b", "/r/c"].map(|p| listed(p, false));
-    panel.queue(all, true);
+    panel.queue(all, Branch::Goes, true);
     let first = panel.next_job().unwrap();
     panel.ended(&first, Ok(Branch::Goes));
     let second = panel.next_job().unwrap();
@@ -295,7 +311,7 @@ fn clean_up_goes_on_past_a_refusal() {
     assert_eq!(panel.question, None, "said once all are done");
     let third = panel.next_job().unwrap();
     panel.ended(&third, Err(Refused::Git("Permission denied".into())));
-    let Some(Question::Refused { words }) = &panel.question else {
+    let Some(Question::Refused { words, .. }) = &panel.question else {
         panic!("{:?}", panel.question)
     };
     assert_eq!(words.title, "2 worktrees stay");
@@ -309,10 +325,10 @@ fn clean_up_goes_on_past_a_refusal() {
 #[test]
 fn what_git_refuses_is_said_in_its_words() {
     let mut panel = panel();
-    panel.queue([listed("/r/a", false)], false);
+    panel.queue([listed("/r/a", false)], Branch::Goes, false);
     let job = panel.next_job().unwrap();
     panel.ended(&job, Err(Refused::Git("Permission denied".into())));
-    let Some(Question::Refused { words }) = &panel.question else {
+    let Some(Question::Refused { words, .. }) = &panel.question else {
         panic!("{:?}", panel.question)
     };
     assert_eq!(words.title, "a wasn't deleted");
@@ -323,7 +339,11 @@ fn what_git_refuses_is_said_in_its_words() {
 #[test]
 fn a_delete_that_ends_under_another_project_is_quiet() {
     let mut panel = panel();
-    panel.queue([listed("/r/a", false), listed("/r/b", false)], true);
+    panel.queue(
+        [listed("/r/a", false), listed("/r/b", false)],
+        Branch::Goes,
+        true,
+    );
     let job = panel.next_job().unwrap();
     panel.follow(Path::new("/other"));
     panel.ended(&job, Err(Refused::Blocked(Block::Used)));
@@ -379,4 +399,48 @@ fn show_the_changes_opens_the_row() {
     assert_eq!(panel.question, None);
     assert!(panel.opened(Path::new("/r/a")) && panel.whole.files);
     assert!(!panel.folded(false), "its section too");
+}
+
+/// What the question said of the branch goes with the delete; Clean up said nothing of any.
+#[test]
+fn what_was_said_of_the_branch_goes_along() {
+    let mut panel = panel();
+    panel.ask(&row("/r/a", goes(Branch::Stays(3))));
+    panel.go();
+    assert_eq!(panel.next_job().unwrap().said, Branch::Stays(3));
+    panel.at_work = false;
+    panel.question = Some(Question::CleanUp {
+        at: vec![listed("/r/b", false)],
+        kept: 0,
+    });
+    panel.go();
+    assert_eq!(panel.next_job().unwrap().said, Branch::Goes);
+}
+
+/// git stopped in the middle: its row is gone, and the folder that is left can be found.
+#[test]
+fn one_half_deleted_says_where_the_rest_is() {
+    let mut panel = panel();
+    let partly = || Err(Refused::Partly("Permission denied".into()));
+    panel.queue([listed("/r/a", false)], Branch::Goes, false);
+    let job = panel.next_job().unwrap();
+    panel.ended(&job, partly());
+    assert_eq!(panel.listed().count(), 3);
+    let Some(Question::Refused { words, left }) = &panel.question else {
+        panic!("{:?}", panel.question)
+    };
+    assert_eq!(words.title, "a was only partly deleted");
+    assert_eq!(
+        words.body,
+        "Permission denied\nWhat is left is in /r/a. Its branch stays."
+    );
+    assert_eq!(left.as_deref(), Some(Path::new("/r/a")));
+
+    panel.queue([listed("/r/b", false)], Branch::Goes, true);
+    let job = panel.next_job().unwrap();
+    panel.ended(&job, partly());
+    let Some(Question::Refused { words, .. }) = &panel.question else {
+        panic!("{:?}", panel.question)
+    };
+    assert_eq!(words.body, "b was only partly deleted: /r/b");
 }

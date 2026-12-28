@@ -67,7 +67,7 @@ impl Workspace {
             let gone = cx.background_executor().spawn(async move {
                 let git = find_git().ok_or_else(|| Refused::Git("git isn't installed".into()))?;
                 let now = look(&git, &at.project, seats).ok_or(Refused::Blocked(Block::Unread))?;
-                remove(&git, &at.project, &at.asked, &|l| live(&now, l))
+                remove(&git, &at.project, &at.asked, at.said, &|l| live(&now, l))
             });
             let gone = gone.await;
             own.update(cx, |this, cx| {

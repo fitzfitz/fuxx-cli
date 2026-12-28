@@ -72,6 +72,15 @@ impl Repo {
         at
     }
 
+    /// Another repository with one commit, at `<base>/<folder>`.
+    pub(super) fn other(&self, folder: &str) -> PathBuf {
+        let at = self.base.join(folder);
+        fs::create_dir(&at).unwrap();
+        self.run(&at, &["init", "-q", "-b", "main"]);
+        self.commit(&at, "l.txt", "lib");
+        at
+    }
+
     /// A worktree with no branch, at `main`.
     pub(super) fn detached(&self, folder: &str) -> PathBuf {
         let at = self.base.join(folder);
@@ -86,6 +95,7 @@ impl Repo {
     pub(super) fn listed(&self, path: &Path) -> Listed {
         list(&self.git, &self.root)
             .unwrap()
+            .worktrees
             .into_iter()
             .find(|l| l.path == path)
             .unwrap()

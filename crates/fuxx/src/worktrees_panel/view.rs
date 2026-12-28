@@ -135,8 +135,9 @@ impl Workspace {
     }
 
     fn worktrees_header(&self, ui: &UiColors) -> Div {
-        let project = self.panels.worktrees.project.as_ref();
-        let name = project.and_then(|p| p.file_name());
+        let panel = &self.panels.worktrees;
+        let main = panel.listed().find(|l| l.main).map(|l| &l.path);
+        let name = main.or(panel.project.as_ref()).and_then(|p| p.file_name());
         let title = div()
             .flex_none()
             .text_size(px(TITLE))
