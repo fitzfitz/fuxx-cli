@@ -1,7 +1,7 @@
 //! A terminal's screen painted: where the grid lies in its pane, its cells and cursor, and the command blocks' bars
 //! beside it. Must not: hold a terminal or a view.
 
-use super::lines::{mix, paint_line_backgrounds, paint_line_text};
+use super::lines::{paint_line_backgrounds, paint_line_text};
 use crate::blocks as block_view;
 use crate::blocks::{BAR_END_GAP, BAR_RADIUS, GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit};
 use crate::cards::inset;
@@ -14,7 +14,7 @@ use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::PaintShape;
 use fuxx_ui::components::text_cursor::{CursorLook, paint_cursor_over, paint_cursor_under};
 use fuxx_ui::theme::tokens::size as ui_size;
-use fuxx_ui::theme::{Theme, UiColors, hsla};
+use fuxx_ui::theme::{Theme, UiColors, hsla, mix};
 use gpui::{App, Bounds, Corners, Pixels, Window, fill, point, px, size};
 
 /// Where the grid was last painted, for turning mouse positions into grid points.

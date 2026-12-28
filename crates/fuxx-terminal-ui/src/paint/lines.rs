@@ -138,13 +138,3 @@ pub(crate) fn paint_line_text(
         }
     }
 }
-
-/// `a` moved toward `b` by `t` (0 to 1).
-pub(crate) fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t.clamp(0.0, 1.0)).round() as u8;
-    Rgb {
-        r: m(a.r, b.r),
-        g: m(a.g, b.g),
-        b: m(a.b, b.b),
-    }
-}

@@ -15,7 +15,7 @@ use fuxx_term::blocks::{Block, Outcome, Segment};
 use fuxx_term::command_name::card_duration;
 
 pub use cache::{CacheKey, SegmentCache, items_for};
-pub use frame::{CardFrame, Draw, Fold, Panel, Rows, fold_of, frame};
+pub use frame::{CardDraw, CardFrame, Draw, Fold, LiveDraw, Panel, Rows, fold_of, frame};
 pub use layout::{
     CARD_GAP, COMPOSER_FRAME, CTX_ROW, Crop, HEADER_H, INDENT_COLS, INNER_PAD_X, INNER_PAD_Y,
     OUT_GAP, Placed, SURF_PAD_BOTTOM, SURF_PAD_TOP, SURF_PAD_X, card_dims, card_height,

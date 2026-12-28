@@ -237,18 +237,18 @@ impl Render for TerminalView {
                     move |bounds, (metrics, origin, hitbox, laid), window, cx| {
                         if let Some(laid) = laid {
                             paint_cards(
-                                CardPaint {
+                                &CardPaint {
                                     core: &card_core,
                                     state: &cards_state,
                                     split,
                                     theme: &theme,
                                     ui: &ui,
-                                    chosen: chosen_card.clone(),
+                                    chosen: chosen_card.as_deref(),
+                                    metrics: &metrics,
+                                    bounds,
+                                    cursor: &cursor,
                                 },
                                 laid,
-                                &metrics,
-                                bounds,
-                                &cursor,
                                 &mut motion.borrow_mut(),
                                 window,
                                 cx,

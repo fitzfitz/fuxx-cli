@@ -34,27 +34,35 @@ pub struct Rows {
 pub enum Draw {
     /// Earlier or loose rows.
     Plain(Rows),
-    Card {
-        id: String,
-        y: f32,
-        height: f32,
-        outcome: Outcome,
-        header: Header,
-        /// `❯ cmd` when the shell reported it; else the command's rows as printed.
-        cmd: Result<String, Rows>,
-        panel: Option<Panel>,
-        failed: bool,
-    },
-    Live {
-        /// The composer's top (its outer box; the context row, then the inner box below it).
-        y: f32,
-        height: f32,
-        /// The rows in view, with the cursor among them (rows relative to `rows.y`).
-        rows: Rows,
-        cursor: Option<CursorView>,
-        /// At a prompt whose typing start is known: what of the first row to show (rework).
-        crop: Option<Crop>,
-    },
+    Card(CardDraw),
+    Live(LiveDraw),
+}
+
+/// A card in view.
+#[derive(Clone, Debug)]
+pub struct CardDraw {
+    pub id: String,
+    pub y: f32,
+    pub height: f32,
+    pub outcome: Outcome,
+    pub header: Header,
+    /// `❯ cmd` when the shell reported it; else the command's rows as printed.
+    pub cmd: Result<String, Rows>,
+    pub panel: Option<Panel>,
+    pub failed: bool,
+}
+
+/// The live box in view.
+#[derive(Clone, Debug)]
+pub struct LiveDraw {
+    /// The composer's top (its outer box; the context row, then the inner box below it).
+    pub y: f32,
+    pub height: f32,
+    /// The rows in view, with the cursor among them (rows relative to `rows.y`).
+    pub rows: Rows,
+    pub cursor: Option<CursorView>,
+    /// At a prompt whose typing start is known: what of the first row to show (rework).
+    pub crop: Option<Crop>,
 }
 
 /// A card's output panel: its box, the fold row (none when not long enough to fold), and the
@@ -197,7 +205,7 @@ pub fn frame<L: EventListener>(
                         rows: read(s.top, rows_y, shown_rows),
                     }
                 });
-                draws.push(Draw::Card {
+                draws.push(Draw::Card(CardDraw {
                     id: card.id.clone(),
                     y,
                     height: at.height,
@@ -206,7 +214,7 @@ pub fn frame<L: EventListener>(
                     cmd,
                     panel,
                     failed: card.failed,
-                });
+                }));
             }
             Item::Live {
                 top,
@@ -250,13 +258,13 @@ pub fn frame<L: EventListener>(
                         }
                     }
                 }
-                draws.push(Draw::Live {
+                draws.push(Draw::Live(LiveDraw {
                     y,
                     height: at.height,
                     rows,
                     cursor,
                     crop: cut,
-                });
+                }));
             }
         }
     }
