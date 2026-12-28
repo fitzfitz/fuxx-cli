@@ -106,7 +106,7 @@ pub struct TerminalView {
     /// The cell width and line height last measured (pointing into cards; the scenes check
     /// the box's inside).
     card_cell: Rc<Cell<(f32, f32)>>,
-    /// The region a selection started in (`card_view::Region::key`): it stays in that card.
+    /// The region a selection started in (`cards::Region::key`): it stays in that card.
     card_region: Option<String>,
     /// This terminal's folder's branch, pushed by the workspace (the composer's context row).
     branch: Option<String>,

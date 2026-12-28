@@ -4,7 +4,6 @@
 use super::lines::{paint_line_backgrounds, paint_line_text};
 use crate::blocks as block_view;
 use crate::blocks::{BAR_END_GAP, BAR_RADIUS, GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit};
-use crate::cards::inset;
 use alacritty_terminal::index::{Point, Side};
 use fuxx_term::grid;
 use fuxx_term::grid::GridSnapshot;
@@ -16,6 +15,25 @@ use fuxx_ui::components::text_cursor::{CursorLook, paint_cursor_over, paint_curs
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{Theme, UiColors, hsla, mix};
 use gpui::{App, Bounds, Corners, Pixels, Window, fill, point, px, size};
+
+/// The space inside a terminal's padding (16 px sides, 12 px top and bottom; 12 and 10 in a
+/// split). The grid is fitted into it (`GridLayout::fit`); the padding is painted with the
+/// background.
+pub(crate) fn inset(bounds: Bounds<Pixels>, split: bool) -> Bounds<Pixels> {
+    let (x, y) = if split {
+        ui_size::SPLIT_TERMINAL_PADDING
+    } else {
+        ui_size::TERMINAL_PADDING
+    };
+    let (x, y) = (px(x), px(y));
+    Bounds::new(
+        bounds.origin + point(x, y),
+        size(
+            (bounds.size.width - x * 2.0).max(px(0.0)),
+            (bounds.size.height - y * 2.0).max(px(0.0)),
+        ),
+    )
+}
 
 /// Where the grid was last painted, for turning mouse positions into grid points.
 #[derive(Clone, Copy)]
@@ -61,7 +79,7 @@ impl GridLayout {
 }
 
 /// The terminal's size for a pane of `bounds` (M11ab): in card view the live box's inside at
-/// its tallest (`card_view::card_dims`), otherwise the cells that fit inside the padding.
+/// its tallest (`cards::card_dims`), otherwise the cells that fit inside the padding.
 pub(crate) fn pane_dims(
     cards: bool,
     bounds: Bounds<Pixels>,

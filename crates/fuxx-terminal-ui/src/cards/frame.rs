@@ -22,16 +22,16 @@ use super::{
 
 /// Rows of cells to paint, the first at `y` (window points).
 #[derive(Clone, Debug)]
-pub struct Rows {
-    pub y: f32,
+pub(crate) struct Rows {
+    pub(crate) y: f32,
     /// The grid line of `lines[0]`.
-    pub top: Line,
-    pub lines: Vec<Vec<CellView>>,
+    pub(crate) top: Line,
+    pub(crate) lines: Vec<Vec<CellView>>,
 }
 
 /// One item as the view paints it this frame (window points).
 #[derive(Clone, Debug)]
-pub enum Draw {
+pub(crate) enum Draw {
     /// Earlier or loose rows.
     Plain(Rows),
     Card(CardDraw),
@@ -40,49 +40,49 @@ pub enum Draw {
 
 /// A card in view.
 #[derive(Clone, Debug)]
-pub struct CardDraw {
-    pub id: String,
-    pub y: f32,
-    pub height: f32,
-    pub outcome: Outcome,
-    pub header: Header,
+pub(crate) struct CardDraw {
+    pub(crate) id: String,
+    pub(crate) y: f32,
+    pub(crate) height: f32,
+    pub(crate) outcome: Outcome,
+    pub(crate) header: Header,
     /// `❯ cmd` when the shell reported it; else the command's rows as printed.
-    pub cmd: Result<String, Rows>,
-    pub panel: Option<Panel>,
-    pub failed: bool,
+    pub(crate) cmd: Result<String, Rows>,
+    pub(crate) panel: Option<Panel>,
+    pub(crate) failed: bool,
 }
 
 /// The live box in view.
 #[derive(Clone, Debug)]
-pub struct LiveDraw {
+pub(crate) struct LiveDraw {
     /// The composer's top (its outer box; the context row, then the inner box below it).
-    pub y: f32,
-    pub height: f32,
+    pub(crate) y: f32,
+    pub(crate) height: f32,
     /// The rows in view, with the cursor among them (rows relative to `rows.y`).
-    pub rows: Rows,
-    pub cursor: Option<CursorView>,
+    pub(crate) rows: Rows,
+    pub(crate) cursor: Option<CursorView>,
     /// At a prompt whose typing start is known: what of the first row to show (rework).
-    pub crop: Option<Crop>,
+    pub(crate) crop: Option<Crop>,
 }
 
 /// A card's output panel: its box, the fold row (none when not long enough to fold), and the
 /// rows in view.
 #[derive(Clone, Debug)]
-pub struct Panel {
-    pub y: f32,
-    pub fold: Option<Fold>,
-    pub rows: Rows,
+pub(crate) struct Panel {
+    pub(crate) y: f32,
+    pub(crate) fold: Option<Fold>,
+    pub(crate) rows: Rows,
 }
 
 /// A fold row: its words and the chevron drawn before them (chore 30: an icon, not a glyph).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Fold {
-    pub words: String,
-    pub chevron: Icon,
+pub(crate) struct Fold {
+    pub(crate) words: String,
+    pub(crate) chevron: Icon,
 }
 
 /// The fold row of an output with `hidden` lines folded away (0: open, it folds back).
-pub fn fold_of(hidden: usize) -> Fold {
+pub(crate) fn fold_of(hidden: usize) -> Fold {
     match hidden {
         0 => Fold {
             words: "Show less".into(),
@@ -96,8 +96,8 @@ pub fn fold_of(hidden: usize) -> Fold {
 }
 
 /// What a frame paints (the column's height is kept in `CardsState::total`).
-pub struct CardFrame {
-    pub draws: Vec<Draw>,
+pub(crate) struct CardFrame {
+    pub(crate) draws: Vec<Draw>,
 }
 
 /// The column for `term` this frame, placed in the view from `view_top` (window points,
@@ -108,7 +108,7 @@ pub struct CardFrame {
     clippy::too_many_lines,
     reason = "one pass over the items in view, all of it read under the terminal's lock"
 )]
-pub fn frame<L: EventListener>(
+pub(crate) fn frame<L: EventListener>(
     term: &Term<L>,
     state: &mut CardsState,
     key: CacheKey,

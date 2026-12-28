@@ -85,7 +85,8 @@ fuxx-cli/
 │                         layout: workspaces → panes → tabs, split tree, drag gaps, group rows, the saved file;
 │                         GPUI-free), overlay/ (`Overlay`, the one `OverlaySlot`), panel/ (`PanelKind`, `PanelList`),
 │                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), events/ (`EventBus`: a fact told once to
-│                         a fixed list of listeners), drag.rs (paths dragged onto a tab).
+│                         a fixed list of listeners), drag.rs (paths dragged onto a tab), actions.rs (the keys more than
+│                         one feature answers: Copy, ShowMenu, SwitchBranch; Arch 4b).
 │                         The app's side: `workspace_tabs.rs` (the kinds table), `terminal_host/seats.rs` (terminals'
 │                         views put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
 │                         (`terminal_host/tab_item.rs`, `file_tab/tab_item.rs`, `browser_host/tab_item.rs`,
@@ -134,7 +135,7 @@ src/
 ├── settings.rs           M6 · read ~/.config/fuxx/config (key = value, includes)
 ├── theme.rs              M6 · Theme (defaults → theme file → your values), built-in themes, UiColors
 ├── app_icon.rs          M11c · the Dock icon for a build not running from the app package (`cargo run`)
-├── appearance.rs         M6 · the font, its size and where themes come from (Arch 3d: only that)
+├── appearance.rs         M6 · where themes come from: yours, the plugins', the built-in ones (the font is the kit's `typeface/` since Arch 4b)
 ├── settings_file.rs      Arch 3d · the settings file: reading it into every feature's settings (`app_settings`), changing a line
 ├── *_settings.rs         Arch 3d · a feature's own settings and their rows: agent, browser, session, terminal, update, window
 │
@@ -164,7 +165,7 @@ src/
 │                         `programs.rs`, `marks_state.rs`, `scripting_state.rs`, the browser's (`fuxx_browser_ui::{links, state}`),
 │                         `service_state.rs`, `status_bar/usage_state.rs`
 ├── status_change/        Arch 3d · a status changed: `Standing`, the one fact, its listeners in order, the notification
-├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names and ring in `session_words.rs`)
+├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names in `session_words.rs`, the ring in `fuxx-term`'s status.rs)
 ├── name_input.rs         M7 · the rename text box (emoji / IME input)
 ├── presets.rs            M7 · agent presets (claude / opencode / codex + agent-preset lines)
 ├── restore.rs            M7 · session-restore setting, sessions.json format   M8 · layouts
@@ -404,14 +405,14 @@ font-feature = -calt            # ligatures off
 How the pieces connect:
 
 ```
-keyboard ─► terminal_view ─► keys ─► pty ─► shell / agent
+keyboard ─► TerminalView  ─► keys ─► pty ─► shell / agent
                  ▲                            │
                  │ snapshot (grid, colors)    │ bytes
                  │                            ▼
             terminal (alacritty_terminal) ◄── reader thread ── detector (OSC 9)
                  │
                  ▼
-             status ─► terminal_view ─► workspace ─► sidebar marks, tab marks, status bar
+             status ─► TerminalView  ─► workspace ─► sidebar marks, tab marks, status bar
                                             └──────► notifier (fuxx's banner, osascript fallback)
 
 agent process (claude / agy, stream-json) ─► providers/<agent>.rs ─► Event ─► agent_conversation

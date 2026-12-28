@@ -4,9 +4,9 @@
 use super::TerminalView;
 use super::mouse::follow_mouse;
 use crate::blocks as block_view;
-use crate::cards::{CardFrame, CardsState, card_mode, inset};
+use crate::cards::{CardFrame, CardsState, card_mode};
 use crate::paint::{
-    BlockMarks, CardPaint, GridLayout, GutterPaint, layout_cards, paint_cards, paint_grid,
+    BlockMarks, CardPaint, GridLayout, GutterPaint, inset, layout_cards, paint_cards, paint_grid,
     pane_dims,
 };
 use fuxx_term::grid;

@@ -59,7 +59,7 @@ const CONTROL_INSET: f32 = 3.0;
 /// inset from the outer box's inside edges, the notch's square (the circle, 3 around it), the
 /// joints' radius, the outer box's bottom corners.
 const SEND: f32 = 34.0;
-/// As the inner box's gap (`card_view::OUTER_INSET`), so the curves stay concentric.
+/// As the inner box's gap (`folder_tab::OUTER_INSET`), so the curves stay concentric.
 const SEND_INSET: f32 = fuxx_ui::components::folder_tab::OUTER_INSET;
 /// The cut's distance round the circle (your words: "add gap between chatbox with button"; the
 /// designer: 6, twice the box's 3 pt step).

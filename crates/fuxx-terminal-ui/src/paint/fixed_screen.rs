@@ -1,7 +1,6 @@
 //! A fixed screen painted the way a pane draws its own (the Preferences preview). Must not: run a program.
 
-use super::grid::{GridLayout, paint_grid};
-use crate::cards::inset;
+use super::grid::{GridLayout, inset, paint_grid};
 use fuxx_term::grid::GridSnapshot;
 use fuxx_term::term_dims::TermDims;
 use fuxx_ui::components::cell_metrics::CellMetrics;

@@ -4,8 +4,9 @@
 mod card;
 mod composer;
 
+use super::grid::inset;
 use super::lines::paint_lines;
-use crate::cards::{CacheKey, CardFrame, CardHit, CardsState, Draw, Region, Rows, inset};
+use crate::cards::{CacheKey, CardFrame, CardHit, CardsState, Draw, Region, Rows};
 use crate::cards::{HEADER_H, SURF_PAD_TOP, SURF_PAD_X};
 use alacritty_terminal::grid::Scroll;
 use fuxx_term::term_dims::TermDims;

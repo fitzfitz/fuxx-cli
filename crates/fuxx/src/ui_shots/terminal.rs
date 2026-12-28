@@ -1116,7 +1116,7 @@ impl BlockGeometry {
             })
             .collect();
         Self {
-            bar_x: origin_x - fuxx_terminal_ui::blocks::gutter_x(split),
+            bar_x: origin_x - fuxx_terminal_ui::scenes::gutter_x(split),
             origin_x,
             // Right of every row's text, inside the grid.
             sep_x: f32::from(rig.cell(20, 0).left()),
@@ -1295,7 +1295,7 @@ fn point_at(rig: &mut CursorRig, at: gpui::Point<Pixels>) {
 ///   Nothing moves: two frames 200 ms apart with the chip open are the same pixels, with
 ///   motion on and with Reduce motion on.
 fn command_blocks_scene() {
-    use fuxx_terminal_ui::blocks::{CHIP_GAP, CHIP_HIDE_MS};
+    use fuxx_terminal_ui::scenes::{CHIP_GAP, CHIP_HIDE_MS};
     use std::time::Duration;
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
@@ -1654,7 +1654,7 @@ fn shell_cards_scene() {
         assert!(cards, "{n}: card view");
         assert_eq!(
             term,
-            fuxx_terminal_ui::cards::card_dims(dims, false, cell.0, cell.1),
+            fuxx_terminal_ui::scenes::card_dims(dims, false, cell.0, cell.1),
             "{n}: the terminal is the box's inside"
         );
         assert_eq!(
@@ -1904,7 +1904,7 @@ fn shell_cards_select_scene() {
 /// `shell-cards-placeholder` (your words: "you see the differences?"): an empty prompt shows
 /// "Type a command" in the terminal's font, from the cursor's own cell (your words, 2026-11-22:
 /// "the placeholder and input cursor is supposed to not have gap"); typing takes it away. (Cut with "…" when the
-/// box is narrower than it: `card_view::fit_words`, unit-tested; the card view's box is wider.)
+/// box is narrower than it: `folder_tab::fit_words`, unit-tested; the card view's box is wider.)
 /// A new shell tab (only the prompt): the welcome in the column's middle — the terminal's mark,
 /// "Run a command", the folder (your words, 2026-11-22: "like in claude/agy on empty"); a column
 /// with a command in it has none.
@@ -2105,7 +2105,7 @@ fn shell_cards_alt_screen_scene() {
         assert!(cards, "{n}: cards again after it");
         assert_eq!(
             term,
-            fuxx_terminal_ui::cards::card_dims(dims, false, cell.0, cell.1)
+            fuxx_terminal_ui::scenes::card_dims(dims, false, cell.0, cell.1)
         );
     }
 }
@@ -2263,7 +2263,7 @@ fn command_blocks_small_font_scene() {
 ///
 /// Where the chip ends before the run, the run's pixels are as they were before it opened.
 fn command_blocks_rprompt_scene() {
-    use fuxx_terminal_ui::blocks::{CHIP_GAP, CHIP_MIN_WIDTH, CHIP_PAD};
+    use fuxx_terminal_ui::scenes::{CHIP_GAP, CHIP_MIN_WIDTH, CHIP_PAD};
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2680,7 +2680,7 @@ fn command_blocks_copy_scene() {
 /// dimmed, its tooltip says why, and pressing it changes nothing.
 fn command_blocks_rerun_scene() {
     use fuxx_term::grid::TextScope;
-    use fuxx_terminal_ui::blocks::Refusal;
+    use fuxx_terminal_ui::scenes::Refusal;
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2771,7 +2771,7 @@ fn command_blocks_rerun_scene() {
 /// them keeps the chip open and sends and copies nothing. The two-line command's Rerun sends exactly
 /// `ESC [200~echo a\necho b ESC [201~`: wrapped, with no `\r`.
 fn rerun_odd_blocks(theme: Theme, n: &str) {
-    use fuxx_terminal_ui::blocks::Refusal;
+    use fuxx_terminal_ui::scenes::Refusal;
     // (`redraw=0`: a scripted shell, it never redraws its prompt, so a resize must not empty it.)
     const A: &str = "\x1b]133;A;redraw=0\x07";
     const B: &str = "\x1b]133;B\x07";

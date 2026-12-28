@@ -11,4 +11,4 @@ mod lines;
 pub use cards::PLACEHOLDER;
 pub(crate) use cards::{CardPaint, layout_cards, paint_cards};
 pub use fixed_screen::paint_fixed_screen;
-pub(crate) use grid::{BlockMarks, GridLayout, GutterPaint, paint_grid, pane_dims};
+pub(crate) use grid::{BlockMarks, GridLayout, GutterPaint, inset, paint_grid, pane_dims};

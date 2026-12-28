@@ -14,29 +14,33 @@ use fuxx_base::clock::clock_hm;
 use fuxx_term::blocks::{Block, Outcome, Segment};
 use fuxx_term::command_name::card_duration;
 
-pub use cache::{CacheKey, SegmentCache, items_for};
-pub use frame::{CardDraw, CardFrame, Draw, Fold, LiveDraw, Panel, Rows, fold_of, frame};
-pub use layout::{
-    CARD_GAP, COMPOSER_FRAME, CTX_ROW, Crop, HEADER_H, INDENT_COLS, INNER_PAD_X, INNER_PAD_Y,
-    OUT_GAP, Placed, SURF_PAD_BOTTOM, SURF_PAD_TOP, SURF_PAD_X, card_dims, card_height,
-    composer_tab, crop, inset, item_height, keep_view, layout, page, remembered_cut, reveal,
+pub(crate) use cache::{CacheKey, SegmentCache, items_for};
+pub(crate) use frame::{CardDraw, CardFrame, Draw, Fold, LiveDraw, Rows, frame};
+pub(crate) use layout::{
+    CTX_ROW, Crop, HEADER_H, INDENT_COLS, INNER_PAD_X, INNER_PAD_Y, OUT_GAP, SURF_PAD_TOP,
+    SURF_PAD_X, card_dims, composer_tab, crop, keep_view, layout, page, remembered_cut, reveal,
     seen_right_side, visible_rows,
 };
-pub use state::{CardHit, CardsState, Region, card_point, clip_hit, running_words};
+pub(crate) use state::{CardHit, CardsState, Region, card_point, clip_hit, running_words};
 
 /// Below this pane width a tab keeps today's terminal (the card's panel needs room).
-pub const CARD_MIN_WIDTH: f32 = 260.0;
+pub(crate) const CARD_MIN_WIDTH: f32 = 260.0;
 
 /// Whether a tab shows cards: the setting on, its zsh started with fuxx's marks, not on the
 /// alternate screen (a full-screen program takes the whole pane), and wide enough.
-pub fn card_mode(shell_cards: bool, integrated: bool, alt_screen: bool, pane_width: f32) -> bool {
+pub(crate) fn card_mode(
+    shell_cards: bool,
+    integrated: bool,
+    alt_screen: bool,
+    pane_width: f32,
+) -> bool {
     shell_cards && integrated && !alt_screen && pane_width >= CARD_MIN_WIDTH
 }
 
 /// One item of the column, top to bottom. Rows are grid lines (negative in scrollback),
 /// inclusive.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Item {
+pub(crate) enum Item {
     /// Rows above the first tagged command (a login message, a session from an older fuxx).
     Earlier { top: Line, bottom: Line },
     /// A finished command.
@@ -54,30 +58,30 @@ pub enum Item {
 
 /// A finished command as its card shows it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Card {
-    pub id: String,
-    pub header: Header,
+pub(crate) struct Card {
+    pub(crate) id: String,
+    pub(crate) header: Header,
     /// The command the shell reported; none when it was too long (then `cmd_rows` show it).
-    pub cmd: Option<String>,
+    pub(crate) cmd: Option<String>,
     /// The command's rows as printed.
-    pub cmd_rows: (Line, Line),
-    pub output: Option<(Line, Line)>,
-    pub failed: bool,
+    pub(crate) cmd_rows: (Line, Line),
+    pub(crate) output: Option<(Line, Line)>,
+    pub(crate) failed: bool,
     /// How it ended (M11aa's drag onto an agent tab carries it).
-    pub outcome: Outcome,
+    pub(crate) outcome: Outcome,
 }
 
 /// A card's header words: when it started, how long it ran, how it ended.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Header {
-    pub start: Option<String>,
-    pub took: Option<String>,
-    pub exit: Option<i32>,
+pub(crate) struct Header {
+    pub(crate) start: Option<String>,
+    pub(crate) took: Option<String>,
+    pub(crate) exit: Option<i32>,
 }
 
 impl Header {
     /// `10:42 · 3.2s · exit 1`: the parts it has, the exit only when not 0.
-    pub fn words(&self) -> String {
+    pub(crate) fn words(&self) -> String {
         let exit = self.exit.filter(|&x| x != 0).map(|x| format!("exit {x}"));
         [self.start.clone(), self.took.clone(), exit]
             .into_iter()
@@ -125,7 +129,7 @@ fn card(b: &Block, utc_offset: i64) -> Card {
 /// command (the last segment) and everything after it is the live box; every command before it
 /// is a card; prompts before it with no command are hidden; rows between segments are loose,
 /// rows before the first are earlier. With no segment, every row is the live box.
-pub fn column(
+pub(crate) fn column(
     segments: &[Segment],
     first: Line,
     cursor: Line,
@@ -234,19 +238,19 @@ pub fn column(
 }
 
 /// Outputs longer than this many lines are folded (note 88 §2) …
-pub const FOLD_OVER: usize = 20;
+pub(crate) const FOLD_OVER: usize = 20;
 /// … to their last this many.
-pub const FOLD_KEEP: usize = 12;
+pub(crate) const FOLD_KEEP: usize = 12;
 
 /// The rows of an output a card paints, and how many above them it folds away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Shown {
-    pub hidden: usize,
-    pub top: Line,
-    pub bottom: Line,
+pub(crate) struct Shown {
+    pub(crate) hidden: usize,
+    pub(crate) top: Line,
+    pub(crate) bottom: Line,
 }
 
-pub fn shown(output: (Line, Line), unfolded: bool) -> Shown {
+pub(crate) fn shown(output: (Line, Line), unfolded: bool) -> Shown {
     let (top, bottom) = output;
     let lines = (bottom.0 - top.0 + 1).max(0) as usize;
     if unfolded || lines <= FOLD_OVER {
@@ -267,7 +271,7 @@ pub fn shown(output: (Line, Line), unfolded: bool) -> Shown {
 /// before or between, nothing running — the shell tab then shows its welcome (your words,
 /// 2026-11-22: "on empty terminal … add sentences and icons on top on the middle like in
 /// claude/agy on empty").
-pub fn is_empty_column(items: &[Item]) -> bool {
+pub(crate) fn is_empty_column(items: &[Item]) -> bool {
     !items.is_empty()
         && items.iter().all(|i| {
             matches!(

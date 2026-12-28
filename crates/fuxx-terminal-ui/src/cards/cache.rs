@@ -13,17 +13,17 @@ use super::{Item, column, extent};
 /// the size or the screen changed. Plain scrolling doesn't (rows are kept from the scrollback's
 /// top); the scrollback cap rotating does, found by the newest card's tag moving.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CacheKey {
-    pub marks: u64,
-    pub clears: u64,
-    pub cols: usize,
-    pub rows: usize,
-    pub alt: bool,
+pub(crate) struct CacheKey {
+    pub(crate) marks: u64,
+    pub(crate) clears: u64,
+    pub(crate) cols: usize,
+    pub(crate) rows: usize,
+    pub(crate) alt: bool,
 }
 
 /// The segments last read (note 88's constraint: no scrollback walk per frame).
 #[derive(Default)]
-pub struct SegmentCache {
+pub(crate) struct SegmentCache {
     key: Option<CacheKey>,
     /// Rows counted from the scrollback's top (`line + history`), stable while it scrolls.
     from_top: Vec<Segment>,
@@ -31,7 +31,7 @@ pub struct SegmentCache {
     /// more, the scrollback rotated.
     check: Option<(String, i64)>,
     /// Moves on every rebuild or shift (the column built from these segments is kept by it).
-    pub generation: u64,
+    pub(crate) generation: u64,
 }
 
 fn shift(segment: &Segment, by: i32) -> Segment {
@@ -62,7 +62,7 @@ fn shift(segment: &Segment, by: i32) -> Segment {
 impl SegmentCache {
     /// The grid's segments (rows as the grid numbers them now), read again only when `key`
     /// changed or the scrollback rotated; and whether it read them.
-    pub fn segments<L>(&mut self, term: &Term<L>, key: CacheKey) -> (Vec<Segment>, bool) {
+    pub(crate) fn segments<L>(&mut self, term: &Term<L>, key: CacheKey) -> (Vec<Segment>, bool) {
         let rebuilt = self.refresh(term, key);
         let history = term.grid().history_size() as i64;
         let now = self
@@ -76,7 +76,7 @@ impl SegmentCache {
     /// Bring the cache up to date; true when it read the whole scrollback again. At the
     /// scrollback cap every row moves up as lines rotate out: the newest card's tag is looked
     /// for above its old row, and the cache shifts by as much (final review #7) instead.
-    pub fn refresh<L>(&mut self, term: &Term<L>, key: CacheKey) -> bool {
+    pub(crate) fn refresh<L>(&mut self, term: &Term<L>, key: CacheKey) -> bool {
         let history = term.grid().history_size() as i64;
         let at = |from_top: i64| Line((from_top - history) as i32);
         if self.key == Some(key) {
@@ -137,7 +137,7 @@ pub(super) fn last_text_row<L>(term: &Term<L>) -> Line {
 
 /// The column for `term` now (the segments from `cache`, the cursor and the last row with text
 /// on the screen).
-pub fn items_for<L>(
+pub(crate) fn items_for<L>(
     term: &Term<L>,
     cache: &mut SegmentCache,
     key: CacheKey,

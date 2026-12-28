@@ -3275,7 +3275,7 @@ fn drag_block(
     cx.simulate_mouse_move(window, to, None, Modifiers::none());
     settle_frames(cx, window);
     cx.advance_clock(Duration::from_millis(
-        fuxx_terminal_ui::blocks::CHIP_HIDE_MS,
+        fuxx_terminal_ui::scenes::CHIP_HIDE_MS,
     ));
     settle_frames(cx, window);
     assert!(
