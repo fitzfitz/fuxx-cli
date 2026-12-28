@@ -16,6 +16,7 @@ mod events;
 mod keys;
 mod mouse;
 mod render;
+mod screen;
 mod scroll;
 #[cfg(feature = "ui-shots")]
 mod shots;
