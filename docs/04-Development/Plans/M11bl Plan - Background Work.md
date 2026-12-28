@@ -115,7 +115,7 @@ fn the_limit_is_ten_minutes()
 - `Shells::live(&mut self, tasks: Vec<LiveTask>, now: Instant) -> Vec<String>`: the calls of the shells it ended;
   `Shells::promote(&mut self, now: Instant) -> bool`; `pub const START_WAIT: Duration` = 2 s.
 
-- [ ] **Step 1: Write the failing tests.** In `agent_shells_tests.rs`:
+- [x] **Step 1: Write the failing tests.** In `agent_shells_tests.rs`:
 
 ```rust
 fn a_shell_gone_from_the_list_reads_stopped()
@@ -136,14 +136,14 @@ fn its_start_then_fills_the_row_in()
   `a_monitor_is_a_shell`; `an_ambient_task_is_left_out`; `a_foreground_bash_task_is_no_shell` stays green.
   In `background_tests.rs`: `the_list_ends_a_shell_without_a_banner` (the call's row stops running and
   `AgentTab::shell_ending` has nothing to say for `ShellsLive`).
-- [ ] **Step 2: Run them.** `cargo test -p fuxx-agent shells` and `… background` → FAIL.
-- [ ] **Step 3: Implement.** The Claude reader keeps every Bash and Monitor call's command until its result or end, and a
+- [x] **Step 2: Run them.** `cargo test -p fuxx-agent shells` and `… background` → FAIL.
+- [x] **Step 3: Implement.** The Claude reader keeps every Bash and Monitor call's command until its result or end, and a
   foreground start's id, call, description and `Instant`; `task_updated` with `patch.is_backgrounded: true` tells it. Its
   later result tells it again with the output file; the row keeps its time and last line. `Shells` ends only ids an
   earlier list named. Both of Claude's paths read through the same `Shells`; the other providers pass `since: None`.
-- [ ] **Step 4:** `keep_ticking` runs while a listed task waits, and calls `promote` on each tick.
-- [ ] **Step 5: Run them** → PASS.
-- [ ] **Step 6: Gate, commit** `fix: the shells list follows Claude's own list of what runs (M11bl)`
+- [x] **Step 4:** `keep_ticking` runs while a listed task waits, and calls `promote` on each tick.
+- [x] **Step 5: Run them** → PASS.
+- [x] **Step 6: Gate, commit** `fix: the shells list follows Claude's own list of what runs (M11bl)`
 
 ### Task 3: What a turn left behind
 

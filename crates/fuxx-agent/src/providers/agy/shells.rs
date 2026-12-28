@@ -89,6 +89,7 @@ impl DaemonShells {
             output,
             stop: false,
             pid: None,
+            since: None,
         }]
     }
 

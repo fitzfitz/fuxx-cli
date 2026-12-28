@@ -3944,7 +3944,8 @@ impl AgentTab {
     fn keep_ticking(&mut self, cx: &mut Context<Self>) {
         let running = !self.conversation.running_tools().is_empty()
             || self.conversation.lanes().iter().any(|l| l.status.live())
-            || self.shells_running();
+            || self.shells_running()
+            || self.conversation.shells().waits();
         if !running {
             self.ticker = None;
             return;
@@ -3957,6 +3958,8 @@ impl AgentTab {
                 cx.background_executor().timer(Duration::from_secs(1)).await;
                 let more = this
                     .update(cx, |this, cx| {
+                        // A listed shell whose start never came is shown now (M11bl).
+                        this.conversation.shells_mut().promote(Instant::now());
                         // The running calls and the live subagents' calls, from what the
                         // conversation keeps (no scan: the perf chore).
                         let c = &this.conversation;
@@ -3982,7 +3985,8 @@ impl AgentTab {
                             .collect();
                         let any = !ticking.is_empty()
                             || c.lanes().iter().any(|l| l.status.live())
-                            || this.shells_running();
+                            || this.shells_running()
+                            || this.conversation.shells().waits();
                         // The shown view's rows of them say their time again.
                         let pane = this.pane();
                         let mut rows: Vec<usize> = ticking

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::providers::test_support::{agent_call, started, sub_tool};
-use crate::providers::{ShellEnd, ToolDetail};
+use crate::providers::{LiveTask, ShellEnd, ToolDetail};
 
 fn command(id: &str, cmd: &str) -> Event {
     Event::ToolStarted {
@@ -128,6 +128,7 @@ fn an_explicit_shell_replaces_the_rules_one_for_its_call() {
         output: None,
         stop: true,
         pid: None,
+        since: None,
     };
     // The agent's own word after the turn ended (agy's transcript).
     let mut c = lingering();
@@ -217,6 +218,7 @@ fn a_replayed_shell_reads_stopped() {
             output: None,
             stop: false,
             pid: Some(72301),
+            since: None,
         }),
         Past::Event(turn_done()),
     ]);
@@ -240,4 +242,54 @@ fn a_stop_without_its_turn_end_is_forgotten() {
     c.apply(command("c2", "sleep 30"));
     c.apply(turn_done());
     assert!(c.shells().running_for_call("c2").is_some());
+}
+
+/// Claude's list no longer names a shell whose own end never came (M11bl): it reads stopped, and its call's row
+/// stops saying it runs. The event names no shell's end, so the tab has no banner to say.
+#[test]
+fn the_list_ends_a_shell_without_a_banner() {
+    let mut c = Conversation::new();
+    c.you("go".into(), Vec::new());
+    c.apply(command("c1", "npm run dev"));
+    c.apply(finished("c1", true));
+    c.apply(Event::ShellsLive(vec![LiveTask {
+        id: "b1".into(),
+        description: "Serve".into(),
+        stop: true,
+    }]));
+    c.apply(Event::ShellStarted {
+        id: "b1".into(),
+        call: "c1".into(),
+        description: "Serve".into(),
+        command: "npm run dev".into(),
+        output: None,
+        stop: true,
+        pid: None,
+        since: None,
+    });
+    let row = c.tool_index("c1").expect("its row");
+    let running = c.version(row);
+    c.apply(Event::ShellsLive(Vec::new()));
+    let shell = c.shells().get("b1").expect("the shell");
+    assert_eq!(shell.ended.map(|(e, _)| e), Some(ShellEnd::Stopped));
+    assert!(c.shells().running_for_call("c1").is_none());
+    assert!(c.version(row) > running, "its row is drawn again");
+}
+
+/// A command moved to the background counts its time from its own start.
+#[test]
+fn a_moved_command_keeps_its_time() {
+    let began = std::time::Instant::now() - std::time::Duration::from_secs(120);
+    let mut c = Conversation::new();
+    c.apply(Event::ShellStarted {
+        id: "b1".into(),
+        call: "c1".into(),
+        description: "Build".into(),
+        command: "make".into(),
+        output: None,
+        stop: true,
+        pid: None,
+        since: Some(began),
+    });
+    assert_eq!(c.shells().get("b1").map(|s| s.started), Some(began));
 }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::providers::LiveTask;
 
 fn shell(id: &str, at: Instant) -> Shell {
     Shell {
@@ -209,4 +210,129 @@ fn a_gone_pid_ends_the_shell() {
         vec![101, 102],
         "only running shells with a pid"
     );
+}
+
+/// Claude's own list (M11bl): what runs now, by id.
+fn listed(ids: &[(&str, &str)]) -> Vec<LiveTask> {
+    ids.iter()
+        .map(|(id, description)| LiveTask {
+            id: (*id).into(),
+            description: (*description).into(),
+            stop: true,
+        })
+        .collect()
+}
+
+#[test]
+fn a_shell_gone_from_the_list_reads_stopped() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    s.start(shell("b1", t0));
+    s.start(shell("b2", t0));
+    assert!(s.live(listed(&[("b1", ""), ("b2", "")]), t0).is_empty());
+    s.end("b2", ShellEnd::Done, None, t0);
+    assert_eq!(s.live(Vec::new(), t0), ["call-b1"]);
+    let end = |id: &str| s.get(id).and_then(|s| s.ended).map(|(e, _)| e);
+    assert_eq!(end("b1"), Some(ShellEnd::Stopped));
+    assert_eq!(end("b2"), Some(ShellEnd::Done), "its own end was told");
+    assert_eq!(s.tone(), Tone::Done, "no failure");
+}
+
+#[test]
+fn a_shell_no_list_ever_named_is_left_alone() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    s.start(shell("toolu_1", t0));
+    assert!(s.live(Vec::new(), t0).is_empty());
+    assert_eq!(s.counts(), (0, 1), "the turn-end rule's shell runs on");
+}
+
+#[test]
+fn without_a_list_shells_end_as_before() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    s.start(shell("b1", t0));
+    assert!(!s.promote(t0 + Duration::from_secs(60)));
+    assert_eq!(s.counts(), (0, 1));
+    assert!(s.end("b1", ShellEnd::Done, None, t0).is_some());
+    assert_eq!(s.counts(), (1, 1));
+}
+
+#[test]
+fn a_listed_task_without_a_start_shows_after_two_seconds() {
+    let t0 = Instant::now();
+    let second = Duration::from_secs(1);
+    let mut s = Shells::default();
+    s.live(listed(&[("b2", "Watch CI")]), t0);
+    assert!(s.waits());
+    assert!(!s.promote(t0 + second));
+    assert!(s.rows(t0 + second).is_empty());
+    assert!(s.promote(t0 + START_WAIT));
+    assert!(!s.waits());
+    let rows = s.rows(t0 + START_WAIT);
+    let said: Vec<_> = rows
+        .iter()
+        .map(|r| (r.description.as_str(), r.command.as_str(), r.stop))
+        .collect();
+    assert_eq!(said, [("Watch CI", "", true)]);
+    assert_eq!(rows[0].elapsed(t0 + START_WAIT), START_WAIT);
+    // It ends with the list as any other.
+    s.live(Vec::new(), t0 + START_WAIT);
+    assert_eq!(s.counts(), (1, 1));
+}
+
+#[test]
+fn a_listed_task_that_ends_while_it_waits_never_shows() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    s.live(listed(&[("b2", "Watch CI")]), t0);
+    s.live(Vec::new(), t0);
+    assert!(!s.waits() && !s.promote(t0 + START_WAIT));
+    // Nor one whose agent is gone.
+    s.live(listed(&[("b3", "Watch CI")]), t0);
+    s.gone(t0);
+    assert!(!s.waits() && !s.promote(t0 + START_WAIT));
+    assert!(s.is_empty());
+}
+
+#[test]
+fn its_start_then_fills_the_row_in() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    s.live(listed(&[("b2", "Watch CI")]), t0);
+    s.promote(t0 + START_WAIT);
+    s.start(shell("b2", t0 + START_WAIT));
+    let rows = s.rows(t0 + START_WAIT);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        (rows[0].command.as_str(), rows[0].started),
+        ("cargo test", t0)
+    );
+    // Its start in time: no row of the list's own.
+    s.live(listed(&[("b2", "Watch CI"), ("b4", "Serve")]), t0);
+    s.start(shell("b4", t0));
+    assert!(!s.waits() && !s.promote(t0 + START_WAIT));
+    assert_eq!(s.counts(), (0, 2));
+}
+
+/// A command moved to the background is told twice (its result names the file): the row keeps what it had.
+#[test]
+fn a_shell_told_again_keeps_its_time_and_last_line() {
+    let t0 = Instant::now();
+    let mut s = Shells::default();
+    let first = Shell {
+        output: None,
+        ..shell("b1", t0)
+    };
+    s.start(first);
+    s.set_last_line("b1", Some("step 1".into()));
+    s.start(shell("b1", t0 + Duration::from_secs(9)));
+    let b1 = s.get("b1").expect("one row");
+    assert_eq!((b1.started, b1.last_line.as_deref()), (t0, Some("step 1")));
+    assert!(b1.output.is_some());
+    assert_eq!(s.counts(), (0, 1));
+    // Told again after its end, it stays ended.
+    s.end("b1", ShellEnd::Done, None, t0);
+    s.start(shell("b1", t0));
+    assert_eq!(s.counts(), (1, 1));
 }

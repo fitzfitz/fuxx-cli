@@ -4,6 +4,8 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 
 const SHELLS: &str = include_str!("../fixtures/claude-background-shells.jsonl");
+const MOVED: &str = include_str!("../fixtures/claude-background-moved.jsonl");
+const MONITOR: &str = include_str!("../fixtures/claude-monitor.jsonl");
 const QUEUE: &str = include_str!("../fixtures/claude-queue.jsonl");
 
 fn decode_all(text: &str) -> Vec<Event> {
@@ -14,6 +16,16 @@ fn decode_all(text: &str) -> Vec<Event> {
 fn shell_events(ev: &[Event]) -> Vec<&Event> {
     ev.iter()
         .filter(|e| matches!(e, Event::ShellStarted { .. } | Event::ShellEnded { .. }))
+        .collect()
+}
+
+/// Each list of what runs (M11bl), by id.
+fn lists(ev: &[Event]) -> Vec<Vec<&str>> {
+    ev.iter()
+        .filter_map(|e| match e {
+            Event::ShellsLive(tasks) => Some(tasks.iter().map(|t| t.id.as_str()).collect()),
+            _ => None,
+        })
         .collect()
 }
 
@@ -33,6 +45,7 @@ fn background_shells_fixture() {
                 output: Some(PathBuf::from(format!("{dir}/bgx0c802g.output"))),
                 stop: true,
                 pid: None,
+                since: None,
             },
             &Event::ShellStarted {
                 id: "bscwsxv03".into(),
@@ -42,6 +55,7 @@ fn background_shells_fixture() {
                 output: Some(PathBuf::from(format!("{dir}/bscwsxv03.output"))),
                 stop: true,
                 pid: None,
+                since: None,
             },
             &Event::ShellEnded {
                 id: "bscwsxv03".into(),
@@ -55,6 +69,16 @@ fn background_shells_fixture() {
             },
         ]
     );
+    assert_eq!(
+        lists(&ev),
+        [
+            vec!["bgx0c802g"],
+            vec!["bgx0c802g", "bscwsxv03"],
+            vec!["bgx0c802g"],
+            vec![],
+        ],
+        "and Claude's own list of what runs, on every change"
+    );
     // Neither is a subagent's lane.
     assert!(
         !ev.iter()
@@ -65,6 +89,79 @@ fn background_shells_fixture() {
 #[test]
 fn a_foreground_bash_task_is_no_shell() {
     assert!(shell_events(&decode_all(QUEUE)).is_empty());
+}
+
+/// A foreground command that outlives its timeout goes on in the background (M11bl): a shell from then, with its
+/// command and its time from its start; its result, right after, names the file.
+#[test]
+fn a_command_moved_to_the_background_is_a_shell() {
+    let ev = decode_all(MOVED);
+    let told: Vec<_> = shell_events(&ev)
+        .into_iter()
+        .map(|e| match e {
+            Event::ShellStarted {
+                id,
+                command,
+                output,
+                since,
+                ..
+            } => {
+                assert!(command.contains("sleep 1"), "{command}");
+                assert!(since.is_some(), "its time is from its start");
+                (id.as_str(), output.is_some(), None)
+            }
+            Event::ShellEnded { id, end, .. } => (id.as_str(), true, Some(*end)),
+            _ => unreachable!(),
+        })
+        .collect();
+    let id = "b93gw3i1u";
+    assert_eq!(
+        told,
+        [
+            (id, false, None),
+            (id, true, None),
+            (id, true, Some(ShellEnd::Done)),
+        ]
+    );
+    assert_eq!(lists(&ev), [vec![id], vec![]]);
+}
+
+/// Claude's Monitor runs a command and tells its lines as events: listed as a shell is.
+#[test]
+fn a_monitor_is_a_shell() {
+    let ev = decode_all(MONITOR);
+    let shells = shell_events(&ev);
+    assert!(
+        matches!(
+            shells.as_slice(),
+            [
+                Event::ShellStarted { id, description, command, output: None, since: None, .. },
+                Event::ShellEnded { end: ShellEnd::Done, output: Some(_), .. },
+            ] if id == "b1pgpcigy" && description == "Watch the ticks" && !command.is_empty()
+        ),
+        "{shells:?}"
+    );
+}
+
+/// Claude's word for a task that is "not activity": neither its start nor the list shows it. A subagent in the list
+/// is a lane, not a shell.
+#[test]
+fn an_ambient_task_is_left_out() {
+    let mut t = CLAUDE.translator();
+    let start = json!({"type":"system","subtype":"task_started","task_id":"b7","tool_use_id":"toolu_z",
+        "description":"Keep warm","is_backgrounded":true,"task_type":"local_bash","ambient":true});
+    let list = json!({"type":"system","subtype":"background_tasks_changed","tasks":[
+        {"task_id":"b7","task_type":"local_bash","description":"Keep warm","ambient":true},
+        {"task_id":"a1","task_type":"local_agent","description":"Explore"},
+        {"task_id":"b8","task_type":"local_bash","description":"Serve"}]});
+    let result = json!({"type":"user","message":{"role":"user","content":[{"type":"tool_result",
+        "tool_use_id":"toolu_z","content":"ok"}]}});
+    let ev: Vec<Event> = [start, list, result]
+        .iter()
+        .flat_map(|l| t.decode(&l.to_string()))
+        .collect();
+    assert!(shell_events(&ev).is_empty());
+    assert_eq!(lists(&ev), [["b8"]]);
 }
 
 /// The lines of one background shell: its call, its start and (without the tool_result) its
@@ -150,6 +247,7 @@ fn a_notification_before_the_result_still_starts_and_ends_it() {
                 output: out.clone(),
                 stop: true,
                 pid: None,
+                since: None,
             },
             Event::ShellEnded {
                 id: "b1".into(),

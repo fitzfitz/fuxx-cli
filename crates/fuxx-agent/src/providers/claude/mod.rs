@@ -25,6 +25,7 @@ use wire::*;
 mod fresh_tests;
 mod helpers;
 mod sessions;
+mod shell_words;
 mod shells;
 mod tasks;
 

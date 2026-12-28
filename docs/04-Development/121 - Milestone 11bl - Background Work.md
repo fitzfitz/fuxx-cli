@@ -39,7 +39,7 @@ their sessions are deleted.
 - [x] Design
 - [x] Plan
 - [x] Task 1 — the facts, the git monitor, and 10 minutes
-- [ ] Task 2 — the list matches what runs
+- [x] Task 2 — the list matches what runs
 - [ ] Task 3 — what a turn left behind
 - [ ] Task 4 — the words
 - [ ] Task 5 — the details in the popover

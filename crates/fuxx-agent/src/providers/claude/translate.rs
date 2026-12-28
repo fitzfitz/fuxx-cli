@@ -354,6 +354,9 @@ impl ClaudeTranslator {
             Some("task_progress") => self.task_progress(v).into_iter().collect(),
             // Chore 16: a background shell, held until its call's result names its file.
             Some("task_started") if self.shells.started(v) => Vec::new(),
+            // M11bl: a command moved to the background, and Claude's own list of what runs.
+            Some("task_updated") => self.shells.updated(v).into_iter().collect(),
+            Some("background_tasks_changed") => vec![self.shells.list(v)],
             Some("task_notification") => self.task_notification(v),
             Some("permission_denied") => s(&v["message"])
                 .or_else(|| s(&v["tool_name"]).map(|t| format!("{t} was denied")))

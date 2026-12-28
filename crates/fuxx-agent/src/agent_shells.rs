@@ -7,6 +7,9 @@ use std::time::{Duration, Instant};
 
 use crate::providers::ShellEnd;
 
+mod live;
+pub use live::START_WAIT;
+
 /// A finished shell's row leaves the popover this long after it ended (the tab still counts it
 /// until your next message).
 pub const DROP_AFTER: Duration = Duration::from_secs(120);
@@ -65,18 +68,30 @@ pub struct Shells {
     list: Vec<Shell>,
     /// A shell failed since you last opened the popover.
     failure_unseen: bool,
+    /// What the agent's own lists of what runs said (M11bl: Claude's).
+    listed: live::Listed,
 }
 
 impl Shells {
     /// A shell starts; one already kept with its id, or for its call (M11bj: the agent's own word on a call the
-    /// turn-end rule made a shell of), is replaced.
-    pub fn start(&mut self, shell: Shell) {
+    /// turn-end rule made a shell of), is replaced. The same shell told again (M11bl: its result names its file; its
+    /// row came from the list) keeps its time, its last line and its end.
+    pub fn start(&mut self, mut shell: Shell) {
+        self.listed.started(&shell.id);
         match self
             .list
             .iter_mut()
             .find(|s| s.id == shell.id || s.call == shell.call)
         {
-            Some(old) => *old = shell,
+            Some(old) => {
+                if old.id == shell.id && (old.call == shell.call || old.call.is_empty()) {
+                    shell.started = old.started.min(shell.started);
+                    shell.ended = old.ended;
+                    shell.last_line = shell.last_line.or(old.last_line.take());
+                    shell.output = shell.output.or(old.output.take());
+                }
+                *old = shell;
+            }
             None => self.list.push(shell),
         }
     }
@@ -113,6 +128,7 @@ impl Shells {
             shell.ended = Some((ShellEnd::Stopped, now));
             calls.push(shell.call.clone());
         }
+        self.listed = live::Listed::default();
         calls
     }
 
