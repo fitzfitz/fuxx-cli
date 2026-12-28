@@ -3,7 +3,7 @@
 //! `keys` is the window's class and its own shortcuts, `look` how its bar looks, `bar` the bar. The hidden
 //! `fuxx __browser-probe` self-test lives in `probe`. Must not: know the tab the page came from.
 
-use futures::channel::oneshot;
+use fuxx_browser::pick::PageRect;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{DefinedClass, MainThreadMarker};
@@ -18,7 +18,8 @@ use serde_json::Value;
 use bar::TopBar;
 use keys::{FrontOrder, front_order, new_window};
 
-use crate::page::{Page, PageState};
+use crate::engine::{Answer, Engine, PageState};
+use crate::webkit::Page;
 
 pub(crate) mod bar;
 mod keys;
@@ -127,24 +128,24 @@ impl Browser {
         self.refresh_bar();
     }
 
-    /// `Page::eval`.
-    pub fn eval(&self, js: &str) -> oneshot::Receiver<Result<Value, String>> {
+    /// `Engine::eval`.
+    pub fn eval(&self, js: &str) -> Answer<Value> {
         self.page.eval(js)
     }
 
-    /// `Page::run_script`.
-    pub fn run_script(&self, script: &str) -> oneshot::Receiver<Result<Value, String>> {
+    /// `Engine::run_script`.
+    pub fn run_script(&self, script: &str) -> Answer<Value> {
         self.page.run_script(script)
     }
 
-    /// `Page::state`.
+    /// `Engine::state`.
     pub fn state(&self) -> PageState {
         self.page.state()
     }
 
-    /// `Page::screenshot`, at the window's backing scale.
-    pub fn screenshot(&self) -> oneshot::Receiver<Result<Vec<u8>, String>> {
-        self.page.screenshot()
+    /// `Engine::screenshot`, at the window's backing scale.
+    pub fn screenshot(&self, rect: Option<PageRect>) -> Answer<Vec<u8>> {
+        self.page.screenshot(rect)
     }
 
     /// Go back a page (nothing happens on the first page).

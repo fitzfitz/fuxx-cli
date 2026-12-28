@@ -3,7 +3,7 @@
 //! window resize, hiding under an overlay, a page load and scripts, shortcuts while the page has
 //! the keyboard, and mouse moves; one JSON report line, then it quits.
 //!
-//! Task 4 added what browser tabs rely on: a click in the page is told (`PageEvent::Clicked`),
+//! Task 4 added what browser tabs rely on: a click in the page is told (`EngineEvent::Clicked`),
 //! navigations are told (`Changed`), ⌃Tab in the page reaches GPUI, the keyboard is handed over
 //! and back (AppKit's answers), a page with the keyboard gives it back before it hides, a closed
 //! tab's page leaves the window, and Pop Out moves a live page into a browser window.
@@ -33,8 +33,9 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 use crate::workspace::{
     CloseSession, NewTab, NewWorkspace, NextTab, PrevPane, RenameSession, SelectSession1,
 };
-use fuxx_browser_ui::pane::PaneWebView;
+use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
+use fuxx_browser_ui::webkit::PaneWebView;
 use fuxx_ui::platform::reduce_motion;
 use fuxx_workspace::actions::Copy;
 

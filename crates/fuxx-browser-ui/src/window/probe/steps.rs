@@ -9,7 +9,7 @@ use objc2::rc::Retained;
 use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::Value;
 
-use crate::page::PageState;
+use crate::engine::PageState;
 use crate::window::Browser;
 use fuxx_browser::scripts::{self, Snapshot};
 

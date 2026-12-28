@@ -113,6 +113,17 @@ pub fn eval_statements_js(code: &str) -> String {
     call(ANSWER_FN, &[format!("() => (0, eval)({})", literal(code))])
 }
 
+/// The body of an async function that takes one argument, `fuxxArgs` (a JSON object as text), and runs `body` with
+/// `names` (that object's keys) as its variables; it answers as `eval_expression_js` does, once `body` is done.
+/// `body` and `names` are fuxx's own, never a page's or an agent's text.
+pub fn call_js<'a>(body: &str, names: impl IntoIterator<Item = &'a str>) -> String {
+    let names = names.into_iter().collect::<Vec<_>>().join(", ");
+    format!(
+        "let run;\ntry {{\n  const value = await (async ({{ {names} }}) => {{\n{body}\n  }})(JSON.parse(fuxxArgs));\n  \
+         run = () => value;\n}} catch (e) {{\n  run = () => {{ throw e; }};\n}}\nreturn ({ANSWER_FN})(run);"
+    )
+}
+
 /// The snapshot as text for an agent: a `title:` and a `url:` line, then one line per node.
 /// Controls read `[eN] role "name" = "value"`, headings `heading "name" [level=N]`; a heading
 /// is indented by its level and the nodes under it one step further. Every line is one line

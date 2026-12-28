@@ -8,7 +8,7 @@ use gpui::{
     Point, Render, Window, canvas, div, point, prelude::*, px, rgb, size,
 };
 
-use fuxx_browser_ui::pane::PaneWebView;
+use fuxx_browser_ui::webkit::PaneWebView;
 
 /// The placeholder before and after its bounds change.
 pub(super) fn first_place() -> Bounds<Pixels> {

@@ -37,13 +37,18 @@ impl<T> Unanswered for Cell<Option<oneshot::Sender<Result<T, String>>>> {
 
 /// Run `script` (an eval script) in `view`; its answer goes to `slot`.
 pub(crate) fn evaluate(view: &WKWebView, script: &str, slot: Slot<Value>) {
-    let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
+    let block = answers_to(slot);
+    // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
+    unsafe { view.evaluateJavaScript_completionHandler(&NSString::from_str(script), Some(&block)) };
+}
+
+/// The completion block that gives `slot` a script's answer.
+pub(crate) fn answers_to(slot: Slot<Value>) -> RcBlock<dyn Fn(*mut AnyObject, *mut NSError)> {
+    RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
         // SAFETY: WebKit passes a valid object or nil for each.
         let (result, error) = unsafe { (result.as_ref(), error.as_ref()) };
         answer(&slot, script_answer(result, error));
-    });
-    // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
-    unsafe { view.evaluateJavaScript_completionHandler(&NSString::from_str(script), Some(&block)) };
+    })
 }
 
 /// What WebKit's answer to an eval script means.

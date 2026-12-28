@@ -15,6 +15,8 @@
 //!   the snow's drift, the tokens' hues, the CLI, the graph's lanes, the split tree's leaves).
 //! - A setting is its feature's own (Arch 3d): the settings file's module names no key, and each key is read in one
 //!   file.
+//! - WebKit is behind the browser's engine (Browser 1): its crate is named only in `fuxx-browser-ui`'s `webkit/`, in the
+//!   popped-out window's folder, and where a diagram is drawn.
 //! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
 //!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
@@ -689,4 +691,18 @@ fn workspace_stays_small() {
         "{} fields: keep a feature's state in its own struct",
         fields.len()
     );
+}
+
+/// Browser 1: a browser tab, its bar and the app talk to a page through `Engine`, so a second engine can stand beside
+/// WebKit. The window a page is popped out into is WebKit's own.
+#[test]
+fn webkit_is_named_only_behind_the_engine() {
+    let mut named = breaking(&["fuxx/src/mermaid_render.rs"], |code| {
+        code.contains("objc2_web_kit")
+    });
+    named.retain(|l| {
+        !l.starts_with("fuxx-browser-ui/src/webkit/")
+            && !l.starts_with("fuxx-browser-ui/src/window/")
+    });
+    assert!(named.is_empty(), "WebKit outside its folder: {named:#?}");
 }

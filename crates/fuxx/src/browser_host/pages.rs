@@ -19,14 +19,14 @@ use objc2::MainThreadMarker;
 use crate::workspace::Workspace;
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
-use fuxx_browser_ui::page::forget_saved_data;
-use fuxx_browser_ui::pane::{Overlays, Showing};
+use fuxx_browser_ui::showing::{Overlays, Showing};
 use fuxx_browser_ui::state::{
     BROWSER_TICK_LOADING, BrowserPlace, browser_place, nothing_left, popped_title,
     quits_after_closing, should_wipe, tick_interval,
 };
 use fuxx_browser_ui::tab::{BrowserData, follow_page};
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
+use fuxx_browser_ui::webkit::forget_saved_data;
 use fuxx_browser_ui::window::{Browser, bar_look};
 use fuxx_workspace::model::split_tree::Axis;
 use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};

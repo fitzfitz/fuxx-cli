@@ -7,7 +7,6 @@ use gpui::{
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::page::Page;
 use crate::settings::BrowserSettings;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
@@ -188,7 +187,7 @@ impl BrowserTab {
                 enabled: s.can_back,
             },
             ui,
-            |this, _, cx| this.go(Page::back, true, cx),
+            |this, _, cx| this.go(|p| p.back(), true, cx),
             cx,
         );
         let forward = self.button(
@@ -199,7 +198,7 @@ impl BrowserTab {
                 enabled: s.can_forward,
             },
             ui,
-            |this, _, cx| this.go(Page::forward, true, cx),
+            |this, _, cx| this.go(|p| p.forward(), true, cx),
             cx,
         );
         let reload = if s.loading {
@@ -211,7 +210,7 @@ impl BrowserTab {
                     enabled: true,
                 },
                 ui,
-                |this, _, cx| this.go(Page::stop, false, cx),
+                |this, _, cx| this.go(|p| p.stop(), false, cx),
                 cx,
             )
         } else {
@@ -223,7 +222,7 @@ impl BrowserTab {
                     enabled: has_page && !s.url.is_empty(),
                 },
                 ui,
-                |this, _, cx| this.go(Page::reload, true, cx),
+                |this, _, cx| this.go(|p| p.reload(), true, cx),
                 cx,
             )
         };

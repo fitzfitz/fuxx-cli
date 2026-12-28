@@ -14,11 +14,12 @@ use objc2_foundation::{
     NSURLRequest,
 };
 use objc2_web_kit::{
-    WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate, WKUIDelegate,
-    WKWebView, WKWebViewConfiguration, WKWindowFeatures,
+    WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate,
+    WKScriptMessage, WKScriptMessageHandler, WKUIDelegate, WKUserContentController, WKWebView,
+    WKWebViewConfiguration, WKWindowFeatures,
 };
 
-use super::PageEvent;
+use crate::engine::EngineEvent;
 use crate::window::bar::TopBar;
 
 /// Go to `url` (already normalised) in `view`, whose delegate is `page`: a `load`, or Enter in
@@ -43,7 +44,7 @@ pub(crate) fn navigate(view: &WKWebView, page: &BrowserDelegate, url: &str) {
 #[derive(Default)]
 pub(crate) struct DelegateState {
     /// Told about each navigation and each change to the page (a browser tab's).
-    pub(crate) events: RefCell<Option<UnboundedSender<PageEvent>>>,
+    pub(crate) events: RefCell<Option<UnboundedSender<EngineEvent>>>,
     /// A browser window's bar, brought up to date on each change to the page.
     pub(crate) bar: RefCell<Option<objc2::rc::Weak<TopBar>>>,
     /// The window has closed.
@@ -158,6 +159,28 @@ define_class!(
         }
     }
 
+    // SAFETY: the signature matches `userContentController:didReceiveScriptMessage:`.
+    unsafe impl WKScriptMessageHandler for BrowserDelegate {
+        // fuxx's own script in the page's main frame says something, as JSON text (`EngineEvent::Said`). Anything else
+        // is dropped.
+        #[unsafe(method(userContentController:didReceiveScriptMessage:))]
+        fn did_receive_message(
+            &self,
+            _controller: &WKUserContentController,
+            message: &WKScriptMessage,
+        ) {
+            // SAFETY: main thread (WebKit calls its handlers there); plain property reads.
+            let (body, main) = unsafe { (message.body(), message.frameInfo().isMainFrame()) };
+            let said = body
+                .downcast_ref::<NSString>()
+                .filter(|_| main)
+                .and_then(|text| serde_json::from_str(&text.to_string()).ok());
+            if let (Some(said), Some(events)) = (said, &*self.ivars().events.borrow()) {
+                let _ = events.unbounded_send(EngineEvent::Said(said));
+            }
+        }
+    }
+
     // SAFETY: the signature matches
     // `webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:`.
     unsafe impl WKUIDelegate for BrowserDelegate {
@@ -210,7 +233,7 @@ impl BrowserDelegate {
     /// turn, never inside WebKit's call.
     fn changed(&self) {
         if let Some(events) = &*self.ivars().events.borrow() {
-            let _ = events.unbounded_send(PageEvent::Changed);
+            let _ = events.unbounded_send(EngineEvent::Changed);
         }
     }
 }

@@ -1,6 +1,6 @@
 //! A browser tab (M11b): a GPUI bar over its page — back, forward, reload / stop and a rounded
 //! address field (with "Show address bar" off, the page's title in its place) — and the page
-//! itself, a native web view placed over the rest of the tab every frame (`crate::pane`).
+//! itself, a native web view placed over the rest of the tab every frame (`crate::webkit`).
 //!
 //! Typing in the field opens suggestions under it: visited pages (`crate::history`, kept only
 //! with "Keep history and data" on), then "Search Google for “…”". They are one of fuxx's
@@ -27,10 +27,12 @@ use gpui::{
 };
 use objc2::MainThreadMarker;
 
+use crate::engine::{Engine, EngineEvent};
 use crate::history::{self, BrowserHistory, enter_target};
-use crate::page::{Page, PageEvent, follow_system_appearance};
-use crate::pane::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::settings::BrowserSettings;
+use crate::showing::{Showing, page_hidden};
+use crate::webkit::page::follow_system_appearance;
+use crate::webkit::{NativeWindow, Page, PaneWebView};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
@@ -151,7 +153,7 @@ pub struct BrowserTab {
     since: Instant,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
-    events: UnboundedSender<PageEvent>,
+    events: UnboundedSender<EngineEvent>,
     _events: Task<()>,
 }
 
@@ -167,7 +169,7 @@ impl BrowserTab {
     /// A browser tab for `tab` that opens `url` (none: a blank page), its page on the data store
     /// `keep_data` picks.
     pub fn new(tab: TabId, url: Option<String>, keep_data: bool, cx: &mut Context<Self>) -> Self {
-        let (events, mut rx) = mpsc::unbounded::<PageEvent>();
+        let (events, mut rx) = mpsc::unbounded::<EngineEvent>();
         let task = cx.spawn(async move |this, cx| {
             while let Some(event) = rx.next().await {
                 if this
@@ -232,8 +234,8 @@ impl BrowserTab {
     }
 
     /// The page, once made.
-    pub fn page(&self) -> Option<&Page> {
-        self.web.as_deref().map(PaneWebView::page)
+    pub fn page(&self) -> Option<&dyn Engine> {
+        Some(self.web.as_deref()?.page())
     }
 
     /// Whether it was made with "Keep history and data" on.
@@ -301,7 +303,7 @@ impl BrowserTab {
 
     /// Back, forward, reload or stop (the bar's buttons); the first three are navigations the
     /// person started.
-    fn go(&mut self, action: fn(&Page), navigates: bool, cx: &mut Context<Self>) {
+    fn go(&mut self, action: fn(&dyn Engine), navigates: bool, cx: &mut Context<Self>) {
         if let Some(page) = self.page() {
             action(page);
             if navigates {
@@ -316,7 +318,7 @@ impl BrowserTab {
     /// first, as a click on the button closes it.
     fn go_by_key(
         &mut self,
-        action: fn(&Page),
+        action: fn(&dyn Engine),
         usable: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -381,10 +383,11 @@ impl BrowserTab {
         }
     }
 
-    fn on_page_event(&mut self, event: PageEvent, cx: &mut Context<Self>) {
+    fn on_page_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
         match event {
-            PageEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
-            PageEvent::Changed => self.refresh(cx),
+            EngineEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
+            EngineEvent::Changed => self.refresh(cx),
+            EngineEvent::Said(_) => {}
         }
     }
 
@@ -581,15 +584,15 @@ impl Render for BrowserTab {
             )
             .on_action(cx.listener(|this, _: &Reload, window, cx| {
                 let usable = !this.shown.url.is_empty();
-                this.go_by_key(Page::reload, usable, window, cx)
+                this.go_by_key(|p| p.reload(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &GoBack, window, cx| {
                 let usable = this.shown.can_back;
-                this.go_by_key(Page::back, usable, window, cx)
+                this.go_by_key(|p| p.back(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &GoForward, window, cx| {
                 let usable = this.shown.can_forward;
-                this.go_by_key(Page::forward, usable, window, cx)
+                this.go_by_key(|p| p.forward(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &ZoomIn, _, _| this.zoom(Zoom::In)))
             .on_action(cx.listener(|this, _: &ZoomOut, _, _| this.zoom(Zoom::Out)))
