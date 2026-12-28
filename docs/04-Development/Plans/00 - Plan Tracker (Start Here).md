@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **M11bl — Background work you can see**, merged to master and pushed 2026-12-28, not released; waiting for your check on the Mac. [[121 - Milestone 11bl - Background Work]] |
+| **Current milestone** | **Browser 1 — Point, box and ask**, built and reviewed 2026-12-28 on branch `browser1-point-box-ask`, not merged. [[122 - Milestone Browser 1 - Point, Box and Ask]] |
 | **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | **Browser 1 — Point, box and ask**: planned 2026-12-28 ([[Browser1 Plan - Point, Box and Ask]], 6 tasks), nothing built; it starts when you approve the plan. Yours: the "Your check" lists of notes 109–121. |
+| **▶ Next action** | **Yours:** your word to merge Browser 1 and push it, and the "Your check" lists of notes 109–122. Then Browser 2 (the agent drives), designed, not planned yet. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-28 |
 

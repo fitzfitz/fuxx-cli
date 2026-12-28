@@ -175,6 +175,9 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
 - Links open where you want them (**Preferences → Browser → Open links in**): a browser split on the right (the
   default), a tab in the same pane, or your default browser. Pages a program opens by itself (`npm run dev` with
   auto-open, say) land the same way.
+- **Point at a part of the page and ask your agent about it** (⇧⌘C): click an element or drag a box, press Ask, and it sits
+  in your agent's box with its picture, component, file and line.
+- **Leave comments on a page** and send them together. They stay on it as numbered markers until you do.
 - Agents can drive the browser too (`fuxx browser open|click|fill|snapshot…`, or the MCP tools).
 
 ### 🔌 SSH, done properly
